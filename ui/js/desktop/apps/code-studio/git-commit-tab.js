@@ -37,7 +37,7 @@
             const result = await apiClient.gitShow(id, repository);
             if (tab.commitRequest === request) Object.assign(tab, { commit: result, short: result.short || tab.short });
         } catch (err) {
-            if (tab.commitRequest === request) tab.error = runWithInstance(target, () => gitErrorMessage(err)) || String(err);
+            if (tab.commitRequest === request) tab.error = runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.commitRequest !== request) return;
         runWithInstance(target, () => {
@@ -81,8 +81,8 @@
         const short = commit && commit.short || tab.short;
         let body;
         if (!commit) {
-            body = `<div class="cs-diff-content">${tab.error ? `<div class="cs-empty" role="alert"><div class="cs-empty-hint">${esc(tab.error)}</div></div>`
-                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit...'))}</span></span>`}</div>`;
+            body = `<div class="cs-diff-content">${tab.error ? emptyPage('error', '', tab.error, { role: 'alert' })
+                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit…'))}</span></span>`}</div>`;
         } else {
             const files = Array.isArray(commit.files) ? commit.files : [];
             body = `<div class="cs-git-commit-meta">
@@ -90,7 +90,7 @@
                     <div class="cs-git-commit-facts"><span title="${esc(commit.email || '')}">${csIcon('user', 13)}${esc(commit.author || '')}</span><span title="${esc(gitAbsoluteDate(commit.date))}">${esc(gitRelativeDate(commit.date))}</span></div>
                     ${gitCommitFilesHtml(files, GIT_MODEL.patchNumbers(commit.diff, commit.truncated))}
                 </div>
-                <div class="cs-diff-content" dir="ltr">${commit.diff ? diffLinesHtml(commit.diff) : `<div class="cs-empty"><div class="cs-empty-hint">${esc(tr('codeStudio.noChanges', 'No changes'))}</div></div>`}${commit.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : ''}</div>`;
+                <div class="cs-diff-content" dir="ltr">${commit.diff ? diffLinesHtml(commit.diff) : emptyPage('git', '', tr('codeStudio.noChanges', 'No changes'))}${commit.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : ''}</div>`;
         }
         const label = tr('codeStudio.gitCopyHash', 'Copy hash');
         const facts = commit ? `<button type="button" class="cs-iconbtn is-small" data-commit-copy title="${esc(label)}" aria-label="${esc(label)}">${csIcon('copy', 13)}</button>${gitDiffStatsHtml(gitPatchStats(commit.diff || ''))}` : '';

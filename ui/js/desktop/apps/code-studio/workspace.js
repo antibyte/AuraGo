@@ -459,7 +459,7 @@
         saveState(); // the leaving workspace's session
         closeOverlays(instance.windowId);
         instance.booted = false;
-        coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}...', { name: workspaceDisplayLabel(next) }));
+        coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
         stopAura();
@@ -483,8 +483,6 @@
         instance.searchPerformed = false;
         instance.searchTruncated = false;
         instance.gitReview = newGitReview();
-        instance.gitHistoryRequest = Symbol('workspace');
-        instance.gitHistoryPath = '';
         instance.gitIdentityName = instance.gitIdentityEmail = '';
         instance.gitIdentityPrompt = false;
         instance.gitIsRepo = null;

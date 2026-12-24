@@ -97,9 +97,7 @@
             problems: [],
             diagnosticsRunning: false,
             diagnosticsRequest: null,
-            lastDiagnosticsAt: 0,
             outputLines: [],
-            outputSource: '',
 
             // Aura
             agentMessages: [],
@@ -115,24 +113,13 @@
             gitLog: [],
             gitIsRepo: null,
             gitHistory: [],
-            gitHistoryOpen: true,
-            gitHistoryPath: '',
-            gitHistoryRequest: null,
             gitCommitMessage: '',
             gitIdentityPrompt: false,
             gitIdentityName: '',
             gitIdentityEmail: '',
 
             statusMessage: '',
-            statusTimer: null,
-
-            // What is on screen, for code that only asks. Changing it goes through showView(), hideDock() and toggleDock().
-            get sidebarVisible() { return dockIsVisible('left', this); },
-            get panelVisible() { return dockIsVisible('bottom', this); },
-            get activePanel() { return runWithInstance(this, () => activeView('bottom')); },
-            get agentVisible() { return runWithInstance(this, () => viewIsVisible('aura')); },
-            get gitVisible() { return runWithInstance(this, () => viewIsVisible('git')); },
-            get searchVisible() { return runWithInstance(this, () => viewIsVisible('search')); }
+            statusTimer: null
         };
     }
 
@@ -287,14 +274,6 @@
         return normalizeCodeStudioPath(WORKSPACE_ROOT + '/' + value);
     }
 
-    function codeStudioParentPath(rawPath) {
-        const path = normalizeCodeStudioPath(rawPath);
-        if (path === WORKSPACE_ROOT) return WORKSPACE_ROOT;
-        const index = path.lastIndexOf('/');
-        if (index <= WORKSPACE_ROOT.length) return WORKSPACE_ROOT;
-        return path.slice(0, index) || WORKSPACE_ROOT;
-    }
-
     async function render(container, windowId, context) {
         if (!container) return;
         dispose(windowId);
@@ -316,7 +295,7 @@
             container.innerHTML = shellMarkup();
             watchStudioTheme();
             buildShell();
-            coverEditor(tr('codeStudio.starting', 'Starting container...'));
+            coverEditor(tr('codeStudio.starting', 'Starting container…'));
         });
         try {
             // The editor and its font load while the container starts.
@@ -335,7 +314,7 @@
             if (context && context.path) await runAsyncStep(instance, () => openPath(context.path));
             await runAsyncStep(instance, workspaceReady);
         } catch (err) {
-            if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(err.message || String(err)));
+            if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
     }
 
@@ -401,75 +380,6 @@
 
     function canWrite(instance = state) {
         return isLiveInstance(instance) && !instance.readOnly;
-    }
-
-    // The writing actions by name; a command can say it itself with writes: true.
-    function policyDisables(id, tab = activeTab()) {
-        if (id === 'run-current') id = 'run';
-        const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
-        if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
-        return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
-    }
-
-    // Why a command cannot run now, for its tooltip.
-    function unavailableReason(id, tab = activeTab()) {
-        if (!policyDisables(id, tab)) return '';
-        return policyDisables(id, { path: '' }) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : tr('codeStudio.noFileOpen', 'No file open');
-    }
-
-    function watchStudioPolicy() {
-        const instance = state;
-        const onPolicy = bindInstance(instance, event => {
-            const policy = event.detail || {};
-            if (typeof policy.readonly === 'boolean') {
-                instance.policyRevision++;
-                applyStudioPolicy(policy.readonly);
-            }
-        });
-        document.addEventListener('aurago:desktop-policy', onPolicy);
-        registerDisposer(() => document.removeEventListener('aurago:desktop-policy', onPolicy));
-    }
-
-    function applyStudioPolicy(readOnly) {
-        if (state.readOnly === readOnly) return;
-        state.readOnly = readOnly;
-        state.context.readonly = readOnly;
-        if (state.containerInfo) state.containerInfo.read_only = readOnly;
-        state.openTabs.forEach(tab => (tab.views || []).forEach(view => {
-            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(editorPolicyExtensions(state.cmModule)) });
-            if (view.textarea) view.textarea.readOnly = readOnly;
-        }));
-        lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway
-        if (readOnly) {
-            state.terminalSessions.forEach(session => session.dispose && session.dispose());
-            state.terminalSessions = [];
-            state.runSession = null;
-            syncTerminalAliases();
-        }
-        // While the container starts only the rule is kept; renderShell() draws with it.
-        if (state.phase !== 'ready') return;
-        startTerminal();
-        renderTerminal();
-        renderWindowMenus();
-        renderDeckState();
-        refreshHeads();
-        updatePolicyControls();
-        updateSuggestionStatus();
-        renderStatus();
-        window.CodeStudioCommandPalette?.refresh(state.windowId);
-    }
-
-    // The controls inside the views that write, run or change something.
-    function updatePolicyControls() {
-        const root = studioRoot();
-        if (!root) return;
-        updateFileActionPolicy(root);
-        updateGitControls();
-        updateQuickActions();
-        const message = root.querySelector('[data-git-commit-msg]');
-        if (message) message.readOnly = !canWrite();
-        updateProjectReplaceControls();
-        refreshStartPage();
     }
 
     async function prepareContainer(instance) {
@@ -569,57 +479,13 @@
         cover.querySelector('[data-retry]').addEventListener('click', bind(() => render(state.root, state.windowId, state.context || {})));
     }
 
-    // Brings the terminal to the front and returns the session to write into: the given one, else one where nothing runs and
-    // nothing is typed, else a new one. A shell that has ended, for example after a restart of the container, is started again.
-    function focusRunTerminal(session) {
-        showView('terminal');
-        const terminal = session && state.terminalSessions.includes(session) ? session : terminalForRun();
-        if (!terminal) addTerminalSession();
-        else if (terminal.status === 'closed') restartTerminalSession(terminal);
-        else switchTerminalSession(state.terminalSessions.indexOf(terminal));
-        return activeTerminalSession();
-    }
-
-    // Types a command into the terminal. detail goes along with 'run-start', for example { kind: 'file', path }.
-    function runInTerminal(command, detail) {
-        if (!canWrite()) return;
-        const terminal = focusRunTerminal();
-        if (!terminal) return;
-        state.runSession = terminal;
-        command = workspaceShellCommand(command);
-        renderStatus(tr('codeStudio.running', 'Running...'));
-        writeTerminalBytes(command + '\n', terminal);
-        renderTerminal();
-        emit('run-start', Object.assign({ command, session: terminal }, detail));
-    }
-
-    async function runCurrentFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const tab = activeTab();
-        if (!tab || isVirtualTab(tab)) return;
-        const path = tab.path;
-        let content = editorValue(tab);
-        if (tab.modified || tab.pendingSave) {
-            // The save runs the save actions, which may change the text that gets saved and run.
-            if (!await saveTabWithActions(target, tab)) return;
-            content = editorValue(tab);
-        }
-        if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.pathMutation || tab.modified || editorValue(tab) !== content) return;
-        runWithInstance(target, () => {
-            const command = runCommandFor(path);
-            if (command) runInTerminal(command, { kind: 'file', path });
-            else flashStatus(tr('codeStudio.noRunner', 'No runner for this file'));
-        });
-    }
-
     function toggleSidebar() { toggleDock('left'); }
 
     function showOperationError(err) {
         if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
-        const message = err && err.message ? err.message : String(err || '');
+        const message = errorText(err);
         // In an SSH workspace the error is not a container error.
-        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {error}', { error: message }));
+        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {{error}}', { error: message }));
         writeTerminalLine(message);
     }
 
@@ -670,42 +536,6 @@
         if (!cm.StreamLanguage || !parser) return null;
         if (!streamLanguageCache.has(parser)) streamLanguageCache.set(parser, cm.StreamLanguage.define(parser));
         return streamLanguageCache.get(parser);
-    }
-
-    // A WasBas project is the workspace root with its entry file (wasbas.json, src/main.bas or main.bas) and the
-    // modules it imports. Run starts the project when the workspace has such an entry, so that the modules of the
-    // entry resolve; without one it runs the file alone, like the other languages.
-    function wasbasProjectRoot() {
-        const current = normalizeCodeStudioPath(state.currentPath);
-        const root = current === WORKSPACE_ROOT ? state.files : state.treeCache[WORKSPACE_ROOT];
-        const names = (root || []).map(entry => entry.name || '');
-        const src = (state.treeCache[WORKSPACE_ROOT + '/src'] || []).map(entry => entry.name || '');
-        return names.includes('wasbas.json') || names.includes('main.bas') || src.includes('main.bas') ? WORKSPACE_ROOT : '';
-    }
-
-    function runCommandFor(path) {
-        const quoted = "'" + String(path).replaceAll("'", "'\"'\"'") + "'";
-        const ext = String(path || '').split('.').pop().toLowerCase();
-        const lang = languageForPath(path);
-        if (lang === 'go') return 'go run ' + quoted;
-        if (lang === 'python') return 'python3 ' + quoted;
-        if (lang === 'wasbas') {
-            const project = wasbasProjectRoot();
-            return 'wasbas-dev run ' + (project ? "'" + project + "'" : quoted);
-        }
-        if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
-        if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
-        if (ext === 'c') {
-            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
-                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
-                'gcc -std=c17 -Wall -Wextra -x c ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
-        }
-        if (lang === 'rust') {
-            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
-                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
-                'rustc ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
-        }
-        return null;
     }
 
     // A tab with a kind is no file: a Git diff, a commit, the settings. It is never saved, run, remembered or sent to Aura.
@@ -760,25 +590,6 @@
 
     function baseName(path) {
         return String(path || '').split('/').filter(Boolean).pop() || WORKSPACE_ROOT;
-    }
-
-    function formatNumber(value, options) {
-        return new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
-    }
-
-    function formatBytes(size) {
-        const units = ['desktop.bytes', 'desktop.kib', 'desktop.mib', 'desktop.gib', 'desktop.tib'];
-        let count = Number(size || 0);
-        let unit = 0;
-        for (; count >= 1024 && unit < units.length - 1; unit += 1) count /= 1024;
-        return tr(units[unit], undefined, { count: formatNumber(count, { maximumFractionDigits: 1 }) });
-    }
-
-    // Numbers of things in files, as words: key + "One" for one thing, key + "OneFile" for several in one file, else key.
-    // texts: the English for these three. More things than files are never counted, so one thing means one file.
-    function countedText(key, texts, count, files, vars) {
-        const [name, text] = count === 1 ? [key + 'One', texts[0]] : files === 1 ? [key + 'OneFile', texts[1]] : [key, texts[2]];
-        return tr(name, text, Object.assign({ count: formatNumber(count), files: formatNumber(files) }, vars));
     }
 
     function runOnWindow(windowId, fn) {

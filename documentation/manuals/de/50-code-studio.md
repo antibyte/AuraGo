@@ -1,0 +1,323 @@
+# Kapitel 50: Code Studio – die Entwicklungsumgebung im Virtual Desktop
+
+Code Studio ist die Entwicklungsumgebung im Virtual Desktop. Du schreibst Code mit Sprachhilfe, suchst und ersetzt im ganzen
+Projekt, arbeitest mit Git, startest Programme im Terminal und lässt dir von Aura helfen. Der Code liegt in einem
+**Arbeitsbereich**: in einem Container, den AuraGo selbst verwaltet, oder in einem Ordner auf einem anderen Computer, den du über
+SSH erreichst.
+
+Für den Container brauchst du Docker auf dem AuraGo-Server.
+
+## Inhalt
+1. [Code Studio öffnen](#code-studio-öffnen)
+2. [Aufbau](#aufbau)
+3. [Arbeitsbereiche](#arbeitsbereiche)
+4. [Alles über ein Suchfeld](#alles-über-ein-suchfeld)
+5. [Dateien](#dateien)
+6. [Editor](#editor)
+7. [Suchen und Ersetzen](#suchen-und-ersetzen)
+8. [Git](#git)
+9. [Ausführen, Terminal und Probleme](#ausführen-terminal-und-probleme)
+10. [Aura](#aura)
+11. [HTML-Vorschau](#html-vorschau)
+12. [Einstellungen](#einstellungen)
+13. [Tastenkürzel](#tastenkürzel)
+14. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+15. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
+
+---
+
+## Code Studio öffnen
+
+Öffne **Code Studio** aus dem Startmenü. Beim ersten Öffnen startet AuraGo den Container. Das dauert beim allerersten Mal länger,
+weil Docker das Abbild erst herunterlädt. Danach siehst du kleine Beispieldateien in Go, Python, C, JavaScript und TypeScript.
+
+Ist keine Datei offen, steht dort die **Startseite**. Sie zeigt:
+
+- ein Feld, in das du Aura eine Aufgabe schreibst,
+- die zuletzt geöffneten Dateien,
+- **Starten:** was sich im Projekt ausführen lässt,
+- **Arbeitsbereiche:** der Container und deine SSH-Ordner,
+- **Offene Aufgaben im Code:** Stellen mit `TODO` und `FIXME`.
+
+Listen ohne Inhalt erscheinen nicht. Über das Haus in der linken Leiste kommst du jederzeit zurück zur Startseite.
+
+Beim nächsten Öffnen findest du deine Tabs, die Aufteilung des Fensters und die offenen Ordner wieder, für jeden Arbeitsbereich
+getrennt.
+
+## Aufbau
+
+- **Titelleiste:** links die Menüs und der Umschalter **Code** und **Review**, in der Mitte das Suchfeld, rechts Ausführen und die
+  Knöpfe für die drei Bereiche rund um den Editor. Auf schmalen Fenstern stecken die Menüs hinter einem Knopf.
+- **Linke Seitenleiste:** Dateien, Suche und Quellcodeverwaltung. Du wechselst mit der schmalen Leiste ganz links. Ein zweiter Klick
+  auf dasselbe Symbol schließt den Bereich.
+- **Editor:** Tabs, darunter der Pfad der Datei mit dem Symbol am Cursor.
+- **Unterer Bereich:** Terminal, Probleme, Ausgabe und Verlauf.
+- **Rechte Seitenleiste:** Aura und Vorschau.
+- **Statusleiste:** Arbeitsbereich, Branch, Fehler und Warnungen, Position des Cursors, Einrückung, Sprache und Sprachserver. Die
+  meisten Einträge lassen sich anklicken.
+
+**Code** und **Review** sind zwei Anordnungen des Fensters. **Review** zeigt links die Quellcodeverwaltung und unten den Verlauf.
+Code Studio merkt sich, was du in jeder Anordnung verschiebst. Ziehe die Ränder der Bereiche, um ihre Größe zu ändern, oder wähle einen Rand mit der Tabulatortaste und nimm die
+Pfeiltasten.
+
+Der **Zen-Modus** (**Strg+K**) blendet alles außer dem Code aus.
+
+In einem schmalen Fenster und auf dem Smartphone liegen die Seitenleisten über dem Editor, und Menüs öffnen sich als Blatt am
+unteren Rand.
+
+## Arbeitsbereiche
+
+Ein Klick auf den Eintrag ganz links in der Statusleiste oder **Datei → Arbeitsbereich wechseln…** zeigt den Container und deine
+SSH-Ordner mit ihrem Zustand. Du kannst mehrere Code-Studio-Fenster öffnen und in jedem einen anderen Arbeitsbereich benutzen.
+
+### Der Container
+
+Der Container bringt Go, Python, Node.js, TypeScript, C und WasBas mit. Er hat **keinen Netzwerkzugriff**, bis du ihn erlaubst: unter
+**Konfiguration → Virtual Desktop → Code Studio → Netzwerk erlauben**. Erst damit können `go`, `pip`, `npm` und Git etwas aus dem
+Internet holen. AuraGo legt den Container dann neu an, deine Dateien bleiben.
+
+Benutzt du ihn eine Weile nicht, hält AuraGo ihn an (Voreinstellung: 30 Minuten). Die Statusleiste zeigt, bis wann er noch läuft. Ein
+offenes Terminal hält ihn wach.
+
+### Ein Ordner über SSH
+
+**Datei → Mit SSH-Ordner verbinden…** führt dich in Schritten:
+
+1. Wähle einen Computer aus oder lege mit **Neuer Computer** einen an. **Verbindung testen** prüft den Zugang.
+2. Beim ersten Mal zeigt Code Studio den **Fingerabdruck** des Computers und den Befehl, mit dem du ihn dort anzeigen lässt.
+   Füge die Ausgabe in das Feld ein: Code Studio vergleicht beide. Vertraue dem Computer nur, wenn sie gleich sind.
+3. Wähle den Ordner und öffne ihn.
+
+Passwort oder Schlüssel bewahrt AuraGo in seinem Tresor auf. Meldet sich ein bekannter Computer mit einem anderen Schlüssel, öffnet
+Code Studio ihn nicht und zeigt, wie du den alten Schlüssel vergisst, wenn du den Grund kennst.
+
+Git, Sprachserver und Werkzeuge kommen bei einem SSH-Ordner von dem anderen Computer. Was dort fehlt, kann Code Studio nicht
+benutzen.
+
+## Alles über ein Suchfeld
+
+**Strg+P** öffnet das Suchfeld in der Titelleiste. Es findet Dateien, Symbole und Befehle, und ein Zeichen am Anfang schränkt die
+Suche ein:
+
+| Anfang | Sucht |
+|---|---|
+| ohne | Dateien, Symbole und Befehle |
+| `>` | Befehle (auch mit **Strg+Umschalt+P** oder **F1**) |
+| `@` | Symbole in der offenen Datei |
+| `#` | Symbole im ganzen Projekt |
+| `:` | eine Zeile, etwa `:42` |
+
+**Enter** öffnet den Treffer, **Strg+Enter** öffnet ihn neben der jetzigen Datei. Mit **Umschalt+Enter** schickst du deine Eingabe als
+Frage an Aura. Ist ein Befehl gerade nicht möglich, steht der Grund daneben.
+
+## Dateien
+
+- **Ein Klick** zeigt eine Datei in einem Vorschau-Tab, dessen Name kursiv ist. Der nächste Klick ersetzt sie. Ein **Doppelklick** oder
+  eine Änderung hält den Tab offen.
+- **Neue Datei, neuer Ordner und Umbenennen** tippst du direkt im Baum. Mit `ordner/datei.go` entsteht der Ordner gleich mit.
+- **Verschieben:** Ziehe Dateien im Baum in einen anderen Ordner. Mit Strg oder Umschalt wählst du mehrere aus.
+- **Hochladen:** Ziehe Dateien von deinem Computer in den Baum oder nimm **Datei → Hochladen**. Gibt es den Namen schon, fragt Code
+  Studio: ersetzen, beide behalten oder überspringen.
+- **Filtern:** Tippe im Baum einfach los oder nimm **Gehe zu → Dateien filtern**.
+- **Nur diesen Ordner zeigen** im Kontextmenü macht einen Ordner zur Wurzel des Baums. **In diesem Ordner suchen** grenzt die Suche ein.
+
+Farben und Buchstaben im Baum zeigen den Stand in Git: `M` geändert, `U` neu, ein Ordner trägt die Farbe seiner Dateien.
+
+Unter dem Baum stehen zwei Abschnitte. Die **Gliederung** listet die Funktionen und Typen der offenen Datei und folgt dem Cursor. Die
+**Zeitachse** zeigt die Commits der Datei und was in diesem Fenster gespeichert oder von Aura geändert wurde.
+
+### Gelöschtes zurückholen
+
+Nach dem Löschen, Verwerfen und Ersetzen bietet eine Meldung **Rückgängig** an. Später geht das über **Bearbeiten → Letztes Löschen,
+Verwerfen oder Ersetzen rückgängig machen**. Die Frage vor dem Löschen sagt dir vorher, was sich **nicht** zurückholen lässt. Das sind:
+
+- Bilder und andere Binärdateien,
+- Dateien über 1 MB,
+- Dateien mit Zugangsdaten, etwa `.env` oder private Schlüssel,
+- mehr als 200 Dateien auf einmal.
+
+## Editor
+
+- **Sprachhilfe** gibt es für Go, TypeScript und JavaScript, Python, C und C++ und WasBas: Fehler beim Tippen, Vorschläge, Sprung zur
+  Definition mit **Strg+Klick**, Verweise, Umbenennen und Schnellkorrekturen. Die Statusleiste zeigt, ob der Sprachserver läuft. Alle anderen Dateien
+  bekommen Farben und eine Gliederung, soweit Code Studio die Sprache kennt.
+- **Teilen:** **Ansicht → Rechts teilen** oder **Unten teilen** zeigt zwei Dateien oder zwei Stellen derselben Datei nebeneinander.
+- **Finden:** **Strg+F** sucht in der Datei, **Strg+H** ersetzt. Die Treffer sind auch an der Bildlaufleiste markiert.
+- **Einrückung:** Code Studio übernimmt Leerzeichen oder Tabulatoren aus der Datei. Ein Klick auf den Eintrag in der Statusleiste
+  ändert das.
+- **Schriftgröße:** **Strg** und das Mausrad, **Strg++**, **Strg+-** und **Strg+0**.
+- **Formatieren:** **Umschalt+Alt+F** für Go, JavaScript, TypeScript und WasBas.
+
+Ein Punkt am Tab bedeutet: noch nicht gespeichert. Hat sich eine Datei auf der Festplatte geändert, während du daran schreibst,
+überschreibt Code Studio nichts. Eine Leiste über dem Text lässt dich wählen, ob du den Stand der Festplatte lädst oder ihn
+überschreibst. Ein Fenster mit ungespeicherten Dateien fragt vor dem Schließen.
+
+## Suchen und Ersetzen
+
+**Strg+Umschalt+F** sucht in allen Dateien. Die Treffer erscheinen beim Tippen, nach Dateien geordnet. Neben dem Feld schaltest du Groß-
+und Kleinschreibung, ganze Wörter und reguläre Ausdrücke ein. Hinter den drei Punkten grenzt du die Suche auf Dateien ein oder nimmst
+welche aus, etwa `*.go` oder `docs/`.
+
+**Strg+Umschalt+H** öffnet das Feld zum Ersetzen. Du siehst vorher, was sich ändert, und ersetzt einen Treffer, eine Datei oder alles.
+In geöffneten Dateien ändert Code Studio nur den Text im Editor, speichern musst du sie selbst. Dateien, die sich seit der Suche geändert
+haben, lässt es aus und nennt sie.
+
+## Git
+
+**Strg+Umschalt+G** öffnet die Quellcodeverwaltung. Hat der Ordner noch kein Repository, legst du es dort an.
+
+- **Vormerken:** Fahre über eine Datei und nimm das Plus. Ein Klick auf die Datei zeigt ihre Änderungen. Dort kannst du auch einzelne
+  Blöcke vormerken oder verwerfen.
+- **Committen:** Schreibe eine Nachricht und drücke den Knopf darunter. Er sagt immer, was er tut, etwa **2 Dateien committen**. Ist
+  nichts vorgemerkt, fragt er, ob alle Änderungen in den Commit sollen.
+- **Danach** bietet derselbe Knopf den nächsten Schritt an: pushen, pullen, synchronisieren oder den Branch veröffentlichen. Vor dem
+  ersten Push auf einen Branch fragt Code Studio nach.
+- **Branches:** Ein Klick auf den Branch in der Statusleiste wechselt ihn oder legt einen neuen an.
+- **Stashes:** **Änderungen stashen** legt deine Änderungen beiseite. Die Liste unter den Dateien bringt sie zurück.
+- **Konflikte:** Nach einem Merge oder Rebase mit Konflikten zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen
+  oder Abbrechen.
+- **Verlauf:** Der Bereich **Verlauf** unten listet die Commits mit Branches und Tags. Ein Klick zeigt einen Commit. **Git: Dateiverlauf**
+  zeigt nur die Commits der offenen Datei, **Git: Blame ein-/ausblenden** schreibt an jede Zeile, wer sie zuletzt geändert hat.
+
+Enthält der Arbeitsbereich mehrere Repositories, wählst du das aktive im Kopf der Ansicht. Es folgt der offenen Datei.
+
+Code Studio spricht nur dann mit einem anderen Server, wenn du es verlangst. Aus dem Container heraus geht das erst mit erlaubtem
+Netzwerkzugriff.
+
+## Ausführen, Terminal und Probleme
+
+Der grüne Pfeil in der Titelleiste führt aus, was daneben steht. Der Pfeil nach unten zeigt die Auswahl: die offene Datei, Skripte aus
+`package.json`, Ziele aus dem `Makefile` und Programme unter `cmd/`. **F5** führt die offene Datei aus und speichert sie vorher. Das geht
+mit Go, Python, JavaScript, TypeScript, C und WasBas, und mit Rust, wenn der Computer `rustc` hat.
+
+- **Terminal** (**Strg+Ö**, auf englischen Tastaturen **Strg+\`**): Mehrere Terminals stehen als Liste daneben, du kannst sie umbenennen und
+  teilen. Ein Dateipfad in der Ausgabe öffnet mit **Strg+Klick** die Datei. Mehrzeiligen Text zeigt Code Studio vor dem Einfügen, wenn die Shell ihn sonst sofort ausführen würde.
+  Endet die Verbindung, steht der Grund im Terminal.
+- **Probleme** (**Strg+Umschalt+M**) sammelt, was Sprachserver und Prüfungen melden, nach Dateien geordnet. **Prüfungen ausführen** startet
+  die Werkzeuge der Sprache, etwa `go vet` oder `tsc`. **F8** springt zum nächsten Problem.
+- **Ausgabe** (**Strg+Umschalt+U**) zeigt, was Prüfungen und Formatierer geschrieben haben.
+
+## Aura
+
+**Strg+Umschalt+A** öffnet Aura in der rechten Seitenleiste. Schreibe eine Aufgabe oder nimm eine der fertigen: **Erklären**, **Tests erzeugen**,
+**Kommentare erzeugen** und **Refaktorieren**. Aura kann Dateien im Arbeitsbereich lesen und ändern und Befehle ausführen. Du siehst jeden
+Schritt, und bei Rückfragen antwortest du direkt im Gespräch.
+
+- Mit deiner Nachricht gehen die offene Datei und deine Auswahl mit. Der Chip über dem Feld zeigt das. Ein Klick darauf lässt die
+  Datei weg.
+- Code in einer Antwort kannst du kopieren oder am Cursor einfügen. Bei **Refaktorieren** und **Kommentare erzeugen** ersetzt
+  **Übernehmen** die Stelle im Editor. **Strg+Z** nimmt es zurück.
+- **Stopp** beendet die Antwort. Was schon geschehen ist, bleibt.
+
+Welches Sprachmodell Aura benutzt, stellst du in den Einstellungen ein. Die Auswahl gilt für den Assistenten auf dem ganzen Desktop.
+
+## HTML-Vorschau
+
+**Strg+Umschalt+V** zeigt die offene HTML-Datei in der rechten Seitenleiste und lädt sie nach dem Speichern neu. Du kannst die Größe eines
+Smartphones, eines Tablets oder eines Bildschirms wählen und die Seite in einem eigenen Browser-Tab öffnen. Meldet die Seite Fehler,
+stehen sie darunter, und **Aura fragen** legt sie als Aufgabe bereit.
+
+Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere Fenster. Einzelne Dateien dürfen bis zu 25 MB groß sein.
+
+## Einstellungen
+
+**Strg+,** öffnet die Einstellungen als Tab. Sie wirken sofort, lassen sich durchsuchen und einzeln oder zusammen zurücksetzen.
+
+| Abschnitt | Was du einstellst |
+|---|---|
+| Darstellung | Farbschema des Codes, Schrift, Größe, Zeilenhöhe und Dichte |
+| Editor | Einrückung, Tabulatorbreite, Zeilenumbruch und Code-Intelligenz |
+| Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen |
+| KI | das Sprachmodell von Aura, dazu, was sie zu sehen bekommt |
+| Tastatur | die Übersicht aller Tastenkürzel |
+
+Die Farben rund um den Code kommen vom Theme des Desktops.
+
+## Tastenkürzel
+
+**?** zeigt alle Tastenkürzel mit Suche, so wie sie auf deiner Tastatur stehen. Die Tabelle gilt für eine deutsche Tastatur.
+
+| Taste | Wirkung |
+|---|---|
+| **Suchfeld und Navigation** | |
+| `Strg+P` | Gehe zu Datei |
+| `Strg+Umschalt+P`, `F1` | Befehlspalette |
+| `Strg+Umschalt+O` | Gehe zu Symbol in der Datei |
+| `Strg+G` | Gehe zu Zeile |
+| `Alt+←`, `Alt+→` | Zurück, Vorwärts |
+| `F8`, `Umschalt+F8` | Nächstes, voriges Problem |
+| `Umschalt+F12` | Alle Verweise suchen |
+| **Dateien und Tabs** | |
+| `Strg+Alt+N` | Neue Datei |
+| `Strg+O` | Datei öffnen |
+| `Strg+S` | Speichern |
+| `Alt+W` | Tab schließen |
+| `Umschalt+Alt+T` | Geschlossenen Tab wieder öffnen |
+| `Strg+Umschalt+E` | Tab wechseln |
+| `F2`, `Entf` | Im Baum: umbenennen, löschen |
+| **Bearbeiten** | |
+| `Strg+Z`, `Strg+Y` | Rückgängig, Wiederholen |
+| `Strg+F`, `Strg+H` | In der Datei suchen, ersetzen |
+| `F3`, `Umschalt+F3` | Nächster, voriger Treffer |
+| `Strg+Umschalt+F`, `Strg+Umschalt+H` | In allen Dateien suchen, ersetzen |
+| `Strg+F3`, `Strg+Umschalt+F3` | Nächster, voriger Suchtreffer |
+| `Strg+#` | Zeilenkommentar umschalten |
+| `Strg+D` | Nächste gleiche Stelle auswählen |
+| `Strg+Klick` | Zur Definition springen, wenn der Sprachserver läuft, sonst einen Cursor hinzufügen |
+| `Alt+Klick` | Cursor hinzufügen, wenn der Sprachserver läuft |
+| `Alt+↑`, `Alt+↓` | Zeile verschieben |
+| `Umschalt+Alt+↑`, `Umschalt+Alt+↓` | Zeile kopieren |
+| `Strg+Umschalt+K` | Zeile löschen |
+| `Strg+Umschalt+ß`, `Strg+Umschalt+´` | Einklappen, Ausklappen |
+| `Umschalt+Alt+F` | Dokument formatieren |
+| `F2`, `Strg+.` | Symbol umbenennen, Schnellkorrektur |
+| **Ansicht** | |
+| `Strg+B`, `Strg+J`, `Strg+Alt+B` | Linke Seitenleiste, unterer Bereich, rechte Seitenleiste |
+| `Strg+Umschalt+G` | Quellcodeverwaltung |
+| `Strg+Umschalt+A` | Aura |
+| `Strg+Umschalt+V` | HTML-Vorschau |
+| `Strg+Ö` | Terminal |
+| `Strg+Umschalt+M`, `Strg+Umschalt+U` | Probleme, Ausgabe |
+| `Strg+<` | Geteilten Editor umschalten |
+| `Strg+K` | Zen-Modus |
+| `Strg++`, `Strg+-`, `Strg+0` | Schrift größer, kleiner, zurücksetzen |
+| `Strg+,` | Einstellungen |
+| **Ausführen** | |
+| `F5` | Aktuelle Datei ausführen |
+
+Im Terminal gehören die Tasten der Shell. Dort wirken weiter `Strg+J`, `Strg+P`, `F5`, der Zoom, die Taste des Terminals und fast alles
+mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstaste, wo hier Strg steht.
+
+## Datenschutz und Sicherheit
+
+- **Der Container** hat keinen Zugriff auf Docker und keine besonderen Rechte. Das Netzwerk ist aus, bis du es erlaubst.
+- **Was Aura sieht:** Deine Nachricht, die offene Datei und deine Auswahl gehen an das eingestellte Sprachmodell. Läuft es bei einem
+  Anbieter im Internet, sieht dieser sie auch. Dateien mit Zugangsdaten, etwa `.env` oder private Schlüssel, geben die Dateiwerkzeuge
+  nicht heraus. Ein Shell-Befehl, den Aura ausführt, kann sie trotzdem ausgeben. Was sie nie sehen darf, gehört nicht in den
+  Arbeitsbereich.
+- **Zugangsdaten** für SSH liegen im Tresor von AuraGo, nicht im Browser.
+- **Schreibgeschützt:** In einem schreibgeschützten Virtual Desktop kannst du lesen und suchen. Speichern, Terminal, Ausführen, Aura und
+  alles, was Git ändert, sind gesperrt.
+
+## Wenn etwas schiefgeht
+
+- **Der Container startet nicht:** Läuft Docker auf dem AuraGo-Server? In einer Docker-Installation muss der Socket-Proxy das Herunterladen
+  von Abbildern und das Ausführen von Befehlen erlauben, siehe [Docker-Installation](../../docker_installation.md).
+- **`npm install`, `pip install` oder Git finden keinen Server:** Der Netzwerkzugriff ist aus. Die Statusleiste zeigt das an.
+- **Keine Vorschläge beim Tippen:** Klicke in der Statusleiste auf den Sprachserver. Dort steht der Grund. In einem SSH-Ordner muss er auf
+  dem anderen Computer installiert sein.
+- **Ein Befehl ist grau:** Fahre mit der Maus darüber. Der Hinweis nennt den Grund.
+- **Aura antwortet nicht:** Prüfe unter **Konfiguration**, ob ein Provider für das Sprachmodell eingetragen ist.
+- **Kopieren klappt nicht:** Der Browser erlaubt es nur über HTTPS oder auf `localhost`.
+
+## Verweise
+
+- [Kapitel 4](04-webui.md) — der Virtual Desktop und die App-Übersicht
+- [Kapitel 7](07-configuration.md) — Konfiguration und Provider
+- [Kapitel 14](14-security.md) — Rechte und Read-only-Modus
+- [Kapitel 38](38-wasbas.md) — die Sprache WasBas
+- [Docker-Installation (Deep Dive)](../../docker_installation.md) — Container und Socket-Proxy
+
+---
+
+**Vorheriges Kapitel:** [Kapitel 49: HomeDash](./49-homedash.md)

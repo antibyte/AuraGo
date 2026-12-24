@@ -119,7 +119,7 @@
             if (!live()) return false;
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
-                inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New on {{target}}: {{count}} commits', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
+                inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
                 finished = true;
                 return true;
             }

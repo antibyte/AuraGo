@@ -19,6 +19,7 @@
 .cs-diff-line.added { background: var(--cs-add-soft); }
 .cs-diff-line.removed { background: var(--cs-del-soft); }
 .cs-diff-line > i { display: inline-block; width: 5ch; margin-right: 1.5ch; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-align: right; user-select: none; }
+.cs-diff-line:is(.added, .removed) > i { color: var(--cs-soft); }
 
 .cs-diff-line.meta,
 .cs-diff-file { padding-left: 14px; color: var(--cs-muted); font-size: 11.5px; }

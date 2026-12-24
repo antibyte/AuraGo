@@ -434,7 +434,7 @@
         target.diagnosticsRunning = true;
         runWithInstance(target, () => {
             refreshHeads();
-            renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking...'));
+            renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking…'));
         });
         const request = Symbol();
         target.diagnosticsRequest = request;
@@ -453,7 +453,6 @@
                 state.diagnosticsRunning = false;
                 state.failedCheck = failed && !parsed.length ? plan.source : '';
                 setProblems([...others, ...parsed]);
-                state.lastDiagnosticsAt = Date.now();
                 refreshHeads();
                 // What was found stands in the list and in the status bar already.
                 if (state.failedCheck) flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);

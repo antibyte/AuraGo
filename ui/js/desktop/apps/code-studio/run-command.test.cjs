@@ -1,7 +1,7 @@
-// Unit tests for the WasBas branch of runCommandFor in ui/js/desktop/apps/code-studio/core.js.
+// Unit tests for the WasBas branch of runCommandFor in ui/js/desktop/apps/code-studio/run-file.js.
 // Run: node --test ui/js/desktop/apps/code-studio/run-command.test.cjs
 //
-// core.js is a part of the code-studio bundle and not a module, so the two functions are read from the source and
+// run-file.js is a part of the code-studio bundle and not a module, so the two functions are read from the source and
 // evaluated in a vm with the workspace state they read. The test fails loudly when they move.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -9,10 +9,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const source = fs.readFileSync(path.join(__dirname, 'core.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, 'run-file.js'), 'utf8');
 const start = source.indexOf('    // A WasBas project is the workspace root with its entry file');
-const end = source.indexOf('\n    function isVirtualTab(', start);
-assert.ok(start >= 0 && end > start, 'core.js must still hold wasbasProjectRoot() and runCommandFor() in front of isVirtualTab()');
+const end = source.length;
+assert.ok(start >= 0 && end > start, 'run-file.js must still end with wasbasProjectRoot() and runCommandFor()');
 
 const LANGUAGES = { '.bas': 'wasbas', '.go': 'go', '.py': 'python', '.js': 'javascript', '.rs': 'rust' };
 
@@ -28,7 +28,7 @@ function load(state) {
         }
     };
     vm.createContext(sandbox);
-    vm.runInContext(source.slice(start, end) + '\n;globalThis.run = runCommandFor;', sandbox, { filename: 'core.js' });
+    vm.runInContext(source.slice(start, end) + '\n;globalThis.run = runCommandFor;', sandbox, { filename: 'run-file.js' });
     return sandbox.run;
 }
 

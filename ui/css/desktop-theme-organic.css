@@ -841,9 +841,8 @@
     backdrop-filter: none;
 }
 
-/* App tokens for contrast on brass accent in Video Studio and Code Studio */
+/* App tokens for contrast on brass accent in Video Studio */
 .desktop-body[data-theme="organic"] .vs-app { --vs-accent-strong: #6E5118; --vs-accent-hover: #7D5C1C; }
-.desktop-body[data-theme="organic"] .code-studio { --cs-accent-contrast: var(--vd-accent-contrast); }
 
 /* ---- Motion: organic damped spring transitions, gated behind :not([data-animations="false"]) ---- */
 @keyframes vd-theme-organic-rise {
