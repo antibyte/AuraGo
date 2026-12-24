@@ -43,7 +43,9 @@
             });
         }
         runWithInstance(target, () => {
+            const asked = state.openRequest; // A file chosen in the tree meanwhile still comes to the front.
             activateTab(state.activeTabIndex, state.openTabs.length > 0, false);
+            state.openRequest = asked;
             state.openTabs.filter(tabIsShown).forEach(tab => emit('file-open', { tab, path: tab.path, restored: true }));
             sayTabsGone(gone);
         });
@@ -102,14 +104,14 @@
         page.className = 'cs-unread-page';
         page.tabIndex = -1;
         page.setAttribute('role', 'group');
-        page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
+        page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(tab.path) }));
         page.setAttribute('aria-busy', 'true');
         host.append(page);
         tab.waitPage = page;
         // A fast answer needs no word about it.
         const note = setTimeout(bind(() => {
             showOpening(true);
-            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(tab.path) }));
         }), OPEN_NOTE_DELAY_MS);
         readUnreadTab(instance, tab);
         return {

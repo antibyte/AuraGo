@@ -102,9 +102,7 @@
             problems: [],
             diagnosticsRunning: false,
             diagnosticsRequest: null,
-            lastDiagnosticsAt: 0,
             outputLines: [],
-            outputSource: '',
 
             // Aura
             agentMessages: [],
@@ -120,24 +118,13 @@
             gitLog: [],
             gitIsRepo: null,
             gitHistory: [],
-            gitHistoryOpen: true,
-            gitHistoryPath: '',
-            gitHistoryRequest: null,
             gitCommitMessage: '',
             gitIdentityPrompt: false,
             gitIdentityName: '',
             gitIdentityEmail: '',
 
             statusMessage: '',
-            statusTimer: null,
-
-            // What is on screen, for code that only asks. Changing it goes through showView(), hideDock() and toggleDock().
-            get sidebarVisible() { return dockIsVisible('left', this); },
-            get panelVisible() { return dockIsVisible('bottom', this); },
-            get activePanel() { return runWithInstance(this, () => activeView('bottom')); },
-            get agentVisible() { return runWithInstance(this, () => viewIsVisible('aura')); },
-            get gitVisible() { return runWithInstance(this, () => viewIsVisible('git')); },
-            get searchVisible() { return runWithInstance(this, () => viewIsVisible('search')); }
+            statusTimer: null
         };
     }
 
@@ -292,14 +279,6 @@
         return normalizeCodeStudioPath(WORKSPACE_ROOT + '/' + value);
     }
 
-    function codeStudioParentPath(rawPath) {
-        const path = normalizeCodeStudioPath(rawPath);
-        if (path === WORKSPACE_ROOT) return WORKSPACE_ROOT;
-        const index = path.lastIndexOf('/');
-        if (index <= WORKSPACE_ROOT.length) return WORKSPACE_ROOT;
-        return path.slice(0, index) || WORKSPACE_ROOT;
-    }
-
     async function render(container, windowId, context) {
         if (!container) return;
         dispose(windowId);
@@ -321,7 +300,7 @@
             container.innerHTML = shellMarkup();
             watchStudioTheme();
             buildShell();
-            coverEditor(tr('codeStudio.starting', 'Starting container...'));
+            coverEditor(tr('codeStudio.starting', 'Starting container…'));
         });
         try {
             // The editor and its font load while the container starts.
@@ -340,7 +319,7 @@
             if (context && context.path) await runAsyncStep(instance, () => openPath(context.path));
             await runAsyncStep(instance, workspaceReady);
         } catch (err) {
-            if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(err.message || String(err)));
+            if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
     }
 
@@ -406,75 +385,6 @@
 
     function canWrite(instance = state) {
         return isLiveInstance(instance) && !instance.readOnly;
-    }
-
-    // The writing actions by name; a command can say it itself with writes: true.
-    function policyDisables(id, tab = activeTab()) {
-        if (id === 'run-current') id = 'run';
-        const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
-        if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
-        return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
-    }
-
-    // Why a command cannot run now, for its tooltip.
-    function unavailableReason(id, tab = activeTab()) {
-        if (!policyDisables(id, tab)) return '';
-        return policyDisables(id, { path: '' }) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : tr('codeStudio.noFileOpen', 'No file open');
-    }
-
-    function watchStudioPolicy() {
-        const instance = state;
-        const onPolicy = bindInstance(instance, event => {
-            const policy = event.detail || {};
-            if (typeof policy.readonly === 'boolean') {
-                instance.policyRevision++;
-                applyStudioPolicy(policy.readonly);
-            }
-        });
-        document.addEventListener('aurago:desktop-policy', onPolicy);
-        registerDisposer(() => document.removeEventListener('aurago:desktop-policy', onPolicy));
-    }
-
-    function applyStudioPolicy(readOnly) {
-        if (state.readOnly === readOnly) return;
-        state.readOnly = readOnly;
-        state.context.readonly = readOnly;
-        if (state.containerInfo) state.containerInfo.read_only = readOnly;
-        state.openTabs.forEach(tab => (tab.views || []).forEach(view => {
-            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(editorPolicyExtensions(state.cmModule)) });
-            if (view.textarea) view.textarea.readOnly = readOnly;
-        }));
-        lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway
-        if (readOnly) {
-            state.terminalSessions.forEach(session => session.dispose && session.dispose());
-            state.terminalSessions = [];
-            state.runSession = null;
-            syncTerminalAliases();
-        }
-        // While the container starts only the rule is kept; renderShell() draws with it.
-        if (state.phase !== 'ready') return;
-        startTerminal();
-        renderTerminal();
-        renderWindowMenus();
-        renderDeckState();
-        refreshHeads();
-        updatePolicyControls();
-        updateSuggestionStatus();
-        renderStatus();
-        window.CodeStudioCommandPalette?.refresh(state.windowId);
-    }
-
-    // The controls inside the views that write, run or change something.
-    function updatePolicyControls() {
-        const root = studioRoot();
-        if (!root) return;
-        updateFileActionPolicy(root);
-        updateGitControls();
-        updateQuickActions();
-        const message = root.querySelector('[data-git-commit-msg]');
-        if (message) message.readOnly = !canWrite();
-        updateProjectReplaceControls();
-        refreshStartPage();
     }
 
     async function prepareContainer(instance) {
@@ -574,57 +484,13 @@
         cover.querySelector('[data-retry]').addEventListener('click', bind(() => render(state.root, state.windowId, state.context || {})));
     }
 
-    // Brings the terminal to the front and returns the session to write into: the given one, else one where nothing runs and
-    // nothing is typed, else a new one. A shell that has ended, for example after a restart of the container, is started again.
-    function focusRunTerminal(session) {
-        showView('terminal');
-        const terminal = session && state.terminalSessions.includes(session) ? session : terminalForRun();
-        if (!terminal) addTerminalSession();
-        else if (terminal.status === 'closed') restartTerminalSession(terminal);
-        else switchTerminalSession(state.terminalSessions.indexOf(terminal));
-        return activeTerminalSession();
-    }
-
-    // Types a command into the terminal. detail goes along with 'run-start', for example { kind: 'file', path }.
-    function runInTerminal(command, detail) {
-        if (!canWrite()) return;
-        const terminal = focusRunTerminal();
-        if (!terminal) return;
-        state.runSession = terminal;
-        command = workspaceShellCommand(command);
-        renderStatus(tr('codeStudio.running', 'Running...'));
-        writeTerminalBytes(command + '\n', terminal);
-        renderTerminal();
-        emit('run-start', Object.assign({ command, session: terminal }, detail));
-    }
-
-    async function runCurrentFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const tab = activeTab();
-        if (!tab || isVirtualTab(tab)) return;
-        const path = tab.path;
-        let content = editorValue(tab);
-        if (tab.modified || tab.pendingSave) {
-            // The save runs the save actions, which may change the text that gets saved and run.
-            if (!await saveTabWithActions(target, tab)) return;
-            content = editorValue(tab);
-        }
-        if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.pathMutation || tab.modified || editorValue(tab) !== content) return;
-        runWithInstance(target, () => {
-            const command = runCommandFor(path);
-            if (command) runInTerminal(command, { kind: 'file', path });
-            else flashStatus(tr('codeStudio.noRunner', 'No runner for this file'));
-        });
-    }
-
     function toggleSidebar() { toggleDock('left'); }
 
     function showOperationError(err) {
         if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
-        const message = err && err.message ? err.message : String(err || '');
+        const message = errorText(err);
         // In an SSH workspace the error is not a container error.
-        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {error}', { error: message }));
+        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {{error}}', { error: message }));
         writeTerminalLine(message);
     }
 
@@ -674,42 +540,6 @@
         if (!cm.StreamLanguage || !parser) return null;
         if (!streamLanguageCache.has(parser)) streamLanguageCache.set(parser, cm.StreamLanguage.define(parser));
         return streamLanguageCache.get(parser);
-    }
-
-    // A WasBas project is the workspace root with its entry file (wasbas.json, src/main.bas or main.bas) and the
-    // modules it imports. Run starts the project when the workspace has such an entry, so that the modules of the
-    // entry resolve; without one it runs the file alone, like the other languages.
-    function wasbasProjectRoot() {
-        const current = normalizeCodeStudioPath(state.currentPath);
-        const root = current === WORKSPACE_ROOT ? state.files : state.treeCache[WORKSPACE_ROOT];
-        const names = (root || []).map(entry => entry.name || '');
-        const src = (state.treeCache[WORKSPACE_ROOT + '/src'] || []).map(entry => entry.name || '');
-        return names.includes('wasbas.json') || names.includes('main.bas') || src.includes('main.bas') ? WORKSPACE_ROOT : '';
-    }
-
-    function runCommandFor(path) {
-        const quoted = "'" + String(path).replaceAll("'", "'\"'\"'") + "'";
-        const ext = String(path || '').split('.').pop().toLowerCase();
-        const lang = languageForPath(path);
-        if (lang === 'go') return 'go run ' + quoted;
-        if (lang === 'python') return 'python3 ' + quoted;
-        if (lang === 'wasbas') {
-            const project = wasbasProjectRoot();
-            return 'wasbas-dev run ' + (project ? "'" + project + "'" : quoted);
-        }
-        if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
-        if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
-        if (ext === 'c') {
-            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
-                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
-                'gcc -std=c17 -Wall -Wextra -x c ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
-        }
-        if (lang === 'rust') {
-            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
-                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
-                'rustc ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
-        }
-        return null;
     }
 
     // A tab with a kind is no file: a Git diff, a commit, the settings. It is never saved, run, remembered or sent to Aura.
@@ -766,6 +596,17 @@
         return String(path || '').split('/').filter(Boolean).pop() || WORKSPACE_ROOT;
     }
 
+    function runOnWindow(windowId, fn) {
+        const instance = windowId ? instances.get(windowId) : currentInstance();
+        if (!instance) return undefined;
+        latestWindowId = instance.windowId;
+        return runWithInstance(instance, fn);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/number-text.js */
+    // Numbers in the language of the page: counts, sizes and "3 matches in 2 files".
+
     function formatNumber(value, options) {
         return new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
     }
@@ -785,11 +626,77 @@
         return tr(name, text, Object.assign({ count: formatNumber(count), files: formatNumber(files) }, vars));
     }
 
-    function runOnWindow(windowId, fn) {
-        const instance = windowId ? instances.get(windowId) : currentInstance();
-        if (!instance) return undefined;
-        latestWindowId = instance.windowId;
-        return runWithInstance(instance, fn);
+;
+/* ui/js/desktop/apps/code-studio/policy.js */
+    // What a read-only desktop switches off, and what it says about it. The server refuses the same.
+
+    // The writing actions by name; a command can say it itself with writes: true.
+    function policyDisables(id, tab = activeTab()) {
+        if (id === 'run-current') id = 'run';
+        const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
+        if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
+        return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
+    }
+
+    // Why a command cannot run now, for its tooltip.
+    function unavailableReason(id, tab = activeTab()) {
+        if (!policyDisables(id, tab)) return '';
+        return policyDisables(id, { path: '' }) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : tr('codeStudio.noFileOpen', 'No file open');
+    }
+
+    function watchStudioPolicy() {
+        const instance = state;
+        const onPolicy = bindInstance(instance, event => {
+            const policy = event.detail || {};
+            if (typeof policy.readonly === 'boolean') {
+                instance.policyRevision++;
+                applyStudioPolicy(policy.readonly);
+            }
+        });
+        document.addEventListener('aurago:desktop-policy', onPolicy);
+        registerDisposer(() => document.removeEventListener('aurago:desktop-policy', onPolicy));
+    }
+
+    function applyStudioPolicy(readOnly) {
+        if (state.readOnly === readOnly) return;
+        state.readOnly = readOnly;
+        state.context.readonly = readOnly;
+        if (state.containerInfo) state.containerInfo.read_only = readOnly;
+        state.openTabs.forEach(tab => (tab.views || []).forEach(view => {
+            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(editorPolicyExtensions(state.cmModule)) });
+            if (view.textarea) view.textarea.readOnly = readOnly;
+        }));
+        lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway
+        if (readOnly) {
+            state.terminalSessions.forEach(session => session.dispose && session.dispose());
+            state.terminalSessions = [];
+            state.runSession = null;
+            syncTerminalAliases();
+        }
+        // While the container starts only the rule is kept; renderShell() draws with it.
+        if (state.phase !== 'ready') return;
+        startTerminal();
+        renderTerminal();
+        renderWindowMenus();
+        renderDeckState();
+        refreshHeads();
+        updatePolicyControls();
+        updateSuggestionStatus();
+        renderStatus();
+        window.CodeStudioCommandPalette?.refresh(state.windowId);
+    }
+
+    // The controls inside the views that write, run or change something.
+    function updatePolicyControls() {
+        const root = studioRoot();
+        if (!root) return;
+        updateFileActionPolicy(root);
+        updateGitControls();
+        updateQuickActions();
+        const message = root.querySelector('[data-git-commit-msg]');
+        if (message) message.readOnly = !canWrite();
+        updateProjectReplaceControls();
+        refreshStartPage();
     }
 
 ;
@@ -821,6 +728,8 @@
             try { body = text ? JSON.parse(text) : null; } catch (_) { body = null; }
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
+            // The Git routes answer 400 and 409 without a code when only Git itself knows what is wrong.
+            error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409);
             if (body && typeof body === 'object') {
                 error.body = body;
                 error.code = body.code || '';
@@ -2414,12 +2323,42 @@
         element.innerHTML = name ? csIcon(name, size) : '';
     }
 
+    // What stands where nothing is, or where something failed: a sign, what it is, and the way out. All views use this one.
+    // hint and title are plain text, actions is HTML; role is 'alert' when the user has to see it.
+    function emptyPage(icon, title, hint, { actions = '', role = '' } = {}) {
+        return `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${emptyPageParts(icon, title, hint, actions)}</div>`;
+    }
+
+    // The same for a view that keeps its own .cs-empty element.
+    function emptyPageParts(icon, title, hint, actions = '') {
+        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${esc(text)}</div>` : '');
+        return `${csIcon(icon, 28)}${line('title', title)}${line('hint', hint)}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}`;
+    }
+
     function studioButton(className, onClick) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = className;
         if (onClick) button.addEventListener('click', bind(onClick));
         return button;
+    }
+
+    // A text field as high as its text, up to a limit. Returns what fits it after the text has changed; another width, for
+    // instance of a dock that opens, breaks the lines anew by itself.
+    function growingField(box, limit) {
+        let width = 0;
+        const grow = () => {
+            if (!box.offsetParent) return; // hidden: it is fitted when it shows again
+            width = box.clientWidth;
+            box.style.height = 'auto';
+            box.style.height = Math.min(limit, box.scrollHeight) + 'px';
+        };
+        const observer = new ResizeObserver(() => {
+            if (box.clientWidth !== width) requestAnimationFrame(grow);
+        });
+        observer.observe(box);
+        registerDisposer(() => observer.disconnect());
+        return grow;
     }
 
     /* ---- Keyboard in a group of buttons ---- */
@@ -5227,6 +5166,130 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/error-text.js */
+    // What went wrong, in the language of the user: errorText(err) is the one place that turns an error into a sentence.
+    // The server names a code. Its own words are English and meant for the console, so they never stand in the window. What
+    // Git or another tool printed is no such text: it is shown as it is, because it is all there is to know.
+
+    const ERROR_TEXTS = {
+        // What the settings or the login do not allow
+        unauthorized: () => lspCauseText('signed-out'),
+        access_revoked: () => tr('codeStudio.errorAccessRevoked', 'Your access has ended. Sign in again.'),
+        desktop_readonly: () => lspCauseText('read-only'),
+        desktop_disabled: () => lspCauseText('desktop-off'),
+        code_studio_disabled: () => lspCauseText('studio-off'),
+        docker_disabled: () => lspCauseText('docker-off'),
+        docker_readonly: () => lspCauseText('docker-read-only'),
+        not_available: () => tr('codeStudio.errorNotHere', 'This is not possible in this workspace.'),
+        // The workspace
+        container_not_running: () => tr('codeStudio.terminalNoContainer', 'The container is not running'),
+        container_stopped: () => tr('codeStudio.errorContainerStopped', 'The container was stopped.'),
+        container_changed: () => tr('codeStudio.errorContainerChanged', 'The container was replaced in the meantime. Try again.'),
+        command_not_found: () => tr('codeStudio.errorCommandMissing', 'This program is not installed in the workspace.'),
+        cwd_not_found: () => tr('codeStudio.errorFolderGone', 'The folder does not exist any more.'),
+        ssh_sessions_busy: () => tr('codeStudio.errorTooManySessions', 'The computer allows no more connections. Close a terminal and try again.'),
+        shutting_down: () => tr('codeStudio.errorShuttingDown', 'AuraGo is shutting down.'),
+        // Files
+        file_exists: () => tr('codeStudio.errorFileExists', 'There is already something with this name.'),
+        file_changed: () => tr('codeStudio.errorFileChanged', 'The file was changed in the meantime.'),
+        file_unreadable: () => tr('codeStudio.saveUnreadable', 'It could not be compared with the version on disk, so nothing was written.'),
+        file_too_large: () => tr('codeStudio.saveTooLargePlain', 'It is too large.'),
+        request_too_large: () => tr('codeStudio.saveTooLargePlain', 'It is too large.'),
+        invalid_path: () => tr('codeStudio.errorPath', 'This path cannot be used. It must lie inside the workspace.'),
+        download_failed: () => tr('codeStudio.errorDownload', 'The download broke off.'),
+        disk_full: () => tr('codeStudio.saveDiskFull', 'There is no space left on the disk.'),
+        permission_denied: () => tr('codeStudio.fileDenied', 'There is no permission for this.'),
+        search_pattern_invalid: () => tr('codeStudio.searchPatternInvalid', 'This expression is not valid'),
+        // The local history
+        history_not_found: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),
+        history_content_lost: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),
+        history_file_changed: () => tr('codeStudio.errorFileChanged', 'The file was changed in the meantime.'),
+        history_file_failed: () => tr('codeStudio.errorHistoryFile', 'The file could not be read or written.'),
+        history_failed: () => tr('codeStudio.errorHistory', 'The local history does not answer.'),
+        history_unavailable: () => tr('codeStudio.errorHistory', 'The local history does not answer.'),
+        // Git
+        git_target_changed: () => tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.'),
+        git_head_changed: () => tr('codeStudio.errorGitHead', 'There are new commits in the meantime. Check the refreshed list.'),
+        git_diff_changed: () => tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.'),
+        git_dirty: () => tr('codeStudio.gitDirty', 'Commit or stash your changes first.'),
+        git_operation_running: () => tr('codeStudio.errorGitBusy', 'Finish or cancel the merge or rebase first.'),
+        git_auth_failed: () => tr('codeStudio.gitAuthFailed', 'Check the Git credentials in this workspace.'),
+        git_diverged: () => tr('codeStudio.gitDiverged', 'Fast-forward unavailable. Fetch and check both branches.'),
+        git_sync_failed: () => tr('codeStudio.gitSyncFailed', 'Check the remote and network in this workspace.'),
+        git_locked: () => tr('codeStudio.gitLocked', 'Another Git command is still running. Try again in a moment.'),
+        git_timeout: () => tr('codeStudio.gitTimeout', 'Git took too long to answer. Try again.'),
+        git_permission_denied: () => tr('codeStudio.gitNoPermission', 'Git may not write here. Check who owns the files.'),
+        git_unsafe_repository: () => tr('codeStudio.errorGitOwner', 'Git refuses this repository because its files belong to another user.'),
+        git_disk_full: () => tr('codeStudio.gitDiskFull', 'The disk is full.'),
+        git_sign_failed: () => tr('codeStudio.gitSignFailed', 'The commit could not be signed. Check the signing key.'),
+        git_identity_required: () => tr('codeStudio.errorGitIdentity', 'Git needs your name and your e-mail address first.'),
+        git_failed: () => tr('codeStudio.errorGitFailed', 'Git could not finish this. "git status" in the terminal shows more.'),
+        git_message_required: () => tr('codeStudio.errorGitMessage', 'A commit needs a message.'),
+        git_add_failed: () => tr('codeStudio.errorGitAdd', 'The files could not be staged.'),
+        git_conflict_markers: () => tr('codeStudio.gitMarkersLeft', 'The file still contains conflict marks.'),
+        git_file_conflicted: () => tr('codeStudio.errorGitConflicted', 'Resolve the conflict in this file first.'),
+        git_stage_missing: () => tr('codeStudio.gitSideMissing', 'This side does not have the file. Keep the other one or delete the file.'),
+        git_not_conflicted: () => tr('codeStudio.gitNotConflicted', 'This conflict is already resolved.'),
+        git_file_missing: () => tr('codeStudio.errorGitFileMissing', 'The file does not exist in this version.'),
+        git_special_file: () => tr('codeStudio.errorGitSpecial', 'This is a link or a submodule. Only the whole of it can be staged.'),
+        git_filtered_file: () => tr('codeStudio.errorGitFiltered', 'Git converts this file (for example with LFS). Only the whole of it can be staged.'),
+        git_blob_unreadable: () => tr('codeStudio.errorGitBroken', 'Git cannot read this version. The repository may be damaged.'),
+        git_output_too_large: () => tr('codeStudio.errorGitTooMuch', 'The answer of Git is too large to show.'),
+        git_ref_not_found: () => tr('codeStudio.errorGitRef', 'This branch, tag or commit does not exist any more.'),
+        git_invalid_ref: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_detached_head: () => tr('codeStudio.errorGitDetached', 'No branch is checked out. Switch to a branch first.'),
+        git_merge_commit: () => tr('codeStudio.errorGitMergeCommit', 'This does not work with a merge commit.'),
+        git_commit_published: () => tr('codeStudio.errorGitPublished', 'This commit is already on the server.'),
+        git_remote_exists: () => tr('codeStudio.errorGitRemoteExists', 'There is already a server with this name.'),
+        git_remote_not_found: () => tr('codeStudio.errorGitRemoteGone', 'This server is no longer saved in the repository.'),
+        git_remote_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_remote_url_invalid: () => tr('codeStudio.errorGitUrl', 'Use an https or ssh address, or user@host:path.'),
+        git_remote_url_password: () => tr('codeStudio.errorGitUrlPassword', 'The address must not contain a password or token.'),
+        git_tag_exists: () => tr('codeStudio.errorGitTagExists', 'There is already a tag with this name.'),
+        git_remote_tag_exists: () => tr('codeStudio.errorGitTagRemote', 'The server already has another tag with this name.'),
+        git_tag_not_found: () => tr('codeStudio.errorGitTagGone', 'This tag does not exist any more.'),
+        git_tag_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
+        git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
+        git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
+        git_workspace_subfolder: () => tr('codeStudio.errorGitSubfolder', 'The repository begins above this folder. Open the folder of the repository.')
+    };
+
+    // After an await no window is at hand (state), and with two windows a guess could name the wrong computer.
+    function silentWorkspaceText() {
+        return state ? hostOrContainerText() : tr('codeStudio.errorNoConnection', 'The workspace does not answer');
+    }
+
+    // Without a code the status of the answer says at least who is asked: the user, the settings or AuraGo.
+    function statusText(status) {
+        if (status === 401) return lspCauseText('signed-out');
+        if (status === 403) return lspCauseText('refused');
+        if (status === 404) return tr('codeStudio.errorGone', 'It does not exist any more.');
+        if (status === 413) return tr('codeStudio.saveTooLargePlain', 'It is too large.');
+        if (status === 408 || status === 504) return tr('codeStudio.errorTooSlow', 'It took too long. Try again.');
+        if (status === 429) return tr('codeStudio.errorTooMany', 'Too much at once. Try again in a moment.');
+        if (status === 502 || status === 503) return silentWorkspaceText();
+        return tr('codeStudio.errorOther', 'AuraGo could not do this. The log of AuraGo names the reason.');
+    }
+
+    // The kinds that document-model.js reads from an answer without a code.
+    const ERROR_KINDS = ['offline', 'signed-out', 'locked', 'access', 'denied', 'disk-full'];
+
+    function errorText(err) {
+        const code = GIT_MODEL.errorCode(err);
+        const kind = DOC.saveErrorKind(err);
+        const status = Number(err && err.status) || 0;
+        const sentence = text => (/[\p{L}\p{N})]$/u.test(text) ? text + '.' : text);
+        if (Object.hasOwn(ERROR_TEXTS, code)) return sentence(ERROR_TEXTS[code]());
+        if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
+        if (kind === 'connection') return sentence(silentWorkspaceText());
+        if (ERROR_KINDS.includes(kind)) return sentence(saveFailureReason({ saveError: kind }));
+        if (!status || err.printed) return String(err && err.message || err || '').trim();
+        console.warn('[code-studio]', status, code, String(err.message || '').slice(0, 300));
+        return sentence(statusText(status));
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/undo-model.js */
 /* What can come back after a file was discarded, resolved or deleted. The server puts the old contents into the local history
    and answers with "kept" and "not_kept"; this part knows beforehand what the server will refuse, so that a question can say
@@ -5517,7 +5580,7 @@
     function showUndoResult({ restored, changed, failed }) {
         const lines = [];
         if (changed.length) lines.push(tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names: fileNames(changed) }));
-        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error && failed[0].error.message || '' }));
+        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
         const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
             : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
@@ -6438,7 +6501,7 @@
         // A fast answer needs no word about it.
         const note = setTimeout(bindInstance(target, () => {
             if (target.openRequest !== request) return;
-            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(path) }));
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(path) }));
             showOpening(true);
         }), OPEN_NOTE_DELAY_MS);
         const read = await readTabFile(target, path);
@@ -6748,7 +6811,9 @@
             });
         }
         runWithInstance(target, () => {
+            const asked = state.openRequest; // A file chosen in the tree meanwhile still comes to the front.
             activateTab(state.activeTabIndex, state.openTabs.length > 0, false);
+            state.openRequest = asked;
             state.openTabs.filter(tabIsShown).forEach(tab => emit('file-open', { tab, path: tab.path, restored: true }));
             sayTabsGone(gone);
         });
@@ -6807,14 +6872,14 @@
         page.className = 'cs-unread-page';
         page.tabIndex = -1;
         page.setAttribute('role', 'group');
-        page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
+        page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(tab.path) }));
         page.setAttribute('aria-busy', 'true');
         host.append(page);
         tab.waitPage = page;
         // A fast answer needs no word about it.
         const note = setTimeout(bind(() => {
             showOpening(true);
-            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(tab.path) }));
         }), OPEN_NOTE_DELAY_MS);
         readUnreadTab(instance, tab);
         return {
@@ -11695,7 +11760,7 @@
         try {
             result = await requestsOf(target)(() => runFormatter(kind, tab, source));
         } catch (err) {
-            result = { error: err && err.message ? err.message : String(err) };
+            result = { error: errorText(err) };
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return false;
         return runWithInstance(target, () => {
@@ -12214,7 +12279,7 @@
         }, err => {
             if (err.code === 'workspace_changed' || tree.loading.get(path) !== read || quiet) return null;
             if (!isLiveInstance(target)) return null;
-            const text = runWithInstance(target, () => fileErrorText(err));
+            const text = runWithInstance(target, () => errorText(err));
             tree.failed.set(path, text);
             if (path === target.currentPath) target.treeError = text;
             return null;
@@ -12634,21 +12699,21 @@
         if (box.csDrawn === signature) return;
         box.csDrawn = signature;
         const button = (id, icon, label) => `<button type="button" class="cs-btn" data-tree-do="${id}">${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
-        const page = (role, title, hint, buttons) => `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${title ? `<div class="cs-empty-title">${esc(title)}</div>` : ''}${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}${buttons ? `<div class="cs-empty-actions">${buttons}</div>` : ''}</div>`;
+        const page = (icon, role, title, hint, actions) => emptyPage(icon, title, hint, { actions, role });
         if (kind === 'loading') {
-            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files...'))}">${'<i></i>'.repeat(7)}</div>`;
+            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files…'))}">${'<i class="cs-skeleton"></i>'.repeat(7)}</div>`;
         } else if (kind === 'error') {
-            box.innerHTML = page('alert', listing ? '' : tr('codeStudio.filesFailed', 'The files could not be read'),
+            box.innerHTML = page('error', 'alert', listing ? '' : tr('codeStudio.filesFailed', 'The files could not be read'),
                 listing ? tr('codeStudio.filesOld', 'The files could not be read again, so this list may be old. {{error}}', { error: treeError }) : treeError,
                 button('retry', 'refresh', tr('codeStudio.previewRetry', 'Try again')));
         } else if (kind === 'none') {
-            box.innerHTML = page('status', tr('codeStudio.filterNone', 'No file is called that'), complete ? '' : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'),
+            box.innerHTML = page('filter', 'status', tr('codeStudio.filterNone', 'No file is called that'), complete ? '' : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'),
                 button('search', 'search', tr('codeStudio.searchContents', 'Search in the files')));
         } else if (kind === 'empty') {
             box.innerHTML = canWrite()
-                ? page('', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.emptyFolderHint', 'Make a file, or drag files here.'),
+                ? page('folder', '', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.emptyFolderHint', 'Make a file, or drag files here.'),
                     button('new-file', 'file-plus', tr('codeStudio.newFile', 'New File')) + button('upload', 'upload', tr('codeStudio.upload', 'Upload')))
-                : page('', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), '');
+                : page('folder', '', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), '');
         } else {
             box.replaceChildren();
         }
@@ -12995,7 +13060,7 @@
         row.csDrawn = drawn;
         row.dataset.note = item.note;
         const text = {
-            loading: tr('codeStudio.loadingFolder', 'Reading the folder...'),
+            loading: tr('codeStudio.loadingFolder', 'Reading the folder…'),
             empty: tr('codeStudio.emptyFolder', 'Empty folder'),
             more: tr('codeStudio.filterMore', 'There are more. Type another letter.'),
             error: tr('codeStudio.folderFailed', 'Could not be read. Try again')
@@ -13293,10 +13358,10 @@
                     endTreeEdit(edit, null);
                     const changed = err.code === 'workspace_changed';
                     if (edit.saved || (changed && err.sent)) return; // It is done. Whoever did it has said so.
-                    showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: changed ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : fileErrorText(err), tone: 'danger' });
+                    showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: changed ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : errorText(err), tone: 'danger' });
                     return;
                 }
-                showTreeNameError(input, fileErrorText(err));
+                showTreeNameError(input, errorText(err));
                 if (document.activeElement !== input) input.focus({ preventScroll: true });
             });
             return;
@@ -13662,14 +13727,6 @@
         return false;
     }
 
-    // Why something did not work with files, in plain words where the reason is known.
-    function fileErrorText(err) {
-        const kind = DOC.saveErrorKind(err);
-        if (['connection', 'offline', 'signed-out', 'locked', 'access', 'disk-full'].includes(kind)) return saveFailureReason({ saveError: kind });
-        if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
-        return err && err.message || String(err);
-    }
-
     // The server did it, but the window has changed to another workspace since.
     function sayDoneBefore(target, err, text) {
         if (err.code === 'workspace_changed' && err.sent && isLiveInstance(target)) runWithInstance(target, () => showNotice({ text }));
@@ -13878,7 +13935,7 @@
             closeTabsOf(gone);
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
@@ -13932,7 +13989,7 @@
             return Promise.resolve();
         }
         return exportDesktopFile({ path: entry.path, name: entry.name || baseName(entry.path), url }).catch(err => {
-            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: fileErrorText(err), tone: 'danger' }));
+            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: errorText(err), tone: 'danger' }));
         });
     }
 
@@ -14050,7 +14107,7 @@
         }
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : fileErrorText(reason), tone: 'danger' })); };
+        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : errorText(reason), tone: 'danger' })); };
         let present;
         try {
             present = (await ask(() => apiClient.files(folder))).files || [];
@@ -14118,7 +14175,7 @@
         runWithInstance(target, () => {
             const left = steps.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
@@ -14338,8 +14395,8 @@
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
-                refused ? fileErrorText(refused) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                refused ? errorText(refused) : '',
                 stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) }) : ''
             ].filter(Boolean).join(' ');
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
@@ -14949,7 +15006,7 @@
         }
         if (git.key !== key || !ask.here()) return;
         runWithInstance(target, () => {
-            const error = failure ? fileErrorText(failure) : '';
+            const error = failure ? errorText(failure) : '';
             const commits = answer && answer.commits || [];
             const known = new Set(skip ? git.commits.map(commit => commit.hash) : []);
             Object.assign(git, {
@@ -15041,7 +15098,7 @@
         timeline.list.set(rows);
         const note = timeline.scroller.querySelector('.cs-files-note');
         const text = !key ? '' : git.error ? tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })
-            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits...') : '';
+            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits…') : '';
         note.hidden = !text;
         setText(note.firstElementChild, text);
         note.lastElementChild.hidden = !git.error;
@@ -15480,7 +15537,7 @@
         const plan = model.searchRequests(options);
         // The old list stays until the new one is there. Only a search that takes long says so.
         const slow = setTimeout(() => { if (current()) runWithInstance(target, () => {
-            renderSearchSummary(tr('codeStudio.searchRunning', 'Searching...'));
+            renderSearchSummary(tr('codeStudio.searchRunning', 'Searching…'));
             renderSearchNote();
         }); }, SEARCH_REST);
         let answers = [];
@@ -15768,12 +15825,12 @@
         const note = shellPart('[data-search-note]');
         const options = state.searchOptions || {};
         const button = (id, label) => `<button type="button" class="cs-btn is-small" data-search-step="${id}">${esc(label)}</button>`;
-        const page = (icon, title, hint, actions = '') => `<div class="cs-empty">${csIcon(icon, 28)}${title ? `<div class="cs-empty-title">${esc(title)}</div>` : ''}${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}</div>`;
+        const page = (icon, title, hint, actions = '') => emptyPage(icon, title, hint, { actions, role: state.searchError ? 'alert' : '' });
         let html = '';
         if (state.searchError) {
             const pattern = state.searchError.status === 400 && options.regex;
-            html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), state.searchError.message, button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
-                : page('error', tr('codeStudio.searchFailed', 'The search did not work'), state.searchError.message, button('retry', tr('codeStudio.previewRetry', 'Try again')));
+            html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), '', button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
+                : page('error', tr('codeStudio.searchFailed', 'The search did not work'), errorText(state.searchError), button('retry', tr('codeStudio.previewRetry', 'Try again')));
         } else if (!state.searchPerformed) {
             html = state.searchAbort ? '' : page('search', '', tr('codeStudio.searchStart', 'Type what you are looking for'));
         } else if (!state.searchResults.length) {
@@ -16258,7 +16315,7 @@
     // Why nothing can be replaced now; '' when it can.
     function projectReplaceReason(job = projectReplaceJob()) {
         if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-        if (state.projectReplaceBusy) return tr('codeStudio.replaceRunning', 'Replacing...');
+        if (state.projectReplaceBusy) return tr('codeStudio.replaceRunning', 'Replacing…');
         if (state.searchQuery && !job) return tr('codeStudio.replaceInvalidRegex', 'This expression is not valid JavaScript regex syntax.');
         return '';
     }
@@ -16347,7 +16404,7 @@
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
-            if (files.length > 1) renderSearchSummary(tr('codeStudio.replaceRunning', 'Replacing...'));
+            if (files.length > 1) renderSearchSummary(tr('codeStudio.replaceRunning', 'Replacing…'));
         });
         try {
             for (const file of files) {
@@ -16474,7 +16531,7 @@
         if (err && err.status === 413) {
             return projectReplaceSkip('error', 'codeStudio.replaceSkippedTooLarge', '{{path}}: larger than the file size limit, skipped', file.label);
         }
-        return { status: 'error', message: file.label + ': ' + (err && err.message ? err.message : String(err || '')) };
+        return { status: 'error', message: file.label + ': ' + errorText(err) };
     }
 
 ;
@@ -16511,7 +16568,7 @@
         state.projectReplaceReport = report;
         const summary = replaceSummary(report);
         const unsaved = report.buffers ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers }) : '';
-        const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', '{{count}} files were left out.', { count: report.skipped.length }) : '';
+        const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', 'Files left out: {{count}}.', { count: report.skipped.length }) : '';
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
         }
@@ -16967,7 +17024,7 @@
         review.missing = code === 'git_not_installed';
         if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.
-            review.error = error && !review.missing ? gitErrorMessage(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+            review.error = error && !review.missing ? errorText(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
         } else {
             review.error = '';
             state.gitIsRepo = result ? result.is_repo !== false : null;
@@ -17194,28 +17251,6 @@
         const target = state;
         target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
         await runAsyncStep(target, () => refreshFiles(target.currentPath));
-    }
-
-    /* ---- Errors in plain words ---- */
-
-    function gitErrorMessage(err) {
-        switch (GIT_MODEL.errorCode(err)) {
-        case 'git_target_changed': return tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.');
-        case 'git_diff_changed': return tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.');
-        case 'git_dirty': return tr('codeStudio.gitDirty', 'Commit or stash your changes first.');
-        case 'git_auth_failed': return tr('codeStudio.gitAuthFailed', 'Check the Git credentials in this workspace.');
-        case 'git_diverged': return tr('codeStudio.gitDiverged', 'Fast-forward unavailable. Fetch and check both branches.');
-        case 'git_sync_failed': return tr('codeStudio.gitSyncFailed', 'Check the remote and network in this workspace.');
-        case 'git_locked': return tr('codeStudio.gitLocked', 'Another Git command is still running. Try again in a moment.');
-        case 'git_timeout': return tr('codeStudio.gitTimeout', 'Git took too long to answer. Try again.');
-        case 'git_permission_denied': return tr('codeStudio.gitNoPermission', 'Git may not write here. Check who owns the files.');
-        case 'git_disk_full': return tr('codeStudio.gitDiskFull', 'The disk is full.');
-        case 'git_sign_failed': return tr('codeStudio.gitSignFailed', 'The commit could not be signed. Check the signing key.');
-        case 'git_conflict_markers': return tr('codeStudio.gitMarkersLeft', 'The file still contains conflict marks.');
-        case 'git_stage_missing': return tr('codeStudio.gitSideMissing', 'This side does not have the file. Keep the other one or delete the file.');
-        case 'git_not_conflicted': return tr('codeStudio.gitNotConflicted', 'This conflict is already resolved.');
-        default: return String(err && err.message || err || '').trim();
-        }
     }
 
 ;
@@ -17475,7 +17510,7 @@
             askGitIdentity();
             return;
         }
-        const message = gitErrorMessage(err);
+        const message = errorText(err);
         if (!message) return;
         appendOutput(message, 'git');
         const terminal = { id: 'terminal', icon: 'terminal', label: tr('codeStudio.gitOpenTerminal', 'Open terminal'), write: true, run: addTerminalSession };
@@ -18047,7 +18082,7 @@
         host.hidden = !clean;
         if (!clean) return;
         const [last] = state.gitLog;
-        const html = `${csIcon(last ? 'success' : 'git', 24)}<div class="cs-empty-title">${esc(last ? tr('codeStudio.gitCleanTitle', 'Everything is committed') : tr('codeStudio.gitEmpty', 'No commits yet'))}</div>`
+        const html = `${csIcon(last ? 'success' : 'git', 28)}<div class="cs-empty-title">${esc(last ? tr('codeStudio.gitCleanTitle', 'Everything is committed') : tr('codeStudio.gitEmpty', 'No commits yet'))}</div>`
             + (last ? `<button type="button" class="cs-btn is-ghost cs-git-last" title="${esc(tr('codeStudio.gitShowCommit', 'Show commit'))}"><span>${esc(last.message || '')}</span><small>${esc(gitRelativeDate(last.date))}</small></button>`
                 : `<div class="cs-empty-hint">${esc(tr('codeStudio.gitEmptyHint', 'Create a file, it will appear here.'))}</div>`);
         if (host.csHtml === html) return;
@@ -18568,7 +18603,7 @@
             if (!live()) return false;
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
-                inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New on {{target}}: {{count}} commits', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
+                inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
                 finished = true;
                 return true;
             }
@@ -18774,8 +18809,8 @@
     // The branch menu: at the branch in the status bar and behind "Switch branch". Creates, switches and deletes.
 
     registerStudioCommands('git', [
-        ['git-switch-branch', () => tr('codeStudio.gitSwitchCommand', 'Git: Switch branch...'), { icon: 'branch-switch', why: gitWhy(), when: () => state.gitIsRepo === true, run: () => showGitBranchMenu(gitBranchAnchor()) }],
-        ['git-new-branch', () => tr('codeStudio.gitCreateCommand', 'Git: Create branch...'), { icon: 'branch-new', writes: true, why: gitWhy(), when: () => state.gitIsRepo === true, run: () => createGitBranch() }]
+        ['git-switch-branch', () => tr('codeStudio.gitSwitchCommand', 'Git: Switch branch…'), { icon: 'branch-switch', why: gitWhy(), when: () => state.gitIsRepo === true, run: () => showGitBranchMenu(gitBranchAnchor()) }],
+        ['git-new-branch', () => tr('codeStudio.gitCreateCommand', 'Git: Create branch…'), { icon: 'branch-new', writes: true, why: gitWhy(), when: () => state.gitIsRepo === true, run: () => createGitBranch() }]
     ]);
 
     // The menu opens at the branch in the status bar. Without one (focus mode) it opens at the head of the view.
@@ -18811,7 +18846,7 @@
             disabled: !!reason && name !== current, reason, action: same(() => name !== current && changeGitBranch(name, 'switch'))
         }));
         if (items.length) items.push({ separator: true });
-        items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch...'), icon: 'branch-new', disabled: !!reason, reason, action: same(() => createGitBranch()) });
+        items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch…'), icon: 'branch-new', disabled: !!reason, reason, action: same(() => createGitBranch()) });
         // A branch that only exists on the server: switching creates the local one that follows it.
         const taken = new Set(local);
         const remote = all.filter(name => name.startsWith('remotes/')).map(name => name.slice('remotes/'.length))
@@ -18892,7 +18927,7 @@
 
     registerStudioCommands('git', [
         ['git-stash', () => tr('codeStudio.gitStashCommand', 'Git: Stash changes'), { icon: 'stash', writes: true, why: gitWhy(gitStashReason), when: () => gitCanStash(), run: () => saveGitStash() }],
-        ['git-stash-named', () => tr('codeStudio.gitStashNamedCommand', 'Git: Stash changes with a name...'), { icon: 'stash', writes: true, why: gitWhy(gitStashReason), when: () => gitCanStash(), run: () => nameGitStash() }]
+        ['git-stash-named', () => tr('codeStudio.gitStashNamedCommand', 'Git: Stash changes with a name…'), { icon: 'stash', writes: true, why: gitWhy(gitStashReason), when: () => gitCanStash(), run: () => nameGitStash() }]
     ]);
 
     function gitCanStash() {
@@ -19116,12 +19151,6 @@
         return `<span class="cs-git-status cs-git-marker" data-git-kind="${kind}" data-git-marker>${esc(code)}</span>`;
     }
 
-    // The attribute that colours the name of a changed file in the tree.
-    function gitTreeState(path) {
-        const change = state.gitReview.files.get(path);
-        return change ? ` data-git-kind="${gitTreeKind(change).kind}"` : '';
-    }
-
     function refreshGitMarkers() {
         const { files } = state.gitReview;
         files.clear();
@@ -19275,7 +19304,7 @@
             patch = await requestsOf(target)(() => (tab.stashHash ? apiClient.gitStashDiff(tab.stashHash, tab.repository)
                 : apiClient.gitDiff(tab.gitPath, tab.staged, tab.untracked, tab.repository)));
         } catch (err) {
-            error = runWithInstance(target, () => gitErrorMessage(err));
+            error = runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
         runWithInstance(target, () => {
@@ -19613,7 +19642,7 @@
             answer = await apiClient.gitGraph({ limit, skip, scope: path ? 'head' : 'all', ...(query && { q: query }), ...(path && { path }) });
         } catch (err) {
             // Beyond the last commit there is nothing more, and that is no error.
-            error = GIT_MODEL.errorCode(err) === 'git_graph_end' ? '' : runWithInstance(target, () => gitErrorMessage(err));
+            error = GIT_MODEL.errorCode(err) === 'git_graph_end' ? '' : runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || target.gitReview.history !== history || history.request !== request) return;
         runWithInstance(target, () => {
@@ -19705,7 +19734,7 @@
         return [
             { label: tr('codeStudio.gitShowCommit', 'Show commit'), icon: 'commit', run: () => openGitCommit(commit.hash) },
             { type: 'separator' },
-            { label: tr('codeStudio.gitBranchHere', 'Create a branch here...'), icon: 'branch-new', disabled: !!reason, reason, run: () => createGitBranch(commit.hash) },
+            { label: tr('codeStudio.gitBranchHere', 'Create a branch here…'), icon: 'branch-new', disabled: !!reason, reason, run: () => createGitBranch(commit.hash) },
             { type: 'separator' },
             { label: tr('codeStudio.gitCopyHash', 'Copy hash'), icon: 'hash', run: () => copyTextToClipboard(commit.hash) },
             { label: tr('codeStudio.gitCopySubject', 'Copy message'), icon: 'copy', run: () => copyTextToClipboard(commit.subject) }
@@ -19776,7 +19805,7 @@
             const result = await apiClient.gitShow(id, repository);
             if (tab.commitRequest === request) Object.assign(tab, { commit: result, short: result.short || tab.short });
         } catch (err) {
-            if (tab.commitRequest === request) tab.error = runWithInstance(target, () => gitErrorMessage(err)) || String(err);
+            if (tab.commitRequest === request) tab.error = runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.commitRequest !== request) return;
         runWithInstance(target, () => {
@@ -19820,8 +19849,8 @@
         const short = commit && commit.short || tab.short;
         let body;
         if (!commit) {
-            body = `<div class="cs-diff-content">${tab.error ? `<div class="cs-empty" role="alert"><div class="cs-empty-hint">${esc(tab.error)}</div></div>`
-                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit...'))}</span></span>`}</div>`;
+            body = `<div class="cs-diff-content">${tab.error ? emptyPage('error', '', tab.error, { role: 'alert' })
+                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit…'))}</span></span>`}</div>`;
         } else {
             const files = Array.isArray(commit.files) ? commit.files : [];
             body = `<div class="cs-git-commit-meta">
@@ -19829,7 +19858,7 @@
                     <div class="cs-git-commit-facts"><span title="${esc(commit.email || '')}">${csIcon('user', 13)}${esc(commit.author || '')}</span><span title="${esc(gitAbsoluteDate(commit.date))}">${esc(gitRelativeDate(commit.date))}</span></div>
                     ${gitCommitFilesHtml(files, GIT_MODEL.patchNumbers(commit.diff, commit.truncated))}
                 </div>
-                <div class="cs-diff-content" dir="ltr">${commit.diff ? diffLinesHtml(commit.diff) : `<div class="cs-empty"><div class="cs-empty-hint">${esc(tr('codeStudio.noChanges', 'No changes'))}</div></div>`}${commit.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : ''}</div>`;
+                <div class="cs-diff-content" dir="ltr">${commit.diff ? diffLinesHtml(commit.diff) : emptyPage('git', '', tr('codeStudio.noChanges', 'No changes'))}${commit.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : ''}</div>`;
         }
         const label = tr('codeStudio.gitCopyHash', 'Copy hash');
         const facts = commit ? `<button type="button" class="cs-iconbtn is-small" data-commit-copy title="${esc(label)}" aria-label="${esc(label)}">${csIcon('copy', 13)}</button>${gitDiffStatsHtml(gitPatchStats(commit.diff || ''))}` : '';
@@ -21199,7 +21228,7 @@
         tools.append(send, stop);
         form.append(chips, box, note, tools);
         host.append(form);
-        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop });
+        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
         wireAuraComposer(state.aura);
         setAuraDraft(state.agentDraft || takeStoredDraft());
     }
@@ -21207,7 +21236,7 @@
     function wireAuraComposer({ form, box }) {
         box.addEventListener('input', bind(() => {
             state.agentDraft = box.value;
-            growAuraField();
+            state.aura.grow();
             updateAuraComposer();
         }));
         box.addEventListener('keydown', bind(event => {
@@ -21245,7 +21274,7 @@
     function setAuraDraft(text) {
         state.agentDraft = text;
         state.aura.box.value = text;
-        growAuraField();
+        state.aura.grow();
         updateAuraComposer();
     }
 
@@ -21271,13 +21300,6 @@
             sessionStorage.removeItem(AURA_DRAFT_KEY);
             return stored.text;
         } catch (_) { return ''; }
-    }
-
-    function growAuraField() {
-        const { box } = state.aura;
-        if (!box.offsetParent) return; // hidden: update() of the view does it when the field shows again
-        box.style.height = 'auto';
-        box.style.height = Math.min(AURA_FIELD_HEIGHT, box.scrollHeight) + 'px';
     }
 
     function updateAuraComposer() {
@@ -21590,7 +21612,6 @@
                 update() {
                     renderAuraLog();
                     renderAgentContext();
-                    growAuraField();
                 },
                 focus: focusAgentInput,
                 actions: () => [{
@@ -22160,7 +22181,7 @@
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running...')) renderStatus();
+        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running…')) renderStatus();
         renderTerminal();
     }
 
@@ -22352,7 +22373,7 @@
         } catch (err) {
             if (err.code === 'workspace_changed') return;
             if (err.status === 401) end.kind = 'signed-out';
-            else text = err.status ? String(err.message || '') : tr('codeStudio.terminalNoServer', 'AuraGo does not answer');
+            else text = errorText(err);
         }
         if (session.end !== end || !ask.here()) return;
         end.text = text;
@@ -22574,7 +22595,7 @@
         empty.hidden = !reason;
         if (empty.dataset.shown === reason) return;
         empty.dataset.shown = reason;
-        empty.innerHTML = csIcon(canWrite() ? 'terminal' : 'lock', 28) + `<div class="cs-empty-hint">${esc(reason)}</div>`;
+        empty.innerHTML = emptyPageParts(canWrite() ? 'terminal' : 'lock', '', reason);
         if (!canWrite()) return;
         const actions = document.createElement('div');
         actions.className = 'cs-empty-actions';
@@ -23588,7 +23609,7 @@
             host.classList.add('cs-scroll');
             host.dataset.outputPanel = '';
             host.innerHTML = `<div class="cs-output-list" data-output-list role="log" tabindex="0" aria-label="${esc(label)}" hidden></div>
-                <div class="cs-empty" data-output-empty>${csIcon('output', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.outputEmpty', 'What checks and formatters print appears here.'))}</div></div>`;
+                <div class="cs-empty" data-output-empty>${emptyPageParts('output', '', tr('codeStudio.outputEmpty', 'What checks and formatters print appears here.'))}</div>`;
             const list = host.querySelector('[data-output-list]');
             list.addEventListener('click', bind(openOutputLink));
             list.addEventListener('keydown', bind(event => {
@@ -24061,7 +24082,7 @@
         target.diagnosticsRunning = true;
         runWithInstance(target, () => {
             refreshHeads();
-            renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking...'));
+            renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking…'));
         });
         const request = Symbol();
         target.diagnosticsRequest = request;
@@ -24080,7 +24101,6 @@
                 state.diagnosticsRunning = false;
                 state.failedCheck = failed && !parsed.length ? plan.source : '';
                 setProblems([...others, ...parsed]);
-                state.lastDiagnosticsAt = Date.now();
                 refreshHeads();
                 // What was found stands in the list and in the status bar already.
                 if (state.failedCheck) flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
@@ -24237,7 +24257,7 @@
         return [
             {
                 id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
-                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
+                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking…') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
             },
             {
                 id: 'fold', icon: folded ? 'expand-all' : 'collapse-all', title: fold, disabled: !heads.length,
@@ -24427,7 +24447,7 @@
         if (empty.dataset.shown === why) return;
         empty.dataset.shown = why;
         const inside = empty.contains(document.activeElement);
-        const page = (icon, text) => { empty.innerHTML = `${icon}<div class="cs-empty-hint">${esc(text)}</div>`; };
+        const page = (icon, text) => { empty.innerHTML = emptyPageParts(icon, '', text); };
         const action = (label, run) => {
             const actions = document.createElement('div');
             const button = studioButton('cs-btn is-small', run);
@@ -24437,18 +24457,18 @@
             empty.append(actions);
         };
         if (why === 'filter') {
-            page(csIcon('filter', 28), tr('codeStudio.problemsFiltered', 'The filter hides all problems'));
+            page('filter', tr('codeStudio.problemsFiltered', 'The filter hides all problems'));
             action(tr('codeStudio.clearFilter', 'Clear the filter'), () => {
                 Object.assign(problemsChoice(), { query: '', hidden: new Set() });
                 renderProblemsPanel();
                 focusView('problems');
             });
-        } else if (why === 'checking') page('<span class="cs-loader"></span>', tr('codeStudio.diagnosticsRunning', 'Checking...'));
+        } else if (why === 'checking') empty.innerHTML = `<span class="cs-loader" aria-hidden="true"></span><div class="cs-empty-hint">${esc(tr('codeStudio.diagnosticsRunning', 'Checking…'))}</div>`;
         else if (state.failedCheck && why) {
-            page(csIcon('warning', 28), tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
+            page('warning', tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
             action(tr('codeStudio.panelOutput', 'Output'), () => showView('output', { focus: true }));
         } else if (why) {
-            page(csIcon('success', 28), tr('codeStudio.problemsNone', 'No problems found'));
+            page('success', tr('codeStudio.problemsNone', 'No problems found'));
             if (why === 'none') action(commandLabel('run-checks'), () => runCommand('run-checks'));
         } else empty.replaceChildren();
         if (inside) (empty.querySelector('button') || viewHost('problems')).focus({ preventScroll: true });
@@ -25258,7 +25278,7 @@
         saveState(); // the leaving workspace's session
         closeOverlays(instance.windowId);
         instance.booted = false;
-        coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}...', { name: workspaceDisplayLabel(next) }));
+        coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
         stopAura();
@@ -25282,8 +25302,6 @@
         instance.searchPerformed = false;
         instance.searchTruncated = false;
         instance.gitReview = newGitReview();
-        instance.gitHistoryRequest = Symbol('workspace');
-        instance.gitHistoryPath = '';
         instance.gitIdentityName = instance.gitIdentityEmail = '';
         instance.gitIdentityPrompt = false;
         instance.gitIsRepo = null;
@@ -25709,7 +25727,7 @@
         note.toggleAttribute('data-wsd-no-match', !dialog.devicesLoading && !dialog.devicesError && !shown && !!query);
         setAttribute(note, 'role', dialog.devicesError ? 'alert' : null);
         if (note.hidden) note.replaceChildren();
-        else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton" aria-hidden="true"></div>'.repeat(3);
+        else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton cs-skeleton" aria-hidden="true"></div>'.repeat(3);
         else if (dialog.devicesError) {
             note.innerHTML = `<strong>${esc(dialog.devicesError.title)}</strong><p>${esc(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
         } else {
@@ -26254,7 +26272,7 @@
         }
         if (browse && browse.hostKey) status.innerHTML = dialogKeyHTML(dialog, browse.hostKey);
         else if (browse && browse.error) status.innerHTML = dialogTroubleHTML(dialog, browse.error);
-        else if (!device) status.innerHTML = `<div class="cs-empty">${csIcon('folder', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.workspacePickComputer', 'Choose a computer to see its folders.'))}</div></div>`;
+        else if (!device) status.innerHTML = emptyPage('folder', '', tr('codeStudio.workspacePickComputer', 'Choose a computer to see its folders.'));
         else status.replaceChildren();
         // The picker keeps its own state (folder, focus, scroll): it is only hidden while a card is shown.
         status.hidden = !status.firstChild;
@@ -29895,7 +29913,7 @@
         stage.dataset.status = status === 'loading' && preview.painted ? 'reloading' : status;
         setAttribute(stage, 'aria-busy', String(status === 'loading'));
         previewPart('[data-hp-action="reload"]').classList.toggle('is-busy', status === 'loading');
-        setText(previewPart('[data-hp-loading-text]'), status === 'loading' ? tr('codeStudio.previewLoading', 'Loading preview...') : '');
+        setText(previewPart('[data-hp-loading-text]'), status === 'loading' ? tr('codeStudio.previewLoading', 'Loading preview…') : '');
         renderPreviewCard();
         applyPreviewViewport();
     }
@@ -30175,6 +30193,90 @@
 
     return { detectRunEntries, startersFirst, makeTargets, SAFE_NAME };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/run-file.js */
+    // Running the open file: which command starts it, and how a command gets into the terminal.
+
+    // Brings the terminal to the front and returns the session to write into: the given one, else one where nothing runs and
+    // nothing is typed, else a new one. A shell that has ended, for example after a restart of the container, is started again.
+    function focusRunTerminal(session) {
+        showView('terminal');
+        const terminal = session && state.terminalSessions.includes(session) ? session : terminalForRun();
+        if (!terminal) addTerminalSession();
+        else if (terminal.status === 'closed') restartTerminalSession(terminal);
+        else switchTerminalSession(state.terminalSessions.indexOf(terminal));
+        return activeTerminalSession();
+    }
+
+    // Types a command into the terminal. detail goes along with 'run-start', for example { kind: 'file', path }.
+    function runInTerminal(command, detail) {
+        if (!canWrite()) return;
+        const terminal = focusRunTerminal();
+        if (!terminal) return;
+        state.runSession = terminal;
+        command = workspaceShellCommand(command);
+        renderStatus(tr('codeStudio.running', 'Running…'));
+        writeTerminalBytes(command + '\n', terminal);
+        renderTerminal();
+        emit('run-start', Object.assign({ command, session: terminal }, detail));
+    }
+
+    async function runCurrentFile() {
+        const target = state;
+        if (!canWrite(target)) return;
+        const tab = activeTab();
+        if (!tab || isVirtualTab(tab)) return;
+        const path = tab.path;
+        let content = editorValue(tab);
+        if (tab.modified || tab.pendingSave) {
+            // The save runs the save actions, which may change the text that gets saved and run.
+            if (!await saveTabWithActions(target, tab)) return;
+            content = editorValue(tab);
+        }
+        if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.pathMutation || tab.modified || editorValue(tab) !== content) return;
+        runWithInstance(target, () => {
+            const command = runCommandFor(path);
+            if (command) runInTerminal(command, { kind: 'file', path });
+            else flashStatus(tr('codeStudio.noRunner', 'No runner for this file'));
+        });
+    }
+
+    // A WasBas project is the workspace root with its entry file (wasbas.json, src/main.bas or main.bas) and the
+    // modules it imports. Run starts the project when the workspace has such an entry, so that the modules of the
+    // entry resolve; without one it runs the file alone, like the other languages.
+    function wasbasProjectRoot() {
+        const current = normalizeCodeStudioPath(state.currentPath);
+        const root = current === WORKSPACE_ROOT ? state.files : state.treeCache[WORKSPACE_ROOT];
+        const names = (root || []).map(entry => entry.name || '');
+        const src = (state.treeCache[WORKSPACE_ROOT + '/src'] || []).map(entry => entry.name || '');
+        return names.includes('wasbas.json') || names.includes('main.bas') || src.includes('main.bas') ? WORKSPACE_ROOT : '';
+    }
+
+    function runCommandFor(path) {
+        const quoted = "'" + String(path).replaceAll("'", "'\"'\"'") + "'";
+        const ext = String(path || '').split('.').pop().toLowerCase();
+        const lang = languageForPath(path);
+        if (lang === 'go') return 'go run ' + quoted;
+        if (lang === 'python') return 'python3 ' + quoted;
+        if (lang === 'wasbas') {
+            const project = wasbasProjectRoot();
+            return 'wasbas-dev run ' + (project ? "'" + project + "'" : quoted);
+        }
+        if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
+        if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
+        if (ext === 'c') {
+            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
+                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
+                'gcc -std=c17 -Wall -Wextra -x c ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
+        }
+        if (lang === 'rust') {
+            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
+                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
+                'rustc ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
+        }
+        return null;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/project.js */
@@ -30595,7 +30697,7 @@
         const place = document.createElement('div');
         place.className = 'cs-start-ask';
         place.append(form, note);
-        Object.assign(page, { box, send, mic, note });
+        Object.assign(page, { box, send, mic, note, growField: growingField(box, START_FIELD_HEIGHT) });
         box.addEventListener('input', bind(drawStartField));
         box.addEventListener('keydown', bind(event => {
             if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
@@ -30636,15 +30738,13 @@
     }
 
     function drawStartField() {
-        const { box, send, mic, note } = state.startPage;
+        const { box, send, mic, note, growField } = state.startPage;
         const reason = auraOutage();
         [box, send, mic].forEach(part => { if (part) part.disabled = !!reason; });
         setText(note, reason);
         note.hidden = !reason;
         setAttribute(box, 'aria-describedby', reason ? note.id : null);
-        if (!box.offsetParent) return;
-        box.style.height = 'auto';
-        box.style.height = Math.min(START_FIELD_HEIGHT, box.scrollHeight) + 'px';
+        growField();
     }
 
     /* ---- Keyboard ---- */
@@ -31130,7 +31230,7 @@
         switch (state.containerStatus) {
             case 'running': return tr('codeStudio.containerRunning', 'Container running');
             case 'error': return tr('codeStudio.containerFailed', 'Container error');
-            default: return tr('codeStudio.containerStarting', 'Container starting...');
+            default: return tr('codeStudio.containerStarting', 'Container starting…');
         }
     }
 
@@ -31141,7 +31241,7 @@
         if (detail && problem) return detail + ': ' + problem;
         if (problem) return problem;
         if (detail && detail !== 'running') return detail;
-        return tr('codeStudio.starting', 'Starting container...');
+        return tr('codeStudio.starting', 'Starting container…');
     }
 
     function containerIdleLabel(info) {
@@ -33271,7 +33371,7 @@ END
             session.symbolsRunning = true;
             while (palette === session && session.symbolsPending) {
                 const asked = session.query.text;
-                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: err.message }));
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
                 if (session.query.text !== asked) continue;
                 session.symbolsPending = false;

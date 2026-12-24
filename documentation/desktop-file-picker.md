@@ -140,9 +140,9 @@ Known gap: `dialog:export-file` passes its payload to `exportWorkspaceFile` unch
 
 ## Apps that use the picker
 
-- **`embed()`:** Code Studio's SSH folder dialog (`apps/code-studio/workspace.js`, host `[data-wsd-embed]`, source `ssh-<device>`, absolute style). The host is hidden while a host-key or error card shows.
+- **`embed()`:** Code Studio's SSH folder dialog (`apps/code-studio/workspace-connect-folders.js`, host `[data-wsd-embed]`, source `ssh-<device>`, absolute style). The host is hidden while a host-key or error card shows.
 - **Custom source with open or save:** the Bookshelf folder chooser (`apps/bookshelf.js`, `remember: false`) and Quick Connect SFTP copy and move (`apps/quickconnect-launchpad-chat.js`, save mode, absolute SFTP source, `remember: false`). The SFTP navigator aborts `nav.dialogController` on dispose.
-- **`pickFiles`:** Code Studio (`apps/code-studio/core.js`).
+- **`pickFiles`:** Code Studio (`apps/code-studio/file-uploads.js`).
 - **`data-vd-picker`:** 21 desktop files, for example Writer, Notes, Mailer compose, Video Studio, Synth Studio, Bookshelf, Personal Radio, TubeWatch and the Homepage Studio media input.
 
 ## Native file inputs
@@ -157,7 +157,7 @@ A capture click listener on `document` (it reads `event.composedPath()[0]`) prev
 
 | Allowlisted file | Why the input stays native |
 |---|---|
-| `apps/code-studio/workspace.js` | SSH key file, read from the device and never from the workspace |
+| `apps/code-studio/workspace-connect-form.js` | SSH key file, read from the device and never from the workspace |
 | `apps/quickconnect-launchpad-chat.js` | Certificate and SFTP upload inputs, tied to a remote host |
 | `apps/tresor.js` | Vault import reads a device file on purpose |
 | `apps/findit-items.js` | Camera capture (`capture=environment`) |

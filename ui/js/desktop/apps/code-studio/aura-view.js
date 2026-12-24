@@ -15,7 +15,6 @@
                 update() {
                     renderAuraLog();
                     renderAgentContext();
-                    growAuraField();
                 },
                 focus: focusAgentInput,
                 actions: () => [{

@@ -169,13 +169,13 @@
 
 /* ---- Below the rows ------------------------------------------------------------------------------------------------- */
 
-.cs-tree-message > .cs-empty { padding-top: 28px; }
+.cs-tree-message > .cs-empty { padding-top: 40px; }
 .cs-tree-rows:not(:empty) + .cs-tree-message > .cs-empty { padding: 12px 10px; }
 .cs-empty-hint { overflow-wrap: anywhere; }
 
 /* What takes less than a moment shows nothing. The bars stand where the names will be. */
 .cs-tree-loading { display: grid; animation: cs-fade-in 200ms ease-out 200ms backwards; }
-.cs-tree-loading > i { box-sizing: border-box; width: 46%; height: 9px; margin: 8px 0 7px 20px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-active); animation: cs-pulse 1.4s ease-in-out infinite; }
+.cs-tree-loading > i { box-sizing: border-box; width: 46%; height: 9px; margin: 8px 0 7px 20px; }
 .cs-tree-loading > i:nth-child(3n + 2) { width: 34%; }
 .cs-tree-loading > i:nth-child(3n) { width: 58%; }
 .cs-tree-loading > i:nth-child(n + 4) { margin-left: 34px; }

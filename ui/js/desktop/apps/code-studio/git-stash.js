@@ -2,7 +2,7 @@
 
     registerStudioCommands('git', [
         ['git-stash', () => tr('codeStudio.gitStashCommand', 'Git: Stash changes'), { icon: 'stash', writes: true, why: gitWhy(gitStashReason), when: () => gitCanStash(), run: () => saveGitStash() }],
-        ['git-stash-named', () => tr('codeStudio.gitStashNamedCommand', 'Git: Stash changes with a name...'), { icon: 'stash', writes: true, why: gitWhy(gitStashReason), when: () => gitCanStash(), run: () => nameGitStash() }]
+        ['git-stash-named', () => tr('codeStudio.gitStashNamedCommand', 'Git: Stash changes with a name…'), { icon: 'stash', writes: true, why: gitWhy(gitStashReason), when: () => gitCanStash(), run: () => nameGitStash() }]
     ]);
 
     function gitCanStash() {

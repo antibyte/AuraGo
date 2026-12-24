@@ -152,7 +152,7 @@
         row.csDrawn = drawn;
         row.dataset.note = item.note;
         const text = {
-            loading: tr('codeStudio.loadingFolder', 'Reading the folder...'),
+            loading: tr('codeStudio.loadingFolder', 'Reading the folder…'),
             empty: tr('codeStudio.emptyFolder', 'Empty folder'),
             more: tr('codeStudio.filterMore', 'There are more. Type another letter.'),
             error: tr('codeStudio.folderFailed', 'Could not be read. Try again')

@@ -12,12 +12,6 @@
         return `<span class="cs-git-status cs-git-marker" data-git-kind="${kind}" data-git-marker>${esc(code)}</span>`;
     }
 
-    // The attribute that colours the name of a changed file in the tree.
-    function gitTreeState(path) {
-        const change = state.gitReview.files.get(path);
-        return change ? ` data-git-kind="${gitTreeKind(change).kind}"` : '';
-    }
-
     function refreshGitMarkers() {
         const { files } = state.gitReview;
         files.clear();

@@ -188,12 +188,12 @@
         const note = shellPart('[data-search-note]');
         const options = state.searchOptions || {};
         const button = (id, label) => `<button type="button" class="cs-btn is-small" data-search-step="${id}">${esc(label)}</button>`;
-        const page = (icon, title, hint, actions = '') => `<div class="cs-empty">${csIcon(icon, 28)}${title ? `<div class="cs-empty-title">${esc(title)}</div>` : ''}${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}</div>`;
+        const page = (icon, title, hint, actions = '') => emptyPage(icon, title, hint, { actions, role: state.searchError ? 'alert' : '' });
         let html = '';
         if (state.searchError) {
             const pattern = state.searchError.status === 400 && options.regex;
-            html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), state.searchError.message, button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
-                : page('error', tr('codeStudio.searchFailed', 'The search did not work'), state.searchError.message, button('retry', tr('codeStudio.previewRetry', 'Try again')));
+            html = pattern ? page('regex', tr('codeStudio.searchPatternInvalid', 'This expression is not valid'), '', button('plain', tr('codeStudio.searchPlain', 'Search as plain text')))
+                : page('error', tr('codeStudio.searchFailed', 'The search did not work'), errorText(state.searchError), button('retry', tr('codeStudio.previewRetry', 'Try again')));
         } else if (!state.searchPerformed) {
             html = state.searchAbort ? '' : page('search', '', tr('codeStudio.searchStart', 'Type what you are looking for'));
         } else if (!state.searchResults.length) {

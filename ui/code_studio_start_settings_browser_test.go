@@ -176,5 +176,35 @@ func TestCodeStudioSessionTabsBrowser(t *testing.T) {
 	}`, files)
 	open()
 	check("after a reload the tabs of the window that stayed are there", `count=>csState().openTabs.length===count&&csStart.tab().path==='/workspace/many/f07.go'?'':csState().openTabs.length+' tabs, '+csStart.tab()?.path`, files)
+	check("a file chosen while the tabs come back is opened", `async()=>{
+		const target=csState(),id=target.windowId,original=window.fetch,held=[];
+		let hold=true;
+		window.fetch=async(url,options)=>{
+			if(hold&&String(url).startsWith('/api/code-studio/file?'))await new Promise(resolve=>held.push([String(url),resolve]));
+			return original(url,options);
+		};
+		const release=name=>held.filter(([url])=>url.includes(name)).forEach(([,resolve])=>resolve());
+		try{
+			const start=CodeStudioApp.render(target.root,id,target.context);
+			await csWait(()=>held.some(([url])=>url.includes('f07')),20000);
+			const opened=CodeStudioApp.openFile('/workspace/README.md',true,id);
+			await csWait(()=>held.some(([url])=>url.includes('README')),5000);
+			release('f07');await start;
+			release('README');await opened;
+			return csStart.tab()?.path==='/workspace/README.md'?'':'in front is '+csStart.tab()?.path;
+		}finally{hold=false;held.forEach(([,resolve])=>resolve());window.fetch=original;}
+	}`)
+	check("the field for Aura fits its text at every width", `async()=>{
+		const page=csRoot().querySelector('.cs-start');
+		if(!page)csStart.run('home');
+		await csWait(()=>csRoot().querySelector('.cs-start-aura textarea')?.offsetParent,5000);
+		const box=csRoot().querySelector('.cs-start-aura textarea'),fits=()=>Math.abs(box.offsetHeight-box.scrollHeight)<2;
+		const settled=async()=>{for(let i=0;i<6;i++)await csFrame();};
+		await settled();const line=box.offsetHeight;
+		box.closest('.cs-start').style.width='330px';await settled();
+		if(box.offsetHeight<=line||!fits())return 'narrow: '+box.offsetHeight+' for '+box.scrollHeight;
+		box.closest('.cs-start').style.width='';await settled();
+		return box.offsetHeight===line&&fits()?'':'wide again: '+box.offsetHeight+' instead of '+line;
+	}`)
 	check("no browser errors", `()=>fixtureErrors.join('\n')`)
 }

@@ -36,14 +36,19 @@ func TestCodeStudioEmptyStateKeepsPanelGutter(t *testing.T) {
 		t.Fatalf(".cs-empty left padding is %dpx, want at least 8px of gutter", left)
 	}
 
+	builder := readDesktopAssetText(t, filepath.Join("js", "desktop", "apps", "code-studio", "dom.js"))
+	if !strings.Contains(builder, `return `+"`"+`<div class="cs-empty"`) {
+		t.Fatal("emptyPage must render the shared .cs-empty class")
+	}
 	for _, path := range []string{
 		filepath.Join("js", "desktop", "apps", "code-studio", "terminal.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "search-results.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "problems-view.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "output.js"),
 	} {
-		if !strings.Contains(readDesktopAssetText(t, path), `class="cs-empty"`) {
-			t.Fatalf("%s must render its empty state with the shared .cs-empty class", path)
+		source := readDesktopAssetText(t, path)
+		if !strings.Contains(source, `class="cs-empty"`) && !strings.Contains(source, "emptyPage(") {
+			t.Fatalf("%s must render its empty state with emptyPage or the shared .cs-empty class", path)
 		}
 	}
 }

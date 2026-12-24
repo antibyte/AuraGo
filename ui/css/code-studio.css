@@ -61,10 +61,14 @@
 
 :is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, button.cs-status-item, button.cs-crumb):not(:disabled) { cursor: pointer; }
 
-.desktop-body :is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, .cs-status-item, .cs-crumb):focus-visible {
+/* Some themes draw the ring outside a control, where the frame around these would cut it. */
+.desktop-body :is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, .cs-status-item, .cs-crumb, .cs-tab, .cs-scroll, .cs-diff-line):focus-visible {
     outline: 2px solid var(--cs-focus);
-    outline-offset: -2px;
+    outline-offset: -2px !important;
 }
+
+/* A handle shows the focus with its bar. */
+.desktop-body :is(.cs-resize, .cs-section-size):focus-visible { outline: 0; --vd-theme-amiga-ring: transparent; }
 
 /* A field shows the focus on its frame. Some themes give every input a ring of its own, which would lie inside it. */
 :is(.cs-field, .cs-agent-form, .cs-tab-filter, .cs-hp-address, .cs-command-palette-input) > :is(input, textarea):focus-visible,
@@ -328,6 +332,9 @@
     border-radius: 50%;
     animation: cs-spin 800ms linear infinite;
 }
+
+/* Stands where rows will be. Its size comes from the list. */
+.cs-skeleton { display: block; box-sizing: border-box; border-radius: min(4px, var(--cs-corner)); background: var(--cs-active); animation: cs-pulse 1.4s ease-in-out infinite; }
 
 .code-studio[data-phase="error"] .cs-tab-bar { visibility: hidden; }
 

@@ -32,6 +32,19 @@
     --cs-badge-purple: #7a3fc0;
 }
 
+/* The selected row of the Workbench is a mid grey. */
+.desktop-body[data-theme="amiga"] {
+    --cs-badge-cyan: #096479;
+    --cs-badge-blue: #2055ad;
+    --cs-badge-teal: #096557;
+    --cs-badge-green: #1d6535;
+    --cs-badge-yellow: #725003;
+    --cs-badge-orange: #973a0b;
+    --cs-badge-red: #a32c37;
+    --cs-badge-pink: #952462;
+    --cs-badge-purple: #6936a5;
+}
+
 .cs-badge { color: var(--cs-muted); }
 .cs-badge[data-tone="cyan"] { color: var(--cs-badge-cyan); }
 .cs-badge[data-tone="blue"] { color: var(--cs-badge-blue); }
@@ -267,8 +280,7 @@
     .cs-menu-keys,
     .cs-deck .cs-kbd,
     .cs-cp-item > .cs-kbd,
-    .cs-command-palette-foot > .cs-palette-side,
-    .cs-git-commit-actions .cs-kbd { display: none; }
+    .cs-command-palette-foot > .cs-palette-side { display: none; }
 }
 
 @media (forced-colors: active) {

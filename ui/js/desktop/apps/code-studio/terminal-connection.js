@@ -141,7 +141,7 @@
         } catch (err) {
             if (err.code === 'workspace_changed') return;
             if (err.status === 401) end.kind = 'signed-out';
-            else text = err.status ? String(err.message || '') : tr('codeStudio.terminalNoServer', 'AuraGo does not answer');
+            else text = errorText(err);
         }
         if (session.end !== end || !ask.here()) return;
         end.text = text;
