@@ -282,6 +282,10 @@ Use the names in the property grid. Custom properties store text. Setting a prop
 
 Set Active to "1" to show and raise a form. Set Visible to "0" to hide the form and remove its
 entry from the window strip. Set Left and Top to move a form without generating a Move event.
+The Icon property takes a built-in name such as `save`. A standalone Icon control starts with `star`.
+For MenuBar, ToolBar, TabStrip and TreeView, Icons matches Items by position, for example `new||print`.
+Empty or unknown names draw no icon. Changing a form's theme restyles its icons automatically.
+
 The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack,
 Glass, Ubuntu or Amiga. The values ignore case. An unknown theme raises runtime error 5. [[GuiGet]] reads the
 canonical name. See [[ide]] for the visual selector.

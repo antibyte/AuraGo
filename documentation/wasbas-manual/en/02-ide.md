@@ -273,6 +273,18 @@ lines in a button's Click procedure.
     End If
 ```
 
+### Choosing icons
+
+Drag **Icon** onto a form, then open **Icon** in its content properties. Search by label or BASIC name,
+or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
+motif, including in an offline HTML export. Resize the control to scale the icon and set its tooltip
+to describe the action. Its default event is **Click**.
+
+The same picker adds an icon to a form title, button, label, link, checkbox, option button, frame,
+status bar, image or picture box. A valid picture takes precedence over the icon. For menus, toolbars,
+tabs and tree entries, select the entry under **Icons** first. An empty slot leaves that entry undecorated.
+For example, with three entries, `open||save` decorates the first and third. Use **No icon** to clear a choice.
+
 ### Layout and properties
 
 The surface shows every window of the program at its real position. The active window is on top.

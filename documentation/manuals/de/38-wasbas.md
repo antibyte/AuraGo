@@ -229,6 +229,14 @@ Beim Speichern übernimmt WasBas die Auswahl in den BASIC-Quelltext.
 | Ubuntu | `Ubuntu` | dunkle Titelleiste, helle Flächen und orange Akzente |
 | Amiga | `Amiga` | blaue Titelleiste, kantige Schalter und Festbreitenschrift wie auf der Workbench |
 
+Zieh **Symbol** auf ein Formular und öffne die Eigenschaft **Symbol**. Du kannst die 100 Motive nach
+Kategorie filtern oder nach Bezeichnung und BASIC-Namen suchen. Zieh das Symbol auf die gewünschte Größe
+und beschreibe die Aktion im Hinweistext. Das Symbol folgt dem Design des Formulars, auch im Offline-Export.
+Dieselbe Auswahl findest Du bei Fenstertiteln, Schaltflächen, Beschriftungen, Links, Kontrollkästchen,
+Optionsfeldern, Rahmen, Statusleisten und Bildfeldern. Ein gültiges Bild hat Vorrang.
+Bei Menüs, Werkzeugleisten, Reitern und Baumansichten wählst Du unter **Symbole** den jeweiligen Eintrag.
+Mit `GuiSet "Tools1", "Icons", "open||save"` bleibt zum Beispiel der mittlere Eintrag frei.
+
 Bestehende Formulare öffnen im klassischen VB6-Stil. Mit `GuiSet "Form1", "Theme", "Glass"` wechselst
 du das Design auch zur Laufzeit; ein ausdrücklich gesetzter Farbwert hat Vorrang vor dem Theme. Das
 exportierte HTML enthält alle Stile und arbeitet offline.

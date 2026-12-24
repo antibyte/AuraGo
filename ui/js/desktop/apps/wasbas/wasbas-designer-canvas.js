@@ -86,8 +86,8 @@
             for (const [k, v] of Object.entries(c.props)) p[k.toLowerCase()] = v;
             return p;
         }
-        function widget(c) {
-            const el = F.widget(props(c), true);
+        function widget(c, theme = themeOf(core.form)) {
+            const el = F.widget(props(c), true, null, null, theme);
             el.inert = true;
             return el;
         }
@@ -222,6 +222,7 @@
             else delete win.client.dataset.fd;
             win.client.dataset.snap = String(core.snap);
             if (win.title.textContent !== f.caption) win.title.textContent = f.caption;
+            F.titleIcon(win.node, f.props.Icon);
             const sig = JSON.stringify([f.props, f.w, f.h]);
             if (win.sig !== sig) {
                 win.sig = sig;
@@ -249,7 +250,7 @@
                 const shape = JSON.stringify([c.kind, c.caption, c.props, c.kind === 'Chart' ? [c.w, c.h] : 0]);
                 if (!wrap.firstChild || (item.sig !== shape && !moving)) {
                     item.sig = shape;
-                    wrap.replaceChildren(widget(c));
+                    wrap.replaceChildren(widget(c, theme));
                 } else {
                     wrap.firstChild.style.width = c.w + 'px';
                     wrap.firstChild.style.height = c.h + 'px';

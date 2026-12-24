@@ -18,6 +18,7 @@
         Label: text('Aa', 32, 21, 16),
         TextBox: box(6, 9, 52, 14) + path('M12 16h15', 'm') + path('M31 12v8', 'k'),
         CommandButton: box(10, 7, 44, 18, 5, 'a') + path('M23 16h18', 'o'),
+        Icon: path('M32 3L36 12L46 13L39 20L41 29L32 24L23 29L25 20L18 13L28 12Z', 'a'),
         CheckBox: box(9, 10, 12, 12, 3, 'a') + path('M12 16l2.4 2.6 4-5', 'o') + path('M28 16h26', 'm'),
         OptionButton: dot(15, 16, 6) + dot(15, 16, 2.8, 'a') + path('M28 16h26', 'm'),
         ComboBox: box(6, 9, 52, 14) + path('M12 16h19', 'm') + path('M46 14.5l3 3 3-3', 'k'),
@@ -110,7 +111,7 @@
 
     const words = list => Object.freeze(list.split(' '));
     const groups = Object.freeze([
-        ['basic', 'Label TextBox CommandButton CheckBox OptionButton ComboBox Frame PictureBox'],
+        ['basic', 'Label TextBox CommandButton Icon CheckBox OptionButton ComboBox Frame PictureBox'],
         ['input', 'TextArea RichTextBox SpinButton Slider DatePicker TimePicker ColorPicker'],
         ['lists', 'ListBox TreeView ListView DataGrid Chart'],
         ['nav', 'TabStrip ToolBar MenuBar StatusBar LinkLabel'],
@@ -121,10 +122,10 @@
     ].map(([id, kinds]) => Object.freeze({ id, kinds: words(kinds) })));
 
     const CAPTIONED = words('Form Label TextBox CommandButton CheckBox OptionButton Frame StatusBar LinkLabel TextArea RichTextBox');
-    const FOCUSABLE = words('TextBox CommandButton CheckBox OptionButton ComboBox ListBox HScrollBar VScrollBar Slider SpinButton ' +
+    const FOCUSABLE = words('TextBox CommandButton Icon CheckBox OptionButton ComboBox ListBox HScrollBar VScrollBar Slider SpinButton ' +
         'DatePicker TimePicker ColorPicker LinkLabel TextArea RichTextBox TreeView DataGrid TabStrip ToolBar MenuBar');
     // Drawn without any text, so their font settings only show up under "More properties".
-    const TEXTLESS = words('PictureBox Image HScrollBar VScrollBar Slider ProgressBar Shape Line Canvas2D Canvas3D ColorPicker');
+    const TEXTLESS = words('Icon PictureBox Image HScrollBar VScrollBar Slider ProgressBar Shape Line Canvas2D Canvas3D ColorPicker');
     const TARGETS = words('Chart DataGrid ListView PictureBox Image');
     const FILES = { ImageSource: /\.(png|jpe?g|webp|gif)$/i, AudioPlayer: /\.(wav|mp3|ogg|flac|m4a)$/i };
 
@@ -137,7 +138,8 @@
         const own = F.kinds[c.kind].defaults;
         if (c.kind === 'Timer') return { Enabled: '1', ...own };
         return { Enabled: '1', Visible: '1', BackColor: '', ForeColor: '', FontSize: '', Bold: '0', Italic: '0',
-            Align: '', ToolTip: '', TabIndex: '', ...own };
+            Align: '', ToolTip: '', TabIndex: '', ...(F.iconKinds.includes(c.kind) && { Icon: '' }),
+            ...(F.entryKinds.includes(c.kind) && { Icons: '' }), ...own };
     }
 
     const literal = values => values.map(value => [value, null, value]);
@@ -176,6 +178,7 @@
         if (NUMBERS[key]) return Object.assign(out, { type: 'number' }, NUMBERS[key]);
         if (SWITCHES.includes(key)) return Object.assign(out, { type: 'switch' });
         switch (key) {
+        case 'Icon': case 'Icons': out.type = 'icon'; break;
         case 'Caption':
             if (c.kind === 'Form') out.label = 'prop.Title';
             break;
@@ -210,7 +213,7 @@
         return out;
     }
 
-    const CONTENT = words('Caption Items Value Min Max Step Series ChartType Picture Interval Round');
+    const CONTENT = words('Caption Items Icon Icons Value Min Max Step Series ChartType Picture Interval Round');
     const FONT = words('FontSize Bold Italic Align');
     const BEHAVIOR = words('Enabled Visible ReadOnly Password Group ToolTip TabIndex');
 

@@ -9,6 +9,80 @@ import (
 	"github.com/go-rod/rod/lib/proto"
 )
 
+// Exercise icon selection, source regeneration and the same catalog in the sandbox player.
+func TestWasBasFormIconsBrowser(t *testing.T) {
+	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
+		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas browser smoke test")
+	}
+	s, _, _ := testDesktopPermissionServer(t)
+	configureDesktopAppsHandlerTest(t, s)
+	s.Logger = slog.Default()
+	s.Cfg.Auth.Enabled = false
+	page := wbnbPage(t, s)
+	page.MustEval(`()=>auditTest.openApp("wasbas")`)
+	click := func(selector string) {
+		t.Helper()
+		wbnbClick(t, page, "click "+selector, wbnbRoot+" "+selector)
+	}
+	click("[data-wb=new-form]")
+	wbnbWait(t, page, "form dialog", `()=>!!document.querySelector('.vd-modal .vd-modal-input')`)
+	page.MustEval(`() => {
+		document.querySelector('.vd-modal-input').value='IconTest';
+		document.querySelector('.vd-modal [type=submit]').click();
+	}`)
+	click("[data-theme-choice=Ubuntu]")
+	click("[data-prop=Icon]")
+	click("[data-icon-choice=home]")
+	click("[data-tool=Icon]")
+	click("[data-prop=Icon]")
+	wbnbWait(t, page, "searchable icon gallery", `() => {
+		const gallery = document.querySelector('.wb-fd-symbols[open]');
+		if (gallery?.querySelectorAll('.wb-fd-iconchoice').length !== 100) return false;
+		const search = gallery.querySelector('input');
+		search.value = 'zoomin';
+		search.dispatchEvent(new Event('input'));
+		return gallery.querySelectorAll('.wb-fd-iconchoice:not([hidden])').length === 1;
+	}`)
+	click("[data-icon-choice=zoomin]")
+	click("[data-fd=undo]")
+	wbnbWait(t, page, "undo icon", `()=>!!document.querySelector('.wb-fd-work .wbf-Icon [data-wbf-icon=star]')`)
+	click("[data-fd=redo]")
+	click("[data-tool=CommandButton]")
+	click("[data-prop=Icon]")
+	click("[data-icon-choice=save]")
+	click("[data-tool=ToolBar]")
+	page.MustEval(`() => {
+		const index = document.querySelector('.wb-fd-iconfield select');
+		index.selectedIndex = 2;
+		index.dispatchEvent(new Event('change'));
+	}`)
+	click("[data-prop=Icons]")
+	click("[data-icon-choice=print]")
+	const icons = `() => {
+		const root = document.querySelector('.wbf-window[data-skin=Ubuntu]');
+		return !!root?.querySelector('.wbf-title [data-wbf-icon=home]') &&
+			!!root.querySelector('.wbf-Icon [data-wbf-icon=zoomin]') &&
+			!!root.querySelector('.wbf-CommandButton [data-wbf-icon=save]') &&
+			!!root.querySelector('.wbf-ToolBar [data-index="2"] [data-wbf-icon=print]') &&
+			root.querySelectorAll('.wbf-icon').length === 4 &&
+			[...root.querySelectorAll('.wbf-icon')].every(img=>img.naturalWidth && img.clientWidth);
+	}`
+	wbnbWait(t, page, "designer icons", icons)
+	click("[data-wb=run]")
+	click("[data-wb=view-preview]")
+	frame := page.MustElement(wbnbWin + ` .wb-runner-frame`).MustFrame()
+	wbnbWait(t, frame, "compiled icons", icons)
+	if !frame.MustEval(`() => {
+		const root = document.querySelector('.wbf-window');
+		const old = [...root.querySelectorAll('.wbf-icon')].map(img=>img.src);
+		WasBasForms.applyTheme(null, 'Amiga', root);
+		return [...root.querySelectorAll('.wbf-icon')].every((img,i)=>img.src !== old[i] &&
+			img.src === WasBasForms.iconURL(img.dataset.wbfIcon, 'Amiga'));
+	}`).Bool() {
+		t.Fatal("changing the form skin did not restyle all icons")
+	}
+}
+
 // Exercise real mouse drags from the element list, designer history, editor, compiled timer and opaque runner.
 func TestWasBasFormBrowser(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {

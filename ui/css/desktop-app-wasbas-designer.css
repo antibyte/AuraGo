@@ -324,7 +324,35 @@
 
 /* Shortcut sheet */
 .wb-fd-keys { width: min(720px, 92vw); max-height: 85vh; margin: auto; padding: 16px 18px 18px; overflow: auto; border: 1px solid var(--fd-line); border-radius: 14px; background: var(--fd-panel); color: var(--fd-text); box-shadow: var(--fd-lift); font-size: 12.5px; }
-.wb-fd-keys::backdrop { background: color-mix(in srgb, #000 45%, transparent); }
+.wb-fd-keys::backdrop, .wb-designer .wb-fd-symbols::backdrop { background: color-mix(in srgb, #000 45%, transparent); }
+.wb-designer .wb-fd-iconfield { display: grid; gap: 5px; min-width: 0; }
+.wb-designer .wb-fd-iconfield .wb-fd-btn { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
+.wb-designer .wb-fd-iconfield .wbf-icon { width: 22px; height: 22px; margin-inline-end: 4px; flex: none; }
+.wb-designer dialog.wb-fd-symbols[open] {
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 12px;
+    margin: auto; padding: 16px; width: min(708px, 94vw); height: min(590px, 90dvh);
+    border: 1px solid var(--fd-line); border-radius: 14px; box-shadow: var(--fd-lift);
+    background: var(--fd-panel); color: var(--fd-text); font-size: 13px;
+}
+.wb-designer .wb-fd-symbols :is(header,footer) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wb-designer .wb-fd-symbols h3 { margin: 0; font-size: 16px; }
+.wb-designer .wb-fd-symbols footer span { color: var(--fd-muted); font: 12px var(--fd-mono); }
+.wb-designer .wb-fd-iconfilters { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; }
+.wb-designer .wb-fd-iconfilters .wb-fd-f { height: 32px; }
+.wb-designer .wb-fd-icongrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; align-content: start; padding: 3px; overflow-y: auto; overscroll-behavior: contain; }
+.wb-designer .wb-fd-icongrid p { grid-column: 1/-1; }
+.wb-designer .wb-fd-iconchoice:not([hidden]) {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 3px 6px;
+    min-width: 0; min-height: 74px; background: var(--fd-softer); border: 1px solid var(--fd-line);
+    border-radius: 8px; color: var(--fd-text); cursor: pointer; white-space: normal; font-size: 11px; line-height: 1.2;
+}
+.wb-designer .wb-fd-iconchoice span { max-width: 100%; overflow-wrap: anywhere; }
+.wb-designer .wb-fd-iconchoice .wbf-icon { width: 32px; height: 32px; margin: 0; }
+.wb-designer .wb-fd-iconchoice:hover { background: var(--fd-hover); }
+.wb-designer .wb-fd-iconchoice:is(:focus-visible,[aria-pressed=true]) { border-color: var(--fd-accent-line); background: var(--fd-accent-soft); outline: 1px solid var(--fd-accent); }
+@media (max-width: 480px) {
+    .wb-designer .wb-fd-iconfilters { grid-template-columns: minmax(0, 1fr); }
+}
 .wb-fd-keys header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .wb-fd-keys h3 { margin: 0; font-size: 15px; }
 .wb-fd-keys > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 24px; align-items: start; }

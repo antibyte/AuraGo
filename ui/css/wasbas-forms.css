@@ -396,6 +396,16 @@
 [data-skin=Amiga] input[type=range]::-webkit-slider-thumb { border-radius: 0; box-shadow: var(--raised); }
 [data-skin=Amiga] input[type=range]::-moz-range-thumb { border-radius: 0; box-shadow: var(--raised); }
 
+/* Icons are local, decorative images. All pointer and keyboard events stay on their control. */
+.wbf-window .wbf-icon { display: inline-block; vertical-align: middle; object-fit: contain; width: 1.4em; height: 1.4em; max-height: 100%; flex: none; pointer-events: none; user-select: none; }
+.wbf-window .wbf-title:has(> .wbf-icon)::before { content: none; }
+.wbf-window .wbf-Label:has(> .wbf-icon) { display: block; align-content: center; }
+.wbf-window :is(button,legend,.wbf-Label) > .wbf-icon { margin-inline-end: .28em; }
+.wbf-window button.wbf-Icon { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.wbf-window :is(.wbf-Icon,.wbf-Image,.wbf-PictureBox) > .wbf-icon { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; }
+.wbf-window button.wbf-Icon:enabled:hover .wbf-icon { filter: brightness(1.13) drop-shadow(0 1px 2px #0004); }
+.wbf-window button.wbf-Icon:enabled:active .wbf-icon { transform: translateY(1px); }
+
 @media (forced-colors: active) {
     .wbf-window.wbf-modern, .wbf-modern :is(.wbf-control,button) { border: 1px solid ButtonText; }
     .wbf-modern :is(input[type=checkbox],input[type=radio],input[type=range],progress) { appearance: auto; }
