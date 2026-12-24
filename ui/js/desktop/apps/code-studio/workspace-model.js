@@ -20,8 +20,10 @@
     const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
     // Workspace management and the container status are global; everything else under /api/code-studio/ is scoped.
     const UNSCOPED_PREFIXES = ['/api/code-studio/workspaces', '/api/code-studio/remote/', '/api/code-studio/status'];
-    // The server's codes for a broken SSH connection (502/503/504 and fetch network errors count too).
-    const CONNECTION_CODES = ['ssh_unavailable', 'ssh_unreachable', 'ssh_disconnected', 'ssh_connection_lost', 'sftp_unavailable', 'unreachable', 'connection_lost'];
+    // The server's codes for a workspace that cannot be reached. A fetch that fails counts too, and a gateway status without
+    // a code. With another code the workspace has answered: git_timeout or history_unavailable are no lost connection.
+    const CONNECTION_CODES = ['ssh_unavailable', 'ssh_unreachable', 'ssh_disconnected', 'ssh_connection_lost', 'sftp_unavailable', 'workspace_unavailable', 'unreachable', 'connection_lost'];
+    const GATEWAY_STATUS = [502, 503, 504];
     const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
     const HOST_PATTERN = /^[A-Za-z0-9._:[\]-]+$/;
 
@@ -260,7 +262,7 @@
         if (code === 'auth_failed' || code === 'ssh_auth_failed') return 'auth';
         if (code === 'not_directory' || code === 'not_a_directory') return 'not_directory';
         if (code === 'device_not_found' || code === 'remote_scope_required' || code === 'passphrase_required' || code === 'invalid_private_key') return code;
-        if (CONNECTION_CODES.includes(code) || status === 502 || status === 503 || status === 504) return 'unreachable';
+        if (CONNECTION_CODES.includes(code) || (!code && GATEWAY_STATUS.includes(status))) return 'unreachable';
         if (!status && err && err.name === 'TypeError') return 'unreachable';
         if (code === 'not_found' || status === 404) return 'not_found';
         return 'other';

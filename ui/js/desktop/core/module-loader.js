@@ -497,6 +497,7 @@
                 '/css/code-studio.css',
                 '/css/code-studio-deck.css',
                 '/css/code-studio-files.css',
+                '/css/code-studio-notice.css',
                 '/css/code-studio-search.css',
                 '/css/code-studio-git.css',
                 '/css/code-studio-editor.css',

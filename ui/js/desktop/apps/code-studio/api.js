@@ -1,5 +1,6 @@
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
-    // names the project inside the workspace when it is not the workspace root itself.
+    // names the repository inside the workspace when it is not the workspace root itself.
+    // An error carries status, code and body of the answer.
 
     async function api(path, options) {
         const requestOptions = Object.assign({
@@ -25,8 +26,10 @@
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
             if (body && typeof body === 'object') {
-                error.code = body.code || '';
                 error.body = body;
+                error.code = body.code || '';
+                // Some Git routes put the code where the message belongs.
+                if (path.startsWith('/api/code-studio/git/')) error.code = window.CodeStudioGitModel.errorCode(error);
             }
             workspaceNoteRequestError(instance, workspaceId, error);
             throw error;
@@ -36,22 +39,38 @@
     }
 
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
-    // without it the request means the workspace root.
-    function gitApi(path, params, body) {
+    // without it the request means the workspace root. repository: a path below the root for a request that does not mean
+    // the active one, such as the diff of a tab that stayed open.
+    function gitApi(path, params, body, repository) {
         const instance = state || currentInstance();
+        const repo = repository === undefined ? instance && instance.gitRepository : repository;
         const query = new URLSearchParams(params || {});
-        if (instance && instance.gitRepository) query.set('repo', instance.gitRepository);
+        if (repo) query.set('repo', repo);
         const search = query.toString();
         return api(path + (search ? '?' + search : ''), body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) });
+    }
+
+    // For what no route offers: ending a merge or a rebase, bringing in the other side of a branch. Runs in the active
+    // repository. The output of Git is the message of the error.
+    async function gitCommand(args) {
+        const instance = state || currentInstance();
+        const result = await api('/api/code-studio/exec', {
+            method: 'POST',
+            body: JSON.stringify({ args: ['git', ...args], cwd: window.CodeStudioGitModel.workspacePath(instance.gitRepository, ''), timeout_seconds: 60 })
+        });
+        if (result.exit_code) throw new Error(String(result.output || '').trim() || 'git ' + args[0]);
+        return result;
     }
 
     const apiClient = {
         status: () => api('/api/code-studio/status'),
         files: path => api('/api/code-studio/files?path=' + encodeURIComponent(path || WORKSPACE_ROOT)),
         file: path => api('/api/code-studio/file?path=' + encodeURIComponent(path)),
-        writeFile: (path, content, createOnly) => api('/api/code-studio/file', {
+        // expectedSha: the sha of the answer the change is based on. The server refuses with file_changed when somebody else
+        // has written the file since. undefined writes in any case.
+        writeFile: (path, content, createOnly, expectedSha) => api('/api/code-studio/file', {
             method: 'PUT',
-            body: JSON.stringify({ path, content, create_only: !!createOnly })
+            body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
         renamePath: (oldPath, newPath) => api('/api/code-studio/file', {
             method: 'PATCH',
@@ -77,17 +96,23 @@
             method: 'POST',
             body: JSON.stringify({ args, stdin, timeout_seconds: timeoutSeconds || 60 })
         }),
-        search: options => api('/api/code-studio/search?' + new URLSearchParams(options)),
+        search: (options, signal) => api('/api/code-studio/search?' + new URLSearchParams(options), { signal }),
+        // Local history. restoreVersion takes an entry of "kept", see undo-notice.js.
+        historyEnabled: async path => (await api('/api/code-studio/history?path=' + encodeURIComponent(path))).enabled !== false,
+        restoreVersion: item => api('/api/code-studio/history/restore', { method: 'POST', body: JSON.stringify({ id: item.id, expected_sha: item.sha }) }),
         agentChat: (message, context) => api('/api/desktop/chat', {
             method: 'POST',
             body: JSON.stringify({ message, context })
         }),
-        gitStatus: () => gitApi('/api/code-studio/git/status'),
-        gitDiff: (file, staged, untracked) => gitApi('/api/code-studio/git/diff', { file, staged: String(!!staged), untracked: String(!!untracked) }),
-        gitHunk: selection => gitApi('/api/code-studio/git/hunk', null, selection),
+        gitRepositories: () => api('/api/code-studio/git/repositories'),
+        gitStatus: repository => gitApi('/api/code-studio/git/status', null, undefined, repository),
+        // Without a file: the patch of all files.
+        gitDiff: (file, staged, untracked, repository) =>
+            gitApi('/api/code-studio/git/diff', { file, staged: String(!!staged), untracked: String(!!untracked) }, undefined, repository),
+        gitHunk: (selection, repository) => gitApi('/api/code-studio/git/hunk', null, selection, repository),
         gitSync: target => gitApi('/api/code-studio/git/sync', null, target),
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
-        gitStashDiff: hash => gitApi('/api/code-studio/git/stash', { hash }),
+        gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
         gitCommit: (message, options) => gitApi('/api/code-studio/git/commit', null,
@@ -98,12 +123,14 @@
             return gitApi('/api/code-studio/git/branch', null, changes ? { name, action } : undefined);
         },
         gitLog: (path, count) => gitApi('/api/code-studio/git/log', { path: path || '', count: String(count || 20) }),
+        gitGraph: options => gitApi('/api/code-studio/git/graph', options),
         gitStage: paths => gitApi('/api/code-studio/git/stage', null, { paths }),
         gitUnstage: paths => gitApi('/api/code-studio/git/unstage', null, { paths }),
         gitDiscard: paths => gitApi('/api/code-studio/git/discard', null, { paths }),
+        gitResolve: (path, action) => gitApi('/api/code-studio/git/resolve', null, { path, action }),
         gitInit: () => gitApi('/api/code-studio/git/init', null, {}),
-        gitShow: hash => gitApi('/api/code-studio/git/show', { hash }),
-        gitBlame: path => gitApi('/api/code-studio/git/blame', { path }),
+        gitShow: (hash, repository) => gitApi('/api/code-studio/git/show', { hash }, undefined, repository),
+        gitBlame: (path, repository) => gitApi('/api/code-studio/git/blame', { path }, undefined, repository),
         // Workspaces and the SSH folder picker (unscoped, see workspace-model.js).
         workspaces: () => api('/api/code-studio/workspaces'),
         createWorkspace: body => api('/api/code-studio/workspaces', { method: 'POST', body: JSON.stringify(body) }),

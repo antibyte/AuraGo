@@ -1,68 +1,127 @@
-/* Code Studio: search and replace in the project. */
+/* Code Studio: search and replace in files. */
 
-.cs-search-head { display: grid; flex: none; grid-template-columns: 18px minmax(0, 1fr); gap: 6px 2px; padding: 0 8px 8px 4px; }
+.cs-search-head { display: grid; flex: none; grid-template-columns: 18px minmax(0, 1fr); gap: 2px; padding: 0 10px 0 4px; }
 .cs-search-form { display: grid; gap: 6px; min-width: 0; margin: 0; }
-.cs-search-filter { display: grid; gap: 6px; }
+.cs-search-form [hidden] { display: none; }
 
-.cs-search-replace-toggle.cs-iconbtn { grid-row: 1; width: 18px; height: calc(var(--cs-control) + 2px); }
-.cs-search-head[data-replace-open="true"] > .cs-search-replace-toggle { grid-row: 1 / span 2; height: 100%; }
+/* As high as the fields it belongs to. */
+.cs-search-replace-toggle.cs-iconbtn { width: 18px; height: calc(var(--cs-control) + 2px); }
+.cs-search-head[data-replace-open="true"] > .cs-search-replace-toggle { height: calc(2 * var(--cs-control) + 10px); }
 .cs-search-replace-toggle > svg { transition: transform var(--cs-transition-fast); }
 .cs-search-replace-toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
 
-/* The three switches in the field are check boxes. */
-.cs-search-option { position: relative; margin-right: -1px; }
-.cs-search-option:last-child { margin-right: -6px; }
-.cs-search-option > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.cs-search-option:has(input:checked) { background: var(--cs-active); color: var(--cs-text); }
-.cs-search-option:has(input:focus-visible) { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-search-form > .cs-field,
+.cs-search-replace-row > .cs-field { gap: 1px; padding-right: 3px; }
 
-.cs-search-replace-row { display: flex; grid-column: 2; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.cs-search-replace-row > .cs-field { flex: 1; }
-.cs-search-replace-hint { flex: 1 0 100%; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+/* The three switches in the field are check boxes. */
+.cs-search-option { position: relative; }
+.cs-search-option > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cs-search-option:has(input:checked) { background: var(--cs-accent-soft); color: var(--cs-accent-ink); }
+.cs-search-option:has(input:focus-visible) { outline: 2px solid var(--cs-focus); outline-offset: -1px; }
+
+.cs-search-replace-row,
+.cs-search-limits { display: grid; gap: 6px; }
+.cs-search-replace-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
 .cs-search-replace-hint:empty { display: none; }
+
+.cs-search-scope { flex: none; padding: 6px 10px 0 24px; }
+.cs-search-scope > .cs-chip { padding-right: 2px; }
+.cs-search-scope > .cs-chip > .cs-iconbtn { width: 18px; height: 18px; }
+
+/* One line that is always there, so the list below it never jumps. */
+.cs-search-bar { display: flex; flex: none; align-items: center; gap: 6px; min-height: 30px; box-sizing: border-box; padding: 3px 10px 3px 24px; }
+.cs-search-summary { flex: 1; min-width: 0; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.35; }
+
+/* The desktop draws a ring around every focused control, which the edges of a view would cut. Here it lies inside. */
+.cs-search.cs-view :is(.cs-btn, .cs-iconbtn, .cs-row):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
 
 /* ---- Results -------------------------------------------------------------------------------------------------------- */
 
-.cs-search-results { flex: 1; padding: 0 6px 8px; }
-.cs-search-results > .cs-empty { height: 100%; }
-.cs-search-summary { padding: 2px 8px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-search-results { position: relative; flex: 1; padding: 0 6px 8px; scroll-padding: var(--cs-row) 0 8px; }
+.cs-search-list { position: relative; box-sizing: border-box; }
+.cs-search-list > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+.cs-search-note > .cs-empty { padding-top: 40px; }
 
-.cs-search-file,
-.cs-replace-file {
+.cs-search-list > .cs-row { gap: 0; padding: 0 6px; }
+.cs-search-main { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
+
+.cs-search-list > .cs-search-file {
     position: sticky;
     z-index: 1;
     top: 0;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    height: calc(var(--cs-row) + 2px);
-    padding: 0 6px 0 8px;
+    border-radius: 0;
     background: var(--cs-isle);
-    white-space: nowrap;
+    color: var(--cs-text);
 }
 
-.cs-search-file strong,
-.cs-replace-file strong { overflow: hidden; color: var(--cs-text); font-weight: 400; text-overflow: ellipsis; }
-.cs-search-file > .cs-row-label { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+/* Above the rows it stands for, however far the first of them is away. */
+.cs-search-list > .cs-search-file[data-outside] { margin-bottom: calc(-1 * var(--cs-row)); }
+.cs-search-list > .cs-search-file:hover { background: var(--cs-hover); }
+.cs-search-list > .cs-search-file:focus-visible { border-radius: min(6px, var(--cs-corner)); }
+.cs-search-file strong { flex: 0 1 auto; min-width: 24px; overflow: hidden; font-weight: 400; line-height: 1.45; text-overflow: ellipsis; }
+.cs-search-file .cs-row-label { flex: 1 1 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-search-fold { display: grid; flex: none; color: var(--cs-muted); transition: transform var(--cs-transition-fast); }
+.cs-search-file[aria-expanded="false"] .cs-search-fold { transform: rotate(-90deg); }
 
-.cs-search-line {
+.cs-search-list .cs-search-line {
     flex: none;
-    min-width: 26px;
+    min-width: 30px;
+    margin-right: 3px;
     color: var(--cs-muted);
     font: 400 var(--cs-ui-small)/1.4 var(--cs-mono-font);
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
 
-.cs-search-result { gap: 9px; }
-.cs-search-result code,
-.cs-replace-preview code { color: inherit; font: 400 12px/1.45 var(--cs-mono-font); white-space: pre; }
-.cs-search-result mark { border-radius: 2px; background: var(--cs-selection-strong); color: var(--cs-text); }
+.cs-search-list code { color: inherit; font: 400 12px/1.45 var(--cs-mono-font); white-space: pre; }
+.cs-search-list mark { border-radius: 2px; background: var(--cs-find-active); color: var(--cs-text); font-weight: inherit; }
 
-/* ---- Results while replacing: old text struck out, new text behind it ---- */
-.cs-replace-file-name { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; }
+/* What a row can do appears over its end, so nothing in the row moves. Without a pointer that hovers it is always there. */
+.cs-search-list > .cs-row:not(.cs-search-file) { position: relative; }
+.cs-search-list > .cs-row > .cs-count { margin-left: 6px; }
 
-.cs-replace-count {
+.cs-search-actions {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 0 2px 0 6px;
+    border-radius: inherit;
+    background: var(--cs-isle);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cs-search-list > .cs-row:hover > .cs-search-actions { background: var(--cs-hover); }
+.cs-search-list > .cs-row:is(.is-active, [aria-selected="true"]) > .cs-search-actions { background: var(--cs-active); }
+.cs-search-list > .cs-row:is(:hover, :focus-within) > .cs-search-actions { opacity: 1; pointer-events: auto; }
+.cs-search-actions > .cs-iconbtn { width: 20px; height: 20px; }
+.cs-search-actions > .cs-iconbtn:hover:not(:disabled) { background: var(--cs-line-2); }
+
+/* While replacing: the old text struck out, the new text behind it. */
+.cs-replace-old,
+.cs-replace-new { border-radius: 2px; color: var(--cs-text); }
+.cs-replace-old { background: var(--cs-del-soft); }
+.cs-replace-new { margin-left: 2px; background: var(--cs-add-soft); text-decoration: none; }
+.cs-replace-nomatch { margin-left: 9px; color: var(--cs-muted); font: italic 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
+
+@media (hover: none) {
+    .cs-search-list > .cs-row { padding-right: 0; }
+    .cs-search-actions > [data-search-dismiss] { display: none; } /* the menu of the row has it */
+    .cs-search-list > .cs-row > .cs-search-actions { position: static; padding: 0; background: none; opacity: 1; pointer-events: auto; }
+}
+
+@media (pointer: coarse) {
+    .cs-search-actions > .cs-iconbtn { width: 32px; height: 32px; }
+    .cs-search-scope > .cs-chip { height: 32px; }
+    .cs-search-scope > .cs-chip > .cs-iconbtn { width: 28px; height: 28px; }
+}
+
+/* The dialog for renaming in lsp-actions.js counts with this name. */
+.cs-lsp-dialog-path + .cs-replace-count {
     flex: none;
     min-width: 16px;
     padding: 0 5px;
@@ -74,60 +133,7 @@
     text-align: center;
 }
 
-.cs-replace-match { display: flex; align-items: center; gap: 4px; min-width: 0; padding-right: 4px; border-radius: min(6px, var(--cs-corner)); }
-.cs-replace-match:is(:hover, :focus-within) { background: var(--cs-hover); }
-
-.cs-replace-preview {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-    height: var(--cs-row);
-    margin: 0;
-    padding: 0 8px;
-    border: 0;
-    border-radius: inherit;
-    background: none;
-    box-shadow: none;
-    color: var(--cs-soft);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.cs-replace-preview code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cs-replace-old,
-.cs-replace-new { border-radius: 2px; color: var(--cs-text); }
-.cs-replace-old { background: var(--cs-danger-soft); }
-.cs-replace-new { background: var(--cs-success-soft); text-decoration: none; }
-.cs-replace-nomatch { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-style: italic; }
-
-.cs-replace-action {
-    flex: none;
-    height: 20px;
-    margin: 0;
-    padding: 0 7px;
-    border: 0;
-    border-radius: var(--cs-radius-small);
-    background: var(--cs-active);
-    box-shadow: none;
-    color: var(--cs-text);
-    font: 400 var(--cs-ui-small)/1 var(--cs-ui-font);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.cs-replace-action:hover:not(:disabled) { background: var(--cs-line-2); }
-.cs-replace-action:disabled { opacity: 0.45; cursor: default; }
-:is(.cs-replace-preview, .cs-replace-action):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
-.cs-replace-match .cs-replace-action { opacity: 0; }
-.cs-replace-match:is(:hover, :focus-within) .cs-replace-action { opacity: 1; }
-
-@media (hover: none) {
-    .cs-replace-match .cs-replace-action { opacity: 1; }
-}
-
-@media (pointer: coarse) {
-    .cs-replace-action { height: 32px; }
-}
+/* A long file name, here and in the lists of source control: the beginning gives way, the end stays (fileNameHTML). */
+.cs-cut-name { display: flex; min-width: 0; }
+.cs-cut-name > span { flex: none; white-space: pre; }
+.cs-cut-name > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
