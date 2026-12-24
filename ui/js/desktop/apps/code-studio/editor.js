@@ -53,6 +53,14 @@
         tab.view = createEditorView(host, tab, null);
         tab.views = [tab.view];
         renderTabNotice(tab);
+        editorsMounted(tab);
+    }
+
+    // The editors of a tab are ready: whoever shows something in them (marks, rows between the lines) can bring it up to date.
+    function editorsMounted(tab) {
+        if (!editorViewsOf(tab).length) return;
+        shareEditorMarks(tab);
+        emit('editor-mount', { tab });
     }
 
     function editorKindHost(host) {
@@ -136,7 +144,7 @@
         link.syncing = true;
         try {
             update.transactions.forEach(transaction => {
-                if (transaction.docChanged) other.dispatch({ changes: transaction.changes });
+                if (transaction.docChanged) other.dispatch({ changes: transaction.changes, effects: linkedMarkEffects(transaction) });
             });
         } finally {
             link.syncing = false;
@@ -207,7 +215,9 @@
             cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
             cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
             cm.lintGutter && cm.lintGutter(),
+            gutterLane(cm, tab, 'signs'),
             cm.lineNumbers && cm.lineNumbers(),
+            gutterLane(cm, tab, 'bar'),
             cm.codeFolding && cm.codeFolding(),
             cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),
             cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
@@ -264,35 +274,21 @@
             link ? cm.EditorView.updateListener.of(bind(update => syncLinkedView(link, update))) : null,
             cm.EditorView.updateListener.of(bind(update => {
                 if (update.selectionSet) emit('selection', { tab, view: update.view });
-                if (update.selectionSet && !update.docChanged) {
-                    drawEditorState();
-                    return;
+                if (!update.docChanged) {
+                    if (update.selectionSet) drawEditorState();
+                } else if (!index) { // The second view of a file only follows.
+                    noteTabChange(tab, update.changes, update.state.doc);
+                    update.transactions.forEach(transaction => tellMovedMarks(tab, transaction));
                 }
-                if (!update.docChanged) return;
-                if (index) return; // The first view of the file has told it already.
-                mapTabLocations(tab, update.changes);
-                noteTabText(tab, update.state.doc);
-                scheduleAutoSave(tab);
-                drawEditorState(tab);
             }))
         ].filter(Boolean);
-        const compartmentKey = index ? 'secondaryEditorConfig' : 'editorConfig';
-        const compartment = tab[compartmentKey] || (tab[compartmentKey] = new cm.Compartment());
         const kept = snapshot && snapshot.state && DOC.sameText(snapshot.state.doc, tab.text) ? snapshot.state : null;
-        const editorState = kept || cm.EditorState.create({
-            doc: tab.content, extensions: [index ? [] : cm.history(), compartment.of(tab.mixed ? cm.EditorState.lineSeparator.of('\n') : [])]
-        });
+        const editorState = kept || newEditorState(cm, tab, index);
         const view = new cm.EditorView({
-            state: editorState.update({ effects: compartment.reconfigure(extensions) }).state,
+            state: editorState.update({ effects: editorConfigOf(cm, tab, index).reconfigure(extensions) }).state,
             parent: container
         });
-        if (!index) {
-            // Two documents that share their parts are compared at once, also in a long file.
-            const same = !tab.modified;
-            tab.text = view.state.doc;
-            if (same) tab.saved = tab.text;
-            else if (typeof tab.saved === 'string') tab.saved = view.state.toText(tab.saved);
-        }
+        if (!index) shareTabDocument(tab, view.state.doc);
         view.csSettings = settingsCompartment;
         view.csIndent = indent;
         view.csScheme = scheme;
@@ -304,6 +300,35 @@
         view.csLight = light;
         watchEditorScheme();
         return view;
+    }
+
+    // The state of an editor outlives its view, see destroyTabView(). It starts with a history, the marks and the place for
+    // all other extensions, which come with the view; tab-doc.js also makes one for a tab without a view.
+    function newEditorState(cm, tab, index) {
+        const configuration = editorConfigOf(cm, tab, index).of(tab.mixed ? cm.EditorState.lineSeparator.of('\n') : []);
+        return cm.EditorState.create({ doc: tab.text, extensions: [index ? [] : cm.history(), editorMarkExtensions(cm), configuration] });
+    }
+
+    function editorConfigOf(cm, tab, index) {
+        const name = index ? 'secondaryEditorConfig' : 'editorConfig';
+        return tab[name] || (tab[name] = new cm.Compartment());
+    }
+
+    // The tab and its editor hold the same document. Two documents that share their parts are compared at once, also in a
+    // long file.
+    function shareTabDocument(tab, doc) {
+        const same = !tab.modified;
+        tab.text = doc;
+        if (same) tab.saved = doc;
+        else if (typeof tab.saved === 'string') tab.saved = state.cmModule.Text.of(tab.saved.split('\n'));
+    }
+
+    // What follows from every change of a text, in an editor or behind it.
+    function noteTabChange(tab, changes, doc) {
+        mapTabLocations(tab, changes);
+        noteTabText(tab, doc);
+        scheduleAutoSave(tab);
+        drawEditorState(tab);
     }
 
     // A line end that differs from the others of its file, instead of a red mark in every line. Everything else keeps the mark

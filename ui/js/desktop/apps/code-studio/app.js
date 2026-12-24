@@ -29,7 +29,7 @@
     }
 
     // From outside there is no window at hand: each call goes to the last used one.
-    const exposedApi = Object.fromEntries(Object.entries(apiClient).map(([name, call]) => [name, (...args) => runOnWindow(null, () => call(...args))]));
+    const onLastWindow = calls => Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, (...args) => runOnWindow(null, () => call(...args))]));
 
     window.CodeStudioApp = {
         render,
@@ -37,7 +37,11 @@
         get state() { return currentInstance(); },
         instances,
         trapDialogFocus,
-        api: exposedApi,
+        api: onLastWindow(apiClient),
+        editor: onLastWindow({
+            setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
+            registerDocSource, loadDocSource, highlightText, renderStaticLine, on
+        }),
         isVirtualTab,
         command: exposedCommand,
         knownFiles: windowId => runOnWindow(windowId, knownFiles) || [],

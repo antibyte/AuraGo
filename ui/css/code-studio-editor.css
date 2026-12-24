@@ -55,9 +55,10 @@
 .cs-cr-mark { margin-left: 1px; padding: 0 3px; border-radius: min(3px, var(--cs-corner)); background: var(--cs-raise-2); color: var(--cs-muted); font-size: 0.7em; }
 
 /* Problems of a line */
-.code-studio .cs-editor .cm-gutter-lint { width: 20px; }
-.code-studio .cs-editor .cm-gutter-lint .cm-gutterElement { display: grid; place-items: center; padding: 0; }
-.code-studio .cs-editor .cm-lint-marker { width: 6px; height: 6px; border-radius: 50%; background: var(--cs-info); content: normal; cursor: pointer; }
+/* They lie in the lane for signs, see code-studio-marks.css, and leave the pointer to it beside the dot. */
+.code-studio .cs-editor .cm-gutter-lint { width: 0; overflow: visible; pointer-events: none; }
+.code-studio .cs-editor .cm-gutter-lint .cm-gutterElement { display: grid; place-items: center; width: 20px; padding: 0; background: none; }
+.code-studio .cs-editor .cm-lint-marker { position: relative; z-index: 1; pointer-events: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-info); content: normal; cursor: pointer; }
 .code-studio .cs-editor .cm-lint-marker-warning { background: var(--cs-warning); }
 .code-studio .cs-editor .cm-lint-marker-error { background: var(--cs-danger); }
 
