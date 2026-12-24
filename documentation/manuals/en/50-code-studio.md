@@ -165,8 +165,14 @@ Studio only changes the text in the editor, and you save them yourself. It leave
 - **Branches:** A click on the branch in the status bar switches it or creates a new one.
 - **Stashes:** **Stash changes** puts your changes aside. The list below the files brings them back.
 - **Conflicts:** After a merge or rebase with conflicts, the view shows the files concerned and the buttons to continue or abort.
-- **History:** The **History** area at the bottom lists the commits with branches and tags. A click shows a commit. **Git: File History** shows only the
-  commits of the open file, **Git: Toggle Blame** writes beside each line who changed it last.
+- **History:** The **History** area at the bottom draws the commits of all branches as a graph, with their branches and tags. The open circle is the
+  current commit, your uncommitted changes stand above it. A click shows a commit beside the list: message, files and parents. A click on a file opens
+  its change. A right click on the commit checks it out or creates a branch or tag there.
+- **Finding commits:** The magnifier in the history searches messages and hashes and filters by author and branch. **File history** in the menu of every
+  file shows only its commits. **Esc** shows all of them again.
+- **Correcting the last commit:** In the menu of the view (**…**), **Amend last commit** brings the message back into the field and adds the staged
+  files. **Undo last commit** takes the commit apart, and its files stay staged. Both work only while no server has the commit.
+- **Tags and remotes** are in the same menu. **Git: Toggle Blame** writes beside each line who changed it last.
 
 If the workspace contains several repositories, you choose the active one in the head of the view. It follows the open file.
 
