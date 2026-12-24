@@ -31,7 +31,7 @@ type codeStudioDAPSessions struct {
 
 // codeStudioDAPGroup is a group of processes nobody could end, for example because the
 // connection was lost. The next session in its workspace tries again.
-type codeStudioDAPGroup struct{ workspace, tag string }
+type codeStudioDAPGroup struct{ workspace, tag, leavings string }
 
 var errCodeStudioDAPOpen = &codeStudioRemoteError{Status: http.StatusConflict, Code: "debugger_session_open", Message: "This debug session is already open."}
 
@@ -163,6 +163,8 @@ func (d *codeStudioDAPSessions) clearLeftovers(session *codeStudioDAPSession) {
 	for _, group := range groups {
 		if _, err := session.endGroup(ctx, group.tag); err != nil {
 			d.keepUnfinished(group)
+		} else {
+			session.tidy(ctx, group)
 		}
 	}
 }

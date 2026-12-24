@@ -2,6 +2,7 @@ package server
 
 import (
 	"bufio"
+	_ "embed"
 	"errors"
 	"io"
 	"regexp"
@@ -12,17 +13,19 @@ import (
 // The three debug adapters and how each one starts. The page only names one.
 
 type codeStudioDAPAdapter struct {
-	name   string
-	script string // of /bin/sh; $1 is the folder of the workspace, $2 the program Delve builds, $3 codeStudioDAPJSDebugStart
-	port   bool   // it listens on a loopback port; the others use stdin and stdout
+	name string
+	// script is one of /bin/sh. $1 is the folder of the workspace, $2 the program Delve builds,
+	// $3 codeStudioDAPJSDebugStart and $4 "host" on an SSH host.
+	script  string
+	listens bool // for connections, see awaitCodeStudioDAPAddress; the others use stdin and stdout
 	// processes says that it debugs every process in a session of its own (startDebugging).
 	processes bool
 }
 
 var codeStudioDAPAdapters = map[string]codeStudioDAPAdapter{
-	"go":     {name: "go", script: codeStudioDAPScript + codeStudioDAPDelve, port: true},
+	"go":     {name: "go", script: codeStudioDAPScript + codeStudioDAPDelve, listens: true},
 	"python": {name: "python", script: codeStudioDAPScript + codeStudioDAPDebugpy},
-	"node":   {name: "node", script: codeStudioDAPScript + codeStudioDAPJSDebug, port: true, processes: true},
+	"node":   {name: "node", script: codeStudioDAPScript + codeStudioDAPJSDebug, listens: true, processes: true},
 }
 
 // codeStudioDAPScript is the head of the scripts. Before the adapter takes over, one line says
@@ -38,17 +41,39 @@ ready() {
 }
 `
 
+// codeStudioDAPPrivate is for adapters that listen. Whoever reaches one starts programs as its
+// user, so on a computer with several users nobody else may. private makes a folder only its
+// user can open, for the socket "$private/s". It is always in /tmp: the path of a socket ends
+// after 103 bytes on macOS, where TMPDIR alone is long. The shell stays to remove the folder and
+// the program of Delve, however the adapter ends.
+const codeStudioDAPPrivate = `private=
+trap 'rm -rf "$2" "$private"' EXIT
+trap 'exit 143' HUP INT TERM
+private() {
+  private=$(mktemp -d /tmp/aurago-dap-XXXXXX) || exit 1
+  printf 'aurago-dap folder %s\n' "$private"
+}
+`
+
 // Delve builds the program with go. A workspace often belongs to another user than its .git,
-// which stops a build that wants to note the version. The shell stays to remove the program,
-// however Delve ends.
+// which stops a build that wants to note the version. On Linux Delve itself takes connections
+// of its user only; elsewhere, as on macOS, it takes those of everybody.
 const codeStudioDAPDelve = `need dlv
 need go
 GOFLAGS="$(go env GOFLAGS) -buildvcs=false"
 export GOFLAGS
 ready "$1"
-trap 'rm -f "$2"' EXIT
-trap 'exit 143' HUP INT TERM
-dlv dap --listen=127.0.0.1:0`
+` + codeStudioDAPPrivate + `listen=127.0.0.1:0
+if [ "$(uname -s)" != Linux ]; then
+  case $(dlv help dap) in
+  *unix:*) ;;
+  *) echo 'This version of Delve lets every user of this computer in. Install a newer one: go install github.com/go-delve/delve/cmd/dlv@latest' >&2
+    exit 1 ;;
+  esac
+  private
+  listen=unix:$private/s
+fi
+dlv dap --listen="$listen"`
 
 // debugpy starts by its path and not with -m: that would put the project first on the search
 // path of the adapter, where a file like json.py breaks it, and PYTHONPATH would reach the
@@ -75,7 +100,7 @@ printf '%s' "$js_debug"
 [ -f "$js_debug" ] || lack js-debug
 node=$(command -v node)
 ready "$1"
-folder=$PWD own=
+` + codeStudioDAPPrivate + `folder=$PWD own=
 while [ -n "$folder" ]; do
   own="$own$folder/node_modules/.bin:"
   [ "$folder" != "$root" ] || break
@@ -83,16 +108,21 @@ while [ -n "$folder" ]; do
 done
 PATH=$own$PATH
 export PATH
-exec "$node" -e "$3" "$js_debug" 0 127.0.0.1`
+private
+"$node" -e "$3" "$js_debug" "$private/s" "$4"`
 
-// codeStudioDAPJSDebugStart loads js-debug, whose errors Node 24 can no longer print as they
-// are: the print fails, and a program that does not start leaves the page without an answer.
-const codeStudioDAPJSDebugStart = `const print = console.error;
-console.error = (error, ...more) => print(error instanceof Error ? error.stack : error, ...more);
-require(process.argv[1]);`
+// codeStudioDAPJSDebugStart loads js-debug and keeps other users of the computer away from it.
+//
+//go:embed code_studio_dap_start.js
+var codeStudioDAPJSDebugStart string
 
-func (a codeStudioDAPAdapter) argv(root, program string) []string {
-	return []string{"/bin/sh", "-c", a.script, "aurago-dap", root, program, codeStudioDAPJSDebugStart}
+// argv starts the adapter for the workspace in root. host says that it is on an SSH host.
+func (a codeStudioDAPAdapter) argv(root, program string, host bool) []string {
+	place := ""
+	if host {
+		place = "host"
+	}
+	return []string{"/bin/sh", "-c", a.script, "aurago-dap", root, program, codeStudioDAPJSDebugStart, place}
 }
 
 // codeStudioDAPMissingTool is behind the error of a session whose adapter is not installed.
@@ -119,21 +149,44 @@ func awaitCodeStudioDAPReady(stdout *bufio.Reader) (root string, err error) {
 	return "", errors.New("no start line in the first output of the debug adapter")
 }
 
-var codeStudioDAPPort = regexp.MustCompile(`127\.0\.0\.1:([1-9]\d{0,4})\b`)
+var (
+	codeStudioDAPPort = regexp.MustCompile(`127\.0\.0\.1:([1-9]\d{0,4})\b`)
+	// codeStudioDAPFolder is what codeStudioDAPPrivate makes; the bridge may remove it.
+	codeStudioDAPFolder = regexp.MustCompile(`^/tmp/aurago-dap-[A-Za-z0-9]+$`)
+)
 
-// awaitCodeStudioDAPPort reads up to the line in which the adapter names its port.
-func awaitCodeStudioDAPPort(stdout *bufio.Reader) (int, error) {
+// awaitCodeStudioDAPAddress reads up to the line in which the adapter says where it listens: on
+// a port or, if a private folder was named before, on the socket in there. remember gets the
+// folder as soon as it exists.
+func awaitCodeStudioDAPAddress(stdout *bufio.Reader, remember func(folder string)) (port int, err error) {
+	socket := ""
 	for range codeStudioDAPStartLines {
 		line, err := codeStudioDAPLine(stdout)
 		if err != nil {
 			return 0, err
 		}
+		if folder, named := strings.CutPrefix(line, "aurago-dap folder "); named {
+			if !codeStudioDAPFolder.MatchString(folder) {
+				return 0, errors.New("the debug adapter named an unexpected folder for its socket")
+			}
+			remember(folder)
+			socket = codeStudioDAPSocketIn(folder)
+			continue
+		}
+		if socket != "" {
+			if strings.HasSuffix(line, " "+socket) {
+				return 0, nil
+			}
+			continue
+		}
 		if match := codeStudioDAPPort.FindStringSubmatch(line); match != nil {
 			return strconv.Atoi(match[1])
 		}
 	}
-	return 0, errors.New("no port in the first output of the debug adapter")
+	return 0, errors.New("no address in the first output of the debug adapter")
 }
+
+func codeStudioDAPSocketIn(folder string) string { return folder + "/s" }
 
 func codeStudioDAPLine(stdout *bufio.Reader) (string, error) {
 	line, err := stdout.ReadSlice('\n')

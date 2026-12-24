@@ -36,6 +36,8 @@ type codeStudioSSHFixture struct {
 	launch func(cmd, modes string, ch ssh.Channel)
 	// forward, if set, answers the connections to ports of the host.
 	forward func(host string, port int) (net.Conn, ssh.RejectionReason)
+	// socket, if set, does so for Unix sockets of the host.
+	socket func(path string) (net.Conn, ssh.RejectionReason)
 	// files, if set, wraps the file system of the connections that follow.
 	files func(sftp.Handlers) sftp.Handlers
 	// disk serves the file system of this computer instead.
@@ -98,7 +100,7 @@ func (f *codeStudioSSHFixture) serve(raw net.Conn, cfg *ssh.ServerConfig, fs sft
 		if f.mute.Load() {
 			continue
 		}
-		if nc.ChannelType() == "direct-tcpip" && f.forward != nil {
+		if nc.ChannelType() == "direct-tcpip" && f.forward != nil || nc.ChannelType() == "direct-streamlocal@openssh.com" && f.socket != nil {
 			go f.serveForward(nc)
 			continue
 		}
@@ -115,14 +117,26 @@ func (f *codeStudioSSHFixture) serve(raw net.Conn, cfg *ssh.ServerConfig, fs sft
 }
 
 func (f *codeStudioSSHFixture) serveForward(nc ssh.NewChannel) {
-	var to struct {
-		Host string
-		Port uint32
-		From string
-		Via  uint32
+	var conn net.Conn
+	var refused ssh.RejectionReason
+	if nc.ChannelType() == "direct-tcpip" {
+		var to struct {
+			Host string
+			Port uint32
+			From string
+			Via  uint32
+		}
+		_ = ssh.Unmarshal(nc.ExtraData(), &to)
+		conn, refused = f.forward(to.Host, int(to.Port))
+	} else {
+		var to struct {
+			Path     string
+			Reserved string
+			Unused   uint32
+		}
+		_ = ssh.Unmarshal(nc.ExtraData(), &to)
+		conn, refused = f.socket(to.Path)
 	}
-	_ = ssh.Unmarshal(nc.ExtraData(), &to)
-	conn, refused := f.forward(to.Host, int(to.Port))
 	if conn == nil {
 		_ = nc.Reject(refused, "refused by the fixture")
 		return
@@ -137,7 +151,7 @@ func (f *codeStudioSSHFixture) serveForward(nc ssh.NewChannel) {
 	go func() {
 		defer close(up)
 		_, _ = io.Copy(conn, ch)
-		_ = conn.(*net.TCPConn).CloseWrite()
+		_ = conn.(interface{ CloseWrite() error }).CloseWrite()
 	}()
 	_, _ = io.Copy(ch, conn)
 	_ = ch.CloseWrite()

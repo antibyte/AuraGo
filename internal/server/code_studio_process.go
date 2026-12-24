@@ -95,6 +95,9 @@ type codeStudioProcessBackend interface {
 	// DialPort connects to a loopback port of the workspace and tries hosts in this order;
 	// without them 127.0.0.1 and ::1. ctx bounds the start only, Close ends the connection.
 	DialPort(ctx context.Context, port int, hosts ...string) (net.Conn, error)
+	// DialSocket is DialPort for a Unix socket. An SSH host that forwards none answers with
+	// codeStudioCodeNoSockets.
+	DialSocket(ctx context.Context, path string) (net.Conn, error)
 }
 
 type codeStudioProcessSpec struct {

@@ -166,7 +166,12 @@ func (p *tunnelTestProgram) Wait(context.Context) (code *int, err error) { retur
 
 func startTunnelProgram(t *testing.T, port int, hosts ...string) (*codeStudioTunnelConn, *tunnelTestProgram) {
 	t.Helper()
-	argv := append([]string{"-I", "-S", "-c", codeStudioTunnelScript, strconv.Itoa(port)}, hosts...)
+	return startTunnelProgramTo(t, port, append([]string{strconv.Itoa(port)}, hosts...)...)
+}
+
+func startTunnelProgramTo(t *testing.T, port int, target ...string) (*codeStudioTunnelConn, *tunnelTestProgram) {
+	t.Helper()
+	argv := append([]string{"-I", "-S", "-c", codeStudioTunnelScript}, target...)
 	p := &tunnelTestProgram{Cmd: exec.Command(portsTestPython(t), argv...), ended: make(chan struct{})}
 	p.Cmd.Dir = t.TempDir()
 	p.Cmd.Stderr = os.Stderr

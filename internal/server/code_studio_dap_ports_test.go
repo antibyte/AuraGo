@@ -19,8 +19,8 @@ func TestCodeStudioDAPPortsAreNotOffered(t *testing.T) {
 		"go": {{20, "dlv", "127.0.0.1", 40001}, {30, "aurago-dlv-0000", "127.0.0.1", 8080}},
 		// The program and its launcher connect to two ports of the adapter.
 		"python": {{20, "python3", "127.0.0.1", 40001}, {20, "python3", "127.0.0.1", 40002}, {30, "python3", "0.0.0.0", 8080}},
-		// Node opens a port for its inspector in the process of the program.
-		"node": {{20, "node", "127.0.0.1", 40001}, {30, "node", "127.0.0.1", 40002}, {30, "node", "::1", 8080}},
+		// js-debug has a socket. Node opens a port for its inspector in the process of the program.
+		"node": {{30, "node", "127.0.0.1", 40002}, {30, "node", "::1", 8080}},
 	} {
 		t.Run(language, func(t *testing.T) {
 			tag := portsTestTag(t, codeStudioProcessDAP)

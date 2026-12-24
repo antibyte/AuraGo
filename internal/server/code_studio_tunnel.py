@@ -1,10 +1,11 @@
-# One TCP connection of a workspace, carried over stdin and stdout.
+# One connection of a workspace, carried over stdin and stdout.
 #
-# Arguments: port host [host ...]. The first host that takes the connection wins. The
-# first byte of the output is "+" or, when none did, "-". Then both directions are
-# frames: a length of four bytes (big endian) and as many bytes of data. The length 0
-# ends one direction, which a TCP connection can do while the other one goes on. The end
-# of stdin means that the connection was given up: this process then ends in any case.
+# Arguments: port host [host ...], or the path of a Unix socket. The first host that takes
+# the connection wins. The first byte of the output is "+" or, when none did, "-". Then
+# both directions are frames: a length of four bytes (big endian) and as many bytes of
+# data. The length 0 ends one direction, which a connection can do while the other one
+# goes on. The end of stdin means that the connection was given up: this process then
+# ends in any case.
 #
 # An output that ends without a frame of length 0 was cut off, not completed.
 import os
@@ -17,10 +18,17 @@ import time
 CHUNK = 65536
 
 
-def connect(port, hosts):
+def connect(target, hosts):
+    if target.startswith("/"):
+        conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            conn.connect(target)
+        except OSError:
+            return None
+        return conn
     for host in hosts:
         try:
-            conn = socket.create_connection((host, port), 10)
+            conn = socket.create_connection((host, int(target)), 10)
         except OSError:
             continue
         conn.settimeout(None)
@@ -90,7 +98,7 @@ def watch(upload):
 
 
 def main():
-    conn = connect(int(sys.argv[1]), sys.argv[2:])
+    conn = connect(sys.argv[1], sys.argv[2:])
     if conn is None:
         put(b"-")
         return

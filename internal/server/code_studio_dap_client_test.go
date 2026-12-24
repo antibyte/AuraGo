@@ -13,7 +13,7 @@ import (
 )
 
 // dapTestProgram is a program a test debugs as the page of Code Studio does. The adapters are
-// real; code_studio_dap_linux_test.go, _node_test.go and _image_test.go use it.
+// real; code_studio_dap_linux_test.go, _node_linux_test.go and _image_test.go use it.
 type dapTestProgram struct {
 	adapter     string
 	id          int    // of the session; those of its processes follow

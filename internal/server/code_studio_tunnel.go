@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"encoding/binary"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -18,15 +20,17 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// Connections to a port of the workspace. The container has no published port and
-// usually no network, so a small helper inside it opens the connection and carries it
-// over its stdin and stdout. An SSH host forwards the port itself.
+// Connections to a port or a Unix socket of the workspace. The container has no published
+// port and usually no network, so a small helper inside it opens the connection and carries
+// it over its stdin and stdout. An SSH host forwards the port or socket itself.
 
 const (
 	codeStudioTunnelStart = 20 * time.Second // until the server of the workspace took the connection
 	// codeStudioTunnelLinger is how long a closed tunnel may take to end by itself.
 	codeStudioTunnelLinger = 4 * time.Second
 	codeStudioTunnelFrame  = 64 << 10
+	// codeStudioSocketPath is what macOS takes for the path of a socket; Linux takes 107.
+	codeStudioSocketPath = 103
 )
 
 // codeStudioTunnelScript describes its protocol itself. bash with /dev/tcp and cat would
@@ -43,8 +47,17 @@ func codeStudioPortRefused(port int, err error) error {
 		Message: fmt.Sprintf("Nothing answers on port %d.", port), Err: err}
 }
 
+func codeStudioSocketRefused(err error) error {
+	return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "port_refused", Message: "Nothing answers at the socket.", Err: err}
+}
+
+const (
+	codeStudioCodeNoTunnel  = "tunnel_unavailable"
+	codeStudioCodeNoSockets = "socket_forwarding_disabled" // of an SSH host that forwards no Unix sockets
+)
+
 func codeStudioTunnelUnavailable(message string, err error) error {
-	return &codeStudioRemoteError{Status: http.StatusConflict, Code: "tunnel_unavailable", Message: message, Err: err}
+	return &codeStudioRemoteError{Status: http.StatusConflict, Code: codeStudioCodeNoTunnel, Message: message, Err: err}
 }
 
 func checkCodeStudioDial(port int, hosts []string) ([]string, error) {
@@ -62,6 +75,13 @@ func checkCodeStudioDial(port int, hosts []string) ([]string, error) {
 	return hosts, nil
 }
 
+func checkCodeStudioSocket(path string) error {
+	if !strings.HasPrefix(path, "/") || len(path) > codeStudioSocketPath || strings.ContainsRune(path, 0) {
+		return fmt.Errorf("dial workspace socket: %q is no absolute path of at most %d bytes", path, codeStudioSocketPath)
+	}
+	return nil
+}
+
 // ---- local workspace ----
 
 // DialPort needs a running container and never starts one.
@@ -70,6 +90,19 @@ func (b *codeStudioLocalBackend) DialPort(ctx context.Context, port int, hosts .
 	if err != nil {
 		return nil, err
 	}
+	return b.dialTunnel(ctx, port, "", hosts...)
+}
+
+// DialSocket needs a running container and never starts one.
+func (b *codeStudioLocalBackend) DialSocket(ctx context.Context, path string) (net.Conn, error) {
+	if err := checkCodeStudioSocket(path); err != nil {
+		return nil, err
+	}
+	return b.dialTunnel(ctx, 0, path)
+}
+
+// dialTunnel connects to socket or, without one, to port at one of hosts.
+func (b *codeStudioLocalBackend) dialTunnel(ctx context.Context, port int, socket string, hosts ...string) (net.Conn, error) {
 	tag, err := newCodeStudioProcessTag(codeStudioProcessTunnel)
 	if err != nil {
 		return nil, err
@@ -77,7 +110,7 @@ func (b *codeStudioLocalBackend) DialPort(ctx context.Context, port int, hosts .
 	ctx, cancel := context.WithTimeout(ctx, codeStudioTunnelStart)
 	defer cancel()
 	// -I and -S: no module of the workspace takes the place of one the helper imports.
-	argv := append([]string{"python3", "-I", "-S", "-c", codeStudioTunnelScript, strconv.Itoa(port)}, hosts...)
+	argv := append([]string{"python3", "-I", "-S", "-c", codeStudioTunnelScript, cmp.Or(socket, strconv.Itoa(port))}, hosts...)
 	process, err := b.StartManaged(ctx, codeStudioProcessSpec{Argv: argv, Tag: tag.String()})
 	if err != nil {
 		var refused *codeStudioRemoteError
@@ -93,8 +126,9 @@ func (b *codeStudioLocalBackend) DialPort(ctx context.Context, port int, hosts .
 		}
 		return err
 	})
+	conn.socket = socket
 	conn.onLeftover = func(err error) {
-		b.h.warnCodeStudioFiles("code studio tunnel could not be ended", "port", port, "error", err)
+		b.h.warnCodeStudioFiles("code studio tunnel could not be ended", "port", port, "socket", socket, "error", err)
 	}
 	conn.onEnd = func() { codeStudioProcessSessions.forget(tag.String()) }
 	if err := conn.await(ctx); err != nil {
@@ -108,6 +142,7 @@ func (b *codeStudioLocalBackend) DialPort(ctx context.Context, port int, hosts .
 type codeStudioTunnelConn struct {
 	process    codeStudioManaged
 	port       int
+	socket     string                      // instead of a port
 	kill       func(context.Context) error // ends the helper that does not end itself
 	onLeftover func(error)
 	onEnd      func()
@@ -144,6 +179,9 @@ func (c *codeStudioTunnelConn) await(ctx context.Context) error {
 		case '+':
 			return nil
 		case '-':
+			if c.socket != "" {
+				return codeStudioSocketRefused(nil)
+			}
 			return codeStudioPortRefused(c.port, nil)
 		}
 		return codeStudioTunnelUnavailable("The connection to the port could not be opened.", errors.New("the tunnel ended without an answer"))
@@ -271,6 +309,9 @@ func (c *codeStudioTunnelConn) LocalAddr() net.Addr {
 }
 
 func (c *codeStudioTunnelConn) RemoteAddr() net.Addr {
+	if c.socket != "" {
+		return &net.UnixAddr{Name: c.socket, Net: "unix"}
+	}
 	return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: c.port}
 }
 
@@ -287,15 +328,48 @@ func (b *codeStudioSSHBackend) DialPort(ctx context.Context, port int, hosts ...
 	if err != nil {
 		return nil, err
 	}
+	addresses := make([]string, len(hosts))
+	for i, host := range hosts {
+		addresses[i] = net.JoinHostPort(host, strconv.Itoa(port))
+	}
 	ctx, cancel := context.WithTimeout(ctx, codeStudioTunnelStart)
 	defer cancel()
+	tunnel, err := b.forward(ctx, "tcp", addresses...)
+	if err != nil {
+		return nil, codeStudioSSHDialError(ctx, port, err)
+	}
+	return tunnel, nil
+}
+
+// DialSocket asks the SSH server to connect (direct-streamlocal@openssh.com). It answers a
+// socket it must not forward (AllowStreamLocalForwarding), a kind of channel it does not know
+// and a socket nobody listens on in much the same way.
+func (b *codeStudioSSHBackend) DialSocket(ctx context.Context, path string) (net.Conn, error) {
+	if err := checkCodeStudioSocket(path); err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, codeStudioTunnelStart)
+	defer cancel()
+	tunnel, err := b.forward(ctx, "unix", path)
+	var refused *ssh.OpenChannelError
+	switch {
+	case err == nil:
+		return tunnel, nil
+	case ctx.Err() == nil && errors.As(err, &refused):
+		return nil, &codeStudioRemoteError{Status: http.StatusConflict, Code: codeStudioCodeNoSockets,
+			Message: "The SSH server does not forward Unix sockets (AllowStreamLocalForwarding).", Err: err}
+	}
+	return nil, codeStudioSSHDialError(ctx, 0, err)
+}
+
+// forward returns a connection to the first address that takes one.
+func (b *codeStudioSSHBackend) forward(ctx context.Context, network string, addresses ...string) (*codeStudioSSHTunnel, error) {
 	var tunnel *codeStudioSSHTunnel
-	err = b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetryAlways, func(c *codeStudioSSHConn) error {
+	err := b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetryAlways, func(c *codeStudioSSHConn) error {
 		var failed error
-		for _, host := range hosts {
+		for _, address := range addresses {
 			c.tunnels.Add(1)
-			address := net.JoinHostPort(host, strconv.Itoa(port))
-			conn, err := codeStudioSSHAnswer(ctx, c, c.requestLimit(), func() (net.Conn, error) { return c.client.Dial("tcp", address) },
+			conn, err := codeStudioSSHAnswer(ctx, c, c.requestLimit(), func() (net.Conn, error) { return c.client.Dial(network, address) },
 				func(conn net.Conn) { _ = conn.Close() })
 			if err == nil {
 				tunnel = newCodeStudioSSHTunnel(conn, c)
@@ -310,10 +384,7 @@ func (b *codeStudioSSHBackend) DialPort(ctx context.Context, port int, hosts ...
 		}
 		return failed
 	})
-	if err != nil {
-		return nil, codeStudioSSHDialError(ctx, port, err)
-	}
-	return tunnel, nil
+	return tunnel, err
 }
 
 func codeStudioSSHDialError(ctx context.Context, port int, err error) error {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -176,17 +177,19 @@ func (c *dapImage) sh(t *testing.T, script string) string {
 }
 
 func (c *dapImage) dial(adapter string, id int, more ...string) (*websocket.Conn, error) {
-	query := strings.Join(append([]string{"adapter=" + adapter, "session=" + dapTestID(id)}, more...), "&")
-	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(c.url, "http")+"/?"+query, http.Header{"Origin": {c.url}})
+	return c.dialQuery(append([]string{"adapter=" + adapter, "session=" + dapTestID(id)}, more...)...)
+}
+
+func (c *dapImage) dialQuery(query ...string) (*websocket.Conn, error) {
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(c.url, "http")+"/?"+strings.Join(query, "&"), http.Header{"Origin": {c.url}})
 	return conn, err
 }
 
 // state lists the processes in the container and the files a debugger could leave behind.
-// js-debug leaves an empty folder behind each time, nothing in it is worth a clean-up of ours.
 // tsx keeps what it has compiled.
 func (c *dapImage) state(t *testing.T) string {
 	t.Helper()
-	return c.sh(t, `find /tmp /workspace -path '/tmp/vscode-js-debug-*' -empty -prune -o -path '/tmp/tsx-*' -prune -o -name __pycache__ -prune -o -print | sort
+	return c.sh(t, `find /tmp /workspace -path '/tmp/tsx-*' -prune -o -name __pycache__ -prune -o -print | sort
 for d in /proc/[0-9]*; do [ "${d#/proc/}" = $$ ] || tr '\0' ' ' <"$d/cmdline" 2>/dev/null; echo; done | grep -v -e '^$' -e '^sh -c find' -e '^tr ' -e '^grep ' -e '^sort' | sort`)
 }
 
@@ -203,6 +206,92 @@ func (c *dapImage) requireState(t *testing.T, before string) {
 		}
 	}
 	t.Errorf("the debugger left something behind:\n%s\nbefore:\n%s", after, before)
+}
+
+// dapImageStranger is what another user of the computer tries at every port that is open on it.
+// It prints the port, whether a debug adapter or an inspector of Node answers there, whether
+// that one names the address with which one controls its process, and the folders it can open.
+const dapImageStranger = `import glob, http.client, json, os, socket
+
+def ask(port, text):
+    try:
+        with socket.create_connection(("127.0.0.1", port), 2) as conn:
+            conn.settimeout(2)
+            conn.sendall(text)
+            return conn.recv(4096)
+    except OSError:
+        return b""
+
+def get(port, path):
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        conn.request("GET", path)
+        return conn.getresponse().read()
+    except (OSError, http.client.HTTPException):
+        return b""
+
+ports = set()
+for name in ("tcp", "tcp6"):
+    for row in open("/proc/net/" + name).read().splitlines()[1:]:
+        part = row.split()
+        if part[3] == "0A":
+            ports.add(int(part[1].split(":")[1], 16))
+initialize = b'{"seq":1,"type":"request","command":"initialize","arguments":{"adapterID":"x"}}'
+upgrade = b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+print(json.dumps({"ports": [{
+    "port": port,
+    "adapter": b'"response"' in ask(port, b"Content-Length: %d\r\n\r\n" % len(initialize) + initialize),
+    "inspector": b"WebSockets request was expected" in ask(port, upgrade),
+    "address": b"webSocketDebuggerUrl" in get(port, "/json/list"),
+} for port in sorted(ports)], "folders": {folder: os.access(folder, os.R_OK) or os.access(folder, os.X_OK)
+    for pattern in ("/tmp/aurago-dap-*", "/tmp/vscode-js-debug-*") for folder in glob.glob(pattern)}}))
+`
+
+type dapImageAnswers struct {
+	Ports []struct {
+		Port                        int
+		Adapter, Inspector, Address bool
+	}
+	Folders map[string]bool
+}
+
+func (c *dapImage) askAsStranger(t *testing.T) dapImageAnswers {
+	t.Helper()
+	var answers dapImageAnswers
+	cmd := exec.Command("docker", "exec", "-i", "-u", "nobody", c.name, "python3", "-I", "-")
+	cmd.Stdin = strings.NewReader(dapImageStranger)
+	output, err := cmd.CombinedOutput() // not of the test's goroutine, so no t.Fatal
+	if err == nil {
+		err = json.Unmarshal(output, &answers)
+	}
+	if err != nil {
+		t.Errorf("the other user got no answers: %v: %s", err, output)
+	}
+	return answers
+}
+
+// requireNothingForStrangers checks that nobody but its user can use a debugger. The inspector
+// in each process of a Node program has an open port, which Node offers no way around. It must
+// not name the address that opens it.
+func requireNothingForStrangers(t *testing.T, adapter string, answers dapImageAnswers) {
+	t.Helper()
+	t.Logf("what another user gets: %+v", answers)
+	for _, port := range answers.Ports {
+		if port.Adapter || port.Address {
+			t.Errorf("another user can start or control programs through port %d", port.Port)
+		}
+		if adapter == "node" && port.Port != dapImagePort && !port.Inspector {
+			t.Errorf("port %d belongs neither to the program nor to its inspector", port.Port)
+		}
+	}
+	if wanted := map[string]int{"node": 1}[adapter]; len(answers.Folders) != wanted {
+		t.Errorf("folders of a socket: %v, want %d", answers.Folders, wanted)
+	}
+	for folder, open := range answers.Folders {
+		if open {
+			t.Errorf("another user can open %s", folder)
+		}
+	}
 }
 
 func dapImageBreakpoint(t *testing.T, file string) int {
@@ -319,14 +408,17 @@ func TestCodeStudioDAPRealImage(t *testing.T) {
 			program := dapImageProgram(t, tc.adapter, 40+20*i, tc.project, tc.program, tc.file, nil)
 			var ports []codeStudioPort
 			var problem error
+			var answers dapImageAnswers
 			program.stopped = func(dapTestStop) bool {
 				ports, problem = c.backend.ListenPorts(t.Context())
+				answers = c.askAsStranger(t)
 				return false
 			}
 			if report := program.debug(t, c.dial); len(report.stops) != 1 || problem != nil {
 				t.Fatalf("the program did not get to its breakpoint, %v: %s", problem, report)
 			}
 			requireDAPTestPorts(t, ports, dapImagePort)
+			requireNothingForStrangers(t, tc.adapter, answers)
 			if at := slices.IndexFunc(ports, func(p codeStudioPort) bool { return p.Port == dapImagePort }); at >= 0 && !strings.Contains(ports[at].Process, tc.process) {
 				t.Errorf("the port belongs to %+v", ports[at])
 			}

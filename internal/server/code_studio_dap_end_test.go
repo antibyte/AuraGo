@@ -126,6 +126,9 @@ func TestCodeStudioDAPRefusedStarts(t *testing.T) {
 		"no port in the output": {func(env *dapTestServer, a *dapTestAdapter) {
 			a.send(1, "aurago-dap ready /workspace\n"+strings.Repeat("noise\n", 30))
 		}, codeStudioDAPCloseStartFailed, "debugger_start_failed", "The debugger could not be started.", ""},
+		"a folder of somebody else": {func(env *dapTestServer, a *dapTestAdapter) {
+			a.send(1, "aurago-dap ready /workspace\naurago-dap folder /home/developer\n")
+		}, codeStudioDAPCloseStartFailed, "debugger_start_failed", "The debugger could not be started.", ""},
 		"nobody listens on the port": {func(env *dapTestServer, a *dapTestAdapter) {
 			a.send(1, "aurago-dap ready /workspace\nDAP server listening at: 127.0.0.1:1\n")
 		}, codeStudioDAPCloseStartFailed, "port_refused", "", ""},
@@ -250,7 +253,7 @@ func TestCodeStudioDAPLeftovers(t *testing.T) {
 	env := newDAPTestServer(t)
 	tag, _ := newCodeStudioProcessTag(codeStudioProcessDAP)
 	other, _ := newCodeStudioProcessTag(codeStudioProcessDAP)
-	env.codeStudioDebug.unfinished = []codeStudioDAPGroup{{"ssh_other", other.String()}, {codeStudioLocalWorkspaceID, tag.String()}}
+	env.codeStudioDebug.unfinished = []codeStudioDAPGroup{{"ssh_other", other.String(), ""}, {codeStudioLocalWorkspaceID, tag.String(), "/tmp/aurago-dap-left"}}
 	sweeps := func() int { return env.ended(tag.Boot) }
 	for id := range 2 {
 		page := env.page(t, "python", id+1)
@@ -264,6 +267,9 @@ func TestCodeStudioDAPLeftovers(t *testing.T) {
 		}
 		_ = page.Close()
 		env.requireSessionOver(t, a)
+	}
+	if !strings.Contains(env.ran(), "rm -rf /tmp/aurago-dap-left") {
+		t.Errorf("the folder of the leftovers is still there; commands: %s", env.ran())
 	}
 	if left := env.codeStudioDebug.unfinished; len(left) != 1 || left[0].workspace != "ssh_other" || env.ended(other.String()) != 0 {
 		t.Errorf("kept %v", left)

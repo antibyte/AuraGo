@@ -53,6 +53,7 @@ type dapTestAdapter struct {
 	root     string
 	program  string
 	folder   string
+	private  string // folder with the socket of js-debug
 	port     int
 	conns    chan *dapTestConn // one per connection, or one for stdin and stdout
 	listener net.Listener
@@ -134,7 +135,7 @@ func (e *processTestEngine) finish(x *processTestExec, code int) {
 // ready says what the scripts and adapters say, and serves the port if there is one.
 func (a *dapTestAdapter) ready() {
 	a.send(1, "aurago-dap ready "+a.root+"\n")
-	if !codeStudioDAPAdapters[a.language].port {
+	if !codeStudioDAPAdapters[a.language].listens {
 		a.conns <- newDAPTestConn(a.t, a.reader, func(raw []byte) error {
 			for part := range slices.Chunk(raw, 60_000) {
 				a.send(1, string(part))
@@ -144,7 +145,21 @@ func (a *dapTestAdapter) ready() {
 		return
 	}
 	a.listen()
+	if a.language == "node" {
+		a.send(1, a.hide())
+		return
+	}
 	a.send(1, fmt.Sprintf("DAP server listening at: 127.0.0.1:%d\n", a.port))
+}
+
+// hide lets the port of the adapter play a socket and returns what the script then says.
+func (a *dapTestAdapter) hide() string {
+	nonce, _ := newContainerTerminalNonce()
+	a.private = "/tmp/aurago-dap-" + nonce[:8]
+	socket := codeStudioDAPSocketIn(a.private)
+	tunnelTestSockets.Store(socket, a.port)
+	a.t.Cleanup(func() { tunnelTestSockets.Delete(socket) })
+	return "aurago-dap folder " + a.private + "\nDebug server listening at " + socket + "\n"
 }
 
 func (a *dapTestAdapter) listen() {
@@ -250,8 +265,10 @@ func (env *dapTestServer) requireSessionOver(t *testing.T, a *dapTestAdapter) {
 		if tag, ok := parseCodeStudioProcessTag(a.tag()); !ok || tag.Kind != codeStudioProcessDAP || env.ended(a.tag()) == 0 {
 			t.Errorf("the processes of %q were not ended", a.tag())
 		}
-		if a.program != "" && !strings.Contains(env.ran(), "rm -f "+a.program) {
-			t.Errorf("the program of Delve is still there; commands: %s", env.ran())
+		for _, left := range []string{a.program, a.private} {
+			if left != "" && !strings.Contains(env.ran(), "rm -rf "+left) {
+				t.Errorf("%s is still there; commands: %s", left, env.ran())
+			}
 		}
 	}
 	env.requireNothingLeft(t)

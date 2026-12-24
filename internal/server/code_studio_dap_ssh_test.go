@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -66,8 +67,29 @@ func (f *codeStudioSSHFixture) ran(part string) bool {
 	return slices.ContainsFunc(f.execs, func(cmd string) bool { return strings.Contains(cmd, part) })
 }
 
+// One of the two ways to js-debug on a host is forbidden there; the other needs no permission.
 func TestCodeStudioDAPOverSSH(t *testing.T) {
+	t.Run("forwarded socket", func(t *testing.T) { testDAPOverSSH(t, true) })
+	t.Run("no sockets are forwarded", func(t *testing.T) { testDAPOverSSH(t, false) })
+}
+
+func testDAPOverSSH(t *testing.T, forwards bool) {
 	env, f, _, programs := newDAPTestRemote(t)
+	var ports, sockets atomic.Int32
+	forward := f.forward
+	f.forward = func(host string, port int) (net.Conn, ssh.RejectionReason) {
+		ports.Add(1)
+		return forward(host, port)
+	}
+	f.socket = func(path string) (net.Conn, ssh.RejectionReason) {
+		sockets.Add(1)
+		if forwards {
+			if conn, err := tunnelTestDialSocket(path); err == nil {
+				return conn, 0
+			}
+		}
+		return nil, ssh.ConnectionFailed // as OpenSSH
+	}
 	root := env.page(t, "node", 1, "via=ssh", "cwd=/workspace/site")
 	program := <-programs
 	if !strings.Contains(program.cmd, "/srv/app/site") {
@@ -75,7 +97,8 @@ func TestCodeStudioDAPOverSSH(t *testing.T) {
 	}
 	a := &dapTestAdapter{t: t, language: "node", conns: make(chan *dapTestConn, 8)}
 	a.listen()
-	_, _ = fmt.Fprintf(program, "aurago-dap ready /data/app\nDebug server listening at 127.0.0.1:%d\n", a.port)
+	_, _ = io.WriteString(program, "aurago-dap ready /data/app\n"+a.hide())
+	go dapTestRelay(program, a.port)
 	conn := a.connection(t)
 
 	root.send(t, `{"seq":2,"type":"request","command":"launch","arguments":{"type":"pwa-node","request":"launch","program":"/workspace/site/main.js","args":["/workspace/x"],"cwd":"/workspace/site","__workspaceFolder":"/workspace/site"}}`)
@@ -101,9 +124,31 @@ func TestCodeStudioDAPOverSSH(t *testing.T) {
 	childConn.requireDisconnect(t, true)
 	conn.requireDisconnect(t, true)
 	env.requireSessionOver(t, nil)
-	if !f.ran("aurago-end-group") {
-		t.Error("the processes on the host were not ended")
+	if !f.ran("aurago-end-group") || !f.ran(a.private) {
+		t.Error("the processes or the folder of the socket are still on the host")
 	}
+	want := int32(1) // once refused, it is not asked again
+	if forwards {
+		want = 2
+	}
+	if ports.Load() != 0 || sockets.Load() != want {
+		t.Errorf("asked for %d ports and %d sockets, want none and %d", ports.Load(), sockets.Load(), want)
+	}
+}
+
+// Delve has a socket only where it lets everybody in, for example on macOS. Without the
+// forwarding of sockets there is no safe way to it.
+func TestCodeStudioDAPDelveNeedsASocket(t *testing.T) {
+	env, f, _, programs := newDAPTestRemote(t)
+	f.forward = func(string, int) (net.Conn, ssh.RejectionReason) {
+		t.Error("the bridge asked for a port")
+		return nil, ssh.Prohibited
+	}
+	page := env.page(t, "go", 1, "via=ssh")
+	program := <-programs
+	_, _ = io.WriteString(program, "aurago-dap ready /srv/app\naurago-dap folder /tmp/aurago-dap-1\nDAP server listening at: /tmp/aurago-dap-1/s\n")
+	page.requireNotice(t, codeStudioDAPCloseStartFailed, codeStudioCodeNoSockets, "The SSH server does not forward Unix sockets (AllowStreamLocalForwarding).")
+	env.requireSessionOver(t, nil)
 }
 
 func TestCodeStudioDAPMissingToolOnHost(t *testing.T) {

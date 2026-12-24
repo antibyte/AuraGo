@@ -3,8 +3,9 @@ package server
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
-	"net"
+	"io"
 	"net/http"
 	"slices"
 	"time"
@@ -224,11 +225,29 @@ func (s *Server) joinCodeStudioDebugger(page *codeStudioDAPPage, b codeStudioBac
 	return link.serve(conn, bufio.NewReaderSize(conn, codeStudioLSPReadBuffer))
 }
 
-// dial connects to the port of the adapter.
-func (s *codeStudioDAPSession) dial(ctx context.Context) (net.Conn, error) {
-	return codeStudioWithin(ctx, func(ctx context.Context) (net.Conn, error) {
-		return s.processes.DialPort(ctx, s.port, "127.0.0.1")
-	}, func(late net.Conn) { _ = late.Close() })
+// dial connects to the adapter. A host can forbid the forwarding of sockets while it allows
+// that of ports. An open port is no way out, everybody on the host could use it. The process of
+// js-debug, whose input and output the bridge has anyway, then carries the connections: that
+// needs no permission, no further program and no further session of the SSH server.
+func (s *codeStudioDAPSession) dial(ctx context.Context) (io.ReadWriteCloser, error) {
+	return codeStudioWithin(ctx, func(ctx context.Context) (io.ReadWriteCloser, error) {
+		folder := s.folder.Load()
+		if folder == nil {
+			return s.processes.DialPort(ctx, s.port, "127.0.0.1")
+		}
+		if s.relay != nil && s.relay.used.Load() {
+			return s.relay.dial(ctx)
+		}
+		conn, err := s.processes.DialSocket(ctx, codeStudioDAPSocketIn(*folder))
+		var refused *codeStudioRemoteError
+		if s.relay == nil || !errors.As(err, &refused) || (refused.Code != codeStudioCodeNoSockets && refused.Code != codeStudioCodeNoTunnel) {
+			return conn, err
+		}
+		if !s.relay.used.Swap(true) {
+			s.logger.Info("The debugger is reached through its own process, because the workspace forwards no sockets", "error", err)
+		}
+		return s.relay.dial(ctx)
+	}, func(late io.ReadWriteCloser) { _ = late.Close() })
 }
 
 // codeStudioWithinGrace is how long work has to report its own error after its context ended.

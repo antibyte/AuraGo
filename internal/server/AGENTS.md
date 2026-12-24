@@ -911,9 +911,10 @@ Server-owned HTTP and cross-component integration contracts.
   login user whose process the studio started or whose folder is inside the
   workspace; a database server is never offered for its folder alone. Language
   servers, tunnels and debug adapters stay internal. `DialPort`
-  (`code_studio_tunnel.{go,py}`) reaches loopback addresses only: a helper in the
-  container, port forwarding on SSH. Verify `TestCodeStudioPortsOf*` and, on
-  Linux, `TestCodeStudioPortsScript` and `TestCodeStudioTunnelScript`.
+  (`code_studio_tunnel.{go,py}`) reaches loopback addresses only, `DialSocket` a
+  Unix socket: a helper in the container, forwarding on SSH. An SSH host can forbid
+  either one. Verify `TestCodeStudioPortsOf*` and, on Linux,
+  `TestCodeStudioPortsScript` and `TestCodeStudioTunnelScript*`.
 - `POST ports/{port}/open` answers `url`, `mode`, `expires_at`, `limits` and
   `single_use`. The page is workspace code and never shares an origin with
   AuraGo: `gateway` is a host below `server.preview_domain` (kind `studio` in
@@ -954,13 +955,23 @@ Server-owned HTTP and cross-component integration contracts.
   attaches: a child gets exactly the configuration its parent was asked to start.
   A failure is an `output` event with `body.data.code` before the close frame, and
   the connection then stays open until the page has answered, or it can lose both.
+- A debug adapter starts programs for whoever reaches it, and an SSH host can have
+  other users. None may listen on a port that they can use: Delve refuses them on
+  Linux and gets a socket elsewhere, js-debug always has a socket, in a folder only
+  its user can open (`codeStudioDAPPrivate`). A host that forwards no sockets gets no
+  port instead: the connections to js-debug then go over its own input and output
+  (`code_studio_dap_relay.go`, `code_studio_dap_start.js`), those to Delve are
+  refused. Node opens an inspector port in every process of the program and offers no
+  other way; the start script keeps its secret address off that port.
 - Every end of a debug session, also a lost page, connection or login, ends the
-  program, its processes and `/tmp/aurago-dlv-<session>`. A process that waits at a
+  program, its processes, `/tmp/aurago-dlv-<session>` and the folder of the socket,
+  on a host also an AuraGo that is gone without a word. A process that waits at a
   breakpoint must not run on before that. Nothing waits while it holds the lock of
   `codeStudioDAPSessions`. Never loosen the sandbox for a debugger. Verify
-  `TestCodeStudioDAP*`, the same on Linux with `AURAGO_DEBUGPY`, and after a change
-  of the image or an adapter `TestCodeStudioDAPRealImage` (`AURAGO_STUDIO_IMAGE`)
-  and `TestCodeStudioDAPRealJSDebug` (`AURAGO_JS_DEBUG`).
+  `TestCodeStudioDAP*`, the same on Linux with `AURAGO_DEBUGPY` and
+  `AURAGO_JS_DEBUG`, and after a change of the image or an adapter
+  `TestCodeStudioDAPRealImage` (`AURAGO_STUDIO_IMAGE`), which also tries the ports of
+  a session as another user.
 - New projects and clones share `code_studio_new_folder.sh` for the container and
   SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
   and moves it up at the end. It only creates: a folder with content is refused,

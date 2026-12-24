@@ -23,8 +23,9 @@ import (
 // requests it refuses and "output" events that tell what went wrong; all of them have "seq":0.
 //
 // The parts of code_studio_dap_*.go: sessions counts the sessions, session starts and ends one,
-// children adds the processes of js-debug, page is the socket, link moves the messages, rules
-// decides what may pass, and paths translates the paths of an SSH workspace.
+// adapters has the start scripts, children adds the processes of js-debug, relay is a way to it
+// over its own input and output, page is the socket, link moves the messages, rules decides what
+// may pass, and paths translates the paths of an SSH workspace.
 
 const (
 	codeStudioDAPMessageLimit = 8 << 20

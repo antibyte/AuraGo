@@ -8,8 +8,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -54,6 +56,8 @@ type codeStudioDAPSession struct {
 	process codeStudioManaged // the adapter, nil before it has started
 	printed codeStudioLSPTail // its error output
 	port    int
+	folder  atomic.Pointer[string] // with the socket it listens on instead of a port; nil without one
+	relay   *codeStudioDAPRelay    // the other way to that socket, nil for Delve
 	paths   *codeStudioDAPPaths
 }
 
@@ -138,7 +142,7 @@ func (s *codeStudioDAPSession) start(cwd string) (io.ReadWriteCloser, *bufio.Rea
 	ctx, cancel := context.WithTimeout(s.ctx, codeStudioDAPStartWait)
 	defer cancel()
 	process, err := codeStudioWithin(ctx, func(ctx context.Context) (codeStudioManaged, error) {
-		return s.processes.StartManaged(ctx, codeStudioProcessSpec{Argv: s.adapter.argv(s.root, s.program), Cwd: cwd, Tag: s.tag})
+		return s.processes.StartManaged(ctx, codeStudioProcessSpec{Argv: s.adapter.argv(s.root, s.program, s.host != ""), Cwd: cwd, Tag: s.tag})
 	}, func(late codeStudioManaged) { _ = late.Close() }) // close has kept the tag for another try
 	if err != nil {
 		return nil, nil, err
@@ -148,8 +152,8 @@ func (s *codeStudioDAPSession) start(cwd string) (io.ReadWriteCloser, *bufio.Rea
 	output := bufio.NewReaderSize(process, codeStudioLSPReadBuffer)
 	root, err := codeStudioWithin(ctx, func(context.Context) (string, error) {
 		root, err := awaitCodeStudioDAPReady(output)
-		if err == nil && s.adapter.port {
-			s.port, err = awaitCodeStudioDAPPort(output)
+		if err == nil && s.adapter.listens {
+			s.port, err = awaitCodeStudioDAPAddress(output, func(folder string) { s.folder.Store(&folder) })
 		}
 		return root, err
 	}, func(string) {})
@@ -159,10 +163,16 @@ func (s *codeStudioDAPSession) start(cwd string) (io.ReadWriteCloser, *bufio.Rea
 	if s.workspace != codeStudioLocalWorkspaceID {
 		s.paths = newCodeStudioDAPPaths(root, s.root)
 	}
-	if !s.adapter.port {
+	if !s.adapter.listens {
 		return process, output, nil
 	}
-	s.tasks.Go(func() { _, _ = io.Copy(io.Discard, output) })
+	if s.adapter.processes {
+		s.relay = newCodeStudioDAPRelay(process)
+		s.tasks.Go(func() { s.relay.receive(output) })
+		s.tasks.Go(s.relay.send)
+	} else {
+		s.tasks.Go(func() { _, _ = io.Copy(io.Discard, output) })
+	}
 	conn, err := s.dial(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -219,25 +229,47 @@ func (s *codeStudioDAPSession) close(end codeStudioDAPEnd) {
 	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	left, err := s.endProcesses(ctx)
-	if s.program != "" && err == nil {
-		// The script of the adapter has removed it, unless it had to be killed.
-		_, err := codeStudioWithin(ctx, func(ctx context.Context) (codeStudioExecResult, error) {
-			return s.processes.Exec(ctx, []string{"rm", "-f", s.program}, "", nil, codeStudioEndGroupTimeout)
-		}, func(codeStudioExecResult) {})
-		if err != nil {
-			s.logger.Debug("Code Studio could not look for the program of Delve", "error", err)
-		}
+	group := codeStudioDAPGroup{s.workspace, s.tag, s.leavings()}
+	if err == nil {
+		s.tidy(ctx, group)
 	}
 	if err != nil || left > 0 {
 		s.logger.Warn("The processes of a Code Studio debugger could not be ended", "left", left, "error", err)
 	}
 	if err != nil || left > 0 || s.process == nil { // an unanswered start can still happen
-		s.server.codeStudioDebug.keepUnfinished(codeStudioDAPGroup{s.workspace, s.tag})
+		s.server.codeStudioDebug.keepUnfinished(group)
 	}
 	if s.process != nil {
 		_ = s.process.Close()
 	}
 	s.tasks.Wait()
+}
+
+// leavings are the files of the session outside of the workspace, separated by line breaks.
+func (s *codeStudioDAPSession) leavings() string {
+	var paths []string
+	if s.program != "" {
+		paths = append(paths, s.program)
+	}
+	if folder := s.folder.Load(); folder != nil {
+		paths = append(paths, *folder)
+	}
+	return strings.Join(paths, "\n")
+}
+
+// tidy removes the leavings of a group that has ended. The script of the adapter has already
+// done so, unless it had to be killed.
+func (s *codeStudioDAPSession) tidy(ctx context.Context, group codeStudioDAPGroup) {
+	if group.leavings == "" {
+		return
+	}
+	argv := slices.Concat([]string{"rm", "-rf"}, strings.Split(group.leavings, "\n"))
+	_, err := codeStudioWithin(ctx, func(ctx context.Context) (codeStudioExecResult, error) {
+		return s.processes.Exec(ctx, argv, "", nil, codeStudioEndGroupTimeout)
+	}, func(codeStudioExecResult) {})
+	if err != nil {
+		s.logger.Debug("Code Studio could not look for the files of a debugger", "error", err)
+	}
 }
 
 // endProcesses ends the group of the session. An error is tried again, processes that

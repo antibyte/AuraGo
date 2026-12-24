@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -77,11 +78,25 @@ func tunnelTestRoundTrip(t *testing.T, conn net.Conn) {
 	}
 }
 
+// tunnelTestSockets has the ports that play the Unix sockets of a workspace, by path.
+var tunnelTestSockets sync.Map
+
+func tunnelTestDialSocket(path string) (net.Conn, error) {
+	port, known := tunnelTestSockets.Load(path)
+	if !known {
+		return nil, errors.New("no such socket")
+	}
+	return net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port.(int))))
+}
+
 // tunnelTestHelper plays code_studio_tunnel.py for one exec.
 func tunnelTestHelper(x *processTestExec) {
-	argv := x.Cmd[slices.Index(x.Cmd, "-S")+3:] // after the script: the port and the hosts
+	argv := x.Cmd[slices.Index(x.Cmd, "-S")+3:] // after the script: the port and the hosts, or a socket
 	var conn net.Conn
 	err := errors.New("no host")
+	if strings.HasPrefix(argv[0], "/") {
+		conn, err = tunnelTestDialSocket(argv[0])
+	}
 	for _, host := range argv[1:] {
 		if conn, err = net.Dial("tcp", net.JoinHostPort(host, argv[0])); err == nil {
 			break
@@ -160,6 +175,23 @@ func TestCodeStudioLocalTunnel(t *testing.T) {
 			t.Errorf("command = %q", x.Cmd)
 		}
 		tunnelTestRoundTrip(t, conn)
+	})
+	t.Run("a socket", func(t *testing.T) {
+		const path = "/tmp/aurago-tunnel-test/s"
+		tunnelTestSockets.Store(path, tunnelTestServer(t, tunnelTestEcho))
+		defer tunnelTestSockets.Delete(path)
+		conn, err := b.DialSocket(t.Context(), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		if x := <-helpers; x.Cmd[len(x.Cmd)-1] != path || conn.RemoteAddr().String() != path {
+			t.Errorf("command = %q, connected to %s", x.Cmd, conn.RemoteAddr())
+		}
+		tunnelTestRoundTrip(t, conn)
+		_, err = b.DialSocket(t.Context(), path+"-none")
+		requireCodeStudioError(t, err, http.StatusBadGateway, "port_refused")
+		<-helpers
 	})
 	t.Run("refused", func(t *testing.T) {
 		ln, _ := net.Listen("tcp", "127.0.0.1:0")
@@ -278,6 +310,11 @@ func TestCodeStudioTunnelChecksItsTarget(t *testing.T) {
 			t.Errorf("host %q: %v", host, err)
 		}
 	}
+	for _, path := range []string{"", "s", "../s", "/tmp/a\x00b", "/" + strings.Repeat("x", codeStudioSocketPath)} {
+		if _, err := b.DialSocket(t.Context(), path); err == nil || !strings.Contains(err.Error(), "no absolute path") {
+			t.Errorf("socket %q: %v", path, err)
+		}
+	}
 }
 
 func TestCodeStudioSSHTunnel(t *testing.T) {
@@ -339,6 +376,28 @@ func TestCodeStudioSSHTunnel(t *testing.T) {
 	}
 	if pooled.busy() {
 		t.Fatal("a refused tunnel still counts")
+	}
+
+	const path = "/tmp/aurago-dap-test/s"
+	_, err = b.DialSocket(t.Context(), path) // a kind of channel the server does not know
+	requireCodeStudioError(t, err, http.StatusConflict, codeStudioCodeNoSockets)
+	f.socket = func(asked string) (net.Conn, ssh.RejectionReason) {
+		if asked != path {
+			return nil, ssh.ConnectionFailed // what OpenSSH says to a forbidden one too
+		}
+		conn, _ := net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(tunnelTestServer(t, tunnelTestEcho))))
+		return conn, 0
+	}
+	_, err = b.DialSocket(t.Context(), path+"-none")
+	requireCodeStudioError(t, err, http.StatusConflict, codeStudioCodeNoSockets)
+	conn, err = b.DialSocket(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tunnelTestRoundTrip(t, conn)
+	_ = conn.Close()
+	if pooled.busy() {
+		t.Fatal("a closed or refused socket still counts")
 	}
 
 	f.mu.Lock()

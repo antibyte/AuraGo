@@ -4,9 +4,11 @@ package server
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,7 +26,9 @@ import (
 // SSH host that runs what it is told on this computer.
 
 func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
-	const say = "#!/bin/sh\necho \"folder $(pwd) $PWD\"\necho \"path ${PYTHONPATH-none}\"\necho \"flags $GOFLAGS\"\necho \"args $*\"\n"
+	const say = "#!/bin/sh\necho \"folder $(pwd) $PWD\"\necho \"path ${PYTHONPATH-none}\"\necho \"flags $GOFLAGS\"\nprintf 'args %s\\n' \"$*\"\n"
+	// The folder of a socket is open for its user only.
+	const listens = "[ \"$(stat -c %a \"${at%/*}\")\" = 700 ] && echo \"listening at $at\"\n"
 	python, err := exec.LookPath("python3")
 	if err != nil {
 		t.Skip("python3 is needed")
@@ -35,9 +39,11 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 	}
 	packages := ".local/lib/" + strings.TrimSpace(string(version)) + "/site-packages/"
 	tools := map[string]string{
-		"bin/go":                                 "#!/bin/sh\n[ \"$*\" = 'env GOFLAGS' ] && echo -mod=mod\n",
-		"bin/dlv":                                say + "touch \"$DLV_PROGRAM\"\necho 'DAP server listening at: 127.0.0.1:40001'\nexec /bin/sleep \"$DLV_LIFE\"\n",
-		"bin/node":                               say,
+		"bin/go": "#!/bin/sh\n[ \"$*\" = 'env GOFLAGS' ] && echo -mod=mod\n",
+		"bin/dlv": "#!/bin/sh\n[ \"$1\" = help ] && echo \"$DLV_HELP\" && exit\n" + say +
+			"touch \"$DLV_PROGRAM\"\nat=${2#--listen=unix:}\ncase $at in /*) " + listens + ";; *) echo 'DAP server listening at: 127.0.0.1:40001' ;; esac\nexec /bin/sleep \"$DLV_LIFE\"\n",
+		"bin/node":                               "#!/bin/sh\n[ \"$2\" = \"$START\" ] && shift 2 && set -- START \"$@\"\n" + say + "at=$3\n" + listens + "exec /bin/sleep \"$DLV_LIFE\"\n",
+		"bin/uname":                              "#!/bin/sh\necho \"$SYSTEM\"\n",
 		"bin/python3":                            "#!/bin/sh\n[ -f \"$2/__main__.py\" ] || exec " + python + " \"$@\"\n" + strings.TrimPrefix(say, "#!/bin/sh\n"),
 		packages + "debugpy/__init__.py":         "",
 		packages + "debugpy/adapter/__main__.py": "",
@@ -46,10 +52,10 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 		"real/app/debugpy.py": "raise SystemExit('the project was imported')",
 	}
 	for name, shell := range scriptTestShells() {
-		start := func(t *testing.T, adapter, life string, files map[string]string) (home, program string, cmd *exec.Cmd, lines *bufio.Reader) {
+		start := func(t *testing.T, adapter, life string, files map[string]string, more ...string) (home, program string, cmd *exec.Cmd, lines *bufio.Reader) {
 			t.Helper()
 			home, env := toolsTestHome(t, files)
-			for _, tool := range []string{"sh", "sleep", "touch", "rm"} {
+			for _, tool := range []string{"sh", "sleep", "touch", "rm", "mktemp", "stat"} {
 				path, _ := exec.LookPath(tool)
 				_ = os.Symlink(path, filepath.Join(home, "bin", tool))
 			}
@@ -57,11 +63,12 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 				t.Fatal(err)
 			}
 			program = filepath.Join(home, "program of delve")
-			argv := codeStudioDAPAdapters[adapter].argv(filepath.Join(home, "link"), program)
+			argv := codeStudioDAPAdapters[adapter].argv(filepath.Join(home, "link"), program, true)
 			cmd = exec.Command(shell[0], append(append([]string{}, shell[1:]...), argv[1:]...)...)
-			cmd.Env = append(env, "DLV_PROGRAM="+program, "DLV_LIFE="+life, "GOFLAGS=-mod=vendor")
+			cmd.Env = append(append(env, "DLV_PROGRAM="+program, "DLV_LIFE="+life, "GOFLAGS=-mod=vendor", "SYSTEM=Linux", "START="+codeStudioDAPJSDebugStart), more...)
 			cmd.Dir = filepath.Join(home, "link", "app")
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+			cmd.Stderr = &bytes.Buffer{}
 			stdout, err := cmd.StdoutPipe()
 			if err != nil {
 				t.Fatal(err)
@@ -72,26 +79,42 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 			t.Cleanup(func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); _ = cmd.Wait() })
 			return home, program, cmd, bufio.NewReaderSize(stdout, codeStudioLSPReadBuffer)
 		}
-		for adapter, want := range map[string]string{
-			"go":     "path none|flags -mod=mod -buildvcs=false|args dap --listen=127.0.0.1:0",
-			"python": "path none|flags -mod=vendor|args -Xfrozen_modules=off HOME/" + packages + "debugpy/adapter",
-			"node":   "path none|flags -mod=vendor|args START HOME/.local/share/aurago/js-debug/src/dapDebugServer.js 0 127.0.0.1",
+		for system, want := range map[string]string{
+			"go":          "path none|flags -mod=mod -buildvcs=false|args dap --listen=127.0.0.1:0",
+			"go on macOS": "path none|flags -mod=mod -buildvcs=false|args dap --listen=unix:PRIVATE/s",
+			"python":      "path none|flags -mod=vendor|args -Xfrozen_modules=off HOME/" + packages + "debugpy/adapter",
+			"node":        "path none|flags -mod=vendor|args START HOME/.local/share/aurago/js-debug/src/dapDebugServer.js PRIVATE/s host",
 		} {
-			t.Run(name+"/"+adapter, func(t *testing.T) {
-				home, program, _, lines := start(t, adapter, "0", tools)
+			t.Run(name+"/"+system, func(t *testing.T) {
+				adapter, macOS := strings.CutSuffix(system, " on macOS")
+				more := []string{"DLV_HELP=Prefix with 'unix:'"}
+				if macOS {
+					more = append(more, "SYSTEM=Darwin")
+				}
+				home, program, _, lines := start(t, adapter, "0", tools, more...)
 				root, err := awaitCodeStudioDAPReady(lines)
 				real, _ := filepath.EvalSymlinks(filepath.Join(home, "real"))
 				if err != nil || root != real {
 					t.Fatalf("ready with %q, %v, want %q", root, err, real)
 				}
 				rest, _ := io.ReadAll(lines)
-				got := strings.Split(strings.NewReplacer(home, "HOME", "-e "+codeStudioDAPJSDebugStart, "START").Replace(string(rest)), "\n")
+				private := "no private folder"
+				if named := strings.Index(want, "PRIVATE"); named >= 0 {
+					if _, err := awaitCodeStudioDAPAddress(bufio.NewReader(bytes.NewReader(rest)), func(folder string) { private = folder }); err != nil {
+						t.Fatalf("%v: %q", err, rest)
+					}
+					_, more, _ := strings.Cut(string(rest), "\n")
+					rest = []byte(more)
+				}
+				got := strings.Split(strings.NewReplacer(home, "HOME", private, "PRIVATE").Replace(string(rest)), "\n")
 				wanted := append([]string{"folder HOME/real/app HOME/real/app"}, strings.Split(want, "|")...)
 				if len(got) < 4 || !slices.Equal(got[:4], wanted) {
 					t.Errorf("the adapter started with %q, want %q", got, wanted)
 				}
-				if _, err := os.Stat(program); err == nil {
-					t.Error("the program of Delve is still there after its end")
+				for _, left := range []string{program, private} {
+					if _, err := os.Stat(left); err == nil {
+						t.Errorf("%s is still there after the end", left)
+					}
 				}
 			})
 		}
@@ -100,7 +123,7 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 			if _, err := awaitCodeStudioDAPReady(lines); err != nil {
 				t.Fatal(err)
 			}
-			if port, err := awaitCodeStudioDAPPort(lines); err != nil || port != 40001 {
+			if port, err := awaitCodeStudioDAPAddress(lines, func(string) { t.Error("Delve needs no socket on Linux") }); err != nil || port != 40001 {
 				t.Fatalf("port %d, %v", port, err)
 			}
 			if _, err := os.Stat(program); err != nil {
@@ -110,6 +133,37 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 			_ = cmd.Wait()
 			if _, err := os.Stat(program); err == nil {
 				t.Error("the program of Delve is still there after its end")
+			}
+		})
+		t.Run(name+"/ended with a socket", func(t *testing.T) {
+			_, _, cmd, lines := start(t, "node", "300", tools)
+			private := ""
+			if _, err := awaitCodeStudioDAPReady(lines); err != nil {
+				t.Fatal(err)
+			}
+			if port, err := awaitCodeStudioDAPAddress(lines, func(folder string) { private = folder }); err != nil || port != 0 {
+				t.Fatalf("port %d, %v", port, err)
+			}
+			if _, err := os.Stat(private); err != nil {
+				t.Fatal(err)
+			}
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+			_ = cmd.Wait()
+			if _, err := os.Stat(private); err == nil {
+				t.Error("the folder of the socket is still there after the end")
+			}
+		})
+		t.Run(name+"/an old Delve on macOS", func(t *testing.T) {
+			_, _, cmd, lines := start(t, "go", "0", tools, "SYSTEM=Darwin", "DLV_HELP=nothing about sockets")
+			if _, err := awaitCodeStudioDAPReady(lines); err != nil {
+				t.Fatal(err)
+			}
+			if rest, _ := io.ReadAll(lines); len(rest) > 0 {
+				t.Errorf("Delve started: %q", rest)
+			}
+			_ = cmd.Wait()
+			if text := cmd.Stderr.(*bytes.Buffer).String(); !strings.Contains(text, "Install a newer one") {
+				t.Errorf("the reason is missing: %q", text)
 			}
 		})
 		for adapter, missing := range map[string]map[string]string{
@@ -135,11 +189,47 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 	}
 }
 
+// The helper in the container connects to the socket of an adapter as well.
+func TestCodeStudioTunnelScriptSocket(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s")
+	listener, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = io.WriteString(conn, "hello ")
+		data, _ := io.ReadAll(conn)
+		_, _ = conn.Write(data)
+	}()
+	conn, p := startTunnelProgramTo(t, 0, path)
+	if err := conn.await(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	tunnelTestRoundTrip(t, conn)
+	requireTunnelProgramEnd(t, p, 5*time.Second)
+	refused, _ := startTunnelProgramTo(t, 0, path+"-none")
+	refused.socket = path + "-none"
+	requireCodeStudioError(t, refused.await(t.Context()), http.StatusBadGateway, "port_refused")
+}
+
 // newDAPTestHost returns a server with a workspace in folder on this computer. variables are
 // those of a login on the host.
-func newDAPTestHost(t *testing.T, folder string, variables ...string) (*dapTestServer, *codeStudioSSHBackend) {
+func newDAPTestHost(t *testing.T, folder string, variables ...string) (*dapTestServer, *codeStudioSSHFixture, *codeStudioSSHBackend) {
 	t.Helper()
 	env, f, _, _ := newDAPTestRemote(t)
+	f.socket = func(path string) (net.Conn, ssh.RejectionReason) {
+		conn, err := net.Dial("unix", path)
+		if err != nil {
+			return nil, ssh.ConnectionFailed
+		}
+		return conn, 0
+	}
 	command := func(cmd string) *exec.Cmd {
 		c := exec.Command("/bin/sh", "-c", cmd)
 		c.Env = append(os.Environ(), variables...)
@@ -176,7 +266,7 @@ func newDAPTestHost(t *testing.T, folder string, variables ...string) (*dapTestS
 	}
 	b, _ := newCodeStudioTestSSHBackend(t, f, folder)
 	env.serveRemote(t, b)
-	return env, b
+	return env, f, b
 }
 
 // requireNoDAPProcesses looks for processes of any debug session of this test run.
@@ -254,7 +344,7 @@ while True:
 			t.Fatal(err)
 		}
 	}
-	env, b := newDAPTestHost(t, folder, variables...)
+	env, _, b := newDAPTestHost(t, folder, variables...)
 	dial := func(adapter string, id int, more ...string) (*websocket.Conn, error) {
 		conn, _, err := env.dial(adapter, id, append(more, "via=ssh")...)
 		return conn, err
