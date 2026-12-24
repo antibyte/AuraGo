@@ -5,7 +5,7 @@ Import Console
 Import Hardware
 Import Glyphs
 
-' <WasBas-Form 22337dd0>
+' <WasBas-Form 458a0fe5>
 Event wbEvent3_Change()
 Event wbEvent11_Click()
 Event wbEvent12_Click()
@@ -22,6 +22,7 @@ Event wbEvent26_Cancelled()
 Event wbEvent26_Error()
 GuiAdd "Form", "Form1", "Pico Station    /    WasBas", 0, 0, 812, 612
 GuiSet "Form1", "Theme", "AuraGoDark"
+GuiSet "Form1", "Icon", "desktop"
 GuiAdd "Canvas2D", "Display", "", 16, 16, 512, 512
 GuiAdd "TextArea", "Editor", "", 16, 16, 512, 512
 GuiSet "Editor", "ReadOnly", "0"
@@ -33,6 +34,7 @@ GuiSet "Editor", "ForeColor", "#CFF8E4"
 GuiAdd "TabStrip", "Pages", "", 16, 537, 512, 37
 GuiSet "Pages", "Items", "Play|Code|Sprites|Map|SFX|Music"
 GuiSet "Pages", "Value", "0"
+GuiSet "Pages", "Icons", "play|code|image|map|volume|music"
 GuiAdd "Label", "Heading", "PICO STATION", 548, 13, 250, 36
 GuiSet "Heading", "FontSize", "23"
 GuiSet "Heading", "ForeColor", "#F5F2FB"
@@ -58,12 +60,17 @@ GuiSet "Library", "ForeColor", "#91ADC7"
 GuiSet "Library", "Bold", "1"
 GuiAdd "CommandButton", "Wake", "1     Neon Wake", 548, 102, 248, 43
 GuiSet "Wake", "Bold", "1"
+GuiSet "Wake", "Icon", "play"
 GuiAdd "CommandButton", "Harvest", "2     Moon Orchard", 548, 151, 248, 43
 GuiSet "Harvest", "Bold", "1"
+GuiSet "Harvest", "Icon", "play"
 GuiAdd "CommandButton", "Relay", "3     Relay Zero", 548, 200, 248, 43
 GuiSet "Relay", "Bold", "1"
+GuiSet "Relay", "Icon", "play"
 GuiAdd "CommandButton", "OpenCart", "F7   Open cart", 548, 257, 148, 35
+GuiSet "OpenCart", "Icon", "open"
 GuiAdd "CommandButton", "NewCart", "New", 704, 257, 92, 35
+GuiSet "NewCart", "Icon", "new"
 GuiAdd "Label", "NowPlaying", "Neon Wake", 548, 309, 250, 30
 GuiSet "NowPlaying", "FontSize", "17"
 GuiSet "NowPlaying", "ForeColor", "#F5F2FB"
@@ -75,9 +82,13 @@ GuiAdd "Label", "HintB", "Z   Race      X   Boost", 548, 371, 250, 26
 GuiSet "HintB", "FontSize", "13"
 GuiSet "HintB", "ForeColor", "#a4b4d2"
 GuiAdd "CommandButton", "HoldBtn", "Pause", 548, 414, 120, 39
+GuiSet "HoldBtn", "Icon", "pause"
 GuiAdd "CommandButton", "Reboot", "Restart", 676, 414, 120, 39
+GuiSet "Reboot", "Icon", "refresh"
 GuiAdd "CommandButton", "Sound", "Enable sound", 548, 462, 120, 39
+GuiSet "Sound", "Icon", "volume"
 GuiAdd "CommandButton", "WriteCart", "Save .p8", 676, 462, 120, 39
+GuiSet "WriteCart", "Icon", "save"
 GuiAdd "Label", "Details", "128 x 128     /     4 voices", 548, 515, 250, 25
 GuiSet "Details", "FontSize", "12"
 GuiSet "Details", "ForeColor", "#839ABA"
@@ -85,6 +96,7 @@ GuiAdd "Label", "Guide", "P   Pause      M   Audio", 548, 542, 250, 25
 GuiSet "Guide", "FontSize", "12"
 GuiSet "Guide", "ForeColor", "#a4b4d2"
 GuiAdd "StatusBar", "Status", "Starting cartridge", 16, 580, 780, 25
+GuiSet "Status", "Icon", "info"
 ' @component {"kind":"FileTransfer","name":"Files1","props":{"Format":"Binary"}}
 Dim wbFiles1Text As String
 GuiAdd "FileTransfer", "Files1", "", 0, 0, 0, 0

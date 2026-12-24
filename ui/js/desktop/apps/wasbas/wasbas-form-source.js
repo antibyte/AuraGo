@@ -350,6 +350,7 @@
         const controls = [form];
         if (!demo) return generate({ controls, before: '', after: '' });
         form.caption = 'Form1   •   Orbit';
+        form.props.Icon = 'globe';
         form.w = 544;
         form.h = 320;
         function add(kind, x, y, w, h, caption, props) {
@@ -359,14 +360,14 @@
             controls.push(c);
         }
         add('Canvas3D', 12, 12, 320, 256, '');
-        add('Frame', 344, 12, 188, 192, 'Orbit');
+        add('Frame', 344, 12, 188, 192, 'Orbit', { Icon: 'sliders' });
         add('Label', 360, 40, 152, 20, 'Speed');
         add('Slider', 360, 64, 152, 24, '');
-        add('CheckBox', 360, 104, 160, 24, 'Auto', { Value: '1' });
-        add('CommandButton', 360, 144, 152, 36, 'Reset');
+        add('CheckBox', 360, 104, 160, 24, 'Auto', { Value: '1', Icon: 'refresh' });
+        add('CommandButton', 360, 144, 152, 36, 'Reset', { Icon: 'undo' });
         add('Label', 348, 220, 180, 20, 'Timer1');
         add('ProgressBar', 348, 248, 180, 20, '');
-        add('StatusBar', 12, 280, 520, 28, 'WasBas   /   3D');
+        add('StatusBar', 12, 280, 520, 28, 'WasBas   /   3D', { Icon: 'info' });
         add('Timer', 288, 224, 32, 32, '', { Interval: '250' });
         return generate({ controls, before: 'Dim orbitCamera, orbitMesh, orbitLight, orbitFill, ticks As Integer\n\n', after: [
             '', '', 'Sub Form1_Load()', '    orbitCamera = CreateCamera(46)', '    PositionEntity orbitCamera, 0, 1, 2.8',

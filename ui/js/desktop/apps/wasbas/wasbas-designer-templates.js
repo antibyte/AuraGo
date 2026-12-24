@@ -8,9 +8,10 @@
     const click = (name, body) => ['Sub ' + name + '_Click()', '    ' + body, 'End Sub', ''];
 
     // A form plus add(kind, name, x, y, w, h, caption, props). Names say what an element is for.
-    function window_(caption, w, h) {
+    function window_(caption, w, h, icon) {
         const S = IDE.formSource;
         const form = Object.assign(S.make('Form', 1, 0, 0), { caption, w, h });
+        form.props.Icon = icon;
         const controls = [form];
         const add = (kind, name, x, y, width, height, text = '', props = {}) => {
             const c = S.make(kind, 1, x, y);
@@ -23,15 +24,15 @@
     const heading = { FontSize: '20', Bold: '1' };
 
     function login(word) {
-        const { controls, add } = window_(word('tpl.login'), 360, 344);
+        const { controls, add } = window_(word('tpl.login'), 360, 344, 'lock');
         add('Label', 'Heading', 24, 16, 312, 32, word('tpl.login'), heading);
-        add('Label', 'UserLabel', 24, 64, 312, 24, word('tpl.user'));
+        add('Label', 'UserLabel', 24, 64, 312, 24, word('tpl.user'), { Icon: 'user' });
         add('TextBox', 'UserBox', 24, 88, 312, 32, '', { TabIndex: '1' });
-        add('Label', 'PasswordLabel', 24, 136, 312, 24, word('tpl.password'));
+        add('Label', 'PasswordLabel', 24, 136, 312, 24, word('tpl.password'), { Icon: 'key' });
         add('TextBox', 'PasswordBox', 24, 160, 312, 32, '', { Password: '1', TabIndex: '2' });
         add('CheckBox', 'StaySignedIn', 24, 208, 312, 24, word('tpl.remember'), { TabIndex: '3' });
-        add('CommandButton', 'CancelButton', 88, 248, 120, 32, word('tpl.cancel'), { TabIndex: '5' });
-        add('CommandButton', 'SignInButton', 216, 248, 120, 32, word('tpl.signIn'), { TabIndex: '4' });
+        add('CommandButton', 'CancelButton', 24, 248, 152, 32, word('tpl.cancel'), { TabIndex: '5', Icon: 'close' });
+        add('CommandButton', 'SignInButton', 184, 248, 152, 32, word('tpl.signIn'), { TabIndex: '4', Icon: 'check' });
         add('Label', 'StatusText', 24, 288, 312, 40);
         return { controls, before: '', after: source([
             '\' Both fields are needed before anyone is welcomed.',
@@ -65,7 +66,7 @@
     ];
 
     function calc(word) {
-        const { controls, add } = window_(word('tpl.calc'), 312, 368);
+        const { controls, add } = window_(word('tpl.calc'), 312, 368, 'calculator');
         add('TextBox', 'Display', 16, 16, 280, 48, '0', { ReadOnly: '1', Align: 'right', FontSize: '28', TabIndex: '-1' });
         KEYS.forEach(([name, caption], i) => add('CommandButton', name, 16 + i % 4 * 72, 80 + Math.floor(i / 4) * 56, 64, 48,
             caption, { FontSize: '18', TabIndex: String(i + 1) }));
@@ -182,18 +183,18 @@
 
     function settings(word) {
         const pages = word('tpl.pages');
-        const { controls, add } = window_(word('tpl.settings'), 360, 368);
+        const { controls, add } = window_(word('tpl.settings'), 360, 368, 'settings');
         add('Label', 'Heading', 24, 16, 312, 32, word('tpl.settings'), heading);
-        add('Label', 'NameLabel', 24, 64, 312, 24, word('tpl.name'));
+        add('Label', 'NameLabel', 24, 64, 312, 24, word('tpl.name'), { Icon: 'user' });
         add('TextBox', 'NameBox', 24, 88, 312, 32, '', { TabIndex: '1' });
-        add('Label', 'PageLabel', 24, 136, 312, 24, word('tpl.start'));
+        add('Label', 'PageLabel', 24, 136, 312, 24, word('tpl.start'), { Icon: 'home' });
         add('ComboBox', 'StartPage', 24, 160, 312, 32, '', { Items: pages, TabIndex: '2' });
-        add('Label', 'SizeLabel', 24, 208, 256, 24, word('tpl.size'));
+        add('Label', 'SizeLabel', 24, 208, 256, 24, word('tpl.size'), { Icon: 'sliders' });
         add('Label', 'SizeValue', 288, 208, 48, 24, '14', { Align: 'right' });
         add('Slider', 'SizeSlider', 24, 232, 312, 24, '', { Min: '10', Max: '32', Value: '14', TabIndex: '3' });
         add('CheckBox', 'Sounds', 24, 272, 312, 24, word('tpl.sounds'), { Value: '1', TabIndex: '4' });
-        add('Label', 'StatusText', 24, 312, 184, 40);
-        add('CommandButton', 'SaveButton', 216, 320, 120, 32, word('tpl.save'), { TabIndex: '5' });
+        add('Label', 'StatusText', 24, 312, 152, 40);
+        add('CommandButton', 'SaveButton', 184, 320, 152, 32, word('tpl.save'), { TabIndex: '5', Icon: 'save' });
         return { controls, before: '', after: source([
             '\' Puts a stored value back. Nothing stored keeps what the designer set.',
             'Sub ApplyStored(element As String, prop As String, storeKey As String)',
