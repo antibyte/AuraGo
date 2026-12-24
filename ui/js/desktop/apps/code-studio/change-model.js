@@ -16,6 +16,7 @@
     else root.CodeStudioChangeModel = model;
 })(typeof self !== 'undefined' ? self : this, function () {
     const EXACT_LINES = 800;       // up to here all paths are looked at, longer parts are cut at lines that exist once
+    const MOST_LIKENESS = 2500;    // old lines times new lines that are looked at for the colour of a mark
     const MOST_STEPS = 400;        // what is still not alike after so many different lines counts as replaced
     const REFINE_LENGTH = 20000;   // of one replaced part, REFINE_TOTAL of all: more is not compared inside of the lines
     const REFINE_TOTAL = 200000;
@@ -244,8 +245,47 @@
         return a0 === a1 && b0 === b1 ? null : { a0, a1, b0, b1 };
     }
 
-    // Beside the lines of a chunk the tone of each new one: "add" when nothing of it was there before, else "mod". A chunk also
-    // holds very short lines that stayed between two others, such as "}": they look like the one above them.
+    function wordsOf(line) {
+        return line.match(/[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu) || [];
+    }
+
+    // How alike two lines are, from 0 to 1: the share of words and signs that both have.
+    function likeness(a, b) {
+        if (!a.length || !b.length) return 0;
+        const left = new Map();
+        a.forEach(word => left.set(word, (left.get(word) || 0) + 1));
+        let common = 0;
+        b.forEach(word => {
+            const count = left.get(word);
+            if (!count) return;
+            left.set(word, count - 1);
+            common += 1;
+        });
+        return 2 * common / (a.length + b.length);
+    }
+
+    // More new lines than old ones: which of them are the old ones, changed? Those that are most like them, in the same order.
+    // The others are new. Returns for each new line whether it is one of the old ones.
+    function linesThatStayed(oldLines, newLines) {
+        const [n, m] = [oldLines.length, newLines.length];
+        if (n >= m) return new Array(m).fill(true);
+        if (n * m > MOST_LIKENESS) return newLines.map((_, index) => index < n);
+        const [a, b] = [oldLines.map(wordsOf), newLines.map(wordsOf)];
+        const best = Array.from({ length: n + 1 }, (_, i) => new Float64Array(m + 1).fill(i ? -1 : 0)); // -1: not enough new lines
+        for (let i = 1; i <= n; i += 1) {
+            for (let j = i; j <= m; j += 1) best[i][j] = Math.max(best[i][j - 1], best[i - 1][j - 1] + likeness(a[i - 1], b[j - 1]));
+        }
+        const stayed = new Array(m).fill(false);
+        for (let i = n, j = m; i > 0; j -= 1) {
+            if (j > i && best[i][j] === best[i][j - 1]) continue;
+            stayed[j - 1] = true;
+            i -= 1;
+        }
+        return stayed;
+    }
+
+    // Beside the lines of a chunk the tone of each new one: "mod" when it was there before in another form, else "add". A chunk
+    // also holds very short lines that stayed between two others, such as "}": they look like the one above them.
     function hunkOfChunk(chunk, docA, docB) {
         const lines = linesOfChunk(chunk, docA, docB);
         if (!lines) return null;
@@ -254,25 +294,9 @@
         if (a1 - a0 === 1 && b1 - b0 === 1) return { a0, a1, b0, b1, tones: ['mod'] };
         const texts = (doc, from, to) => Array.from({ length: to - from }, (_, index) => doc.line(from + index + 1).text);
         const tones = new Array(b1 - b0).fill('');
-        const parts = lineHunks(texts(docA, a0, a1), texts(docB, b0, b1));
-        let place = 0;
-        parts.forEach(([old0, old1, new0, new1]) => {
-            let modified = 0;
-            for (let line = new0; line < new1; line += 1) {
-                if (old0 < old1) {
-                    const { from, to, text } = docB.line(b0 + line + 1);
-                    const start = from - chunk.fromB + (text.trim() ? text.length - text.trimStart().length : 0);
-                    while (place < chunk.changes.length - 1 && chunk.changes[place].toB < to - chunk.fromB) place += 1;
-                    const change = chunk.changes[place];
-                    const whole = change.fromB <= start && change.toB >= to - chunk.fromB;
-                    if (!whole || (change.fromA < change.toA && modified < old1 - old0)) {
-                        tones[line] = 'mod';
-                        modified += 1;
-                        continue;
-                    }
-                }
-                tones[line] = 'add';
-            }
+        const [was, now] = [texts(docA, a0, a1), texts(docB, b0, b1)];
+        lineHunks(was, now).forEach(([old0, old1, new0, new1]) => {
+            linesThatStayed(was.slice(old0, old1), now.slice(new0, new1)).forEach((stayed, index) => { tones[new0 + index] = stayed ? 'mod' : 'add'; });
         });
         tones.forEach((tone, index) => { if (!tone) tones[index] = tones[index - 1] || 'mod'; });
         return { a0, a1, b0, b1, tones };

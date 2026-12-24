@@ -44,6 +44,20 @@ test('added, modified and deleted lines, also in one change', () => {
     assert.equal(marks(changes('a\nold\nz\n', 'a\nold\nz\n', 'a\nfoo\nbar\nz\n')), '2 mod, 3 add');
 });
 
+test('of several new lines the one that is most like the old one is the changed one', () => {
+    const marked = (a, b) => marks(changes(a, a, b));
+    const put = '\ts.mu.Lock()\n\ts.sats[sat.ID] = normalize(sat)\n}\n';
+    // All letters of the old line are somewhere in the remark. That does not make it the old line.
+    const remark = ' // ' + 'a remark that goes on and on, normalized or not '.repeat(12);
+    assert.equal(marked(put, `\ts.mu.Lock()\n\tsat.Seen = time.Now()${remark}\n\ts.sats[sat.ID] = sat\n}\n`), '2 add, 3 mod');
+    assert.equal(marked('top\nfirst(a)\nsecond(b)\nend\n', 'top\nfirst(a, 1)\nlog()\nsecond(b, 2)\nend\n'), '2 mod, 3 add, 4 mod');
+    // The order counts: two old lines never change places.
+    assert.equal(marked('top\none(a)\ntwo(b)\nend\n', 'top\ntwo(b, 1)\none(a, 1)\nnew()\nend\n').match(/mod/g).length, 1);
+    // Very many lines: no search, and still as many changed ones as there were lines.
+    const many = (count, word) => 'top\n' + Array.from({ length: count }, (_, index) => word + index * 7).join('\n') + '\nend\n';
+    assert.equal(marked(many(60, 'old'), many(90, 'new')), '2-61 mod, 62-91 add');
+});
+
 test('the first line, the last line and the break at the end', () => {
     const at = (a, b) => changes(a, a, b).map(({ a0, a1, b0, b1, kind }) => [a0, a1, b0, b1, kind]);
     assert.deepEqual(at('a\nb\n', 'x\nb\n'), [[0, 1, 0, 1, 'mod']]);
@@ -104,6 +118,15 @@ test('a line of the editor in HEAD', () => {
     assert.deepEqual(next.map((_, line) => M.baseLineFor(list, line)), [null, 0, 1, 2, null, 4, 5, 8, 9]);
     assert.deepEqual([0, 1, 3, 4, 5, 6, 7, 8].map(line => (M.changeAtLine(list, line, next.length + 1) || {}).kind || ''), ['add', '', '', 'mod', '', '', 'del', '']);
     assert.equal(M.changeAtLine(changes('a\nb\n', 'a\nb\n', 'a'), 0, 1).kind, 'del');
+});
+
+test('where only the index differs the lines of the editor are those of HEAD', () => {
+    const base = text(lines(6));
+    const index = base.replace('line 3', 'staged and taken back');
+    const list = changes(base, index, base);
+    assert.deepEqual(list.map(({ base: side, b0, b1 }) => [side, b0, b1]), [['index', 2, 3]]);
+    assert.deepEqual([0, 1, 2, 3, 5].map(line => M.baseLineFor(list, line)), [0, 1, 2, 3, 5]);
+    assert.equal(M.baseLineFor(list, 2, 'i'), null);
 });
 
 test('the edit that puts the old lines back', () => {
