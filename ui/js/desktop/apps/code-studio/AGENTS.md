@@ -54,7 +54,16 @@ shared parts, then each feature with its model before its consumers, and `app.js
   signs beside the numbers. `lens-model.js` and `editor-lens.js` own the rows above lines.
 - `tab-doc.js`, `editor-static.js`, `doc-sources.js` - Text of a tab with or without an editor, coloured code
   outside of an editor, and the texts a comparison can show.
-- `find.js` - Find bar on `find-model.js`, `find-marks.js` and `scroll-marks.js`.
+- `find.js` - Find bar on `find-model.js` and `find-marks.js`.
+- `editor-features.js` - The switches of what an editor shows besides the text, with their commands and settings rows.
+- `minimap-model.js`, `minimap.js`, `scroll-marks.js` - The minimap and the marks on the scroll bar, both from `setEditorMarks`.
+- `sticky-model.js`, `editor-sticky.js` - Head lines of the blocks around the view.
+- `indent-model.js`, `editor-indent.js` - Guides of the indentation.
+- `editor-pairs.js` - Brackets in the colours of their depth and the partner of a JSX tag.
+- `color-model.js`, `editor-swatches.js` - Samples of colours and the colour picker.
+- `expand-model.js`, `editor-expand.js` - Selection that grows and shrinks with the structure of the code.
+- `snippets-data.js`, `snippets-model.js`, `editor-snippets.js` - Snippets, when they fit, and their place in the suggestions.
+- `long-lines.js` - Corrects the height CodeMirror gives a very long wrapped line.
 - `files-view.js`, `files-sections.js` - The files view: head, folder shown alone, the sections below the tree.
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
   `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
@@ -321,9 +330,18 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `css/code-studio-marks.css`); tabs, notice and status bar are drawn once per frame (`drawEditorState`). What needs the whole
   text waits for a pause. Verify `TestCodeStudioEditorFoundationBrowser` and
   `node --test ui/js/desktop/apps/code-studio/marks-model.test.cjs ui/js/desktop/apps/code-studio/lens-model.test.cjs ui/js/desktop/apps/code-studio/editor-marks.test.cjs`.
+- Whoever has places in a file gives them to `setEditorMarks(tab, source, marks)` with a `tone`; the scroll bar and the minimap
+  draw every source that has one (`markLayers` in `minimap-model.js` knows the tones and their lane). No part draws there itself.
+- What an editor shows besides the text is registered with `registerSwitchedExtension(name, key, extension)` and a key in
+  `EDITOR_FEATURES`. It must do nothing for a key that changes one row (`editorMoved(update)`), read heights through
+  `lineBlockAt` and divide them by `view.scaleY`, and stay off in `isHugeText`. The head lines cover the text: scrolling to a
+  place goes through CodeMirror's `scrollIntoView` or `findScroll`, which know `stickyHeight(view)`. Bracket colours are
+  `--cs-bracket-1/2` for each colour theme; `TestCodeStudioBracketColors` measures contrast and distance. Verify
+  `TestCodeStudioEditorVisualsBrowser` and `node --test` for the models `minimap`, `sticky`, `indent`, `color`, `expand`, `snippets`.
+- Snippets repeat nothing that CodeMirror's language packages bring, begin with a label without spaces and stay out of strings and
+  comments. `snippets-model.test.cjs` checks every entry.
 - The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
-  `find-marks.js` marks the text, `scroll-marks.js` the scroll bar (`setScrollMarks(view, name, places)`, also for problems and
-  later marks). The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
+  `find-marks.js` marks the text. The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
   A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
 - The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with
   `editorZoomExplicit`), and Reset Zoom goes back to it.
