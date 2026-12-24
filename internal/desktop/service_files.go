@@ -256,6 +256,9 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 		if err != nil {
 			return "", FileEntry{}, fmt.Errorf("read desktop media file: %w", err)
 		}
+		if err := s.guardRead(ctx, path, data); err != nil {
+			return "", FileEntry{}, err
+		}
 		return string(data), entry, nil
 	}
 	path, err := s.resolveWorkspacePathNoSymlinks(rawPath, false)
@@ -275,6 +278,9 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 		return "", FileEntry{}, fmt.Errorf("desktop file exceeds max size")
 	}
 	if !isDesktopTextReadable(path) {
+		if err := s.guardUnreadable(ctx, path, file); err != nil {
+			return "", FileEntry{}, err
+		}
 		return "", FileEntry{
 			Name:      filepath.Base(path),
 			Path:      s.relativePath(path),
@@ -294,6 +300,9 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 	}
 	if err != nil {
 		return "", FileEntry{}, fmt.Errorf("read desktop file: %w", err)
+	}
+	if err := s.guardRead(ctx, path, data); err != nil {
+		return "", FileEntry{}, err
 	}
 	return string(data), FileEntry{
 		Name:     filepath.Base(path),
@@ -334,6 +343,9 @@ func (s *Service) ReadFileBytes(ctx context.Context, rawPath string) ([]byte, Fi
 		if err != nil {
 			return nil, FileEntry{}, fmt.Errorf("read desktop media file: %w", err)
 		}
+		if err := s.guardRead(ctx, path, data); err != nil {
+			return nil, FileEntry{}, err
+		}
 		return data, mediaFileEntry(mount, path, info), nil
 	}
 	path, err := s.resolveWorkspacePathNoSymlinks(rawPath, false)
@@ -361,6 +373,9 @@ func (s *Service) ReadFileBytes(ctx context.Context, rawPath string) ([]byte, Fi
 	}
 	if err != nil {
 		return nil, FileEntry{}, fmt.Errorf("read desktop file: %w", err)
+	}
+	if err := s.guardRead(ctx, path, data); err != nil {
+		return nil, FileEntry{}, err
 	}
 	return data, FileEntry{
 		Name:      filepath.Base(path),
@@ -480,6 +495,9 @@ func (s *Service) writeFileBytes(ctx context.Context, rawPath string, content []
 
 func (s *Service) writeFileBytesLocked(ctx context.Context, path string, content []byte, source string, precondition FileWritePrecondition, maxBytes int64) (FileEntry, error) {
 	if err := s.guardNoteWrite(path, source, content); err != nil {
+		return FileEntry{}, err
+	}
+	if err := s.guardReplace(ctx, path, maxBytes); err != nil {
 		return FileEntry{}, err
 	}
 	if precondition != nil {

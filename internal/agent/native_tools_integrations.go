@@ -442,7 +442,7 @@ func appendVirtualDesktopFocusedSchemas(toolSchemas []openai.Tool) []openai.Tool
 			"app_id":    prop("string", "Owning app ID."),
 			"widget":    map[string]interface{}{"type": "object", "description": "Widget payload.", "additionalProperties": true},
 		}, "operation")),
-		tool("code_studio_workspace", "Read, search, write and patch files and run shell commands in a saved Code Studio SSH workspace (a folder on a remote host). Use only the workspace_id named by Code Studio; local Code Studio files use virtual_desktop_files.", schema(map[string]interface{}{
+		tool("code_studio_workspace", "Read, search, write and patch files and run shell commands in a saved Code Studio SSH workspace (a folder on a remote host). Use only the workspace_id named by Code Studio; local Code Studio files use virtual_desktop_files. Read and search withhold files that can hold credentials, such as .env.", schema(map[string]interface{}{
 			"operation":       operationProperty("Workspace operation.", []string{"list_files", "read_file", "read_file_excerpt", "search", "write_file", "patch_file", "run_command"}),
 			"workspace_id":    prop("string", "Code Studio SSH workspace id from the chat context."),
 			"path":            prop("string", "Path relative to the remote workspace folder, e.g. src/main.go; /workspace/src/main.go is accepted."),

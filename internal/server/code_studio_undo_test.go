@@ -425,7 +425,9 @@ func TestCodeStudioCheckpointHidesSecrets(t *testing.T) {
 	b.put("p/notes.txt", "plain", 0o644)
 	b.put("p/image.bin", "a\x00b", 0o644)
 	ctx, turn := b.begin()
-	studioMust(t, svc.WriteFile(ctx, "p/.env", secret+"\nMORE=1", desktop.SourceAgent), svc.WriteFile(ctx, "p/notes.txt", key, desktop.SourceAgent),
+	// The file tools refuse to replace the .env, but a change to one can still be part of a turn.
+	unguarded := desktop.WithContentGuard(ctx, nil)
+	studioMust(t, svc.WriteFile(unguarded, "p/.env", secret+"\nMORE=1", desktop.SourceAgent), svc.WriteFile(ctx, "p/notes.txt", key, desktop.SourceAgent),
 		svc.WriteFile(ctx, "p/image.bin", "a\x00c", desktop.SourceAgent), svc.WriteFile(ctx, "p/plain.txt", "new", desktop.SourceAgent))
 	c := b.end(turn)
 	for _, f := range c.Files {

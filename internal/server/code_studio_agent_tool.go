@@ -98,7 +98,14 @@ func (w codeStudioAgentWorkspace) Read(ctx context.Context, vpath string, max in
 	if err != nil {
 		return nil, err
 	}
-	return w.backend.Read(ctx, clean, max)
+	content, err := w.backend.Read(ctx, clean, max)
+	if err != nil {
+		return nil, err
+	}
+	if err := w.checkRead(ctx, clean, content); err != nil {
+		return nil, err
+	}
+	return content, nil
 }
 
 func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, content []byte) error {
@@ -112,6 +119,9 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	if desktop.IsReadOnly(ctx) {
 		return desktop.ErrReadOnlyContext
 	}
+	if err := w.checkReplace(ctx, clean); err != nil {
+		return err
+	}
 	if turn := codeStudioTurnFrom(ctx); turn != nil {
 		return turn.write(ctx, w.backend, clean, content)
 	}
@@ -123,23 +133,32 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	return nil
 }
 
-func (w codeStudioAgentWorkspace) Search(ctx context.Context, opts tools.CodeStudioWorkspaceSearch) ([]tools.CodeStudioWorkspaceMatch, bool, error) {
+func (w codeStudioAgentWorkspace) Search(ctx context.Context, opts tools.CodeStudioWorkspaceSearch) (tools.CodeStudioWorkspaceFound, error) {
+	var found tools.CodeStudioWorkspaceFound
 	clean, err := sanitizeCodeStudioPath(opts.Path)
 	if err != nil {
-		return nil, false, err
+		return found, err
 	}
-	results, truncated, err := w.backend.Search(ctx, codeStudioSearchOptions{
+	scope, err := w.secretScope(ctx, clean)
+	if err != nil {
+		return found, err
+	}
+	options := codeStudioSearchOptions{
 		Query: opts.Query, Path: clean, CaseSensitive: opts.CaseSensitive, Regex: opts.Regex,
 		WholeWord: opts.WholeWord, Include: opts.Include, Exclude: opts.Exclude,
-	})
+	}
+	results, truncated, err := w.backend.Search(ctx, options)
 	if err != nil {
-		return nil, false, err
+		return found, err
 	}
-	out := make([]tools.CodeStudioWorkspaceMatch, 0, len(results))
+	found.Truncated = truncated
 	for _, r := range results {
-		out = append(out, tools.CodeStudioWorkspaceMatch{Path: r.Path, Line: r.Line, Preview: r.Preview})
+		found.Matches = append(found.Matches, tools.CodeStudioWorkspaceMatch{Path: r.Path, Line: r.Line, Preview: r.Preview})
 	}
-	return out, truncated, nil
+	if err := w.withoutSecrets(ctx, scope, options, &found); err != nil {
+		return tools.CodeStudioWorkspaceFound{}, err
+	}
+	return found, nil
 }
 
 func (w codeStudioAgentWorkspace) Exec(ctx context.Context, command, vcwd string, timeout time.Duration) (tools.CodeStudioWorkspaceExecResult, error) {

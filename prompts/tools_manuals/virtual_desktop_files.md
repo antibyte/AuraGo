@@ -12,4 +12,10 @@ saving, and use If-None-Match: * for a new destination. On a conflict, ask the u
 to replace the observed version, keep a distinct copy, or cancel; never silently
 overwrite. These HTTP preconditions do not add arguments to this native tool.
 
+During a chat turn of Code Studio, files that can hold credentials (`.env`, private
+keys, logins of tools) are not shown, searched or exported, and an existing one is not
+overwritten or patched. The answer names the variables of a `KEY=value` file without
+their values. Creating a new one works. Ask the user to paste the part you need, or show
+the lines to edit; do not print such a file with a shell command.
+
 Code Studio SSH workspaces (a Code Studio `workspace_id` other than `local`) are remote folders, not this workspace: use `code_studio_workspace` for them.
