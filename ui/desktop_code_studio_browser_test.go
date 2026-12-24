@@ -393,7 +393,7 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 
 	// File actions must be discoverable on hover.
 	page.MustElement(`.cs-tree-item[data-file-path="/workspace/README.md"]`).MustHover()
-	check("tree file actions visible on hover", `()=>{const row=csRoot().querySelector('.cs-tree-item[data-file-path="/workspace/README.md"]');return parseFloat(getComputedStyle(row.querySelector('.cs-file-actions')).opacity)>0.9;}`)
+	check("tree file actions visible on hover", `()=>{const row=csRoot().querySelector('.cs-tree-item[data-file-path="/workspace/README.md"]');return csShown(row.querySelector('.cs-file-actions .cs-file-action'));}`)
 	check("the tree is one tab stop, on the open file", `()=>{const stops=[...csRoot().querySelectorAll('.cs-tree-item')].filter(row=>row.tabIndex===0);return stops.length===1&&stops[0].dataset.filePath==='/workspace/main.go';}`)
 
 	// Typing "?" inside the editor must not open the shortcut overlay.

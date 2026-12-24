@@ -44,8 +44,8 @@ func TestCodeStudioRequestsStayWithTheirWindowBrowser(t *testing.T) {
 		// A key goes to the window that has the focus, so the row takes it first, as with a click.
 		window.pressA=(path,init)=>{const row=rowA(path);row.focus();csKey(row,init);};
 		window.answer=async value=>{
-			const form=await csWait(()=>document.querySelector('.cs-modal-backdrop form'),3000);
-			form.elements.value.value=value;form.requestSubmit();
+			const field=await csWait(()=>windowA.root.querySelector('[data-tree-name]'),3000);
+			field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));csKey(field,{key:'Enter'});
 		};
 		return '';
 	}`)
@@ -87,7 +87,7 @@ func TestCodeStudioRequestsStayWithTheirWindowBrowser(t *testing.T) {
 		await csWait(()=>rowA('/workspace/styles.css'),4000);
 		sent.length=0;
 		pressA('/workspace/styles.css',{key:'Delete'});
-		(await csWait(()=>document.querySelector('.cs-modal-backdrop [data-confirm]'),3000)).click();
+		(await csWait(()=>document.querySelector('.cs-modal-backdrop [data-choice="delete"]'),3000)).click();
 		await csWait(()=>sent.some(r=>r.method==='DELETE'),4000);
 		return astray('DELETE','/file');
 	}`)

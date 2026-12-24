@@ -144,7 +144,7 @@ async docxBase64 => {
             const restored = csState().openTabs.map(tab => tab.path);
             check(csRoot().dataset.phase === 'ready' && restored.includes('/workspace/main.go') && !restored.includes('/workspace/missing.go'), 'Code Studio failed to skip a missing restored tab: ' + csRoot().dataset.phase + ' ' + restored);
             const creating = CodeStudioApp.command('createNewFile', [], id);
-            const form = document.querySelector('.cs-modal-backdrop form');form.elements.value.value = 'recovered.go';form.requestSubmit();await creating;
+            const field = await wait(() => csRoot().querySelector('[data-tree-name]'));field.value = 'recovered.go';field.dispatchEvent(new Event('input', {bubbles: true}));csKey(field, {key: 'Enter'});await creating;
             check(csState().openTabs.some(tab => tab.path === '/workspace/recovered.go'), 'Code Studio New failed');
             await CodeStudioApp.openFile('/workspace/main.go', true, id);
             check(csState().openTabs[csState().activeTabIndex].path === '/workspace/main.go', 'Code Studio Open failed');

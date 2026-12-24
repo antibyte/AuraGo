@@ -10,8 +10,13 @@ func TestDesktopCodeStudioCreatePreservesExistingFile(t *testing.T) {
         await app.openFile('/workspace/main.go',true,id);
         const tab=csState().openTabs[0],before=(await app.api.file(tab.path)).content;
         const creating=app.command('createNewFile',[],id);
-        const form=document.querySelector('.cs-modal-backdrop form');
-        form.elements.value.value='main.go';form.requestSubmit();await creating;
+        const field=await csWait(()=>csRoot().querySelector('[data-tree-name]'));
+        // The tree refuses a name it knows. A file made elsewhere since the last look is refused by the server.
+        const name=value=>{field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));csKey(field,{key:'Enter'});};
+        await app.api.writeFile('/workspace/elsewhere.go','made elsewhere\n');
+        for(const taken of ['main.go','elsewhere.go']){name(taken);await csWait(()=>!field.readOnly&&field.getAttribute('aria-invalid')==='true');field.removeAttribute('aria-invalid');}
+        csKey(field,{key:'Escape'});await creating;
+        if((await app.api.file('/workspace/elsewhere.go')).content!=='made elsewhere\n')return false;
         return (await app.api.file(tab.path)).content===before && tab.view.state.doc.toString()===before && fixtureErrors.length===0;
     }`)
 	if !result.Bool() {
@@ -54,15 +59,15 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
 		{"rename waits for pending saves", `
             const saving=app.saveCurrentFile(id);await csWait(()=>releases.length===1);
             csKey(csRoot().querySelector('[data-file-path="/workspace/main.go"]'),{key:'F2'});
-            const form=document.querySelector('.cs-modal-backdrop form');
-            form.elements.value.value='renamed.go';form.requestSubmit();await csWait(()=>tab.pathMutation);
+            const field=await csWait(()=>csRoot().querySelector('[data-tree-name]'));
+            field.value='renamed.go';field.dispatchEvent(new Event('input',{bubbles:true}));csKey(field,{key:'Enter'});await csWait(()=>tab.pathMutation);
             const waited=mutations===0;
             releases.shift()();await saving;await csWait(()=>tab.path==='/workspace/renamed.go');
             return waited && (await app.api.file(tab.path)).content===tab.content && (await fetch('/api/code-studio/file?path=%2Fworkspace%2Fmain.go')).status===404;`},
 		{"delete waits for pending saves", `
             const saving=app.saveCurrentFile(id);await csWait(()=>releases.length===1);
             csKey(csRoot().querySelector('[data-file-path="/workspace/main.go"]'),{key:'Delete'});
-            document.querySelector('.cs-modal-backdrop [data-confirm]').click();await csWait(()=>tab.pathMutation);
+            (await csWait(()=>document.querySelector('.cs-modal-backdrop [data-choice="delete"]'))).click();await csWait(()=>tab.pathMutation);
             const waited=mutations===0;
             releases.shift()();await saving;await csWait(()=>!target.openTabs.includes(tab));
             return waited && (await fetch('/api/code-studio/file?path=%2Fworkspace%2Fmain.go')).status===404;`},
@@ -157,8 +162,10 @@ func TestDesktopCodeStudioIgnoresStaleRequests(t *testing.T) {
             const current=target.currentPath==='/workspace'&&target.files.some(f=>f.path==='/workspace/main.go');
             release=null;
             const disposed=app.refreshFiles('/workspace/src',id);await csWait(()=>release);
+            // The tree changes to the folder at once. What answers after the window is gone changes nothing any more.
+            const files=target.files,listed=target.treeCache['/workspace/src'];
             app.dispose(id);release();await disposed;
-            return current && !app.instances.has(id) && target.files.some(f=>f.path==='/workspace/main.go');
+            return current && !app.instances.has(id) && target.files===files && target.treeCache['/workspace/src']===listed;
         } finally {window.fetch=originalFetch;release?.();}
     }`).Bool() {
 		t.Fatal("stale or disposed request changed the explorer")
