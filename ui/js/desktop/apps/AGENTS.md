@@ -6262,10 +6262,28 @@ registration lives in `internal/desktop/types.go`.
   `bottom`, remembered layouts `code`, `debug` and `review`, zen mode, and the widths 900 px
   (right dock lies over the editor) and 640 px (both side docks do). The container queries in
   `css/code-studio*.css` use the same numbers; `TestCodeStudioStylesFollowTheLayoutModel` compares
-  them. `aurago.codeStudio.state.v2` stores docks per browser, `workspaceSessions.v1` the tabs per
-  workspace; version 1 is migrated once and never written. `saveState()` leaves the stored tabs
-  alone until the workspace is open. Verify `TestCodeStudioSurface*Browser` and
-  `node --test ui/js/desktop/apps/code-studio/layout-model.test.cjs`.
+  them. Verify `TestCodeStudioSurface*Browser` and `node --test ui/js/desktop/apps/code-studio/layout-model.test.cjs`.
+- `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its tabs, split, docks, open folders and recent files
+  (`session-model.js`, no DOM; `session.js`). `aurago.codeStudio.state.v2` keeps what all share: code size, run entries,
+  project names and the last docks, with which a new workspace starts. `saveState()` leaves the stored session alone until
+  the workspace is open and writes only what changed in its own window.
+- Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so
+  none writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the
+  workspace: change them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Two pages of
+  the browser share the places; there the last change wins.
+- All stored tabs (200 at most) are back at once; only files on screen are read (`tab-restore.js`). Any other tab has the
+  problem `unread` until it is opened. Code that walks over tabs skips tabs with `tab.problem`; `tabProblem(tab)` answers null for an unread one.
+  Verify `TestCodeStudioSessionTabsBrowser` and `node --test ui/js/desktop/apps/code-studio/session-model.test.cjs`.
+- The start page (`start.js`, `start-lists.js`, sentences in `start-model.js`) stands where no tab is open, and Home shows it as
+  a tab above the others. Its headline says only what is known. A part adds a list with `registerStartSection`; a list
+  without rows is not drawn, and there are no placeholders. While the page has the window for itself the layout has the
+  scene `start`: docks are hidden, not closed. Verify `TestCodeStudioStartPageBrowser`.
+- The settings are a tab (`settings-view.js`). `settingsSections()` lists the sections; a row comes from `settingRow()`, acts
+  at once, can be searched and can be reset alone. A theme preview (`applyColorTheme(id, { preview: true })`) is never stored, and every way
+  out calls `restoreAppearance()`. The AI section takes models from the providers of AuraGo; no field for a key belongs
+  there, and a setting the server cannot do is not shown. Verify `TestCodeStudioSettingsTabBrowser`.
+- A command with `needsFile` can also work in a tab without a file: `tabAction: 'find'` calls the function of that name that
+  the editor kind returned from `mount()`.
 - The Code Studio deck lies in the title bar slot of the window (`setWindowTitlebarSlot`) and is
   the first row of the app where the slot is refused. It gives way in measured steps and never overlaps.
 - `shellPart()` answers null when a Code Studio window is closed or not built; only `render()`
@@ -6505,8 +6523,8 @@ registration lives in `internal/desktop/types.go`.
   C/C++ parser. Run compiles `.c` as C17 with GCC into a private temporary
   directory, executes only a successful build and cleans up afterward. Rust
   uses that same `mktemp` directory and `"$cs_run_dir/program"`. Headers and
-  other files stay editable and do not run. With no
-  restored tabs or launch path, open available `hello.go`, `hello.py`,
+  other files stay editable and do not run. The first visit to the container,
+  without a launch path, opens the available `hello.go`, `hello.py`,
   `hello.c`, `hello.js` and `hello.ts` samples as tabs.
   Verify `TestDesktopCodeStudioC` and the CodeContainer sample/runtime tests.
 - The JavaScript family is a first-class language in Code Studio. `languageForPath`
@@ -8107,7 +8125,13 @@ Verification (System World):
 - `code-studio/documents.js` - Files in the tabs: open, restore, save queue, close,
   rename. `document-model.js` has the rules without DOM, `document-files.js` reads,
   saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be
-  read or saved. `session.js` stores docks and open files.
+  read or saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and
+  `tab-restore.js` brings the tabs back.
+- `code-studio/start.js`, `start-lists.js`, `start-model.js` - The start page: headline, field for Aura and keyboard; its
+  lists; its sentences and tasks without DOM.
+- `code-studio/settings.js`, `settings-view.js`, `settings-appearance.js`, `settings-ai.js`, `format.js` - Stored settings and
+  their effect; the settings tab with search, reset and simple rows; theme cards, code sample and the command "Color theme"; the
+  model of Aura and what she may read; formatting a document.
 - `code-studio/api.js`, `extensions.js`, `dom.js`, `icons.js`, `dialogs.js`,
   `theme-tokens.js` - Requests, registries and events, keyed DOM helpers, icon
   set, small dialogs, code colours and density.
