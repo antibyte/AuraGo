@@ -189,3 +189,31 @@ func TestPipesInTheWorkspaceBlockNothing(t *testing.T) {
 		changesWork(what)
 	}
 }
+
+// Anything can have the name of an archive.
+func TestArchivesMustBeRegularFiles(t *testing.T) {
+	svc := testAppProjectService(t)
+	ctx := context.Background()
+	folder := filepath.Join(svc.Config().WorkspaceDir, "Documents")
+	makePipe(t, filepath.Join(folder, "pipe.zip"))
+	names := []string{"pipe.zip"}
+	for name, kind := range map[string]uint32{"socket.zip": syscall.S_IFSOCK, "device.tar.gz": syscall.S_IFCHR} {
+		if err := syscall.Mknod(filepath.Join(folder, name), kind|0o600, 1<<8|5); err != nil {
+			t.Logf("NOT CHECKED: %s: %v", name, err)
+			continue
+		}
+		names = append(names, name)
+	}
+	for _, name := range names {
+		for what, fn := range map[string]func() error{
+			"listing":   func() error { _, err := svc.ListArchive(ctx, "Documents/"+name); return err },
+			"unpacking": func() error { return svc.ExtractArchive(ctx, "Documents/"+name, "Documents/out", SourceUser) },
+		} {
+			t.Run(what+" "+name, func(t *testing.T) {
+				if err := soon(t, what, fn); err == nil || err.Error() != "archive is not a regular file" {
+					t.Error(err)
+				}
+			})
+		}
+	}
+}

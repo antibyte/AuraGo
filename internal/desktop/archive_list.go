@@ -3,6 +3,7 @@ package desktop
 import (
 	"archive/zip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -27,6 +28,24 @@ type ArchiveListing struct {
 	SkippedLinks int
 }
 
+// openArchive refuses everything but a regular file before it opens it: a pipe with the name
+// of an archive would keep the request waiting.
+func openArchive(root *os.Root, name string) (*os.File, os.FileInfo, error) {
+	input, err := openInRoot(root, name, false)
+	if errors.Is(err, errNotRegularFile) {
+		return nil, nil, fmt.Errorf("archive is not a regular file")
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	info, err := input.Stat()
+	if err != nil {
+		_ = input.Close()
+		return nil, nil, err
+	}
+	return input, info, nil
+}
+
 // ListArchive reads archive members without writing them into the workspace.
 func (s *Service) ListArchive(ctx context.Context, rawPath string) (ArchiveListing, error) {
 	if err := s.ensureReady(ctx); err != nil {
@@ -45,18 +64,11 @@ func (s *Service) ListArchive(ctx context.Context, rawPath string) (ArchiveListi
 	if err != nil {
 		return ArchiveListing{}, err
 	}
-	input, err := root.Open(rel)
+	input, info, err := openArchive(root, rel)
 	if err != nil {
 		return ArchiveListing{}, err
 	}
 	defer input.Close()
-	info, err := input.Stat()
-	if err != nil {
-		return ArchiveListing{}, err
-	}
-	if !info.Mode().IsRegular() {
-		return ArchiveListing{}, fmt.Errorf("archive is not a regular file")
-	}
 	kind, err := detectArchiveKind(filepath.Base(src), io.NewSectionReader(input, 0, info.Size()))
 	if err != nil {
 		return ArchiveListing{}, err
