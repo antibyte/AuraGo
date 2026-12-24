@@ -49,7 +49,8 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
             if(path.includes('/graph?')){
                 const query=new URL(path,location.origin).searchParams.get('q')||'';
                 const commits=[{hash,author:'Ada',subject:'Update formatter',refs:[]},{hash:'b'.repeat(40),author:'Kim',subject:'Add tests',refs:[]}];
-                return json({status:'ok',more:false,commits:commits.filter(commit=>commit.author.toLowerCase().includes(query))});
+                const found=commits.filter(commit=>commit.author.toLowerCase().includes(query)).map(commit=>({parents:[],email:'',date:'2026-11-20T10:00:00Z',...commit}));
+                return json({status:'ok',commits:found,head:hash,branch:'feature/git',default_hash:hash,revision:'1',more:false,next_skip:found.length,refs_truncated:false});
             }
             if(path.includes('/diff?'))return json({diff,revision:rev,hunks:2});
             if(path.includes('/stash?'))return json({diff});
