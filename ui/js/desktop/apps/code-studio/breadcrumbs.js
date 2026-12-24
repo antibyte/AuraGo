@@ -133,6 +133,8 @@
 
     /* ---- Menus ---- */
 
+    const SYMBOL_ROWS = 100;
+
     function openCrumbMenu(button, item) {
         if (item.kind === 'symbol' || item.kind === 'file') openSymbolMenu(button);
         else if (item.kind === 'folder') openFolderMenu(button, item.path);
@@ -140,7 +142,8 @@
             .map(part => ({ label: part.csItem.name, icon: 'folder', run: () => openFolderMenu(button, part.csItem.path) })), { label: button.title });
     }
 
-    // The symbols of the file with a filter. It starts at the one around the caret.
+    // The symbols of the file with a filter. It starts at the one around the caret. Only the rows around the visible part are
+    // in the page, so a generated file with thousands of functions opens as fast as a small one.
     function openSymbolMenu(button) {
         const tab = activeTab();
         const symbols = isSourceTab(tab) && !tab.problem ? symbolsOfTab(tab) : [];
@@ -149,36 +152,52 @@
         const none = tr('codeStudio.noOutline', 'No symbols found in this file.');
         let shown = symbols;
         let selected = Math.max(0, symbols.indexOf(around[around.length - 1]));
-        openPopover(button, (body, handle) => {
-            body.innerHTML = symbols.length ? `<div class="cs-popover-head cs-tab-filter">${csIcon('search', 15)}<input type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-label="${esc(filter)}" placeholder="${esc(filter)}"></div>
-                <div class="cs-popover-scroll cs-symbol-list" role="listbox"></div>` : `<div class="cs-popover-scroll cs-symbol-list"><p>${esc(none)}</p></div>`;
-            const input = body.querySelector('input');
-            const list = body.querySelector('.cs-symbol-list');
+        let first = 0; // of the rows in the page
+        let height = 24; // of one row
+        let input = null;
+        let list = null;
+        const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`;
+        // Draws the rows around one of them, with room for the others above and below.
+        const draw = middle => {
+            first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));
+            const rows = shown.slice(first, first + SYMBOL_ROWS);
+            const room = count => `<i role="presentation" style="height:${count * height}px"></i>`;
+            list.innerHTML = shown.length ? room(first) + rows.map((symbol, at) => row(symbol, first + at)).join('') + room(shown.length - first - rows.length)
+                : `<p>${esc(tr('codeStudio.noResults', 'No results found'))}</p>`;
+            mark();
+        };
+        // Rows are taller in the sheet of a phone.
+        const measure = () => {
+            const element = list.querySelector('.cs-row');
+            if (element) height = element.getBoundingClientRect().height || height;
+        };
+        const mark = () => {
+            list.querySelectorAll('[data-symbol]').forEach((element, at) => {
+                element.classList.toggle('is-selected', first + at === selected);
+                element.setAttribute('aria-selected', first + at === selected ? 'true' : 'false');
+            });
+            setAttribute(input, 'aria-activedescendant', shown.length ? 'cs-symbol-' + selected : null);
+        };
+        const select = index => {
+            selected = index;
+            if (index < first || index >= first + SYMBOL_ROWS) draw(index);
+            else mark();
+            const element = list.querySelector('.is-selected');
+            if (element) element.scrollIntoView({ block: 'nearest' });
+        };
+        const handle = openPopover(button, body => {
+            body.innerHTML = symbols.length ? `<div class="cs-popover-head cs-tab-filter">${csIcon('search', 15)}<input type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cs-symbol-list" aria-label="${esc(filter)}" placeholder="${esc(filter)}"></div>
+                <div class="cs-popover-scroll cs-symbol-list" id="cs-symbol-list" role="listbox" aria-label="${esc(tr('codeStudio.symbolsOf', 'Symbols in {{name}}', { name: baseName(tab.path) }))}"></div>` : `<div class="cs-popover-scroll cs-symbol-list"><p>${esc(none)}</p></div>`;
+            input = body.querySelector('input');
+            list = body.querySelector('.cs-symbol-list');
             if (!input) return;
-            const select = index => {
-                selected = index;
-                list.querySelectorAll('[data-symbol]').forEach((row, at) => {
-                    row.classList.toggle('is-selected', at === index);
-                    row.setAttribute('aria-selected', at === index ? 'true' : 'false');
-                    if (at === index) row.scrollIntoView({ block: 'nearest' });
-                });
-            };
-            const draw = () => {
-                list.innerHTML = shown.length ? shown.map((symbol, index) => `<button type="button" class="cs-row" role="option" tabindex="-1" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
-                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`).join('')
-                    : `<p>${esc(tr('codeStudio.noResults', 'No results found'))}</p>`;
-                select(shown.length ? Math.min(selected, shown.length - 1) : -1);
-            };
-            const go = symbol => {
-                if (!symbol) return;
-                handle.close();
-                if (activeTab() === tab) jumpToLine(symbol.line, symbol.column);
-            };
             input.addEventListener('input', bind(() => {
                 const terms = input.value.toLowerCase().split(/\s+/);
                 shown = symbols.filter(symbol => terms.every(term => symbol.name.toLowerCase().includes(term)));
                 selected = 0;
-                draw();
+                draw(0);
+                list.scrollTop = 0;
             }));
             body.addEventListener('keydown', bind(event => {
                 const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[event.key];
@@ -188,11 +207,27 @@
                 event.preventDefault();
             }));
             list.addEventListener('click', bind(event => {
-                const row = event.target.closest('[data-symbol]');
-                if (row) go(shown[Number(row.dataset.symbol)]);
+                const element = event.target.closest('[data-symbol]');
+                if (element) go(shown[Number(element.dataset.symbol)]);
             }));
-            draw();
-        }, { label: tr('codeStudio.symbolsOf', 'Symbols in {{name}}', { name: baseName(tab.path) }), title: baseName(tab.path), className: 'cs-symbol-menu', placement: 'bottom-start', focus: 'input', sheet: true });
+            list.addEventListener('scroll', bind(() => {
+                measure();
+                const top = list.scrollTop / height;
+                const bottom = top + list.clientHeight / height;
+                if ((first > 0 && top < first + 8) || (first + SYMBOL_ROWS < shown.length && bottom > first + SYMBOL_ROWS - 8)) draw((top + bottom) / 2);
+            }));
+            draw(selected);
+        }, { label: tr('codeStudio.symbolsOf', 'Symbols in {{name}}', { name: baseName(tab.path) }), title: baseName(tab.path), className: 'cs-symbol-menu', maxHeight: 510, placement: 'bottom-start', focus: 'input', sheet: true });
+        const go = symbol => {
+            if (!symbol) return;
+            handle.close();
+            if (activeTab() === tab) jumpToLine(symbol.line, symbol.column);
+        };
+        if (!handle || !input) return;
+        measure();
+        draw(selected);
+        const start = list.querySelector('.is-selected');
+        if (start) start.scrollIntoView({ block: 'center' });
     }
 
     // One menu for the way through the folders: a folder in it shows its own files in the same place.
@@ -207,11 +242,15 @@
             if (view.failed) list.push({ label: tr('codeStudio.folderUnreadable', 'This folder cannot be read now.'), disabled: true });
             else if (!view.entries) list.push({ label: tr('codeStudio.loading', 'Loading…'), disabled: true });
             else if (!view.entries.length) list.push({ label: tr('codeStudio.emptyFolder', 'Empty folder'), disabled: true });
-            (view.entries || []).slice(0, CRUMB_MENU_FILES).forEach(entry => list.push(entry.type === 'directory'
+            // A huge folder shows a part of its files: the first ones, or those around the open file.
+            const entries = view.entries || [];
+            const at = entries.findIndex(entry => entry.path === active);
+            const from = at < CRUMB_MENU_FILES ? 0 : Math.min(at - CRUMB_MENU_FILES / 2, entries.length - CRUMB_MENU_FILES);
+            entries.slice(from, from + CRUMB_MENU_FILES).forEach(entry => list.push(entry.type === 'directory'
                 ? { label: entry.name, icon: 'folder', keepOpen: true, checked: active.startsWith(entry.path + '/'), type: 'radio', run: () => show(entry.path) }
                 : { label: entry.name, badge: entry.path, checked: entry.path === active, type: 'radio', run: () => openFilePreview(entry.path) }));
-            if (view.entries && view.entries.length > CRUMB_MENU_FILES) {
-                list.push({ label: tr('codeStudio.moreFiles', '{{count}} more files', { count: view.entries.length - CRUMB_MENU_FILES }), icon: 'more', run: () => revealFolder(view.path) });
+            if (entries.length > CRUMB_MENU_FILES) {
+                list.push({ label: tr('codeStudio.moreFiles', '{{count}} more files', { count: findNumber(entries.length - CRUMB_MENU_FILES) }), icon: 'more', run: () => revealFolder(view.path) });
             }
             return list;
         };

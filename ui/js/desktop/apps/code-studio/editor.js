@@ -210,6 +210,7 @@
             cm.lineNumbers && cm.lineNumbers(),
             cm.codeFolding && cm.codeFolding(),
             cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),
+            cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
             cm.highlightSpecialChars && cm.highlightSpecialChars({ render: specialCharMark }),
@@ -343,6 +344,13 @@
             'Unfolded lines': tr('codeStudio.unfoldedLines', 'Unfolded lines'), to: tr('codeStudio.linesTo', 'to'), unfold: commandTitle('unfold'),
             Completions: tr('codeStudio.completions', 'Suggestions'), 'Selection deleted': tr('codeStudio.selectionDeleted', 'Selection deleted')
         };
+    }
+
+    // The Go grammar looks for the braces of a struct and an interface one level too high and never folds them.
+    function foldGoBody(cm, editorState, from, to) {
+        let node = cm.syntaxTree(editorState).resolveInner(to, -1);
+        while (node && node.name !== 'StructBody' && node.name !== 'InterfaceBody') node = node.from < from ? null : node.parent;
+        return node && node.from >= from && node.to > to + 1 ? { from: node.from + 1, to: node.to - 1 } : null;
     }
 
     function foldMarker(open) {

@@ -32,7 +32,7 @@
             }));
             body.addEventListener('keydown', bind(event => onTabPickerKey(event, picker)));
         }, {
-            label: tr('codeStudio.tabPicker', 'Switch tabs'), title: tr('codeStudio.openTabs', 'Open tabs'), className: 'cs-tab-picker', placement: 'bottom-end',
+            label: tr('codeStudio.tabPicker', 'Switch tabs'), title: tr('codeStudio.openTabs', 'Open tabs'), className: 'cs-tab-picker', maxHeight: 510, placement: 'bottom-end',
             focus: 'input', sheet: true, onClose: () => { if (owner.tabPicker === picker) owner.tabPicker = null; }
         });
         if (!handle) return;

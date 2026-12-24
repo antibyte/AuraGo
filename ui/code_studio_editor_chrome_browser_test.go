@@ -190,6 +190,35 @@ func TestCodeStudioEditorTabsAndCrumbsBrowser(t *testing.T) {
 		const symbol=await csWait(()=>el('.cs-crumb-part[data-crumb="symbol"]'));
 		return symbol.textContent.includes('main')?'':'symbol: '+symbol.textContent;
 	`)
+	check("thousands of symbols open at the caret, with only the rows in sight", `
+		await editorDisk.write('/workspace/src/many.go','package a\n'+Array.from({length:3000},(_,i)=>'func F'+i+'() {}\n').join(''));
+		await open('src/many.go');
+		const view=current().view;
+		view.dispatch({selection:{anchor:view.state.doc.line(2002).from+6}});
+		const part=await csWait(()=>all('.cs-crumb-part[data-crumb="symbol"]').find(part=>part.textContent.trim()==='F2000'));
+		(part.matches('button')?part:part.querySelector('button')).click();
+		const list=await csWait(()=>document.querySelector('.cs-popover .cs-symbol-list'));
+		const input=list.parentElement.querySelector('input'), chosen=()=>list.querySelector('.is-selected');
+		const seen=()=>{const row=chosen().getBoundingClientRect(),box=list.getBoundingClientRect();return row.top>=box.top-1&&row.bottom<=box.bottom+1;};
+		if(!chosen().textContent.includes('F2000')||!seen())return 'starts at '+chosen().textContent.trim()+', in sight: '+seen();
+		if(list.querySelectorAll('[data-symbol]').length>120)return 'rows: '+list.querySelectorAll('[data-symbol]').length;
+		list.scrollTop=list.scrollHeight;
+		await csWait(()=>[...list.querySelectorAll('.cs-row-label')].at(-1).textContent==='F2999');
+		csKey(input,{key:'ArrowDown'});
+		if(!chosen().textContent.includes('F2001')||!seen())return 'arrow down: '+chosen().textContent.trim()+', in sight: '+seen();
+		input.value='f1234';input.dispatchEvent(new Event('input',{bubbles:true}));
+		if(list.querySelectorAll('[data-symbol]').length!==1)return 'the filter leaves '+list.querySelectorAll('[data-symbol]').length;
+		csKey(input,{key:'Enter'});
+		await csWait(()=>!document.querySelector('.cs-popover'));
+		return same('line',view.state.doc.lineAt(view.state.selection.main.head).number,1236);
+	`)
+	check("structs and interfaces fold in Go", `
+		await editorDisk.write('/workspace/src/fold.go','package a\n\ntype S struct {\n\tA struct {\n\t\tB int\n\t}\n}\n\ntype I interface {\n\tM()\n}\n\ntype E struct{}\n');
+		await open('src/fold.go');
+		const {state:text}=current().view, folds=[];
+		for(let i=1;i<=text.doc.lines;i++){const line=text.doc.line(i),fold=target.cmModule.foldable(text,line.from,line.to);if(fold)folds.push(i+'-'+text.doc.lineAt(fold.to).number);}
+		return same('folds',folds.join(),'3-7,4-6,9-11');
+	`)
 	check("a divider that the keyboard moves", `
 		await command('openToSide','/workspace/README.md');
 		await csWait(()=>el('.code-studio-split-divider'));
