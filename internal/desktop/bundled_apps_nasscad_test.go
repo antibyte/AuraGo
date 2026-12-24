@@ -6,6 +6,7 @@ import (
 )
 
 func TestBuildMonolithicNasscadHTMLInlinesBundledRuntime(t *testing.T) {
+	useFullAssets(t)
 	indexHTML, err := bundledAppAssets.ReadFile("bundled_apps/nasscad/index.html")
 	if err != nil {
 		t.Fatalf("ReadFile index: %v", err)

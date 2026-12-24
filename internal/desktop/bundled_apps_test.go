@@ -9,6 +9,7 @@ import (
 )
 
 func TestSeedNasscadBundledAppWritesWorkspaceEntry(t *testing.T) {
+	useFullAssets(t)
 	root := filepath.Join(t.TempDir(), "workspace")
 	dbPath := filepath.Join(t.TempDir(), "desktop.db")
 	svc := testServiceWithConfig(t, Config{
