@@ -3649,12 +3649,10 @@ buttons and menu popovers remain excluded from those gestures.
   `{{line}}` and `{{column}}`. Sidebar file sizes use `desktop.bytes`,
   `desktop.kib`, `desktop.mib`, `desktop.gib`, and `desktop.tib`. Do
   not hardcode `Ln`/`Col` or `B`/`KiB`/`MiB` there.
-- Code Studio terminal tabs and the xterm welcome line use
-  `codeStudio.shell_n` with `{{n}}` plus `codeStudio.title`. The zen
-  exit tooltip reuses `codeStudio.exitZen`. A line-mode fallback labels
-  the terminal status with `codeStudio.terminalLineMode`. Do not hardcode
-  English `Shell N`, `Code Studio - Shell`, `Line mode`, or
-  `Exit Zen Mode (Esc)` there.
+- Code Studio names its shells with `codeStudio.shell_n` and `{{n}}`. The zen
+  exit tooltip reuses `codeStudio.exitZen`. A shell without a screen says so in
+  a note of its pane with `codeStudio.terminalLineMode`. Do not hardcode
+  English `Shell N`, `Line mode`, or `Exit Zen Mode (Esc)` there.
 - Shell new-file and new-folder prompt defaults use
   `desktop.new_file_default` and `desktop.new_folder`. Do not hardcode
   `untitled.txt` or `New Folder` in those prompts. Leave editor path
@@ -6376,23 +6374,36 @@ registration lives in `internal/desktop/types.go`.
 - Initial and reused Code Studio launches use `openPath`, resolving directories
   before reading files. `openFile` remains the file-specific API. Launch errors
   use the existing Code Studio status/error surface.
-- The Code Studio terminal refits through a ResizeObserver and sends
-  `{"type":"resize","cols","rows"}` as a text frame. Keystrokes are binary
-  UTF-8 frames. Closing a tab or the window sends `{"type":"end"}` before
-  `close()`. A server text frame `{"type":"line"}` sets
-  `codeStudio.terminalLineMode` on the status label and is not written into
-  xterm. The welcome line stays. The active session owns terminal/WebSocket/fit
-  aliases. F5 and Run save through the tab queue, then write the command and a
-  newline as one binary frame to the session active when Run started. They do
-  not call `POST /api/code-studio/exec`. The terminal Stop button sends byte
-  `0x03` only to that session. Bytes for a session that has already closed are
-  discarded. A file without a runner (`codeStudio.noRunner`) does not write to
-  the terminal. Runners are `go`, `python`, `.js`/`.mjs`, `.c`, and `rust`.
-- Each terminal keeps its own DOM pane; xterm opens exactly once. Tab switches
-  only toggle panes. Session disposal removes the pane, socket handlers, data
-  subscription and window disposer. Closing the last terminal leaves no session.
-  Verify visible elements and cleanup with
-  `TestDesktopCodeStudioPersistentTerminalDOMAndCleanup`.
+- The Code Studio terminal sends keys as binary UTF-8 frames of at most 16,000 characters and
+  `{"type":"resize","cols","rows"}` as a text frame, only for a new size and never for a hidden or tiny screen.
+  Closing a shell or the window sends `{"type":"end"}` before `close()`. A server text frame `{"type":"line"}`
+  marks a shell without a screen (`session.lineMode`): nothing can be stopped there. F5 and Run save through the
+  tab queue, then write the command and a newline as one binary frame to the terminal in front. They do not call
+  `POST /api/code-studio/exec`. A file without a runner (`codeStudio.noRunner`) does not write to the terminal.
+  Runners are `go`, `python`, `.js`/`.mjs`, `.c`, and `rust`.
+- Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and
+  hide panes, so the screen stays. Session disposal removes the pane, socket handlers, data subscription and window
+  disposer. Closing the last terminal leaves no session. Verify
+  `TestDesktopCodeStudioPersistentTerminalDOMAndCleanup` and `TestCodeStudioTerminalSessionsBrowser`.
+- No program tells the terminal that it runs. `terminal-model.js` (pure) knows it from Enter and from the prompt that
+  returns; `terminalIsBusy(session)` is the one question for Stop, for a run that looks for a free shell and for
+  leaving a workspace (`terminalSettle`). Stop sends byte `0x03` and is there only while something runs.
+- What ended a terminal connection stands in its pane (`terminalClosed`, `renderTerminalNote`). It never comes back by
+  itself after 4401 (signed out) and 4403 (forbidden), once after 1012 (new settings), otherwise with "Connect" or
+  Enter. A new shell writes below the old text. Verify `TestCodeStudioTerminalEndsBrowser`.
+- Output of a terminal is untrusted: it writes nothing into the clipboard (no OSC 52), only `http` and `https` addresses
+  open, with Ctrl or Cmd held (a tap on a touch screen) and without an opener, and a printed file opens only when the project has it. Pasted text
+  loses control characters and a line break at its end; several lines are shown first unless the shell knows pasted text.
+  Verify `TestCodeStudioTerminalInputBrowser` and `node --test` for `terminal-model.test.cjs`.
+- Other parts put a row above the shells with `addTerminalItem({ id, order, label, trailing, mount, show, hide, focus, close,
+  dispose })`, bring it forward with `showTerminalItem(id, { focus })` and give a screen of their own `terminalOptions()`.
+  `prepareInTerminal(command)` types a command that the user starts with Enter: one line without control characters,
+  never behind text somebody has typed.
+- Problems and Output take text from checks and language servers. `problems-model.js` (pure) groups, filters and strips colour
+  codes; names are written from the project root on, never as `/workspace/...`. Lists draw only the rows in sight. A
+  check that fails without a readable problem is not called clean and leads to the output. A check that ends after the
+  window has left its workspace reports nothing. Verify `TestCodeStudioProblemsAndOutputBrowser` and `node --test`
+  for `problems-model.test.cjs`.
 - Git diffs are distinct, read-only tabs with working-tree/index selection.
   Save, Run and agent replacement cannot target a diff's hidden source. Ordinary
   file tabs retain their drafts, selection and undo state. Git status refreshes
@@ -8139,10 +8150,12 @@ Verification (System World):
 - `code-studio/find.js` - Find bar on `find-model.js`, `find-marks.js` and `scroll-marks.js`.
 - `code-studio/lsp.js` - Language server sessions. `lsp-status.js` owns close codes and the
   status item, `lsp-actions.js` quick fixes, rename and references.
-- `code-studio/terminal.js` - Terminal sessions with xterm.js, WebSocket
-  connection, multi-session management. Tab names and the xterm welcome
-  line use `codeStudio.shell_n` plus `codeStudio.title`. No child DOX
-  file needed.
+- `code-studio/terminal.js`, `terminal-connection.js`, `terminal-view.js`, `terminal-list.js`, `terminal-commands.js`,
+  `terminal-input.js`, `terminal-links.js`, `terminal-find.js`, `terminal-model.js` - Terminals: sessions with xterm.js,
+  socket and how it ends, panes, split and size, the list with names, commands and the free shell for a run, copy, paste
+  and menus, links, search, and the rules without DOM.
+- `code-studio/problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
+  without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
 - `code-studio/search.js`, `search-results.js`, `search-model.js`, `replace.js`,
   `replace-result.js` - Search view: form and requests, the list, its rules without
   DOM, replacing, and what is said and undone afterwards.

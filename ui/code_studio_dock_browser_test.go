@@ -548,6 +548,11 @@ func TestCodeStudioProblemsAndOutputBrowser(t *testing.T) {
 		await lab.wait('the line',()=>{const {state,hasFocus}=csState().openTabs[0].view;return hasFocus&&state.doc.lineAt(state.selection.main.head).number===42;});
 		return {ok:true};
 	}`)
+	d.step("Escape leads from the list to the filter and on to the editor", `()=>{lab.all('.cs-problem')[0].focus();return {ok:true};}`)
+	d.key(input.Escape)
+	d.step("in the filter", `()=>({ok:document.activeElement===lab.get('[data-problems-filter]')})`)
+	d.key(input.Escape)
+	d.step("in the editor", `()=>({ok:csState().openTabs[0].view.hasFocus})`)
 	d.step("only a language server has corrections, and they open at the place", `async()=>{
 		const row=text=>lab.all('.cs-problem').find(r=>r.innerText.includes(text)),before=!!row('wrong').querySelector('[data-problem-fix]');
 		csInner('replaceProblemsForFile')('/workspace/src/util/long.py','pyright',[{file:'/workspace/src/util/long.py',line:9,column:2,severity:'error',message:'from the server',source:'pyright'}]);

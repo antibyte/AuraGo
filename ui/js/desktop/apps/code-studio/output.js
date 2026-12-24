@@ -97,6 +97,12 @@
                 <div class="cs-empty" data-output-empty>${csIcon('output', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.outputEmpty', 'What checks and formatters print appears here.'))}</div></div>`;
             const list = host.querySelector('[data-output-list]');
             list.addEventListener('click', bind(openOutputLink));
+            list.addEventListener('keydown', bind(event => {
+                if (event.key !== 'Escape' || event.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                focusEditor();
+            }));
             host.addEventListener('contextmenu', bind(event => {
                 event.preventDefault();
                 openMenu(event, outputMenu(), { label });

@@ -41,6 +41,7 @@
             if (event.isComposing) return;
             if (event.key === 'ArrowDown' && state.problemsList.items.length) state.problemsList.focus(0);
             else if (event.key === 'Escape' && input.value) changed('');
+            else if (event.key === 'Escape') focusEditor();
             else return;
             event.preventDefault();
             event.stopPropagation();
@@ -178,6 +179,10 @@
             return true;
         }
         if (event.ctrlKey || event.metaKey) return false;
+        if (event.key === 'Escape') {
+            shellPart('[data-problems-filter]').focus();
+            return true;
+        }
         if (event.key === ' ' && item.kind === 'file') {
             foldProblems(item);
             return true;
