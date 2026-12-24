@@ -25,7 +25,7 @@
             <div class="cs-deck-center" data-deck-center data-titlebar-nodrag>
                 ${csIcon('search', 14)}<button type="button" class="cs-deck-project" data-ws-switcher aria-haspopup="menu"><span></span></button>
                 <button type="button" class="cs-deck-palette" data-action="command-palette">
-                    <span class="cs-deck-hint">${esc(tr('codeStudio.commandCenter', 'File, command or symbol'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
+                    <span class="cs-deck-hint">${esc(tr('codeStudio.palettePlaceholder', 'File, command, symbol or question'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">

@@ -920,6 +920,332 @@
     };
 
 ;
+/* ui/js/desktop/apps/code-studio/shortcut-keys.js */
+// What a shortcut means on a keyboard: which key press it is, what is written on the key, and who gets it first, the
+// browser, the shell in the terminal or the code editor. Pure functions, see shortcut-keys.test.cjs.
+//
+// A shortcut is written like 'Ctrl+Shift+P'. Ctrl is the Command key on a Mac; 'Control' is the real Ctrl key there and the
+// same as Ctrl everywhere else. The key is the one of an American keyboard, such as 'Ctrl+/'.
+//
+// env: { mac, layout, browser: 'chromium' | 'firefox' | 'safari', app }. layout maps event.code to the character that the key
+// types without Shift. app says that Code Studio runs in a window of its own, without the tabs of a browser.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioShortcutKeys = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const NAMED = {
+        up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', enter: 'Enter', escape: 'Escape', delete: 'Delete',
+        backspace: 'Backspace', tab: 'Tab', space: ' ', home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown', click: 'Click'
+    };
+    const BACKSLASH = String.fromCharCode(92);
+    const US = {
+        Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: BACKSLASH, Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
+        KeyY: 'y', KeyZ: 'z'
+    };
+    const GERMAN = Object.assign({}, US, {
+        Backquote: '^', Minus: 'ß', Equal: '´', BracketLeft: 'ü', BracketRight: '+', Backslash: '#', IntlBackslash: '<', Semicolon: 'ö', Quote: 'ä', Slash: '-', KeyY: 'z', KeyZ: 'y'
+    });
+    // These characters need Shift or AltGr on a German keyboard, so other keys stand in for them: the same ones as in
+    // VS Code. The first one is shown. The key left of 1 opens the terminal, therefore the split has the key beside Y.
+    const GERMAN_KEYS = { '/': ['Backslash'], '[': ['Minus'], ']': ['Equal'], '`': ['Semicolon', 'Backquote'], [BACKSLASH]: ['IntlBackslash'] };
+    const US_CODES = Object.fromEntries(Object.entries(US).map(([code, key]) => [key, code]));
+    // Characters that a shortcut can stand for by themselves. A key that types one of them is never read as another one.
+    const PUNCTUATION = new Set(['`', '-', '=', '[', ']', BACKSLASH, ',', '.', '/']);
+
+    // Combinations a browser with tabs keeps for itself; a page never sees them. In a window without tabs it gives them away.
+    const BROWSER_KEYS = {
+        chromium: ['Ctrl+N', 'Ctrl+T', 'Ctrl+W', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Shift+W', 'Control+Tab', 'Control+Shift+Tab'],
+        firefox: ['Ctrl+N', 'Ctrl+T', 'Ctrl+W', 'Ctrl+Shift+W', 'Ctrl+Shift+P', 'Control+Tab', 'Control+Shift+Tab'],
+        safari: ['Ctrl+N', 'Ctrl+T', 'Ctrl+W', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Shift+W', 'Control+Tab', 'Control+Shift+Tab']
+    };
+
+    // The terminal gives up these keys besides the combinations of Ctrl with Shift or Alt.
+    const TERMINAL_GIVES = new Set(['Ctrl+J', 'Ctrl+P', 'Ctrl+Shift+P', 'F5', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Control+`']);
+    // Copy and paste of every terminal.
+    const TERMINAL_KEEPS = new Set(['Ctrl+Shift+C', 'Ctrl+Shift+V']);
+
+    const parsed = new Map();
+
+    function parse(shortcut) {
+        const text = String(shortcut || '');
+        if (!parsed.has(text)) {
+            const parts = text.split('+');
+            const key = parts.pop() || '+';
+            if (key === '+' && parts[parts.length - 1] === '') parts.pop();
+            parsed.set(text, {
+                ctrl: parts.includes('Ctrl'), control: parts.includes('Control'), shift: parts.includes('Shift'), alt: parts.includes('Alt'),
+                name: key, key: key.toLowerCase(), named: NAMED[key.toLowerCase()] || '',
+                text: [...['Control', 'Ctrl', 'Shift', 'Alt'].filter(name => parts.includes(name)), key].join('+')
+            });
+        }
+        return parsed.get(text);
+    }
+
+    function isGerman(layout) {
+        return !!layout && layout.Semicolon === 'ö' && layout.Minus === 'ß';
+    }
+
+    // What is known about the keyboard before a key was pressed: the language of the browser.
+    function layoutFor(language) {
+        return /^de\b/i.test(String(language || '')) ? GERMAN : US;
+    }
+
+    // From navigator.keyboard.getLayoutMap(), which has entries() of code and character.
+    function layoutFromMap(entries) {
+        return Object.assign({}, US, Object.fromEntries(Array.from(entries).filter(([code]) => !/^(Digit|Numpad)/.test(code)).map(([code, key]) => [code, String(key).toLowerCase()])));
+    }
+
+    // Every key typed without modifiers tells what it types. Returns the same object while there is nothing new.
+    function learnLayout(layout, event) {
+        const key = String(event.key || '').toLowerCase();
+        if (key.length !== 1 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !Object.hasOwn(GERMAN, event.code) || layout[event.code] === key) return layout;
+        if (key === 'ß' && event.code === 'Minus') return GERMAN;
+        const base = isGerman(layout) && US[event.code] === key ? US : layout;
+        return Object.assign({}, base, { [event.code]: key });
+    }
+
+    /* ---- Is this key press the shortcut? ---- */
+
+    // The letter of a key: what it types, or, where Alt or another alphabet makes it something else, what stands in its place.
+    function letterOf(event, layout) {
+        const key = String(event.key || '').toLowerCase();
+        if (/^[a-z]$/.test(key)) return key;
+        const own = layout[event.code];
+        if (own && /^[a-z]$/.test(own)) return own;
+        const place = /^Key([A-Z])$/.exec(event.code || '');
+        return place ? place[1].toLowerCase() : '';
+    }
+
+    // The physical keys that stand for a character of a shortcut on this keyboard.
+    function placesOf(key, layout) {
+        const own = Object.keys(layout).filter(code => layout[code] === key);
+        if (own.length) return own;
+        if (isGerman(layout) && Object.hasOwn(GERMAN_KEYS, key)) return GERMAN_KEYS[key];
+        return US_CODES[key] ? [US_CODES[key]] : [];
+    }
+
+    function modifiersMatch(event, want, mac) {
+        if (want.alt !== event.altKey) return false;
+        if (mac) return want.ctrl === event.metaKey && want.control === event.ctrlKey;
+        return (want.ctrl || want.control) === event.ctrlKey && !event.metaKey;
+    }
+
+    function matches(event, shortcut, env) {
+        const want = parse(shortcut);
+        const layout = env && env.layout || US;
+        if (!modifiersMatch(event, want, !!(env && env.mac))) return false;
+        const key = String(event.key || '').toLowerCase();
+        const zero = event.code === 'Digit0' || (event.code === 'Numpad0' && key === '0');
+        if (want.named) return event.key === want.named && want.shift === event.shiftKey;
+        if (/^f\d+$/.test(want.key)) return key === want.key && want.shift === event.shiftKey;
+        if (/^[a-z]$/.test(want.key)) return want.shift === event.shiftKey && letterOf(event, layout) === want.key;
+        // On some keyboards these need Shift, so Shift does not count.
+        if (want.ctrl && !want.shift) {
+            if (want.key === '0') return zero || key === '0';
+            if (want.key === '=') return !zero && (key === '=' || key === '+');
+            if (want.key === '-') return key === '-' || key === '_';
+        }
+        if (want.key === '?') return key === '?';
+        if (key === want.key) return want.shift === event.shiftKey || (event.shiftKey && event.code !== US_CODES[want.key]);
+        if (want.shift !== event.shiftKey || !placesOf(want.key, layout).includes(event.code)) return false;
+        const typed = layout[event.code];
+        return !PUNCTUATION.has(key) && (typed === want.key || !PUNCTUATION.has(typed));
+    }
+
+    // AltGr types a character. A Mac has no AltGr, there Option can be a part of a shortcut.
+    function typesCharacter(event, env) {
+        return !(env && env.mac) && typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
+    }
+
+    /* ---- Who gets the key? ---- */
+
+    // In the terminal the keys of the shell belong to the shell. On a Mac the Command key never reaches a shell.
+    function worksInTerminal(shortcut, env) {
+        const want = parse(shortcut);
+        if (TERMINAL_GIVES.has(want.text)) return true;
+        if (env && env.mac) return want.ctrl && !(/^[acv]$/.test(want.key) && !want.shift && !want.alt);
+        return (want.ctrl || want.control) && (want.shift || want.alt) && !TERMINAL_KEEPS.has(want.text);
+    }
+
+    function keptByBrowser(shortcut, env) {
+        return !(env && env.app) && (BROWSER_KEYS[env && env.browser] || BROWSER_KEYS.chromium).includes(parse(shortcut).text);
+    }
+
+    // A command has shortcut and perhaps moreShortcuts; mac: 'Ctrl+Alt+F' or a list replaces both on a Mac.
+    function allShortcutsOf(command, env) {
+        const own = env && env.mac && command.mac ? [].concat(command.mac) : [command.shortcut, ...(command.moreShortcuts || [])];
+        return Array.from(new Set(own.filter(Boolean)));
+    }
+
+    // Those that can work here, the one to show first.
+    function shortcutsOf(command, env) {
+        return allShortcutsOf(command, env).filter(shortcut => !keptByBrowser(shortcut, env));
+    }
+
+    // CodeMirror knows the American key. It misses the place of the key on another keyboard, so somebody has to help.
+    function editorMisses(event, shortcut) {
+        const want = parse(shortcut);
+        return PUNCTUATION.has(want.key) && String(event.key || '').toLowerCase() !== want.key && event.code !== US_CODES[want.key];
+    }
+
+    /* ---- What is written on the keys ---- */
+
+    const MAC_SIGNS = { Control: '⌃', Alt: '⌥', Shift: '⇧', Ctrl: '⌘' };
+    const SIGNS = { up: '↑', down: '↓', left: '←', right: '→', enter: '↵' };
+
+    function keyLabel(want, env, words, signs) {
+        const names = words || {};
+        if (signs && SIGNS[want.key]) return SIGNS[want.key];
+        if (want.named) return names[want.name] || want.name;
+        if (want.key.length > 1) return want.name;
+        const layout = env && env.layout || US;
+        const typed = Object.values(layout);
+        if (want.key === '=') return typed.includes('+') ? '+' : '=';
+        if (PUNCTUATION.has(want.key) && !typed.includes(want.key)) {
+            const place = layout[placesOf(want.key, layout)[0]];
+            if (place && !PUNCTUATION.has(place)) return place === 'ß' ? place : place.toUpperCase();
+        }
+        return want.name.toUpperCase();
+    }
+
+    function modifiersOf(want, mac) {
+        return (mac ? ['Control', 'Alt', 'Shift', 'Ctrl'] : ['Ctrl', 'Shift', 'Alt'])
+            .filter(name => (name === 'Ctrl' ? want.ctrl || (!mac && want.control) : name === 'Control' ? want.control : name === 'Shift' ? want.shift : want.alt));
+    }
+
+    // 'Strg ⇧ U' or, on a Mac, '⇧⌘U'. words: { Ctrl: 'Strg', Delete: 'Entf', ... }.
+    function label(shortcut, env, words) {
+        if (!shortcut) return '';
+        const want = parse(shortcut);
+        const mac = !!(env && env.mac);
+        const names = words || {};
+        const keys = modifiersOf(want, mac).map(name => (mac ? MAC_SIGNS[name] : name === 'Shift' ? '⇧' : names[name] || name));
+        return [...keys, keyLabel(want, env, names, true)].join(mac ? '' : ' ');
+    }
+
+    // The same in words, for screen readers and for a search: 'Strg + Umschalt + U'.
+    function spoken(shortcut, env, words) {
+        if (!shortcut) return '';
+        const want = parse(shortcut);
+        const mac = !!(env && env.mac);
+        const names = words || {};
+        const keys = modifiersOf(want, mac).map(name => (mac && name === 'Ctrl' ? names.Command || 'Command' : mac && name === 'Alt' ? names.Option || 'Option' : names[name] || (name === 'Control' ? 'Ctrl' : name)));
+        return [...keys, keyLabel(want, env, names, false)].join(' + ');
+    }
+
+    return {
+        US, GERMAN, parse, isGerman, layoutFor, layoutFromMap, learnLayout, matches, typesCharacter, worksInTerminal, keptByBrowser, allShortcutsOf, shortcutsOf, editorMisses, label, spoken
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/command-words.js */
+// What people type when they look for a command, besides its name: the English and the German name, the names in other editors
+// and everyday words. A command of another part brings its own with words: ['...'] in registerCommand().
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioCommandWords = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {
+        'new-file': ['new file', 'create file', 'neue datei', 'datei anlegen', 'datei erstellen'],
+        'new-folder': ['new folder', 'create folder', 'mkdir', 'neuer ordner', 'verzeichnis anlegen', 'ordner erstellen'],
+        'open-file-dialog': ['open file', 'browse', 'datei öffnen', 'durchsuchen'],
+        upload: ['upload', 'import', 'hochladen', 'importieren'],
+        'workspace-switch': ['switch workspace', 'open folder', 'open project', 'change project', 'workspace wechseln', 'projekt wechseln', 'ordner öffnen', 'projekt öffnen'],
+        'workspace-connect': ['ssh', 'connect to ssh', 'remote ssh', 'server', 'mit ssh verbinden', 'server verbinden', 'fernzugriff'],
+        'workspace-reconnect': ['reconnect', 'ssh', 'neu verbinden', 'wieder verbinden'],
+        'workspace-disconnect': ['disconnect', 'close remote', 'ssh', 'trennen', 'verbindung beenden'],
+        save: ['save', 'write', 'speichern', 'sichern'],
+        'save-all': ['save all', 'alle speichern', 'alles speichern', 'alles sichern'],
+        'send-email': ['send by email', 'mail', 'share', 'per e-mail senden', 'verschicken', 'teilen'],
+        refresh: ['refresh', 'reload files', 'aktualisieren', 'neu laden', 'dateien neu einlesen'],
+        'collapse-all': ['collapse all folders', 'close folders', 'alle einklappen', 'ordner zuklappen'],
+        'reveal-file': ['reveal in explorer', 'show in tree', 'locate file', 'select opened file', 'im baum zeigen', 'datei im explorer anzeigen'],
+        knowledge: ['insights', 'learnings', 'notes', 'erkenntnisse', 'wissen', 'notizen'],
+        'open-settings': ['settings', 'preferences', 'options', 'font size', 'theme', 'einstellungen', 'optionen', 'schriftgröße', 'konfiguration'],
+        shortcuts: ['keyboard shortcuts', 'keybindings', 'hotkeys', 'cheat sheet', 'help', 'tastenkürzel', 'tastenkombinationen', 'tastatur', 'hilfe'],
+
+        'switch-tab': ['switch tab', 'open editors', 'tab wechseln', 'offene dateien'],
+        'pin-tab': ['pin tab', 'keep open', 'unpin tab', 'tab anheften', 'tab lösen', 'offen halten'],
+        'reopen-tab': ['reopen closed editor', 'undo close tab', 'restore tab', 'tab wieder öffnen', 'geschlossene datei öffnen'],
+        'close-tab': ['close tab', 'close file', 'close editor', 'tab schließen', 'datei schließen'],
+        'close-others': ['close other tabs', 'andere tabs schließen'],
+        'close-saved': ['close saved', 'close unmodified', 'gespeicherte schließen'],
+        'close-all': ['close all tabs', 'alle tabs schließen', 'alles schließen'],
+
+        undo: ['undo', 'revert change', 'rückgängig', 'zurücknehmen'],
+        redo: ['redo', 'repeat', 'wiederholen', 'wiederherstellen'],
+        find: ['find', 'search in file', 'suchen', 'finden', 'in datei suchen'],
+        replace: ['replace', 'find and replace', 'ersetzen', 'suchen und ersetzen'],
+        'find-next': ['find next', 'next result', 'weitersuchen', 'nächster treffer'],
+        'find-previous': ['find previous', 'previous result', 'vorheriger treffer'],
+        search: ['search', 'find in files', 'grep', 'global search', 'im projekt suchen', 'überall suchen', 'volltextsuche', 'dateien durchsuchen'],
+        'format-document': ['format', 'beautify', 'prettier', 'gofmt', 'reindent', 'formatieren', 'einrücken', 'code aufräumen'],
+        'toggle-comment': ['comment', 'uncomment', 'comment out', 'kommentar', 'kommentieren', 'auskommentieren'],
+        'select-next-occurrence': ['add next occurrence', 'multi cursor', 'select next match', 'nächstes vorkommen auswählen', 'mehrere cursor'],
+        'move-line-up': ['move line up', 'zeile hoch', 'zeile nach oben'],
+        'move-line-down': ['move line down', 'zeile runter', 'zeile nach unten'],
+        'copy-line-up': ['duplicate line up', 'copy line up', 'zeile nach oben duplizieren'],
+        'copy-line-down': ['duplicate line', 'copy line down', 'zeile duplizieren', 'zeile verdoppeln'],
+        'delete-line': ['delete line', 'remove line', 'zeile löschen', 'zeile entfernen'],
+        fold: ['fold', 'collapse region', 'falten', 'zuklappen'],
+        unfold: ['unfold', 'expand region', 'auffalten', 'aufklappen'],
+        'lsp-rename': ['rename symbol', 'rename', 'refactor', 'refactoring', 'umbenennen'],
+        'lsp-quick-fix': ['quick fix', 'code action', 'lightbulb', 'fix', 'schnellkorrektur', 'beheben', 'reparieren'],
+
+        'command-palette': ['command palette', 'commands', 'befehlspalette', 'befehle'],
+        'layout-code': ['code layout', 'default layout', 'layout code', 'standardansicht'],
+        'layout-debug': ['debug layout', 'layout debug', 'debugansicht'],
+        'layout-review': ['review layout', 'layout review', 'changes', 'prüfansicht', 'änderungen prüfen'],
+        sidebar: ['toggle sidebar', 'explorer', 'left panel', 'seitenleiste', 'linke leiste', 'dateibaum'],
+        'bottom-dock': ['toggle panel', 'bottom panel', 'unteres panel', 'unterer bereich'],
+        'right-dock': ['right sidebar', 'secondary side bar', 'rechte seitenleiste', 'rechte leiste'],
+        outline: ['outline', 'structure', 'gliederung', 'struktur'],
+        'git-panel': ['source control', 'git', 'commit', 'changes', 'versionskontrolle', 'änderungen', 'quellcodeverwaltung'],
+        'agent-panel': ['chat', 'ai', 'assistant', 'agent', 'ask', 'ki', 'assistent', 'fragen'],
+        'html-preview': ['html preview', 'preview', 'live preview', 'vorschau'],
+        'preview-browser-tab': ['open preview in browser', 'vorschau im browser öffnen'],
+        'panel-terminal': ['terminal', 'console', 'shell', 'bash', 'konsole', 'kommandozeile'],
+        'panel-problems': ['problems', 'errors', 'warnings', 'diagnostics', 'probleme', 'fehler', 'warnungen'],
+        'panel-output': ['output', 'log', 'ausgabe', 'protokoll'],
+        'split-right': ['split editor', 'split right', 'side by side', 'editor teilen', 'rechts teilen', 'nebeneinander'],
+        'split-down': ['split down', 'split horizontally', 'unten teilen', 'untereinander'],
+        'toggle-split': ['toggle split', 'close split', 'teilung aufheben', 'geteilter editor'],
+        zen: ['zen mode', 'focus mode', 'distraction free', 'full screen', 'zen modus', 'ohne ablenkung', 'vollbild'],
+        'zoom-in': ['zoom in', 'bigger font', 'increase font size', 'vergrößern', 'schrift größer'],
+        'zoom-out': ['zoom out', 'smaller font', 'decrease font size', 'verkleinern', 'schrift kleiner'],
+        'zoom-reset': ['reset zoom', 'default font size', 'zoom zurücksetzen', 'normale schriftgröße'],
+
+        'navigate-back': ['go back', 'previous location', 'zurück', 'letzte stelle'],
+        'navigate-forward': ['go forward', 'next location', 'vorwärts', 'weiter'],
+        'go-to-file': ['go to file', 'quick open', 'open', 'gehe zu datei', 'schnell öffnen'],
+        'go-to-symbol': ['go to symbol in file', 'function', 'method', 'gehe zu symbol', 'funktion', 'methode'],
+        'go-to-project-symbol': ['go to symbol in workspace', 'find class', 'find function', 'symbol im projekt', 'klasse suchen', 'funktion suchen'],
+        'go-to-line': ['go to line', 'line number', 'gehe zu zeile', 'zeilennummer'],
+        'lsp-references': ['find references', 'find usages', 'who uses this', 'verweise', 'verwendungen', 'referenzen'],
+        'next-problem': ['next error', 'nächstes problem', 'nächster fehler'],
+        'previous-problem': ['previous error', 'vorheriges problem', 'vorheriger fehler'],
+
+        'run-entry': ['run', 'start', 'launch', 'run project', 'ausführen', 'starten', 'projekt starten'],
+        'run-current': ['run file', 'execute script', 'aktuelle datei ausführen', 'skript starten'],
+        'stop-run': ['stop', 'terminate', 'kill', 'cancel', 'stoppen', 'abbrechen', 'beenden'],
+        'run-checks': ['run checks', 'lint', 'vet', 'typecheck', 'build', 'prüfungen ausführen', 'prüfen', 'linter'],
+        'new-terminal': ['new terminal', 'new shell', 'neues terminal', 'neue konsole'],
+
+        'git-toggle-blame': ['blame', 'annotate', 'who changed this line', 'git blame', 'annotieren', 'wer hat das geändert'],
+        'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf']
+    };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/extensions.js */
     // Extension points of Code Studio: commands, views, editor extensions, editor kinds, status items, sections of the
     // start page and the event bus. The parts of the bundle register here while it loads, so every table is complete
@@ -18363,7 +18689,7 @@
             <div class="cs-deck-center" data-deck-center data-titlebar-nodrag>
                 ${csIcon('search', 14)}<button type="button" class="cs-deck-project" data-ws-switcher aria-haspopup="menu"><span></span></button>
                 <button type="button" class="cs-deck-palette" data-action="command-palette">
-                    <span class="cs-deck-hint">${esc(tr('codeStudio.commandCenter', 'File, command or symbol'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
+                    <span class="cs-deck-hint">${esc(tr('codeStudio.palettePlaceholder', 'File, command, symbol or question'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">
@@ -18575,41 +18901,54 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/commands.js */
-    // The commands of Code Studio and the menus built from them. Every control goes through runCommand(id): menus, palette,
-    // shortcuts and buttons know only the id. A command is grey, or missing in the palette, while its "when" says no.
+    // The commands of Code Studio and the menus built from them. Every control goes through runCommand(id): menus, command
+    // search, shortcuts and buttons know only the id. A command is grey while its "when" says no.
     // Besides the fields of registerCommand() an entry can have
     //   checked: () => bool   a tick in the menus; group: true makes it one of several (a radio item)
     //   scope                 where its shortcut works, see shortcuts.js
+    //   moreShortcuts, mac    further shortcuts, and those of a Mac, see shortcut-keys.js
+    //   words                 what people call it as well; those of the commands below are in command-words.js
+    //   needsFile: true       it works on the open file, so that a person learns why it is grey
+    //   why: () => text       why "when" says no: a key that does nothing looks broken
+    //   repeats: true         it runs again and again while its keys are held down
 
+    // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the
+    // same where it lets go of it, in full screen for example. Other parts call this while the bundle loads, before the
+    // constants of this one exist.
     function registerStudioCommands(category, commands) {
-        commands.forEach(([id, label, options]) => registerCommand(Object.assign({ category }, options, {
-            id, label, when: () => !policyDisables(id) && (!options.when || options.when())
-        })));
+        commands.forEach(([id, label, options]) => {
+            const keys = window.CodeStudioShortcutKeys;
+            const [shortcut = '', ...moreShortcuts] = keys.shortcutsOf(options, studioKeyboard());
+            const possible = () => (!options.needsFile || isSourceTab(activeTab())) && (!options.when || options.when());
+            registerCommand(Object.assign({ category, words: window.CodeStudioCommandWords[id] }, options, {
+                id, label, shortcut, moreShortcuts, allShortcuts: keys.allShortcutsOf(options, studioKeyboard()), when: () => !policyDisables(id) && possible()
+            }));
+        });
     }
 
-    const hasSourceTab = () => isSourceTab(activeTab());
-    const editorCommand = (name, options) => Object.assign({ when: hasSourceTab, writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
+    const noTabOpen = () => tr('codeStudio.noTabOpen', 'No tab is open');
+    const editorCommand = (name, options) => Object.assign({ needsFile: true, writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
 
     registerStudioCommands('file', [
-        ['new-file', () => tr('codeStudio.newFile', 'New File'), { icon: 'file-plus', shortcut: 'Ctrl+N', scope: 'global', run: () => createNewFile() }],
+        ['new-file', () => tr('codeStudio.newFile', 'New File'), { icon: 'file-plus', shortcut: 'Ctrl+Alt+N', moreShortcuts: ['Ctrl+N'], run: () => createNewFile() }],
         ['new-folder', () => tr('codeStudio.newFolder', 'New Folder'), { icon: 'folder-plus', run: () => createNewFolder() }],
         ['open-file-dialog', () => tr('codeStudio.openFile', 'Open File…'), {
-            icon: 'folder-open', shortcut: 'Ctrl+O', scope: 'global', when: () => typeof state.context.openFileDialog === 'function', run: () => openFileFromDialog()
+            icon: 'folder-open', shortcut: 'Ctrl+O', when: () => typeof state.context.openFileDialog === 'function', run: () => openFileFromDialog()
         }],
         ['upload', () => tr('codeStudio.upload', 'Upload'), { icon: 'upload', run: () => uploadFile() }],
         ['workspace-switch', () => tr('codeStudio.switchWorkspace', 'Switch Workspace…'), { icon: 'container', run: () => openWorkspaceMenu() }],
         ['workspace-connect', () => tr('codeStudio.workspaceConnect', 'Connect to SSH Folder…'), { icon: 'server-connect', run: () => openConnectDialog() }],
         ['workspace-reconnect', () => tr('codeStudio.workspaceReconnect', 'Reconnect'), { icon: 'refresh', when: () => workspaceIsRemote(), run: () => workspaceReconnect() }],
         ['workspace-disconnect', () => tr('codeStudio.workspaceDisconnect', 'Disconnect'), { icon: 'disconnect', when: () => workspaceIsRemote(), run: () => switchWorkspace(WS_MODEL.LOCAL_ID) }],
-        ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', scope: 'global', run: () => saveCurrentFile() }],
-        ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
+        ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', run: () => saveCurrentFile() }],
+        ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', why: () => tr('codeStudio.noChanges', 'No changes'), when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
-            icon: 'mail', writes: true, when: () => hasSourceTab() && !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
+            icon: 'mail', writes: true, needsFile: true, when: () => !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
         }],
-        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => refreshFiles(state.currentPath) }],
-        ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
+        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; return refreshFiles(state.currentPath); } }],
+        ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', why: () => tr('codeStudio.noFolderExpanded', 'No folder is expanded'), when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
-            icon: 'reveal', when: hasSourceTab, run: () => { showView('files'); return revealInTree(activeTab().path); }
+            icon: 'reveal', needsFile: true, run: () => { showView('files'); return revealInTree(activeTab().path); }
         }],
         ['knowledge', () => tr('codeStudio.knowledge', 'Insights'), {
             icon: 'learnings', when: () => !!window.AuraGoLearnings && typeof window.AuraGoLearnings.open === 'function', run: () => showProjectKnowledge()
@@ -18620,29 +18959,39 @@
 
     registerStudioCommands('tabs', [
         ['switch-tab', () => tr('codeStudio.tabPicker', 'Switch tabs'), {
-            icon: 'tabs', shortcut: 'Ctrl+Shift+E', scope: 'text', when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
+            icon: 'tabs', shortcut: 'Ctrl+Shift+E', why: noTabOpen, when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
         }],
-        ['pin-tab', () => pinTabLabel(activeTab()), { icon: 'pin', when: hasSourceTab, run: () => toggleTabPin() }],
+        ['pin-tab', () => pinTabLabel(activeTab()), { icon: 'pin', needsFile: true, run: () => toggleTabPin() }],
         ['reopen-tab', () => tr('codeStudio.reopenTab', 'Reopen closed tab'), {
-            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', scope: 'text', when: () => state.tabNavigation.closed.length > 0, run: () => reopenClosedTab()
+            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', moreShortcuts: ['Ctrl+Shift+T'], why: () => tr('codeStudio.noClosedTab', 'No tab was closed'),
+            when: () => state.tabNavigation.closed.length > 0, run: () => reopenClosedTab()
         }],
-        ['close-tab', () => tr('codeStudio.closeTab', 'Close tab'), { icon: 'close', when: () => !!activeTab(), run: () => closeTab(state.activeTabIndex) }],
+        ['close-tab', () => tr('codeStudio.closeTab', 'Close tab'), {
+            icon: 'close', shortcut: 'Alt+W', moreShortcuts: ['Ctrl+W'], why: noTabOpen, when: () => !!activeTab(), run: () => closeTab(state.activeTabIndex)
+        }],
         ['close-others', () => tr('codeStudio.closeOthers', 'Close others'), {
-            icon: 'close-others', when: () => state.openTabs.some(tab => !tab.pinned && tab !== activeTab()), run: () => closeOtherTabs(state.activeTabIndex)
+            icon: 'close-others', why: () => tr('codeStudio.noOtherTab', 'No other tab is open'), when: () => state.openTabs.some(tab => !tab.pinned && tab !== activeTab()), run: () => closeOtherTabs(state.activeTabIndex)
         }],
-        ['close-saved', () => tr('codeStudio.closeSavedTabs', 'Close saved tabs'), { icon: 'close-saved', when: () => state.openTabs.some(canCloseSavedTab), run: () => closeSavedTabs() }],
-        ['close-all', () => closeAllLabel(), { icon: 'close-all', when: () => state.openTabs.some(tab => !tab.pinned), run: () => closeAllTabs() }]
+        ['close-saved', () => tr('codeStudio.closeSavedTabs', 'Close saved tabs'), {
+            icon: 'close-saved', why: () => tr('codeStudio.noSavedTab', 'No saved tab is open'), when: () => state.openTabs.some(canCloseSavedTab), run: () => closeSavedTabs()
+        }],
+        ['close-all', () => closeAllLabel(), { icon: 'close-all', why: noTabOpen, when: () => state.openTabs.some(tab => !tab.pinned), run: () => closeAllTabs() }]
     ]);
 
+    const nothingSearched = () => tr('codeStudio.nothingSearched', 'Search in the file first');
     registerStudioCommands('edit', [
         ['undo', () => tr('codeStudio.undo', 'Undo'), editorCommand('undo', { icon: 'undo', shortcut: 'Ctrl+Z' })],
-        ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y' })],
-        ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', when: hasSourceTab, run: () => openFindWidget(false) }],
-        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', when: hasSourceTab, run: () => openFindWidget(true) }],
-        ['find-next', () => tr('codeStudio.findNext', 'Next match'), { icon: 'change-next', shortcut: 'F3', when: () => state.findOpen, run: () => refreshFindMatches('next') }],
-        ['find-previous', () => tr('codeStudio.findPrevious', 'Previous match'), { icon: 'change-previous', shortcut: 'Shift+F3', when: () => state.findOpen, run: () => refreshFindMatches('previous') }],
-        ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', scope: 'global', run: () => toggleSearch() }],
-        ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, when: hasSourceTab, run: () => formatActiveDocument() }],
+        ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y', moreShortcuts: ['Ctrl+Shift+Z'], mac: 'Ctrl+Shift+Z', repeats: true })],
+        ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', needsFile: true, run: () => openFindWidget(false) }],
+        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, run: () => openFindWidget(true) }],
+        ['find-next', () => tr('codeStudio.findNext', 'Next match'), {
+            icon: 'change-next', shortcut: 'F3', mac: ['Ctrl+G', 'F3'], repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('next')
+        }],
+        ['find-previous', () => tr('codeStudio.findPrevious', 'Previous match'), {
+            icon: 'change-previous', shortcut: 'Shift+F3', repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('previous')
+        }],
+        ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
+        ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
         ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'expand-selection', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
@@ -18650,73 +18999,84 @@
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],
         ['copy-line-down', () => tr('codeStudio.copyLineDown', 'Copy Line Down'), editorCommand('copyLineDown', { icon: 'duplicate', shortcut: 'Shift+Alt+Down' })],
         ['delete-line', () => tr('codeStudio.deleteLine', 'Delete Line'), editorCommand('deleteLine', { icon: 'trash', shortcut: 'Ctrl+Shift+K' })],
-        ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', writes: false })],
-        ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', writes: false })],
-        ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', writes: true, when: hasSourceTab, run: () => lspRenameSymbolCommand() }],
-        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, when: hasSourceTab, run: () => lspQuickFixCommand() }]
+        ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', mac: 'Ctrl+Alt+[', writes: false })],
+        ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', mac: 'Ctrl+Alt+]', writes: false })],
+        ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', writes: true, needsFile: true, run: () => lspRenameSymbolCommand() }],
+        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
     ]);
 
     registerStudioCommands('view', [
-        ['command-palette', () => tr('codeStudio.commandPalette', 'Command Palette'), { icon: 'command', shortcut: 'Ctrl+Shift+P', scope: 'global', run: () => openCommandPalette() }],
+        ['command-palette', () => tr('codeStudio.commandPalette', 'Command Palette'), { icon: 'command', shortcut: 'Ctrl+Shift+P', moreShortcuts: ['F1'], run: () => openCommandSearch('>') }],
         ['layout-code', () => tr('codeStudio.layoutCode', 'Code layout'), { icon: 'code', group: true, checked: () => currentLayout() === 'code', run: () => applyLayout('code') }],
         ['layout-debug', () => tr('codeStudio.layoutDebug', 'Debug layout'), {
             icon: 'debug', group: true, when: () => layoutAvailable('debug'), checked: () => currentLayout() === 'debug', run: () => applyLayout('debug')
         }],
         ['layout-review', () => tr('codeStudio.layoutReview', 'Review layout'), { icon: 'review', group: true, checked: () => currentLayout() === 'review', run: () => applyLayout('review') }],
-        ['sidebar', () => tr('codeStudio.dockLeft', 'Left sidebar'), { icon: 'panel-left', shortcut: 'Ctrl+B', scope: 'global', checked: () => dockIsVisible('left'), run: () => toggleSidebar() }],
-        ['bottom-dock', () => tr('codeStudio.dockBottom', 'Bottom panel'), { icon: 'panel-bottom', shortcut: 'Ctrl+J', scope: 'global', checked: () => dockIsVisible('bottom'), run: () => toggleBottomDock() }],
-        ['right-dock', () => tr('codeStudio.dockRight', 'Right sidebar'), { icon: 'panel-right', shortcut: 'Ctrl+Alt+B', scope: 'global', checked: () => dockIsVisible('right'), run: () => toggleDock('right') }],
-        ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', shortcut: 'Ctrl+Shift+O', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
+        ['sidebar', () => tr('codeStudio.dockLeft', 'Left sidebar'), { icon: 'panel-left', shortcut: 'Ctrl+B', checked: () => dockIsVisible('left'), run: () => toggleSidebar() }],
+        ['bottom-dock', () => tr('codeStudio.dockBottom', 'Bottom panel'), { icon: 'panel-bottom', shortcut: 'Ctrl+J', checked: () => dockIsVisible('bottom'), run: () => toggleBottomDock() }],
+        ['right-dock', () => tr('codeStudio.dockRight', 'Right sidebar'), { icon: 'panel-right', shortcut: 'Ctrl+Alt+B', checked: () => dockIsVisible('right'), run: () => toggleDock('right') }],
+        ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
         ['git-panel', () => tr('codeStudio.gitPanel', 'Source Control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
-        ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', scope: 'global', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
+        ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
         ['html-preview', () => tr('codeStudio.previewToggle', 'Toggle HTML Preview'), {
             icon: 'preview', shortcut: 'Ctrl+Shift+V', scope: 'text', checked: () => viewIsVisible('preview'), run: () => togglePreviewPane()
         }],
         ['preview-browser-tab', () => tr('codeStudio.previewOpenTab', 'Preview: Open in Browser Tab'), {
-            icon: 'external', when: () => hasSourceTab() && window.CodeStudioPreviewModel.isPreviewablePath(activeTab().path), run: () => previewOpenInBrowserTabCommand()
+            icon: 'external', needsFile: true, when: () => window.CodeStudioPreviewModel.isPreviewablePath(activeTab().path), run: () => previewOpenInBrowserTabCommand()
         }],
-        ['panel-terminal', () => tr('codeStudio.panelTerminal', 'Terminal'), { icon: 'terminal', checked: () => viewIsVisible('terminal'), run: () => toggleView('terminal') }],
+        ['panel-terminal', () => tr('codeStudio.panelTerminal', 'Terminal'), { icon: 'terminal', shortcut: 'Control+`', checked: () => viewIsVisible('terminal'), run: () => toggleTerminal() }],
         ['panel-problems', () => tr('codeStudio.panelProblems', 'Problems'), { icon: 'warning', shortcut: 'Ctrl+Shift+M', checked: () => viewIsVisible('problems'), run: () => showView('problems', { focus: true }) }],
         ['panel-output', () => tr('codeStudio.panelOutput', 'Output'), { icon: 'output', shortcut: 'Ctrl+Shift+U', checked: () => viewIsVisible('output'), run: () => showView('output', { focus: true }) }],
         ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), { icon: 'split-right', checked: () => state.splitMode === 'right', run: () => splitEditor('right') }],
         ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), { icon: 'split-down', checked: () => state.splitMode === 'down', run: () => splitEditor('down') }],
         ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
-            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), when: () => !!state.splitMode || hasSourceTab(), run: () => toggleSplitEditor()
+            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
         }],
-        ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', scope: 'global', checked: () => state.zenMode, run: () => toggleZenMode() }],
-        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=', scope: 'global', when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1) }],
-        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), { icon: 'zoom-out', shortcut: 'Ctrl+-', scope: 'global', when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1) }],
-        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), { icon: 'zoom-reset', shortcut: 'Ctrl+0', scope: 'global', when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom() }]
+        ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
+        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=',
+            repeats: true, why: () => tr('codeStudio.zoomLargest', 'The text cannot get larger'), when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1)
+        }],
+        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), { icon: 'zoom-out', shortcut: 'Ctrl+-',
+            repeats: true, why: () => tr('codeStudio.zoomSmallest', 'The text cannot get smaller'), when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1)
+        }],
+        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), { icon: 'zoom-reset', shortcut: 'Ctrl+0',
+            why: () => tr('codeStudio.zoomNormal', 'The text has its normal size'), when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom()
+        }]
     ]);
 
+    const noProblemKnown = () => tr('codeStudio.noProblemKnown', 'No problem is known');
     registerStudioCommands('go', [
         ['navigate-back', () => tr('codeStudio.navigateBack', 'Go back'), {
-            icon: 'back', shortcut: 'Alt+Left', scope: 'text', when: () => state.tabNavigation.back.length > 0, run: () => navigateTabHistory(-1)
+            icon: 'back', shortcut: 'Alt+Left', mac: 'Control+-', why: () => tr('codeStudio.noEarlierPlace', 'No earlier place'), when: () => state.tabNavigation.back.length > 0, run: () => navigateTabHistory(-1)
         }],
         ['navigate-forward', () => tr('codeStudio.navigateForward', 'Go forward'), {
-            icon: 'forward', shortcut: 'Alt+Right', scope: 'text', when: () => state.tabNavigation.forward.length > 0, run: () => navigateTabHistory(1)
+            icon: 'forward', shortcut: 'Alt+Right', mac: 'Control+Shift+-', why: () => tr('codeStudio.noLaterPlace', 'No later place'), when: () => state.tabNavigation.forward.length > 0, run: () => navigateTabHistory(1)
         }],
-        ['go-to-file', () => tr('codeStudio.quickOpen', 'Quick open'), { icon: 'file', shortcut: 'Ctrl+P', scope: 'global', run: () => openCommandPalette() }],
-        ['go-to-symbol', () => tr('codeStudio.goToSymbol', 'Go to Symbol...'), { icon: 'symbol', when: hasSourceTab, run: () => openGoToSymbol() }],
-        ['go-to-line', () => tr('codeStudio.goToLine', 'Go to Line...'), { icon: 'goto-line', shortcut: 'Ctrl+G', when: hasSourceTab, run: () => openGoToLine() }],
-        ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', when: hasSourceTab, run: () => lspFindReferencesCommand() }],
-        ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', when: () => state.problems.length > 0, run: () => nextProblem(1) }],
-        ['previous-problem', () => tr('codeStudio.previousProblem', 'Previous problem'), { icon: 'change-previous', shortcut: 'Shift+F8', when: () => state.problems.length > 0, run: () => nextProblem(-1) }]
+        ['go-to-file', () => tr('codeStudio.goToFile', 'Go to File…'), { icon: 'file', shortcut: 'Ctrl+P', run: () => openCommandSearch('') }],
+        ['go-to-symbol', () => tr('codeStudio.goToFileSymbol', 'Go to Symbol in File…'), { icon: 'symbol', shortcut: 'Ctrl+Shift+O', needsFile: true, run: () => openGoToSymbol() }],
+        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), { icon: 'symbol', shortcut: 'Ctrl+T', run: () => openCommandSearch('#') }],
+        ['go-to-line', () => tr('codeStudio.goToLineMenu', 'Go to Line…'), { icon: 'goto-line', shortcut: 'Ctrl+G', mac: 'Control+G', needsFile: true, run: () => openGoToLine() }],
+        ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', needsFile: true, run: () => lspFindReferencesCommand() }],
+        ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(1) }],
+        ['previous-problem', () => tr('codeStudio.previousProblem', 'Previous problem'), {
+            icon: 'change-previous', shortcut: 'Shift+F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(-1)
+        }]
     ]);
 
     registerStudioCommands('run', [
         ['run-entry', () => tr('codeStudio.runNamed', 'Run: {{name}}', { name: runEntryLabel(selectedRunEntry()) }), {
-            icon: 'run', shortcut: 'F5', scope: 'global', when: () => runEntryAvailable(selectedRunEntry()), run: () => runSelectedEntry()
+            icon: 'run', shortcut: 'F5', when: () => runEntryAvailable(selectedRunEntry()), run: () => runSelectedEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
-        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), { icon: 'stop', writes: true, when: () => !!state.runSession, run: () => stopTerminalRun() }],
+        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), {
+            icon: 'stop', writes: true, why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => !!state.runSession, run: () => stopTerminalRun() }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
     ]);
 
     registerStudioCommands('git', [
-        ['git-toggle-blame', () => tr('codeStudio.gitToggleBlame', 'Git: Toggle Blame'), { icon: 'blame', when: hasSourceTab, run: () => toggleGitBlame() }],
-        ['git-file-history', () => tr('codeStudio.gitFileHistory', 'Git: File History'), { icon: 'git-history', when: hasSourceTab, run: () => showGitFileHistory() }]
+        ['git-toggle-blame', () => tr('codeStudio.gitToggleBlame', 'Git: Toggle Blame'), { icon: 'blame', needsFile: true, run: () => toggleGitBlame() }],
+        ['git-file-history', () => tr('codeStudio.gitFileHistory', 'Git: File History'), { icon: 'git-history', needsFile: true, run: () => showGitFileHistory() }]
     ]);
 
     // The bottom dock is the terminal most of the time: opening it by key means typing there next.
@@ -18725,17 +19085,52 @@
         if (dockIsVisible('bottom')) focusView(activeView('bottom'));
     }
 
+    // Shows the terminal and types there. From the terminal the same key leads back to the code.
+    function toggleTerminal() {
+        const host = viewHost('terminal');
+        if (viewIsVisible('terminal') && host && host.contains(document.activeElement)) hideDock('bottom');
+        else showView('terminal', { focus: true });
+    }
+
+    /* ---- What a command is called ---- */
+
+    function commandCategory(category) {
+        const names = {
+            file: tr('desktop.menu_file', 'File'), tabs: tr('codeStudio.categoryTabs', 'Tabs'), edit: tr('desktop.menu_edit', 'Edit'), view: tr('desktop.menu_view', 'View'),
+            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura')
+        };
+        return names[category] || '';
+    }
+
+    // Why a command is grey, as far as it is known. Empty while it can run.
+    function knownReason(id) {
+        const command = commandTable.get(id);
+        if (!command || commandAvailable(id)) return '';
+        const policy = unavailableReason(id);
+        if (policy) return policy;
+        if (command.writes && !canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (command.needsFile && !isSourceTab(activeTab())) return tr('codeStudio.noFileOpen', 'No file open');
+        return command.why ? String(callExtension(`why() of command "${id}"`, command.why, '')) : '';
+    }
+
+    // The same with an answer in every case.
+    function commandReason(id) {
+        return commandTable.has(id) && !commandAvailable(id) ? knownReason(id) || tr('codeStudio.notPossibleNow', 'Not possible right now') : '';
+    }
+
     /* ---- Menus ---- */
 
-    // '-' separates, '?id' leaves the command out while it makes no sense instead of showing it in grey.
+    // '-' separates, '?id' leaves the command out while it makes no sense instead of showing it in grey. A command that is
+    // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
-            '-', 'save', 'save-all', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
+            '-', 'save', 'save-all', '?send-email', '-', '?pin-tab', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', '?find-next', '?find-previous', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
-        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-line', '-', 'lsp-references', '-', 'next-problem', 'previous-problem']],
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '?reveal-file', '-',
+            'next-problem', 'previous-problem']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal']]
     ];
 
@@ -18760,7 +19155,7 @@
             if (!command || (optional && !commandAvailable(id))) return null;
             const item = {
                 id, label: commandLabel(id), shortcut: shortcutText(command.shortcut), icon: options && options.plain ? '' : command.icon,
-                disabled: !commandAvailable(id), reason: unavailableReason(id), run: () => runCommand(id)
+                disabled: !commandAvailable(id), reason: knownReason(id), run: () => runCommand(id)
             };
             if (command.checked) {
                 item.type = command.group ? 'radio' : 'checkbox';
@@ -18774,14 +19169,14 @@
         return STUDIO_MENUS.map(([id, label, commands]) => ({ id, label: label(), items: () => commandMenu(commands, { plain: true }) }));
     }
 
-    // The same menus for the desktop: it shows them in its global menu bar, where a theme has one. The shortcuts stay as
-    // they are written, because the desktop compares them with the keys.
+    // The same menus for the desktop: it shows them in its global menu bar, where a theme has one. The shortcut is only a
+    // hint there, because shortcuts.js takes the keys. The desktop would take them from the shell in the terminal as well.
     function studioMenuModel() {
         return studioMenus().map(menu => ({
             id: menu.id,
             label: menu.label,
             items: menu.items().map(item => (item.type === 'separator' ? item : {
-                id: item.id, label: item.label, shortcut: commandTable.get(item.id).shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
+                id: item.id, label: item.label, shortcutHint: item.shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
             }))
         }));
     }
@@ -18803,257 +19198,1747 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/command-palette.js */
-    // The palette: files and commands in one list, ":" goes to a line and "@" to a symbol of the open file. The commands
-    // come from the registry. There is one palette for all windows; it belongs to the window that opened it.
+/* ui/js/desktop/apps/code-studio/palette-model.js */
+// What the command search finds and in which order. Pure functions, see palette-model.test.cjs.
+//
+// Every match gets a score of up to about 1000. The steps are far enough apart that the small additions (short path, open
+// file, tests last) only decide between matches of the same kind:
+//   1000 the whole name, 960 the name without its ending, 880 the beginning, 780 the beginning of a word inside,
+//   700 beginnings of several words ("cp" for command-palette), 600 anywhere inside, 470 a typing error, below that letters
+//   in the right order.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPaletteModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
 
-    const palette = { owner: null, element: null, items: [], selected: 0, query: '', release: null };
+    const MODES = { '>': 'commands', '@': 'symbols', '#': 'project', ':': 'line' };
+    // Weak matches are only worth showing when there is nothing better. Next to a name that begins with what was typed, one
+    // that merely has its letters somewhere is noise.
+    const GOOD = 600;
+    const floorFor = best => (best >= 880 ? 400 : best >= GOOD ? 250 : 0);
 
-    // How well a text fits: at the start of a word is better than inside of one, letters in order are the last resort.
-    function paletteScore(query, text) {
-        const wanted = query.toLowerCase();
-        const value = String(text || '').toLowerCase();
-        const at = value.indexOf(wanted);
-        if (at === 0) return 4;
-        if (at > 0) return /[a-z0-9]/.test(value[at - 1]) ? 2 : 3;
-        let index = 0;
-        for (const letter of value) if (letter === wanted[index]) index += 1;
-        return index === wanted.length ? 1 : 0;
+    /* ---- Text ---- */
+
+    // Lower case without accents. The length stays, so a position in the result is one in the text.
+    function fold(text) {
+        const value = String(text || '');
+        let plain = true;
+        for (let i = 0; i < value.length; i += 1) if (value.charCodeAt(i) > 127) { plain = false; break; }
+        if (plain) return value.toLowerCase();
+        let result = '';
+        for (let i = 0; i < value.length; i += 1) {
+            const letter = value[i];
+            result += letter === 'ß' ? 's' : letter.charCodeAt(0) > 127 ? letter.normalize('NFD')[0].toLowerCase()[0] : letter.toLowerCase();
+        }
+        return result;
     }
 
-    function paletteHighlight(text, query) {
-        const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-        if (at >= 0) return `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + query.length))}</mark>${esc(text.slice(at + query.length))}`;
-        let index = 0;
-        return Array.from(text, letter => {
-            if (index >= query.length || letter.toLowerCase() !== query[index].toLowerCase()) return esc(letter);
-            index += 1;
-            return `<mark>${esc(letter)}</mark>`;
-        }).join('');
+    const isDigit = code => code >= 48 && code <= 57;
+    const isUpper = code => (code >= 65 && code <= 90) || (code >= 192 && code <= 222);
+    const isLetter = code => (code >= 97 && code <= 122) || isUpper(code) || code > 222;
+
+    // Words begin after a sign, at a capital letter and at a number: command-palette, commandPalette, HTTPServer, http2.
+    function startsWord(raw, at) {
+        const code = raw.charCodeAt(at);
+        if (!isLetter(code) && !isDigit(code)) return false;
+        if (at === 0) return true;
+        const before = raw.charCodeAt(at - 1);
+        if (!isLetter(before)) return isDigit(before) ? isLetter(code) : true;
+        if (isDigit(code)) return true;
+        return isUpper(code) && (!isUpper(before) || (at + 1 < raw.length && isLetter(raw.charCodeAt(at + 1)) && !isUpper(raw.charCodeAt(at + 1))));
     }
 
-    function paletteFiles() {
-        const seen = new Set();
-        const files = [];
-        const add = (path, group) => {
-            if (!path || seen.has(path)) return;
-            seen.add(path);
-            files.push({ type: 'file', group, path, label: baseName(path), detail: codeStudioDesktopPath(parentPath(path)) });
+    // One bit per letter and digit. A text without all bits of the query cannot match.
+    function letterMask(text) {
+        let mask = 0;
+        for (let i = 0; i < text.length; i += 1) {
+            const code = text.charCodeAt(i);
+            if (code >= 97 && code <= 122) mask |= 1 << (code - 97);
+            else if (isDigit(code)) mask |= 1 << (26 + (code - 48) % 5);
+        }
+        return mask;
+    }
+
+    function countBits(value) {
+        let bits = value >>> 0;
+        let count = 0;
+        while (bits) { bits &= bits - 1; count += 1; }
+        return count;
+    }
+
+    /* ---- One word in one text ----
+       The search runs over the whole project with every key, so this part works on positions and creates nothing. */
+
+    const LONGEST = 30; // Letters of a word that fit into the bits below. Longer ones are only found as they stand.
+    const compiled = new Map();
+    const slot = code => (code < 128 ? code : 128 | (code & 127));
+
+    // A word of the query. places has a bit for every position of a letter in the word.
+    function compile(text) {
+        let word = compiled.get(text);
+        if (word) return word;
+        const places = new Int32Array(256);
+        const short = text.length <= LONGEST;
+        for (let i = 0; short && i < text.length; i += 1) places[slot(text.charCodeAt(i))] |= 1 << i;
+        word = { text, length: text.length, places, short, full: short ? 1 << text.length : 0, mask: letterMask(text), errors: !short || text.length < 4 ? 0 : text.length < 8 ? 1 : 2 };
+        if (compiled.size > 80) compiled.clear();
+        compiled.set(text, word);
+        return word;
+    }
+
+    // Into how many beginnings of words of the text, in order, the word can be split, five at most; 0 when it cannot. "cp" and
+    // "compal" are two in command-palette. Bit k of done2 says: the first k letters were found with two pieces. going2 is the
+    // same for a piece that ends right here and can go on with the next letter. One pass over the text finds all of them.
+    function countRuns(word, text, raw, from) {
+        if (!word.short) return 0;
+        let at = text.indexOf(word.text[0], from);
+        while (at >= 0 && !startsWord(raw, at)) at = text.indexOf(word.text[0], at + 1);
+        if (at < 0) return 0;
+        const places = word.places;
+        let done1 = 0, done2 = 0, done3 = 0, done4 = 0, done5 = 0;
+        let going1 = 0, going2 = 0, going3 = 0, going4 = 0, going5 = 0;
+        for (let i = at; i < text.length; i += 1) {
+            const here = places[slot(text.charCodeAt(i))];
+            const active = (going1 | going2 | going3 | going4 | going5) & here;
+            const begins = ((1 | done1 | done2 | done3 | done4) & here) !== 0 && startsWord(raw, i) ? here : 0;
+            if (!active && !begins) {
+                going1 = going2 = going3 = going4 = going5 = 0;
+                continue;
+            }
+            going1 = ((going1 & here) | (begins & 1)) << 1;
+            going2 = ((going2 & here) | (begins & done1)) << 1;
+            going3 = ((going3 & here) | (begins & done2)) << 1;
+            going4 = ((going4 & here) | (begins & done3)) << 1;
+            going5 = ((going5 & here) | (begins & done4)) << 1;
+            done1 |= going1;
+            done2 |= going2;
+            done3 |= going3;
+            done4 |= going4;
+            done5 |= going5;
+        }
+        const full = word.full;
+        return done1 & full ? 1 : done2 & full ? 2 : done3 & full ? 3 : done4 & full ? 4 : done5 & full ? 5 : 0;
+    }
+
+    function hasLetters(query, text) {
+        let at = 0;
+        for (let i = 0; i < text.length && at < query.length; i += 1) if (text.charCodeAt(i) === query.charCodeAt(at)) at += 1;
+        return at === query.length;
+    }
+
+    let spanStart = 0;
+    let spanEnd = 0;
+
+    // The first stretch of the text that has the letters of the query in order, as tight as possible.
+    function findSpan(query, text, from) {
+        let at = 0;
+        for (let i = from; i < text.length; i += 1) {
+            if (text.charCodeAt(i) !== query.charCodeAt(at)) continue;
+            at += 1;
+            if (at < query.length) continue;
+            let start = i;
+            for (let left = query.length - 1; left >= 0; start -= 1) if (text.charCodeAt(start) === query.charCodeAt(left)) left -= 1;
+            spanStart = start + 1;
+            spanEnd = i + 1;
+            return true;
+        }
+        return false;
+    }
+
+    const ROWS = [new Uint8Array(LONGEST + 4), new Uint8Array(LONGEST + 4), new Uint8Array(LONGEST + 4)];
+    const target = new Uint16Array(LONGEST + 4);
+
+    // How many typing errors lie between the query and the beginning of text[from, to): a letter too much, one missing, a wrong
+    // one or two in the wrong order. Signs do not count with joined, otherwise the word ends there. limit + 1 means more.
+    function typingErrors(query, text, from, to, limit, joined) {
+        let size = 0;
+        for (let i = from; i < to && size < query.length + limit; i += 1) {
+            const code = text.charCodeAt(i);
+            if (isLetter(code) || isDigit(code)) { target[size] = code; size += 1; } else if (!joined) break;
+        }
+        if (size < query.length - limit) return limit + 1;
+        let [before, last, row] = ROWS;
+        for (let j = 0; j <= size; j += 1) last[j] = j;
+        for (let i = 1; i <= query.length; i += 1) {
+            const code = query.charCodeAt(i - 1);
+            let least = i;
+            row[0] = i;
+            for (let j = 1; j <= size; j += 1) {
+                let cost = Math.min(last[j - 1] + (code === target[j - 1] ? 0 : 1), last[j] + 1, row[j - 1] + 1);
+                if (i > 1 && j > 1 && code === target[j - 2] && query.charCodeAt(i - 2) === target[j - 1]) cost = Math.min(cost, before[j - 2] + 1);
+                row[j] = cost;
+                if (cost < least) least = cost;
+            }
+            if (least > limit) return limit + 1;
+            const spare = before;
+            before = last;
+            last = row;
+            row = spare;
+        }
+        // The rest of the word is still to be typed, so the best beginning counts.
+        let least = limit + 1;
+        for (let j = Math.max(0, query.length - limit); j <= size; j += 1) if (last[j] < least) least = last[j];
+        return least;
+    }
+
+    // The word with a typing error in text[from, to): as the whole of it or as one of its words.
+    function mistypedScore(word, text, raw, from, to) {
+        if (!word.errors) return 0;
+        const first = word.text.charCodeAt(0);
+        const second = word.text.charCodeAt(1);
+        const near = i => { const code = text.charCodeAt(i); return code === first || code === second || text.charCodeAt(i + 1) === first; };
+        let best = 0;
+        if (near(from)) {
+            const errors = typingErrors(word.text, text, from, to, word.errors, true);
+            if (errors <= word.errors) best = 530 - errors * 50 - Math.min(20, Math.abs(to - from - word.length) * 2);
+        }
+        for (let i = from + 1; i < to && best < 480; i += 1) {
+            if (!near(i) || !startsWord(raw, i)) continue;
+            const errors = typingErrors(word.text, text, i, to, word.errors, false);
+            if (errors <= word.errors) best = Math.max(best, 480 - errors * 50);
+        }
+        return best;
+    }
+
+    // The steps of the list at the top, for the name that begins at from. stem is where its ending (.go) begins. A shorter
+    // name is better, except with even: a letter more or less says nothing about a command.
+    function nameScore(word, text, raw, from, stem, loose, even) {
+        const query = word.text;
+        const rest = even ? 0 : text.length - from - word.length;
+        let at = text.indexOf(query, from);
+        if (at === from) {
+            if (text.length === from + word.length) return 1000;
+            const next = from + word.length;
+            if (next === stem) return 960;
+            // "store" is more of store_test than of storefront.
+            return 880 - Math.min(30, rest) + (startsWord(raw, next) || !(isLetter(text.charCodeAt(next)) || isDigit(text.charCodeAt(next))) ? 20 : 0);
+        }
+        const first = at;
+        for (; at >= 0; at = text.indexOf(query, at + 1)) if (startsWord(raw, at)) return 780 - Math.min(30, at - from) - Math.min(20, rest >> 1);
+        if (word.length > 1) {
+            const runs = countRuns(word, text, raw, from);
+            if (runs) return 700 - (runs - 2) * 12 + (text.charCodeAt(from) === query.charCodeAt(0) ? 20 : 0) - Math.min(20, rest >> 1);
+        }
+        if (first > 0) return 600 - Math.min(40, first - from) - Math.min(20, rest >> 1);
+        if (!loose || word.length < 3 || !findSpan(query, text, from)) return 0;
+        return Math.max(110, 330 + (startsWord(raw, spanStart) ? 40 : 0) - (spanEnd - spanStart - word.length) * 14);
+    }
+
+    /* ---- The query ---- */
+
+    // '>' commands, '@' symbols of the file, '#' symbols of the project, ':' a line, otherwise files. A place as compilers
+    // write it, store.go:44:21, opens the file there.
+    function parseQuery(value) {
+        const input = String(value || '').replace(/^\s+/, '');
+        const mode = MODES[input[0]];
+        if (mode === 'line') {
+            const place = /^\s*(\d+)\s*(?:[:,]\s*(\d+)?\s*)?$/.exec(input.slice(1));
+            return { mode, prefix: ':', text: input.slice(1).trim(), line: place ? Number(place[1]) : 0, column: place && place[2] ? Number(place[2]) : 0 };
+        }
+        if (mode) return { mode, prefix: input[0], text: input.slice(1).trim(), line: 0, column: 0 };
+        let text = input.trim().replace(/^["'`]+|["'`]+$/g, '');
+        let line = 0;
+        let column = 0;
+        const place = /^(\S+?):(\d+)(?::(\d+))?(?::.*)?$/.exec(text) || /^(\S+?)\((\d+)(?:,\s*(\d+))?\)?(?::.*)?$/.exec(text);
+        if (place) {
+            text = place[1];
+            line = Number(place[2]);
+            column = Number(place[3] || 0);
+        }
+        // "store.go:" is on its way to "store.go:44".
+        text = text.split(String.fromCharCode(92)).join('/').replace(/^(?:\.\/|\/workspace\/)+/, '').replace(/([^:(])[:(]$/, '$1');
+        return { mode: 'files', prefix: '', text, line, column };
+    }
+
+    // A sentence for Aura rather than a name.
+    function isQuestion(text) {
+        const words = String(text || '').trim().split(/\s+/);
+        return words.length > 3 || (words.length > 1 && /\?$/.test(text.trim()));
+    }
+
+    const wordsOf = text => fold(text).split(/\s+/).filter(Boolean).slice(0, 6);
+
+    /* ---- Files ---- */
+
+    const GENERATED = /(?:^|\/)(?:node_modules|vendor|dist|build|out|target|coverage|bundles?|__pycache__|third_party)\/|\.min\.|\.map$|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum|cargo\.lock)$/;
+    const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|testdata|fixtures?)\/|[._-](?:test|spec)s?\.|(?:^|\/)test_/;
+
+    // The list of the project, prepared for many searches. paths are relative to the workspace. fill(index, from, to) does
+    // the work in pieces, so that a large project does not hold up the page.
+    function newFileIndex(paths) {
+        const count = paths.length;
+        return {
+            paths, count, folders: [], folderIds: new Map(), folder: new Int32Array(count), lower: new Array(count), start: new Uint16Array(count), stem: new Uint16Array(count), mask: new Int32Array(count), nameMask: new Int32Array(count),
+            extra: new Int16Array(count), ids: new Int32Array(count), scores: new Int16Array(count), possible: new Int32Array(count), last: null
         };
-        state.openTabs.filter(isSourceTab).forEach(tab => add(tab.path, 'recent'));
-        state.recentFiles.slice(0, 8).forEach(path => add(path, 'recent'));
-        knownFiles().forEach(file => add(file.path, 'files'));
-        return files;
     }
 
+    function fillFileIndex(index, from, to) {
+        for (let i = from; i < Math.min(to, index.count); i += 1) {
+            const path = index.paths[i];
+            const text = fold(path);
+            const start = text.lastIndexOf('/') + 1;
+            const dot = text.lastIndexOf('.');
+            let depth = 0;
+            for (let at = text.indexOf('/'); at >= 0; at = text.indexOf('/', at + 1)) depth += 1;
+            const above = text.slice(0, start);
+            let folder = index.folderIds.get(above);
+            if (folder === undefined) {
+                folder = index.folders.length;
+                index.folders.push(above.split('/').filter(Boolean));
+                index.folderIds.set(above, folder);
+            }
+            index.folder[i] = folder;
+            index.lower[i] = text;
+            index.start[i] = start;
+            index.stem[i] = dot > start ? dot : text.length;
+            index.mask[i] = letterMask(text);
+            index.nameMask[i] = start ? letterMask(text.slice(start)) : index.mask[i];
+            index.extra[i] = -Math.min(8, depth) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
+        }
+    }
+
+    function prepareFiles(paths) {
+        const index = newFileIndex(paths);
+        fillFileIndex(index, 0, index.count);
+        return index;
+    }
+
+    function segmentScore(query, segment) {
+        if (segment === query) return 100;
+        if (segment.startsWith(query)) return 80;
+        if (segment.includes(query)) return 50;
+        return query.length > 1 && countRuns(compile(query), segment, segment, 0) ? 40 : 0;
+    }
+
+    // How well the wanted folders fit above the file, from the last one up and in order. 0 when one is missing.
+    function folderScore(wanted, folders) {
+        let sum = 0;
+        let at = folders.length - 1;
+        for (let i = wanted.length - 1; i >= 0; i -= 1) {
+            let score = 0;
+            while (at >= 0 && !score) { score = segmentScore(wanted[i], folders[at]); at -= 1; }
+            if (!score) return 0;
+            sum += score;
+        }
+        return wanted.length ? sum / wanted.length : 100;
+    }
+
+    // "int/st" or "internal/store.go": the last part belongs to the name, the others to folders above it. Many files share a
+    // folder, so its score is remembered for the time of one search.
+    function pathWord(query) {
+        const parts = query.split('/').filter(Boolean);
+        return {
+            text: query, path: true, mask: letterMask(query), errors: 0, length: query.length, end: '/' + query,
+            name: query.endsWith('/') || !parts.length ? null : compile(parts[parts.length - 1]),
+            above: parts.slice(0, -1), parts, aboveScores: [], insideScores: []
+        };
+    }
+
+    function remembered(scores, folder, wanted, index) {
+        if (scores[folder] === undefined) scores[folder] = folderScore(wanted, index.folders[folder]);
+        return scores[folder];
+    }
+
+    function pathScore(word, index, i) {
+        const text = index.lower[i];
+        if (text === word.text) return 1000;
+        if (text.endsWith(word.end)) return 990;
+        const folder = index.folder[i];
+        if (word.name && (index.nameMask[i] & word.name.mask) === word.name.mask) {
+            const above = remembered(word.aboveScores, folder, word.above, index);
+            const own = above ? nameScore(word.name, text, index.paths[i], index.start[i], index.stem[i], true) : 0;
+            if (own) return own * 0.82 + above + (text.includes(word.text) ? 30 : 0);
+        }
+        const inside = word.parts.length ? remembered(word.insideScores, folder, word.parts, index) : 0;
+        return inside ? 380 + inside + (text.includes(word.text) ? 30 : 0) : 0;
+    }
+
+    function fileScore(word, index, i) {
+        if (word.path) return pathScore(word, index, i);
+        const text = index.lower[i];
+        const raw = index.paths[i];
+        const start = index.start[i];
+        const inName = (index.nameMask[i] & word.mask) === word.mask;
+        if (inName) {
+            const own = nameScore(word, text, raw, start, index.stem[i], !start);
+            if (own || !start) return own;
+        }
+        const at = text.indexOf(word.text);
+        if (at === 0 || (at > 0 && text[at - 1] === '/')) return 560 + (text[at + word.length] === '/' ? 25 : 0);
+        if (at > 0) return startsWord(raw, at) ? 500 : 420;
+        if (word.length < 3) return 0;
+        if (countRuns(word, text, raw, 0)) return 540; // "apirouter" for api/router.go
+        if (inName && findSpan(word.text, text, start)) return Math.max(150, 330 + (startsWord(raw, spanStart) ? 40 : 0) - (spanEnd - spanStart - word.length) * 14);
+        return 0; // Letters scattered over the folders and the name are in every second path and mean nothing.
+    }
+
+    // Open and recent files come first among matches of the same kind.
+    function recentBonus(recent) {
+        const lengths = new Set();
+        (recent || new Map()).forEach((age, path) => lengths.add(path.length));
+        return path => {
+            const age = lengths.size && lengths.has(path.length) ? recent.get(path) : undefined;
+            return age === undefined ? 0 : Math.max(20, 45 - age * 2);
+        };
+    }
+
+    // The best matches, the shorter path first where two are equal. Counting how often every score appears tells where to stop.
+    function bestFiles(index, count, floor, limit) {
+        const amounts = new Uint32Array(1200);
+        const rows = [];
+        let total = 0;
+        for (let i = 0; i < count; i += 1) if (index.scores[i] >= floor) { amounts[index.scores[i]] += 1; total += 1; }
+        let least = amounts.length - 1;
+        for (let sum = 0; least > 0; least -= 1) { sum += amounts[least]; if (sum >= limit) break; }
+        for (let i = 0; i < count; i += 1) if (index.scores[i] >= Math.max(least, floor)) rows.push({ path: index.paths[index.ids[i]], score: index.scores[i] });
+        rows.sort((a, b) => b.score - a.score || a.path.length - b.path.length || (a.path < b.path ? -1 : 1));
+        return { rows: rows.slice(0, limit), total };
+    }
+
+    // Returns { rows: [{ path, score }], total }. recent maps a path to how recently it was used, 0 first.
+    function findFiles(index, text, options) {
+        const { recent, limit = 200 } = options || {};
+        const words = wordsOf(text).map(word => (word.includes('/') ? pathWord(word) : compile(word)));
+        if (!words.length) return { rows: [], total: 0 };
+        const mask = words.reduce((bits, word) => bits | word.mask, 0);
+        const bonus = recentBonus(recent);
+        const only = words.length === 1 ? words[0].text : '';
+        // Typing one more letter can only take files away.
+        const narrow = only && index.last && only.startsWith(index.last.text) ? index.last.count : -1;
+        const size = narrow < 0 ? index.count : narrow;
+        let count = 0;
+        let kept = 0;
+        let top = 0;
+        const take = (i, score, at = count) => {
+            const value = Math.max(1, Math.min(1199, Math.round(score) + index.extra[i] + bonus(index.paths[i])));
+            if (value > top) top = value;
+            index.ids[at] = i;
+            index.scores[at] = Math.max(value, at < count ? index.scores[at] : 0);
+            if (at === count) count += 1;
+        };
+        for (let n = 0; n < size; n += 1) {
+            const i = narrow < 0 ? n : index.possible[n];
+            if ((index.mask[i] & mask) !== mask) continue;
+            let sum = 0;
+            for (let w = 0; w < words.length; w += 1) {
+                const score = words[w].path || hasLetters(words[w].text, index.lower[i]) ? fileScore(words[w], index, i) : -1;
+                if (only && score >= 0) { index.possible[kept] = i; kept += 1; }
+                if (score <= 0) { sum = 0; break; }
+                sum += score;
+            }
+            if (sum) take(i, sum / words.length);
+        }
+        index.last = only ? { text: only, count: kept } : null;
+        if (top < 520) addMistyped(index, words, mask, take, new Map(Array.from(index.ids.subarray(0, count), (id, at) => [id, at])));
+        return bestFiles(index, count, Math.max(1, floorFor(top)), limit);
+    }
+
+    // Only when nothing fits well: names that differ by a typing error. found: where the files are that matched anyhow.
+    function addMistyped(index, words, mask, take, found) {
+        const errors = words.reduce((sum, word) => sum + word.errors, 0);
+        if (!errors || words.some(word => word.path)) return;
+        // "stroe.go": the ending is right, and the error lies in the name.
+        const stems = words.map(word => compile(word.text.replace(/\.[a-z0-9]{1,4}$/, '') || word.text));
+        for (let i = 0; i < index.count; i += 1) {
+            if (countBits(mask & ~index.mask[i]) > errors) continue;
+            let sum = 0;
+            for (let w = 0; w < words.length; w += 1) {
+                const typed = countBits(stems[w].mask & ~index.nameMask[i]) <= stems[w].errors
+                    ? mistypedScore(stems[w], index.lower[i], index.paths[i], index.start[i], index.stem[i]) : 0;
+                const score = typed || (words.length > 1 ? fileScore(words[w], index, i) : 0);
+                if (!score) { sum = 0; break; }
+                sum += score;
+            }
+            if (sum) take(i, sum / words.length, found.get(i));
+        }
+    }
+
+    /* ---- Commands ---- */
+
+    // A command: { id, label, category: text, words: [text, ...], used: 0 for the last one used }. words are what people
+    // call it as well, in English and German.
+    function commandScore(tokens, whole, command) {
+        const label = fold(command.label);
+        const other = (command.words || []).map(fold);
+        const category = fold(command.category);
+        const score = word => nameScore(word, label, command.label, 0, label.length, false, true);
+        const phrase = Math.max(score(whole), other.includes(whole.text) ? 900 : 0);
+        let sum = 0;
+        for (const word of tokens) {
+            let best = tokens.length > 1 ? score(word) * 0.9 : phrase;
+            other.forEach(text => {
+                if (text === word.text) best = Math.max(best, 860);
+                else if (text.startsWith(word.text)) best = Math.max(best, 730);
+                else if (text.includes(' ' + word.text)) best = Math.max(best, 700);
+            });
+            if (category && category.startsWith(word.text)) best = Math.max(best, 480);
+            if (!best) best = Math.max(0, ...[label, ...other].map(text => mistypedScore(word, text, text, 0, text.length)));
+            if (!best) return phrase;
+            sum += best;
+        }
+        return Math.max(phrase, sum / tokens.length);
+    }
+
+    function findCommands(commands, text, limit = 200) {
+        const tokens = wordsOf(text).map(compile);
+        if (!tokens.length) return { rows: [], total: 0 };
+        const whole = compile(tokens.map(word => word.text).join(' '));
+        const rows = commands.map((command, order) => {
+            const score = commandScore(tokens, whole, command);
+            return { command, order, score: score ? score + (command.used === undefined ? 0 : Math.max(5, 25 - command.used * 3)) - (command.off ? 300 : 0) : 0 };
+        }).filter(row => row.score > 0).sort((a, b) => b.score - a.score || a.order - b.order);
+        const floor = rows.length && rows[0].score >= GOOD ? 400 : 0;
+        const good = rows.filter(row => row.score >= floor || (row.command.off && row.score >= 300));
+        return { rows: good.slice(0, limit), total: good.length };
+    }
+
+    /* ---- Symbols ---- */
+
+    // A symbol: { name, container, kind, path, line, column }. "store.put" means put inside of store.
+    function findSymbols(symbols, text, limit = 200) {
+        const parts = fold(text).split(/[\s.#:]+/).filter(Boolean).slice(0, 5);
+        if (!parts.length) return { rows: [], total: 0 };
+        const wanted = compile(parts[parts.length - 1]);
+        const above = parts.slice(0, -1);
+        const typed = String(text).trim().split(/[\s.#:]+/).pop();
+        const rows = [];
+        symbols.forEach((symbol, order) => {
+            const lower = fold(symbol.name);
+            let score = nameScore(wanted, lower, symbol.name, 0, lower.length, true) || mistypedScore(wanted, lower, symbol.name, 0, lower.length);
+            if (!score) return;
+            const place = fold(`${symbol.container || ''} ${symbol.path || ''}`);
+            for (const part of above) {
+                if (!place.includes(part)) return;
+                score += fold(symbol.container) === part ? 20 : 5;
+            }
+            if (symbol.name.startsWith(typed)) score += 8;
+            if (symbol.kind === 'variable') score -= 20;
+            if (TEST_FILE.test(fold(symbol.path))) score -= 15;
+            rows.push({ symbol, order, score });
+        });
+        rows.sort((a, b) => b.score - a.score || a.order - b.order);
+        const floor = rows.length ? floorFor(rows[0].score) : 0;
+        const good = rows.filter(row => row.score >= floor);
+        return { rows: good.slice(0, limit), total: good.length };
+    }
+
+    /* ---- What is marked in a row ---- */
+
+    // The pieces that countRuns() counts, as few as possible: [start, end, ...], or null.
+    function wordRuns(query, text, raw) {
+        let budget = 300;
+        const walk = (from, at) => {
+            if (from === query.length) return [];
+            let best = null;
+            for (let start = text.indexOf(query[from], at); start >= 0 && budget > 0 && !(best && best.length === 2); start = text.indexOf(query[from], start + 1)) {
+                if (!startsWord(raw, start)) continue;
+                budget -= 1;
+                let length = 1;
+                while (from + length < query.length && text[start + length] === query[from + length]) length += 1;
+                for (let take = length; take > 0; take -= 1) {
+                    const rest = walk(from + take, start + take);
+                    if (rest && (!best || rest.length + 2 < best.length)) best = [start, start + take, ...rest];
+                }
+            }
+            return best;
+        };
+        return walk(0, 0);
+    }
+
+    // The parts of the text that were typed, as [[start, end], ...] in order and without overlaps. Letters that are only
+    // scattered over it count with loose, as they do in files and symbols.
+    function marks(text, query, loose = true) {
+        const lower = fold(text);
+        const found = [];
+        fold(query).split(/[\s/]+/).filter(Boolean).forEach(word => {
+            let at = lower.indexOf(word);
+            for (let next = at; next >= 0; next = lower.indexOf(word, next + 1)) if (startsWord(text, next)) { at = next; break; }
+            const runs = word.length > 1 && !(at >= 0 && startsWord(text, at)) ? wordRuns(word, lower, text) : null;
+            if (runs) for (let i = 0; i < runs.length; i += 2) found.push([runs[i], runs[i + 1]]);
+            else if (at >= 0) found.push([at, at + word.length]);
+            else if (loose && word.length > 2 && findSpan(word, lower, 0)) for (let i = spanStart, from = 0; i < spanEnd; i += 1) if (lower[i] === word[from]) { found.push([i, i + 1]); from += 1; }
+        });
+        found.sort((a, b) => a[0] - b[0]);
+        return found.reduce((list, range) => {
+            const last = list[list.length - 1];
+            if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+            else list.push([range[0], range[1]]);
+            return list;
+        }, []);
+    }
+
+    /* ---- Late results ---- */
+
+    // Files and symbols can arrive after the list is on the screen. Nothing above the chosen row may move then, and the chosen
+    // row stays: new rows go behind the ones of their group, a new group comes last, before the one with tail: true. The next
+    // letter brings the usual order. When the last group itself is chosen, nothing more is added.
+    // groups: [{ id, rows: [{ key }], total, pending, tail }].
+    function mergeGroups(shown, fresh, chosenKey) {
+        const chosen = shown.findIndex(group => group.rows.some(row => row.key === chosenKey));
+        if (chosen < 0) return fresh;
+        if (shown[chosen].tail) return shown.map(group => Object.assign({}, group, { pending: false })).filter(group => group.rows.length);
+        const merged = shown.map((group, at) => {
+            const next = fresh.find(other => other.id === group.id);
+            if (!next) return group.pending ? null : group;
+            const known = new Set(group.rows.map(row => row.key));
+            const added = at < chosen ? [] : next.rows.filter(row => !known.has(row.key));
+            return Object.assign({}, next, { rows: group.rows.concat(added), total: Math.max(next.total || 0, group.rows.length + added.length) });
+        }).filter(Boolean);
+        const added = fresh.filter(group => !merged.some(other => other.id === group.id));
+        const tail = merged.findIndex(group => group.tail);
+        merged.splice(tail < 0 ? merged.length : tail, 0, ...added);
+        return merged;
+    }
+
+    return {
+        fold, startsWord, parseQuery, isQuestion, newFileIndex, fillFileIndex, prepareFiles, findFiles, findCommands, findSymbols, marks, mergeGroups
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/project-index-model.js */
+// The list of all files of a workspace and the symbols of the project: the script that collects the names, how its answer is
+// read, and the pattern that finds a definition. Pure functions, see project-index-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioProjectIndexModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const INDEX_LIMIT = 50000;       // names
+    const INDEX_BYTES = 3900000;     // the server cuts an answer at 4 MiB
+    const INDEX_NAME = 'aurago code-studio file index';
+
+    // Folders of dependencies and caches are left out where Git does not decide. What a build puts out comes last, because
+    // a folder can be called build and still hold sources.
+    const DEPENDENCIES = 'node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .local .cargo .rustup .gradle .m2 .npm .nvm .terraform .next .nuxt .svn .hg';
+    const BUILT = 'target dist build out vendor coverage';
+
+    // Runs in sh of any system, also in that of BusyBox. Git names the files of its repositories: tracked and new ones,
+    // without ignored ones. find names the rest. A workspace can hold several repositories, also inside of each other.
+    // "//index" and "//end" frame the answer, because a login shell can print something first and the end can be cut off.
+    //   //in ./sub   the following names lie in this folder
+    //   //gone       Git has answered; the following names are in its list, but are no files: deleted ones and submodules
+    function indexScript(limit) {
+        return `( # ${INDEX_NAME}
+exec 2>/dev/null
+LC_ALL=C GIT_OPTIONAL_LOCKS=0
+export LC_ALL GIT_OPTIONAL_LOCKS
+nl='
+'
+deps='${DEPENDENCIES}'
+built='${BUILT}'
+files() {
+  set -- -name .git
+  for name in $deps; do set -- "$@" -o -name "$name"; done
+  while IFS= read -r folder; do
+    if [ -n "$folder" ]; then set -- "$@" -o -path "$folder"; fi
+  done <<END
+$inner
+END
+  find . -type d \\( "$@" -o ${BUILT.split(' ').map(name => `-name ${name}`).join(' -o ')} \\) -prune -o \\( -type f -o -type l \\) ! -name .git ! -name "*$nl*" -print
+  find . -type d \\( "$@" \\) -prune -o \\( -type f -o -type l \\) \\( ${BUILT.split(' ').map(name => `-path '*/${name}/*'`).join(' -o ')} \\) ! -name .git ! -name "*$nl*" -print
+}
+repository() {
+  printf '//in %s\\n' "$1"
+  if (cd "$1" && git -c core.quotePath=false ls-files -co --exclude-standard); then
+    echo //gone
+    (cd "$1" && git -c core.quotePath=false ls-files -d
+      git -c core.quotePath=false ls-files -s | sed -n 's/^160000 [0-9a-f]* [0-9][[:space:]]//p')
+  else
+    (cd "$1" && inner= && files)
+  fi
+}
+set -- -name "*$nl*"
+for name in $deps $built; do set -- "$@" -o -name "$name"; done
+repositories=$(find . -maxdepth 6 \\( "$@" \\) -prune -o -name .git -prune -print | sed 's,/\\.git$,,' | sort | head -n 100)
+{
+  echo '//index 1'
+  case "$nl$repositories$nl" in
+    *"$nl.$nl"*) ;;
+    *)
+      inner=$(printf '%s\\n' "$repositories" | sed 's/[][*?\\\\]/\\\\&/g')
+      echo '//in .'
+      files ;;
+  esac
+  while IFS= read -r folder; do
+    if [ -n "$folder" ]; then repository "$folder"; fi
+  done <<END
+$repositories
+END
+  echo '//end'
+} | head -n ${limit || INDEX_LIMIT} | head -c ${INDEX_BYTES}
+)`;
+    }
+
+    // Git puts names with special characters into quotation marks. Those with a line break or a control character are left
+    // out: nobody can type them, and no list can show them.
+    function plainName(line) {
+        if (line[0] !== '"') return line.startsWith('./') ? line.slice(2) : line;
+        const inner = line.slice(1, -1);
+        const backslash = String.fromCharCode(92);
+        let name = '';
+        for (let i = 0; i < inner.length; i += 1) {
+            if (inner[i] !== backslash) { name += inner[i]; continue; }
+            i += 1;
+            if (inner[i] !== '"' && inner[i] !== backslash) return '';
+            name += inner[i];
+        }
+        return name;
+    }
+
+    // Reads the answer in steps, so that a list of 50,000 names does not hold up the page: read(lines) returns true when the
+    // end is reached, result() then has { paths, repositories, partial }, or null when the answer is not one of the script.
+    function indexReader(output) {
+        const text = String(output || '');
+        const begin = /(?:^|\n)\/\/index 1\r?\n/.exec(text);
+        const paths = new Set();
+        const repositories = [];
+        let at = begin ? begin.index + begin[0].length : text.length;
+        let folder = '';
+        let gone = false;
+        let complete = false;
+        const take = line => {
+            if (line === '//end') { complete = true; return; }
+            if (line === '//gone') { gone = true; repositories.push(folder.slice(0, -1)); return; }
+            if (line.startsWith('//in ')) {
+                folder = line === '//in .' ? '' : line.slice(7) + '/';
+                gone = false;
+                return;
+            }
+            const name = plainName(line);
+            if (!name || name.endsWith('/')) return; // A repository inside of this one has a list of its own.
+            if (gone) paths.delete(folder + name);
+            else paths.add(folder + name);
+        };
+        return {
+            read(lines) {
+                for (let left = lines || Infinity; left > 0 && at < text.length && !complete; left -= 1) {
+                    const end = text.indexOf('\n', at);
+                    if (end < 0) { at = text.length; break; } // The last line is cut off.
+                    const line = text[end - 1] === '\r' ? text.slice(at, end - 1) : text.slice(at, end);
+                    at = end + 1;
+                    if (line) take(line);
+                }
+                return complete || at >= text.length;
+            },
+            result: () => (begin ? { paths: Array.from(paths), repositories, partial: !complete } : null)
+        };
+    }
+
+    function readIndex(output) {
+        const reader = indexReader(output);
+        reader.read();
+        return reader.result();
+    }
+
+    /* ---- Symbols ---- */
+
+    const WORD = '[A-Za-z0-9_$]';
+    const DEFINES = ['func', 'function', 'fn', 'def', 'class', 'interface', 'struct', 'enum', 'trait', 'type', 'const', 'let', 'var', 'val', 'sub', 'property', 'module', 'namespace', 'typedef', '#define'];
+
+    // An extended regular expression as grep -E reads it. It finds the lines that define a name with the query in it, or, with
+    // loose, with the letters of the query in order. A line is only a candidate: the rules of its language decide.
+    function symbolPattern(query, loose) {
+        const word = String(query || '').split(/[.#:\s]+/).pop().replace(/[^\p{L}\p{N}_$]/gu, '');
+        if (word.length < 2) return '';
+        const letters = Array.from(word, letter => (letter === '$' ? '[$]' : letter));
+        const name = `${WORD}*${letters.join(loose ? WORD + '*' : '')}${WORD}*`;
+        // The second half is a function in C: the type at the beginning of the line, then the name.
+        return `(^|[^A-Za-z0-9_$])(${DEFINES.join('|')})[*]?[[:space:]]+([(][^)]*[)][[:space:]]*)?${name}|^[A-Za-z_][A-Za-z0-9_ *]*[ *]${name}[[:space:]]*[(]`;
+    }
+
+    // "func (s *Store) Put(" belongs to Store.
+    function receiverOf(line) {
+        const match = /^\s*func\s+\(\s*(?:[A-Za-z_]\w*\s+)?\*?\s*([A-Za-z_]\w*)/.exec(line);
+        return match ? match[1] : '';
+    }
+
+    // hits: the answer of the search. rulesFor(path) returns the rules of the outline: [{ kind, regex }].
+    function symbolsFromHits(hits, rulesFor) {
+        const symbols = [];
+        (hits || []).forEach(hit => {
+            const line = String(hit.preview || '');
+            for (const rule of rulesFor(hit.path) || []) {
+                const match = rule.regex.exec(line);
+                if (!match) continue;
+                symbols.push({ name: match[1], kind: rule.kind, container: receiverOf(line), path: hit.path, line: hit.line, column: Math.max(1, line.indexOf(match[1]) + 1) });
+                break;
+            }
+        });
+        return symbols;
+    }
+
+    const LSP_KINDS = { 5: 'class', 6: 'function', 9: 'function', 12: 'function', 10: 'type', 11: 'type', 23: 'type', 26: 'type' };
+
+    // The answer of workspace/symbol. gopls writes "Store.Put" into the name and the package into the container.
+    function symbolsFromServer(list, pathForUri) {
+        return (Array.isArray(list) ? list : []).map(item => {
+            const path = item && item.location && pathForUri(item.location.uri);
+            const start = path && item.location.range && item.location.range.start;
+            if (!start || !item.name) return null;
+            const parts = String(item.name).replace(/\(.*$/, '').split('.');
+            const name = parts.pop();
+            return { name, kind: LSP_KINDS[item.kind] || 'variable', container: parts.pop() || '', path, line: start.line + 1, column: start.character + 1 };
+        }).filter(Boolean);
+    }
+
+    // One entry per place, the first source wins.
+    function mergeSymbols(...lists) {
+        const known = new Set();
+        return lists.flat().filter(symbol => {
+            const key = `${symbol.path}:${symbol.line}:${symbol.name}`;
+            if (known.has(key)) return false;
+            known.add(key);
+            return true;
+        });
+    }
+
+    return { INDEX_LIMIT, INDEX_NAME, indexScript, indexReader, readIndex, symbolPattern, symbolsFromHits, symbolsFromServer, mergeSymbols };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/project-index.js */
+    // The files of the workspace as one list, and the symbols that are defined in them. There is one list for each workspace,
+    // shared by its windows. For the other parts:
+    //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
+    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be
+    // The names come from a script in the workspace (project-index-model.js). On a read-only desktop no command may run, so
+    // there the folders are read one after the other.
+
+    const INDEX_MODEL = window.CodeStudioProjectIndexModel;
+    const INDEX_FRESH_MS = 10000;
+    const INDEX_FOLDERS = 400;
+    const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
+    const SYMBOL_HITS = 400;
+    const projectIndexes = new Map(); // The id of the workspace and its list
+
+    function projectIndex(instance = state) {
+        const id = instance.workspaceId;
+        if (!projectIndexes.has(id)) {
+            projectIndexes.set(id, { files: null, names: new Set(), repositories: [], partial: '', error: '', at: 0, took: 0, changed: true, loading: null, symbols: new Map() });
+        }
+        return projectIndexes.get(id);
+    }
+
+    function projectFiles() {
+        const { files } = projectIndex();
+        return files ? files.paths : [];
+    }
+
+    // Long work in pieces, so that a key press never waits for it. step() returns true when it is done.
+    async function workInSlices(step) {
+        for (;;) {
+            const until = performance.now() + 8;
+            do { if (step()) return; } while (performance.now() < until);
+            await new Promise(done => { setTimeout(done); });
+        }
+    }
+
+    async function readIndexScript(instance) {
+        const result = await runAsyncStep(instance, () => api('/api/code-studio/exec', {
+            method: 'POST', body: JSON.stringify({ command: INDEX_MODEL.indexScript(), cwd: WORKSPACE_ROOT, timeout_seconds: 60 })
+        }));
+        if (!result) return null;
+        const reader = INDEX_MODEL.indexReader(result.output);
+        await workInSlices(() => reader.read(400));
+        const list = reader.result();
+        return list && Object.assign(list, { partial: list.partial ? 'limit' : '' });
+    }
+
+    async function readIndexFolders(instance) {
+        const id = instance.workspaceId;
+        const paths = [];
+        const waiting = [WORKSPACE_ROOT];
+        let read = 0;
+        while (waiting.length && read < INDEX_FOLDERS) {
+            const folders = waiting.splice(0, Math.min(4, INDEX_FOLDERS - read));
+            read += folders.length;
+            const answers = await Promise.all(folders.map(folder => runAsyncStep(instance, () => apiClient.files(folder)).catch(err => {
+                if (folder === WORKSPACE_ROOT) throw err;
+                return { files: [] }; // One folder that cannot be read is no reason to know nothing.
+            })));
+            if (!isLiveInstance(instance) || instance.workspaceId !== id) return null; // The rest would come from another workspace.
+            answers.forEach(answer => ((answer && answer.files) || []).forEach(file => {
+                if (file.type !== 'directory') paths.push(codeStudioDesktopPath(file.path));
+                else if (!INDEX_SKIPPED.has(file.name)) waiting.push(file.path);
+            }));
+        }
+        return { paths, repositories: [], partial: waiting.length ? 'folders' : '' };
+    }
+
+    async function loadProjectIndex(instance, entry) {
+        const started = performance.now();
+        const id = instance.workspaceId;
+        const mayRun = canWrite(instance);
+        let failure = null;
+        let list = mayRun ? await readIndexScript(instance).catch(err => { failure = err; return null; }) : null;
+        // A command that never ran, because the container or the host is away, would fail the same way for each folder.
+        if (!list && isLiveInstance(instance) && instance.workspaceId === id && !(failure && !failure.status)) list = await readIndexFolders(instance);
+        if (!list) throw failure || new Error('');
+        entry.partial = list.partial;
+        entry.repositories = list.repositories;
+        const same = entry.files && entry.files.count === list.paths.length && list.paths.every((path, i) => path === entry.files.paths[i]);
+        if (!same) {
+            const files = PALETTE_MODEL.newFileIndex(list.paths);
+            let at = 0;
+            await workInSlices(() => {
+                PALETTE_MODEL.fillFileIndex(files, at, at += 200);
+                return at >= files.count;
+            });
+            entry.names = new Set(list.paths);
+            entry.files = files;
+            entry.symbols.clear();
+        }
+        entry.took = performance.now() - started;
+    }
+
+    // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
+    // what went wrong stands in error, and the last list stays.
+    function refreshProjectIndex(instance = state) {
+        const entry = projectIndex(instance);
+        const age = Date.now() - entry.at;
+        if (entry.loading) return entry.loading;
+        if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
+        entry.changed = false;
+        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = (err && err.message) || tr('codeStudio.indexFailed', 'The file list could not be read.'); }).then(() => {
+            entry.at = Date.now();
+            entry.loading = null;
+        });
+        return entry.loading;
+    }
+
+    // A window that closes or changes its workspace leaves a list behind that nobody needs.
+    function forgetUnusedIndexes() {
+        const used = new Set(Array.from(instances.values(), instance => instance.workspaceId));
+        projectIndexes.forEach((_, id) => { if (!used.has(id)) projectIndexes.delete(id); });
+    }
+
+    // The list is read ahead, so that the first Ctrl+P does not have to wait.
+    on('workspace', () => {
+        const instance = state;
+        const id = instance.workspaceId;
+        forgetUnusedIndexes();
+        if (!instance.indexWatched) {
+            instance.indexWatched = true;
+            registerDisposer(() => setTimeout(forgetUnusedIndexes));
+        }
+        setTimeout(bindInstance(instance, () => { if (instance.workspaceId === id && canWrite()) refreshProjectIndex(); }), 1500);
+    });
+    on('git-status', () => { projectIndex().changed = true; });
+    on('file-save', ({ path }) => {
+        const entry = projectIndex();
+        if (!entry.names.has(codeStudioDesktopPath(path))) entry.changed = true;
+        entry.symbols.clear();
+    });
+
+    /* ---- Symbols of the project ---- */
+
+    const outlineRulesFor = path => OUTLINE_RULES[languageForPath(path)] || null;
+    const symbolWord = text => String(text).toLowerCase().split(/[.#:\s]+/).pop();
+
+    // The definitions in the open file, also those that are not saved yet.
+    function openFileSymbols(tab = activeTab()) {
+        if (!isSourceTab(tab) || !outlineRulesFor(tab.path)) return [];
+        const text = tab.view && tab.view.state && tab.view.state.doc; // The same object until something is typed
+        if (!text || !tab.symbolList || tab.symbolList.text !== text) {
+            tab.symbolList = { text, symbols: INDEX_MODEL.symbolsFromHits(editorValue(tab).split('\n').map((preview, i) => ({ path: tab.path, line: i + 1, preview })), outlineRulesFor) };
+        }
+        return tab.symbolList.symbols;
+    }
+
+    // What is known about a name without asking: { symbols, complete }. What was found for "pu" holds everything with "put".
+    function knownProjectSymbols(text) {
+        const word = symbolWord(text);
+        const { symbols } = projectIndex();
+        for (let length = word.length; length > 1; length -= 1) {
+            const found = symbols.get(word.slice(0, length));
+            if (!found) continue;
+            const complete = length === word.length || (found.complete && PALETTE_MODEL.findSymbols(found.symbols, text, 1).total > 0);
+            return { symbols: INDEX_MODEL.mergeSymbols(openFileSymbols(), found.symbols), complete };
+        }
+        return { symbols: openFileSymbols(), complete: word.length < 2 };
+    }
+
+    // Looks a name up: the language servers that run know it exactly, a search for the lines that define something knows the
+    // other languages. Resolves when knownProjectSymbols() has the answer.
+    async function lookUpProjectSymbols(text) {
+        const instance = state;
+        const id = instance.workspaceId;
+        const entry = projectIndex();
+        const word = symbolWord(text);
+        const servers = Object.keys((instance.lsp && instance.lsp.connections) || {}).filter(language => lspClientState(language) === 'ready');
+        // A search in a repository leaves out what Git ignores. Without one the list of files tells what belongs to the project.
+        const places = entry.repositories.length ? entry.repositories.slice(0, 8).map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
+        let truncated = entry.repositories.length > 8;
+        const search = async loose => {
+            const pattern = INDEX_MODEL.symbolPattern(word, loose);
+            if (!pattern || instance.workspaceId !== id) return [];
+            const answers = await Promise.all(places.map(place => runAsyncStep(instance, () => apiClient.search(Object.assign({ q: pattern, regex: 'true', limit: SYMBOL_HITS }, place)))));
+            if (answers.some(answer => answer && answer.truncated)) truncated = true;
+            const hits = answers.flatMap(answer => (answer && answer.results) || []);
+            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor);
+        };
+        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, 2000))
+            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri), () => []));
+        let found = INDEX_MODEL.mergeSymbols(...await Promise.all(asked.concat(search(false))));
+        if (found.length < 3 && word.length > 2) found = INDEX_MODEL.mergeSymbols(found, await search(true));
+        if (entry.symbols.size > 40) entry.symbols.clear();
+        entry.symbols.set(word, { symbols: found, complete: !truncated });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/command-palette-sources.js */
+    // What the command search can find: files, commands, symbols, lines and Aura. The panel itself is in command-palette.js, the
+    // ranking in palette-model.js. A row has
+    //   key             the same row keeps its key while results arrive
+    //   run(side)       side: open it next to the present file
+    //   go              instead of run: puts this text into the field, the search stays open
+    //   again           instead of run: reads and searches once more
+    //   cut             a name with a folder: what is too long is cut in the middle
+    //   sign, label, marks, detail, detailMarks, end, shortcut, title, indent      what is drawn
+    //   off             why it cannot run now
+    //   line            the line to show in the editor while the row is chosen
+    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending, tail and empty: the
+    // sentence that is shown when it has no rows.
+
+    const PALETTE_MODEL = window.CodeStudioPaletteModel;
+    const RECENT_COMMANDS_KEY = 'aurago.codeStudio.recentCommands';
+    const PALETTE_MODES = [
+        ['commands', '>', () => tr('codeStudio.commands', 'Commands')], ['symbols', '@', () => tr('codeStudio.symbols', 'Symbols')],
+        ['project', '#', () => tr('codeStudio.paletteProject', 'Project')], ['line', ':', () => tr('codeStudio.paletteLine', 'Line')]
+    ];
+    const PALETTE_ROWS = 200;
+
+    /* ---- Files ---- */
+
+    function openFound(path, side, line, column) {
+        const failed = bind(showOperationError);
+        if (line && !side) return openSearchResult(path, line, column || 1).catch(failed);
+        const opened = side ? openToSide(path) : openFile(path);
+        return opened.then(bind(() => {
+            const tab = activeTab();
+            if (!tab || tab.path !== path) return; // Another file was opened in the meantime.
+            if (line) jumpToLine(line, column || 1, false);
+            else focusEditor();
+        })).catch(failed);
+    }
+
+    // The words that stand in the name are marked there, the others in the folder.
+    function fileRow(name, text, line, column) {
+        const path = WORKSPACE_ROOT + '/' + name;
+        const label = baseName(name);
+        const folder = codeStudioDesktopPath(parentPath(path));
+        const words = text.split(/\s+/).flatMap(word => word.split('/').map((part, i, parts) => ({ part, above: i < parts.length - 1 }))).filter(word => word.part);
+        const inName = words.filter(word => !word.above && PALETTE_MODEL.marks(label, word.part).length);
+        const marked = (value, list) => PALETTE_MODEL.marks(value, list.map(word => word.part).join(' '));
+        return {
+            key: 'file:' + name, cut: true, sign: fileBadge(name), label, marks: marked(label, inName), detail: folder, detailMarks: marked(folder, words.filter(word => !inName.includes(word))),
+            title: name, end: line ? tr('codeStudio.lineNumber', 'Line {{line}}', { line }) : '', run: side => openFound(path, side, line, column)
+        };
+    }
+
+    const recentNames = () => state.recentFiles.map(codeStudioDesktopPath);
+
+    // Files that are open or were seen in the tree, but are missing in the list: new ones, or all while there is no list.
+    function unlistedFiles() {
+        const { names } = projectIndex();
+        const seen = [...state.openTabs.filter(isSourceTab).map(tab => tab.path), ...state.recentFiles, ...knownFiles().map(file => file.path)];
+        return Array.from(new Set(seen.map(codeStudioDesktopPath))).filter(name => name && !names.has(name));
+    }
+
+    // The unlisted files and the recent ones stay the same while the list and the open files do.
+    function findPaletteFiles(text, limit, session) {
+        const { files } = projectIndex();
+        if (!session.extra || session.extra.files !== files) {
+            session.extra = { files, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: new Map(recentNames().map((name, age) => [name, age])) };
+        }
+        const { unlisted, recent } = session.extra;
+        const lists = [files, unlisted].filter(index => index && index.count).map(index => PALETTE_MODEL.findFiles(index, text, { recent, limit }));
+        return {
+            rows: lists.flatMap(list => Array.from(list.rows)).sort((a, b) => b.score - a.score).slice(0, limit),
+            total: lists.reduce((sum, list) => sum + list.total, 0)
+        };
+    }
+
+    function fileGroup(query, session) {
+        const { loading, files } = projectIndex();
+        const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
+        return {
+            id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
+            best: rows.length ? rows[0].score : 0, pending: !!loading && !files && tr('codeStudio.indexLoading', 'Reading the list of files…')
+        };
+    }
+
+    /* ---- Commands ---- */
+
+    function recentCommands() {
+        try {
+            const list = JSON.parse(localStorage.getItem(RECENT_COMMANDS_KEY) || '[]');
+            return Array.isArray(list) ? list.filter(id => commandTable.has(id)) : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function rememberCommand(id) {
+        try { localStorage.setItem(RECENT_COMMANDS_KEY, JSON.stringify([id, ...recentCommands().filter(other => other !== id)].slice(0, 12))); } catch (_) { /* storage is full or off */ }
+    }
+
+    // Opening the search from the search is no command.
     function paletteCommands() {
-        return availableCommands().filter(command => command.id !== 'command-palette' && command.id !== 'go-to-file')
-            .map(command => Object.assign({ type: 'command', group: 'commands' }, command));
+        const recent = recentCommands();
+        return Array.from(commandTable.values()).filter(command => !['command-palette', 'go-to-file'].includes(command.id)).map(command => {
+            const off = commandReason(command.id);
+            return {
+                id: command.id, label: commandLabel(command.id), group: command.category, category: commandCategory(command.category), words: command.words, icon: command.icon,
+                shortcut: command.shortcut, off, used: recent.includes(command.id) ? recent.indexOf(command.id) : undefined
+            };
+        }).filter(command => command.label);
     }
 
-    function paletteHint(label, icon) {
-        return [{ type: 'hint', group: 'target', icon, label }];
-    }
-
-    function paletteLine(rest) {
-        const tab = activeTab();
-        if (!isSourceTab(tab)) return paletteHint(tr('codeStudio.noFileOpen', 'No file open'), 'goto-line');
-        const view = focusedEditorView(tab);
-        const count = view && view.state && view.state.doc ? view.state.doc.lines : String(tab.content || '').split('\n').length;
-        const match = /^\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(rest);
-        if (!match) return paletteHint(tr('codeStudio.goToLineHint', 'Type a line number between 1 and {{count}}. Add :column to jump to a column.', { count }), 'goto-line');
-        const line = Math.min(Math.max(1, Number(match[1])), count);
-        const column = match[2] ? Math.max(1, Number(match[2])) : 0;
-        return [{
-            type: 'line', group: 'target', icon: 'goto-line', line, column: column || 1,
-            label: column ? tr('codeStudio.goToLineColumnItem', 'Go to line {{line}}, column {{column}}', { line, column }) : tr('codeStudio.goToLineItem', 'Go to line {{line}}', { line })
-        }];
-    }
-
-    function paletteSymbols(query) {
-        if (!isSourceTab(activeTab())) return paletteHint(tr('codeStudio.noFileOpen', 'No file open'), 'symbol');
-        const symbols = documentSymbols().map(symbol => ({
-            type: 'line', group: 'target', icon: 'symbol', label: symbol.name, line: symbol.line, column: symbol.column,
-            detail: symbol.kind + ' · ' + tr('codeStudio.cursorPosition', 'Ln {{line}}, Col {{column}}', { line: symbol.line, column: symbol.column }),
-            score: query ? paletteScore(query, symbol.name) : 1
-        })).filter(symbol => symbol.score);
-        if (query) symbols.sort((a, b) => b.score - a.score);
-        return symbols.length ? symbols : paletteHint(tr('codeStudio.noOutline', 'No symbols found in this file.'), 'symbol');
-    }
-
-    function paletteItems(query) {
-        if (query[0] === ':') return paletteLine(query.slice(1));
-        if (query[0] === '@') return paletteSymbols(query.slice(1).trim());
-        const files = paletteFiles();
-        if (!query) return [...files.filter(file => file.group === 'recent'), ...paletteCommands()];
-        const rank = item => Object.assign(item, { score: Math.max(paletteScore(query, item.label) * 2, item.path ? paletteScore(query, codeStudioDesktopPath(item.path)) : 0) });
-        const found = list => list.map(rank).filter(item => item.score).sort((a, b) => b.score - a.score);
-        const hits = [found(files).slice(0, 60).map(item => Object.assign(item, { group: 'files' })), found(paletteCommands())];
-        // The group with the best match stands first.
-        return (hits[1][0]?.score || 0) > (hits[0][0]?.score || 0) ? hits.reverse().flat() : hits.flat();
-    }
-
-    function renderPaletteItems() {
-        const { element, query } = palette;
-        const list = element.querySelector('[data-cp-results]');
-        const input = element.querySelector('input');
-        const names = {
-            recent: tr('codeStudio.paletteRecent', 'Recently opened'), files: tr('codeStudio.files', 'Files'), commands: tr('codeStudio.commands', 'Commands'),
-            target: query[0] === '@' ? tr('codeStudio.symbols', 'Symbols') : tr('codeStudio.goToLine', 'Go to Line...')
+    // "View: Output". Without named the category stands above.
+    function commandRow(command, text, named) {
+        const before = named && command.category && !command.label.startsWith(command.category) && !command.label.includes(': ') ? command.category + ': ' : '';
+        return {
+            key: 'command:' + command.id, sign: csIcon(command.icon || 'command', 16), label: before + command.label, off: command.off, shortcut: command.shortcut,
+            marks: PALETTE_MODEL.marks(command.label, text, false).map(([from, to]) => [from + before.length, to + before.length]),
+            run: () => { rememberCommand(command.id); return runCommand(command.id); }
         };
-        const marked = query[0] === '@' ? query.slice(1).trim() : query[0] === ':' ? '' : query;
-        let group = '';
-        list.innerHTML = palette.items.map((item, index) => {
-            const head = item.group === group ? '' : `<div class="cs-cp-section-label" role="presentation">${esc(names[item.group])}</div>`;
-            group = item.group;
-            const sign = item.type === 'file' ? fileBadge(item.path) : csIcon(item.icon || 'command', 16);
-            return `${head}<div class="cs-cp-item${item.type === 'hint' ? ' cs-cp-hint' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false">
-                <span class="cs-cp-item-icon">${sign}</span><span class="cs-cp-item-label">${paletteHighlight(item.label, marked)}</span>
-                ${item.detail ? `<span class="cs-cp-item-path">${esc(item.detail)}</span>` : ''}${item.shortcut ? `<kbd class="cs-kbd">${esc(shortcutText(item.shortcut))}</kbd>` : ''}
-            </div>`;
-        }).join('') || `<div class="cs-cp-empty" role="status">${esc(tr('codeStudio.noResults', 'No results found'))}</div>`;
-        input.setAttribute('aria-expanded', String(palette.items.length > 0));
-        list.scrollTop = 0;
-        selectPaletteItem(0);
     }
 
-    function selectPaletteItem(index, scroll) {
-        const { element } = palette;
-        palette.selected = Math.max(0, Math.min(index, palette.items.length - 1));
-        element.querySelectorAll('.cs-cp-item').forEach(row => {
-            const selected = Number(row.dataset.index) === palette.selected;
-            row.classList.toggle('selected', selected);
-            row.setAttribute('aria-selected', String(selected));
-            if (selected && scroll) row.scrollIntoView({ block: 'nearest' });
+    function commandGroups(commands, text) {
+        if (text) {
+            const { rows, total } = PALETTE_MODEL.findCommands(commands, text);
+            return [{ id: 'commands', label: tr('codeStudio.commands', 'Commands'), rows: rows.map(row => commandRow(row.command, text, true)), total, empty: tr('codeStudio.noCommandFound', 'No command is called that.') }];
+        }
+        const used = commands.filter(command => command.used !== undefined && !command.off).sort((a, b) => a.used - b.used).slice(0, 5);
+        const groups = [{ id: 'recent-commands', label: tr('codeStudio.paletteRecentCommands', 'Recently used'), rows: used.map(command => commandRow(command, '', true)) }];
+        // What cannot run stands at the end of its category, and what a menu leaves out then is left out here as well.
+        const optional = new Set(STUDIO_MENUS.flatMap(([, , ids]) => ids.filter(id => id[0] === '?').map(id => id.slice(1))));
+        Array.from(new Set(commands.map(command => command.group))).forEach(id => {
+            const rows = commands.filter(command => command.group === id && !used.includes(command) && !(command.off && optional.has(command.id))).sort((a, b) => !!a.off - !!b.off);
+            if (rows.length) groups.push({ id: 'commands-' + id, label: rows[0].category, rows: rows.map(command => commandRow(command, '', false)) });
         });
-        setAttribute(element.querySelector('input'), 'aria-activedescendant', palette.items.length ? 'cs-cp-' + palette.selected : null);
+        return groups;
     }
 
-    function runPaletteItem(index, side) {
-        const item = palette.items[index];
-        const instance = palette.owner;
-        if (!item || item.type === 'hint') return;
-        closePalette();
-        if (!isLiveInstance(instance)) return;
-        runWithInstance(instance, () => {
-            if (item.type === 'line') jumpToLine(item.line, item.column);
-            else if (item.type === 'file') (side ? openToSide(item.path) : openFile(item.path).then(bind(focusEditor)).catch(bind(showOperationError)));
-            else runCommand(item.id);
-        });
+    /* ---- Symbols and lines ---- */
+
+    const symbolSign = kind => `<span class="cs-outline-sign" data-kind="${esc(kind)}">${esc(outlineSymbolSign(kind))}</span>`;
+
+    function symbolGroup(text, limit) {
+        const { rows, total } = PALETTE_MODEL.findSymbols(knownProjectSymbols(text).symbols, text, limit);
+        const word = text.split(/[\s.#:]+/).pop();
+        return {
+            id: 'symbols', label: tr('codeStudio.symbols', 'Symbols'), total, best: rows.length ? rows[0].score : 0,
+            rows: rows.map(({ symbol }) => ({
+                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, cut: true, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
+                detail: [symbol.container, codeStudioDesktopPath(symbol.path)].filter(Boolean).join(', '), run: side => openFound(symbol.path, side, symbol.line, symbol.column)
+            }))
+        };
     }
+
+    // The symbols of the open file, in its order as long as nothing is typed.
+    function fileSymbolGroup(text) {
+        const label = tr('codeStudio.symbols', 'Symbols');
+        if (!isSourceTab(activeTab())) return { id: 'file-symbols', label, rows: [], empty: tr('codeStudio.noFileOpen', 'No file open') };
+        const all = documentSymbols();
+        const containers = new Map(openFileSymbols().map(symbol => [symbol.line, symbol.container]));
+        const found = text ? Array.from(PALETTE_MODEL.findSymbols(all, text, PALETTE_ROWS).rows, row => row.symbol) : all.slice(0, 2000);
+        return {
+            id: 'file-symbols', label, total: found.length,
+            empty: all.length ? tr('codeStudio.noSymbolFound', 'No symbol of this file is called that.') : tr('codeStudio.noOutline', 'No symbols found in this file.'),
+            rows: found.map(symbol => ({
+                key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
+                detail: containers.get(symbol.line) || '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
+            }))
+        };
+    }
+
+    function lineGroup(query) {
+        const label = tr('codeStudio.paletteLine', 'Line');
+        const tab = activeTab();
+        if (!isSourceTab(tab)) return { id: 'line', label, rows: [], empty: tr('codeStudio.noFileOpen', 'No file open') };
+        const view = focusedEditorView(tab);
+        const count = view && view.state && view.state.doc ? view.state.doc.lines : editorValue(tab).split('\n').length;
+        if (!query.line) return { id: 'line', label, rows: [], empty: tr('codeStudio.goToLineHint', 'Type a line number between 1 and {{count}}. Add :column to jump to a column.', { count }) };
+        const line = Math.min(query.line, count);
+        const { column } = query;
+        return {
+            id: 'line', label, rows: [{
+                key: 'line', sign: csIcon('goto-line', 16), line, run: () => jumpToLine(line, column || 1),
+                label: column ? tr('codeStudio.goToLineColumnItem', 'Go to line {{line}}, column {{column}}', { line, column }) : tr('codeStudio.goToLineItem', 'Go to line {{line}}', { line })
+            }]
+        };
+    }
+
+    /* ---- Aura and the way on when nothing fits ---- */
+
+    // A task that waits in the field of Aura, below what is already typed there.
+    function draftForAura(text) {
+        showView('aura', { focus: true });
+        const box = viewHost('aura') && viewHost('aura').querySelector('textarea');
+        if (!box) return;
+        box.value = (box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + text;
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        box.focus();
+    }
+
+    // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
+    function auraGroup({ mode, text }) {
+        const question = mode === 'commands' || PALETTE_MODEL.isQuestion(text);
+        const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text });
+        return {
+            id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
+                key: 'aura', ai: true, sign: csIcon('spark', 16), shortcut: 'Shift+Enter', off: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
+                label: question ? tr('codeStudio.auraAsk', 'Ask Aura: "{{text}}"', { text }) : tr('codeStudio.auraExplain', 'Have "{{name}}" explained in this project', { name: text }),
+                run: () => (state.agentBusy ? draftForAura(message) : sendAgentMessage(message, 'question'))
+            }]
+        };
+    }
+
+    function searchInText(text) {
+        showView('search', { focus: true });
+        const form = viewHost('search') && viewHost('search').querySelector('form');
+        if (!form) return;
+        form.elements.q.value = text;
+        form.requestSubmit();
+    }
+
+    const inTextRow = text => ({ key: 'in-text', sign: csIcon('search', 16), label: tr('codeStudio.searchInText', 'Search for "{{text}}" in the text of all files', { text }), run: () => searchInText(text) });
+    const modeRow = (prefix, text, icon, label) => ({ key: 'mode:' + prefix, sign: csIcon(icon, 16), label, go: prefix + text });
+
+    // The list of files is missing, so "nothing found" would claim too much.
+    const listIsMissing = () => { const { files, error, loading } = projectIndex(); return !files && !loading && !!error; };
+
+    // Rows that lead on when the groups are empty.
+    function nextSteps(query, session) {
+        const { mode, text } = query;
+        if (mode === 'line' || !text) return mode === 'symbols' && isSourceTab(activeTab()) ? [modeRow('#', '', 'symbol', tr('codeStudio.searchProjectSymbols', 'Search the symbols of the whole project'))] : [];
+        const rows = [];
+        if (mode === 'project' ? session.symbolError : mode === 'files' && listIsMissing()) rows.push({ key: 'again', again: true, sign: csIcon('refresh', 16), label: tr('codeStudio.searchAgain', 'Try again') });
+        if (mode === 'commands') rows.push(modeRow('', text, 'file', tr('codeStudio.searchFileNames', 'Search for "{{text}}" in files and symbols', { text })));
+        if (mode === 'symbols') rows.push(modeRow('#', text, 'symbol', tr('codeStudio.searchProjectSymbolsFor', 'Search for "{{text}}" in the whole project', { text })));
+        if (mode !== 'commands') rows.push(inTextRow(text));
+        return rows;
+    }
+
+    /* ---- One query ---- */
+
+    // Files, symbols and commands together, the group with the best match first. A path asks for files only.
+    function mixedGroups(query, session) {
+        const { text } = query;
+        const path = /[\/]/.test(text) || query.line > 0;
+        const groups = [fileGroup(query, session)];
+        if (!path) {
+            if (text.length > 1) groups.push(symbolGroup(text, 5));
+            const { rows } = PALETTE_MODEL.findCommands(session.commands, text);
+            const fitting = rows.filter(row => !row.command.off || row.score > 450).slice(0, 5);
+            groups.push({ id: 'commands', label: tr('codeStudio.commands', 'Commands'), rows: fitting.map(row => commandRow(row.command, text, true)), best: fitting.length ? fitting[0].score : 0 });
+        }
+        const weight = { files: 1, symbols: 0.95, commands: 0.9 };
+        return groups.sort((a, b) => b.best * weight[b.id] - a.best * weight[a.id]);
+    }
+
+    // Without input: the files of before, the last one on top, so that Ctrl+P and Enter go back and forth between two files.
+    function startGroups(session) {
+        const active = activeTab();
+        const recent = recentNames().filter(name => name && !(active && active.path === WORKSPACE_ROOT + '/' + name)).slice(0, 8);
+        const { files } = projectIndex();
+        const depth = name => name.split('/').length;
+        const others = recent.length > 2 || !files ? [] : files.paths.slice(0, 2000).filter(name => !recent.includes(name) && !(active && active.path === WORKSPACE_ROOT + '/' + name))
+            .sort((a, b) => depth(a) - depth(b)).slice(0, 7 - recent.length);
+        const usual = ['run-entry', 'panel-terminal', 'search', 'open-settings', 'shortcuts'];
+        const place = command => (command.used === undefined ? 20 + usual.indexOf(command.id) : command.used);
+        const commands = session.commands.filter(command => !command.off && (command.used < 4 || usual.includes(command.id))).sort((a, b) => place(a) - place(b)).slice(0, 5);
+        return [
+            { id: 'recent', label: tr('codeStudio.paletteRecent', 'Recently opened'), rows: recent.map(name => fileRow(name, '')) },
+            { id: 'files', label: tr('codeStudio.files', 'Files'), rows: others.map(name => fileRow(name, '')) },
+            { id: 'commands', label: tr('codeStudio.commands', 'Commands'), rows: commands.map(command => commandRow(command, '', true)) }
+        ];
+    }
+
+    // The groups for what is typed. session: { commands, more, symbolsPending } of the open search.
+    function paletteGroups(query, session) {
+        const { mode, text } = query;
+        let groups;
+        if (mode === 'commands') groups = commandGroups(session.commands, text);
+        else if (mode === 'symbols') groups = [fileSymbolGroup(text)];
+        else if (mode === 'line') groups = [lineGroup(query)];
+        else if (mode === 'project') {
+            groups = [Object.assign(symbolGroup(text, PALETTE_ROWS), {
+                pending: session.symbolsPending && tr('codeStudio.symbolsLoading', 'Searching the project…'),
+                empty: text.length > 1 ? session.symbolError || tr('codeStudio.noProjectSymbol', 'No function, class or type of the project is called that.') : tr('codeStudio.projectSymbolHint', 'Type at least two letters of a function, class or type.')
+            })];
+        } else groups = text ? mixedGroups(query, session) : startGroups(session);
+        const late = session.symbolsPending || groups.some(group => group.pending);
+        const nothing = groups.every(group => !group.rows.length);
+        if (nothing && session.symbolsPending) groups = groups.map(group => (group.id === 'symbols' ? Object.assign(group, { pending: tr('codeStudio.symbolsLoading', 'Searching the project…') }) : group));
+        if (nothing && !late) {
+            const steps = nextSteps(query, session);
+            const missing = mode === 'files' && listIsMissing() && tr('codeStudio.indexMissingSearch', 'The file list could not be read. Only files you have already seen were searched.');
+            const empty = groups.map(group => group.empty).find(Boolean) || missing || (text ? tr('codeStudio.nothingFound', 'No file, symbol or command is called that.') : tr('codeStudio.noFilesYet', 'This workspace has no files yet.'));
+            groups = [{ id: 'none', rows: steps, empty: PALETTE_MODEL.isQuestion(text) ? '' : empty }];
+        }
+        if (text && ['files', 'commands', 'project'].includes(mode)) groups.push(auraGroup(query));
+        return groups.filter(group => group.rows.length || group.pending || group.empty);
+    }
+
+    // What the footer says when a list is not whole: { text, title }.
+    function paletteNote(mode, groups) {
+        const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
+        if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() }) };
+        if (mode !== 'files') return {};
+        const { error, partial, files } = projectIndex();
+        if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };
+        if (partial === 'limit') return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count: files.count.toLocaleString() }) };
+        return partial ? { text: tr('codeStudio.indexFolders', 'Not all folders were read') } : {};
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/command-palette.js */
+    // The command search: one field for files, commands, symbols, lines and questions. The first character says what is searched,
+    // see PALETTE_MODES. What it finds comes from command-palette-sources.js. There is one search for all windows; it belongs to
+    // the window that opened it.
+    //
+    // Files and symbols can arrive late. The chosen row stays chosen then, and nothing above it moves (mergeGroups).
+
+    let palette = null;
+    const PALETTE_STEPS = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
+
+    /* ---- Drawing ---- */
+
+    function markedText(text, marks) {
+        let at = 0;
+        const html = (marks || []).map(([from, to]) => {
+            const part = `${esc(text.slice(at, from))}<mark>${esc(text.slice(from, to))}</mark>`;
+            at = to;
+            return part;
+        });
+        return html.join('') + esc(text.slice(at));
+    }
+
+    // A long name or folder is cut in the middle, because its ending says most. ending: how many characters always stay.
+    function cutText(text, marks, ending) {
+        if (!ending) return markedText(text, marks);
+        const at = text.length - ending;
+        const part = (from, to) => markedText(text.slice(from, to), (marks || []).map(([a, b]) => [Math.max(a, from) - from, Math.min(b, to) - from]).filter(([a, b]) => a < b));
+        return `<span class="cs-cp-start">${part(0, at)}</span><span class="cs-cp-ending">${part(at, text.length)}</span>`;
+    }
+
+    // Of a file name the last letters with the type, of a folder the last one.
+    const nameEnding = (row, text) => (row.cut && text.length > 36 ? 14 : 0);
+    const folderEnding = (row, text) => (row.cut && text.length > 36 ? Math.min(26, text.length - Math.max(0, text.lastIndexOf('/'))) : 0);
+
+    function paletteRowHtml(row, index) {
+        const end = row.off || row.end;
+        return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(row.title)}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
+            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row.label, row.marks, nameEnding(row, row.label))}</span>
+            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row.detail, row.detailMarks, folderEnding(row, row.detail))}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${esc(end)}</span>` : ''}
+        </div>`;
+    }
+
+    function drawPalette() {
+        const { list, input, groups } = palette;
+        const rows = [];
+        const html = groups.map(group => {
+            const shown = group.rows.slice();
+            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: tr('codeStudio.moreFiles', '{{count}} more files', { count: (group.total - shown.length).toLocaleString() }), more: true });
+            const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
+            const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
+            const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';
+            return `<div role="group"${group.label ? ` aria-label="${esc(group.label)}"` : ''}>${head}${text ? `<div class="cs-cp-empty${group.label ? ' is-inline' : ''}">${esc(text)}</div>` : ''}${items}</div>`;
+        }).join('');
+        palette.rows = rows;
+        if (palette.html !== html) list.innerHTML = palette.html = html;
+        input.setAttribute('aria-expanded', String(rows.length > 0));
+        const { mode } = palette.query;
+        palette.element.querySelectorAll('[data-cp-mode]').forEach(chip => setAttribute(chip, 'aria-pressed', String(chip.dataset.cpMode === mode)));
+        setText(palette.element.querySelector('[data-cp-enter]'), mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
+        palette.element.querySelector('.cs-palette-side').hidden = mode === 'commands' || mode === 'symbols' || mode === 'line';
+        const note = paletteNote(mode, groups);
+        const noteElement = palette.element.querySelector('[data-cp-note]');
+        setText(noteElement, note.text);
+        setAttribute(noteElement, 'title', note.title || note.text || null);
+        palette.element.classList.toggle('has-note', !!note.text);
+        choosePaletteRow(rows.findIndex(row => row.key === palette.chosen));
+        announcePalette();
+    }
+
+    // What a screen reader hears once the typing rests: the count, or the sentence when nothing was found. The rows below
+    // that sentence are ways on, not results.
+    function announcePalette() {
+        const session = palette;
+        clearTimeout(session.announce);
+        session.announce = setTimeout(bind(() => {
+            if (palette !== session) return;
+            const hint = session.groups.find(group => group.empty && (group.id === 'none' || !session.rows.length));
+            setText(session.element.querySelector('[data-cp-status]'), hint ? hint.empty : session.rows.length ? tr('codeStudio.resultCount', 'Results: {{count}}', { count: session.rows.length }) : '');
+        }), 500);
+    }
+
+    /* ---- What is chosen ---- */
+
+    function choosePaletteRow(index, options) {
+        const { list, input, rows } = palette;
+        const row = rows[index];
+        palette.chosen = row ? row.key : '';
+        list.querySelectorAll('.cs-cp-item').forEach(element => {
+            const selected = Number(element.dataset.index) === index;
+            element.classList.toggle('selected', selected);
+            setAttribute(element, 'aria-selected', String(selected));
+            if (selected && options && options.scroll) {
+                element.scrollIntoView({ block: 'nearest' });
+                if (index === 0) list.scrollTop = 0; // With the heading above it.
+            }
+        });
+        setAttribute(input, 'aria-activedescendant', row ? 'cs-cp-' + index : null);
+        if (row && row.line && (palette.query.text || options)) peekAtLine(row.line);
+    }
+
+    const chosenPaletteIndex = () => palette.rows.findIndex(row => row.key === palette.chosen);
+
+    // Single steps go round, larger ones stop at the end.
+    function stepPalette(step) {
+        const last = palette.rows.length - 1;
+        if (last < 0) return;
+        const next = chosenPaletteIndex() + step;
+        const index = Math.abs(step) > 1 ? Math.max(0, Math.min(next, last)) : next < 0 ? last : next > last ? 0 : next;
+        choosePaletteRow(index, { scroll: true });
+    }
+
+    // The editor behind the search shows the line of the chosen row. Leaving without a choice leads back to where it was.
+    function peekAtLine(line) {
+        const view = focusedEditorView(activeTab());
+        const cm = state.cmModule;
+        if (!view || !view.scrollDOM || !cm || !cm.EditorView) return;
+        if (!palette.scroll) palette.scroll = { view, effect: view.scrollSnapshot ? view.scrollSnapshot() : null };
+        const { doc } = view.state;
+        view.dispatch({ effects: cm.EditorView.scrollIntoView(doc.line(Math.min(line, doc.lines)).from, { y: 'center' }) });
+    }
+
+    // What fits best is chosen, a sentence goes to Aura. Nothing is chosen while the best row can still be missing: as long as
+    // the list of files is being read, and when only weak hits stand there and the symbols of the project are on their way. A
+    // list that takes long does not keep a name that fits exactly waiting.
+    function firstChoice(groups, query) {
+        const rows = groups.flatMap(group => group.rows);
+        const aura = rows.find(row => row.key === 'aura');
+        if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
+        const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
+        if (!certain && groups.some(group => group.pending && (group.id === 'files' || !group.rows.length))) return '';
+        if (palette.symbolsPending && query.mode === 'files' && groups[0].best < 780) return '';
+        if (query.mode === 'symbols' && !query.text) {
+            const view = focusedEditorView(activeTab());
+            const line = view && view.state && view.state.doc ? view.state.doc.lineAt(view.state.selection.main.head).number : 0;
+            const before = rows.filter(row => row.line <= line);
+            if (before.length) return before[before.length - 1].key;
+        }
+        const first = rows.find(row => !row.off) || rows[0];
+        return !first || (first.key === 'aura' && palette.symbolsPending) ? '' : first.key;
+    }
+
+    /* ---- Searching ---- */
+
+    // typed: the input has changed, so everything is sorted anew. Otherwise results came late.
+    function updatePalette(typed) {
+        if (typed) {
+            palette.query = PALETTE_MODEL.parseQuery(palette.input.value);
+            palette.more = false;
+            palette.enter = null;
+            wantProjectSymbols();
+        }
+        const { query } = palette;
+        const fresh = paletteGroups(query, palette);
+        palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
+        const waited = !palette.chosen;
+        if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
+        drawPalette();
+        if (typed) {
+            // Setting it lays out the page, so only when it is needed.
+            if (palette.scrolled) palette.list.scrollTop = 0;
+            palette.scrolled = false;
+            if (query.mode === 'symbols' && !query.text) choosePaletteRow(chosenPaletteIndex(), { scroll: true });
+        }
+        if (palette.enter && palette.chosen) runPaletteRow(chosenPaletteIndex(), palette.enter.side);
+    }
+
+    // The symbols of the project are asked for once the typing rests, one question after the other. The last one counts.
+    function wantProjectSymbols() {
+        const session = palette;
+        const { mode, text, line } = session.query;
+        const wanted = mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
+        session.symbolError = '';
+        session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
+        clearTimeout(session.symbolTimer);
+        if (!session.symbolsPending) return;
+        session.symbolTimer = setTimeout(bind(async () => {
+            if (palette !== session || session.symbolsRunning) return;
+            session.symbolsRunning = true;
+            while (palette === session && session.symbolsPending) {
+                const asked = session.query.text;
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: err.message }));
+                if (palette !== session || !isLiveInstance(session.owner)) return;
+                if (session.query.text !== asked) continue;
+                session.symbolsPending = false;
+                session.symbolError = error;
+                runWithInstance(session.owner, () => updatePalette(false));
+            }
+            session.symbolsRunning = false;
+        }), 120);
+    }
+
+    // Reads the list of files in the background when it is missing or out of date.
+    function readPaletteFiles() {
+        const session = palette;
+        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+    }
+
+    // Changes the field, for example with the button of a prefix.
+    function setPaletteText(text) {
+        palette.input.value = text;
+        palette.input.focus();
+        palette.input.setSelectionRange(text.length, text.length);
+        updatePalette(true);
+    }
+
+    function runPaletteRow(index, side) {
+        const row = palette.rows[index];
+        // Nothing to choose yet: Enter counts for what arrives.
+        if (!row) palette.enter = { side };
+        else if (row.more) {
+            palette.more = true;
+            const first = palette.rows[index - 1];
+            palette.groups = paletteGroups(palette.query, palette);
+            palette.chosen = first ? first.key : '';
+            drawPalette();
+            stepPalette(1);
+        } else if (row.go !== undefined) setPaletteText(row.go);
+        else if (row.again) {
+            readPaletteFiles();
+            updatePalette(true);
+        }
+        else if (row.run && !row.off) {
+            const { owner } = palette;
+            closePalette(owner.windowId, true);
+            runWithInstance(owner, () => row.run(side));
+        }
+    }
+
+    /* ---- Keys ---- */
+
+    // The shortcuts of the studio work here too. Those that open the search change what is searched, the same one again goes to
+    // the next row. All others close the search first.
+    function runStudioKeyInPalette(event) {
+        const command = canBeShortcut(event) && commandForKey(event, { typing: true });
+        if (!command) return false;
+        const prefix = { 'go-to-file': '', 'command-palette': '>', 'go-to-symbol': '@', 'go-to-project-symbol': '#', 'go-to-line': ':' }[command.id];
+        if (prefix === undefined) {
+            closePalette();
+            runShortcut(command, event);
+        } else if (prefix === palette.query.prefix) stepPalette(1);
+        else setPaletteText(prefix + palette.query.text);
+        return true;
+    }
+
+    function onPaletteKey(event) {
+        if (event.isComposing || event.keyCode === 229) return; // The keys belong to the input method.
+        const inField = event.target === palette.input;
+        const bare = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+        if (PALETTE_STEPS[event.key] && bare) {
+            palette.input.focus();
+            stepPalette(PALETTE_STEPS[event.key]);
+        } else if (event.key === 'Enter' && inField) {
+            const aura = palette.rows.findIndex(row => row.key === 'aura');
+            if (event.shiftKey && aura >= 0) runPaletteRow(aura);
+            else if (!event.repeat) runPaletteRow(chosenPaletteIndex(), event.ctrlKey || event.metaKey);
+        } else if (event.key === 'Escape') closePalette();
+        else if (!runStudioKeyInPalette(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    /* ---- Opening and closing ---- */
 
     function openPalette(windowId, query) {
         closePalette();
         const instance = windowId ? instances.get(windowId) : currentInstance();
         if (!isLiveInstance(instance)) return;
         closeOverlays();
-        const placeholder = tr('codeStudio.cpPlaceholder', 'Search files, commands, tabs...');
+        runWithInstance(instance, () => buildPalette(typeof query === 'string' ? query : ''));
+    }
+
+    function buildPalette(query) {
+        const session = {
+            owner: state, groups: [], rows: [], chosen: '', query: PALETTE_MODEL.parseQuery(query), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
+        };
+        const placeholder = tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
+        const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;
         const element = document.createElement('div');
         element.className = 'cs-command-palette-backdrop';
         element.innerHTML = `<div class="cs-command-palette" role="dialog" aria-modal="true" aria-label="${esc(tr('codeStudio.commandPalette', 'Command Palette'))}">
             <div class="cs-command-palette-input">${csIcon('search', 16)}
                 <input type="text" role="combobox" aria-expanded="true" aria-controls="cs-cp-list" aria-autocomplete="list" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="go" autocapitalize="off">
+                <div class="cs-cp-modes" role="group" aria-label="${esc(tr('codeStudio.paletteModes', 'Search only'))}">
+                    ${PALETTE_MODES.map(([id, prefix, label]) => `<button type="button" class="cs-kbd cs-cp-mode" data-cp-mode="${id}" data-prefix="${esc(prefix)}" aria-pressed="false"><span aria-hidden="true">${esc(prefix)}</span> ${esc(label())}</button>`).join('')}
+                </div>
             </div>
-            <div class="cs-command-palette-results cs-scroll" id="cs-cp-list" data-cp-results role="listbox"></div>
-            <div class="cs-command-palette-foot" aria-hidden="true">
-                <span><kbd class="cs-kbd">:</kbd>${esc(tr('codeStudio.paletteLine', 'Line'))}</span><span><kbd class="cs-kbd">@</kbd>${esc(tr('codeStudio.symbols', 'Symbols'))}</span>
-                <span class="cs-palette-side"><kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter'))}</kbd>${esc(tr('codeStudio.openToSide', 'Open to the Side'))}</span>
-            </div>
+            <div class="cs-command-palette-results cs-scroll" id="cs-cp-list" data-cp-results role="listbox" aria-label="${esc(tr('codeStudio.results', 'Results'))}"></div>
+            <div class="cs-command-palette-foot"><span class="cs-cp-keys" aria-hidden="true">${esc(shortcutText('Up') + shortcutText('Down'))} ${esc(tr('codeStudio.paletteChoose', 'choose'))}</span>
+                <span class="cs-cp-keys" aria-hidden="true">${esc(shortcutText('Enter'))} <span data-cp-enter></span></span><span class="cs-palette-side cs-cp-keys" aria-hidden="true">${esc(shortcutText('Ctrl+Enter'))} ${esc(tr('codeStudio.paletteOpenSide', 'open beside'))}</span>
+                <span class="cs-cp-note" data-cp-note></span></div>
+            <div class="cs-sr" role="status" data-cp-status></div>
         </div>`;
         document.body.append(element);
-        Object.assign(palette, { owner: instance, element, query: typeof query === 'string' ? query : '', release: trapDialogFocus(element) });
-        runWithInstance(instance, placePalette);
-        const input = element.querySelector('input');
-        const list = element.querySelector('[data-cp-results]');
-        const row = event => event.target.closest('.cs-cp-item');
-        const inside = fn => bindInstance(instance, fn);
-        input.value = palette.query;
-        input.addEventListener('input', inside(() => {
-            palette.query = input.value.trim();
-            palette.items = paletteItems(palette.query);
-            renderPaletteItems();
-        }));
-        input.addEventListener('keydown', inside(event => {
-            const steps = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
-            if (event.isComposing) return;
-            if (steps[event.key]) {
-                const last = palette.items.length - 1;
-                const next = palette.selected + steps[event.key];
-                selectPaletteItem(Math.abs(steps[event.key]) > 1 ? next : next < 0 ? last : next > last ? 0 : next, true);
-            } else if (event.key === 'Enter') runPaletteItem(palette.selected, event.ctrlKey || event.metaKey);
-            else if (event.key === 'Escape') closePalette();
-            else return;
-            event.preventDefault();
-            event.stopPropagation();
-        }));
-        element.addEventListener('mousedown', event => {
-            if (event.target === element) closePalette();
-            else if (event.target !== input) event.preventDefault(); // The keyboard stays in the field.
-        });
-        list.addEventListener('click', inside(event => { if (row(event)) runPaletteItem(Number(row(event).dataset.index), event.ctrlKey || event.metaKey); }));
-        list.addEventListener('mousemove', inside(event => {
-            const target = row(event);
-            if (target && Number(target.dataset.index) !== palette.selected) selectPaletteItem(Number(target.dataset.index));
-        }));
-        runWithInstance(instance, () => {
-            palette.items = paletteItems(palette.query);
-            renderPaletteItems();
-        });
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        palette = Object.assign(session, { element, input: element.querySelector('input'), list: element.querySelector('[data-cp-results]'), release: trapDialogFocus(element) });
+        placePalette();
+        unfoldPalette();
+        wirePalette(session);
+        session.input.value = query;
+        updatePalette(true);
+        session.input.focus();
+        session.input.setSelectionRange(query.length, query.length);
+        readPaletteFiles();
+        // What comes quickly comes without a notice.
+        session.slowTimer = setTimeout(bind(() => { if (palette === session) { session.slow = true; updatePalette(false); } }), 200);
     }
 
-    // Unfolds out of the command center, over the window it belongs to.
+    function wirePalette(session) {
+        const { element, input, list } = session;
+        const inside = fn => bindInstance(session.owner, event => (palette === session ? fn(event) : undefined));
+        const rowOf = event => { const row = event.target.closest('.cs-cp-item'); return row ? Number(row.dataset.index) : -1; };
+        const place = inside(placePalette);
+        input.addEventListener('input', inside(() => updatePalette(true)));
+        element.addEventListener('keydown', inside(onPaletteKey));
+        element.addEventListener('mousedown', inside(event => {
+            if (event.target === element) closePalette();
+            else if (event.target !== input) event.preventDefault(); // The keyboard stays in the field.
+        }));
+        element.addEventListener('focusout', inside(event => { if (event.relatedTarget && !element.contains(event.relatedTarget)) closePalette(); }));
+        element.querySelector('.cs-cp-modes').addEventListener('click', inside(event => {
+            const chip = event.target.closest('[data-cp-mode]');
+            if (chip) setPaletteText((chip.dataset.cpMode === session.query.mode ? '' : chip.dataset.prefix) + session.query.text);
+        }));
+        list.addEventListener('click', inside(event => { if (rowOf(event) >= 0) runPaletteRow(rowOf(event), event.ctrlKey || event.metaKey); }));
+        // New rows under a pointer that rests do not count as a movement.
+        list.addEventListener('mousemove', inside(event => {
+            const at = `${event.clientX},${event.clientY}`;
+            const moved = session.pointer && session.pointer !== at;
+            session.pointer = at;
+            if (moved && rowOf(event) >= 0 && rowOf(event) !== chosenPaletteIndex()) choosePaletteRow(rowOf(event), {});
+        }));
+        list.addEventListener('scroll', () => { session.scrolled = true; }, { passive: true });
+        window.addEventListener('resize', place);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', place);
+        session.unwire = () => {
+            window.removeEventListener('resize', place);
+            if (window.visualViewport) window.visualViewport.removeEventListener('resize', place);
+        };
+    }
+
+    // In the middle of the window it belongs to, on the line of the field in the deck. A screen keyboard makes it smaller.
     function placePalette() {
         const frame = (state.root.closest('.vd-window') || state.root).getBoundingClientRect();
+        const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const box = palette.element.querySelector('.cs-command-palette');
         const width = Math.min(640, frame.width - 24, window.innerWidth - 24);
         const top = Math.max(8, frame.top + 7);
+        box.classList.toggle('is-narrow', width < 560);
         box.style.width = width + 'px';
         box.style.left = Math.round(Math.max(12, Math.min(frame.left + (frame.width - width) / 2, window.innerWidth - width - 12))) + 'px';
         box.style.top = Math.round(top) + 'px';
-        box.style.maxHeight = Math.round(Math.max(220, Math.min(560, window.innerHeight - top - 16))) + 'px';
+        box.style.maxHeight = Math.round(Math.max(200, Math.min(580, height - top - 16))) + 'px';
     }
 
-    function closePalette(windowId) {
-        if (!palette.element || (windowId && palette.owner.windowId !== windowId)) return;
-        const { element, release } = palette;
-        Object.assign(palette, { owner: null, element: null, items: [], release: null });
-        element.remove();
-        release();
+    // It grows out of the field in the deck. Where that is not on the screen it only fades in.
+    function unfoldPalette() {
+        const box = palette.element.querySelector('.cs-command-palette');
+        const field = state.deck && state.deck.element.querySelector('[data-deck-center]');
+        const from = field && field.getBoundingClientRect();
+        if (!from || !from.width) return;
+        const to = box.getBoundingClientRect();
+        box.classList.add('is-unfolding');
+        box.style.setProperty('--cs-cp-left', Math.max(0, Math.round(from.left - to.left)) + 'px');
+        box.style.setProperty('--cs-cp-right', Math.max(0, Math.round(to.right - from.right)) + 'px');
+        box.style.setProperty('--cs-cp-field', Math.round(from.height) + 'px');
     }
+
+    // done: a row was chosen, so the editor stays where it is.
+    function closePalette(windowId, done) {
+        if (!palette || (windowId && palette.owner.windowId !== windowId)) return;
+        const session = palette;
+        palette = null;
+        [session.announce, session.symbolTimer, session.slowTimer].forEach(clearTimeout);
+        session.unwire();
+        session.element.remove();
+        const { scroll } = session;
+        if (scroll && scroll.effect && !done && scroll.view.dom.isConnected) scroll.view.dispatch({ effects: scroll.effect });
+        session.release();
+    }
+
+    function openCommandSearch(query) { openPalette(state.windowId, query); }
 
     window.CodeStudioCommandPalette = {
         open: openPalette,
-        close: closePalette,
-        toggle(windowId) {
-            if (palette.element && (!windowId || palette.owner.windowId === windowId)) closePalette();
-            else openPalette(windowId);
-        },
+        close: windowId => closePalette(windowId),
         // What is possible has changed, for example the desktop is read-only now.
         refresh(windowId) {
-            if (!palette.element || palette.owner.windowId !== windowId) return;
+            if (!palette || palette.owner.windowId !== windowId) return;
             runWithInstance(palette.owner, () => {
-                palette.items = paletteItems(palette.query);
-                renderPaletteItems();
+                palette.commands = paletteCommands();
+                palette.groups = paletteGroups(palette.query, palette);
+                if (!palette.groups.some(group => group.rows.some(row => row.key === palette.chosen))) palette.chosen = firstChoice(palette.groups, palette.query);
+                drawPalette();
             });
         }
     };
 
 ;
 /* ui/js/desktop/apps/code-studio/shortcuts.js */
-    // Shortcuts. The table is the command registry: a command with a "shortcut" gets its key here, and its "scope" says where:
-    //   'global'   everywhere in the window, also in the terminal
-    //   none       everywhere but in the terminal, whose keys belong to the shell
-    //   'text'     not in the terminal and not while typing in a field, except in the code editor
-    //   'editor'   the code editor handles the key itself; the shortcut is only shown
+    // Shortcuts. The table is the command registry: a command with a "shortcut" gets its keys here. What a shortcut means on a
+    // keyboard, and which ones the browser and the terminal keep, stands in shortcut-keys.js. "scope" narrows it further:
+    //   none       everywhere in the window; in the terminal only what the shell gives up
+    //   'text'     not while typing in a field, except in the code editor, and not in the terminal
+    //   'editor'   the code editor handles the key itself. Here it only gets the keys that the editor does not know, such as
+    //              the other places of the signs on a German keyboard
     // The keys are taken before the editor and the desktop see them, so that no key does two things.
 
-    const SHORTCUT_KEYS = { up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright' };
-    // On some keyboards these need Shift, so Shift does not count.
-    const SHORTCUT_ANY_SHIFT = { '=': '+', '-': '_', '0': '=', '?': '?' };
-    const isMacKeyboard = /mac|iphone|ipad/i.test(navigator.platform || '');
-    const parsedShortcuts = new Map();
+    const SHORTCUTS = window.CodeStudioShortcutKeys;
+
+    // Known from the start, because the commands are registered while the bundle loads.
+    function studioKeyboard() {
+        if (!studioKeyboard.env) {
+            const agent = navigator.userAgent || '';
+            studioKeyboard.env = {
+                mac: /mac|iphone|ipad/i.test(navigator.platform || ''),
+                browser: /firefox|fxios/i.test(agent) ? 'firefox' : /safari/i.test(agent) && !/chrom|crios|android/i.test(agent) ? 'safari' : 'chromium',
+                app: ['standalone', 'window-controls-overlay', 'minimal-ui'].some(mode => window.matchMedia(`(display-mode: ${mode})`).matches),
+                layout: window.CodeStudioShortcutKeys.layoutFor(navigator.language)
+            };
+        }
+        return studioKeyboard.env;
+    }
+
+    // Labels such as "Strg #" depend on the layout. Everything but the menu bar of the desktop reads them when it is drawn.
+    function setKeyboardLayout(layout) {
+        const env = studioKeyboard();
+        if (layout === env.layout) return;
+        env.layout = layout;
+        instances.forEach(instance => runWithInstance(instance, renderWindowMenus));
+    }
+
+    function readKeyboardLayout() {
+        const keyboard = navigator.keyboard;
+        if (!keyboard || typeof keyboard.getLayoutMap !== 'function') return;
+        keyboard.getLayoutMap().then(map => { if (map.size) setKeyboardLayout(SHORTCUTS.layoutFromMap(map.entries())); }).catch(() => {});
+    }
 
     function isEditableTarget(element) {
         if (!element || element === document.body) return false;
@@ -19065,51 +20950,61 @@
         return !!(element && typeof element.closest === 'function' && element.closest('.code-studio-terminal'));
     }
 
-    function openCommandPalette() {
-        window.CodeStudioCommandPalette.toggle(state.windowId);
-    }
-
-    function parseShortcut(shortcut) {
-        if (!parsedShortcuts.has(shortcut)) {
-            const parts = shortcut.split('+');
-            const key = (parts.pop() || '+').toLowerCase();
-            parsedShortcuts.set(shortcut, { mod: parts.includes('Ctrl'), shift: parts.includes('Shift'), alt: parts.includes('Alt'), key: SHORTCUT_KEYS[key] || key });
-        }
-        return parsedShortcuts.get(shortcut);
-    }
-
-    function shortcutMatches(event, shortcut) {
-        const want = parseShortcut(shortcut);
-        if (want.mod !== (event.ctrlKey || event.metaKey) || want.alt !== event.altKey) return false;
-        const key = String(event.key || '').toLowerCase();
-        if (Object.hasOwn(SHORTCUT_ANY_SHIFT, want.key) && !want.shift) return key === want.key || key === SHORTCUT_ANY_SHIFT[want.key];
-        if (want.shift !== event.shiftKey) return false;
-        // The place of the key counts as well: with Alt or another alphabet it types a different character.
-        return key === want.key || (/^[a-z]$/.test(want.key) && event.code === 'Key' + want.key.toUpperCase()) || (want.key === String.fromCharCode(92) && event.code === 'Backslash');
-    }
-
-    // Does the keyboard belong to this window? The deck lies in the title bar, outside of the app. While nothing has the
-    // focus, as right after opening, the keys go to the active window, unless a dialog is open.
+    // Does the keyboard belong to this window? The deck lies in the title bar and popovers on the page, both outside of the
+    // app. While nothing has the focus, as right after opening, the keys go to the active window, unless a dialog is open.
     function studioHasFocus() {
         const focused = document.activeElement;
-        if (focused && focused !== document.body) return state.root.contains(focused) || !!(state.deck && state.deck.element.contains(focused));
+        if (focused && focused !== document.body) {
+            return state.root.contains(focused) || !!(state.deck && state.deck.element.contains(focused))
+                || openOverlays().some(overlay => overlay.windowId === state.windowId && overlay.element.contains(focused));
+        }
         const shown = element => element.getClientRects().length > 0;
         const frame = state.root.closest('.vd-window.active');
         return !!frame && shown(frame) && !Array.from(document.querySelectorAll('[aria-modal="true"], .vd-modal-backdrop')).some(shown);
     }
 
+    // The command of a key press, first one that can run now, so that two commands can share a key: F5 starts and goes on.
+    // place: { terminal, editor, typing } says where the focus is.
+    function commandForKey(event, place) {
+        const env = studioKeyboard();
+        const found = [];
+        commandTable.forEach(command => {
+            const shortcut = (command.allShortcuts || SHORTCUTS.allShortcutsOf(command, env)).find(keys => SHORTCUTS.matches(event, keys, env));
+            if (!shortcut) return;
+            if (place.terminal && (command.scope === 'text' || command.scope === 'editor' || !SHORTCUTS.worksInTerminal(shortcut, env))) return;
+            if (place.typing && command.scope === 'text') return;
+            if (command.scope === 'editor' && !(place.editor && (shortcut !== command.shortcut || SHORTCUTS.editorMisses(event, shortcut)))) return;
+            found.push(command);
+        });
+        return found.find(command => commandAvailable(command.id)) || found[0] || null;
+    }
+
+    // A key without Ctrl, Alt or Command types something, except the function keys and "?".
+    function canBeShortcut(event) {
+        return !event.isComposing && (event.ctrlKey || event.metaKey || event.altKey || event.key === '?' || /^F\d+$/.test(event.key))
+            && !SHORTCUTS.typesCharacter(event, studioKeyboard());
+    }
+
+    // Runs the command, or says why it cannot run: a key that does nothing looks broken.
+    function runShortcut(command, event) {
+        if (event.repeat && !command.repeats) return;
+        const reason = commandReason(command.id);
+        if (reason) flashStatus(`${commandLabel(command.id)}: ${reason}`);
+        else runCommand(command.id);
+    }
+
     function onStudioKey(event) {
-        const plain = !(event.ctrlKey || event.metaKey || event.altKey);
-        if ((plain && event.key !== '?' && !/^F[0-9]+$/.test(event.key)) || event.isComposing || !studioHasFocus()) return;
-        if (event.getModifierState && event.getModifierState('AltGraph')) return; // AltGr types a character.
-        const terminal = isTerminalTarget(event.target);
-        const typing = isEditableTarget(event.target) && (event.key === '?' || !event.target.closest('[data-editor]'));
-        const command = Array.from(commandTable.values()).find(item => item.shortcut && item.scope !== 'editor'
-            && !(terminal && item.scope !== 'global') && !(typing && item.scope === 'text') && shortcutMatches(event, item.shortcut));
+        setKeyboardLayout(SHORTCUTS.learnLayout(studioKeyboard().layout, event));
+        if (!canBeShortcut(event) || !studioHasFocus()) return;
+        const target = event.target;
+        const inside = selector => !!(target && target.closest && target.closest(selector));
+        const command = commandForKey(event, {
+            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]'))
+        });
         if (!command) return;
         event.preventDefault();
         event.stopPropagation();
-        if (!event.repeat || command.category === 'view') runCommand(command.id);
+        runShortcut(command, event);
     }
 
     // Escape goes to the innermost thing that is open. The editor and the menus have had their turn before.
@@ -19130,62 +21025,129 @@
             document.removeEventListener('keydown', onKey, true);
             document.removeEventListener('keydown', onEscape);
         });
+        readKeyboardLayout();
     }
 
-    // The shortcut as it stands on the keyboard of the user.
+    /* ---- What is written on the keys ---- */
+
+    function shortcutWords() {
+        return {
+            Ctrl: tr('codeStudio.keyCtrl', 'Ctrl'), Shift: tr('codeStudio.keyShift', 'Shift'), Delete: tr('codeStudio.keyDelete', 'Del'), Click: tr('codeStudio.keyClick', 'Click'),
+            Escape: 'Esc', Space: tr('codeStudio.keySpace', 'Space'), Home: tr('codeStudio.keyHome', 'Home'), End: tr('codeStudio.keyEnd', 'End'),
+            PageUp: tr('codeStudio.keyPageUp', 'Page Up'), PageDown: tr('codeStudio.keyPageDown', 'Page Down')
+        };
+    }
+
+    // The shortcut as it stands on the keyboard of the user, such as "Strg ⇧ U".
     function shortcutText(shortcut) {
-        if (!shortcut) return '';
-        const parts = shortcut.split('+');
-        const key = parts.pop() || '+';
-        const names = {
-            Ctrl: isMacKeyboard ? String.fromCodePoint(0x2318) : tr('codeStudio.keyCtrl', 'Ctrl'), Shift: '\u21e7',
-            Alt: isMacKeyboard ? String.fromCodePoint(0x2325) : 'Alt', Up: '\u2191', Down: '\u2193', Left: '\u2190', Right: '\u2192', Enter: '\u21b5',
-            Delete: tr('codeStudio.keyDelete', 'Del'), Click: tr('codeStudio.keyClick', 'Click')
-        };
-        return [...parts, key].map(part => names[part] || part).join(isMacKeyboard ? '' : ' ');
+        return SHORTCUTS.label(shortcut, studioKeyboard(), shortcutWords());
     }
 
-    /* ---- The overview (?) ---- */
+    // The same for screen readers and for searching: "Strg + Umschalt + U".
+    function shortcutSpoken(shortcut) {
+        return SHORTCUTS.spoken(shortcut, studioKeyboard(), shortcutWords());
+    }
 
+    function shortcutKbd(shortcut) {
+        return `<kbd class="cs-kbd"><span aria-hidden="true">${esc(shortcutText(shortcut))}</span><span class="cs-sr">${esc(shortcutSpoken(shortcut))}</span></kbd>`;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/shortcut-sheet.js */
+    // The overview of all shortcuts, made from the command registry. The search in it finds a command by its name, by other words
+    // for it and by its keys, as they stand on the keyboard ("Strg B") or as they are spoken ("Strg + B").
+
+    // Keys that belong to no command: they act inside of a list or together with the mouse.
+    function shortcutExtras() {
+        return {
+            edit: [{ label: tr('codeStudio.addCursor', 'Add Cursor'), keys: ['Ctrl+Click'] }],
+            go: [
+                { label: tr('codeStudio.openToSide', 'Open to the Side'), keys: ['Ctrl+Enter'] },
+                { label: tr('codeStudio.askFromSearch', 'Ask Aura from the command palette'), keys: ['Shift+Enter'] }
+            ],
+            explorer: [
+                { label: tr('codeStudio.treeNavigate', 'Navigate with arrow keys'), keys: ['Up', 'Down', 'Left', 'Right'] },
+                { label: tr('codeStudio.renameFile', 'Rename File'), keys: ['F2'] },
+                { label: tr('desktop.delete', 'Delete'), keys: ['Delete'] }
+            ]
+        };
+    }
+
+    // [{ title, rows: [{ label, keys, words }] }]. A category that a package brings along gets a section of its own.
     function shortcutSections() {
-        const title = {
-            file: tr('codeStudio.shortcutsFile', 'File'), edit: tr('codeStudio.shortcutsEditing', 'Editing'), view: tr('codeStudio.shortcutsView', 'View'),
-            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run')
-        };
-        const more = {
-            edit: [[tr('codeStudio.addCursor', 'Add Cursor'), 'Ctrl+Click']],
-            go: [[tr('codeStudio.openToSide', 'Open to the Side'), 'Ctrl+Enter']]
-        };
-        const sections = Object.keys(title).map(category => ({
-            title: title[category],
-            rows: Array.from(commandTable.values()).filter(command => command.shortcut && (command.category === category || (category === 'file' && command.category === 'tabs')))
-                .map(command => [commandLabel(command.id), command.shortcut]).concat(more[category] || [])
-        }));
-        sections.push({
-            title: tr('codeStudio.shortcutsExplorer', 'Explorer'),
-            rows: [[tr('codeStudio.treeNavigate', 'Navigate with arrow keys'), 'Up'], [tr('codeStudio.renameFile', 'Rename File'), 'F2'], [tr('desktop.delete', 'Delete'), 'Delete']]
+        const extras = shortcutExtras();
+        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'git', 'aura'].map(category => [category, []]));
+        commandTable.forEach(command => {
+            const keys = [command.shortcut, ...(command.moreShortcuts || [])].filter(Boolean);
+            if (!keys.length) return;
+            if (!sections.has(command.category)) sections.set(command.category, []);
+            sections.get(command.category).push({ label: commandLabel(command.id), keys, words: command.words });
         });
-        return sections;
+        sections.set('explorer', []);
+        return Array.from(sections, ([category, rows]) => ({
+            title: category === 'explorer' ? tr('codeStudio.shortcutsExplorer', 'Explorer') : commandCategory(category) || category,
+            rows: rows.concat(extras[category] || [])
+        })).filter(section => section.rows.length);
+    }
+
+    // The keys that work while the terminal has the focus, one example for each kind.
+    function terminalNote() {
+        const key = shortcut => shortcutText(shortcut);
+        return tr('codeStudio.shortcutsTerminal', 'In the terminal the keys belong to the shell. These still work there: {{keys}} and everything with {{shift}} or {{alt}}.', {
+            keys: ['Control+`', 'Ctrl+J', 'Ctrl+P', 'F5', 'Ctrl+=', 'Ctrl+-'].map(key).join(', '), shift: key('Ctrl+Shift+A').replace(/\s?A$/, ''), alt: key('Ctrl+Alt+A').replace(/\s?A$/, '')
+        });
+    }
+
+    // Only what really stands there counts. A single letter means the key of that name, not every word it occurs in.
+    function shortcutListHtml(sections, query) {
+        const wanted = PALETTE_MODEL.fold(query).split(/[\s+]+/).filter(Boolean);
+        const has = (text, word) => (word.length > 1 ? text.includes(word) : text.split(/[\s+]+/).includes(word));
+        const keyText = keys => PALETTE_MODEL.fold(`${shortcutText(keys)} ${shortcutSpoken(keys)}`);
+        const fits = (row, title) => {
+            const text = [PALETTE_MODEL.fold(`${row.label} ${title}`), ...row.keys.map(keyText)].join(' ');
+            const others = ' ' + PALETTE_MODEL.fold((row.words || []).join(' ')); // These count from the beginning of a word on.
+            return wanted.every(word => has(text, word) || (word.length > 1 && others.includes(' ' + word)));
+        };
+        // Marked is the name when the words stand in it, otherwise the keys that have them.
+        const name = label => {
+            const text = PALETTE_MODEL.fold(label);
+            const word = wanted.filter(item => item.length > 1 && text.includes(item)).sort((a, b) => b.length - a.length)[0];
+            return markedText(label, word ? [[text.indexOf(word), text.indexOf(word) + word.length]] : []);
+        };
+        const keyHits = (row, keys) => {
+            const rest = wanted.filter(word => !has(PALETTE_MODEL.fold(row.label), word));
+            return rest.length > 0 && rest.every(word => has(keyText(keys), word));
+        };
+        const html = sections.map(section => {
+            const rows = section.rows.filter(row => fits(row, section.title));
+            return rows.length ? `<section class="cs-shortcut-section"><h4>${esc(section.title)}</h4><dl>${rows.map(row => `<div class="cs-shortcut-row">
+                <dt>${name(row.label)}</dt><dd>${row.keys.map(keys => `<span${keyHits(row, keys) ? ' class="is-hit"' : ''}>${shortcutKbd(keys)}</span>`).join('')}</dd></div>`).join('')}</dl></section>` : '';
+        }).join('');
+        return html ? `<div class="cs-shortcut-columns">${html}</div>` : `<p class="cs-shortcut-empty">${esc(tr('codeStudio.noShortcutFound', 'No shortcut fits. The command palette also finds commands without one:'))} ${shortcutKbd(commandTable.get('command-palette').shortcut)}</p>`;
     }
 
     function showShortcutOverlay() {
         const instance = state;
         if (instance.shortcutClose) { instance.shortcutClose(); return; }
         const close = tr('desktop.close', 'Close');
+        const search = tr('codeStudio.searchShortcuts', 'Search commands or keys');
+        const sections = shortcutSections();
         const overlay = document.createElement('div');
         overlay.className = 'cs-shortcut-overlay';
         overlay.innerHTML = `<div class="cs-shortcut-modal" role="dialog" aria-modal="true" aria-labelledby="cs-shortcut-title">
             <div class="cs-shortcut-modal-head">
                 <h3 id="cs-shortcut-title">${esc(tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'))}</h3>
+                <div class="cs-field">${csIcon('search', 14)}<input type="text" data-shortcut-search placeholder="${esc(search)}" aria-label="${esc(search)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search"></div>
                 <button type="button" class="cs-iconbtn" data-close-overlay title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 16)}</button>
             </div>
-            <div class="cs-shortcut-modal-body cs-scroll">${shortcutSections().map(section => `<div class="cs-shortcut-section">
-                <h4>${esc(section.title)}</h4>
-                ${section.rows.map(([label, keys]) => `<div class="cs-shortcut-row"><span>${esc(label)}</span><kbd class="cs-kbd">${esc(shortcutText(keys))}</kbd></div>`).join('')}
-            </div>`).join('')}</div>
+            <div class="cs-shortcut-modal-body cs-scroll" tabindex="0" data-shortcut-list>${shortcutListHtml(sections, '')}</div>
+            <p class="cs-shortcut-note">${esc(terminalNote())}</p>
+            <div class="cs-sr" role="status" data-shortcut-count></div>
         </div>`;
         document.body.appendChild(overlay);
         const releaseFocus = trapDialogFocus(overlay);
+        const input = overlay.querySelector('[data-shortcut-search]');
+        const list = overlay.querySelector('[data-shortcut-list]');
         let unregister = () => {};
         const done = () => {
             unregister();
@@ -19193,17 +21155,28 @@
             overlay.remove();
             releaseFocus();
         };
+        const filter = bind(() => {
+            list.innerHTML = shortcutListHtml(sections, input.value.trim());
+            list.scrollTop = 0;
+            const empty = list.querySelector('.cs-shortcut-empty');
+            setText(overlay.querySelector('[data-shortcut-count]'), empty ? empty.textContent : input.value.trim() ? tr('codeStudio.resultCount', 'Results: {{count}}', { count: list.querySelectorAll('.cs-shortcut-row').length }) : '');
+        });
         unregister = registerDisposer(done);
         instance.shortcutClose = done;
+        input.addEventListener('input', filter);
         overlay.addEventListener('keydown', event => {
-            if (event.key !== 'Escape') return;
+            if (event.isComposing) return;
+            if (event.key === 'Escape') {
+                // One step back: first the search, then the overview.
+                if (input.value) { input.value = ''; filter(); input.focus(); } else done();
+            } else if (event.target === input && PALETTE_STEPS[event.key]) list.scrollBy({ top: Math.sign(PALETTE_STEPS[event.key]) * (event.key.startsWith('Page') ? list.clientHeight - 40 : 52) });
+            else return;
             event.preventDefault();
             event.stopPropagation();
-            done();
         });
         overlay.querySelector('[data-close-overlay]').addEventListener('click', done);
         overlay.addEventListener('mousedown', event => { if (event.target === overlay) done(); });
-        overlay.querySelector('[data-close-overlay]').focus();
+        input.focus();
     }
 
 ;

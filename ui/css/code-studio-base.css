@@ -407,6 +407,7 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 }
 
 .cs-field > :is(input, textarea) {
+    --vd-theme-amiga-ring: transparent; /* the field around it has the ring */
     flex: 1;
     min-width: 0;
     height: 100%;
