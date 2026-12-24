@@ -152,10 +152,10 @@
                     endTreeEdit(edit, null);
                     const changed = err.code === 'workspace_changed';
                     if (edit.saved || (changed && err.sent)) return; // It is done. Whoever did it has said so.
-                    showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: changed ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : fileErrorText(err), tone: 'danger' });
+                    showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: changed ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : errorText(err), tone: 'danger' });
                     return;
                 }
-                showTreeNameError(input, fileErrorText(err));
+                showTreeNameError(input, errorText(err));
                 if (document.activeElement !== input) input.focus({ preventScroll: true });
             });
             return;

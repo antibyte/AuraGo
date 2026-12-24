@@ -277,7 +277,7 @@
         note.toggleAttribute('data-wsd-no-match', !dialog.devicesLoading && !dialog.devicesError && !shown && !!query);
         setAttribute(note, 'role', dialog.devicesError ? 'alert' : null);
         if (note.hidden) note.replaceChildren();
-        else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton" aria-hidden="true"></div>'.repeat(3);
+        else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton cs-skeleton" aria-hidden="true"></div>'.repeat(3);
         else if (dialog.devicesError) {
             note.innerHTML = `<strong>${esc(dialog.devicesError.title)}</strong><p>${esc(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
         } else {

@@ -255,7 +255,7 @@
         const plan = model.searchRequests(options);
         // The old list stays until the new one is there. Only a search that takes long says so.
         const slow = setTimeout(() => { if (current()) runWithInstance(target, () => {
-            renderSearchSummary(tr('codeStudio.searchRunning', 'Searching...'));
+            renderSearchSummary(tr('codeStudio.searchRunning', 'Searching…'));
             renderSearchNote();
         }); }, SEARCH_REST);
         let answers = [];

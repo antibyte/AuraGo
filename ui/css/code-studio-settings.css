@@ -109,7 +109,7 @@
 
 .cs-settings-code { display: block; overflow: hidden; color: var(--cs-syn-plain); font: inherit; tab-size: 4; white-space: pre; }
 
-.cs-settings-sample { flex: 1; min-width: 0; padding: 12px 14px; overflow: hidden; border: 1px solid var(--cs-line); border-radius: var(--cs-radius-card); background: var(--cs-isle); }
+.cs-settings-sample { flex: 1; min-width: 0; padding: 12px 14px; overflow: auto hidden; border: 1px solid var(--cs-line); border-radius: var(--cs-radius-card); background: var(--cs-isle); scrollbar-width: thin; }
 .cs-settings-sample > code { font: 400 var(--cs-code-size)/var(--cs-code-line) var(--cs-code-font); }
 
 /* Eight cards: four in a row where they fit, otherwise two, so that no row has a gap. */

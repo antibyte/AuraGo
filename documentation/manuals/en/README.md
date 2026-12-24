@@ -150,6 +150,7 @@ Your data stays with the installation. **Hosted models still see their request i
 47. [Chibi Sensei](47-chibi-sensei.md) — Training studio for small models
 48. [TurboFlash](48-turboflash.md) — Flashing firmware in the browser
 49. [HomeDash](49-homedash.md) — Dashboards for devices and sensors
+50. [Code Studio](50-code-studio.md) — Development environment with Git, terminal and Aura
 
 > Number 35 stays free: chapter 35 (Goldfish Adventure) was removed with commit `f09250232`.
 
@@ -165,7 +166,7 @@ Seven routes through the manual — depending on what you are here for:
 - 🧠 **Automation:** [Memory](09-memory.md) → [Personality](10-personality.md) → [Mission Control](11-missions.md) → [Co-agents](15-coagents.md) → [Skills](19-skills.md) → [Internal tools](22-internal-tools.md)
 - 📖 **Look it up:** [Glossary](17-glossary.md) · [Appendix](18-appendix.md) · [API reference](21-api-reference.md) · [FAQ](faq.md)
 - 🎮 **Games:** [Aura Drift](33-aura-drift.md) → [StarTrader](37-startrader.md) → [Runenpfad](42-runenpfad.md) → [AuraGolf](43-auragolf.md) → [AuraPinball](44-aurapinball.md)
-- 🧩 **New apps and tools:** [WasBas](38-wasbas.md) → [Forma Studio](39-forma-studio.md) → [SystemGuard](40-systemguard.md) → [TubeWatch](45-tubewatch.md) → [Unkernel](46-unkernel.md) → [Chibi Sensei](47-chibi-sensei.md) → [TurboFlash](48-turboflash.md) → [HomeDash](49-homedash.md)
+- 🧩 **New apps and tools:** [WasBas](38-wasbas.md) → [Forma Studio](39-forma-studio.md) → [SystemGuard](40-systemguard.md) → [TubeWatch](45-tubewatch.md) → [Unkernel](46-unkernel.md) → [Chibi Sensei](47-chibi-sensei.md) → [TurboFlash](48-turboflash.md) → [HomeDash](49-homedash.md) → [Code Studio](50-code-studio.md)
 
 ## Chat Shortcuts
 

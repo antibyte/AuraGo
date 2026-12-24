@@ -100,7 +100,7 @@
         }
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : fileErrorText(reason), tone: 'danger' })); };
+        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : errorText(reason), tone: 'danger' })); };
         let present;
         try {
             present = (await ask(() => apiClient.files(folder))).files || [];
@@ -168,7 +168,7 @@
         runWithInstance(target, () => {
             const left = steps.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (!count) {

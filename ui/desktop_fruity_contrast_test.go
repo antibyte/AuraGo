@@ -199,7 +199,7 @@ func TestDesktopProductivityAppsUseThemeSurfacesInsteadOfDarkWash(t *testing.T) 
 
 	// Only Standard, a dark theme, names its own surfaces; every other theme paints Code Studio with its materials.
 	codeStudio := readDesktopAssetText(t, "css/code-studio-base.css")
-	if !strings.Contains(codeStudio, "--cs-panel: var(--cs-isle)") || !strings.Contains(codeStudio, "--cs-isle: var(--vd-mat-canvas-color)") {
+	if !strings.Contains(codeStudio, "--cs-bg: var(--cs-canvas)") || !strings.Contains(codeStudio, "--cs-isle: var(--vd-mat-canvas-color)") {
 		t.Fatalf("code studio must take its panel colour from the theme material")
 	}
 

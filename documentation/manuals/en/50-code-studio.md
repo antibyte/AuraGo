@@ -1,0 +1,306 @@
+# Chapter 50: Code Studio – the Development Environment in the Virtual Desktop
+
+Code Studio is the development environment in the Virtual Desktop. You write code with language help, search and replace across the
+whole project, work with Git, run programs in the terminal and let Aura help you. The code lives in a **workspace**: in a container that
+AuraGo manages itself, or in a folder on another computer that you reach over SSH.
+
+The container needs Docker on the AuraGo server.
+
+## Contents
+1. [Opening Code Studio](#opening-code-studio)
+2. [Layout](#layout)
+3. [Workspaces](#workspaces)
+4. [One Search Field for Everything](#one-search-field-for-everything)
+5. [Files](#files)
+6. [Editor](#editor)
+7. [Search and Replace](#search-and-replace)
+8. [Git](#git)
+9. [Running, Terminal and Problems](#running-terminal-and-problems)
+10. [Aura](#aura)
+11. [HTML Preview](#html-preview)
+12. [Settings](#settings)
+13. [Keyboard Shortcuts](#keyboard-shortcuts)
+14. [Privacy and Security](#privacy-and-security)
+15. [When Something Goes Wrong](#when-something-goes-wrong)
+
+---
+
+## Opening Code Studio
+
+Open **Code Studio** from the start menu. The first time, AuraGo starts the container. The very first start takes longer, because Docker
+has to download the image. After that you see small sample files in Go, Python, C, JavaScript and TypeScript.
+
+When no file is open, you see the **start page**. It shows:
+
+- a field where you write a task for Aura,
+- the files you opened last,
+- **Run:** what can be run in the project,
+- **Workspaces:** the container and your SSH folders,
+- **Open tasks in the code:** places with `TODO` and `FIXME`.
+
+Lists without content do not appear. The house in the left bar always takes you back to the start page.
+
+The next time you open Code Studio, your tabs, the arrangement of the window and the open folders are back, separately for each
+workspace.
+
+## Layout
+
+- **Title bar:** the menus and the switch between **Code** and **Review** on the left, the search field in the middle, Run and the
+  buttons for the three areas around the editor on the right. In narrow windows the menus are behind one button.
+- **Left sidebar:** Files, Search and Source Control. You switch with the narrow bar on the far left. A second click on the same
+  symbol closes the area.
+- **Editor:** tabs, and below them the path of the file with the symbol at the cursor.
+- **Bottom panel:** Terminal, Problems, Output and History.
+- **Right sidebar:** Aura and Preview.
+- **Status bar:** workspace, branch, errors and warnings, cursor position, indentation, language and language server. Most entries can
+  be clicked.
+
+**Code** and **Review** are two arrangements of the window. **Review** shows Source Control on the left and the history at the bottom.
+Code Studio remembers what you move in each arrangement. Drag the edges of the areas to change their size, or choose an edge with the Tab
+key and use the arrow keys.
+
+**Zen Mode** (**Ctrl+K**) hides everything but the code.
+
+In a narrow window and on a phone the sidebars lie over the editor, and menus open as a sheet at the bottom.
+
+## Workspaces
+
+A click on the entry on the far left of the status bar, or **File → Switch Workspace…**, shows the container and your SSH folders with
+their state. You can open several Code Studio windows and use another workspace in each one.
+
+### The Container
+
+The container comes with Go, Python, Node.js, TypeScript, C and WasBas. It has **no network access** until you allow it under
+**Config → Virtual Desktop → Code Studio → Allow network**. Only then can `go`, `pip`, `npm` and Git fetch something from the Internet.
+AuraGo then creates the container anew, and your files stay.
+
+When you do not use it for a while, AuraGo stops it (default: 30 minutes). The status bar shows until when it keeps running. An open
+terminal keeps it awake.
+
+### A Folder over SSH
+
+**File → Connect to SSH Folder…** takes you through the steps:
+
+1. Choose a computer, or add one with **New computer**. **Test connection** checks the access.
+2. The first time, Code Studio shows the **fingerprint** of the computer and the command that displays it there. Paste the answer into the
+   field, and Code Studio compares both. Trust the computer only when they are the same.
+3. Choose the folder and open it.
+
+AuraGo keeps the password or key in its vault. When a known computer answers with another key, Code Studio does not open it and shows how to
+forget the old key if you know the reason.
+
+In an SSH folder, Git, language servers and tools come from the other computer. Code Studio cannot use what is missing there.
+
+## One Search Field for Everything
+
+**Ctrl+P** opens the search field in the title bar. It finds files, symbols and commands, and a sign at the beginning narrows the search:
+
+| Beginning | Searches |
+|---|---|
+| none | files, symbols and commands |
+| `>` | commands (also with **Ctrl+Shift+P** or **F1**) |
+| `@` | symbols in the open file |
+| `#` | symbols in the whole project |
+| `:` | a line, for example `:42` |
+
+**Enter** opens the hit, **Ctrl+Enter** opens it beside the current file. **Shift+Enter** sends your input to Aura as a question. When a
+command is not possible right now, the reason stands beside it.
+
+## Files
+
+- **One click** shows a file in a preview tab, whose name is in italics. The next click replaces it. A **double click** or a change keeps the
+  tab open.
+- **New files, new folders and new names** are typed directly in the tree. `folder/file.go` creates the folder as well.
+- **Moving:** Drag files to another folder in the tree. Select several with Ctrl or Shift.
+- **Uploading:** Drag files from your computer into the tree, or use **File → Upload**. If the name exists, Code Studio asks: replace, keep both
+  or skip.
+- **Filtering:** Just start typing in the tree, or use **Go to → Filter files**.
+- **Show only this folder** in the context menu makes a folder the root of the tree. **Search in this folder** limits the search to it.
+
+Colours and letters in the tree show the state in Git: `M` changed, `U` new, and a folder has the colour of its files.
+
+Two sections stand below the tree. The **Outline** lists the functions and types of the open file and follows the cursor. The **Timeline** shows the
+commits of the file and what was saved in this window or changed by Aura.
+
+### Bringing Back What Was Deleted
+
+After deleting, discarding and replacing, a notice offers **Undo**. Later you can use **Edit → Undo the last deletion, discard or replace**. The
+question before a deletion tells you in advance what **cannot** come back:
+
+- images and other binary files,
+- files above 1 MB,
+- files with credentials, for example `.env` or private keys,
+- more than 200 files at once.
+
+## Editor
+
+- **Language help** is there for Go, TypeScript and JavaScript, Python, C and C++, and WasBas: errors while you type, suggestions, going to the
+  definition with **Ctrl+Click**, references, renaming and quick fixes. The status bar shows whether the language server is running. All other files
+  get colours and an outline as far as Code Studio knows the language.
+- **Splitting:** **View → Split Right** or **Split Down** shows two files, or two places of the same file, side by side.
+- **Finding:** **Ctrl+F** searches in the file, **Ctrl+H** replaces. The hits are also marked on the scroll bar.
+- **Indentation:** Code Studio takes spaces or tabs from the file. A click on the entry in the status bar changes it.
+- **Font size:** **Ctrl** and the mouse wheel, **Ctrl++**, **Ctrl+-** and **Ctrl+0**.
+- **Formatting:** **Shift+Alt+F** for Go, JavaScript, TypeScript and WasBas.
+
+A dot on the tab means: not saved yet. When a file has changed on disk while you are writing in it, Code Studio overwrites nothing. A bar above the text
+lets you choose whether to load the version from disk or to overwrite it. A window with unsaved files asks before it closes.
+
+## Search and Replace
+
+**Ctrl+Shift+F** searches all files. The hits appear while you type, grouped by file. Beside the field you switch on upper and lower case, whole words
+and regular expressions. Behind the three dots you limit the search to certain files or leave some out, for example `*.go` or `docs/`.
+
+**Ctrl+Shift+H** opens the field for replacing. You see beforehand what changes, and replace one hit, one file or everything. In open files Code
+Studio only changes the text in the editor, and you save them yourself. It leaves out files that have changed since the search, and names them.
+
+## Git
+
+**Ctrl+Shift+G** opens Source Control. If the folder has no repository yet, you create it there.
+
+- **Staging:** Move over a file and use the plus. A click on the file shows its changes. There you can also stage or discard single blocks.
+- **Committing:** Write a message and press the button below it. It always says what it does, for example **Commit 2 files**. When nothing is staged, it
+  asks whether all changes belong in the commit.
+- **After that** the same button offers the next step: push, pull, sync or publish the branch. Code Studio asks before the first push to a branch.
+- **Branches:** A click on the branch in the status bar switches it or creates a new one.
+- **Stashes:** **Stash changes** puts your changes aside. The list below the files brings them back.
+- **Conflicts:** After a merge or rebase with conflicts, the view shows the files concerned and the buttons to continue or abort.
+- **History:** The **History** area at the bottom lists the commits with branches and tags. A click shows a commit. **Git: File History** shows only the
+  commits of the open file, **Git: Toggle Blame** writes beside each line who changed it last.
+
+If the workspace contains several repositories, you choose the active one in the head of the view. It follows the open file.
+
+Code Studio contacts another server only when you ask for it. From the container that works only with network access allowed.
+
+## Running, Terminal and Problems
+
+The green arrow in the title bar runs what stands beside it. The arrow pointing down shows the choices: the open file, scripts from `package.json`, targets
+from the `Makefile` and programs below `cmd/`. **F5** saves and runs the open file. That works with Go, Python, JavaScript, TypeScript, C and WasBas, and
+with Rust if the computer has `rustc`.
+
+- **Terminal** (**Ctrl+\`**): Several terminals stand in a list beside it, and you can rename and split them. **Ctrl+Click** on a file path in the output opens
+  the file. Code Studio shows text of several lines before pasting it if the shell would run it at once. When the connection ends, the reason stands in the
+  terminal.
+- **Problems** (**Ctrl+Shift+M**) collects what language servers and checks report, grouped by file. **Run Checks** starts the tools of the language, for example
+  `go vet` or `tsc`. **F8** goes to the next problem.
+- **Output** (**Ctrl+Shift+U**) shows what checks and formatters have written.
+
+## Aura
+
+**Ctrl+Shift+A** opens Aura in the right sidebar. Write a task, or use one of the ready-made ones: **Explain**, **Generate Tests**, **Generate Comments** and
+**Refactor**. Aura can read and change files in the workspace and run commands. You see every step, and you answer her questions right in the conversation.
+
+- The open file and your selection go along with your message. The chip above the field shows that. A click on it leaves the file out.
+- You can copy the code of an answer or insert it at the cursor. With **Refactor** and **Generate Comments**, **Apply** replaces the place in the editor.
+  **Ctrl+Z** takes it back.
+- **Stop** ends the answer. What has already happened stays.
+
+You choose the language model of Aura in the settings. The choice applies to the assistant on the whole desktop.
+
+## HTML Preview
+
+**Ctrl+Shift+V** shows the open HTML file in the right sidebar and reloads it after you save. You can choose the size of a phone, a tablet or a screen, and open
+the page in a browser tab of its own. When the page reports errors, they stand below it, and **Ask Aura** prepares them as a task.
+
+The page runs isolated: it reaches neither your login nor other windows. A single file may be up to 25 MB.
+
+## Settings
+
+**Ctrl+,** opens the settings as a tab. They take effect at once, can be searched, and can be reset one by one or all together.
+
+| Section | What you set |
+|---|---|
+| Appearance | color theme of the code, font, size, line height and density |
+| Editor | indentation, tab size, word wrap and code intelligence |
+| Files | auto save, format on save, trim whitespace at line ends, finish the last line |
+| AI | the language model of Aura, and what she gets to see |
+| Keyboard | the overview of all keyboard shortcuts |
+
+The colours around the code come from the theme of the desktop.
+
+## Keyboard Shortcuts
+
+**?** shows all shortcuts with a search, as they stand on your keyboard. This table is for an English keyboard.
+
+| Key | Effect |
+|---|---|
+| **Search field and navigation** | |
+| `Ctrl+P` | Go to File |
+| `Ctrl+Shift+P`, `F1` | Command Palette |
+| `Ctrl+Shift+O` | Go to Symbol in File |
+| `Ctrl+G` | Go to Line |
+| `Alt+←`, `Alt+→` | Back, forward |
+| `F8`, `Shift+F8` | Next, previous problem |
+| `Shift+F12` | Find All References |
+| **Files and tabs** | |
+| `Ctrl+Alt+N` | New File |
+| `Ctrl+O` | Open File |
+| `Ctrl+S` | Save |
+| `Alt+W` | Close tab |
+| `Shift+Alt+T` | Reopen closed tab |
+| `Ctrl+Shift+E` | Switch tabs |
+| `F2`, `Del` | In the tree: rename, delete |
+| **Editing** | |
+| `Ctrl+Z`, `Ctrl+Y` | Undo, Redo |
+| `Ctrl+F`, `Ctrl+H` | Find, replace in the file |
+| `F3`, `Shift+F3` | Next, previous match |
+| `Ctrl+Shift+F`, `Ctrl+Shift+H` | Search, replace in all files |
+| `Ctrl+F3`, `Ctrl+Shift+F3` | Next, previous search result |
+| `Ctrl+/` | Toggle line comment |
+| `Ctrl+D` | Select the next equal place |
+| `Ctrl+Click` | Go to the definition while the language server is running, otherwise add a cursor |
+| `Alt+Click` | Add a cursor while the language server is running |
+| `Alt+↑`, `Alt+↓` | Move line |
+| `Shift+Alt+↑`, `Shift+Alt+↓` | Copy line |
+| `Ctrl+Shift+K` | Delete line |
+| `Ctrl+Shift+[`, `Ctrl+Shift+]` | Fold, unfold |
+| `Shift+Alt+F` | Format Document |
+| `F2`, `Ctrl+.` | Rename Symbol, Quick Fix |
+| **View** | |
+| `Ctrl+B`, `Ctrl+J`, `Ctrl+Alt+B` | Left sidebar, bottom panel, right sidebar |
+| `Ctrl+Shift+G` | Source Control |
+| `Ctrl+Shift+A` | Aura |
+| `Ctrl+Shift+V` | HTML Preview |
+| ``Ctrl+` `` | Terminal |
+| `Ctrl+Shift+M`, `Ctrl+Shift+U` | Problems, Output |
+| `Ctrl+\` | Toggle Split Editor |
+| `Ctrl+K` | Zen Mode |
+| `Ctrl++`, `Ctrl+-`, `Ctrl+0` | Larger, smaller, reset font size |
+| `Ctrl+,` | Settings |
+| **Running** | |
+| `F5` | Run the current file |
+
+In the terminal the keys belong to the shell. `Ctrl+J`, `Ctrl+P`, `F5`, the zoom, the key of the terminal and nearly everything with Ctrl and Shift or Ctrl and
+Alt still work there. On a Mac, use the Command key where Ctrl stands here.
+
+## Privacy and Security
+
+- **The container** has no access to Docker and no special rights. The network is off until you allow it.
+- **What Aura sees:** Your message, the open file and your selection go to the language model you chose. If it runs at a provider on the Internet, that provider
+  sees them too. The file tools do not hand out files with credentials, for example `.env` or private keys. A shell command that Aura runs can still print them.
+  What she must never see does not belong in the workspace.
+- **Credentials** for SSH are in the vault of AuraGo, not in the browser.
+- **Read-only:** In a read-only Virtual Desktop you can read and search. Saving, the terminal, running, Aura and everything that changes Git are locked.
+
+## When Something Goes Wrong
+
+- **The container does not start:** Is Docker running on the AuraGo server? In a Docker installation the socket proxy has to allow pulling images and running
+  commands, see [Docker installation](../../docker_installation.md).
+- **`npm install`, `pip install` or Git find no server:** Network access is off. The status bar shows it.
+- **No suggestions while typing:** Click on the language server in the status bar. The reason stands there. In an SSH folder it has to be installed on the other
+  computer.
+- **A command is grey:** Move the mouse over it. The hint names the reason.
+- **Aura does not answer:** Check under **Config** whether a provider for the language model is set.
+- **Copying does not work:** The browser only allows it over HTTPS or on `localhost`.
+
+## References
+
+- [Chapter 4](04-webui.md) — the Virtual Desktop and the app overview
+- [Chapter 7](07-configuration.md) — configuration and providers
+- [Chapter 14](14-security.md) — permissions and read-only mode
+- [Chapter 38](38-wasbas.md) — the WasBas language
+- [Docker installation (deep dive)](../../docker_installation.md) — container and socket proxy
+
+---
+
+**Previous Chapter:** [Chapter 49: HomeDash](./49-homedash.md)

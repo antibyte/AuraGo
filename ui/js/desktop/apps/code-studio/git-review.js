@@ -113,7 +113,7 @@
             patch = await requestsOf(target)(() => (tab.stashHash ? apiClient.gitStashDiff(tab.stashHash, tab.repository)
                 : apiClient.gitDiff(tab.gitPath, tab.staged, tab.untracked, tab.repository)));
         } catch (err) {
-            error = runWithInstance(target, () => gitErrorMessage(err));
+            error = runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
         runWithInstance(target, () => {

@@ -393,3 +393,4 @@ Diese Punkte solltest du vor dem Aufbau einer Wandanzeige oder eines Automations
 ---
 
 **Vorheriges Kapitel:** [Kapitel 48: TurboFlash](./48-turboflash.md)
+**Nächstes Kapitel:** [Kapitel 50: Code Studio](./50-code-studio.md)

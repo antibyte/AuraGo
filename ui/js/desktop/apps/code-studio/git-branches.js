@@ -1,8 +1,8 @@
     // The branch menu: at the branch in the status bar and behind "Switch branch". Creates, switches and deletes.
 
     registerStudioCommands('git', [
-        ['git-switch-branch', () => tr('codeStudio.gitSwitchCommand', 'Git: Switch branch...'), { icon: 'branch-switch', why: gitWhy(), when: () => state.gitIsRepo === true, run: () => showGitBranchMenu(gitBranchAnchor()) }],
-        ['git-new-branch', () => tr('codeStudio.gitCreateCommand', 'Git: Create branch...'), { icon: 'branch-new', writes: true, why: gitWhy(), when: () => state.gitIsRepo === true, run: () => createGitBranch() }]
+        ['git-switch-branch', () => tr('codeStudio.gitSwitchCommand', 'Git: Switch branch…'), { icon: 'branch-switch', why: gitWhy(), when: () => state.gitIsRepo === true, run: () => showGitBranchMenu(gitBranchAnchor()) }],
+        ['git-new-branch', () => tr('codeStudio.gitCreateCommand', 'Git: Create branch…'), { icon: 'branch-new', writes: true, why: gitWhy(), when: () => state.gitIsRepo === true, run: () => createGitBranch() }]
     ]);
 
     // The menu opens at the branch in the status bar. Without one (focus mode) it opens at the head of the view.
@@ -38,7 +38,7 @@
             disabled: !!reason && name !== current, reason, action: same(() => name !== current && changeGitBranch(name, 'switch'))
         }));
         if (items.length) items.push({ separator: true });
-        items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch...'), icon: 'branch-new', disabled: !!reason, reason, action: same(() => createGitBranch()) });
+        items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch…'), icon: 'branch-new', disabled: !!reason, reason, action: same(() => createGitBranch()) });
         // A branch that only exists on the server: switching creates the local one that follows it.
         const taken = new Set(local);
         const remote = all.filter(name => name.startsWith('remotes/')).map(name => name.slice('remotes/'.length))

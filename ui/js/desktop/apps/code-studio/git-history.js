@@ -191,7 +191,7 @@
             answer = await apiClient.gitGraph({ limit, skip, scope: path ? 'head' : 'all', ...(query && { q: query }), ...(path && { path }) });
         } catch (err) {
             // Beyond the last commit there is nothing more, and that is no error.
-            error = GIT_MODEL.errorCode(err) === 'git_graph_end' ? '' : runWithInstance(target, () => gitErrorMessage(err));
+            error = GIT_MODEL.errorCode(err) === 'git_graph_end' ? '' : runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || target.gitReview.history !== history || history.request !== request) return;
         runWithInstance(target, () => {
@@ -283,7 +283,7 @@
         return [
             { label: tr('codeStudio.gitShowCommit', 'Show commit'), icon: 'commit', run: () => openGitCommit(commit.hash) },
             { type: 'separator' },
-            { label: tr('codeStudio.gitBranchHere', 'Create a branch here...'), icon: 'branch-new', disabled: !!reason, reason, run: () => createGitBranch(commit.hash) },
+            { label: tr('codeStudio.gitBranchHere', 'Create a branch here…'), icon: 'branch-new', disabled: !!reason, reason, run: () => createGitBranch(commit.hash) },
             { type: 'separator' },
             { label: tr('codeStudio.gitCopyHash', 'Copy hash'), icon: 'hash', run: () => copyTextToClipboard(commit.hash) },
             { label: tr('codeStudio.gitCopySubject', 'Copy message'), icon: 'copy', run: () => copyTextToClipboard(commit.subject) }
