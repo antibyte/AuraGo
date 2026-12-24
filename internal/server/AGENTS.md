@@ -939,6 +939,16 @@ Server-owned HTTP and cross-component integration contracts.
   Chrome's `new URL` must agree. Answers have limits for headers and for the
   attributes of a tag, and `code_studio_port_load_test.go` holds the expensive
   pages; new rewriting needs its worst case there.
+- A redirect to another host could lead back from there with the login, because
+  browsers ask only who has started a navigation. One that the page of the port has not
+  started itself (`openedFromOutside`) therefore gets a page of ours that goes on by
+  itself (`code_studio_port_leave.go`); everybody else, also `fetch` and curl, gets the
+  redirect. Keep that page without script and without `allow-same-origin`;
+  `allow-scripts` is what lets it go on. `Refresh` needs no such page. Not closed: in a
+  tab of `gateway` and `localhost` mode, a service worker of the page can answer a
+  navigation of AuraGo with any redirect. Verify `TestCodeStudioPortLeavesThroughAPage`
+  and, with `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPortRedirectsInABrowser` and
+  `TestCodeStudioPortSignInInABrowser`.
 - `code_studio_port_request.go` decides what the server learns about the user. New
   headers of a proxy belong in `codeStudioPortRequestPrefixes`, new cookies of a
   sign-on proxy in `codeStudioPortSignOnCookies`, response headers that act on an

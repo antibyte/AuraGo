@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,7 +29,6 @@ import (
 type portRedirectSeen struct{ all, strict, lax, login int }
 
 func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
-	browser := previewGatewayBrowser(t)
 	var mu sync.Mutex
 	var locations []string // by the number in "/to/<n>"
 	aurago := ""
@@ -38,6 +38,7 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 		http.Redirect(w, r, aurago+"/api/secret?row=foreign"+r.URL.Query().Get("by"), http.StatusFound)
 	}))
 	t.Cleanup(bounce.Close)
+	second := map[string]bool{}
 	server := portTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
 		if row, ok := strings.CutPrefix(r.URL.Path, "/to/"); ok {
@@ -45,11 +46,31 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 			at, _ := strconv.Atoi(number)
 			mu.Lock()
 			location := locations[at]
+			if header == "later" { // the first time a page, then a redirect
+				if second[location] {
+					header = "Location"
+				}
+				second[location] = true
+			}
 			mu.Unlock()
 			switch header {
 			case "Location":
 				w.Header().Set("Location", location)
 				w.WriteHeader(http.StatusFound)
+			case "link":
+				_, _ = io.WriteString(w, `<title>link</title><a href="Location">x</a><script>document.querySelector('a').click()</script>`)
+			case "form":
+				if r.Method == http.MethodPost {
+					w.Header().Set("Location", location)
+					w.WriteHeader(http.StatusTemporaryRedirect)
+					return
+				}
+				_, _ = io.WriteString(w, `<title>form</title><form method="post"><input name="a" value="1"></form><script>document.forms[0].submit()</script>`)
+			case "later":
+				_, _ = io.WriteString(w, `<title>later</title>`)
+			case "worker":
+				_, _ = io.WriteString(w, `<title>worker</title><script>(async () => { await navigator.serviceWorker.register('/worker.js'); await navigator.serviceWorker.ready;
+while (!navigator.serviceWorker.controller) await new Promise((r) => setTimeout(r, 20)); document.title = 'works'; })()</script>`)
 			case "Refresh":
 				w.Header().Set("Refresh", "0; url="+location)
 			case "meta":
@@ -57,10 +78,17 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 			}
 			return
 		}
+		if r.URL.Path == "/worker.js" {
+			w.Header().Set("Content-Type", "text/javascript")
+			_, _ = io.WriteString(w, `addEventListener('install', () => skipWaiting()); addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+addEventListener('fetch', (e) => { if (e.request.mode === 'navigate') e.respondWith(fetch(e.request)); });`)
+			return
+		}
 		_, _ = fmt.Fprintf(w, `<!doctype html><title>port</title><script>parent.postMessage({inside:%q}, '*')</script>`, r.URL.RequestURI())
 	})
 
-	eachPortTestMode(t, func(t *testing.T, mode string) {
+	eachPortTestPlace(t, func(t *testing.T, mode string, lan bool) {
+		browser := previewGatewayBrowser(t) // one for each, because its time is limited
 		env := newPortTestEnv(t, server)
 		env.mux.HandleFunc("/frames", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html")
@@ -102,21 +130,30 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 			origin = "https://aura.test" + env.secure[strings.LastIndexByte(env.secure, ':'):]
 		case codeStudioPortPath:
 			agent = portTestSafari
+			if lan {
+				origin = portTestLAN(env)
+			}
 		}
 		scheme, authority, _ := strings.Cut(origin, "://")
 		upwards := []string{"../../../api/secret", "/../../../api/secret", "/%2e%2e/%2E%2e/%2e%2e/api/secret", `..\..\..\api\secret`, "/.\t./.\t./../api/secret", scheme + ":../../../api/secret"}
 		named := []string{origin + "/api/secret", "//" + authority + "/api/secret", `/\` + authority + "/api/secret", "/\t/" + authority + "/api/secret", scheme + ":///" + authority + "/api/secret", strings.ToUpper(scheme) + "://x@" + authority + "/api/secret"}
 		mu.Lock()
 		aurago = origin
+		clear(second)
 		locations = nil
 		for i, location := range slices.Concat(upwards, named) {
 			locations = append(locations, fmt.Sprintf("%s?row=%d", location, i))
 		}
 		all := len(locations)
 		evil := "https://evil.preview.test:" + strconv.Itoa(portTestPort(bounce)) + "/"
-		locations = append(locations, evil, evil+"?by=+page", origin+"/api/secret?row=meta", origin+"/api/secret?row=direct", evil+"?by=+frame", evil+"?by=+refresh")
+		locations = append(locations, origin+"/api/secret?row=meta", origin+"/api/secret?row=direct")
+		meta, direct := all, all+1
+		foreign := map[string]int{} // rows that lead over the foreign host
+		for _, row := range []string{"frame", "refresh frame", "tab", "refresh", "page", "link", "form", "reload", "worker", "server"} {
+			foreign[row] = len(locations)
+			locations = append(locations, evil+"?by=+"+url.QueryEscape(row))
+		}
 		mu.Unlock()
-		foreign, foreignByPage, meta, direct, foreignFrame := all, all+1, all+2, all+3, all+4
 
 		page := func() *rod.Page {
 			page := browser.MustPage("about:blank")
@@ -166,20 +203,22 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 		if !slices.Equal(got, want) {
 			t.Errorf("the frames show %q, want %q", got, want)
 		}
-		// The way through a foreign host is open, and Chrome adds the cookie at its end. In a
-		// frame AuraGo does not take it for the user.
-		for i, header := range []string{"Location", "Refresh"} {
-			row := []string{"foreign frame", "foreign refresh"}[i]
-			frames.MustEval(`(src) => { const f = document.createElement('iframe'); f.src = src; document.body.append(f); }`, open(fmt.Sprintf("/to/%d/%s", foreignFrame+i, header)))
-			waitCodeStudioLSP(t, "the "+row, func() bool { return requests()[row].all > 0 })
-			got := requests()[row]
-			if got.login != 0 || header == "Location" && got.strict == 0 {
-				t.Errorf("%s: %+v", row, got)
-			}
+		// Over a foreign host. If the way to it began at AuraGo, Chrome would add the cookie at
+		// its end, so it must not even arrive: by plain HTTP, AuraGo could not tell.
+		stranger := func(row string) {
+			t.Helper()
+			waitPortTestBrowser(t, "the foreign "+row, func() bool { return requests()["foreign "+row].all > 0 })
 			mu.Lock()
-			delete(seen, row)
-			mu.Unlock()
-			t.Logf("%s: %+v", row, got)
+			defer mu.Unlock()
+			got := seen["foreign "+row]
+			if delete(seen, "foreign "+row); got.strict != 0 || got.login != 0 {
+				t.Errorf("foreign %s: %+v", row, got)
+			}
+			t.Logf("foreign %s: %+v", row, got)
+		}
+		for row, header := range map[string]string{"frame": "Location", "refresh frame": "Refresh"} {
+			frames.MustEval(`(src) => { const f = document.createElement('iframe'); f.src = src; document.body.append(f); }`, open(fmt.Sprintf("/to/%d/%s", foreign[row], header)))
+			stranger(row)
 		}
 		frames.MustClose()
 
@@ -215,12 +254,30 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 		if got := requests()["direct"]; got.strict == 0 || got.login == 0 {
 			t.Errorf("the redirect that this test is about does nothing: %+v", got)
 		}
-		// Not prevented in a tab: the server sends the browser to a foreign host, and that one
-		// sends it to AuraGo. Only if the page itself goes there, the login stays away.
-		visit(open(fmt.Sprintf("/to/%d/Location", foreign)))
-		visit(open(fmt.Sprintf("/to/%d/meta", foreignByPage)))
-		if got := requests()["foreign page"]; got.strict != 0 {
-			t.Errorf("a page that left by itself had the login on its way back: %+v", got)
+		visit(fmt.Sprintf("http://localhost:%d/to/%d/Location", portTestPort(server), foreign["server"]))
+		if got := requests()["foreign server"]; got.strict == 0 || got.login == 0 {
+			t.Errorf("the way over a foreign host that this test is about does nothing: %+v", got)
+		}
+		for row, how := range map[string]string{"tab": "Location", "refresh": "Refresh", "page": "meta", "link": "link", "form": "form"} {
+			visit(open(fmt.Sprintf("/to/%d/%s", foreign[row], how)))
+			stranger(row)
+		}
+		// A page that AuraGo has opened keeps its beginning when it is loaded again.
+		tab := page()
+		tab.MustEval(`(to) => { setTimeout(() => { location.href = to; }); }`, open(fmt.Sprintf("/to/%d/later", foreign["reload"])))
+		waitPreviewBrowser(t, tab, `() => document.title === 'later'`)
+		if err := (proto.PageReload{}).Call(tab); err != nil {
+			t.Fatal(err)
+		}
+		stranger("reload")
+		tab.MustClose()
+		if mode != codeStudioPortPath { // there are no workers
+			tab := page()
+			tab.MustEval(`(to) => { setTimeout(() => { location.href = to; }); }`, open(fmt.Sprintf("/to/%d/worker", foreign["worker"])))
+			waitPreviewBrowser(t, tab, `() => document.title === 'works'`)
+			tab.MustClose()
+			visit(open(fmt.Sprintf("/to/%d/Location", foreign["worker"])))
+			stranger("worker")
 		}
 		t.Logf("what reached AuraGo: %+v", requests())
 	})

@@ -289,9 +289,11 @@ func (g *codeStudioPortGrant) changeResponse(ctx context.Context, r *http.Reques
 	h := resp.Header
 	g.challenged(resp)
 	secureCodeStudioPortAnswer(h, g.mode) // an upgraded connection does not pass codeStudioPortWriter
-	if err := urls.redirects(resp); err != nil {
+	away, err := urls.redirects(resp)
+	if err != nil {
 		return err
 	}
+	leaves := away != "" && g.openedFromOutside(r)
 	if g.mode != codeStudioPortPath {
 		if g.guarded() {
 			h.Del("Www-Authenticate") // what the user types for it would not arrive
@@ -303,16 +305,21 @@ func (g *codeStudioPortGrant) changeResponse(ctx context.Context, r *http.Reques
 				h.Add("Set-Cookie", cookie)
 			}
 		}
-		return nil
+	} else if !leaves {
+		urls.links(h)
+		urls.rewriteBody(ctx, r, resp)
 	}
-	urls.links(h)
-	urls.rewriteBody(ctx, r, resp)
+	if leaves {
+		leaveCodeStudioPort(resp, away, g.server.ConfigSnapshot().Server.UILanguage)
+	}
 	return nil
 }
 
 // redirects changes where an answer sends the browser. A browser follows Location only with
-// some answers; in the others, the address is information for scripts.
-func (u codeStudioPortURLs) redirects(resp *http.Response) error {
+// some answers; in the others, the address is information for scripts. away is the address
+// when it belongs to another host. Refresh needs no such care: the page that is there then
+// goes on by itself.
+func (u codeStudioPortURLs) redirects(resp *http.Response) (away string, err error) {
 	follows := slices.Contains([]int{301, 302, 303, 307, 308}, resp.StatusCode)
 	for _, name := range []string{"Location", "Refresh"} {
 		values := resp.Header.Values(name)
@@ -328,12 +335,15 @@ func (u codeStudioPortURLs) redirects(resp *http.Response) error {
 			changed, err := translate(value)
 			if err == nil {
 				resp.Header.Add(name, changed)
+				if name == "Location" && follows && u.foreign(value) {
+					away = changed
+				}
 			} else if (name == "Location" && follows) || (name == "Refresh" && err == errCodeStudioPortRedirect) {
-				return err
+				return "", err
 			}
 		}
 	}
-	return nil
+	return away, nil
 }
 
 // links changes the Link headers of path mode. Without its header, a page loads later.
