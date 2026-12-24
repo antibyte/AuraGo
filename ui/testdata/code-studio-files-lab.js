@@ -1,0 +1,116 @@
+// The files of two workspaces for TestCodeStudioFilesBrowser. It answers like the server: a new file never replaces one, a
+// rename replaces silently and keeps the old text, a deleted text can be restored, a folder goes with all that is in it.
+(() => {
+    const W = '/workspace';
+    const parent = path => path.slice(0, path.lastIndexOf('/'));
+    const json = (value, status) => new Response(JSON.stringify(value), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
+    const refuse = (status, code) => json({ error: 'refused: ' + code, code }, status);
+    const before = window.fetch;
+    const hash = '1'.repeat(40);
+    const project = {
+        'go.mod': 'module orbit\n', 'README.md': '# Orbit\n', 'cmd/orbit/main.go': 'package main\n',
+        'internal/store/store.go': 'package store\n\ntype Store struct {\n}\n\nfunc (s *Store) Put(id string) {\n\tprintln(id)\n}\n\nfunc Open() *Store {\n\treturn nil\n}\n',
+        'internal/store/store_test.go': 'package store\n', 'internal/api/router.go': 'package api\n', 'docs/store.go': 'an old text\n', 'docs/guide.md': '# Guide\n'
+    };
+    const tree = files => ({ files: new Map(Object.entries(files).map(([name, text]) => [W + '/' + name, text])), folders: new Set([W]), versions: [] });
+    const lab = window.lab = {
+        trees: { local: tree(project), 'ws-2': tree({ 'other.txt': 'the other computer\n', 'go.mod': 'module other\n' }) },
+        sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
+        wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
+        get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
+        row: name => csRoot().querySelector('.cs-tree-item[data-file-path="' + W + '/' + name + '"]'),
+        // The tree as text: dots for the depth, + and - for folders.
+        lines: () => lab.all('.cs-tree-rows > .cs-row').map(row => '.'.repeat(row.getAttribute('aria-level') - 1) + (row.querySelector('.cs-file-name') || row).textContent.trim()
+            + ({ true: ' +', false: ' -' }[row.getAttribute('aria-expanded')] || '')),
+        key: (name, init) => { const row = lab.row(name); row.focus(); csKey(row, typeof init === 'string' ? { key: init } : init); },
+        type(element, value) { element.focus(); element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })); },
+        field: () => lab.wait('the name field', () => lab.get('[data-tree-name]')),
+        async name(text) { const field = await lab.field(); lab.type(field, text); csKey(field, { key: 'Enter' }); return field; },
+        choose: async id => { const button = await lab.wait('the choice ' + id, () => document.querySelector('[data-choice="' + id + '"]')); button.click(); },
+        notice: () => lab.wait('a notice', () => document.querySelector('.cs-notice')),
+        undo: async () => (await lab.wait('Undo', () => document.querySelector('.cs-notice .cs-btn'))).click(),
+        // A text of the app: from the locale, or in English until the locale has it.
+        word: (key, english) => (t(key) === key ? english : t(key)),
+        text: (name, workspace) => lab.trees[workspace || 'local'].files.get(W + '/' + name),
+        take: (method, route) => { const mine = lab.sent.filter(item => item.method === method && item.route === route); lab.sent = lab.sent.filter(item => !mine.includes(item)); return mine; },
+        pause(method, route) { const gate = { method, route, reached: false }; gate.open = new Promise(resolve => { gate.release = resolve; }); return lab.hold = gate; },
+        go: id => CodeStudioApp.command('switchWorkspace', id === 'local' ? ['local'] : [id, { connected: true, workspace: { id, kind: 'ssh', device_name: 'Build box', host: '10.0.0.5', port: 22, user: 'dev', root: '/home/dev', capabilities: { git: true, grep: true, lsp: {} } } }], csState().windowId),
+        transfer: files => { const data = new DataTransfer(); files.forEach(([name, text]) => data.items.add(new File([text], name))); return data; },
+        drag(type, element, data) { const box = element.getBoundingClientRect(); const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientX: box.left + 60, clientY: box.top + box.height / 2 }); element.dispatchEvent(event); return event; }
+    };
+    const foldersOf = ({ files, folders }) => {
+        const all = new Set(folders);
+        files.forEach((_text, path) => { for (let at = parent(path); at.length >= W.length; at = parent(at)) all.add(at); });
+        return all;
+    };
+    const keep = (at, path, text) => { const id = 'v' + (at.versions.length + 1); at.versions.push({ id, path, text, sha: 'sha:' + text }); return { path, id, sha: '' }; };
+
+    window.fetch = async (url, options = {}) => {
+        const target = new URL(String(url), location.origin);
+        const route = target.pathname.replace('/api/code-studio/', '');
+        if (route === target.pathname) return before(url, options);
+        const method = options.method || 'GET';
+        const workspace = (options.headers || {})['X-Code-Studio-Workspace'] || 'local';
+        const at = lab.trees[workspace];
+        const body = options.body instanceof FormData ? Object.fromEntries(options.body) : options.body ? JSON.parse(options.body) : {};
+        lab.sent.push({ method, route, workspace, body, path: target.searchParams.get('path') });
+        const gate = lab.hold;
+        if (gate && gate.method === method && gate.route === route) {
+            lab.hold = null;
+            gate.reached = true;
+            await gate.open;
+        }
+        const path = target.searchParams.get('path');
+        const inside = folder => [...at.files.keys()].filter(name => name === folder || name.startsWith(folder + '/'));
+        if (route === 'files') {
+            const folders = foldersOf(at);
+            if (!folders.has(path)) return refuse(400, 'no_folder');
+            const entry = (name, type, size) => ({ name: name.split('/').pop(), path: name, type, size, modified: '2026-12-20T10:00:00Z' });
+            return json({ status: 'ok', files: [...[...folders].filter(name => name !== path && parent(name) === path).map(name => entry(name, 'directory', 0)),
+                ...[...at.files].filter(([name]) => parent(name) === path).map(([name, text]) => entry(name, 'file', text.length))] });
+        }
+        if (route === 'file' && method === 'GET') return at.files.has(path) ? json({ status: 'ok', path, content: at.files.get(path), sha: 'sha:' + at.files.get(path) }) : refuse(404, 'not_found');
+        if (route === 'file' && method === 'PUT') {
+            if (body.create_only && (at.files.has(body.path) || foldersOf(at).has(body.path))) return refuse(409, 'file_exists');
+            at.files.set(body.path, body.content);
+            return json({ status: 'ok', sha: 'sha:' + body.content });
+        }
+        if (route === 'file' && method === 'PATCH') {
+            const moving = inside(body.old_path);
+            if (at.files.has(body.new_path)) keep(at, body.new_path, at.files.get(body.new_path));
+            moving.forEach(name => { at.files.set(body.new_path + name.slice(body.old_path.length), at.files.get(name)); at.files.delete(name); });
+            if (at.folders.delete(body.old_path)) at.folders.add(body.new_path);
+            return json({ status: 'ok' });
+        }
+        if (route === 'file' && method === 'DELETE') {
+            const kept = inside(path).map(name => { const version = keep(at, name, at.files.get(name)); at.files.delete(name); return version; });
+            at.folders.delete(path);
+            return json({ status: 'ok', kept, not_kept: { count: 0, paths: [] } });
+        }
+        if (route === 'directory') { at.folders.add(body.path); return json({ status: 'ok' }); }
+        if (route === 'upload') {
+            const name = body.path + '/' + body.file.name;
+            if (at.files.has(name) && body.create_only === 'true') return refuse(409, 'file_exists');
+            if (at.files.has(name)) keep(at, name, at.files.get(name));
+            const text = await body.file.text();
+            at.files.set(name, text);
+            return json({ status: 'ok', path: name, sha: 'sha:' + text });
+        }
+        if (route === 'history') return json({ status: 'ok', enabled: true, versions: at.versions.filter(item => item.path === path).map(({ id, sha }) => ({ id, sha })).reverse() });
+        if (route === 'history/restore') {
+            const version = at.versions.find(item => item.id === body.id);
+            const now = at.files.get(version.path);
+            if ((now === undefined ? '' : 'sha:' + now) !== body.expected_sha) return refuse(409, 'file_changed');
+            at.files.set(version.path, version.text);
+            return json({ status: 'ok', path: version.path });
+        }
+        if (route === 'exec' && String(body.command).includes('aurago code-studio file index')) {
+            return json({ status: 'ok', output: '//index 1\n//in .\n' + [...at.files.keys()].map(name => '.' + name.slice(W.length)).join('\n') + '\n//end\n', exit_code: 0 });
+        }
+        if (route === 'git/repositories') return json({ status: 'ok', repositories: workspace === 'local' ? [{ path: '', branch: 'main', head: hash }] : [], truncated: false });
+        if (route === 'git/status') return json({ status: 'ok', is_repo: workspace === 'local', branch: 'main', changes: workspace === 'local' ? lab.changes : [], tracking: { remotes: [], upstream: '', ahead: 0, behind: 0 },
+            log: [{ hash, short: '1111111', author: 'Ada', date: '2026-12-01T10:00:00Z', message: 'Add the store' }] });
+        if (route === 'git/graph') return json({ status: 'ok', more: false, commits: [{ hash, short: '1111111', author: 'Ada', date: '2026-12-01T10:00:00Z', subject: 'Add the store', parents: [], refs: [] }] });
+        return before(url, options);
+    };
+})();

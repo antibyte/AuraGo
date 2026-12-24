@@ -909,12 +909,6 @@
             body: JSON.stringify({ old_path: oldPath, new_path: newPath })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
-        uploadFile: (path, file) => {
-            const body = new FormData();
-            body.append('path', path || WORKSPACE_ROOT);
-            body.append('file', file);
-            return api('/api/code-studio/upload', { method: 'POST', body });
-        },
         createDirectory: path => api('/api/code-studio/directory', {
             method: 'POST',
             body: JSON.stringify({ path })
@@ -2395,6 +2389,12 @@
         known.forEach(element => element.remove());
     }
 
+    // Only one row of a list, or one button of a bar, is reached with Tab.
+    function setTabStop(element, on) {
+        const place = on ? 0 : -1;
+        if (element.tabIndex !== place || !element.hasAttribute('tabindex')) element.tabIndex = place;
+    }
+
     function setAttribute(element, name, value) {
         if (value === null || value === undefined || value === false) {
             if (element.hasAttribute(name)) element.removeAttribute(name);
@@ -2534,7 +2534,7 @@
                     row.dataset.row = '';
                     return row;
                 }, (row, { item, index, outside }) => {
-                    row.tabIndex = index === stop ? 0 : -1;
+                    setTabStop(row, index === stop);
                     row.style.top = outside === 'focus' ? index * rowHeight + 'px' : '';
                     setAttribute(row, 'data-outside', outside);
                     setAttribute(row, 'aria-rowindex', windowed ? index + 1 : null);
@@ -2682,7 +2682,7 @@
             const item = itemOf(event.target);
             if (!item || item.key === activeKey) return;
             activeKey = item.key;
-            Array.from(host.children).forEach(row => { row.tabIndex = row.dataset.key === activeKey ? 0 : -1; });
+            Array.from(host.children).forEach(row => setTabStop(row, row.dataset.key === activeKey));
         }));
         if (options.menu) {
             host.addEventListener('contextmenu', bind(event => {
@@ -6667,7 +6667,9 @@
         const tabs = target.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
         if (tabs.some(tab => tab.pathMutation)) return false;
         const here = sameWorkspace(target);
-        tabs.forEach(tab => { tab.pathMutation = true; });
+        let end;
+        const running = new Promise(resolve => { end = resolve; }); // Whoever has to wait for it can.
+        tabs.forEach(tab => { tab.pathMutation = running; });
         target.openRequest = null;
         try {
             await Promise.all(tabs.map(tab => tab.pendingSave));
@@ -6677,7 +6679,8 @@
             if (here()) runWithInstance(target, scheduleGitRefresh);
             return here();
         } finally {
-            tabs.forEach(tab => { tab.pathMutation = false; });
+            tabs.forEach(tab => { tab.pathMutation = null; });
+            end();
         }
     }
 
@@ -7800,7 +7803,7 @@
         let input = null;
         let list = null;
         const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
-                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`;
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`;
         // Draws the rows around one of them, with room for the others above and below.
         const draw = middle => {
             first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));
@@ -11750,219 +11753,658 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/file-tree.js */
-    // Explorer tree: loading folders, the rows, the full keyboard path, drag and drop and the row menu.
+/* ui/js/desktop/apps/code-studio/tree-model.js */
+// What the file tree shows, calculated from the folders read so far: its rows, folders that share one row, the hits of the
+// filter, the Git state of a folder and the guide of the open file. Pure functions, see tree-model.test.cjs.
+//
+// listings: the read folders, { path: [{ name, path, type, size }] } in the order of sortEntries. A row has
+//   key      stays the same while the row does: of a folder row that stands for several folders the topmost path
+//   path     what the row acts on, for such a folder row the deepest folder
+//   parts    the folders of the row, [{ path, name, hit }], for a file one entry. hit: the found letters, [from, to]
+//   note     'loading', 'empty', 'error' or 'more' for a row that says something instead of being a file
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTreeModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MAX_CHAIN = 32;
+    const FILTER_LIMIT = 2000;
+    const order = new Intl.Collator(undefined, { numeric: true });
+    const isFolder = entry => !!entry && entry.type === 'directory';
+    const parentOf = path => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+    const nameOf = path => path.slice(path.lastIndexOf('/') + 1);
+    const isInside = (path, folder) => path.startsWith(folder + '/');
+
+    // Folders first, then by name: store.go stands before store_test.go, although the "_" comes before the ".". The data of Git
+    // is no part of the project; its view shows what is in it.
+    function sortEntries(entries) {
+        const stem = name => (name.lastIndexOf('.') > 0 ? name.slice(0, name.lastIndexOf('.')) : name);
+        const keyed = (Array.isArray(entries) ? entries : []).filter(entry => entry && entry.name !== '.git')
+            .map(entry => ({ entry, folder: isFolder(entry) ? 0 : 1, name: String(entry.name || ''), stem: stem(String(entry.name || '')) }));
+        return keyed.sort((a, b) => a.folder - b.folder || order.compare(a.stem, b.stem) || order.compare(a.name, b.name) || (a.entry.path < b.entry.path ? -1 : 1))
+            .map(({ entry }) => entry);
+    }
+
+    // A folder that holds nothing but one folder shares its row with it. Only a folder that was read says so. In stops the row
+    // ends: a folder that waits for a new name in it, or one that is still being looked into.
+    function chainOf(folder, listings, stops) {
+        const chain = [folder];
+        while (chain.length < MAX_CHAIN) {
+            const last = chain[chain.length - 1];
+            const inside = listings[last.path];
+            if (stops.has(last.path) || !inside || inside.length !== 1 || !isFolder(inside[0])) break;
+            chain.push(inside[0]);
+        }
+        return chain;
+    }
+
+    function rowOf(entry, chain, depth, expanded, position, hitOf) {
+        const last = chain[chain.length - 1];
+        return {
+            key: entry.path, path: last.path, name: last.name, type: isFolder(entry) ? 'directory' : 'file', entry: last, depth, expanded,
+            parts: chain.map(item => ({ path: item.path, name: item.name, hit: hitOf ? hitOf(item.path) : null })),
+            position: position[0], count: position[1]
+        };
+    }
+
+    const noteRow = (folder, note, depth, text) => ({ key: 'note:' + folder, path: folder, note, depth, text: text || '' });
+
+    // draft: { folder, type } is the row in which a new file or folder gets its name. A folder starts above the others, a file
+    // above the files, near to where it will stand.
+    function buildRows({ root, listings, expanded, failed, draft, looking = [] }) {
+        const rows = [];
+        const stops = new Set(looking);
+        if (draft) stops.add(draft.folder);
+        const walk = (folder, depth) => {
+            const entries = listings[folder];
+            const isDraft = !!draft && draft.folder === folder;
+            const addDraft = () => rows.push({ key: 'draft', path: folder, draft: draft.type, depth });
+            if (!entries) {
+                if (isDraft) addDraft();
+                if (folder !== root) rows.push(failed && failed.has(folder) ? noteRow(folder, 'error', depth, failed.get(folder)) : noteRow(folder, 'loading', depth));
+                return;
+            }
+            const folders = entries.filter(isFolder).length;
+            const draftAt = !isDraft ? -1 : draft.type === 'directory' ? 0 : folders;
+            entries.forEach((entry, index) => {
+                if (index === draftAt) addDraft();
+                if (!isFolder(entry)) {
+                    rows.push(rowOf(entry, [entry], depth, null, [index + 1, entries.length]));
+                    return;
+                }
+                const chain = chainOf(entry, listings, stops);
+                const { path } = chain[chain.length - 1];
+                const open = expanded.has(path);
+                rows.push(rowOf(entry, chain, depth, open, [index + 1, entries.length]));
+                if (open) walk(path, depth + 1);
+            });
+            if (draftAt === entries.length) addDraft();
+            else if (!entries.length && folder !== root) rows.push(noteRow(folder, 'empty', depth));
+        };
+        walk(root, 0);
+        return rows;
+    }
+
+    // Collapsed folders whose only content seems to be one folder. The list of the project leaves out ignored files, so this
+    // is a hint which folders are worth a look and no more.
+    function likelyChains(rows, names, workspaceRoot, limit) {
+        const waiting = new Map();
+        rows.forEach(row => { if (row.type === 'directory' && !row.expanded) waiting.set(row.path.slice(workspaceRoot.length + 1), { path: row.path, only: null }); });
+        if (!waiting.size) return [];
+        names.forEach(name => {
+            for (let end = name.indexOf('/'); end > 0; end = name.indexOf('/', end + 1)) {
+                const folder = waiting.get(name.slice(0, end));
+                if (!folder || folder.only === '') continue;
+                const next = name.indexOf('/', end + 1);
+                const child = next < 0 ? '' : name.slice(end + 1, next);
+                folder.only = folder.only === null || folder.only === child ? child : '';
+            }
+        });
+        return Array.from(waiting.values()).filter(item => item.only).slice(0, limit).map(item => item.path);
+    }
+
+    /* ---- Filter ---- */
+
+    // The letters of the name that were found. With a slash the way to the file counts too, and what of the hit lies in the
+    // name is shown.
+    function hitIn(path, relative, query) {
+        const name = nameOf(path);
+        if (!query.includes('/')) {
+            const at = name.toLowerCase().indexOf(query);
+            return at < 0 ? null : [at, at + query.length];
+        }
+        const at = relative.toLowerCase().lastIndexOf(query);
+        const start = relative.length - name.length;
+        return at < 0 || at + query.length <= start ? null : [Math.max(0, at - start), at + query.length - start];
+    }
+
+    // The files and folders below root whose name contains the query, with the folders on the way. names: all files known to the
+    // project, from the workspace on. A folder that was read knows better: what it does not hold is gone. toggled: folders the
+    // user has opened or closed by hand. A folder with hits is open, one that is a hit itself is closed and shows everything
+    // when it is opened.
+    function filterRows({ root, workspaceRoot, listings, names, query, toggled, loading, failed, limit = FILTER_LIMIT }) {
+        const wanted = query.trim().toLowerCase();
+        const hits = new Map();
+        const inside = new Map(); // folder => Map(path => entry) of what is shown in it
+        const seen = new Set();
+        let files = 0;
+        let more = false;
+        const know = folder => {
+            const list = listings[folder];
+            return list && new Map(list.map(entry => [entry.path, entry]));
+        };
+        const listed = new Map();
+        const entryOf = (path, type) => {
+            const folder = parentOf(path);
+            if (!listed.has(folder)) listed.set(folder, know(folder) || null);
+            const known = listed.get(folder);
+            return known ? known.get(path) || null : { name: nameOf(path), path, type };
+        };
+        const show = (path, type) => {
+            for (let at = path, kind = type; at !== root; at = parentOf(at), kind = 'directory') {
+                const folder = parentOf(at);
+                if (!inside.has(folder)) inside.set(folder, new Map());
+                if (inside.get(folder).has(at)) return;
+                inside.get(folder).set(at, entryOf(at, kind));
+            }
+        };
+        const exists = (path, type) => {
+            for (let at = path, kind = type; at !== root; at = parentOf(at), kind = 'directory') if (!entryOf(at, kind)) return false;
+            return true;
+        };
+        const look = (path, type) => {
+            if (seen.has(path)) return;
+            seen.add(path);
+            const hit = hitIn(path, path.slice(root.length + 1), wanted);
+            if (!hit) return;
+            if (hits.size >= limit) { more = true; return; }
+            if (!exists(path, type)) return;
+            hits.set(path, hit);
+            if (type !== 'directory') files += 1;
+            show(path, type);
+        };
+        const lookUp = (path, type) => {
+            look(path, type);
+            for (let at = parentOf(path); at.length > root.length && !seen.has(at); at = parentOf(at)) look(at, 'directory');
+        };
+        if (wanted) {
+            Object.keys(listings).forEach(folder => {
+                if (folder === root || isInside(folder, root)) listings[folder].forEach(entry => lookUp(entry.path, entry.type));
+            });
+            names.forEach(name => {
+                const path = workspaceRoot + '/' + name;
+                if (isInside(path, root)) lookUp(path, 'file');
+            });
+        }
+        const rows = [];
+        const hitOf = path => hits.get(path) || null;
+        const all = folder => {
+            const list = listings[folder];
+            return list ? { list } : { note: noteRow(folder, failed && failed.has(folder) ? 'error' : 'loading', 0, failed && failed.get(folder)) };
+        };
+        const walk = (folder, depth, whole) => {
+            const { list, note } = whole ? all(folder) : { list: sortEntries(Array.from(inside.get(folder).values())) };
+            if (note) { rows.push({ ...note, depth }); return; }
+            list.forEach((entry, index) => {
+                const position = [index + 1, list.length];
+                if (!isFolder(entry)) { rows.push(rowOf(entry, [entry], depth, null, position, hitOf)); return; }
+                // Folders share a row as they do without the filter, except below a hit, which would be opened with them.
+                const chain = chainOf(entry, listings, new Set()).filter((item, at, items) => at === 0 || !items.slice(0, at).some(before => hits.has(before.path) && !inside.has(before.path)));
+                const last = chain[chain.length - 1];
+                const deeper = inside.has(last.path);
+                const open = toggled.has(last.path) ? !deeper : deeper;
+                rows.push(rowOf(entry, chain, depth, open, position, hitOf));
+                if (open) walk(last.path, depth + 1, !deeper);
+            });
+            if (whole && !list.length) rows.push(noteRow(folder, 'empty', depth));
+        };
+        if (inside.has(root)) walk(root, 0, false);
+        if (more) rows.push(noteRow(root, 'more', 0));
+        return { rows, files, folders: hits.size - files, more };
+    }
+
+    /* ---- Git ---- */
+
+    const STRENGTH = { conflict: 3, modified: 1, renamed: 1, added: 1, untracked: 1, deleted: 1 };
+
+    // The state of the folders that hold changed files: a conflict wins, one kind of change keeps its letter, a mixture is a
+    // change. states: [path, { code, kind }] of the changed files.
+    function folderStates(states) {
+        const folders = new Map();
+        for (const [path, state] of states) {
+            for (let at = parentOf(path); at; at = parentOf(at)) {
+                const before = folders.get(at);
+                if (!before) folders.set(at, { code: state.code, kind: state.kind, count: 1 });
+                else {
+                    before.count += 1;
+                    if (before.kind !== state.kind && before.kind !== 'conflict') {
+                        Object.assign(before, STRENGTH[state.kind] > 1 ? { code: state.code, kind: state.kind } : { code: 'M', kind: 'modified' });
+                    }
+                }
+            }
+        }
+        return folders;
+    }
+
+    /* ---- Finding rows ---- */
+
+    // The row of a path, also when the folder shares its row with others.
+    function rowOfPath(rows, path) {
+        return rows.find(row => !row.note && !row.draft && (row.path === path || row.parts.some(part => part.path === path))) || null;
+    }
+
+    // The guide that belongs to the open file: the line below the folder it lies in. Returns the folder and the level.
+    function activeGuide(rows, path) {
+        const row = path && rowOfPath(rows, path);
+        if (!row || row.depth < 1) return null;
+        return { folder: parentOf(row.key), level: row.depth - 1 };
+    }
+
+    function parentRow(rows, row) {
+        for (let at = rows.indexOf(row) - 1; at >= 0; at -= 1) if (rows[at].depth < row.depth) return rows[at];
+        return null;
+    }
+
+    return {
+        FILTER_LIMIT, sortEntries, buildRows, likelyChains, filterRows, folderStates, rowOfPath, activeGuide, parentRow, parentOf, nameOf, isInside
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/file-move-model.js */
+// The rules for names, for moving files and for names that are taken already. Pure functions, see file-move-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioFileMoveModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MAX_NAME_BYTES = 255;
+    const parentOf = path => path.slice(0, Math.max(0, path.lastIndexOf('/')));
+    const nameOf = path => path.slice(path.lastIndexOf('/') + 1);
+    const isWithin = (path, folder) => path === folder || path.startsWith(folder + '/');
+
+    // Where the ending of a file name starts, its dot included. A name that begins with a dot, such as .env, has none there.
+    function endingAt(name, isFolder) {
+        if (isFolder) return name.length;
+        const double = /.\.(?:tar\.[a-z0-9]+|d\.[cm]?ts)$/i.exec(name);
+        if (double) return double.index + 1;
+        const dot = name.lastIndexOf('.');
+        return dot > 0 ? dot : name.length;
+    }
+
+    // What is wrong with a name the user typed: '', 'empty', 'dots', 'sign', 'long' or 'exists'. A slash makes folders on the
+    // way. taken(path) tells whether there is something at the path below the folder.
+    function checkName(text, { taken = () => false, before = '' } = {}) {
+        const value = text.trim();
+        if (!value) return 'empty';
+        const parts = value.split('/');
+        for (const part of parts) {
+            if (!part.trim()) return 'empty';
+            if (part === '.' || part === '..') return 'dots';
+            if (/[\u0000-\u001f\u007f\\]/.test(part)) return 'sign';
+            if (new TextEncoder().encode(part).length > MAX_NAME_BYTES) return 'long';
+        }
+        return value !== before && taken(value) ? 'exists' : '';
+    }
+
+    // store.go => store-2.go, the first one that is free. taken: a set of names.
+    function freeName(name, taken, isFolder) {
+        const at = endingAt(name, isFolder);
+        for (let number = 2; ; number += 1) {
+            const candidate = `${name.slice(0, at)}-${number}${name.slice(at)}`;
+            if (!taken.has(candidate)) return candidate;
+        }
+    }
+
+    // Of a folder and something in it only the folder counts.
+    function topmost(entries) {
+        const folders = new Set(entries.filter(entry => entry.type === 'directory').map(entry => entry.path));
+        return entries.filter(entry => {
+            for (let at = parentOf(entry.path); at; at = parentOf(at)) if (folders.has(at)) return false;
+            return true;
+        });
+    }
+
+    // What of the entries can go into the folder. reason tells why nothing can: 'inside' for a folder that would go into itself,
+    // 'same' when everything is there already.
+    function movable(entries, folder) {
+        const list = topmost(entries);
+        if (list.some(entry => entry.type === 'directory' && isWithin(folder, entry.path))) return { entries: [], reason: 'inside' };
+        const moving = list.filter(entry => parentOf(entry.path) !== folder);
+        return { entries: moving, reason: moving.length ? '' : 'same' };
+    }
+
+    // The steps for bringing named things into a folder. items: [{ name, type, ... }], present: what is in the folder now,
+    // answers: name => 'replace', 'keep' or 'skip' for the names that are taken. Without an answer nothing happens to one.
+    // A step has to, the new name, and replaces, the entry that goes.
+    function arrivalSteps(items, present, answers) {
+        const here = new Map(present.map(entry => [entry.name, entry]));
+        const taken = new Set(here.keys());
+        const placed = new Set();
+        const steps = [];
+        items.forEach(item => {
+            const old = here.get(item.name);
+            // Two of the same name that arrive together are both wanted.
+            const answer = placed.has(item.name) ? 'keep' : old ? answers.get(item.name) || 'skip' : 'new';
+            if (answer === 'skip' || (answer === 'replace' && !canReplace(item, old))) return;
+            const to = answer === 'keep' ? freeName(item.name, taken, item.type === 'directory') : item.name;
+            taken.add(to);
+            placed.add(to);
+            steps.push({ item, to, replaces: answer === 'replace' ? old : null });
+        });
+        return steps;
+    }
+
+    // Only a file can take the place of a file. The server would refuse the rest or lose a folder.
+    function canReplace(item, old) {
+        return !!old && item.type !== 'directory' && old.type !== 'directory';
+    }
+
+    // The path after its folder, or the file itself, got another path.
+    function movedPath(path, from, to) {
+        return isWithin(path, from) ? to + path.slice(from.length) : path;
+    }
+
+    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, topmost, movable, arrivalSteps, canReplace, movedPath };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/timeline-model.js */
+// The rows of the timeline of a file: its commits and what was saved in this session, newest first. Pure functions, see
+// timeline-model.test.cjs.
+//
+//   saves    [{ time, kind: 'save' | 'aura', text }] in milliseconds, oldest first
+//   commits  the commits of the file as Git tells them, newest first: [{ hash, author, date, subject, path }]
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTimelineModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const SAVES_KEPT = 50;          // per file
+    const ONE_SAVE_MS = 60 * 1000;  // saves that follow each other this fast are one row
+
+    // Adds a save. Who saves after every word gets one row for it and not twenty.
+    function addSave(saves, save) {
+        const last = saves[saves.length - 1];
+        const again = last && last.kind === save.kind && last.text === save.text && save.time - last.time < ONE_SAVE_MS;
+        return [...(again ? saves.slice(0, -1) : saves), again ? { ...save, count: (last.count || 1) + 1 } : save].slice(-SAVES_KEPT);
+    }
+
+    function timelineRows(saves, commits) {
+        const rows = [
+            ...saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 })),
+            ...commits.map(commit => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit }))
+        ];
+        // A commit of the same minute was made from what was saved before it.
+        return rows.map((row, index) => [row, index]).sort(([a, i], [b, j]) => b.time - a.time || i - j).map(([row]) => row);
+    }
+
+    // The saves of a file, or of all files in a folder, that has another path now.
+    function movedSaves(files, from, to) {
+        return new Map(Array.from(files, ([path, saves]) => [path === from || path.startsWith(from + '/') ? to + path.slice(from.length) : path, saves]));
+    }
+
+    // One line of what the user has asked for.
+    function shortTask(message, most = 60) {
+        const line = String(message || '').split('\n').map(text => text.trim()).find(Boolean) || '';
+        const chars = Array.from(line);
+        return chars.length <= most ? line : chars.slice(0, most - 1).join('').trimEnd() + '…';
+    }
+
+    return { SAVES_KEPT, addSave, timelineRows, movedSaves, shortTask };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/tree-folders.js */
+    // The folders of the file tree: reading and refreshing them, unfolding them and bringing a file into sight. How the rows
+    // look and what the keys do is in file-tree.js. For the other parts:
+    //   refreshFiles(folder)      reads the tree again. Another folder than before becomes the only one it shows
+    //   revealInTree(path)        unfolds the way to a file and brings its row into sight
+    //   revealFileInTree(path)    the same for somebody who asked for it: ends the filter, leaves a folder shown alone
+    //   treeFilesChanged(paths)   these files were made, moved or deleted: every window on this workspace reads their folders
+
+    const TREE_MODEL = window.CodeStudioTreeModel;
+    const TREE_READS = 6;            // folders that are read at the same time
+    const TREE_STALE_MS = 4000;      // an older listing is read again when its folder is unfolded
+    const TREE_CHAIN_LOOKS = 24;     // folders that are read ahead to find out whether they hold one folder only
+
+    // What the tree knows about the workspace of the window. After a change of the workspace it starts anew.
+    function fileTree(instance = state) {
+        const { workspaceId } = instance;
+        if (!instance.fileTree || instance.fileTree.workspaceId !== workspaceId) {
+            if (instance.fileTree && instance.fileTree.edit) instance.fileTree.edit.resolve(null);
+            instance.fileTree = {
+                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), looked: new Set(), looking: new Set(), followed: new Set(),
+                query: '', toggled: new Set(), hits: null, cut: [], cutEntries: [], edit: null, drop: null, revealed: ''
+            };
+        }
+        return instance.fileTree;
+    }
+
+    // Reads a folder into treeCache. Resolves with its entries, or with null when it could not be read; the reason is in
+    // fileTree().failed then. fresh: an answer that is on its way already does not count, something was changed meanwhile.
+    // The newest request wins, also when an older answer arrives after it. quiet: nobody waits for it, so a failure says nothing.
+    function readTreeFolder(path, { fresh = false, quiet = false } = {}) {
+        const target = state;
+        const tree = fileTree(target);
+        const ask = requestsOf(target);
+        const running = tree.loading.get(path);
+        if (running && !fresh && (quiet || !running.quiet)) return running;
+        const read = ask(() => apiClient.files(path)).then(result => {
+            const entries = TREE_MODEL.sortEntries(result.files);
+            if (tree.loading.get(path) !== read) return entries;
+            target.treeCache[path] = entries;
+            tree.failed.delete(path);
+            tree.readAt.set(path, Date.now());
+            if (path === target.currentPath) {
+                target.files = entries.slice();
+                target.filesLoaded = true;
+                target.treeError = '';
+            }
+            return entries;
+        }, err => {
+            if (err.code === 'workspace_changed' || tree.loading.get(path) !== read || quiet) return null;
+            if (!isLiveInstance(target)) return null;
+            const text = runWithInstance(target, () => fileErrorText(err));
+            tree.failed.set(path, text);
+            if (path === target.currentPath) target.treeError = text;
+            return null;
+        }).finally(() => { if (tree.loading.get(path) === read) tree.loading.delete(path); });
+        read.quiet = quiet;
+        tree.loading.set(path, read);
+        return read;
+    }
+
+    function sortTreeEntries(entries) {
+        return TREE_MODEL.sortEntries(entries);
+    }
+
+    // Runs work(item) for all items, a few at the same time, and stops when here() says that the window is elsewhere.
+    async function treeInParallel(items, here, work, most = TREE_READS) {
+        const waiting = items.slice();
+        await Promise.all(Array.from({ length: Math.min(most, waiting.length) }, async () => {
+            while (waiting.length && here()) await work(waiting.shift());
+        }));
+    }
 
     async function refreshFiles(path) {
         const target = state;
         if (!target) return;
-        const request = target.treeRequest = Symbol();
-        const ask = requestsOf(target);
-        const nextPath = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
-        if (state.currentPath !== nextPath) state.selectedDir = nextPath;
-        state.currentPath = nextPath;
-        try {
-            const result = await ask(() => apiClient.files(nextPath));
-            if (!isLiveInstance(target) || target.treeRequest !== request) return;
-            runWithInstance(target, () => {
-                state.files = sortTreeEntries(result.files || []);
-                state.treeCache[nextPath] = state.files.slice();
-                state.treeError = '';
-                state.filesLoaded = true;
-                filesChanged();
-            });
-        } catch (err) {
-            if (isLiveInstance(target) && target.treeRequest === request) {
-                runWithInstance(target, () => {
-                    state.treeError = err.message || String(err);
-                    filesChanged();
-                });
-            }
+        const folder = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
+        const same = sameWorkspace(target);
+        const here = () => same() && target.currentPath === folder;
+        if (target.currentPath !== folder) {
+            target.currentPath = target.selectedDir = folder;
+            target.files = (target.treeCache[folder] || []).slice();
+            target.filesLoaded = !!target.treeCache[folder];
+            target.treeError = '';
+            renderTree();
+            renderTreeScope();
         }
+        await readTreeFolder(folder, { fresh: true });
+        if (!here()) return;
+        runWithInstance(target, filesChanged);
+        await refreshOpenFolders(target, folder, here);
+        if (here()) runWithInstance(target, filesChanged);
     }
 
-    function sortTreeEntries(entries) {
-        return (Array.isArray(entries) ? entries.slice() : []).sort((a, b) => {
-            if (a.type === b.type) return String(a.name || '').localeCompare(String(b.name || ''));
-            return a.type === 'directory' ? -1 : 1;
+    // The unfolded folders below, level by level: what a folder no longer holds needs no question.
+    async function refreshOpenFolders(target, folder, here) {
+        const levels = new Map();
+        target.expandedDirs.forEach(dir => {
+            if (!target.treeCache[dir] || !TREE_MODEL.isInside(dir, folder)) return;
+            const level = dir.split('/').length;
+            levels.set(level, [...(levels.get(level) || []), dir]);
         });
-    }
-
-    function targetDirectory() {
-        const current = normalizeCodeStudioPath(state.currentPath);
-        const selected = normalizeCodeStudioPath(state.selectedDir || current);
-        if (selected === current) return current;
-        if (!selected.startsWith(current + '/')) return current;
-        if (state.expandedDirs.has(selected) || state.treeCache[selected]) return selected;
-        return current;
-    }
-
-    async function reloadTreeDirectory(dir) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        const ask = requestsOf(target);
-        const path = normalizeCodeStudioPath(dir);
-        if (path === target.currentPath) {
-            await refreshFiles(path);
-            return;
-        }
-        try {
-            const result = await ask(() => apiClient.files(path));
-            if (!isLiveInstance(target)) return;
-            runWithInstance(target, () => {
-                state.treeCache[path] = sortTreeEntries(result.files || []);
-                renderTree();
+        for (const level of Array.from(levels.keys()).sort((a, b) => a - b)) {
+            if (!here()) return;
+            const dirs = levels.get(level).filter(dir => {
+                const above = target.treeCache[parentPath(dir)];
+                if (!above || above.some(entry => entry.path === dir)) return true;
+                forgetTreeFolder(target, dir);
+                return false;
             });
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            await treeInParallel(dirs, here, dir => runAsyncStep(target, () => readTreeFolder(dir, { fresh: true })));
         }
     }
 
-    async function revealInTree(path) {
+    // The folder is gone, and with it everything the tree knew about it.
+    function forgetTreeFolder(target, folder) {
+        const gone = path => path === folder || TREE_MODEL.isInside(path, folder);
+        Object.keys(target.treeCache).filter(gone).forEach(path => { delete target.treeCache[path]; });
+        target.expandedDirs.forEach(path => { if (gone(path)) target.expandedDirs.delete(path); });
+        if (gone(target.selectedDir)) target.selectedDir = parentPath(folder);
+    }
+
+    // Reads folders again that the tree shows or has read before, in these windows, else in all on this workspace. A folder the
+    // tree does not know yet leads to the next one above, which may have to show it now.
+    async function reloadTreeFolders(folders, windows) {
         const target = state;
-        if (!isLiveInstance(target)) return;
-        const ask = requestsOf(target);
-        const filePath = normalizeCodeStudioPath(path);
-        const root = target.currentPath;
-        if (filePath === root || !filePath.startsWith(root + '/')) return;
-        const relative = filePath.slice(root.length + 1).split('/');
-        relative.pop();
-        let dir = root;
-        let changed = false;
-        for (const part of relative) {
-            dir += '/' + part;
-            if (!target.expandedDirs.has(dir)) {
-                target.expandedDirs.add(dir);
-                changed = true;
-            }
-            if (!target.treeCache[dir]) {
-                try {
-                    const result = await ask(() => apiClient.files(dir));
-                    if (!isLiveInstance(target) || target.currentPath !== root) return;
-                    runWithInstance(target, () => { state.treeCache[dir] = sortTreeEntries(result.files || []); });
-                    changed = true;
-                } catch (_) {
-                    return;
-                }
-            }
-        }
-        if (!isLiveInstance(target)) return;
-        if (changed) runWithInstance(target, renderTree);
-        else runWithInstance(target, highlightActiveTreeRow);
+        const { workspaceId } = target;
+        projectIndex(target).changed = true;
+        const shown = windows || Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.workspaceId === workspaceId);
+        await Promise.all(shown.map(async instance => {
+            const here = sameWorkspace(instance);
+            const wanted = new Set();
+            folders.forEach(folder => {
+                let at = normalizeCodeStudioPath(folder);
+                while (at !== WORKSPACE_ROOT && !instance.treeCache[at] && !instance.expandedDirs.has(at)) at = parentPath(at);
+                if (instance.treeCache[at] || at === instance.currentPath || instance.expandedDirs.has(at)) wanted.add(at);
+            });
+            await treeInParallel(Array.from(wanted), here, folder => runAsyncStep(instance, () => readTreeFolder(folder, { fresh: true })));
+            if (here()) runWithInstance(instance, filesChanged);
+        }));
     }
 
-    function cssEscape(value) {
-        if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(String(value));
-        return String(value).replace(/["\\]/g, '\\$&');
+    function treeFilesChanged(paths) {
+        return reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
     }
 
-    // Draws the tree again and keeps the focused row and the scroll position.
-    function renderTree() {
-        const host = viewHost('files');
-        const tree = host && host.querySelector('[data-file-tree]');
-        if (!tree) return;
-        renderTreeScope();
-        const active = document.activeElement;
-        const row = active && tree.contains(active) ? active.closest('[data-file-path]') : null;
-        const focused = row ? row.dataset.filePath : '';
-        const top = tree.scrollTop;
-        if (state.treeError) {
-            tree.innerHTML = `<div class="cs-empty" role="alert">${csIcon('warning', 28)}<div class="cs-empty-hint">${esc(state.treeError)}</div>
-                <div class="cs-empty-actions"><button type="button" class="cs-btn" data-tree-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button></div></div>`;
-            tree.querySelector('[data-tree-retry]').addEventListener('click', bind(() => refreshFiles(state.currentPath)));
-            return;
-        }
-        if (state.files.length) tree.innerHTML = state.files.map(file => treeItemRow(file, 0)).join('');
-        else if (!state.filesLoaded) tree.replaceChildren();
-        else tree.innerHTML = `<div class="cs-empty"><div class="cs-empty-hint">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div></div>`;
-        keepOneTreeStop(tree);
-        tree.scrollTop = top;
-        if (focused) treeRow(tree, focused)?.focus({ preventScroll: true });
-        updateFileActionPolicy(tree);
-    }
-
-    function treeRow(tree, path) {
-        return tree.querySelector(`.cs-tree-item[data-file-path="${cssEscape(path)}"]`);
-    }
-
-    // One row of the tree is in the tab order: the open file, else the selected folder, else the first row.
-    function keepOneTreeStop(tree) {
-        const stop = tree.querySelector('.cs-tree-item.active') || tree.querySelector('.cs-tree-item.selected') || tree.querySelector('.cs-tree-item');
-        tree.querySelectorAll('.cs-tree-item[tabindex="0"]').forEach(row => { if (row !== stop) row.tabIndex = -1; });
-        if (stop) stop.tabIndex = 0;
-    }
-
-    function focusTree() {
-        const host = viewHost('files');
-        const stop = host && host.querySelector('.cs-tree-item[tabindex="0"]');
-        if (stop) stop.focus();
-    }
-
-    // Read-only takes the writing actions out of the rows.
-    function updateFileActionPolicy(host) {
-        host.querySelectorAll('[data-file-action]').forEach(control => {
-            setAttribute(control, 'aria-disabled', policyDisables(control.dataset.fileAction) ? 'true' : null);
+    // Git names files the tree does not know: something else has made or deleted them, a command in the terminal or Aura.
+    // Each folder is read once for the same finding, whatever comes back.
+    on('git-status', () => {
+        const tree = fileTree();
+        const stale = new Set();
+        const found = new Set();
+        state.gitReview.files.forEach((change, path) => {
+            const folder = parentPath(path);
+            const entries = state.treeCache[folder];
+            if (!entries || change.conflict) return;
+            const listed = entries.some(entry => entry.path === path);
+            const there = change.worktree !== 'D' && !(change.index === 'D' && change.worktree === ' ');
+            if (listed === there) return;
+            found.add(path + there);
+            if (!tree.followed.has(path + there)) stale.add(folder);
         });
-    }
+        tree.followed = found;
+        if (stale.size) reloadTreeFolders(Array.from(stale), [state]);
+        else renderTree();
+    });
 
-    function treeItemRow(file, depth) {
-        const isDir = file.type === 'directory';
-        const isExpanded = isDir && state.expandedDirs.has(file.path);
-        const active = activeTab();
-        const isActive = !isDir && !!active && active.path === file.path;
-        const isSelected = isDir && state.selectedDir === file.path && file.path !== state.currentPath;
-        const isOpen = !isDir && state.openTabs.some(tab => tab.path === file.path);
-        const isModified = !isDir && state.openTabs.some(tab => tab.path === file.path && tab.modified);
-        const childrenHtml = isDir && isExpanded ? treeChildrenHtml(file.path, depth + 1) : '';
-        const classes = ['cs-tree-item', 'cs-row', isDir ? 'is-dir' : 'is-file', isActive ? 'active' : '', isSelected ? 'selected' : '', isOpen ? 'is-open' : '', isModified ? 'is-modified' : ''].filter(Boolean).join(' ');
-        const expandedAttr = isDir ? ` aria-expanded="${isExpanded ? 'true' : 'false'}"` : '';
-        const action = (id, icon, label) => `<span role="button" tabindex="-1" class="cs-file-action cs-iconbtn is-small" data-file-action="${id}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 13)}</span>`;
-        return `<div class="${classes}" role="treeitem" tabindex="-1"${expandedAttr} aria-level="${depth + 1}" aria-selected="${isActive || isSelected ? 'true' : 'false'}"${isDir ? '' : gitTreeState(file.path)} data-file-path="${esc(file.path)}" data-type="${esc(file.type)}" data-depth="${depth}" title="${esc(file.path)}" style="--cs-depth:${depth}">
-            ${isDir ? `<span class="cs-tree-twisty">${csIcon('chevron-right', 12)}</span>` : `<span class="cs-tree-twisty"></span>${fileBadge(file.path)}`}
-            <span class="cs-file-name cs-row-label">${esc(file.name)}</span>
-            ${isDir ? '' : gitTreeMarker(file.path)}
-            <span class="cs-file-actions">${action('rename', 'rename', tr('codeStudio.rename', 'Rename'))}${isDir ? '' : action('download', 'download', tr('codeStudio.download', 'Download'))}${action('delete', 'trash', tr('desktop.delete', 'Delete'))}</span>
-        </div>${childrenHtml}`;
-    }
+    // What writes into the workspace from elsewhere, such as Aura in the chat of the desktop, says so with the path.
+    on('workspace', (_detail, instance) => {
+        const sse = window.AuraSSE;
+        if (instance.treeWatched || !sse || typeof sse.on !== 'function') return;
+        instance.treeWatched = true;
+        const changed = new Set();
+        const look = bindInstance(instance, () => {
+            const folders = Array.from(changed);
+            changed.clear();
+            reloadTreeFolders(folders, [instance]);
+        });
+        let timer = 0;
+        const onEvent = bindInstance(instance, raw => {
+            const event = raw && raw.type === 'virtual_desktop_event' && raw.payload ? raw.payload : raw;
+            const payload = event && event.type === 'code_studio_file_changed' && event.payload;
+            if (!payload || String(payload.workspace_id || '') !== agentWorkspaceId() || typeof payload.path !== 'string' || !payload.path) return;
+            const path = normalizeCodeStudioPath(payload.path);
+            noteAuraChange(path);
+            changed.add(parentPath(path));
+            clearTimeout(timer);
+            timer = setTimeout(look, 250);
+        });
+        sse.on('virtual_desktop_event', onEvent);
+        addDisposer(instance, () => {
+            clearTimeout(timer);
+            if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent);
+        });
+    });
 
-    function treeChildrenHtml(dirPath, depth) {
-        const children = state.treeCache[dirPath];
-        const open = `<div class="cs-tree-children" role="group" data-dir-path="${esc(dirPath)}" style="--cs-depth:${depth}">`;
-        if (!children) return open + '</div>';
-        if (!children.length) return `${open}<div class="cs-tree-empty">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div></div>`;
-        return open + children.map(file => treeItemRow(file, depth)).join('') + '</div>';
-    }
+    /* ---- Unfolding ---- */
 
-    async function expandDirectory(dirPath) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        if (state.expandedDirs.has(dirPath)) {
-            state.expandedDirs.delete(dirPath);
-            renderTree();
+    async function toggleTreeFolder(path) {
+        const tree = fileTree();
+        const row = tree.query && TREE_MODEL.rowOfPath(state.treeView.rows, path);
+        if (row) {
+            if (!tree.toggled.delete(path)) tree.toggled.add(path);
+            if (!row.expanded) await openTreeFolder(path);
+            else renderTree();
             return;
         }
-        state.expandedDirs.add(dirPath);
-        if (!state.treeCache[dirPath]) {
-            renderTree();
-            try {
-                const result = await requestsOf(target)(() => apiClient.files(dirPath));
-                if (!isLiveInstance(target)) return;
-                runWithInstance(target, () => {
-                    state.treeCache[dirPath] = sortTreeEntries(result.files || []);
-                    renderTree();
-                });
-            } catch (err) {
-                if (isLiveInstance(target)) {
-                    runWithInstance(target, () => {
-                        state.expandedDirs.delete(dirPath);
-                        renderTree();
-                        showOperationError(err);
-                    });
-                }
-            }
-        } else {
-            renderTree();
+        if (!state.expandedDirs.has(path)) {
+            await openTreeFolder(path);
+            return;
         }
+        // The folders above in the same row would be left open when the row falls apart.
+        const shown = TREE_MODEL.rowOfPath(state.treeView ? state.treeView.rows : [], path);
+        (shown ? shown.parts.map(part => part.path) : [path]).forEach(folder => state.expandedDirs.delete(folder));
+        renderTree();
+    }
+
+    // Unfolds a folder and, as long as there is only one folder in it, that one too.
+    async function openTreeFolder(path) {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        const here = sameWorkspace(target);
+        const tree = fileTree(target);
+        const asked = tree.query ? tree.toggled : target.expandedDirs;
+        const shown = TREE_MODEL.rowOfPath(target.treeView ? target.treeView.rows : [], path);
+        if (!tree.query) (shown ? shown.parts.map(part => part.path) : [path]).forEach(folder => target.expandedDirs.add(folder));
+        tree.failed.delete(path);
+        renderTree();
+        let folder = path;
+        for (let deep = 0; deep < 32; deep += 1) {
+            const known = target.treeCache[folder];
+            const old = known && Date.now() - (tree.readAt.get(folder) || 0) > TREE_STALE_MS;
+            // A known folder is shown at once. Whether something has changed in it turns out a moment later.
+            if (old) runAsyncStep(target, () => readTreeFolder(folder)).then(() => { if (here()) runWithInstance(target, renderTree); });
+            const entries = known || await runAsyncStep(target, () => readTreeFolder(folder));
+            if (!here()) return;
+            if (!entries || entries.length !== 1 || entries[0].type !== 'directory' || !asked.has(folder)) break;
+            folder = entries[0].path;
+            if (!tree.query) target.expandedDirs.add(folder);
+            else asked.add(folder);
+        }
+        runWithInstance(target, renderTree);
     }
 
     function collapseAllDirectories() {
@@ -11971,239 +12413,1949 @@
         renderTree();
     }
 
-    function activateTreeRow(row) {
-        const filePath = row.dataset.filePath;
-        if (row.dataset.type === 'directory') {
-            state.selectedDir = filePath;
-            expandDirectory(filePath);
-        } else {
-            state.selectedDir = codeStudioParentPath(filePath);
-            openFile(filePath);
-        }
+    // Looks into collapsed folders that seem to hold one folder and nothing else, so that they share a row before anybody
+    // opens them, as in "cmd/orbit".
+    function scheduleTreeChains() {
+        clearTimeout(state.treeChainTimer);
+        if (!state.booted || fileTree().query || !projectFiles().length) return;
+        state.treeChainTimer = setTimeout(bind(findTreeChains), 250);
     }
 
-    function visibleTreeRows() {
-        const host = viewHost('files');
-        return host ? Array.from(host.querySelectorAll('.cs-tree-item')) : [];
-    }
-
-    function treeParentRow(row, rows) {
-        const depth = Number(row.dataset.depth || 0);
-        if (depth <= 0) return null;
-        for (let i = rows.indexOf(row) - 1; i >= 0; i--) {
-            if (Number(rows[i].dataset.depth || 0) < depth) return rows[i];
-        }
-        return null;
-    }
-
-    function treeRowKeydown(event, row) {
-        const filePath = row.dataset.filePath;
-        const isDir = row.dataset.type === 'directory';
-        const rows = visibleTreeRows();
-        const index = rows.indexOf(row);
-        const focusRow = target => {
-            if (!target) return;
-            rows.forEach(item => { item.tabIndex = item === target ? 0 : -1; });
-            target.focus();
-        };
-        switch (event.key) {
-            case 'Enter':
-            case ' ':
-                event.preventDefault();
-                activateTreeRow(row);
-                break;
-            case 'ArrowDown':
-                event.preventDefault();
-                focusRow(rows[index + 1]);
-                break;
-            case 'ArrowUp':
-                event.preventDefault();
-                focusRow(rows[index - 1]);
-                break;
-            case 'ArrowRight':
-                event.preventDefault();
-                if (isDir && !state.expandedDirs.has(filePath)) {
-                    state.selectedDir = filePath;
-                    expandDirectory(filePath);
-                } else if (isDir) {
-                    focusRow(rows[index + 1]);
-                }
-                break;
-            case 'ArrowLeft':
-                event.preventDefault();
-                if (isDir && state.expandedDirs.has(filePath)) expandDirectory(filePath);
-                else focusRow(treeParentRow(row, rows));
-                break;
-            case 'Home':
-                event.preventDefault();
-                focusRow(rows[0]);
-                break;
-            case 'End':
-                event.preventDefault();
-                focusRow(rows[rows.length - 1]);
-                break;
-            case 'F2': {
-                event.preventDefault();
-                const file = findFileInTree(filePath);
-                if (file) renamePath(file);
-                break;
+    async function findTreeChains() {
+        const target = state;
+        const { treeView } = target;
+        if (!treeView) return;
+        const { looked, looking } = treeView.tree;
+        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path));
+        const folders = TREE_MODEL.likelyChains(unknown, projectFiles(), WORKSPACE_ROOT, TREE_CHAIN_LOOKS);
+        folders.forEach(folder => looked.add(folder));
+        const here = sameWorkspace(target);
+        await treeInParallel(folders, here, async folder => {
+            // The row stays as it is until the end is known: a name that grows piece by piece would be restless.
+            looking.add(folder);
+            let at = folder;
+            for (let next = folder; next && here();) {
+                at = next;
+                const entries = await runAsyncStep(target, () => readTreeFolder(at, { quiet: true }));
+                next = entries && entries.length === 1 && entries[0].type === 'directory' ? entries[0].path : '';
             }
-            case 'Delete': {
-                event.preventDefault();
-                const file = findFileInTree(filePath);
-                if (file) deletePath(file);
-                break;
-            }
-            default:
-                break;
-        }
+            looking.delete(folder);
+            // Somebody has unfolded it meanwhile.
+            if (here() && target.expandedDirs.has(folder)) for (let way = at; TREE_MODEL.isInside(way, folder); way = parentPath(way)) target.expandedDirs.add(way);
+        });
+        if (folders.length && here()) runWithInstance(target, renderTree);
     }
 
-    // The listeners sit on the tree, so a new drawing of the rows needs none.
-    function wireTree(tree) {
-        const rowOf = event => event.target.closest('.cs-tree-item');
-        const actionOf = event => event.target.closest('[data-file-action]');
-        const runAction = (row, action) => {
-            const file = row && findFileInTree(row.dataset.filePath);
-            if (!file || policyDisables(action)) return;
-            if (action === 'rename') renamePath(file);
-            else if (action === 'delete') deletePath(file);
-            else if (action === 'download') downloadFile(file);
+    // The list of all files is on its way when a workspace opens, see project-index.js.
+    on('workspace', () => {
+        const target = state;
+        if (!canWrite()) return; // Then it is only made when somebody needs it.
+        const here = sameWorkspace(target);
+        clearTimeout(target.treeIndexTimer);
+        target.treeIndexTimer = setTimeout(() => {
+            if (!here()) return;
+            const index = projectIndex(target);
+            Promise.resolve(index.loading || (!index.files && runWithInstance(target, () => refreshProjectIndex()))).then(() => { if (here()) runWithInstance(target, renderTree); });
+        }, 1800);
+    });
+
+    /* ---- Finding a file ---- */
+
+    // Resolves true when the row is there.
+    async function revealInTree(path) {
+        const target = state;
+        if (!isLiveInstance(target)) return false;
+        const file = normalizeCodeStudioPath(path);
+        const root = target.currentPath;
+        if (!TREE_MODEL.isInside(file, root)) return false;
+        const same = sameWorkspace(target);
+        const here = () => same() && target.currentPath === root;
+        const folders = [];
+        for (let at = parentPath(file); at !== root; at = parentPath(at)) folders.push(at);
+        folders.forEach(folder => target.expandedDirs.add(folder));
+        const holds = target.treeCache[parentPath(file)];
+        const missing = folders.filter(folder => !target.treeCache[folder]);
+        // A listing that does not know the file is older than the file.
+        if (holds && baseName(file) !== '-' && !holds.some(entry => entry.path === file)) missing.push(parentPath(file));
+        await treeInParallel(missing, here, folder => runAsyncStep(target, () => readTreeFolder(folder)));
+        if (!here()) return false;
+        return runWithInstance(target, () => {
+            folders.forEach(folder => {
+                if (target.treeCache[folder]) return;
+                target.expandedDirs.delete(folder);
+                fileTree().failed.delete(folder);
+            });
+            renderTree();
+            return showTreeRow(file);
+        });
+    }
+
+    async function revealFileInTree(path) {
+        const target = state;
+        if (!path) return;
+        showView('files');
+        if (fileTree().query) setTreeFilter('');
+        if (!TREE_MODEL.isInside(path, state.currentPath)) await refreshFiles(WORKSPACE_ROOT);
+        const found = await runAsyncStep(target, () => revealInTree(path));
+        if (isLiveInstance(target)) runWithInstance(target, () => {
+            if (found) focusTreeRow(path);
+            else flashStatus(tr('codeStudio.notInTree', '{{name}} is not in the file tree.', { name: baseName(path) }), 5000);
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-tree.js */
+    // The file tree: which rows it shows now, the mouse, the keyboard and the selection. Its folders are read in tree-folders.js,
+    // a row is drawn in file-tree-rows.js, new names are typed in tree-edit.js, files are dragged in tree-drag.js.
+    //
+    // state.treeView is there while the view is: { rows, list, view, tree, scroller, host }. view holds what all rows of one
+    // drawing have in common.
+
+    function mountTree(scroller) {
+        scroller.innerHTML = `<div class="cs-tree-rows" role="tree" aria-multiselectable="true" aria-label="${esc(tr('codeStudio.files', 'Files'))}"></div><div class="cs-tree-message" data-tree-message></div>`;
+        const host = scroller.firstElementChild;
+        const list = createRowList(host, { scroller, select: true, create: createTreeRow, update: drawTreeRow, activate: activateTreeItem, key: treeKey, menu: showTreeMenu });
+        state.treeView = {
+            rows: [], list, tree: fileTree(), scroller, host,
+            view: { open: new Map(), active: null, guide: null, fileStates: new Map(), folderStates: new Map(), menuKey: '', many: null, canDrag: false }
         };
-        tree.addEventListener('click', bind(event => {
-            const row = rowOf(event);
-            const action = actionOf(event);
-            if (action) runAction(row, action.dataset.fileAction);
-            else if (row) activateTreeRow(row);
+        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there.
+        host.addEventListener('click', bind(event => {
+            const item = treeItemAt(event.target);
+            if (!item || event.target.closest('button, input')) return;
+            const { treeView } = state;
+            const { active } = treeView.view;
+            const adds = event.ctrlKey || event.metaKey || event.shiftKey;
+            if (adds && active && treeView.clicked !== active.path) {
+                const row = Array.from(host.children).find(child => child.dataset.filePath === active.path);
+                treeView.clicked = active.path;
+                list.clearSelection();
+                if (row && item.path !== active.path) row.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+            }
+            if (!adds && item.type === 'file') treeView.clicked = item.path;
+        }), true);
+        host.addEventListener('click', bind(event => {
+            const button = event.target.closest('[data-file-action]');
+            if (button) runTreeAction(button);
+            else drawTreeRows(); // The list has changed what is chosen.
         }));
-        tree.addEventListener('keydown', bind(event => {
-            const row = rowOf(event);
-            const action = actionOf(event);
-            if (action && (event.key === 'Enter' || event.key === ' ')) {
-                event.preventDefault();
-                runAction(row, action.dataset.fileAction);
-            } else if (row && !action && !event.ctrlKey && !event.metaKey && !event.altKey) treeRowKeydown(event, row);
+        host.addEventListener('dblclick', bind(event => {
+            const item = treeItemAt(event.target);
+            if (item && item.type === 'file' && !event.target.closest('button, input')) openFile(item.path);
         }));
-        tree.addEventListener('contextmenu', bind(event => {
-            const row = rowOf(event);
-            const file = row && findFileInTree(row.dataset.filePath);
+        scroller.addEventListener('contextmenu', bind(event => {
+            if (event.defaultPrevented || event.target.closest('input')) return;
             event.preventDefault();
             event.stopPropagation();
-            if (!file) state.selectedDir = state.currentPath;
-            else if (file.type === 'directory') state.selectedDir = file.path;
-            showTreeContextMenu(file, event);
+            showTreeMenu(event, null);
         }));
-        wireTreeDrop(tree);
-    }
-
-    function showTreeContextMenu(file, event) {
-        const isDir = !file || file.type === 'directory';
-        const dirPath = !file ? state.currentPath : (isDir ? file.path : codeStudioParentPath(file.path));
-        const items = [];
-        if (file && !isDir) items.push({ id: 'open', label: tr('desktop.file_dialog_open', 'Open'), icon: 'file', action: bind(() => openFile(file.path)) });
-        if (file && !isDir) items.push({ id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', action: bind(() => openToSide(file.path)) });
-        if (file && !isDir && state.gitIsRepo) items.push(...gitTreeActions(file.path));
-        if (file && !isDir && isPreviewablePath(file.path)) {
-            items.push({ id: 'preview-open', label: tr('codeStudio.previewOpenMenu', 'Open Preview'), icon: 'preview', action: bind(() => openPreview(file.path)) });
-            items.push({ id: 'preview-browser-tab', label: tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), icon: 'external', action: bind(() => openPreviewInBrowserTab(file.path)) });
-        }
-        if (file && isDir) items.push({ id: 'open-folder', label: tr('codeStudio.showOnlyFolder', 'Show only this folder'), icon: 'folder-only', action: bind(() => refreshFiles(file.path)) });
-        items.push({ id: 'new-file', label: tr('codeStudio.newFile', 'New File'), icon: 'file-plus', action: bind(() => {
-            state.selectedDir = dirPath;
-            if (file && isDir) state.expandedDirs.add(dirPath);
-            createNewFile();
-        }) });
-        items.push({ id: 'new-folder', label: tr('codeStudio.newFolder', 'New Folder'), icon: 'folder-plus', action: bind(() => {
-            state.selectedDir = dirPath;
-            if (file && isDir) state.expandedDirs.add(dirPath);
-            createNewFolder();
-        }) });
-        if (file) {
-            items.push({ separator: true });
-            items.push({ id: 'rename', label: tr('codeStudio.rename', 'Rename'), icon: 'rename', shortcut: 'F2', action: bind(() => renamePath(file)) });
-            if (!isDir) items.push({ id: 'download', label: tr('codeStudio.download', 'Download'), icon: 'download', action: bind(() => downloadFile(file)) });
-            items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(file.path)) });
-            items.push({ separator: true });
-            items.push({ id: 'delete', label: tr('desktop.delete', 'Delete'), icon: 'trash', shortcut: 'Delete', tone: 'danger', action: bind(() => deletePath(file)) });
-        } else {
-            items.push({ separator: true });
-            items.push({ id: 'refresh', label: tr('codeStudio.refresh', 'Refresh'), icon: 'refresh', action: bind(() => refreshFiles(state.currentPath)) });
-        }
-        showStudioContextMenu(event, items);
-    }
-
-    // The rows of open files follow the tabs without a new drawing of the tree.
-    function highlightActiveTreeRow() {
-        const host = viewHost('files');
-        const tree = host && host.querySelector('[data-file-tree]');
-        if (!tree) return;
-        const active = activeTab();
-        const open = new Map(state.openTabs.filter(isSourceTab).map(tab => [tab.path, tab]));
-        tree.querySelectorAll('.cs-tree-item.is-file').forEach(row => {
-            const tab = open.get(row.dataset.filePath);
-            const isActive = !!tab && tab === active;
-            row.classList.toggle('active', isActive);
-            row.classList.toggle('is-open', !!tab);
-            row.classList.toggle('is-modified', !!tab && !!tab.modified);
-            setAttribute(row, 'aria-selected', isActive ? 'true' : 'false');
+        // A click beside the rows means the whole workspace, for example for the next new file.
+        scroller.addEventListener('click', bind(event => {
+            if (event.target.closest('.cs-row, button')) return;
+            state.selectedDir = state.currentPath;
+            list.clearSelection();
+            drawTreeRows();
+        }));
+        wireTreeDrag(scroller, host);
+        // A tablet that got a mouse: other buttons, so other rows.
+        const onHover = bind(() => {
+            list.set([]);
+            renderTree();
         });
-        keepOneTreeStop(tree);
-    }
-
-    function findFileInTree(path) {
-        for (const files of Object.values(state.treeCache)) {
-            const found = files.find(f => f.path === path);
-            if (found) return found;
-        }
-        const found = state.files.find(f => f.path === path);
-        if (found) return found;
-        const name = path.split('/').filter(Boolean).pop() || '';
-        return { path, name, type: 'file', size: 0 };
-    }
-
-    // Files from the computer land in the folder under the pointer, else in the selected one.
-    function wireTreeDrop(tree) {
-        const folderOf = event => event.target.closest && event.target.closest('.cs-tree-item[data-type="directory"]');
-        const mark = row => tree.querySelectorAll('.is-drop').forEach(item => { if (item !== row) item.classList.remove('is-drop'); });
-        const leave = () => {
-            tree.classList.remove('is-drop');
-            mark(null);
+        TREE_HOVER.addEventListener('change', onHover);
+        return () => {
+            list.dispose();
+            TREE_HOVER.removeEventListener('change', onHover);
+            clearTimeout(state.treeChainTimer);
+            state.treeView = null;
         };
-        tree.addEventListener('dragover', bind(event => {
-            event.preventDefault();
-            if (!canWrite()) return;
-            const row = folderOf(event);
-            mark(row);
-            if (row) row.classList.add('is-drop');
-            tree.classList.toggle('is-drop', !row);
+    }
+
+    function treeItemAt(element) {
+        const row = element.closest && element.closest('[data-row]');
+        const { treeView } = state;
+        return row && treeView.host.contains(row) ? treeView.rows.find(item => item.key === row.dataset.key) || null : null;
+    }
+
+    // Draws the tree again. The list keeps scroll position, focus and selection.
+    function renderTree() {
+        const { treeView } = state;
+        if (!treeView) return;
+        const tree = fileTree();
+        if (treeView.tree !== tree) {
+            // Another workspace can have files of the same names.
+            treeView.tree = tree;
+            treeView.list.clearSelection();
+            treeView.scroller.scrollTop = 0;
+        }
+        const common = { root: state.currentPath, listings: state.treeCache, failed: tree.failed };
+        if (tree.query) {
+            tree.hits = TREE_MODEL.filterRows({ ...common, workspaceRoot: WORKSPACE_ROOT, names: projectFiles(), query: tree.query, toggled: tree.toggled });
+            treeView.rows = tree.hits.rows;
+        } else {
+            tree.hits = null;
+            treeView.rows = TREE_MODEL.buildRows({ ...common, expanded: state.expandedDirs, looking: tree.looking, draft: tree.edit && tree.edit.folder && !tree.edit.saved ? tree.edit : null });
+        }
+        drawTreeRows();
+        renderTreeMessage();
+        renderTreeFilter();
+        followActiveFile();
+        scheduleTreeChains();
+    }
+
+    // The same rows again, for tabs, Git and selection that have changed.
+    function drawTreeRows() {
+        const { treeView } = state;
+        if (!treeView) return;
+        const { view, rows, list } = treeView;
+        const active = activeTab();
+        view.drawing = {}; // Tells the rows that something may have changed.
+        view.active = isSourceTab(active) ? active : null;
+        view.open = new Map(state.openTabs.filter(isSourceTab).map(tab => [tab.path, tab]));
+        view.guide = view.active ? TREE_MODEL.activeGuide(rows, view.active.path) : null;
+        view.fileStates = new Map(Array.from(state.gitReview.files, ([path, change]) => [path, gitTreeKind(change)]));
+        view.folderStates = TREE_MODEL.folderStates(view.fileStates);
+        view.canDrag = canWrite() && TREE_HOVER.matches;
+        // The keys of the chosen rows when there are several.
+        const first = rows.find(row => list.selection(row).length > 1);
+        view.many = first ? new Set(list.selection(first).map(row => row.key)) : null;
+        list.set(rows);
+    }
+
+    // What stands below the rows: nothing read yet, nothing there, nothing found, or why nothing can be shown.
+    function renderTreeMessage() {
+        const { treeView, treeError, currentPath } = state;
+        const box = treeView.scroller.querySelector('[data-tree-message]');
+        const { tree } = treeView;
+        const listing = state.treeCache[currentPath];
+        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length ? '' : 'none') : treeView.rows.length ? '' : 'empty';
+        const complete = kind === 'none' && filterIsComplete();
+        const signature = [kind, treeError, !!listing, canWrite(), complete].join('\n');
+        if (box.csDrawn === signature) return;
+        box.csDrawn = signature;
+        const button = (id, icon, label) => `<button type="button" class="cs-btn" data-tree-do="${id}">${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
+        const page = (role, title, hint, buttons) => `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${title ? `<div class="cs-empty-title">${esc(title)}</div>` : ''}${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}${buttons ? `<div class="cs-empty-actions">${buttons}</div>` : ''}</div>`;
+        if (kind === 'loading') {
+            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files...'))}">${'<i></i>'.repeat(7)}</div>`;
+        } else if (kind === 'error') {
+            box.innerHTML = page('alert', listing ? '' : tr('codeStudio.filesFailed', 'The files could not be read'),
+                listing ? tr('codeStudio.filesOld', 'The files could not be read again, so this list may be old. {{error}}', { error: treeError }) : treeError,
+                button('retry', 'refresh', tr('codeStudio.previewRetry', 'Try again')));
+        } else if (kind === 'none') {
+            box.innerHTML = page('status', tr('codeStudio.filterNone', 'No file is called that'), complete ? '' : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'),
+                button('search', 'search', tr('codeStudio.searchContents', 'Search in the files')));
+        } else if (kind === 'empty') {
+            box.innerHTML = canWrite()
+                ? page('', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.emptyFolderHint', 'Make a file, or drag files here.'),
+                    button('new-file', 'file-plus', tr('codeStudio.newFile', 'New File')) + button('upload', 'upload', tr('codeStudio.upload', 'Upload')))
+                : page('', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), '');
+        } else {
+            box.replaceChildren();
+        }
+        const actions = { retry: () => refreshFiles(state.currentPath), search: searchForFilter, upload: uploadFile, 'new-file': createNewFile };
+        box.querySelectorAll('[data-tree-do]').forEach(element => element.addEventListener('click', bind(() => { actions[element.dataset.treeDo](); })));
+    }
+
+    /* ---- Finding rows ---- */
+
+    // Brings the row of a path into sight and makes it the one the keyboard starts from. False when it has none.
+    function showTreeRow(path) {
+        const row = state.treeView && TREE_MODEL.rowOfPath(state.treeView.rows, path);
+        if (row) state.treeView.list.reveal(row.key);
+        return !!row;
+    }
+
+    function focusTreeRow(path) {
+        const { treeView } = state;
+        const row = treeView && TREE_MODEL.rowOfPath(treeView.rows, path);
+        if (row) treeView.list.focus(treeView.rows.indexOf(row));
+        return !!row;
+    }
+
+    // The element of a path. In a long tree it exists only after its row was brought into sight.
+    function treeRow(_tree, path) {
+        if (!showTreeRow(path)) return null;
+        const { key } = TREE_MODEL.rowOfPath(state.treeView.rows, path);
+        return Array.from(state.treeView.host.children).find(row => row.dataset.key === key) || null;
+    }
+
+    function focusTree() {
+        const { treeView } = state;
+        if (!treeView) return;
+        if (treeView.rows.length) treeView.list.focus(treeView.list.active);
+        else treeView.scroller.querySelector('button')?.focus();
+    }
+
+    // The row of the open file follows the tabs. Folders on the way to it are unfolded once: who folds them again wants that.
+    function highlightActiveTreeRow() {
+        if (!state.treeView) return;
+        renderTimeline();
+        drawTreeRows();
+        followActiveFile();
+    }
+
+    function followActiveFile() {
+        const { view, tree } = state.treeView;
+        const path = view.active ? view.active.path : '';
+        if (path === tree.revealed || !viewIsVisible('files')) return;
+        tree.revealed = path;
+        if (!path || tree.edit || tree.query) return;
+        if (!showTreeRow(path)) runAsyncStep(state, () => revealInTree(path));
+    }
+
+    // The folder in which something new belongs: that of the row the keyboard is on, else the one used last.
+    function targetDirectory() {
+        const { treeView } = state;
+        const row = treeView && treeView.host.contains(document.activeElement) ? treeView.rows[treeView.list.active] : null;
+        if (row) return row.type === 'file' ? parentPath(row.path) : row.path;
+        const current = normalizeCodeStudioPath(state.currentPath);
+        const selected = normalizeCodeStudioPath(state.selectedDir || current);
+        return TREE_MODEL.isInside(selected, current) && (state.expandedDirs.has(selected) || state.treeCache[selected]) ? selected : current;
+    }
+
+    // What an action on this row is about: all chosen rows when it is one of them. Of a folder and what is in it only the folder.
+    function treeTargets(item) {
+        const chosen = state.treeView.list.selection(item).filter(row => !row.note && !row.draft);
+        return FILE_MOVES.topmost(chosen.map(row => row.entry));
+    }
+
+    /* ---- Pressing ---- */
+
+    function activateTreeItem(item, event) {
+        if (item.draft) return;
+        if (item.note) {
+            if (item.note !== 'error') return;
+            openTreeFolder(item.path);
+            return;
+        }
+        // The second click of a double click: a folder has folded or unfolded with the first one, a file is opened by dblclick.
+        if (event.detail > 1) return;
+        if (item.type === 'directory') {
+            state.selectedDir = item.path;
+            toggleTreeFolder(item.path);
+            return;
+        }
+        state.selectedDir = parentPath(item.path);
+        if (event.type === 'keydown') openFile(item.path).then(bind(tab => { if (tab && activeTab() === tab) focusEditor(); }));
+        else openFilePreview(item.path);
+    }
+
+    function runTreeAction(button) {
+        const item = treeItemAt(button);
+        const action = button.dataset.fileAction;
+        if (!item) return;
+        if (policyDisables(action)) {
+            flashStatus(unavailableReason(action), 5000);
+            return;
+        }
+        if (action === 'menu') showTreeMenu(button, item);
+        else if (action === 'rename') renamePath(item.entry);
+        else if (action === 'delete') deletePaths([item.entry]);
+        else if (action === 'download') downloadFile(item.entry);
+    }
+
+    // Answers true for the keys it takes. Up, Down, Home, End, Enter, Ctrl+A and Shift with the arrows belong to the list.
+    function treeKey(event, item, index) {
+        const { tree, rows, list, view } = state.treeView;
+        const { key } = event;
+        const command = event.ctrlKey || event.metaKey;
+        if (event.shiftKey || view.many || command) queueMicrotask(bind(drawTreeRows)); // The list may choose other rows now.
+        if (command) return !event.altKey && !event.shiftKey && treeCommandKey(key, item);
+        if (event.altKey) return false;
+        if (key === 'Escape') {
+            if (tree.cut.length) tree.cut = [];
+            else if (view.many) list.clearSelection();
+            else if (tree.query) setTreeFilter('');
+            else return false;
+            drawTreeRows();
+            return true;
+        }
+        if (key.length === 1 && /[\p{L}\p{N}._-]/u.test(key)) {
+            openTreeFilter(key);
+            return true;
+        }
+        if (item.note || item.draft) {
+            if (key !== 'ArrowLeft') return key === 'ArrowRight';
+        } else if (key === ' ') {
+            if (item.type === 'file') openFilePreview(item.path);
+            else toggleTreeFolder(item.path);
+            return true;
+        } else if (key === 'F2') {
+            renamePath(item.entry);
+            return true;
+        } else if (key === 'Delete') {
+            deletePaths(treeTargets(item));
+            return true;
+        } else if (key === 'ArrowRight') {
+            if (event.shiftKey || item.type === 'file') return false; // On to the buttons of the row.
+            if (!item.expanded) toggleTreeFolder(item.path);
+            else if (rows[index + 1] && rows[index + 1].depth > item.depth) list.focus(index + 1);
+            return true;
+        } else if (key !== 'ArrowLeft') {
+            return false;
+        } else if (item.expanded) {
+            toggleTreeFolder(item.path);
+            return true;
+        }
+        const above = TREE_MODEL.parentRow(rows, item);
+        if (above) list.focus(rows.indexOf(above));
+        return true;
+    }
+
+    function treeCommandKey(key, item) {
+        switch (key.toLowerCase()) {
+            case 'x': cutTreeItems(item); return true;
+            case 'v': pasteTreeFiles(item.type === 'file' ? parentPath(item.path) : item.path); return true;
+            case 'z': if (lastRemoval()) undoRemoval(); return true;
+            case 'enter': if (item.type === 'file') openToSide(item.path); return true;
+            case 'backspace': if (item.entry) deletePaths(treeTargets(item)); return true;
+            default: return false;
+        }
+    }
+
+    /* ---- Cutting and pasting: moving without a mouse ---- */
+
+    function cutTreeItems(item) {
+        const tree = fileTree();
+        if (!item.entry) return;
+        if (!canWrite()) {
+            flashStatus(unavailableReason('rename'), 5000);
+            return;
+        }
+        tree.cutEntries = treeTargets(item);
+        tree.cut = tree.cutEntries.map(entry => entry.path);
+        flashStatus(tr('codeStudio.cutReady', 'Go to a folder and paste: {{names}}', { names: fileNames(tree.cut) }), 6000);
+        drawTreeRows();
+    }
+
+    function pasteTreeFiles(folder) {
+        const tree = fileTree();
+        if (!tree.cut.length) {
+            flashStatus(tr('codeStudio.nothingCut', 'Cut files in the tree first.'), 4000);
+            return;
+        }
+        tree.cut = [];
+        drawTreeRows();
+        movePaths(tree.cutEntries, folder);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-tree-rows.js */
+    // One row of the file tree: a file, a folder, several folders that share a row, a word about a folder, or the field for a new
+    // name. drawTreeRow is called for every row on each drawing, so it changes only what is different.
+
+    // A finger has no hover. It gets one button that is always there and opens the menu.
+    const TREE_HOVER = window.matchMedia('(hover: hover)');
+    const treeActions = folder => (!TREE_HOVER.matches ? ['menu'] : folder ? ['rename', 'delete'] : ['rename', 'download', 'delete']);
+
+    function treeActionLabel(action) {
+        switch (action) {
+            case 'rename': return `${tr('codeStudio.rename', 'Rename')} (F2)`;
+            case 'download': return tr('codeStudio.download', 'Download');
+            case 'delete': return `${tr('desktop.delete', 'Delete')} (${shortcutText('Delete')})`;
+            default: return tr('codeStudio.moreActions', 'More');
+        }
+    }
+
+    function createTreeRow(item) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'treeitem');
+        if (item.note || item.draft) {
+            row.className = `cs-row ${item.draft ? 'cs-tree-draft' : 'cs-tree-note'}`;
+            return row;
+        }
+        const folder = item.type === 'directory';
+        row.className = `cs-tree-item cs-row ${folder ? 'is-dir' : 'is-file'}`;
+        row.innerHTML = `<span class="cs-tree-twisty">${folder ? csIcon('chevron-right', 12) : ''}</span>${folder ? '' : '<span class="cs-tree-badge"></span>'}
+            <span class="cs-file-name cs-row-label"></span>
+            <span class="cs-file-actions">${treeActions(folder).map(action => {
+                const label = esc(treeActionLabel(action));
+                const icon = { rename: 'rename', download: 'download', delete: 'trash', menu: 'more' }[action];
+                return `<button type="button" tabindex="-1" class="cs-file-action cs-iconbtn is-small" data-file-action="${action}" title="${label}" aria-label="${label}">${csIcon(icon, 13)}</button>`;
+            }).join('')}</span>`;
+        return row;
+    }
+
+    // The name with the found letters marked, cut in the middle when it is long: its end tells the files apart.
+    function treeNameHTML(name, hit) {
+        if (!hit) return fileNameHTML(name);
+        const chars = Array.from(name);
+        const from = Array.from(name.slice(0, hit[0])).length;
+        const to = from + Array.from(name.slice(hit[0], hit[1])).length;
+        const mark = (start, end) => {
+            const piece = (a, b) => esc(chars.slice(Math.max(start, a), Math.min(end, b)).join(''));
+            const found = piece(from, to);
+            return piece(start, from) + (found && `<mark>${found}</mark>`) + piece(to, end);
+        };
+        const cut = chars.length <= 22 ? chars.length : chars.length - 12;
+        return cut === chars.length ? mark(0, cut) : `<span class="cs-cut-name"><span>${mark(0, cut)}</span><span>${mark(cut, chars.length)}</span></span>`;
+    }
+
+    // Folders in one row: each name can be pointed at with the menu and with files that are dragged. The last one stays readable.
+    function treeLabelHTML(parts) {
+        if (parts.length === 1) return treeNameHTML(parts[0].name, parts[0].hit);
+        const pieces = parts.map((part, index) => `<span data-tree-part="${esc(part.path)}">${parts.length - 1 === index ? treeNameHTML(part.name, part.hit) : (part.hit ? treeNameHTML(part.name, part.hit) : esc(part.name))}</span>`);
+        const slash = '<i>/</i>';
+        return `<span class="cs-cut-name cs-tree-chain"><span>${pieces.slice(0, -1).join(slash)}${slash}</span>${pieces[pieces.length - 1]}</span>`;
+    }
+
+    function drawTreeRow(row, item) {
+        const { depth } = item;
+        const { view, tree } = state.treeView;
+        const tab = item.type === 'file' && !item.note && !item.draft ? view.open.get(item.path) : null;
+        const active = !!tab && tab === view.active;
+        const picked = !!view.many && view.many.has(item.key);
+        if (!item.note && !item.draft) setAttribute(row, 'aria-selected', picked || (active && !view.many) ? 'true' : 'false'); // The list sets its own on every drawing.
+        // While somebody scrolls, the same rows are drawn over and over. Every write would cost the browser a look at the styles.
+        if (row.csItem === item && row.csView === view.drawing) return;
+        row.csItem = item;
+        row.csView = view.drawing;
+        if (row.csDepth !== depth) row.style.setProperty('--cs-depth', row.csDepth = depth);
+        setAttribute(row, 'aria-level', depth + 1);
+        // The guide of the folder the open file is in.
+        const { guide } = view;
+        const inside = guide && item.depth > guide.level && (item.path === guide.folder || TREE_MODEL.isInside(item.key.replace(/^note:/, ''), guide.folder));
+        setAttribute(row, 'data-guide', inside ? '' : null);
+        if (inside) row.style.setProperty('--cs-guide-level', guide.level);
+        const drop = tree.drop;
+        const landing = !!drop && drop !== state.currentPath && (item.path === drop || TREE_MODEL.isInside(item.path, drop));
+        row.classList.toggle('is-drop', landing && item.path === drop && !item.note);
+        row.classList.toggle('is-drop-inside', landing);
+        if (item.note) {
+            drawTreeNote(row, item);
+            return;
+        }
+        if (item.draft) {
+            drawTreeDraft(row, item);
+            return;
+        }
+        const folder = item.type === 'directory';
+        const editing = !!tree.edit && !tree.edit.saved && tree.edit.key === item.key;
+        row.classList.toggle('active', active);
+        row.classList.toggle('is-open', !!tab);
+        row.classList.toggle('is-modified', !!tab && !!tab.modified);
+        row.classList.toggle('selected', folder && state.selectedDir === item.path && item.path !== state.currentPath);
+        row.classList.toggle('is-chosen', picked);
+        row.classList.toggle('is-cut', tree.cut.some(path => path === item.path || TREE_MODEL.isInside(item.path, path)));
+        row.classList.toggle('is-menu', view.menuKey === item.key);
+        row.draggable = view.canDrag && !editing;
+        setAttribute(row, 'aria-current', active ? 'true' : null);
+        setAttribute(row, 'aria-expanded', folder ? String(!!item.expanded) : null);
+        setAttribute(row, 'aria-posinset', item.position);
+        setAttribute(row, 'aria-setsize', item.count);
+        setAttribute(row, 'data-file-path', item.path);
+        setAttribute(row, 'data-type', item.type);
+        setAttribute(row, 'title', editing ? null : item.path);
+        const drawn = JSON.stringify([item.parts, editing]);
+        if (row.csDrawn !== drawn) {
+            row.csDrawn = drawn;
+            const label = row.querySelector('.cs-file-name');
+            row.classList.toggle('is-editing', editing);
+            if (editing) mountTreeField(row, label, tree.edit);
+            else label.innerHTML = treeLabelHTML(item.parts);
+            if (!folder) drawTreeBadge(row, item.path);
+        }
+        drawTreeGitState(row, item, folder ? view.folderStates.get(item.path) : view.fileStates.get(item.path));
+        row.querySelectorAll('[data-file-action]').forEach(button => setAttribute(button, 'aria-disabled', policyDisables(button.dataset.fileAction) ? 'true' : null));
+    }
+
+    function drawTreeBadge(row, path) {
+        const badge = row.querySelector('.cs-tree-badge');
+        const markup = fileBadge(path);
+        if (badge && badge.csMarkup !== markup) {
+            badge.csMarkup = markup;
+            badge.innerHTML = markup;
+        }
+    }
+
+    // The letter of a changed file. A folder has the letter of what lies in it, as long as it hides it.
+    function drawTreeGitState(row, item, found) {
+        const git = item.expanded ? null : found;
+        setAttribute(row, 'data-git-kind', git && git.kind);
+        let marker = row.querySelector('[data-git-marker]');
+        if (!git) {
+            if (marker) marker.remove();
+            return;
+        }
+        if (!marker) {
+            marker = document.createElement('span');
+            marker.className = 'cs-git-status cs-git-marker';
+            marker.dataset.gitMarker = '';
+            row.querySelector('.cs-file-name').after(marker);
+        }
+        setText(marker, git.code);
+        setAttribute(marker, 'data-git-kind', git.kind);
+        setAttribute(marker, 'title', !git.count ? null : git.count === 1 ? tr('codeStudio.changedInFolderOne', '1 changed file in it')
+            : tr('codeStudio.changedInFolder', '{{count}} changed files in it', { count: formatNumber(git.count) }));
+    }
+
+    function drawTreeNote(row, item) {
+        const drawn = item.note + item.text;
+        if (row.csDrawn === drawn) return;
+        row.csDrawn = drawn;
+        row.dataset.note = item.note;
+        const text = {
+            loading: tr('codeStudio.loadingFolder', 'Reading the folder...'),
+            empty: tr('codeStudio.emptyFolder', 'Empty folder'),
+            more: tr('codeStudio.filterMore', 'There are more. Type another letter.'),
+            error: tr('codeStudio.folderFailed', 'Could not be read. Try again')
+        }[item.note];
+        row.innerHTML = `<span class="cs-tree-twisty">${item.note === 'error' ? csIcon('warning', 12) : ''}</span><span class="cs-row-label">${esc(text)}</span>`;
+        setAttribute(row, 'title', item.note === 'error' ? `${text}\n${item.text}` : null);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tree-filter.js */
+    // The filter of the file tree. Typing in the tree opens it: files and folders whose name contains the text stay, with the
+    // folders on the way to them, also in folders that were never opened. With a slash the path counts, as in "store/get".
+
+    const TREE_FILTER_DELAY = 70;
+
+    function treeFilterMarkup() {
+        const label = tr('codeStudio.filterFiles', 'Filter files');
+        const close = tr('codeStudio.filterEnd', 'End the filter');
+        return `<div class="cs-tree-filter" data-tree-filter hidden><div class="cs-field">${csIcon('filter', 14)}<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(label)}" aria-label="${esc(label)}">
+            <span class="cs-count" role="status" hidden></span><button type="button" class="cs-iconbtn is-small" title="${esc(close)} (${esc(shortcutText('Escape'))})" aria-label="${esc(close)}">${csIcon('close', 12)}</button></div></div>`;
+    }
+
+    function treeFilterBar() {
+        const host = viewHost('files');
+        return host && host.querySelector('[data-tree-filter]');
+    }
+
+    function wireTreeFilter(bar) {
+        const input = bar.querySelector('input');
+        bar.querySelector('button').addEventListener('click', bind(() => {
+            setTreeFilter('');
+            focusTree();
         }));
-        tree.addEventListener('dragleave', event => { if (!tree.contains(event.relatedTarget)) leave(); });
-        tree.addEventListener('drop', bind(async event => {
-            const target = state;
-            leave();
-            if (!canWrite(target)) return;
+        input.addEventListener('input', bind(() => {
+            clearTimeout(state.treeFilterTimer);
+            state.treeFilterTimer = setTimeout(bind(() => applyTreeFilter(input.value)), TREE_FILTER_DELAY);
+        }));
+        input.addEventListener('keydown', bind(event => {
+            if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || !['Escape', 'Enter', 'ArrowDown'].includes(event.key)) return;
             event.preventDefault();
-            const files = Array.from(event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : []);
-            const row = folderOf(event);
-            const uploadDir = row ? row.dataset.filePath : targetDirectory();
-            const ask = requestsOf(target);
-            try {
-                for (const file of files) {
-                    if (!canWrite(target)) return;
-                    await ask(() => apiClient.uploadFile(uploadDir, file));
-                    if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
+            event.stopPropagation();
+            clearTimeout(state.treeFilterTimer);
+            if (event.key === 'Escape') {
+                setTreeFilter('');
+                focusTree();
+                return;
+            }
+            applyTreeFilter(input.value);
+            const { rows, list } = state.treeView;
+            const hit = rows.findIndex(row => row.parts && row.parts[row.parts.length - 1].hit && (event.key === 'ArrowDown' || row.type === 'file'));
+            if (hit < 0) return;
+            list.focus(hit);
+            if (event.key === 'Enter') activateTreeItem(rows[hit], event);
+        }));
+    }
+
+    // text: typed in the tree while the keyboard was on a row. It goes on in the field.
+    function openTreeFilter(text = '') {
+        const tree = fileTree();
+        const bar = treeFilterBar();
+        if (!bar || !state.treeCache[state.currentPath]) return;
+        cancelTreeEdit();
+        tree.filtering = true;
+        const input = bar.querySelector('input');
+        input.value = tree.query + text;
+        applyTreeFilter(input.value);
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+        // The names of folders that were never opened come from the list of the project.
+        const target = state;
+        const here = sameWorkspace(target);
+        refreshProjectIndex().then(() => { if (here() && tree.filtering) runWithInstance(target, renderTree); });
+    }
+
+    function applyTreeFilter(text) {
+        const tree = fileTree();
+        const query = text.trim();
+        if (tree.query === query && tree.filtering) {
+            renderTree();
+            return;
+        }
+        tree.query = query;
+        tree.toggled.clear();
+        if (state.treeView) state.treeView.scroller.scrollTop = 0;
+        renderTree();
+    }
+
+    // '' ends the filter. The row the keyboard was on stays in sight.
+    function setTreeFilter(text) {
+        const tree = fileTree();
+        clearTimeout(state.treeFilterTimer);
+        const bar = treeFilterBar();
+        if (bar) bar.querySelector('input').value = text;
+        const { treeView } = state;
+        const last = treeView && tree.query ? treeView.rows[treeView.list.active] : null;
+        tree.filtering = !!text;
+        applyTreeFilter(text);
+        if (text || !last || !last.path) return;
+        if (!showTreeRow(last.path)) runAsyncStep(state, () => revealInTree(last.path));
+    }
+
+    function renderTreeFilter() {
+        const bar = treeFilterBar();
+        if (!bar) return;
+        const tree = fileTree();
+        bar.hidden = !tree.filtering;
+        const input = bar.querySelector('input');
+        if (!tree.filtering && input.value) input.value = '';
+        const count = bar.querySelector('.cs-count');
+        count.hidden = !tree.query || !tree.hits;
+        if (count.hidden) return;
+        const { files, folders, more } = tree.hits;
+        const found = files + folders;
+        setText(count, formatNumber(found) + (more ? '+' : projectIndex().loading ? ' …' : ''));
+        setAttribute(count, 'title', filterIsComplete() ? null : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'));
+    }
+
+    function filterIsComplete() {
+        const index = projectIndex();
+        return !!index.files && !index.partial && !index.loading;
+    }
+
+    // Nothing has that name. Perhaps it stands in a file.
+    function searchForFilter() {
+        const { query } = fileTree();
+        const folder = state.currentPath;
+        setTreeFilter('');
+        searchInFolder(folder);
+        searchForm().elements.q.value = query;
+        runSearch();
+    }
+
+    registerStudioCommands('file', [
+        ['filter-files', () => tr('codeStudio.filterFiles', 'Filter files'), {
+            icon: 'filter', words: ['filter files', 'find file in tree', 'dateien filtern', 'baum filtern', 'datei im baum suchen'], run: () => {
+                showView('files');
+                openTreeFilter();
+            }
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/tree-edit.js */
+    // Typing a name in the file tree: a new file, a new folder or another name for something, right where it stands. Enter or a
+    // click elsewhere takes the name, Escape leaves everything as it was. What is wrong with a name is said below the field.
+    //
+    //   askTreeName({ type, folder })         a new file ('file') or folder ('directory') in the folder
+    //   askTreeName({ path, type })           another name
+    // Both take save(text, edit) => promise. The field stays open while it runs, and when it fails, with the reason. save() sets
+    // edit.saved before it reads the folder again, so the new row takes the place of the field. Resolves with what save()
+    // returned, or with null when the user gave up.
+
+    async function askTreeName({ path = '', folder = '', type, taken, save }) {
+        const target = state;
+        showView('files');
+        if (!target.treeView) return null;
+        cancelTreeEdit();
+        const same = sameWorkspace(target);
+        const from = target.treeView.rows[target.treeView.list.active];
+        if (folder) {
+            if (fileTree().query) setTreeFilter('');
+            if (folder !== target.currentPath) {
+                await revealInTree(folder + '/-');
+                if (!same()) return null;
+            }
+        } else if (!TREE_MODEL.rowOfPath(target.treeView.rows, path)) {
+            await revealInTree(path);
+            if (!same()) return null;
+        }
+        return runWithInstance(target, () => {
+            const row = path && TREE_MODEL.rowOfPath(state.treeView.rows, path);
+            if (path && !row) return null;
+            return new Promise(resolve => {
+                const at = path ? row.parts.findIndex(part => part.path === path) : -1;
+                const beside = (from, to) => (path ? row.parts.slice(from, to).map(part => part.name) : []);
+                const before = path ? baseName(path) : '';
+                const edit = { path, folder, type, key: path ? row.key : 'draft', before, value: before, busy: false, saved: false, back: from ? from.path : '', taken, save, resolve };
+                // Folders that share the row stay readable around the field.
+                edit.around = [beside(0, at).map(name => name + '/').join(''), beside(at + 1).map(name => '/' + name).join('')];
+                fileTree().edit = edit;
+                renderTree();
+                state.treeView.list.reveal(edit.key);
+                const field = treeField();
+                if (!field) {
+                    endTreeEdit(edit, null);
+                    return;
                 }
-                if (files.length && canWrite(target)) await runAsyncStep(target, () => reloadTreeDirectory(uploadDir));
-            } catch (err) {
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+                field.focus({ preventScroll: true });
+                field.setSelectionRange(0, FILE_MOVES.endingAt(edit.value, type === 'directory'));
+            });
+        });
+    }
+
+    function treeField() {
+        return state.treeView ? state.treeView.host.querySelector('[data-tree-name]') : null;
+    }
+
+    // One field lives as long as its row does. A new drawing of the tree leaves it alone.
+    function mountTreeField(row, label, edit) {
+        const name = edit.path ? tr('codeStudio.newName', 'New name') : edit.type === 'directory' ? tr('codeStudio.newFolderName', 'Name of the new folder') : tr('codeStudio.newFileName', 'Name of the new file');
+        const [prefix, suffix] = edit.around.map(text => text && `<span>${esc(text)}</span>`);
+        label.innerHTML = `${prefix}<input class="cs-tree-field" data-tree-name type="text" value="${esc(edit.value)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(name)}">${suffix}<span class="cs-tree-field-error" role="alert"></span>`;
+        const input = label.querySelector('input');
+        const showBadge = () => { if (edit.type !== 'directory') drawTreeBadge(row, input.value); };
+        showBadge();
+        // The keys belong to the text. The list would take the arrows, and the window its shortcuts.
+        input.addEventListener('keydown', bind(event => {
+            event.stopPropagation();
+            if (event.isComposing) return;
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                submitTreeEdit(edit, input);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                if (!edit.busy) endTreeEdit(edit, null, true);
             }
         }));
+        input.addEventListener('input', bind(() => {
+            edit.value = input.value;
+            showBadge();
+            showTreeNameError(input, treeNameProblem(edit, false));
+        }));
+        // Going somewhere else takes a good name and drops a bad one. A look at another window is not going somewhere else, and
+        // neither is a list that draws its rows again: the browser reports that as blur too, in the middle of the drawing.
+        const leave = bind(() => {
+            if (edit.busy || !input.isConnected || input === document.activeElement || !document.hasFocus() || fileTree().edit !== edit) return;
+            if (treeNameProblem(edit, true) || edit.value.trim() === edit.before) endTreeEdit(edit, null);
+            else submitTreeEdit(edit, input);
+        });
+        input.addEventListener('blur', () => setTimeout(leave));
+    }
+
+    function drawTreeDraft(row, item) {
+        const { edit } = fileTree();
+        if (row.csDrawn === item.draft) return;
+        row.csDrawn = item.draft;
+        const folder = item.draft === 'directory';
+        row.innerHTML = `<span class="cs-tree-twisty">${folder ? csIcon('chevron-right', 12) : ''}</span>${folder ? '' : '<span class="cs-tree-badge"></span>'}<span class="cs-file-name cs-row-label"></span>`;
+        mountTreeField(row, row.querySelector('.cs-file-name'), edit);
+    }
+
+    // What is wrong with the text, in words. strict: also that there is none yet.
+    function treeNameProblem(edit, strict) {
+        switch (FILE_MOVES.checkName(edit.value, { before: edit.before, taken: edit.taken })) {
+            case 'empty': return strict || edit.value.trim() ? tr('codeStudio.nameEmpty', 'A part of the name is missing.') : '';
+            case 'dots': return tr('codeStudio.nameDots', '"." and ".." are no names.');
+            case 'sign': return tr('codeStudio.nameSign', 'This character does not work in a name.');
+            case 'long': return tr('codeStudio.nameLong', 'This name is too long.');
+            case 'exists': return tr('codeStudio.nameTaken', '{{name}} is already there.', { name: edit.value.trim() });
+            default: return '';
+        }
+    }
+
+    function showTreeNameError(input, text) {
+        const box = input.parentElement && input.parentElement.querySelector('.cs-tree-field-error');
+        if (!box) return;
+        setText(box, text);
+        setAttribute(input, 'aria-invalid', text ? 'true' : null);
+        if (!text) return;
+        // Below the field, or above it when the tree ends there.
+        box.style.setProperty('--cs-field-left', input.offsetLeft + 'px');
+        const area = state.treeView.scroller.getBoundingClientRect();
+        box.classList.toggle('is-above', input.getBoundingClientRect().bottom + box.offsetHeight + 6 > area.bottom);
+    }
+
+    async function submitTreeEdit(edit, input) {
+        const target = state;
+        if (edit.busy) return;
+        const text = edit.value.trim();
+        if (!text || text === edit.before) {
+            endTreeEdit(edit, null, true);
+            return;
+        }
+        const problem = treeNameProblem(edit, true);
+        if (problem) {
+            showTreeNameError(input, problem);
+            return;
+        }
+        const focused = document.activeElement === input;
+        const row = input.closest('[data-row]');
+        const busy = on => {
+            edit.busy = on;
+            input.readOnly = on;
+            setAttribute(row, 'aria-busy', on ? 'true' : null);
+        };
+        busy(true);
+        let result;
+        try {
+            result = await edit.save(text, edit);
+        } catch (err) {
+            if (!isLiveInstance(target)) return;
+            runWithInstance(target, () => {
+                busy(false);
+                if (fileTree().edit !== edit || !input.isConnected) {
+                    endTreeEdit(edit, null);
+                    const changed = err.code === 'workspace_changed';
+                    if (edit.saved || (changed && err.sent)) return; // It is done. Whoever did it has said so.
+                    showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: changed ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : fileErrorText(err), tone: 'danger' });
+                    return;
+                }
+                showTreeNameError(input, fileErrorText(err));
+                if (document.activeElement !== input) input.focus({ preventScroll: true });
+            });
+            return;
+        }
+        if (isLiveInstance(target)) runWithInstance(target, () => endTreeEdit(edit, result, focused));
+    }
+
+    // back: the keyboard returns to the row it came from.
+    function endTreeEdit(edit, result, back = false) {
+        const tree = fileTree();
+        if (tree.edit === edit) {
+            tree.edit = null;
+            renderTree();
+            if (back && state.treeView) {
+                if (result && result.path) focusTreeRow(result.path);
+                else if (!focusTreeRow(edit.path || edit.back)) focusTree();
+            }
+        }
+        edit.resolve(result);
+    }
+
+    function cancelTreeEdit() {
+        const { edit } = fileTree();
+        if (edit && !edit.busy) endTreeEdit(edit, null);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tree-menu.js */
+    // The menu of the file tree: on a row with the right button, the menu key or the "..." a finger can press, and beside the
+    // rows for the folder the whole tree shows. For several chosen rows it holds what works for all of them.
+
+    function showTreeMenu(anchor, item) {
+        const { treeView } = state;
+        if (item && !item.entry) return;
+        const { list, rows } = treeView;
+        // Folders in one row: the name under the pointer is meant.
+        const part = item && anchor.target && anchor.target.closest('[data-tree-part]');
+        const named = part && part.dataset.treePart !== item.path ? { path: part.dataset.treePart, name: baseName(part.dataset.treePart), type: 'directory' } : null;
+        const targets = !item ? [] : named ? [named] : treeTargets(item);
+        if (item) {
+            if (targets.length < 2) list.clearSelection();
+            if (anchor.target) list.focus(rows.indexOf(item)); // The menu gives the keyboard back to it.
+        }
+        const items = !item ? treeFolderMenu(null) : targets.length > 1 ? treeManyMenu(item, targets) : targets[0].type === 'directory' ? treeFolderMenu(targets[0]) : treeFileMenu(targets[0], item);
+        const title = targets.length ? fileNames(targets, 2) : projectName();
+        const menu = openMenu(anchor, items.map(usableMenuItem), { label: title, title, onClose: () => markMenuRow('') });
+        markMenuRow(menu && item ? item.key : '');
+    }
+
+    // The row the menu is about, while the keyboard is in the menu.
+    function markMenuRow(key) {
+        if (!state.treeView || state.treeView.view.menuKey === key) return;
+        state.treeView.view.menuKey = key;
+        drawTreeRows();
+    }
+
+    // A read-only desktop locks what writes and says why.
+    function usableMenuItem(item) {
+        const entry = Object.assign({}, item, item.shortcut && { shortcut: shortcutText(item.shortcut) });
+        return item.id && policyDisables(item.id) ? Object.assign(entry, { disabled: true, reason: unavailableReason(item.id) }) : entry;
+    }
+
+    const treeMenuItem = (id, label, icon, run, more) => ({ id, label, icon, action: bind(run), ...more });
+    const TREE_MENU_LINE = { separator: true };
+
+    function treeNewItems(folder) {
+        const items = [
+            treeMenuItem('new-file', tr('codeStudio.newFile', 'New File'), 'file-plus', () => createNewFile(folder)),
+            treeMenuItem('new-folder', tr('codeStudio.newFolder', 'New Folder'), 'folder-plus', () => createNewFolder(folder)),
+            treeMenuItem('upload', tr('codeStudio.uploadHere', 'Upload files here'), 'upload', () => uploadFile(folder))
+        ];
+        const { cut } = fileTree();
+        if (cut.length) {
+            items.push(treeMenuItem('paste', tr('codeStudio.pasteHere', 'Move here: {{names}}', { names: fileNames(cut, 1) }), 'paste', () => pasteTreeFiles(folder), { shortcut: 'Ctrl+V' }));
+        }
+        return items;
+    }
+
+    function treePathItems(targets) {
+        const join = change => targets.map(entry => change(entry.path)).join('\n');
+        return [
+            treeMenuItem('copy-path', tr('codeStudio.copyPath', 'Copy path'), 'copy-path', () => copyTextToClipboard(join(path => path))),
+            treeMenuItem('copy-relative', tr('codeStudio.copyRelativePath', 'Copy relative path'), 'copy', () => copyTextToClipboard(join(codeStudioDesktopPath)))
+        ];
+    }
+
+    const cutMenuItem = item => treeMenuItem('cut', tr('codeStudio.cut', 'Cut'), 'cut', () => cutTreeItems(item), { shortcut: 'Ctrl+X', disabled: !canWrite(), reason: unavailableReason('rename') });
+
+    function treeFileMenu(file, item) {
+        const items = [
+            treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openFile(file.path)),
+            treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' })
+        ];
+        if (isPreviewablePath(file.path)) {
+            items.push(treeMenuItem('preview-open', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openPreview(file.path)));
+            items.push(treeMenuItem('preview-browser-tab', tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), 'external', () => openPreviewInBrowserTab(file.path)));
+        }
+        if (state.gitIsRepo) items.push(TREE_MENU_LINE, ...gitTreeActions(file.path));
+        items.push(TREE_MENU_LINE, ...treeNewItems(parentPath(file.path)), TREE_MENU_LINE);
+        items.push(cutMenuItem(item));
+        items.push(treeMenuItem('rename', tr('codeStudio.rename', 'Rename'), 'rename', () => renamePath(file), { shortcut: 'F2' }));
+        items.push(treeMenuItem('download', tr('codeStudio.download', 'Download'), 'download', () => downloadFile(file)));
+        items.push(...treePathItems([file]), TREE_MENU_LINE);
+        items.push(treeMenuItem('delete', tr('desktop.delete', 'Delete'), 'trash', () => deletePaths([file]), { shortcut: 'Delete', tone: 'danger' }));
+        return items;
+    }
+
+    // folder: null for the one the whole tree shows.
+    function treeFolderMenu(folder) {
+        const path = folder ? folder.path : state.currentPath;
+        const items = treeNewItems(path);
+        items.push(TREE_MENU_LINE, treeMenuItem('search-in-folder', tr('codeStudio.searchInFolder', 'Search in this folder'), 'search', () => searchInFolder(path)));
+        if (!folder) {
+            if (state.currentPath !== WORKSPACE_ROOT) items.push(treeMenuItem('show-all', tr('codeStudio.showAllFiles', 'Show all files'), 'files', () => showWholeTree()));
+            items.push(TREE_MENU_LINE, ...commandMenu(['filter-files', 'refresh', 'collapse-all']));
+            return items;
+        }
+        items.push(treeMenuItem('open-folder', tr('codeStudio.showOnlyFolder', 'Show only this folder'), 'folder-only', () => showOnlyFolder(path)));
+        const row = TREE_MODEL.rowOfPath(state.treeView.rows, path);
+        items.push(TREE_MENU_LINE);
+        if (row && row.path === path) items.push(cutMenuItem(row));
+        items.push(treeMenuItem('rename', tr('codeStudio.rename', 'Rename'), 'rename', () => renamePath(folder), { shortcut: 'F2' }));
+        items.push(...treePathItems([folder]), TREE_MENU_LINE);
+        items.push(treeMenuItem('delete', tr('desktop.delete', 'Delete'), 'trash', () => deletePaths([folder]), { shortcut: 'Delete', tone: 'danger' }));
+        return items;
+    }
+
+    function treeManyMenu(item, targets) {
+        const files = targets.filter(entry => entry.type === 'file');
+        const count = formatNumber(targets.length);
+        return [
+            { header: tr('codeStudio.chosenCount', '{{count}} chosen', { count }) },
+            treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openTreeFiles(files), { hidden: !files.length }),
+            cutMenuItem(item),
+            treeMenuItem('download', tr('codeStudio.download', 'Download'), 'download', () => downloadFiles(files), {
+                disabled: files.length < targets.length, reason: tr('codeStudio.downloadNoFolders', 'Folders cannot be downloaded, only files.')
+            }),
+            ...treePathItems(targets),
+            TREE_MENU_LINE,
+            treeMenuItem('delete', tr('desktop.delete', 'Delete'), 'trash', () => deletePaths(targets), { shortcut: 'Delete', tone: 'danger' })
+        ];
+    }
+
+    async function openTreeFiles(files) {
+        const target = state;
+        const here = sameWorkspace(target);
+        for (const file of files) {
+            if (!here()) return;
+            await runAsyncStep(target, () => openFile(file.path));
+        }
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tree-drag.js */
+    // Dragging in the file tree: rows into another folder, and files and folders from the computer into the one under the
+    // pointer. The folder that takes them is marked with everything in it; on a collapsed folder a short wait unfolds it.
+
+    const TREE_DRAG_TYPE = 'application/x-aurago-code-studio';
+    const TREE_UNFOLD_MS = 700;
+    let treeDrag = null; // What is dragged from a tree: { workspaceId, entries }. The browser hides the data until the drop.
+
+    function wireTreeDrag(scroller, host) {
+        host.addEventListener('dragstart', bind(event => {
+            const item = treeItemAt(event.target);
+            if (!item || !item.entry || !state.treeView.view.canDrag) {
+                event.preventDefault();
+                return;
+            }
+            const entries = treeTargets(item);
+            treeDrag = { workspaceId: state.workspaceId, entries };
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData(TREE_DRAG_TYPE, JSON.stringify(entries.map(entry => entry.path)));
+            const image = document.createElement('div');
+            image.className = 'cs-tree-drag';
+            image.innerHTML = `${entries.length === 1 && entries[0].type === 'file' ? fileBadge(entries[0].path) : csIcon(entries.length === 1 ? 'folder' : 'files', 14)}<span>${esc(entries.length === 1 ? entries[0].name : tr('codeStudio.chosenCount', '{{count}} chosen', { count: formatNumber(entries.length) }))}</span>`;
+            studioRoot().append(image);
+            event.dataTransfer.setDragImage(image, -12, 10);
+            setTimeout(() => image.remove());
+        }));
+        host.addEventListener('dragend', bind(() => {
+            treeDrag = null;
+            markTreeDrop(null);
+        }));
+        scroller.addEventListener('dragover', bind(event => {
+            const kind = treeDragKind(event);
+            if (!kind) return;
+            // Also where nothing can be dropped: the browser would open the file in place of the desktop.
+            event.preventDefault();
+            const folder = treeDropFolder(event);
+            const refused = !canWrite() || (kind === 'rows' && (treeDrag.workspaceId !== state.workspaceId || !FILE_MOVES.movable(treeDrag.entries, folder).entries.length));
+            event.dataTransfer.dropEffect = refused ? 'none' : kind === 'rows' ? 'move' : 'copy';
+            markTreeDrop(refused ? null : folder);
+            unfoldBelowPointer(refused && kind !== 'rows' ? null : treeItemAt(event.target));
+        }));
+        scroller.addEventListener('dragleave', bind(event => { if (!scroller.contains(event.relatedTarget)) markTreeDrop(null); }));
+        scroller.addEventListener('drop', bind(event => {
+            const kind = treeDragKind(event);
+            if (!kind) return;
+            event.preventDefault();
+            const folder = treeDropFolder(event);
+            const rows = treeDrag;
+            treeDrag = null;
+            markTreeDrop(null);
+            if (!canWrite()) {
+                flashStatus(unavailableReason('upload'), 5000);
+                return;
+            }
+            if (kind === 'files') uploadDropped(event.dataTransfer, folder);
+            else if (rows.workspaceId === state.workspaceId) movePaths(rows.entries, folder);
+        }));
+    }
+
+    function treeDragKind(event) {
+        const types = Array.from(event.dataTransfer ? event.dataTransfer.types : []);
+        return treeDrag && types.includes(TREE_DRAG_TYPE) ? 'rows' : types.includes('Files') ? 'files' : '';
+    }
+
+    // The folder under the pointer. A file stands for the folder it is in, the space beside the rows for the whole tree.
+    function treeDropFolder(event) {
+        const item = treeItemAt(event.target);
+        if (!item) return state.currentPath;
+        const part = event.target.closest('[data-tree-part]');
+        if (part) return part.dataset.treePart;
+        return item.type === 'file' ? parentPath(item.path) : item.path;
+    }
+
+    function markTreeDrop(folder) {
+        const { treeView } = state;
+        if (!treeView) return;
+        if (!folder) unfoldBelowPointer(null);
+        if (treeView.tree.drop === folder) return;
+        treeView.tree.drop = folder;
+        treeView.scroller.classList.toggle('is-drop', folder === state.currentPath);
+        drawTreeRows();
+    }
+
+    function unfoldBelowPointer(item) {
+        const { treeView } = state;
+        const path = item && item.type === 'directory' && !item.expanded ? item.path : '';
+        if (treeView.unfoldPath === path) return;
+        treeView.unfoldPath = path;
+        clearTimeout(treeView.unfoldTimer);
+        if (!path) return;
+        treeView.unfoldTimer = setTimeout(bind(() => {
+            const row = state.treeView === treeView && treeView.unfoldPath === path && TREE_MODEL.rowOfPath(treeView.rows, path);
+            if (row && !row.expanded) toggleTreeFolder(path);
+        }), TREE_UNFOLD_MS);
+    }
+
+    // The files of a drop, each with the way to it below what was dropped: [{ file, path }], and the folders that are empty.
+    // The browser only names them while the event runs, so this has to be called in the event.
+    function droppedFiles(transfer) {
+        const entries = Array.from(transfer.items || []).filter(item => item.kind === 'file')
+            .map(item => (typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null)).filter(Boolean);
+        if (!entries.length) return Promise.resolve({ files: Array.from(transfer.files || [], file => ({ file, path: file.name })), folders: [], unread: [] });
+        const found = { files: [], folders: [], unread: [] };
+        const walk = async (entry, above) => {
+            const path = above + entry.name;
+            try {
+                if (entry.isFile) {
+                    found.files.push({ file: await new Promise((resolve, reject) => entry.file(resolve, reject)), path });
+                    return;
+                }
+                const reader = entry.createReader();
+                const inside = [];
+                // The browser hands out a folder in pieces of 100 names.
+                for (let some; !some || some.length;) {
+                    some = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+                    inside.push(...some);
+                }
+                if (!inside.length) found.folders.push(path);
+                for (const next of inside) await walk(next, path + '/');
+            } catch (_) {
+                found.unread.push({ path });
+            }
+        };
+        return entries.reduce((before, entry) => before.then(() => walk(entry, '')), Promise.resolve()).then(() => found);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tree-job.js */
+    // Work on many files at once: a strip at the bottom of the file tree says how far it is and stops it. It only appears when
+    // the work takes a moment. A window does one such job at a time.
+    //
+    //   const job = startTreeJob((done, count) => text, count, { stops: true });   null when another one runs; that was said then
+    //   job.signal, job.stopped, job.step(), job.end(), job.asks(on) while a question is open, when nothing is going on
+
+    const TREE_JOB_WAIT_MS = 400;
+
+    function startTreeJob(text, count, { stops = count > 1 } = {}) {
+        const target = state;
+        const tree = fileTree();
+        if (tree.job) {
+            flashStatus(tr('codeStudio.jobRunning', 'Wait a moment, this is still running: {{text}}', { text: tree.job.text() }), 5000);
+            return null;
+        }
+        const ended = new AbortController();
+        const draw = () => { if (isLiveInstance(target)) runWithInstance(target, renderTreeJob); };
+        const job = {
+            count, done: 0, shown: false, asking: false, stops, stopped: false, signal: ended.signal,
+            text: () => text(Math.min(job.done + 1, count), count),
+            step() {
+                job.done += 1;
+                if (job.shown) draw();
+            },
+            asks(on) {
+                job.asking = on;
+                if (job.shown) draw();
+            },
+            stop() {
+                job.stopped = true;
+                ended.abort();
+                draw();
+            },
+            end() {
+                clearTimeout(timer);
+                if (tree.job === job) tree.job = null;
+                draw();
+            }
+        };
+        const timer = setTimeout(() => {
+            job.shown = true;
+            draw();
+        }, TREE_JOB_WAIT_MS);
+        tree.job = job;
+        return job;
+    }
+
+    function renderTreeJob() {
+        const host = viewHost('files');
+        const strip = host && host.querySelector('[data-tree-job]');
+        if (!strip) return;
+        const { job } = fileTree();
+        const shown = !!job && job.shown && !job.asking;
+        strip.hidden = !shown;
+        if (!shown) {
+            strip.replaceChildren();
+            return;
+        }
+        if (!strip.firstElementChild) {
+            strip.innerHTML = `<span class="cs-row-label" role="status"></span><button type="button" class="cs-btn is-small">${esc(tr('codeStudio.stop', 'Stop'))}</button><span class="cs-tree-job-bar" aria-hidden="true"><i></i></span>`;
+            strip.querySelector('button').addEventListener('click', bind(() => { if (fileTree().job) fileTree().job.stop(); }));
+        }
+        setText(strip.querySelector('.cs-row-label'), job.text());
+        const button = strip.querySelector('button');
+        button.hidden = !job.stops;
+        button.disabled = job.stopped;
+        strip.classList.toggle('is-endless', job.count < 2);
+        strip.querySelector('i').style.width = job.count < 2 ? '' : 100 * job.done / job.count + '%';
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-actions.js */
+    // Making, renaming, deleting and downloading files. The names are typed in the tree, see tree-edit.js. Moving files is in
+    // file-moves.js, bringing files from the computer in file-uploads.js.
+
+    const FILE_MOVES = window.CodeStudioFileMoveModel;
+
+    // A window on a read-only desktop says why nothing happens.
+    function mayChangeFiles() {
+        if (canWrite()) return true;
+        flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 5000);
+        return false;
+    }
+
+    // Why something did not work with files, in plain words where the reason is known.
+    function fileErrorText(err) {
+        const kind = DOC.saveErrorKind(err);
+        if (['connection', 'offline', 'signed-out', 'locked', 'access', 'disk-full'].includes(kind)) return saveFailureReason({ saveError: kind });
+        if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
+        return err && err.message || String(err);
+    }
+
+    // The server did it, but the window has changed to another workspace since.
+    function sayDoneBefore(target, err, text) {
+        if (err.code === 'workspace_changed' && err.sent && isLiveInstance(target)) runWithInstance(target, () => showNotice({ text }));
+    }
+
+    // All windows that show a workspace. A moved file has moved for them too.
+    function windowsOnWorkspace(workspaceId) {
+        return Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.workspaceId === workspaceId);
+    }
+
+    // Is there something at the path below the folder, as far as the tree knows?
+    function nameIsTaken(folder, name) {
+        const path = joinPath(folder, name.trim());
+        const listing = state.treeCache[parentPath(path)];
+        return !!listing && listing.some(entry => entry.path === path);
+    }
+
+    const nameTakenError = path => new Error(tr('codeStudio.nameTaken', '{{name}} is already there.', { name: baseName(path) }));
+
+    // The server puts a renamed file over another one without a word, and makes a folder twice without one. So the folder is
+    // read before. A folder that does not exist yet holds nothing.
+    async function throwWhenTaken(ask, path) {
+        let listing;
+        try {
+            listing = await ask(() => apiClient.files(parentPath(path)));
+        } catch (err) {
+            if (err.code === 'workspace_changed' || !['missing', 'gone'].includes(DOC.readErrorKind(err))) throw err;
+            return;
+        }
+        if ((listing.files || []).some(entry => entry.path === path)) throw nameTakenError(path);
+    }
+
+    // mutatePath() answers false when an earlier action on the same file has not ended.
+    async function changePath(target, entry, request) {
+        if (await mutatePath(target, entry, request)) return;
+        if (!canWrite(target)) throw new Error(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+        throw new Error(tr('codeStudio.fileBusy', '{{name}} is being changed right now. Try again in a moment.', { name: entry.name }));
+    }
+
+    /* ---- New files and folders ---- */
+
+    function createNewFile(folder) { return createInTree('file', folder); }
+    function createNewFolder(folder) { return createInTree('directory', folder); }
+
+    // The name can hold folders, as in "store/cache.go". Resolves with the path, or null when nothing was made.
+    async function createInTree(type, folder) {
+        const target = state;
+        if (!mayChangeFiles()) return null;
+        const ask = requestsOf(target);
+        const directory = folder || targetDirectory();
+        const made = await askTreeName({
+            type, folder: directory, taken: name => nameIsTaken(directory, name),
+            async save(name, edit) {
+                const path = joinPath(directory, name);
+                if (type === 'directory') await throwWhenTaken(ask, path);
+                try {
+                    await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
+                } catch (err) {
+                    sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
+                    throw type === 'file' && err.status === 409 ? nameTakenError(path) : err;
+                }
+                edit.saved = true;
+                await runAsyncStep(target, () => {
+                    scheduleGitRefresh();
+                    lspNotifyFilesChanged([{ path, type: 1 }]);
+                    const way = [];
+                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) way.push(at);
+                    way.forEach(at => state.expandedDirs.add(at));
+                    return reloadTreeFolders([directory, ...way]);
+                });
+                return { path };
+            }
+        });
+        if (!made) return null;
+        if (type === 'file' && ask.here()) await runAsyncStep(target, () => openFile(made.path));
+        return made.path;
+    }
+
+    /* ---- Renaming ---- */
+
+    async function renamePath(entry) {
+        const target = state;
+        const { workspaceId } = target;
+        if (!mayChangeFiles()) return null;
+        const ask = requestsOf(target);
+        const folder = parentPath(entry.path);
+        const renamed = await askTreeName({
+            type: entry.type, path: entry.path, taken: name => nameIsTaken(folder, name),
+            async save(name, edit) {
+                const to = joinPath(folder, name);
+                await throwWhenTaken(ask, to);
+                try {
+                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)));
+                } catch (err) {
+                    if (err.code === 'workspace_changed' && err.sent) pathHasMoved(workspaceId, entry, to);
+                    sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
+                    throw err;
+                }
+                edit.saved = true;
+                pathHasMoved(workspaceId, entry, to);
+                await runAsyncStep(target, () => reloadTreeFolders([folder, parentPath(to)]));
+                return { path: to };
+            }
+        });
+        return renamed && renamed.path;
+    }
+
+    // The entry lies at another path now: tabs, history, unfolded folders and language servers follow, in every window that
+    // shows this workspace.
+    function pathHasMoved(workspaceId, entry, to) {
+        const from = entry.path;
+        const moved = path => FILE_MOVES.movedPath(path, from, to);
+        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
+            updateTabPaths(from, to);
+            const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
+            tabs.forEach(tab => {
+                tab.path = moved(tab.path);
+                tab.language = languageForPath(tab.path);
+            });
+            moveTimeline(from, to);
+            Object.keys(state.treeCache).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
+                // The listings hold the old paths.
+                state.treeCache[moved(path)] = state.treeCache[path].map(item => ({ ...item, path: moved(item.path) }));
+                delete state.treeCache[path];
+            });
+            Array.from(state.expandedDirs).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
+                state.expandedDirs.delete(path);
+                state.expandedDirs.add(moved(path));
+            });
+            state.selectedDir = moved(state.selectedDir);
+            if (tabs.length) fileTree().revealed = activeTab() ? activeTab().path : '';
+            // Colours and language server belong to the path, so the editors are built again. Their text, their cursor and
+            // what they can undo stay.
+            if (tabs.some(tab => tab.view)) renderEditor();
+            renderTabs();
+            renderBreadcrumbs();
+            renderStatus();
+            lspNotifyFilesChanged([{ path: from, type: 3 }, { path: to, type: 1 }]);
+            saveState();
+        }));
+    }
+
+    /* ---- Deleting ---- */
+
+    async function deletePaths(entries) {
+        const target = state;
+        if (!entries.length || !mayChangeFiles()) return;
+        const { workspaceId } = target;
+        const ask = requestsOf(target);
+        const unsaved = target.openTabs.filter(tab => isSourceTab(tab) && tab.modified && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+        let outlook;
+        try {
+            outlook = await ask(() => removalOutlook(entries.map(entry => ({ path: entry.path, size: entry.size, folder: entry.type === 'directory' }))));
+        } catch (_) {
+            return; // The window shows another workspace, and with it other files.
+        }
+        const one = entries.length === 1 ? entries[0] : null;
+        const answer = await runWithInstance(target, () => askChoice({
+            title: !one ? tr('codeStudio.deleteManyTitle', 'Delete these {{count}} items?', { count: formatNumber(entries.length) })
+                : one.type === 'directory' ? tr('codeStudio.deleteFolderTitle', 'Delete the folder {{name}} and everything in it?', { name: one.name })
+                : tr('codeStudio.deleteFileTitle', 'Delete {{name}}?', { name: one.name }),
+            message: [unsaved.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved) }) : '', outlook].filter(Boolean).join(' '),
+            details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
+            choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
+        }));
+        if (answer !== 'delete' || !isLiveInstance(target)) return;
+        if (!ask.here() || !canWrite(target)) {
+            runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), tone: 'warning',
+                detail: canWrite(target) ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') }));
+            return;
+        }
+        const job = runWithInstance(target, () => startTreeJob((at, count) => (count === 1
+            ? tr('codeStudio.deletingOne', 'Deleting {{name}}', { name: entries[0].name })
+            : tr('codeStudio.deletingMany', 'Deleting {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), entries.length));
+        if (!job) return;
+        const shown = target.openTabs[target.activeTabIndex];
+        const answers = [];
+        const gone = [];
+        const failed = [];
+        for (const entry of entries) {
+            if (job.stopped || !ask.here() || !canWrite(target)) break;
+            try {
+                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })));
+                gone.push(entry);
+            } catch (err) {
+                if (err.code === 'workspace_changed') {
+                    if (err.sent) gone.push(entry);
+                    break;
+                }
+                failed.push({ path: entry.path, error: err });
+            }
+            job.step();
+        }
+        job.end();
+        if (!isLiveInstance(target)) return;
+        runWithInstance(target, () => {
+            const count = gone.length;
+            const text = count === 1 ? tr('codeStudio.deletedOne', 'Deleted: {{name}}', { name: gone[0].name }) : tr('codeStudio.deletedMany', 'Deleted: {{count}} items', { count: formatNumber(count) });
+            if (!ask.here()) {
+                keepUndo(workspaceId, {
+                    answers, restored: filesAreBack(null), text: count === entries.length ? text
+                        : tr('codeStudio.deleteStopped', 'Deleting stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(entries.length) })
+                });
+                return;
+            }
+            closeTabsOf(gone);
+            const left = entries.length - count - failed.length;
+            const detail = [
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+            ].filter(Boolean).join(' ');
+            if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
+            else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
+        });
+        if (gone.length) await runAsyncStep(target, () => reloadTreeFolders(gone.map(entry => parentPath(entry.path))));
+    }
+
+    // Called with the paths that an undo has brought back. shown: the file that was open in front, which opens again.
+    function filesAreBack(shown) {
+        return paths => {
+            const target = state;
+            reloadTreeFolders(Array.from(new Set(paths.map(parentPath)))).then(() => {
+                if (shown && paths.includes(shown) && isLiveInstance(target)) runWithInstance(target, () => openFile(shown));
+            });
+        };
+    }
+
+    // The tabs of deleted files go with everything that remembers them.
+    function closeTabsOf(entries) {
+        const removed = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+        forgetTabLocations(removed);
+        entries.forEach(entry => {
+            updateTabPaths(entry.path);
+            if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
+        });
+        lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
+        if (removed.length) {
+            const keep = activeTab();
+            removed.forEach(tab => destroyTabView(tab, true));
+            state.openTabs = state.openTabs.filter(tab => !removed.includes(tab));
+            if (state.openTabs.includes(keep)) state.activeTabIndex = state.openTabs.indexOf(keep);
+            else state.activeTabIndex = Math.min(state.activeTabIndex, state.openTabs.length - 1);
+            renderTabs();
+            renderBreadcrumbs();
+            renderEditor();
+            renderStatus();
+        }
+        saveState();
+    }
+
+    /* ---- Downloading ---- */
+
+    function downloadFile(entry) {
+        if (!entry || entry.type !== 'file') return Promise.resolve();
+        const target = state;
+        const url = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(entry.path));
+        const { exportDesktopFile } = target.context || {};
+        if (typeof exportDesktopFile !== 'function') {
+            window.location.href = url;
+            return Promise.resolve();
+        }
+        return exportDesktopFile({ path: entry.path, name: entry.name || baseName(entry.path), url }).catch(err => {
+            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: fileErrorText(err), tone: 'danger' }));
+        });
+    }
+
+    async function downloadFiles(entries) {
+        const target = state;
+        const here = sameWorkspace(target);
+        for (const entry of entries) {
+            if (!here()) return;
+            await runAsyncStep(target, () => downloadFile(entry));
+            await new Promise(resolve => setTimeout(resolve, 300)); // Browsers drop downloads that start at the same moment.
+        }
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-moves.js */
+    // Moving files and folders into another folder, and the question that every arrival asks when a name is taken already:
+    // replace, keep both or skip. Both also serve the uploads in file-uploads.js. The rules are in file-move-model.js.
+
+    // What arrives where something of the same name is: [{ item, old, answer }].
+    function takenNames(items, present) {
+        const there = new Map(present.map(entry => [entry.name, entry]));
+        return items.filter(item => there.has(item.name)).map(item => ({ item, old: there.get(item.name), answer: '' }));
+    }
+
+    // Asks for one after the other, until an answer is meant for all of them. False when the user gave up: then nothing at
+    // all happens. Only files can be replaced, so "replace all" still asks about folders.
+    async function askAboutTakenNames(target, conflicts) {
+        const ask = requestsOf(target);
+        const files = conflicts.filter(({ item, old }) => FILE_MOVES.canReplace(item, old));
+        const outlook = files.length ? await ask(() => removalOutlook(files.map(({ old }) => ({ path: old.path, size: old.size })))).catch(() => '') : '';
+        let rule = '';
+        for (const [index, conflict] of conflicts.entries()) {
+            if (!ask.here()) return false;
+            const replaceable = files.includes(conflict);
+            if (!rule || (rule === 'replace' && !replaceable)) {
+                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', replaceable, left: conflicts.length - index - 1 }));
+                if (id === 'cancel') return false;
+                conflict.answer = id;
+                if (all) rule = id;
+            } else {
+                conflict.answer = rule;
+            }
+        }
+        return true;
+    }
+
+    function askTakenName({ item, old }, { outlook, replaceable, left }) {
+        const folder = parentPath(old.path);
+        const vars = { name: old.name, folder: folder === WORKSPACE_ROOT ? projectName() : baseName(folder) };
+        const facts = entry => [entry.type === 'directory' ? tr('codeStudio.folder', 'Folder') : Number.isFinite(entry.size) ? formatBytes(entry.size) : '',
+            entry.modified ? gitRelativeDate(entry.modified) : ''].filter(Boolean).join(', ');
+        const unsaved = replaceable && state.openTabs.some(tab => tab.path === old.path && tab.modified);
+        const text = [
+            !replaceable && item.type === 'directory' ? tr('codeStudio.takenFolder', 'Folders are not merged.') : '',
+            unsaved ? tr('codeStudio.takenUnsaved', 'It is open and has changes that are not saved.') : '',
+            outlook ? tr('codeStudio.takenOutlook', 'If you replace it: {{outlook}}', { outlook }) : ''
+        ].filter(Boolean).join(' ');
+        const button = (id, tone, label) => `<button type="button" class="cs-btn${tone}" data-choice="${id}"><span>${esc(label)}</span></button>`;
+        return openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask cs-taken', cancelValue: { id: 'cancel' },
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.takenTitle', '{{name}} is already in {{folder}}', vars))}</h2>
+                <dl class="cs-taken-facts"><div><dt>${esc(tr('codeStudio.takenOld', 'There now'))}</dt><dd>${esc(facts(old))}</dd></div><div><dt>${esc(tr('codeStudio.takenNew', 'New'))}</dt><dd>${esc(facts(item))}</dd></div></dl>
+                ${text ? `<p data-dialog-text>${esc(text)}</p>` : ''}
+                ${left ? `<label class="cs-taken-all"><input type="checkbox"><span>${esc(left === 1 ? tr('codeStudio.takenAllOne', 'Do the same with the other name that is taken') : tr('codeStudio.takenAll', 'Do the same with the other {{count}} names that are taken', { count: formatNumber(left) }))}</span></label>` : ''}
+                <div class="cs-modal-actions">${replaceable ? button('replace', ' is-danger', tr('codeStudio.takenReplace', 'Replace')) : ''}${button('skip', '', tr('codeStudio.takenSkip', 'Skip'))}${button('keep', ' is-primary', tr('codeStudio.takenKeep', 'Keep both'))}${button('cancel', ' is-ghost', tr('desktop.cancel', 'Cancel'))}</div>`,
+            wire(box, close) {
+                const all = box.querySelector('input');
+                box.querySelectorAll('[data-choice]').forEach(element => element.addEventListener('click', () => close({ id: element.dataset.choice, all: !!all && all.checked })));
+                box.querySelector('[data-choice="keep"]').focus(); // Enter on a dialog nobody has read does no harm.
+            }
+        });
+    }
+
+    /* ---- What was replaced ---- */
+
+    // The version of a file that is about to be replaced, as the history will know it. '' when it cannot take the file.
+    async function replacedVersion(ask, old) {
+        if (!window.CodeStudioUndoModel.canComeBack(old)) return '';
+        try {
+            return (await ask(() => apiClient.file(old.path))).sha || '';
+        } catch (err) {
+            if (err.code === 'workspace_changed') throw err;
+            return '';
+        }
+    }
+
+    // Afterwards, in the form of the server's "kept" and "not_kept". sha: what is in the file now.
+    async function replacedAnswer(ask, path, version, sha) {
+        try {
+            const { versions } = version ? await ask(() => api('/api/code-studio/history?path=' + encodeURIComponent(path))) : {};
+            const found = (versions || []).find(item => item.sha === version);
+            if (found) return { kept: [{ path, id: found.id, sha }] };
+        } catch (_) {
+            // Then it cannot be brought back from here, and that is what the notice says.
+        }
+        return { not_kept: { count: 1, paths: [path] } };
+    }
+
+    // Another text lies at these paths. Tabs that show them read them again; unsaved text stays and the tab says what happened.
+    function filesWereReplaced(workspaceId, paths) {
+        windowsOnWorkspace(workspaceId).forEach(instance => {
+            instance.openTabs.filter(tab => isSourceTab(tab) && paths.includes(tab.path)).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
+        });
+    }
+
+    /* ---- Moving ---- */
+
+    async function movePaths(entries, folder) {
+        const target = state;
+        if (!mayChangeFiles()) return;
+        const { entries: moving, reason } = FILE_MOVES.movable(entries, folder);
+        if (!moving.length) {
+            flashStatus(reason === 'inside' ? tr('codeStudio.moveInside', 'A folder cannot be moved into itself.') : tr('codeStudio.moveSame', 'It is in this folder already.'), 5000);
+            return;
+        }
+        const { workspaceId } = target;
+        const ask = requestsOf(target);
+        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : fileErrorText(reason), tone: 'danger' })); };
+        let present;
+        try {
+            present = (await ask(() => apiClient.files(folder))).files || [];
+        } catch (err) {
+            nothing(err.code === 'workspace_changed' ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : err);
+            return;
+        }
+        const conflicts = takenNames(moving, present);
+        if (conflicts.length && !await askAboutTakenNames(target, conflicts)) {
+            if (!ask.here()) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
+            return;
+        }
+        const steps = FILE_MOVES.arrivalSteps(moving, present, new Map(conflicts.map(({ item, answer }) => [item.name, answer])));
+        const job = steps.length && isLiveInstance(target) && runWithInstance(target, () => startTreeJob((at, count) => (count === 1
+            ? tr('codeStudio.movingOne', 'Moving {{name}}', { name: steps[0].item.name })
+            : tr('codeStudio.movingMany', 'Moving {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), steps.length));
+        if (!job) return;
+        const done = [];
+        const failed = [];
+        const lost = [];
+        for (const { item, to, replaces } of steps) {
+            if (job.stopped || !ask.here()) break;
+            const path = joinPath(folder, to);
+            const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
+            try {
+                const version = replaces ? await replacedVersion(ask, replaces) : '';
+                await changePath(target, item, () => ask(() => apiClient.renamePath(item.path, path)));
+                done.push(move);
+                if (replaces) {
+                    const answer = await replacedAnswer(ask, path, version, '');
+                    if (answer.kept) move.replaced = answer.kept[0].id;
+                    else lost.push(answer);
+                    dropReplacedTabs(workspaceId, item.path, path);
+                }
+                pathHasMoved(workspaceId, item, path);
+                if (replaces) filesWereReplaced(workspaceId, [path]);
+            } catch (err) {
+                if (err.code === 'workspace_changed') {
+                    if (err.sent) {
+                        done.push(move);
+                        pathHasMoved(workspaceId, item, path);
+                    }
+                    break;
+                }
+                failed.push({ path: item.path, error: err });
+            }
+            job.step();
+        }
+        job.end();
+        if (!isLiveInstance(target)) return;
+        const folders = Array.from(new Set([folder, ...done.map(move => parentPath(move.from))]));
+        const undo = { count: done.length, items: done.slice().reverse(), answers: lost, bringBack: bringMovedBack, restored: () => { reloadTreeFolders(folders); } };
+        const count = done.length;
+        const text = count === 1 ? tr('codeStudio.movedOne', 'Moved: {{name}}', { name: done[0].name }) : tr('codeStudio.movedMany', 'Moved: {{count}} items', { count: formatNumber(count) });
+        if (!ask.here()) {
+            runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === steps.length ? text
+                : tr('codeStudio.moveStopped', 'Moving stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(steps.length) }) }));
+            return;
+        }
+        await runAsyncStep(target, () => {
+            if (folder !== state.currentPath) state.expandedDirs.add(folder);
+            return reloadTreeFolders(folders);
+        });
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            const left = steps.length - count - failed.length;
+            const detail = [
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+            ].filter(Boolean).join(' ');
+            if (!count) {
+                nothing(detail);
+                return;
+            }
+            showTreeRow(done[0].to);
+            offerUndo({ ...undo, text, detail, tone: failed.length ? 'warning' : '' });
+        });
+    }
+
+    // Two tabs cannot show the same file. When the moved one is open, the tab of the one it replaced goes.
+    function dropReplacedTabs(workspaceId, from, to) {
+        windowsOnWorkspace(workspaceId).forEach(instance => {
+            if (instance.openTabs.some(tab => tab.path === from)) runWithInstance(instance, () => closeTabsOf([{ path: to, type: 'file' }]));
+        });
+    }
+
+    // The way back: the file returns to its old place, and what it had replaced to its own. A place that is taken by now stays.
+    async function bringMovedBack(ask, items) {
+        const target = state;
+        const { workspaceId } = target;
+        const result = { restored: [], changed: [], failed: [], left: [] };
+        for (const [index, item] of items.entries()) {
+            try {
+                await throwWhenTaken(ask, item.from);
+                await changePath(target, { path: item.to, name: item.name, type: item.type }, () => ask(() => apiClient.renamePath(item.to, item.from)));
+                pathHasMoved(workspaceId, { path: item.to, type: item.type }, item.from);
+                result.restored.push({ path: item.from });
+                if (item.replaced) {
+                    await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
+                    filesWereReplaced(workspaceId, [item.to]);
+                }
+            } catch (error) {
+                if (error.code === 'workspace_changed') {
+                    result.left = items.slice(index + (result.restored.some(done => done.path === item.from) ? 1 : 0));
+                    break;
+                }
+                result.failed.push({ path: item.from, error });
+            }
+        }
+        return result;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-uploads.js */
+    // Bringing files from the computer into the workspace: chosen in the file dialog or dropped on the tree, also whole folders.
+
+    const UPLOADS_AT_ONCE = 3;
+
+    async function uploadFile(folder) {
+        const target = state;
+        if (!mayChangeFiles()) return;
+        const directory = folder || targetDirectory();
+        const here = sameWorkspace(target);
+        const files = await pickFilesOfComputer();
+        if (files.length) await takeArrivals(target, here, { files: files.map(file => ({ file, path: file.name })), folders: [], unread: [] }, directory);
+    }
+
+    // Has to be called while the drop event runs, see droppedFiles().
+    async function uploadDropped(transfer, folder) {
+        const target = state;
+        const here = sameWorkspace(target);
+        await takeArrivals(target, here, await droppedFiles(transfer), folder);
+    }
+
+    async function takeArrivals(target, here, found, folder) {
+        if (!isLiveInstance(target)) return;
+        if (here()) await runAsyncStep(target, () => bringFiles(found, folder));
+        else runWithInstance(target, () => nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.')));
+    }
+
+    function nothingUploaded(detail) {
+        showNotice({ text: tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), detail, tone: 'danger', stays: true });
+    }
+
+    function pickFilesOfComputer() {
+        const dialogs = window.AuraDesktopFileDialogs;
+        if (dialogs && typeof dialogs.pickFiles === 'function') return dialogs.pickFiles({ multiple: true, app: 'code-studio', initialPath: 'Documents' });
+        return new Promise(resolve => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.multiple = true;
+            input.addEventListener('change', () => resolve(Array.from(input.files || [])), { once: true });
+            input.addEventListener('cancel', () => resolve([]), { once: true });
+            input.click();
+        });
+    }
+
+    // found: { files: [{ file, path }], folders, unread }, see droppedFiles(). The paths are below directory.
+    async function bringFiles(found, directory) {
+        const target = state;
+        if (!mayChangeFiles()) return;
+        const { workspaceId } = target;
+        const ask = requestsOf(target);
+        let waiting = found.files.map(({ file, path }) => {
+            const above = FILE_MOVES.parentOf(path);
+            return {
+                name: baseName(path), folder: above ? joinPath(directory, above) : directory, type: 'file', file, size: file.size,
+                modified: file.lastModified ? new Date(file.lastModified).toISOString() : ''
+            };
+        });
+        const total = waiting.length;
+        const job = startTreeJob((at, count) => (count === 1
+            ? tr('codeStudio.uploadingOne', 'Uploading {{name}}', { name: baseName((found.files[0] || { path: found.folders[0] || '' }).path) })
+            : tr('codeStudio.uploadingMany', 'Uploading {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), Math.max(1, total), { stops: true });
+        if (!job) return;
+        const result = { done: [], answers: [], failed: found.unread.map(({ path }) => ({ path, error: new Error(tr('codeStudio.uploadUnread', 'The browser could not read it.')) })), folders: [] };
+        const send = async ({ item, to, replaces }) => {
+            const path = joinPath(item.folder, to);
+            try {
+                const version = replaces ? await replacedVersion(ask, replaces) : '';
+                const answer = await ask(() => sendFile(item, to, !replaces, job.signal));
+                result.done.push(path);
+                if (replaces) result.answers.push(await replacedAnswer(ask, path, version, answer.sha));
+            } catch (err) {
+                if (err.code === 'workspace_changed') {
+                    if (err.sent && !result.done.includes(path)) result.done.push(path);
+                    return;
+                }
+                if (job.stopped) return;
+                // Somebody was faster with this name. Then the question comes after all.
+                if (err.code === 'file_exists' && !replaces) {
+                    waiting.push(item);
+                    return;
+                }
+                result.failed.push({ path, error: err.code === 'file_too_large' ? new Error(tr('codeStudio.uploadTooLarge', 'It is too large. Up to {{limit}} are possible.', { limit: formatBytes(err.body && err.body.limit) })) : err });
+            }
+            job.step();
+        };
+        let gaveUp = false;
+        const going = () => ask.here() && canWrite(target) && !job.stopped;
+        let refused = null;
+        try {
+            for (let round = 0; round < 5 && waiting.length && going(); round += 1) {
+                const steps = await planArrivals(target, ask, waiting, directory, job);
+                if (!steps) {
+                    gaveUp = true;
+                    break;
+                }
+                waiting = [];
+                await treeInParallel(steps, going, send, UPLOADS_AT_ONCE);
+            }
+            for (const path of found.folders) {
+                if (!going() || gaveUp) break;
+                await ask(() => apiClient.createDirectory(joinPath(directory, path)));
+                result.folders.push(path);
+            }
+        } catch (err) {
+            if (err.code !== 'workspace_changed') refused = err;
+        }
+        job.end();
+        if (isLiveInstance(target)) await runAsyncStep(target, () => showArrivals({ ...result, total, directory, workspaceId, refused, stopped: job.stopped }));
+    }
+
+    function sendFile(item, name, createOnly, signal) {
+        const body = new FormData();
+        body.append('path', item.folder);
+        if (createOnly) body.append('create_only', 'true');
+        body.append('file', item.file, name);
+        return api('/api/code-studio/upload', { method: 'POST', body, signal });
+    }
+
+    // What goes where, after the questions about names that are taken. null when the user gave up.
+    async function planArrivals(target, ask, items, directory, job) {
+        const listings = new Map();
+        // A folder that its parent does not list is new and needs no request.
+        const listing = async folder => {
+            if (listings.has(folder)) return listings.get(folder);
+            const above = folder === directory ? null : await listing(parentPath(folder));
+            const there = !above || above.some(entry => entry.path === folder && entry.type === 'directory');
+            const entries = there ? (await ask(() => apiClient.files(folder))).files || [] : [];
+            listings.set(folder, entries);
+            return entries;
+        };
+        const groups = new Map();
+        items.forEach(item => groups.set(item.folder, [...(groups.get(item.folder) || []), item]));
+        const plans = [];
+        for (const [folder, group] of groups) {
+            const present = await listing(folder);
+            plans.push({ group, present, conflicts: takenNames(group, present) });
+        }
+        const conflicts = plans.flatMap(plan => plan.conflicts);
+        if (conflicts.length) {
+            job.asks(true);
+            const answered = await askAboutTakenNames(target, conflicts);
+            job.asks(false);
+            if (!answered) return null;
+        }
+        return plans.flatMap(plan => FILE_MOVES.arrivalSteps(plan.group, plan.present, new Map(plan.conflicts.map(({ item, answer }) => [item.name, answer]))));
+    }
+
+    // Shows what has arrived and says what has not.
+    async function showArrivals({ done, answers, failed, folders, total, directory, workspaceId, refused, stopped }) {
+        const target = state;
+        const count = done.length;
+        const text = count === 1 ? tr('codeStudio.uploadedOne', 'Uploaded: {{name}}', { name: baseName(done[0]) }) : tr('codeStudio.uploadedMany', 'Uploaded: {{count}} files', { count: formatNumber(count) });
+        const restored = paths => {
+            reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
+            filesWereReplaced(workspaceId, paths);
+        };
+        if (target.workspaceId !== workspaceId) {
+            if (count) keepUndo(workspaceId, { answers, restored, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
+            else nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
+            return;
+        }
+        if (count || folders.length) {
+            scheduleGitRefresh();
+            lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
+            if (directory !== state.currentPath) state.expandedDirs.add(directory);
+            filesWereReplaced(workspaceId, done);
+            const here = sameWorkspace(target);
+            await reloadTreeFolders(Array.from(new Set([directory, ...done.map(parentPath)])));
+            if (!here()) return;
+        }
+        runWithInstance(target, () => {
+            const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
+            const detail = [
+                replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                refused ? fileErrorText(refused) : '',
+                stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) }) : ''
+            ].filter(Boolean).join(' ');
+            const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
+            if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
+            if (!count && !folders.length) {
+                if (detail) nothingUploaded(detail);
+            } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored });
+            else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
+            else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);
+        });
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/files-view.js */
-    // Files view: the tree with its scope, the outline below it, and the file actions (new file and folder, rename, delete,
-    // upload, download) that the head, the menus and the tree call. The tree itself is drawn in file-tree.js.
+    // The files view: its head, the folder shown alone, the filter, the tree, and the outline and the timeline of the open file
+    // below it. What the parts do is in file-tree.js, tree-filter.js, tree-job.js, outline.js and timeline.js.
 
     registerView({
         id: 'files', dock: 'left', order: 10, icon: 'files',
@@ -12212,19 +14364,26 @@
         mount(host) {
             host.classList.add('cs-files');
             host.innerHTML = `<div class="cs-tree-scope" data-tree-scope hidden></div>
-                <div class="cs-tree cs-scroll" data-file-tree role="tree" aria-label="${esc(tr('codeStudio.files', 'Files'))}"></div>
-                <section class="cs-section cs-outline-section" data-outline-section>
-                    <button type="button" class="cs-section-head" data-section="outline">${csIcon('chevron-down', 12)}<span>${esc(tr('codeStudio.outline', 'Outline'))}</span></button>
-                    <div class="cs-section-body cs-outline cs-scroll" data-outline role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}"></div>
-                </section>`;
-            wireTree(host.querySelector('[data-file-tree]'));
-            wireOutline(host.querySelector('[data-outline-section]'));
+                ${treeFilterMarkup()}
+                <div class="cs-tree cs-scroll" data-file-tree></div>
+                <div class="cs-tree-job" data-tree-job hidden></div>
+                ${filesSectionMarkup('outline', tr('codeStudio.outline', 'Outline'))}
+                ${filesSectionMarkup('timeline', tr('codeStudio.timeline', 'Timeline'))}`;
+            wireTreeFilter(host.querySelector('[data-tree-filter]'));
+            const parts = [
+                mountTree(host.querySelector('[data-file-tree]')),
+                mountOutline(host.querySelector('[data-files-section="outline"]')),
+                mountTimeline(host.querySelector('[data-files-section="timeline"]'))
+            ];
             const update = () => {
+                renderTreeScope();
                 renderTree();
+                renderTreeJob();
                 renderOutline();
+                renderTimeline();
             };
             update();
-            return { update, focus: focusTree, actions: filesActions };
+            return { update, focus: focusTree, actions: filesActions, dispose: bind(() => parts.forEach(dispose => dispose())) };
         }
     });
 
@@ -12233,29 +14392,61 @@
         const more = tr('codeStudio.moreActions', 'More');
         return [
             { id: 'new', icon: 'plus', title: titleWithReason(add, 'new-file'), disabled: !canWrite(), run: button => openMenu(button, () => commandMenu(['new-file', 'new-folder', '-', 'upload']), { label: add }) },
-            { id: 'more', icon: 'more', title: more, run: button => openMenu(button, () => commandMenu(['open-file-dialog', 'reveal-file', '-', 'refresh', 'collapse-all', '-', 'knowledge']), { label: more }) }
+            { id: 'more', icon: 'more', title: more, run: button => openMenu(button, () => commandMenu(['filter-files', 'reveal-file', 'open-file-dialog', '-', 'refresh', 'collapse-all', '-', 'knowledge']), { label: more }) }
         ];
     }
 
-    // The scope: the tree can show one folder alone. The chip above it names the folder and leads back.
+    // The tree can show one folder alone. The chip above it names the folder and leads back.
     function renderTreeScope() {
-        const bar = viewHost('files') && viewHost('files').querySelector('[data-tree-scope]');
+        const host = viewHost('files');
+        const bar = host && host.querySelector('[data-tree-scope]');
         if (!bar) return;
-        const scoped = state.currentPath !== WORKSPACE_ROOT;
-        bar.hidden = !scoped;
-        if (!scoped) {
+        const scope = state.currentPath === WORKSPACE_ROOT ? '' : state.currentPath;
+        bar.hidden = !scope;
+        if (bar.dataset.path === scope) return;
+        bar.dataset.path = scope;
+        if (!scope) {
             bar.replaceChildren();
             return;
         }
         const label = tr('codeStudio.showAllFiles', 'Show all files');
-        bar.innerHTML = `<span class="cs-chip" title="${esc(state.currentPath)}">${csIcon('folder', 13)}<span class="cs-row-label">${esc(codeStudioDesktopPath(state.currentPath))}</span>
+        bar.innerHTML = `<span class="cs-chip" title="${esc(scope)}">${csIcon('folder', 13)}<span class="cs-row-label">${fileNameHTML(codeStudioDesktopPath(scope))}</span>
             <button type="button" class="cs-iconbtn is-small" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon('close', 12)}</button></span>`;
-        bar.querySelector('button').addEventListener('click', bind(() => {
-            refreshFiles(WORKSPACE_ROOT);
-            focusTree();
-        }));
+        bar.querySelector('button').addEventListener('click', bind(showWholeTree));
     }
 
+    async function showOnlyFolder(path) {
+        const target = state;
+        if (fileTree().query) setTreeFilter('');
+        const known = !!target.treeCache[path];
+        const reading = refreshFiles(path);
+        const start = () => { if (target.treeView && !(target.treeView.rows.length && target.treeView.list.focus(0))) focusTree(); };
+        if (known) start();
+        await reading;
+        if (!known && isLiveInstance(target) && target.currentPath === path && document.activeElement === document.body) runWithInstance(target, start);
+    }
+
+    // The folder that was shown alone stays unfolded and keeps the keyboard.
+    async function showWholeTree() {
+        const target = state;
+        const scope = target.currentPath;
+        const same = sameWorkspace(target);
+        if (scope === WORKSPACE_ROOT) return;
+        target.expandedDirs.add(scope);
+        await refreshFiles(WORKSPACE_ROOT);
+        if (!same()) return;
+        await runAsyncStep(target, () => revealInTree(scope));
+        if (same() && target.currentPath === WORKSPACE_ROOT) runWithInstance(target, () => { if (!focusTreeRow(scope)) focusTree(); });
+    }
+
+    // The desktop became read-only, or writable again.
+    function updateFileActionPolicy() {
+        if (!state.treeView) return;
+        if (!canWrite()) cancelTreeEdit();
+        renderTree();
+    }
+
+    // Something about the files is known now that was not before.
     function filesChanged() {
         projectFilesChanged();
         renderTreeScope();
@@ -12263,210 +14454,124 @@
         refreshHeads();
     }
 
-    async function createNewFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const ask = requestsOf(target);
-        const directory = runWithInstance(target, targetDirectory);
-        const name = await promptValue(tr('codeStudio.newFile', 'New File'), 'main.go');
-        if (!name) return;
-        if (!canWrite(target)) return;
-        const path = joinPath(directory, name);
+;
+/* ui/js/desktop/apps/code-studio/files-sections.js */
+    // The sections below the file tree: Outline and Timeline. A press on the head folds one, the line above it changes its
+    // height. Without a height of its own a section is as high as its rows, up to a third of the view. Whether a section is
+    // open belongs to the arrangement of the window (sectionIsOpen); the heights are kept here for all windows.
+
+    const FILES_HEIGHTS_KEY = 'aurago.codeStudio.files.v1';
+    const FILES_SECTION_MIN = 64;
+    const FILES_TREE_MIN = 96;
+    const FILES_SECTION_STEP = 16;
+
+    function filesSectionMarkup(name, label) {
+        return `<section class="cs-section cs-files-section" data-files-section="${name}">
+                <div class="cs-section-size" role="separator" tabindex="0" aria-orientation="horizontal" aria-valuemin="${FILES_SECTION_MIN}" aria-label="${esc(tr('codeStudio.sectionHeight', 'Height of {{section}}', { section: label }))}" title="${esc(tr('codeStudio.sectionHeightHint', 'Drag to change the height, double click for the usual one'))}"></div>
+                <button type="button" class="cs-section-head" data-section="${name}">${csIcon('chevron-down', 12)}<span>${esc(label)}</span></button>
+                <div class="cs-section-body cs-scroll" data-section-body></div>
+            </section>`;
+    }
+
+    function filesSection(name) {
+        const host = viewHost('files');
+        return host && host.querySelector(`[data-files-section="${name}"]`);
+    }
+
+    // The heights as the user left them. Another window may have changed them since.
+    function filesHeights() {
         try {
-            await ask(() => apiClient.writeFile(path, '', true));
-            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
-            await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            if (!canWrite(target)) return;
-            await runAsyncStep(target, () => openFile(path));
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => {
-                showOperationError(err.status === 409
-                    ? new Error(tr('desktop.fm.paste_exists', undefined, { name })) : err);
-            });
+            const saved = JSON.parse(localStorage.getItem(FILES_HEIGHTS_KEY));
+            return saved && typeof saved === 'object' ? saved : {};
+        } catch (_) {
+            return {};
         }
     }
 
-    async function createNewFolder() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const ask = requestsOf(target);
-        const directory = runWithInstance(target, targetDirectory);
-        const name = await promptValue(tr('codeStudio.newFolder', 'New Folder'), 'src');
-        if (!name) return;
-        if (!canWrite(target)) return;
-        try {
-            await ask(() => apiClient.createDirectory(joinPath(directory, name)));
-            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
-            await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => flashStatus(tr('codeStudio.newFolder', 'New Folder') + ': ' + name));
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-        }
+    function wireFilesSection(section, name, render) {
+        const handle = section.querySelector('.cs-section-size');
+        section.querySelector('[data-section]').addEventListener('click', bind(() => {
+            setSectionOpen(name, !sectionIsOpen(name));
+            render();
+        }));
+        const show = height => {
+            section.style.height = height ? height + 'px' : '';
+            setAttribute(handle, 'aria-valuenow', Math.round(height || section.offsetHeight));
+        };
+        // The tree above gives and takes the room. It keeps a few rows.
+        const resize = height => {
+            const tree = section.parentElement.querySelector('[data-file-tree]');
+            const most = Math.max(FILES_SECTION_MIN, section.offsetHeight + tree.offsetHeight - FILES_TREE_MIN);
+            setAttribute(handle, 'aria-valuemax', Math.round(most));
+            show(Math.max(FILES_SECTION_MIN, Math.min(most, height)));
+        };
+        const keep = height => {
+            const heights = filesHeights();
+            if (height) heights[name] = Math.round(height);
+            else delete heights[name];
+            try { localStorage.setItem(FILES_HEIGHTS_KEY, JSON.stringify(heights)); } catch (_) {}
+        };
+        const reset = () => { show(0); keep(0); };
+        let drag = null;
+        handle.addEventListener('pointerdown', bind(event => {
+            if (event.button) return;
+            event.preventDefault();
+            handle.setPointerCapture(event.pointerId);
+            drag = { id: event.pointerId, from: event.clientY, height: section.offsetHeight, moved: false };
+        }));
+        handle.addEventListener('pointermove', bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const delta = drag.from - event.clientY;
+            if (!drag.moved && Math.abs(delta) < 2) return;
+            drag.moved = true;
+            studioRoot().dataset.resizing = 'row';
+            resize(drag.height + delta);
+        }));
+        const end = bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            if (drag.moved) keep(section.offsetHeight);
+            drag = null;
+            delete studioRoot().dataset.resizing;
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => handle.addEventListener(type, end));
+        handle.addEventListener('dblclick', bind(reset));
+        handle.addEventListener('keydown', bind(event => {
+            const step = { ArrowUp: FILES_SECTION_STEP, ArrowDown: -FILES_SECTION_STEP }[event.key];
+            if (event.key === 'Enter') reset();
+            else if (step || event.key === 'Home' || event.key === 'End') {
+                resize(step ? section.offsetHeight + step * (event.shiftKey ? 4 : 1) : event.key === 'Home' ? FILES_SECTION_MIN : Infinity);
+                keep(section.offsetHeight);
+            } else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+        show(Number(filesHeights()[name]) || 0);
     }
 
-    async function renamePath(file) {
-        const target = state;
-        if (!canWrite(target)) return;
-        const ask = requestsOf(target);
-        const name = await promptValue(tr('codeStudio.rename', 'Rename'), file.name);
-        if (!name || name === file.name) return;
-        if (!canWrite(target)) return;
-        const newPath = joinPath(parentPath(file.path), name);
-        try {
-            if (!await mutatePath(target, file, () => ask(() => apiClient.renamePath(file.path, newPath)))) return;
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            return;
+    // Brings the frame of a section in line with the state. Answers whether its rows are on screen.
+    function drawFilesSection(section, name) {
+        const open = sectionIsOpen(name);
+        const head = section.querySelector('[data-section]');
+        if (head.getAttribute('aria-expanded') !== String(open)) {
+            head.setAttribute('aria-expanded', String(open));
+            section.classList.toggle('is-open', open);
+            section.querySelector('.cs-section-size').hidden = !open;
         }
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            updateTabPaths(file.path, newPath);
-            state.openTabs.forEach(tab => {
-                if (isVirtualTab(tab)) return;
-                if (tab.path === file.path) tab.path = newPath;
-                else if (file.type === 'directory' && tab.path.startsWith(file.path + '/')) {
-                    tab.path = newPath + tab.path.slice(file.path.length);
-                }
-            });
-            if (file.type === 'directory') {
-                Object.keys(state.treeCache).forEach(key => {
-                    if (key === file.path || key.startsWith(file.path + '/')) delete state.treeCache[key];
-                });
-                Array.from(state.expandedDirs).forEach(dir => {
-                    if (dir === file.path || dir.startsWith(file.path + '/')) {
-                        state.expandedDirs.delete(dir);
-                        state.expandedDirs.add(newPath + dir.slice(file.path.length));
-                    }
-                });
-                if (state.selectedDir === file.path) state.selectedDir = newPath;
-            }
-        });
-        await runAsyncStep(target, () => reloadTreeDirectory(parentPath(file.path)));
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            renderTabs();
-            renderBreadcrumbs();
-            renderStatus();
-            saveState();
-        });
+        return open && viewIsVisible('files');
     }
 
-    async function deletePath(file) {
-        const target = state;
-        if (!canWrite(target)) return;
-        const ask = requestsOf(target);
-        const confirmed = await confirmValue(tr('codeStudio.deleteConfirm', 'Are you sure you want to delete {{name}}?', { name: file.name }));
-        if (!confirmed) return;
-        if (!canWrite(target)) return;
-        try {
-            if (!await mutatePath(target, file, () => ask(() => apiClient.deletePath(file.path)))) return;
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            return;
-        }
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            const removedTabs = state.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
-            forgetTabLocations(removedTabs);
-            updateTabPaths(file.path);
-            const keep = activeTab();
-            removedTabs.forEach(tab => destroyTabView(tab, true));
-            state.openTabs = state.openTabs.filter(tab => !removedTabs.includes(tab));
-            if (state.openTabs.includes(keep)) state.activeTabIndex = state.openTabs.indexOf(keep);
-            if (state.activeTabIndex >= state.openTabs.length) state.activeTabIndex = state.openTabs.length - 1;
-            Object.keys(state.treeCache).forEach(key => {
-                if (key === file.path || key.startsWith(file.path + '/')) delete state.treeCache[key];
-            });
-            Array.from(state.expandedDirs).forEach(dir => {
-                if (dir === file.path || dir.startsWith(file.path + '/')) state.expandedDirs.delete(dir);
-            });
-            if (state.selectedDir === file.path || state.selectedDir.startsWith(file.path + '/')) state.selectedDir = parentPath(file.path);
-        });
-        await runAsyncStep(target, () => reloadTreeDirectory(parentPath(file.path)));
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-            saveState();
-        });
-    }
-
-    function downloadFile(file) {
-        if (!file || file.type !== 'file') return;
-        const target = state;
-        const ctx = target && target.context || {};
-        if (typeof ctx.exportDesktopFile === 'function') {
-            ctx.exportDesktopFile({
-                path: file.path,
-                name: file.name || baseName(file.path),
-                url: workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(file.path))
-            }).catch(err => {
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            });
-            return;
-        }
-        window.location.href = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(file.path));
-    }
-
-    async function uploadFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const ask = requestsOf(target);
-        const ctx = target.context || {};
-        const directory = runWithInstance(target, targetDirectory);
-        if (typeof ctx.importFilesFromHost === 'function') {
-            const result = await ctx.importFilesFromHost({
-                path: directory,
-                multiple: true,
-                uploadURL: workspaceURL('/api/code-studio/upload')
-            });
-            if (result && !result.canceled && isLiveInstance(target)) {
-                runWithInstance(target, scheduleGitRefresh);
-                await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            }
-            return;
-        }
-        const dialogs = window.AuraDesktopFileDialogs;
-        const upload = bind(async (files) => {
-            const target = state;
-            if (!canWrite(target)) return;
-            if (!files.length) return;
-            try {
-                for (const file of files) {
-                    if (!canWrite(target)) return;
-                    await ask(() => apiClient.uploadFile(directory, file));
-                    if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-                    if (!canWrite(target)) return;
-                }
-                await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            } catch (err) {
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            }
-        });
-        if (dialogs && typeof dialogs.pickFiles === 'function') {
-            const picked = await dialogs.pickFiles({ multiple: true, app: 'code-studio', initialPath: 'Documents' });
-            if (picked && picked.length) await upload(picked);
-            return;
-        }
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.multiple = true;
-        input.addEventListener('change', () => upload(Array.from(input.files || [])), { once: true });
-        input.click();
+    // The keyboard goes from the rows of a section on to what is above or below it.
+    function leaveFilesSection(section, direction) {
+        const heads = Array.from(section.parentElement.querySelectorAll('.cs-files-section:not([hidden]) > .cs-section-head'));
+        const at = heads.indexOf(section.querySelector('.cs-section-head'));
+        if (direction < 0) heads[at].focus();
+        else if (heads[at + 1]) heads[at + 1].focus();
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/outline.js */
-    // Document outline. A real IDE shows the symbols of the active file next to the tree so the
-    // user can navigate a large file without scrolling. The scanner is intentionally simple:
-    // it recognises the declaration shapes of the languages the studio can edit.
+    // The outline of the active file below the tree. The scanner only knows how declarations look in the languages the studio
+    // can edit, so it works at once and without a language server. The breadcrumbs and the palette use its symbols too.
 
     const JAVASCRIPT_RULES = [
         { kind: 'function', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/ },
@@ -12528,7 +14633,7 @@
     function outlineLanguage(tab) {
         if (!tab) return '';
         const language = tab.language || languageForPath(tab.path);
-        return OUTLINE_RULES[language] ? language : '';
+        return OUTLINE_RULES[language] || language === 'markdown' ? language : '';
     }
 
     function scanDocumentSymbols(tab) {
@@ -12536,8 +14641,9 @@
         if (!code) return [];
         const language = outlineLanguage(tab);
         if (!language) return [];
-        const rules = OUTLINE_RULES[language];
         const lines = code.split('\n');
+        if (language === 'markdown') return scanHeadings(lines);
+        const rules = OUTLINE_RULES[language];
         const symbols = [];
         let depth = 0;
         lines.forEach((raw, index) => {
@@ -12553,6 +14659,7 @@
                 symbols.push({
                     name: match[1],
                     kind: rule.kind,
+                    sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
                     line: index + 1,
                     column: raw.length - raw.trimStart().length + 1,
                     level: Math.max(0, level)
@@ -12560,6 +14667,23 @@
                 break;
             }
             depth += countBrackets(raw);
+        });
+        return symbols;
+    }
+
+    // The headings of a Markdown text. What looks like one inside of a code block is none.
+    function scanHeadings(lines) {
+        const symbols = [];
+        let fence = '';
+        lines.forEach((raw, index) => {
+            const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
+            if (mark && !fence) fence = mark[1];
+            else if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = '';
+            else if (!mark && !fence) {
+                const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
+                const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
+                if (name) symbols.push({ name, kind: 'heading', sign: '', line: index + 1, column: raw.indexOf('#') + 1, level: heading[1].length - 1 });
+            }
         });
         return symbols;
     }
@@ -12580,52 +14704,121 @@
     }
 
     function outlineSymbolSign(kind) {
-        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v' }[kind] || '·';
+        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', heading: '#' }[kind] || '·';
     }
 
-    function wireOutline(section) {
-        const head = section.querySelector('[data-section]');
-        const list = section.querySelector('[data-outline]');
-        head.addEventListener('click', bind(() => {
-            setSectionOpen('outline', !sectionIsOpen('outline'));
-            renderOutline();
-        }));
-        list.addEventListener('click', bind(event => {
-            const item = event.target.closest('[data-outline-line]');
-            if (item) jumpToLine(Number(item.dataset.outlineLine), Number(item.dataset.outlineColumn));
-        }));
-        list.addEventListener('keydown', bind(event => moveInToolbar(event, list, '[data-outline-line]')));
+    // struct, interface or enum: the letter tells types apart at a glance.
+    function outlineTypeSign(raw) {
+        const word = /\b(struct|interface|trait|enum)\b/i.exec(raw.split('{')[0]);
+        return word ? { s: 'S', i: 'I', t: 'I', e: 'E' }[word[1][0].toLowerCase()] : '';
+    }
+
+    // The rows of the list. What is declared inside of functions is no part of an overview; the keys of a JSON file are. A row
+    // is as deep as the rows it stands in, whatever the braces around all of them say.
+    function outlineRows(symbols, language) {
+        const everything = language === 'json' || language === 'css';
+        const above = [];
+        const seen = new Map();
+        return symbols.filter(symbol => everything || symbol.kind !== 'variable' || !symbol.level).map(symbol => {
+            while (above.length && above[above.length - 1] >= symbol.level) above.pop();
+            const depth = above.length;
+            above.push(symbol.level);
+            // The name and not the line is the key: rows stay the same while text is typed above them.
+            const id = `${symbol.kind}/${depth}/${symbol.name}`;
+            seen.set(id, (seen.get(id) || 0) + 1);
+            return { key: `${id}/${seen.get(id)}`, symbol, depth };
+        });
+    }
+
+    /* ---- The list ---- */
+
+    function mountOutline(section) {
+        const scroller = section.querySelector('[data-section-body]');
+        scroller.classList.add('cs-outline');
+        scroller.dataset.outline = '';
+        scroller.innerHTML = `<div class="cs-outline-rows" role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}"></div><p class="cs-files-note" hidden></p>`;
+        const list = createRowList(scroller.firstElementChild, {
+            scroller,
+            create() {
+                const row = document.createElement('div');
+                row.className = 'cs-outline-item cs-row';
+                row.setAttribute('role', 'treeitem');
+                row.innerHTML = '<span class="cs-outline-sign" aria-hidden="true"></span><span class="cs-outline-name cs-row-label"></span>';
+                return row;
+            },
+            update: drawOutlineRow,
+            activate: ({ symbol }) => jumpToLine(symbol.line, symbol.column),
+            key: (event, { symbol }) => event.key === ' ' && (jumpToLine(symbol.line, symbol.column), true),
+            leave: direction => leaveFilesSection(section, direction)
+        });
+        state.outline = { list, scroller, rows: [], path: '', current: '' };
+        wireFilesSection(section, 'outline', renderOutline);
+        return () => {
+            list.dispose();
+            state.outline = null;
+        };
+    }
+
+    function drawOutlineRow(row, { key, symbol, depth }) {
+        row.style.setProperty('--cs-depth', Math.min(depth, 8));
+        setAttribute(row, 'aria-level', depth + 1);
+        setAttribute(row, 'data-outline-line', symbol.line);
+        setAttribute(row, 'title', symbol.name);
+        setAttribute(row, 'aria-current', key === state.outline.current ? 'true' : null);
+        const [sign, name] = row.children;
+        setAttribute(sign, 'data-kind', symbol.kind);
+        setText(sign, symbol.sign || outlineSymbolSign(symbol.kind));
+        setText(name, symbol.name);
     }
 
     // The section below the tree. Closed it costs nothing: the file is only scanned while the list is on screen.
     function renderOutline() {
-        const host = viewHost('files');
-        const section = host && host.querySelector('[data-outline-section]');
-        if (!section) return;
-        const open = sectionIsOpen('outline');
-        const list = section.querySelector('[data-outline]');
-        setAttribute(section.querySelector('[data-section]'), 'aria-expanded', open ? 'true' : 'false');
-        section.classList.toggle('is-open', open);
-        if (!open || !viewIsVisible('files')) return;
+        const section = filesSection('outline');
+        const { outline } = state;
+        if (!section || !outline || !drawFilesSection(section, 'outline')) return;
         const tab = activeTab();
-        const symbols = isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
-        const signature = JSON.stringify([tab && tab.path, symbols]);
-        if (list.dataset.signature === signature) return;
-        const samePath = list.dataset.path === (tab ? tab.path : '');
-        const top = samePath ? list.scrollTop : 0;
-        list.dataset.signature = signature;
-        list.dataset.path = tab ? tab.path : '';
-        list.innerHTML = symbols.length ? symbols.map((symbol, index) => `
-            <button type="button" class="cs-outline-item cs-row" role="treeitem" tabindex="${index ? -1 : 0}" data-outline-line="${symbol.line}" data-outline-column="${symbol.column}" style="--cs-depth:${Math.min(symbol.level, 8)}" title="${esc(symbol.name)}">
-                <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-outline-name cs-row-label">${esc(symbol.name)}</span>
-            </button>`).join('') : `<div class="cs-tree-empty">${esc(isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'))}</div>`;
-        list.scrollTop = top;
+        const source = isSourceTab(tab) && !tab.problem;
+        const rows = source ? outlineRows(symbolsOfTab(tab), outlineLanguage(tab)) : [];
+        const path = source ? tab.path : '';
+        const other = outline.path !== path;
+        if (other) outline.scroller.scrollTop = 0;
+        Object.assign(outline, { rows, path, current: outlineAtCaret(rows) });
+        outline.list.set(rows);
+        const note = outline.scroller.querySelector('.cs-files-note');
+        note.hidden = !!rows.length;
+        setText(note, rows.length ? '' : source ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
+        if (other) showCurrentSymbol();
+    }
+
+    // The row of the symbol the cursor is in: the innermost one that has a row.
+    function outlineAtCaret(rows) {
+        const tab = activeTab();
+        if (!rows.length || !focusedEditorView(tab)) return '';
+        const around = DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+        const row = rows.filter(item => around.includes(item.symbol)).pop();
+        return row ? row.key : '';
+    }
+
+    function followOutline() {
+        const { outline } = state;
+        if (!outline || !outline.rows.length || !sectionIsOpen('outline') || !viewIsVisible('files')) return;
+        const current = outlineAtCaret(outline.rows);
+        if (current === outline.current) return;
+        outline.current = current;
+        outline.list.refresh();
+        showCurrentSymbol();
+    }
+
+    // Keeps the row in sight, unless somebody is busy with the list.
+    function showCurrentSymbol() {
+        const { outline } = state;
+        if (outline.current && !outline.scroller.matches(':hover, :focus-within')) outline.list.reveal(outline.current);
     }
 
     // Opens the files view with the outline unfolded and puts the keyboard into it. Pressed there again it folds it.
     function toggleOutline() {
-        const list = () => viewHost('files') && viewHost('files').querySelector('[data-outline]');
-        if (viewIsVisible('files') && sectionIsOpen('outline') && list() && list().contains(document.activeElement)) {
+        const { outline } = state;
+        if (viewIsVisible('files') && sectionIsOpen('outline') && outline && outline.scroller.contains(document.activeElement)) {
             setSectionOpen('outline', false);
             renderOutline();
             focusEditor();
@@ -12634,17 +14827,24 @@
         setSectionOpen('outline', true);
         showView('files');
         renderOutline();
-        const first = list() && list().querySelector('[data-outline-line]');
-        if (first) first.focus();
-        else focusView('files');
+        const { list, rows, current } = state.outline;
+        if (!rows.length) filesSection('outline').querySelector('[data-section]').focus();
+        else list.focus(Math.max(0, rows.findIndex(row => row.key === current)));
     }
-
-    on('file-change', () => scheduleOutline());
 
     function scheduleOutline() {
         clearTimeout(state.outlineTimer);
         state.outlineTimer = setTimeout(bind(renderOutline), 350);
     }
+
+    on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleOutline(); });
+    ['selection', 'editor-focus'].forEach(event => on(event, ({ tab }) => {
+        if (tab !== activeTab()) return;
+        clearTimeout(state.outlineCaretTimer);
+        state.outlineCaretTimer = setTimeout(bind(followOutline), 90);
+    }));
+
+    /* ---- Jumping ---- */
 
     function jumpToLine(line, column, track = true) {
         const tab = activeTab();
@@ -12678,6 +14878,174 @@
     function openGoToLine() { window.CodeStudioCommandPalette.open(state.windowId, ':'); }
 
     function openGoToSymbol() { window.CodeStudioCommandPalette.open(state.windowId, '@'); }
+
+;
+/* ui/js/desktop/apps/code-studio/timeline.js */
+    // The timeline below the tree: the commits of the active file, what was saved in this window and what Aura has written. It
+    // is not there for a file without any of them. Commits are only read while the section is open.
+
+    const TIMELINE_MODEL = window.CodeStudioTimelineModel;
+    const TIMELINE_PAGE = 30;
+    const TIMELINE_MOST = 200;
+    const TIMELINE_CLOCK_MS = 30000;
+
+    // What the window knows about the files of its workspace.
+    function fileTimeline() {
+        const { workspaceId } = state;
+        if (!state.timelineStore || state.timelineStore.workspaceId !== workspaceId) {
+            state.timelineStore = { workspaceId, saves: new Map(), git: { key: '', commits: [], next: 0, more: false, loading: false, error: '' } };
+        }
+        return state.timelineStore;
+    }
+
+    function noteTimeline(path, kind, text = '') {
+        const { saves } = fileTimeline();
+        saves.set(path, TIMELINE_MODEL.addSave(saves.get(path) || [], { time: Date.now(), kind, text }));
+        const tab = activeTab();
+        if (isSourceTab(tab) && tab.path === path) renderTimeline();
+    }
+
+    function moveTimeline(from, to) {
+        const store = fileTimeline();
+        store.saves = TIMELINE_MODEL.movedSaves(store.saves, from, to);
+    }
+
+    on('file-save', ({ path }) => noteTimeline(path, 'save'));
+    on('agent-turn', ({ phase, message }) => { state.timelineTask = phase === 'start' ? TIMELINE_MODEL.shortTask(message) : ''; });
+    on('git-status', () => renderTimeline());
+
+    // Aura has written the file. When this window has asked for it, the row says what for.
+    function noteAuraChange(path) {
+        noteTimeline(path, 'aura', state.timelineTask || '');
+    }
+
+    /* ---- Reading ---- */
+
+    // What the commits are read for, '' for a file that has none: outside of Git, new, or before the first commit.
+    function timelineKey(path) {
+        const change = state.gitReview.files.get(path);
+        const head = state.gitLog[0] && state.gitLog[0].hash;
+        if (state.gitIsRepo !== true || !head || (change && ['untracked', 'added'].includes(gitTreeKind(change).kind))) return '';
+        return JSON.stringify([path, state.gitRepository, head]);
+    }
+
+    async function readTimeline(path, key, skip = 0) {
+        const target = state;
+        const { git } = fileTimeline();
+        const ask = requestsOf(target);
+        const repository = gitRepositoryFor(path);
+        // The same file after a commit: the rows stay until the new ones are there.
+        const same = git.path === path;
+        Object.assign(git, { key, path, loading: true, error: '' }, !same && { commits: [], more: false });
+        renderTimeline();
+        let answer = null;
+        let failure = null;
+        try {
+            const file = path.slice(GIT_MODEL.workspacePath(repository, '').length + 1);
+            answer = await ask(() => gitApi('/api/code-studio/git/graph', { limit: TIMELINE_PAGE, skip, scope: 'head', path: file }, undefined, repository));
+        } catch (err) {
+            if (err.code === 'workspace_changed') return;
+            if (GIT_MODEL.errorCode(err) !== 'git_graph_end') failure = err;
+        }
+        if (git.key !== key || !ask.here()) return;
+        runWithInstance(target, () => {
+            const error = failure ? fileErrorText(failure) : '';
+            const commits = answer && answer.commits || [];
+            const known = new Set(skip ? git.commits.map(commit => commit.hash) : []);
+            Object.assign(git, {
+                loading: false, error, next: answer && answer.next_skip || 0, more: !!answer && !!answer.more && git.commits.length < TIMELINE_MOST,
+                commits: error ? git.commits : [...(skip ? git.commits : []), ...commits.filter(commit => !known.has(commit.hash))]
+            });
+            renderTimeline();
+        });
+    }
+
+    /* ---- Drawing ---- */
+
+    function mountTimeline(section) {
+        const scroller = section.querySelector('[data-section-body]');
+        scroller.classList.add('cs-timeline');
+        scroller.innerHTML = `<div class="cs-timeline-rows" role="list" aria-label="${esc(tr('codeStudio.timeline', 'Timeline'))}"></div>
+            <div class="cs-files-note" role="status" hidden><span></span><button type="button" class="cs-btn is-small">${esc(tr('codeStudio.previewRetry', 'Try again'))}</button></div>`;
+        scroller.querySelector('.cs-files-note button').addEventListener('click', bind(() => {
+            fileTimeline().git.key = '';
+            renderTimeline();
+        }));
+        const list = createRowList(scroller.firstElementChild, {
+            scroller,
+            create() {
+                const row = document.createElement('div');
+                row.className = 'cs-timeline-item cs-row';
+                row.setAttribute('role', 'listitem');
+                row.innerHTML = '<span class="cs-timeline-dot" aria-hidden="true"></span><span class="cs-row-label"></span><span class="cs-row-end"></span>';
+                return row;
+            },
+            update: drawTimelineRow,
+            activate: openTimelineRow,
+            key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
+            leave: direction => leaveFilesSection(section, direction),
+            end: bind(() => {
+                const { git } = fileTimeline();
+                const tab = activeTab();
+                if (git.more && !git.loading && isSourceTab(tab) && git.path === tab.path) readTimeline(git.path, git.key, git.next);
+            })
+        });
+        state.timeline = { list, scroller, path: '' };
+        const clock = setInterval(bind(() => { if (sectionIsOpen('timeline') && viewIsVisible('files') && !document.hidden) list.refresh(); }), TIMELINE_CLOCK_MS);
+        wireFilesSection(section, 'timeline', renderTimeline);
+        return () => {
+            clearInterval(clock);
+            list.dispose();
+            state.timeline = null;
+        };
+    }
+
+    function drawTimelineRow(row, item) {
+        const { kind, commit, count, time } = item;
+        row.dataset.kind = kind;
+        const text = kind === 'commit' ? item.text : kind === 'aura' ? (item.text ? tr('codeStudio.timelineAura', 'Aura: {{task}}', { task: item.text }) : tr('codeStudio.timelineAuraWrote', 'Changed by Aura'))
+            : count > 1 ? tr('codeStudio.timelineSaves', 'Saved, {{count}} times', { count: formatNumber(count) }) : tr('codeStudio.saved', 'Saved');
+        const date = new Date(time).toISOString();
+        setText(row.querySelector('.cs-row-label'), text);
+        setText(row.querySelector('.cs-row-end'), gitRelativeDate(date));
+        setAttribute(row, 'title', [text, commit && commit.author, gitAbsoluteDate(date)].filter(Boolean).join('\n'));
+        row.classList.toggle('is-still', kind !== 'commit');
+    }
+
+    function openTimelineRow({ commit }) {
+        if (!commit) return;
+        const { path } = fileTimeline().git;
+        openGitCommit(commit.hash, { path: commit.path || path, preview: true, repository: gitRepositoryFor(path) });
+    }
+
+    function renderTimeline() {
+        const section = filesSection('timeline');
+        const { timeline } = state;
+        if (!section || !timeline) return;
+        const tab = activeTab();
+        const path = isSourceTab(tab) ? tab.path : '';
+        const { saves, git } = fileTimeline();
+        const own = path && saves.get(path) || [];
+        const key = path ? timelineKey(path) : '';
+        const read = !!key && git.key === key;
+        // Tracked, but no commit has it: the only thing that is known after reading.
+        section.hidden = !own.length && (!key || (read && !git.loading && !git.error && !git.commits.length));
+        if (section.hidden || !drawFilesSection(section, 'timeline')) return;
+        if (key && !read) {
+            readTimeline(path, key);
+            return;
+        }
+        if (timeline.path !== path) timeline.scroller.scrollTop = 0;
+        timeline.path = path;
+        const rows = TIMELINE_MODEL.timelineRows(own, key ? git.commits : []);
+        timeline.list.set(rows);
+        const note = timeline.scroller.querySelector('.cs-files-note');
+        const text = !key ? '' : git.error ? tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })
+            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits...') : '';
+        note.hidden = !text;
+        setText(note.firstElementChild, text);
+        note.lastElementChild.hidden = !git.error;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/search-model.js */
@@ -14824,25 +17192,8 @@
     // pending saves, edits and virtual tabs.
     async function refreshGitWorkspaceView() {
         const target = state;
-        const workspace = target.workspaceId;
-        const request = target.gitTreeRequest = Symbol();
-        const current = () => isLiveInstance(target) && target.workspaceId === workspace && target.gitTreeRequest === request;
         target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
         await runAsyncStep(target, () => refreshFiles(target.currentPath));
-        for (const dir of [...target.expandedDirs]) {
-            if (!current()) return;
-            if (dir === target.currentPath) continue;
-            try {
-                const result = await runAsyncStep(target, () => apiClient.files(dir));
-                if (!current()) return;
-                target.treeCache[dir] = sortTreeEntries(result.files || []);
-            } catch (_) {
-                if (!current()) return;
-                delete target.treeCache[dir];
-                target.expandedDirs.delete(dir);
-            }
-        }
-        if (current()) runWithInstance(target, renderTree);
     }
 
     /* ---- Errors in plain words ---- */
@@ -19182,7 +21533,7 @@
 
     // code_studio_file_changed {workspace_id, path} follows code_studio_workspace writes (path '' after run_command).
     // Clean tabs of that workspace re-read the file (dirty tabs keep the user's text), the ready language servers
-    // hear about it, and the open folder in the Explorer refreshes when the file sits in it.
+    // hear about it. The tree looks after itself when it is told the path, see tree-folders.js.
     function watchAgentFileChanges() {
         const instance = state;
         const sse = window.AuraSSE;
@@ -19196,7 +21547,7 @@
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && (!changed || tab.path === changed));
             tabs.forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
             lspNotifyFilesChanged(changed ? [{ path: changed, type: 2 }] : tabs.map(tab => ({ path: tab.path, type: 2 })));
-            if (!changed || parentPath(changed) === state.currentPath) refreshFiles(state.currentPath);
+            if (!changed) refreshFiles(state.currentPath);
         });
         sse.on('virtual_desktop_event', onEvent);
         registerDisposer(() => { if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent); });
@@ -22838,8 +25189,9 @@
                 return false;
             }
         }
-        await Promise.all(target.openTabs.map(tab => tab.pendingSave).filter(Boolean));
-        return isLiveInstance(target) && !target.openTabs.some(tab => tab.pathMutation);
+        // A file that gets another name or goes just now belongs to the workspace that is still open.
+        await Promise.all(target.openTabs.flatMap(tab => [tab.pendingSave, tab.pathMutation]).filter(Boolean));
+        return isLiveInstance(target);
     }
 
     async function switchWorkspace(id, options = {}) {
@@ -29182,7 +31534,7 @@
         ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; return refreshFiles(state.currentPath); } }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', why: () => tr('codeStudio.noFolderExpanded', 'No folder is expanded'), when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
-            icon: 'reveal', needsFile: true, run: () => { showView('files'); return revealInTree(activeTab().path); }
+            icon: 'reveal', needsFile: true, run: () => revealFileInTree(activeTab().path)
         }],
         ['knowledge', () => tr('codeStudio.knowledge', 'Insights'), {
             icon: 'learnings', when: () => !!window.AuraGoLearnings && typeof window.AuraGoLearnings.open === 'function', run: () => showProjectKnowledge()
@@ -29365,7 +31717,7 @@
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
-        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '?reveal-file', '-',
+        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
@@ -30567,7 +32919,7 @@ END
 
     /* ---- Symbols and lines ---- */
 
-    const symbolSign = kind => `<span class="cs-outline-sign" data-kind="${esc(kind)}">${esc(outlineSymbolSign(kind))}</span>`;
+    const symbolSign = symbol => `<span class="cs-outline-sign" data-kind="${esc(symbol.kind)}">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span>`;
 
     function symbolGroup(text, limit) {
         const { rows, total } = PALETTE_MODEL.findSymbols(knownProjectSymbols(text).symbols, text, limit);
@@ -30575,7 +32927,7 @@ END
         return {
             id: 'symbols', label: tr('codeStudio.symbols', 'Symbols'), total, best: rows.length ? rows[0].score : 0,
             rows: rows.map(({ symbol }) => ({
-                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, cut: true, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
+                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, cut: true, sign: symbolSign(symbol), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
                 detail: [symbol.container, codeStudioDesktopPath(symbol.path)].filter(Boolean).join(', '), run: side => openFound(symbol.path, side, symbol.line, symbol.column)
             }))
         };
@@ -30592,7 +32944,7 @@ END
             id: 'file-symbols', label, total: found.length,
             empty: all.length ? tr('codeStudio.noSymbolFound', 'No symbol of this file is called that.') : tr('codeStudio.noOutline', 'No symbols found in this file.'),
             rows: found.map(symbol => ({
-                key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
+                key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
                 detail: containers.get(symbol.line) || '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
             }))
         };

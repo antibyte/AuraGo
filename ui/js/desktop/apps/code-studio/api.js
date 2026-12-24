@@ -113,12 +113,6 @@
             body: JSON.stringify({ old_path: oldPath, new_path: newPath })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
-        uploadFile: (path, file) => {
-            const body = new FormData();
-            body.append('path', path || WORKSPACE_ROOT);
-            body.append('file', file);
-            return api('/api/code-studio/upload', { method: 'POST', body });
-        },
         createDirectory: path => api('/api/code-studio/directory', {
             method: 'POST',
             body: JSON.stringify({ path })

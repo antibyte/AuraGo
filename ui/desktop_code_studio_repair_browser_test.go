@@ -205,12 +205,16 @@ func TestDesktopCodeStudioOverlaysKeepWindowOwnership(t *testing.T) {
         await app.openFile('/workspace/README.md',true,second.windowId);
         const input=document.querySelector('.cs-command-palette input');input.value=t('codeStudio.newFolder');input.dispatchEvent(new Event('input'));
         document.querySelector('.cs-cp-item').click();
-        const form=document.querySelector('.cs-modal-backdrop form');
-        if(!form)return false;
-        form.elements.value.value='owned-by-first';form.elements.value.focus();
-        csKey(form.elements.value,{key:'Tab',shiftKey:true});
-        const focusTrapped=document.activeElement===form.querySelector('[type="submit"]');
-        form.requestSubmit();await csWait(()=>first.treeCache['/workspace/src']?.some(f=>f.name==='owned-by-first'));
+        const field=await csWait(()=>first.root.querySelector('[data-tree-name]'));
+        if(second.root.querySelector('[data-tree-name]')||document.activeElement!==field)return false;
+        field.value='owned-by-first';field.dispatchEvent(new Event('input',{bubbles:true}));csKey(field,{key:'Enter'});
+        await csWait(()=>first.treeCache['/workspace/src']?.some(f=>f.name==='owned-by-first'));
+        // A question keeps the keyboard to itself.
+        const row=first.root.querySelector('.cs-tree-item[data-file-path="/workspace/main.go"]');row.focus();csKey(row,{key:'Delete'});
+        const stops=[...(await csWait(()=>document.querySelector('.cs-modal-backdrop .cs-modal'))).querySelectorAll('button:not([disabled])')];
+        stops[0].focus();csKey(stops[0],{key:'Tab',shiftKey:true});
+        const focusTrapped=stops.length>1&&document.activeElement===stops.at(-1);
+        csKey(document.activeElement,{key:'Escape'});await csWait(()=>!document.querySelector('.cs-modal-backdrop'));
         CodeStudioCommandPalette.open(first.windowId);
         app.dispose(second.windowId);
         const kept=!!document.querySelector('.cs-command-palette-backdrop');

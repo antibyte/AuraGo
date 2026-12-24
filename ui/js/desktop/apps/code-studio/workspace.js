@@ -390,8 +390,9 @@
                 return false;
             }
         }
-        await Promise.all(target.openTabs.map(tab => tab.pendingSave).filter(Boolean));
-        return isLiveInstance(target) && !target.openTabs.some(tab => tab.pathMutation);
+        // A file that gets another name or goes just now belongs to the workspace that is still open.
+        await Promise.all(target.openTabs.flatMap(tab => [tab.pendingSave, tab.pathMutation]).filter(Boolean));
+        return isLiveInstance(target);
     }
 
     async function switchWorkspace(id, options = {}) {

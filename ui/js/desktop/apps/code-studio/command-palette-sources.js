@@ -134,7 +134,7 @@
 
     /* ---- Symbols and lines ---- */
 
-    const symbolSign = kind => `<span class="cs-outline-sign" data-kind="${esc(kind)}">${esc(outlineSymbolSign(kind))}</span>`;
+    const symbolSign = symbol => `<span class="cs-outline-sign" data-kind="${esc(symbol.kind)}">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span>`;
 
     function symbolGroup(text, limit) {
         const { rows, total } = PALETTE_MODEL.findSymbols(knownProjectSymbols(text).symbols, text, limit);
@@ -142,7 +142,7 @@
         return {
             id: 'symbols', label: tr('codeStudio.symbols', 'Symbols'), total, best: rows.length ? rows[0].score : 0,
             rows: rows.map(({ symbol }) => ({
-                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, cut: true, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
+                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, cut: true, sign: symbolSign(symbol), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
                 detail: [symbol.container, codeStudioDesktopPath(symbol.path)].filter(Boolean).join(', '), run: side => openFound(symbol.path, side, symbol.line, symbol.column)
             }))
         };
@@ -159,7 +159,7 @@
             id: 'file-symbols', label, total: found.length,
             empty: all.length ? tr('codeStudio.noSymbolFound', 'No symbol of this file is called that.') : tr('codeStudio.noOutline', 'No symbols found in this file.'),
             rows: found.map(symbol => ({
-                key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
+                key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
                 detail: containers.get(symbol.line) || '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
             }))
         };

@@ -263,7 +263,9 @@
         const tabs = target.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
         if (tabs.some(tab => tab.pathMutation)) return false;
         const here = sameWorkspace(target);
-        tabs.forEach(tab => { tab.pathMutation = true; });
+        let end;
+        const running = new Promise(resolve => { end = resolve; }); // Whoever has to wait for it can.
+        tabs.forEach(tab => { tab.pathMutation = running; });
         target.openRequest = null;
         try {
             await Promise.all(tabs.map(tab => tab.pendingSave));
@@ -273,7 +275,8 @@
             if (here()) runWithInstance(target, scheduleGitRefresh);
             return here();
         } finally {
-            tabs.forEach(tab => { tab.pathMutation = false; });
+            tabs.forEach(tab => { tab.pathMutation = null; });
+            end();
         }
     }
 

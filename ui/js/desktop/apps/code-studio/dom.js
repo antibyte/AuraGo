@@ -19,6 +19,12 @@
         known.forEach(element => element.remove());
     }
 
+    // Only one row of a list, or one button of a bar, is reached with Tab.
+    function setTabStop(element, on) {
+        const place = on ? 0 : -1;
+        if (element.tabIndex !== place || !element.hasAttribute('tabindex')) element.tabIndex = place;
+    }
+
     function setAttribute(element, name, value) {
         if (value === null || value === undefined || value === false) {
             if (element.hasAttribute(name)) element.removeAttribute(name);

@@ -112,7 +112,7 @@
 
     // code_studio_file_changed {workspace_id, path} follows code_studio_workspace writes (path '' after run_command).
     // Clean tabs of that workspace re-read the file (dirty tabs keep the user's text), the ready language servers
-    // hear about it, and the open folder in the Explorer refreshes when the file sits in it.
+    // hear about it. The tree looks after itself when it is told the path, see tree-folders.js.
     function watchAgentFileChanges() {
         const instance = state;
         const sse = window.AuraSSE;
@@ -126,7 +126,7 @@
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && (!changed || tab.path === changed));
             tabs.forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
             lspNotifyFilesChanged(changed ? [{ path: changed, type: 2 }] : tabs.map(tab => ({ path: tab.path, type: 2 })));
-            if (!changed || parentPath(changed) === state.currentPath) refreshFiles(state.currentPath);
+            if (!changed) refreshFiles(state.currentPath);
         });
         sse.on('virtual_desktop_event', onEvent);
         registerDisposer(() => { if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent); });

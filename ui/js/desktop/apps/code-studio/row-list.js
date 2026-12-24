@@ -87,7 +87,7 @@
                     row.dataset.row = '';
                     return row;
                 }, (row, { item, index, outside }) => {
-                    row.tabIndex = index === stop ? 0 : -1;
+                    setTabStop(row, index === stop);
                     row.style.top = outside === 'focus' ? index * rowHeight + 'px' : '';
                     setAttribute(row, 'data-outside', outside);
                     setAttribute(row, 'aria-rowindex', windowed ? index + 1 : null);
@@ -235,7 +235,7 @@
             const item = itemOf(event.target);
             if (!item || item.key === activeKey) return;
             activeKey = item.key;
-            Array.from(host.children).forEach(row => { row.tabIndex = row.dataset.key === activeKey ? 0 : -1; });
+            Array.from(host.children).forEach(row => setTabStop(row, row.dataset.key === activeKey));
         }));
         if (options.menu) {
             host.addEventListener('contextmenu', bind(event => {

@@ -1,6 +1,5 @@
-    // Document outline. A real IDE shows the symbols of the active file next to the tree so the
-    // user can navigate a large file without scrolling. The scanner is intentionally simple:
-    // it recognises the declaration shapes of the languages the studio can edit.
+    // The outline of the active file below the tree. The scanner only knows how declarations look in the languages the studio
+    // can edit, so it works at once and without a language server. The breadcrumbs and the palette use its symbols too.
 
     const JAVASCRIPT_RULES = [
         { kind: 'function', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/ },
@@ -62,7 +61,7 @@
     function outlineLanguage(tab) {
         if (!tab) return '';
         const language = tab.language || languageForPath(tab.path);
-        return OUTLINE_RULES[language] ? language : '';
+        return OUTLINE_RULES[language] || language === 'markdown' ? language : '';
     }
 
     function scanDocumentSymbols(tab) {
@@ -70,8 +69,9 @@
         if (!code) return [];
         const language = outlineLanguage(tab);
         if (!language) return [];
-        const rules = OUTLINE_RULES[language];
         const lines = code.split('\n');
+        if (language === 'markdown') return scanHeadings(lines);
+        const rules = OUTLINE_RULES[language];
         const symbols = [];
         let depth = 0;
         lines.forEach((raw, index) => {
@@ -87,6 +87,7 @@
                 symbols.push({
                     name: match[1],
                     kind: rule.kind,
+                    sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
                     line: index + 1,
                     column: raw.length - raw.trimStart().length + 1,
                     level: Math.max(0, level)
@@ -94,6 +95,23 @@
                 break;
             }
             depth += countBrackets(raw);
+        });
+        return symbols;
+    }
+
+    // The headings of a Markdown text. What looks like one inside of a code block is none.
+    function scanHeadings(lines) {
+        const symbols = [];
+        let fence = '';
+        lines.forEach((raw, index) => {
+            const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
+            if (mark && !fence) fence = mark[1];
+            else if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = '';
+            else if (!mark && !fence) {
+                const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
+                const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
+                if (name) symbols.push({ name, kind: 'heading', sign: '', line: index + 1, column: raw.indexOf('#') + 1, level: heading[1].length - 1 });
+            }
         });
         return symbols;
     }
@@ -114,52 +132,121 @@
     }
 
     function outlineSymbolSign(kind) {
-        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v' }[kind] || '·';
+        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', heading: '#' }[kind] || '·';
     }
 
-    function wireOutline(section) {
-        const head = section.querySelector('[data-section]');
-        const list = section.querySelector('[data-outline]');
-        head.addEventListener('click', bind(() => {
-            setSectionOpen('outline', !sectionIsOpen('outline'));
-            renderOutline();
-        }));
-        list.addEventListener('click', bind(event => {
-            const item = event.target.closest('[data-outline-line]');
-            if (item) jumpToLine(Number(item.dataset.outlineLine), Number(item.dataset.outlineColumn));
-        }));
-        list.addEventListener('keydown', bind(event => moveInToolbar(event, list, '[data-outline-line]')));
+    // struct, interface or enum: the letter tells types apart at a glance.
+    function outlineTypeSign(raw) {
+        const word = /\b(struct|interface|trait|enum)\b/i.exec(raw.split('{')[0]);
+        return word ? { s: 'S', i: 'I', t: 'I', e: 'E' }[word[1][0].toLowerCase()] : '';
+    }
+
+    // The rows of the list. What is declared inside of functions is no part of an overview; the keys of a JSON file are. A row
+    // is as deep as the rows it stands in, whatever the braces around all of them say.
+    function outlineRows(symbols, language) {
+        const everything = language === 'json' || language === 'css';
+        const above = [];
+        const seen = new Map();
+        return symbols.filter(symbol => everything || symbol.kind !== 'variable' || !symbol.level).map(symbol => {
+            while (above.length && above[above.length - 1] >= symbol.level) above.pop();
+            const depth = above.length;
+            above.push(symbol.level);
+            // The name and not the line is the key: rows stay the same while text is typed above them.
+            const id = `${symbol.kind}/${depth}/${symbol.name}`;
+            seen.set(id, (seen.get(id) || 0) + 1);
+            return { key: `${id}/${seen.get(id)}`, symbol, depth };
+        });
+    }
+
+    /* ---- The list ---- */
+
+    function mountOutline(section) {
+        const scroller = section.querySelector('[data-section-body]');
+        scroller.classList.add('cs-outline');
+        scroller.dataset.outline = '';
+        scroller.innerHTML = `<div class="cs-outline-rows" role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}"></div><p class="cs-files-note" hidden></p>`;
+        const list = createRowList(scroller.firstElementChild, {
+            scroller,
+            create() {
+                const row = document.createElement('div');
+                row.className = 'cs-outline-item cs-row';
+                row.setAttribute('role', 'treeitem');
+                row.innerHTML = '<span class="cs-outline-sign" aria-hidden="true"></span><span class="cs-outline-name cs-row-label"></span>';
+                return row;
+            },
+            update: drawOutlineRow,
+            activate: ({ symbol }) => jumpToLine(symbol.line, symbol.column),
+            key: (event, { symbol }) => event.key === ' ' && (jumpToLine(symbol.line, symbol.column), true),
+            leave: direction => leaveFilesSection(section, direction)
+        });
+        state.outline = { list, scroller, rows: [], path: '', current: '' };
+        wireFilesSection(section, 'outline', renderOutline);
+        return () => {
+            list.dispose();
+            state.outline = null;
+        };
+    }
+
+    function drawOutlineRow(row, { key, symbol, depth }) {
+        row.style.setProperty('--cs-depth', Math.min(depth, 8));
+        setAttribute(row, 'aria-level', depth + 1);
+        setAttribute(row, 'data-outline-line', symbol.line);
+        setAttribute(row, 'title', symbol.name);
+        setAttribute(row, 'aria-current', key === state.outline.current ? 'true' : null);
+        const [sign, name] = row.children;
+        setAttribute(sign, 'data-kind', symbol.kind);
+        setText(sign, symbol.sign || outlineSymbolSign(symbol.kind));
+        setText(name, symbol.name);
     }
 
     // The section below the tree. Closed it costs nothing: the file is only scanned while the list is on screen.
     function renderOutline() {
-        const host = viewHost('files');
-        const section = host && host.querySelector('[data-outline-section]');
-        if (!section) return;
-        const open = sectionIsOpen('outline');
-        const list = section.querySelector('[data-outline]');
-        setAttribute(section.querySelector('[data-section]'), 'aria-expanded', open ? 'true' : 'false');
-        section.classList.toggle('is-open', open);
-        if (!open || !viewIsVisible('files')) return;
+        const section = filesSection('outline');
+        const { outline } = state;
+        if (!section || !outline || !drawFilesSection(section, 'outline')) return;
         const tab = activeTab();
-        const symbols = isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
-        const signature = JSON.stringify([tab && tab.path, symbols]);
-        if (list.dataset.signature === signature) return;
-        const samePath = list.dataset.path === (tab ? tab.path : '');
-        const top = samePath ? list.scrollTop : 0;
-        list.dataset.signature = signature;
-        list.dataset.path = tab ? tab.path : '';
-        list.innerHTML = symbols.length ? symbols.map((symbol, index) => `
-            <button type="button" class="cs-outline-item cs-row" role="treeitem" tabindex="${index ? -1 : 0}" data-outline-line="${symbol.line}" data-outline-column="${symbol.column}" style="--cs-depth:${Math.min(symbol.level, 8)}" title="${esc(symbol.name)}">
-                <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-outline-name cs-row-label">${esc(symbol.name)}</span>
-            </button>`).join('') : `<div class="cs-tree-empty">${esc(isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'))}</div>`;
-        list.scrollTop = top;
+        const source = isSourceTab(tab) && !tab.problem;
+        const rows = source ? outlineRows(symbolsOfTab(tab), outlineLanguage(tab)) : [];
+        const path = source ? tab.path : '';
+        const other = outline.path !== path;
+        if (other) outline.scroller.scrollTop = 0;
+        Object.assign(outline, { rows, path, current: outlineAtCaret(rows) });
+        outline.list.set(rows);
+        const note = outline.scroller.querySelector('.cs-files-note');
+        note.hidden = !!rows.length;
+        setText(note, rows.length ? '' : source ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
+        if (other) showCurrentSymbol();
+    }
+
+    // The row of the symbol the cursor is in: the innermost one that has a row.
+    function outlineAtCaret(rows) {
+        const tab = activeTab();
+        if (!rows.length || !focusedEditorView(tab)) return '';
+        const around = DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+        const row = rows.filter(item => around.includes(item.symbol)).pop();
+        return row ? row.key : '';
+    }
+
+    function followOutline() {
+        const { outline } = state;
+        if (!outline || !outline.rows.length || !sectionIsOpen('outline') || !viewIsVisible('files')) return;
+        const current = outlineAtCaret(outline.rows);
+        if (current === outline.current) return;
+        outline.current = current;
+        outline.list.refresh();
+        showCurrentSymbol();
+    }
+
+    // Keeps the row in sight, unless somebody is busy with the list.
+    function showCurrentSymbol() {
+        const { outline } = state;
+        if (outline.current && !outline.scroller.matches(':hover, :focus-within')) outline.list.reveal(outline.current);
     }
 
     // Opens the files view with the outline unfolded and puts the keyboard into it. Pressed there again it folds it.
     function toggleOutline() {
-        const list = () => viewHost('files') && viewHost('files').querySelector('[data-outline]');
-        if (viewIsVisible('files') && sectionIsOpen('outline') && list() && list().contains(document.activeElement)) {
+        const { outline } = state;
+        if (viewIsVisible('files') && sectionIsOpen('outline') && outline && outline.scroller.contains(document.activeElement)) {
             setSectionOpen('outline', false);
             renderOutline();
             focusEditor();
@@ -168,17 +255,24 @@
         setSectionOpen('outline', true);
         showView('files');
         renderOutline();
-        const first = list() && list().querySelector('[data-outline-line]');
-        if (first) first.focus();
-        else focusView('files');
+        const { list, rows, current } = state.outline;
+        if (!rows.length) filesSection('outline').querySelector('[data-section]').focus();
+        else list.focus(Math.max(0, rows.findIndex(row => row.key === current)));
     }
-
-    on('file-change', () => scheduleOutline());
 
     function scheduleOutline() {
         clearTimeout(state.outlineTimer);
         state.outlineTimer = setTimeout(bind(renderOutline), 350);
     }
+
+    on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleOutline(); });
+    ['selection', 'editor-focus'].forEach(event => on(event, ({ tab }) => {
+        if (tab !== activeTab()) return;
+        clearTimeout(state.outlineCaretTimer);
+        state.outlineCaretTimer = setTimeout(bind(followOutline), 90);
+    }));
+
+    /* ---- Jumping ---- */
 
     function jumpToLine(line, column, track = true) {
         const tab = activeTab();

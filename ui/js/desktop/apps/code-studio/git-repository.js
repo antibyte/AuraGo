@@ -343,25 +343,8 @@
     // pending saves, edits and virtual tabs.
     async function refreshGitWorkspaceView() {
         const target = state;
-        const workspace = target.workspaceId;
-        const request = target.gitTreeRequest = Symbol();
-        const current = () => isLiveInstance(target) && target.workspaceId === workspace && target.gitTreeRequest === request;
         target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
         await runAsyncStep(target, () => refreshFiles(target.currentPath));
-        for (const dir of [...target.expandedDirs]) {
-            if (!current()) return;
-            if (dir === target.currentPath) continue;
-            try {
-                const result = await runAsyncStep(target, () => apiClient.files(dir));
-                if (!current()) return;
-                target.treeCache[dir] = sortTreeEntries(result.files || []);
-            } catch (_) {
-                if (!current()) return;
-                delete target.treeCache[dir];
-                target.expandedDirs.delete(dir);
-            }
-        }
-        if (current()) runWithInstance(target, renderTree);
     }
 
     /* ---- Errors in plain words ---- */
