@@ -228,6 +228,7 @@
 
     // '-' separates, '?id' leaves the command out while it makes no sense instead of showing it in grey. A command that is
     // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
+    // [label, ids] is a menu inside the menu.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
@@ -235,7 +236,7 @@
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-',
-            'toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', 'toggle-snippets', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+            [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
@@ -256,6 +257,7 @@
     function commandMenu(ids, options) {
         return ids.map(entry => {
             if (entry === '-') return { type: 'separator' };
+            if (Array.isArray(entry)) return { label: entry[0](), items: () => commandMenu(entry[1], options) };
             const optional = entry[0] === '?';
             const id = optional ? entry.slice(1) : entry;
             const command = commandTable.get(id);
@@ -279,13 +281,10 @@
     // The same menus for the desktop: it shows them in its global menu bar, where a theme has one. The shortcut is only a
     // hint there, because shortcuts.js takes the keys. The desktop would take them from the shell in the terminal as well.
     function studioMenuModel() {
-        return studioMenus().map(menu => ({
-            id: menu.id,
-            label: menu.label,
-            items: menu.items().map(item => (item.type === 'separator' ? item : {
-                id: item.id, label: item.label, shortcutHint: item.shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
-            }))
+        const model = items => items.map((item, index) => (item.type === 'separator' ? item : item.items ? { id: 'more-' + index, label: item.label, items: model(item.items()) } : {
+            id: item.id, label: item.label, shortcutHint: item.shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
         }));
+        return studioMenus().map(menu => ({ id: menu.id, label: menu.label, items: model(menu.items()) }));
     }
 
     function renderWindowMenus() {
