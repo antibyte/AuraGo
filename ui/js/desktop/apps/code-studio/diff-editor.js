@@ -32,6 +32,7 @@
         const ask = requestsOf(target);
         const stop = new AbortController();
         const kind = DIFF.pairKind(tab.left, tab.right);
+        const pair = tab.key;
         const page = diffElement('cs-diff');
         page.tabIndex = -1;
         page.dataset.diffKind = kind;
@@ -63,7 +64,7 @@
             get writable() { return !!diff.live && !!right && !!right.tab && canWrite(); },
             get narrow() { return narrow; },
             // A file that has come or gone has one text: it stands in one column.
-            get single() { return !!left && !!right && !left.missing === !!right.missing; },
+            get single() { return !!left && !!right && left.missing !== right.missing; },
             get unified() { return narrow || diff.single || diffMode() === 'unified'; },
             load, show, fit, tell, hint: showHint, hinted: () => (hint ? hint.id : ''),
             takeSide, focus, reveal, redraw
@@ -126,12 +127,12 @@
         // Both texts are here: the editors, or a sentence that says why there is nothing to compare.
         function show() {
             const { live } = diff;
-            if (live && live.tab && right.tab) right = { ...right, doc: tabDoc(live.tab) || right.doc, tab: live.tab, raw: live.tab.modified ? undefined : live.tab.content };
+            if (live && live.tab && right.tab) right = { ...right, doc: tabDoc(live.tab) || right.doc, tab: live.tab, raw: savedBytes(live.tab) };
             if (kind === 'unstaged' && left.conflicted) {
                 tellConflict(diff);
                 return;
             }
-            if (diff.surface && !left.missing === !diff.surface.leftMissing && !right.missing === !diff.surface.rightMissing && !unreadable()) {
+            if (diff.surface && left.missing === diff.surface.leftMissing && right.missing === diff.surface.rightMissing && !unreadable()) {
                 const [a, b] = texts();
                 diff.surface.takeOld(a);
                 if (!live || right.missing) diff.surface.takeNew(b, null, false);
@@ -343,10 +344,10 @@
         }
 
         function keep() {
-            if (!diff.surface || !left || !right) return;
+            if (!diff.surface || !left || !right || tab.key !== pair) return; // The tab is for another pair already.
             const { surface } = diff;
             tab.diffKept = {
-                key: tab.key, left, right: right.missing ? right : { ...right, doc: surface.editors.b.state.doc }, edited: !!diff.live && !surface.changesNow().length, keep: surface.keep()
+                key: pair, left, right: right.missing ? right : { ...right, doc: surface.editors.b.state.doc }, edited: !!diff.live && !surface.changesNow().length, keep: surface.keep()
             };
         }
 

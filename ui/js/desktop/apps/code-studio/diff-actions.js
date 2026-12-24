@@ -7,6 +7,13 @@
         revert: { icon: 'discard', title: () => tr('codeStudio.diffRevert', 'Bring back the old lines') }
     };
 
+    // A file that has come or gone is one change: all of it.
+    function diffActTitle(diff, id) {
+        if (!diff.single) return DIFF_ACTS[id].title();
+        if (id === 'revert') return diff.left.missing ? tr('codeStudio.gitDeleteNew', 'Delete new file') : tr('codeStudio.gitDiscardOne', 'Discard changes');
+        return id === 'stage' ? tr('codeStudio.diffStageFile', 'Stage the file') : tr('codeStudio.diffUnstageFile', 'Unstage the file');
+    }
+
     // The comparison in front, null when another tab is.
     function activeDiff() {
         const tab = activeTab();
@@ -31,9 +38,10 @@
     }
 
     function diffActs(diff) {
-        const acts = Object.entries(DIFF_ACTS).map(([id, { icon, title }]) => {
+        const acts = Object.entries(DIFF_ACTS).map(([id, { icon }]) => {
+            const title = diffActTitle(diff, id);
             const reason = diffActReason(diff, id);
-            return reason === null ? null : { id, icon, title: reason ? `${title()}\n${reason}` : title(), reason };
+            return reason === null ? null : { id, icon, title: reason ? `${title}\n${reason}` : title, reason };
         }).filter(Boolean);
         diff.actsDrawn = JSON.stringify(acts);
         return acts.length ? acts : null;
@@ -59,7 +67,7 @@
         const { a } = diff.surface.compared;
         const [doc, from, to] = diff.right.missing ? [diff.surface.compared.b, change.b0, change.b1] : [a, change.a0, change.a1];
         return [
-            ...(diffActs(diff) || []).map(({ id, icon, reason }) => ({ label: DIFF_ACTS[id].title(), icon, disabled: !!reason, reason, run: () => { if (diff.surface) doInDiff(diff, id, diff.surface.changeOf(change.key) || change); } })),
+            ...(diffActs(diff) || []).map(({ id, icon, reason }) => ({ label: diffActTitle(diff, id), icon, disabled: !!reason, reason, run: () => { if (diff.surface) doInDiff(diff, id, diff.surface.changeOf(change.key) || change); } })),
             to > from && { type: 'separator' },
             to > from && { label: tr('codeStudio.changeCopyOld', 'Copy the old lines'), icon: 'copy', run: () => copyTextToClipboard(docLines(doc, from, to).join('\n') + '\n') }
         ].filter(Boolean);
@@ -313,7 +321,7 @@
             added ? countedText('codeStudio.diffAdded', ['1 line added', '1 line added', '{{count}} lines added'], added) : '',
             removed ? countedText('codeStudio.diffRemoved', ['1 line removed', '1 line removed', '{{count}} lines removed'], removed) : ''
         ];
-        const can = (diffActs(diff) || []).filter(act => !act.reason).map(act => DIFF_ACTS[act.id].title());
+        const can = (diffActs(diff) || []).filter(act => !act.reason).map(act => act.title);
         return [...parts, ...can].filter(Boolean).join('. ');
     }
 

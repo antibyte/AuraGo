@@ -12,7 +12,12 @@
         const label = tr('codeStudio.diffSaved', 'Saved');
         const target = state;
         const open = openFileTab(path);
-        if (open && !open.problem && !tabIsUnread(open)) return { label, text: open.content, raw: open.content };
+        if (open && !open.problem && !tabIsUnread(open)) {
+            // Somebody has deleted the file, and its text is only in the tab.
+            if (open.saved === null) return { label, missing: true };
+            const text = String(open.saved);
+            return { label, text, raw: DOC.joinDiskText(text, open.eol) };
+        }
         const read = await readTabFile(target, path);
         if (!read || read.gone) return { label, missing: true };
         if (!read.problem) return { label, text: read.file.content, raw: read.file.content };
@@ -21,10 +26,16 @@
         throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
     });
 
+    // The text of a tab with the line ends of the disk, undefined while it is not what lies there.
+    function savedBytes(tab) {
+        return tab.modified ? undefined : DOC.joinDiskText(tab.content, tab.eol);
+    }
+
     function createDiffSide(source, { take, reload, signal }) {
         const target = state;
         const live = source.type === 'file' ? createDiffLive(source.path, { take, reload }) : null;
         const withDoc = answer => {
+            answer.missing = !!answer.missing;
             if (!answer.doc) answer.doc = target.cmModule.Text.of(String(answer.text || '').split('\n'));
             return answer;
         };
@@ -64,6 +75,7 @@
     function diffNames(tab, left, right) {
         const kind = DIFF.pairKind(tab.left, tab.right);
         if (kind === 'files') return { a: searchResultLabel(tab.left.path), b: searchResultLabel(tab.right.path) };
+        if (kind === 'saved') return { a: tr('codeStudio.diffSaved', 'Saved'), b: tr('codeStudio.diffInEditor', 'In the editor') };
         return { a: diffSideName(tab.left, left), b: diffSideName(tab.right, right) };
     }
 

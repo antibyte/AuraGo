@@ -97,7 +97,7 @@
     function diffMenu(diff) {
         const { tab, surface, live, narrow, single, kind } = diff;
         const settings = editorSettings();
-        const item = id => (commandAvailable(id) || diffCommandReason(id) ? { label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: commandTable.get(id).shortcut, disabled: !commandAvailable(id), reason: diffCommandReason(id), run: () => runCommand(id) } : null);
+        const item = id => (commandAvailable(id) || diffCommandReason(id) ? { label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: shortcutText(commandTable.get(id).shortcut || ''), disabled: !commandAvailable(id), reason: diffCommandReason(id), run: () => runCommand(id) } : null);
         const file = diffFileActions(diff);
         const mode = (id, label) => ({ type: 'radio', label, checked: diff.unified === (id === 'unified'), disabled: narrow || single, reason: single ? tr('codeStudio.diffOneText', 'There is only one version') : tr('codeStudio.diffNoRoom', 'There is too little room for two columns'), run: () => setDiffMode(id) });
         return [
@@ -148,6 +148,8 @@
         const switchTo = other && { label: other === 'staged' ? tr('codeStudio.diffShowStaged', 'Show what is staged') : tr('codeStudio.diffShowOpen', 'Show what is not staged'), icon: 'diff', run: () => switchDiffPair(tab, other) };
         const tell = (icon, title, hint, ...actions) => diff.tell({ icon, title, hint, actions });
         const whole = diffFileActions(diff).map(({ label, icon, run, disabled }) => (disabled ? null : { label, icon, run }));
+        // Git turns the line ends of the disk into its own for many files: that is no change.
+        if (why === 'ends' && (kind === 'unstaged' || kind === 'head') && !gitListHas(tab, 'changes') && !gitListHas(tab, 'staged')) why = 'same';
         switch (why) {
             case 'gone': return tell('file', tr('codeStudio.diffGone', 'Neither version has this file'), tr('codeStudio.diffGoneHint', 'It was renamed, deleted or committed in the meantime.'), goOn, close);
             case 'submodule': return tell('git', tr('codeStudio.diffSubmodule', 'A submodule'), tr('codeStudio.diffSubmoduleHint', 'Another repository lies in this folder. Git only keeps which of its commits belongs here: {{from}} → {{to}}', {
@@ -176,7 +178,7 @@
                     saved: [tr('codeStudio.diffAllSaved', 'Everything is saved'), ''],
                     history: [tr('codeStudio.diffAsThen', 'The file is still as it was then'), ''],
                     files: [tr('codeStudio.diffFilesSame', 'Both files have the same text'), ''],
-                    commit: [tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'), '']
+                    commit: tab.left.ref.endsWith('^') && [tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'), '']
                 }[kind] || [tr('codeStudio.diffSame', 'Both versions have the same text'), ''];
                 return tell('check', title, hint, goOn, switchTo && { ...switchTo, primary: !goOn }, open, !goOn && !switchTo && close);
             }

@@ -189,6 +189,7 @@
         renderTabs();
         renderBreadcrumbs();
         renderStatus();
+        syncFindWidget(); // The editor had the focus before its half did.
         saveState();
     }
 

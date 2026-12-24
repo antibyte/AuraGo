@@ -45,7 +45,7 @@
                 if (kind === 'too-large') return { label, truncated: true };
                 throw new Error(readProblemLine(tab, tab.problem));
             }
-            return { label, doc: tabDoc(tab), raw: tab.modified ? undefined : tab.content, mixed: !!tab.mixed, tab };
+            return { label, doc: tabDoc(tab), raw: savedBytes(tab), mixed: !!tab.mixed, tab };
         }
 
         // The answer that is there without asking anybody: the text of an open tab. null when it has to be read first.

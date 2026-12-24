@@ -309,7 +309,8 @@
     function cleanSource(raw) {
         if (!raw || typeof raw !== 'object' || !SOURCE_TYPES.includes(raw.type)) return null;
         const text = name => (typeof raw[name] === 'string' && raw[name].length <= 4096 ? raw[name] : '');
-        if (raw.type === 'history') return text('id') ? { type: 'history', id: text('id'), ...(text('path') ? { path: text('path') } : {}) } : null;
+        const named = names => Object.fromEntries(names.filter(text).map(name => [name, text(name)]));
+        if (raw.type === 'history') return text('id') ? { type: 'history', id: text('id'), ...named(['path', 'name']) } : null;
         if (!text('path')) return null;
         if (raw.type === 'file' || raw.type === 'disk') return { type: raw.type, path: text('path') };
         if (!/^(HEAD|:[0-3]|[0-9a-f]{7,64}\^?)$/.test(text('ref'))) return null;
@@ -317,7 +318,7 @@
         return {
             type: 'git', ref: text('ref'), path: text('path'), ...(typeof raw.repository === 'string' ? { repository: text('repository') } : {}), ...Object.fromEntries(flags),
             // The versions of a merge are called by their branches.
-            ...(/^:[123]$/.test(raw.ref) && text('name') ? { name: text('name') } : {})
+            ...(/^:[123]$/.test(raw.ref) ? named(['name']) : {})
         };
     }
 
