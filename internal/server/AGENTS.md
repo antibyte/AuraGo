@@ -845,6 +845,11 @@ Server-owned HTTP and cross-component integration contracts.
   answers. The other AI routes are asked for by the user and do not check. Verify
   `TestCodeStudioAICompleteLeavesOut*`, `TestCodeStudioAICompleteWithoutGit`,
   `TestCodeStudioAICompleteNeedsAnAnswer` and `TestCodeStudioIgnoredFiles*`.
+- `code_studio_ai_limits.go`: the slots for AI calls protect the server and the account at
+  the provider, so they count for the whole server. A caller without a running call gets in
+  although they are taken; otherwise one browser could answer the others with `ai_busy`. The
+  calls per minute count for each caller. Verify `TestCodeStudioAISlotsAreFair`,
+  `TestCodeStudioAIBusy` and `TestCodeStudioAILimiter`.
 - Code for the AI routes goes to a model without its credentials
   (`code_studio_ai_mask.go`). `codeStudioAIData.block` replaces each by a name with a random
   id, so new workspace text has to go through `block`. Hide before you cut: half of a token

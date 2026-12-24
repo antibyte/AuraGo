@@ -356,7 +356,7 @@ func TestCodeStudioAICancel(t *testing.T) {
 	if model.ended != 1 || rec.Body.Len() != 0 || strings.Contains(log.String(), "AI request") || strings.Contains(log.String(), "WARN") {
 		t.Fatalf("ended %d, answer %q, log %q", model.ended, rec.Body.String(), log.String())
 	}
-	if n := codeStudioAILimiterOf(h.server).running["other"]; n != 0 {
+	if n := codeStudioAILimiterOf(h.server).runningIn("other"); n != 0 {
 		t.Fatalf("%d slots are still taken", n)
 	}
 
@@ -404,7 +404,7 @@ func TestCodeStudioAIClosedConnection(t *testing.T) {
 	case <-time.After(codeStudioAIComplete.timeout / 2):
 		t.Fatal("the call goes on although the page is gone")
 	}
-	if err := <-failed; !errors.Is(err, context.Canceled) || strings.Contains(log.String(), "WARN") || codeStudioAILimiterOf(h.server).running["complete"] != 0 {
+	if err := <-failed; !errors.Is(err, context.Canceled) || strings.Contains(log.String(), "WARN") || codeStudioAILimiterOf(h.server).runningIn("complete") != 0 {
 		t.Fatalf("err %v, log %q", err, log.String())
 	}
 }
@@ -447,7 +447,7 @@ func TestCodeStudioAIBusy(t *testing.T) {
 }
 
 func TestCodeStudioAILimiter(t *testing.T) {
-	limiter := &codeStudioAILimiter{running: map[string]int{}, calls: map[codeStudioAICaller][]time.Time{}}
+	limiter := codeStudioAILimiterOf(&Server{})
 	allowed, start := codeStudioAIAllowance{group: "g", slots: 2, perMinute: 3}, time.Now()
 	call := func(key string, second int, asked bool) error {
 		leave, err := limiter.enter(allowed, key, start.Add(time.Duration(second)*time.Second))
@@ -478,8 +478,8 @@ func TestCodeStudioAILimiter(t *testing.T) {
 		t.Fatalf("a request without a call must not count: %v", err)
 	}
 	requireCodeStudioError(t, call("a", 62, true), 429, "ai_rate_limited")
-	if limiter.running["g"] != 0 {
-		t.Fatalf("%d slots taken", limiter.running["g"])
+	if len(limiter.running) != 0 {
+		t.Fatalf("slots taken: %v", limiter.running)
 	}
 	for i := range 3 * codeStudioAICallersMax {
 		if err := call(strings.Repeat("k", i+1), 200+i*60, true); err != nil {
