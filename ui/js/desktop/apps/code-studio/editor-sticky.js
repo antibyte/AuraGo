@@ -122,7 +122,9 @@
             }
 
             update(update) {
-                if (editorMoved(update)) this.view.requestMeasure(this.measure);
+                const other = update.transactions.some(transaction => transaction.reconfigured); // Such as the colours of brackets.
+                if (other) this.faces.of = null;
+                if (other || editorMoved(update)) this.view.requestMeasure(this.measure);
                 else if (cm.syntaxTree(update.startState) !== cm.syntaxTree(update.state)) {
                     this.changedAt = performance.now();
                     if (!this.late) this.late = setTimeout(() => this.settle(), STICKY_SOON_MS);
@@ -155,7 +157,7 @@
                 const { view } = this;
                 const { doc, tabSize } = view.state;
                 const { scrollDOM } = view;
-                if (!scrollDOM.clientWidth) return null;
+                if (this.gone || !scrollDOM.clientWidth) return null;
                 const rowHeight = view.defaultLineHeight;
                 const { scaleX, scaleY } = view; // of the window; the heights of CodeMirror are in pixels of the screen
                 const top = scrollDOM.scrollTop * scaleY - view.documentPadding.top;
@@ -236,6 +238,7 @@
             }
 
             destroy() {
+                this.gone = true; // A measurement may still be on its way.
                 clearTimeout(this.late);
                 this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
                 this.box.remove();

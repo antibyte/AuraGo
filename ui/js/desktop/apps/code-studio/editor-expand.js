@@ -8,6 +8,21 @@
 
     const grownSelections = new WeakMap(); // by editor: { now, before: [selections] }
 
+    // A node of the syntax tree, and what is between its brackets or quotes.
+    function nodeRanges(doc, node) {
+        const { firstChild, lastChild } = node;
+        // The block of a Python statement begins with its colon.
+        const colon = node.name === 'Body' && firstChild && firstChild.name === ':' && firstChild.nextSibling;
+        const ranges = [[colon ? colon.from : node.from, node.to]];
+        const single = child => child && child.to - child.from === 1;
+        const text = /String/.test(node.name) || (!firstChild && node.to - node.from < EXPAND_TEXT);
+        if (text || (single(firstChild) && single(lastChild))) {
+            const inside = EXPAND_MODEL.insideOf(doc.sliceString(node.from, node.to), 0, node.to - node.from);
+            if (inside) ranges.push(inside.map(place => place + node.from));
+        }
+        return ranges;
+    }
+
     function growRange(cm, editorState, range) {
         const { doc } = editorState;
         const { from, to } = range;
@@ -23,17 +38,7 @@
             // Both sides: the caret between "(" and "a" belongs to both.
             for (const side of from === to ? [1, -1] : [1]) {
                 for (let node = tree.resolveInner(from, side); node; node = node.parent) {
-                    if (node.to < to) continue;
-                    // The block of a Python statement begins with its colon.
-                    const from = node.name === 'Body' && node.firstChild && node.firstChild.name === ':' && node.firstChild.nextSibling ? node.firstChild.nextSibling.from : node.from;
-                    candidates.push([from, node.to]);
-                    // Only the text of small pieces is read for quotes; brackets are nodes of their own.
-                    const { firstChild, lastChild } = node;
-                    const inner = firstChild && lastChild && firstChild.to <= lastChild.from && 1 === firstChild.to - firstChild.from && 1 === lastChild.to - lastChild.from;
-                    if (inner || (!firstChild && node.to - node.from < EXPAND_TEXT) || /String/.test(node.name)) {
-                        const inside = EXPAND_MODEL.insideOf(doc.sliceString(node.from, node.to), 0, node.to - node.from);
-                        if (inside) candidates.push(inside.map(place => place + node.from));
-                    }
+                    if (node.to >= to) candidates.push(...nodeRanges(doc, node));
                 }
             }
         } else candidates.push(...EXPAND_MODEL.textRanges(text));
