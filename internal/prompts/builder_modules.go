@@ -160,21 +160,47 @@ func addPromptModule(moduleMap map[string]PromptModule, key, filename, content s
 func loadPromptModules(dir string, logger *slog.Logger) []PromptModule {
 	logger = normalizePromptLogger(logger)
 	now := time.Now()
-	// --- Fast path: check cache validity (TTL + disk files) ---
+	// Reuse the bytes read during revision checking if a change requires
+	// rebuilding the cache. A second read could observe a different revision.
 	promptCacheMu.RLock()
 	cached, ok := promptCacheByDir[dir]
 	promptCacheMu.RUnlock()
 
-	if ok {
-		if !promptCacheStale(dir, cached.revisions) {
-			promptCacheMu.Lock()
-			c := promptCacheByDir[dir]
+	files, readErr := os.ReadDir(dir)
+	type source struct {
+		name     string
+		data     []byte
+		revision promptFileRevision
+	}
+	disk := make([]source, 0, len(cached.revisions))
+	unchanged := ok && readErr == nil
+	for _, file := range files {
+		if file.IsDir() || !strings.HasSuffix(file.Name(), ".md") || isExcludedRootPromptModule(file.Name()) {
+			continue
+		}
+		path := filepath.Join(dir, file.Name())
+		data, err := os.ReadFile(path)
+		if err != nil {
+			logger.Warn("Failed to read prompt file", "file", file.Name(), "error_class", "read_error")
+			unchanged = false
+			continue
+		}
+		info, err := file.Info()
+		revision := promptFileRevisionFor(data, info)
+		disk = append(disk, source{file.Name(), data, revision})
+		if prior, exists := cached.revisions[path]; err != nil || !exists || !samePromptFileRevision(prior, revision) {
+			unchanged = false
+		}
+	}
+	if unchanged && len(disk) == len(cached.revisions) {
+		promptCacheMu.Lock()
+		if c, found := promptCacheByDir[dir]; found {
 			c.checked = now
 			c.lastUsed = now
 			promptCacheByDir[dir] = c
-			promptCacheMu.Unlock()
-			return cached.modules
 		}
+		promptCacheMu.Unlock()
+		return cached.modules
 	}
 
 	// --- Slow path: embedded FS is the immutable system base; disk overlays user customizations ---
@@ -210,25 +236,10 @@ func loadPromptModules(dir string, logger *slog.Logger) []PromptModule {
 
 	// 2. Overlay with on-disk files (user identity.md or custom prompts override the embedded versions)
 	revisions := make(map[string]promptFileRevision)
-	if files, err := os.ReadDir(dir); err == nil {
-		for _, file := range files {
-			if file.IsDir() || !strings.HasSuffix(file.Name(), ".md") {
-				continue
-			}
-			if isExcludedRootPromptModule(file.Name()) {
-				continue
-			}
-			path := filepath.Join(dir, file.Name())
-			data, err := os.ReadFile(path)
-			if err != nil {
-				logger.Warn("Failed to read prompt file",
-					"file", filepath.Base(path), "error_class", "read_error")
-				continue
-			}
-			info, _ := file.Info()
-			revisions[path] = promptFileRevisionFor(data, info)
-			key := strings.ToLower(file.Name())
-			addPromptModule(moduleMap, key, file.Name(), string(data), logger)
+	if readErr == nil {
+		for _, file := range disk {
+			revisions[filepath.Join(dir, file.name)] = file.revision
+			addPromptModule(moduleMap, strings.ToLower(file.name), file.name, string(file.data), logger)
 		}
 	} else if len(moduleMap) == 0 {
 		logger.Error("Failed to read prompts directory and no embedded modules loaded",
@@ -295,39 +306,6 @@ func isRootToolPromptModule(name string) bool {
 func isExcludedRootPromptModule(name string) bool {
 	base := strings.ToLower(filepath.Base(name))
 	return base == "mission_preparation.md" || isRootToolPromptModule(base)
-}
-
-// promptCacheStale returns true if any tracked file has a different content
-// revision, or if the directory now has different files than when the cache
-// was built. The digest catches atomic rewrites that preserve metadata.
-func promptCacheStale(dir string, revisions map[string]promptFileRevision) bool {
-	files, err := os.ReadDir(dir)
-	if err != nil {
-		return true
-	}
-	newCount := 0
-	for _, file := range files {
-		if file.IsDir() || !strings.HasSuffix(file.Name(), ".md") {
-			continue
-		}
-		if isExcludedRootPromptModule(file.Name()) {
-			continue
-		}
-		newCount++
-		path := filepath.Join(dir, file.Name())
-		info, err := file.Info()
-		if err != nil {
-			return true
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return true
-		}
-		if cached, ok := revisions[path]; !ok || !samePromptFileRevision(cached, promptFileRevisionFor(data, info)) {
-			return true
-		}
-	}
-	return newCount != len(revisions)
 }
 
 // ClearPromptCache invalidates every prompt-derived cache and advances the

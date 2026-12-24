@@ -45,6 +45,7 @@ type RequestRouteBudget struct {
 // RequestBudget reserves output and protocol capacity before any prompt
 // content is assembled. Every operation is evaluated against all routes.
 type RequestBudget struct {
+	preparing         *schemaMeasurement
 	MaxSchemaTokens   int
 	Routes            []RequestRouteBudget
 	CompletionReserve int
@@ -248,7 +249,7 @@ func (b *RequestBudget) tokenUsage(messages []openai.ChatCompletionMessage, tool
 	if b == nil {
 		return nil
 	}
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	usage := make([]RequestTokenUsage, 0, len(b.Routes))
 	for _, routeBudget := range b.Routes {
 		limits := routeBudget.Limits
@@ -332,7 +333,7 @@ func minimumRequestMessages(messages []openai.ChatCompletionMessage) []openai.Ch
 // opened. minimumSystemTokens reserves the prompt builder's mandatory core.
 func (b *RequestBudget) validateMinimum(messages []openai.ChatCompletionMessage, tools []openai.Tool, cache *tokenCountCache) error {
 	minimal := minimumRequestMessages(messages)
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		input := minimumSystemPromptTokens
@@ -350,7 +351,7 @@ func (b *RequestBudget) validateMinimum(messages []openai.ChatCompletionMessage,
 func (b *RequestBudget) systemPromptBudget(messages []openai.ChatCompletionMessage, tools []openai.Tool, promptModel string, cache *tokenCountCache) (int, error) {
 	minimal := minimumRequestMessages(messages)
 	best := int(^uint(0) >> 1)
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		// The generated system message itself carries the same fixed protocol
@@ -376,7 +377,7 @@ func (b *RequestBudget) systemPromptBudget(messages []openai.ChatCompletionMessa
 
 func (b *RequestBudget) historyBudget(systemPrompt string, tools []openai.Tool, cache *tokenCountCache) int {
 	best := int(^uint(0) >> 1)
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		available := b.inputLimit(route.Limits)
@@ -417,7 +418,7 @@ func (b *RequestBudget) historyWorkingSetLimit(systemPrompt string, tools []open
 
 func (b *RequestBudget) historyWorkingSetLimitForMessages(messages []openai.ChatCompletionMessage, currentUser int, systemPrompt string, tools []openai.Tool, cache *tokenCountCache) int {
 	best := int(^uint(0) >> 1)
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		available := b.inputLimit(route.Limits)
@@ -470,7 +471,7 @@ func (b *RequestBudget) trimHistoryWorkingSetWithTaskAnchor(messages []openai.Ch
 		limit, carried, summaries, dropped int
 	}
 	counts := make([]routeTokens, len(b.Routes))
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for r, route := range b.Routes {
 		count := &counts[r]
 		count.messages = make([]int, len(messages))
@@ -614,7 +615,7 @@ func currentUserMessageIndex(messages []openai.ChatCompletionMessage, currentUse
 }
 
 func (b *RequestBudget) historyWorkingSetFits(messages []openai.ChatCompletionMessage, currentUser int, systemPrompt string, tools []openai.Tool, cache *tokenCountCache) bool {
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		model := route.Limits.Route.Model
 		available := b.inputLimit(route.Limits)
@@ -941,7 +942,7 @@ func (b *RequestBudget) trimHistoryWithTaskAnchor(messages []openai.ChatCompleti
 
 func (b *RequestBudget) historyAndSystemLimit(tools []openai.Tool, cache *tokenCountCache) int {
 	limit := int(^uint(0) >> 1)
-	baseSchema := schemaBaseTokens(tools)
+	baseSchema := b.baseTokensForTools(tools)
 	for _, route := range b.Routes {
 		available := b.inputLimit(route.Limits)
 		available -= prompts.ModelTokenCount(baseSchema, route.Limits.Route.Model)
@@ -1384,7 +1385,7 @@ func logToolSchemaBudgetFailure(logger *slog.Logger, err error) {
 
 func (b *RequestBudget) validateProjectedSchemaBudget(tools []openai.Tool) error {
 	if b.MaxSchemaTokens > 0 && len(tools) > 0 {
-		tokens := estimateToolSchemaListTokens(tools)
+		tokens := b.estimatedTokensForTools(tools)
 		if tokens > b.MaxSchemaTokens {
 			return &ToolSchemaBudgetExceededError{RequiredTokens: tokens, Limit: b.MaxSchemaTokens, toolNames: toolSchemaNames(tools)}
 		}

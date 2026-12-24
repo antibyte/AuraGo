@@ -931,11 +931,26 @@ Tools are defined in `internal/tools/`:
   text as a whole before deciding whether to shed. Memory telemetry reuses the
   run's text digest cache. Cache only exact base counts after projection,
   retry estimates on the next lookup and apply model margins per item.
-  Verify `TestTokenCountCacheRetriesEstimateAfterEncoderRecovery`. Across runs cache only exact
-  schema counts keyed by current serialized schema digest. Index read-only
+  Verify `TestTokenCountCacheRetriesEstimateAfterEncoderRecovery` and
+  `TestTokenCountCacheAcrossRuns`. Registered turns may reuse exact base counts
+  from the same store and session. Across runs share only exact schema counts
+  keyed by current serialized schema digest. Reuse per-tool sizes only inside
+  one selection and list measurements only between selection and final
+  validation. Re-encode the live list at final validation. Verify
+  `TestSchemaMeasurementBoundToPreparation` and `TestAdaptiveSchemaMeasurementsReusedOnlyWithinSelection`.
+  Index read-only
   field paths, always read grants from the current configuration.
   Hash each composed system revision once for all route
   logs and recompute for a wire copy changed by `BeforeRequest`.
+- Share validated root prompt modules only across layout retries of one physical
+  request. A new build reads disk revisions including content hashes. Explicit
+  cache invalidation supersedes a snapshot. Verify `TestModuleSnapshotOneRequest`.
+- During helper ranking the graph may request one local query vector for the
+  leading eligible candidate. Retain the final ranking, packing and independent
+  waits. Never speculate through an external embedding endpoint. Background
+  helper work uses at most two of the three slots so routing and interactive
+  retrieval retain capacity. Verify `TestTurnRetrievalLocalFusionOverlapsHelper`,
+  `TestTurnRetrievalRemoteFusionWaitsForSelection` and `TestHelperInteractiveCapacity`.
 - Tool guide excerpts belong to the digest-validated canonical entry. Recheck
   conditions on every read. Keep at most the 2048-token manual and one
   512-token chunk keyed by its content. A matching source revision selects the

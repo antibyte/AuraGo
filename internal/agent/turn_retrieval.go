@@ -115,7 +115,7 @@ func startGraphLookup(ctx context.Context, kg *memory.KnowledgeGraph, plan graph
 	return l
 }
 
-// Only start the reverse lookup once both inputs to fusion are known.
+// Only start the selected reverse lookups once both inputs to fusion are known.
 // A still-running graph search will warm these vectors at normal fusion time.
 func (l *graphLookup) readyForFusion() bool {
 	if l == nil {
@@ -143,6 +143,11 @@ func (l *graphLookup) stop() {
 	}
 	l.cancel()
 	<-l.done
+}
+
+// Unlike the selected queries, this hint may be discarded after ranking.
+type localQueryWarmer interface {
+	WarmLocalQueryVector(context.Context, string)
 }
 
 // queryVectorWarmer is implemented by vector stores that can fetch query vectors

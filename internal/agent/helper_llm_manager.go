@@ -274,6 +274,7 @@ type helperLLMManager struct {
 	statsMu       sync.RWMutex
 	stats         map[string]HelperLLMOperationStats
 	sem           chan struct{}
+	background    chan struct{} // Leave one shared slot for interactive RAG or task routing.
 }
 
 var (
@@ -513,6 +514,7 @@ func getOrCreateHelperLLMManager(cfg *config.Config, logger *slog.Logger) *helpe
 		cacheKeys:     make([]string, 0, helperResponseCacheMaxSize),
 		stats:         make(map[string]HelperLLMOperationStats),
 		sem:           make(chan struct{}, helperMaxConcurrent),
+		background:    make(chan struct{}, helperMaxConcurrent-1),
 	}
 
 	globalHelperInstance = inst
@@ -523,6 +525,46 @@ func getOrCreateHelperLLMManager(cfg *config.Config, logger *slog.Logger) *helpe
 	}
 
 	return inst
+}
+
+// Background jobs take their permit first so queued maintenance cannot fill
+// the shared pool. The router still uses a non-blocking shared permit.
+func (m *helperLLMManager) acquireHelperSlot(ctx context.Context, operation string) (func(), error) {
+	var background chan struct{}
+	switch operation {
+	case "maintenance_summary_kg", "consolidation_batches", "compress_memories", "content_summaries", "character_reflection", "analyze_turn":
+		background = m.background
+	}
+	if background != nil {
+		select {
+		case background <- struct{}{}:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	if m.sem != nil {
+		select {
+		case m.sem <- struct{}{}:
+		case <-ctx.Done():
+			if background != nil {
+				<-background
+			}
+			return nil, ctx.Err()
+		}
+	}
+	release := func() {
+		if m.sem != nil {
+			<-m.sem
+		}
+		if background != nil {
+			<-background
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		release()
+		return nil, err
+	}
+	return release, nil
 }
 
 func ResetGlobalHelperLLMManager() {

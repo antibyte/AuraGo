@@ -271,6 +271,7 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 	coreMemLoadedAt := time.Time{}
 	coreMemDirty := true // Force initial load
 	tokenCache := newTokenCountCache(4096)
+	tokenCache.session = runCfg.ShortTermMem.TokenCountsForRun(runCfg.SessionID)
 
 	cachedSysPromptKey := ""
 	cachedSysPrompt := ""

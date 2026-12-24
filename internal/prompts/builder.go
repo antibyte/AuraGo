@@ -753,7 +753,7 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	}
 
 	// 1. Load and parse all prompt modules
-	modules := loadPromptModules(promptsDir, logger)
+	modules := modulesForBuild(ctx, promptsDir, logger)
 	if err := promptContextErr(ctx); err != nil {
 		return "", 0, err
 	}

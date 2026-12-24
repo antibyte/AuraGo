@@ -1044,8 +1044,19 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					var warmLabels func(context.Context, string)
 					if cfg.Tools.KnowledgeGraph.RetrievalFusion && len(ranked) > 0 {
 						vectors := longTermMem
+						// Capture text before the helper can mutate or rerank candidates.
+						// Only the final packed memories determine the actual searches.
+						var likely string
+						if useHelperRAGBatch && shouldServeRAGMemory(ranked[0].text) {
+							likely = sanitizeMemoryForPrompt(ranked[0].text)
+						}
 						warmLabels = func(lookupCtx context.Context, kgContext string) {
 							warmQueryVectors(lookupCtx, vectors, extractKGEntityLabels(kgContext, fusionMaxEntities)...)
+							if likely != "" && kgContext != "" && kg.NeedsQueryVector(likely) {
+								if local, ok := vectors.(localQueryWarmer); ok {
+									local.WarmLocalQueryVector(lookupCtx, likely)
+								}
+							}
 						}
 					}
 					turnGraph = startGraphLookup(ctx, kg, newGraphLookupPlan(cfg, lastUserMsg), warmLabels)
@@ -1599,13 +1610,15 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			flags.OptimizerRevision = optimizer.VariantRevision()
 		}
 		promptBuildStarted := time.Now()
+		requestBudget.preparing = measureSelectedSchemas(req.Tools)
 		promptInput := turnPromptInput{
 			runCfg: runCfg, addenda: s.runCfg.TrustedPromptAddenda, budget: requestBudget,
 			budgetMessages: budgetMessages, tools: req.Tools, model: req.Model,
 			configuredBudget: configuredPromptBudget, coreMemory: coreMemCache, budgetHint: budgetHint,
 			rebuild: wireLayout.released,
 		}
-		built, buildErr := buildTurnSystemPrompt(ctx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
+		buildCtx := prompts.WithModuleSnapshot(ctx, cfg.Directories.PromptsDir, s.currentLogger)
+		built, buildErr := buildTurnSystemPrompt(buildCtx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
 		promptAnchor := taskAnchorIndex - (len(req.Messages) - len(budgetMessages))
 		if wireLayout.mustRelease(built, buildErr, requestBudget, budgetMessages, promptAnchor, req.Tools, tokenCache,
 			cfg.Agent.HistoryCompaction.Enabled, cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull, runCfg.PreserveReasoning) {
@@ -1619,7 +1632,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 			s.currentLogger.Info("[PromptBudget] Turn context does not fit behind the history; keeping it in the system prompt")
 			promptInput.rebuild = true
-			built, buildErr = buildTurnSystemPrompt(ctx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
+			built, buildErr = buildTurnSystemPrompt(buildCtx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
 		}
 		if buildErr != nil {
 			return openai.ChatCompletionResponse{}, buildErr
@@ -1818,6 +1831,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		broker.Send("thinking", "")
 
+		// Re-serialize the current tool view for the independent final check.
+		requestBudget.preparing = nil
 		// Pre-send validation: ensure tool-call integrity before sending to the
 		// provider. This catches orphaned tool results that slipped through
 		// GetForLLM() or were introduced by context compression / trimming.

@@ -164,6 +164,7 @@ type ChromemVectorDB struct {
 	idCounter              atomic.Int64 // Monotonic counter for collision-free document IDs
 	queryCache             map[string]queryCacheEntry
 	queryCacheMu           sync.RWMutex
+	localQueryWarm         atomic.Bool
 	queryCacheTTL          time.Duration
 	indexing               atomic.Int32       // Counter: >0 while async indexing is in progress
 	indexingWg             sync.WaitGroup     // Tracks in-flight async indexing goroutines

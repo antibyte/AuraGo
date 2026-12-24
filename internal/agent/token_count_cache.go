@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"sync"
 
+	"aurago/internal/memory"
 	"aurago/internal/prompts"
 
 	openai "github.com/sashabaranov/go-openai"
@@ -14,6 +15,7 @@ import (
 // Each run owns its cache. All routes use the same base tokenizer, but
 // projection happens before counting and margins apply per item, per model.
 type tokenCountCache struct {
+	session    *memory.SessionTokenCounts
 	maxEntries int
 	order      [][16]byte
 	counts     map[[16]byte]int
@@ -46,10 +48,15 @@ func (c *tokenCountCache) count(text, model string, countBase func(context.Conte
 	if v, ok := c.counts[key]; ok {
 		return prompts.ModelTokenCount(v, model)
 	}
-	v, exact := countBase(context.Background(), text)
-	if !exact {
-		// The encoder can recover before the next route or budget check.
-		return prompts.ModelTokenCount(v, model)
+	v, hit := c.session.Lookup(key)
+	if !hit {
+		var exact bool
+		v, exact = countBase(context.Background(), text)
+		if !exact {
+			// The encoder can recover before the next route or budget check.
+			return prompts.ModelTokenCount(v, model)
+		}
+		c.session.StoreExact(key, v)
 	}
 	c.counts[key] = v
 	c.order = append(c.order, key)
@@ -86,12 +93,17 @@ func schemaBaseTokens(tools []openai.Tool) int {
 		// A malformed schema must never pass a budget check as an empty list.
 		return 1 << 29
 	}
+	n, _ := serializedSchemaTokens(data)
+	return n
+}
+
+func serializedSchemaTokens(data []byte) (int, bool) {
 	key := sha256.Sum256(data)
 	schemaCounts.Lock()
 	slot := schemaCounts.slots[key[0]]
 	schemaCounts.Unlock()
 	if slot.digest == key {
-		return slot.tokens
+		return slot.tokens, true
 	}
 	n, exact := prompts.CountBaseTokens(context.Background(), string(data))
 	if exact {
@@ -99,5 +111,5 @@ func schemaBaseTokens(tools []openai.Tool) int {
 		schemaCounts.slots[key[0]] = schemaCountSlot{key, n}
 		schemaCounts.Unlock()
 	}
-	return n
+	return n, exact
 }
