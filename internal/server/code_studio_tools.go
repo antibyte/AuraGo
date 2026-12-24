@@ -76,8 +76,10 @@ js_debug=/opt/aurago-debug/js-debug/src/dapDebugServer.js
 // codeStudioToolsScript starts all tools side by side and prints has=<name> for each that
 // is there, then done=1. A tool still busy after $1 seconds is ended and counts as there:
 // it did start, and "not installed" would be wrong. The checks run in / and not in the
-// workspace, whose files could change what they start. They leave nothing in the home folder
-// and download nothing, which the wrappers of rustup and corepack would do.
+// workspace, whose files could change what they start. They leave nothing in the home folder:
+// their settings lie in a folder that nobody can make, in /proc not even root. Yarn 1 takes a
+// folder that is not there, but fails on one below a file such as /dev/null. They download
+// nothing either, which the wrappers of rustup and corepack would do.
 var codeStudioToolsScript = func() string {
 	var tries strings.Builder
 	for _, check := range codeStudioToolChecks {
@@ -85,7 +87,7 @@ var codeStudioToolsScript = func() string {
 	}
 	return `exec 2>/dev/null
 cd /
-export GOTOOLCHAIN=local XDG_CONFIG_HOME=/dev/null PYTHONDONTWRITEBYTECODE=1
+export GOTOOLCHAIN=local XDG_CONFIG_HOME=/proc/none PYTHONDONTWRITEBYTECODE=1
 export RUSTUP_AUTO_INSTALL=0 COREPACK_ENABLE_NETWORK=0 npm_config_logs_max=0
 ` + codeStudioDebugAdapterPaths + `
 names= pids=

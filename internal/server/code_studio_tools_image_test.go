@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +40,7 @@ func TestCodeStudioToolsRealImage(t *testing.T) {
 			`find /home/developer /workspace | sort; for d in /proc/[0-9]*; do cat "$d/comm" 2>/dev/null; done | grep -v -e '^sh$' -e '^cat$' -e '^grep$' | sort`)
 	}
 	before := state()
+	notInImage := []string{"bun", "cargo", "docker", "poetry", "uv"}
 	h := codeStudioHandlers{server: &Server{Logger: slog.Default()}, docker: codeStudioDockerAdapter{
 		cfg: tools.DockerConfig{Host: dockerutil.NormalizeHost(os.Getenv("AURAGO_STUDIO_DOCKER_HOST"))}, logger: slog.Default()}}
 	for range 2 {
@@ -49,7 +51,7 @@ func TestCodeStudioToolsRealImage(t *testing.T) {
 		}
 		t.Logf("%v: %v", time.Since(began).Round(time.Millisecond), have)
 		for _, check := range codeStudioToolChecks {
-			if want := check.name != "cargo" && check.name != "docker"; have[check.name] != want {
+			if want := !slices.Contains(notInImage, check.name); have[check.name] != want {
 				t.Errorf("%s = %v, want %v", check.name, have[check.name], want)
 			}
 		}
