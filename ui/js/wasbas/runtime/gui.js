@@ -65,7 +65,7 @@
     };
 
     // These are also the public BASIC values. No program-supplied CSS or class names.
-    const themes = Object.freeze(['VB6', 'AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass']);
+    const themes = Object.freeze(['VB6', 'AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass', 'Ubuntu', 'Amiga']);
     function themeName(value) {
         const key = String(value).toLowerCase();
         return themes.find(name => name.toLowerCase() === key);

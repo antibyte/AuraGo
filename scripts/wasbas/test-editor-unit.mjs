@@ -610,6 +610,11 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
     assert.ok(form.controls.some(c => c.kind === 'FileTransfer' && c.props.Format === 'Binary'), id);
     assert.equal(S.generate(form), src, id);
   }
+  const waves = readFileSync(path.join(ROOT, 'internal/wasbas/examples/wavescope/main.bas'), 'utf8').replace(/\r\n/g, '\n');
+  const scope = S.parse(waves);
+  assert.equal(S.generate(scope), waves);
+  const choices = scope.controls.find(c => c.name === 'Combo1').props.Items.split('|');
+  assert.deepEqual(choices.map(label => label.replace(/[ ·]/g, '')), Array.from(window.WasBasForms.themes));
   const demo = S.template(true);
   assert.equal(S.generate(S.parse(demo)), demo);
   assert.equal(S.parse(demo.replace('"Reset"', '"New caption"')), null);

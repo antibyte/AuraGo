@@ -227,14 +227,14 @@ func handleStreamingResponse(
 	defer streamCancel()
 	defer stm.Close()
 
-	var assembledResponse strings.Builder
+	var textFilter streamTextFilter
+	assembledResponse := &textFilter.raw
 	legacyFunctionCallSeen := false
 	var assembledReasoning strings.Builder
 	var lastFinishReason string
 	var responseModel string
 	tcAssembler := NewStreamToolCallAssembler()
 
-	var textFilter streamTextFilter
 	type recvResult struct {
 		chunk openai.ChatCompletionStreamResponse
 		err   error
@@ -391,7 +391,6 @@ func handleStreamingResponse(
 				broker.Send("model_progress", "receiving")
 			}
 			if delta.Content != "" {
-				assembledResponse.WriteString(delta.Content)
 				if text := textFilter.push(delta.Content); text != "" {
 					broker.SendLLMStreamDelta(text, "", "", chunk.Choices[0].Index, "")
 				}

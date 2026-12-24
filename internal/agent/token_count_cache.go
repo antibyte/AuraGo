@@ -35,6 +35,10 @@ func cacheHashKey(text string) [16]byte {
 }
 
 func (c *tokenCountCache) Count(text, model string) int {
+	return c.count(text, model, prompts.CountBaseTokens)
+}
+
+func (c *tokenCountCache) count(text, model string, countBase func(context.Context, string) (int, bool)) int {
 	if text == "" {
 		return 0
 	}
@@ -42,7 +46,11 @@ func (c *tokenCountCache) Count(text, model string) int {
 	if v, ok := c.counts[key]; ok {
 		return prompts.ModelTokenCount(v, model)
 	}
-	v := prompts.CountTokens(text)
+	v, exact := countBase(context.Background(), text)
+	if !exact {
+		// The encoder can recover before the next route or budget check.
+		return prompts.ModelTokenCount(v, model)
+	}
 	c.counts[key] = v
 	c.order = append(c.order, key)
 

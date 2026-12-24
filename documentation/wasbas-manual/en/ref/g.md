@@ -282,8 +282,8 @@ Use the names in the property grid. Custom properties store text. Setting a prop
 
 Set Active to "1" to show and raise a form. Set Visible to "0" to hide the form and remove its
 entry from the window strip. Set Left and Top to move a form without generating a Move event.
-The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack
-or Glass. The values ignore case. An unknown theme raises runtime error 5. [[GuiGet]] reads the
+The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack,
+Glass, Ubuntu or Amiga. The values ignore case. An unknown theme raises runtime error 5. [[GuiGet]] reads the
 canonical name. See [[ide]] for the visual selector.
 
 #### Example

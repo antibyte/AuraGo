@@ -37,14 +37,19 @@ func TestWasBasFormBrowser(t *testing.T) {
 	}`)
 	wbnbWait(t, page, "blank form", `()=>!!document.querySelector('.wb-app[data-view=design] [data-fd=sheet]')`)
 	// Switching palettes must use the same undo stack and survive regenerating the event loop.
-	for _, theme := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass"} {
+	for _, theme := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass", "Ubuntu", "Amiga"} {
 		click("[data-theme-choice=" + theme + "]")
-		wbnbWait(t, page, "apply "+theme, `()=>document.querySelector('.wb-fd-work .wbf-window').dataset.skin===`+wbnbJS(theme)+` &&
-			document.querySelector('[data-theme-choice=`+theme+`]').getAttribute('aria-pressed')==='true'`)
+		wbnbWait(t, page, "apply "+theme, `() => {
+			const work=document.querySelector('.wb-fd-work');
+			const tile=document.querySelector('[data-theme-choice=`+theme+`]');
+			return work.dataset.wbfTheme===`+wbnbJS(theme)+` && work.querySelector('.wbf-window').dataset.skin===work.dataset.wbfTheme &&
+				tile.getAttribute('aria-pressed')==='true' && getComputedStyle(tile.querySelector('i')).backgroundImage!=='none' &&
+				(work.dataset.wbfTheme==='VB6' || getComputedStyle(work).backgroundImage!=='none');
+		}`)
 	}
 	click("[data-fd=undo]")
-	wbnbWait(t, page, "undo theme", `()=>document.querySelector('[data-theme-choice=GlossyBlack]').getAttribute('aria-pressed')==='true' &&
-		document.querySelector('.wb-fd-work .wbf-window').dataset.skin==='GlossyBlack'`)
+	wbnbWait(t, page, "undo theme", `()=>document.querySelector('[data-theme-choice=Ubuntu]').getAttribute('aria-pressed')==='true' &&
+		document.querySelector('.wb-fd-work .wbf-window').dataset.skin==='Ubuntu'`)
 	click("[data-fd=redo]")
 	// drag places a tool with real mouse input so that its center is released at (x, y) of the window's client area.
 	drag := func(kind, name string, x, y float64) {
@@ -102,7 +107,7 @@ func TestWasBasFormBrowser(t *testing.T) {
 	click("[data-tool=Label]")
 	// Keep the generated timer in the main window when adding a second form.
 	click("[data-fd=addWindow]")
-	click("[data-theme-choice=Futuristic]")
+	click("[data-theme-choice=Ubuntu]")
 	click("[data-tool=TextBox]")
 	wbnbWait(t, page, "two forms with separate controls", `()=>document.querySelectorAll('.wb-fd-work .wbf-window').length===2 &&
 		!!document.querySelector('.wb-fd-work [data-form=Form2] [data-control=Text1]') &&
@@ -110,17 +115,21 @@ func TestWasBasFormBrowser(t *testing.T) {
 	click(".wb-fd-wins [role=tab]:nth-of-type(2)")
 	wbnbWait(t, page, "second window is selected", `()=>{
 		const tab=document.querySelector('.wb-fd-wins [role=tab]:nth-of-type(2)');
-		return tab.getAttribute('aria-selected')==='true' && !!document.querySelector('[data-theme-choice=Futuristic][aria-pressed=true]');
+		return tab.getAttribute('aria-selected')==='true' && !!document.querySelector('[data-theme-choice=Ubuntu][aria-pressed=true]');
 	}`)
 	click("[data-fd=removeWindow]")
 	wbnbWait(t, page, "removing a window removes its widgets", `()=>!document.querySelector('.wb-fd-work [data-control=Text1]')`)
 	click("[data-fd=undo]")
 	click("[data-wb=run]")
 	click("[data-wb=view-preview]")
-	wbnbWait(t, page, "the handler survives regeneration and receives the timer", `()=>window.formProof==='Command1Glass'`)
+	wbnbWait(t, page, "the handler survives regeneration and receives the timer", `()=>window.formProof==='Command1Amiga'`)
 	frame := page.MustElement(wbnbWin + ` .wb-runner-frame`).MustFrame()
-	wbnbWait(t, frame, "designer windows retain their own skins", `()=>!!document.querySelector('.wbf-window[data-form=Form1][data-skin=Glass]') &&
-		!!document.querySelector('.wbf-window[data-form=Form2][data-skin=Futuristic] [data-control=Text1]')`)
+	wbnbWait(t, frame, "designer windows retain their own skins", `() => {
+		const main=document.querySelector('.wbf-window[data-form=Form1][data-skin=Amiga]');
+		const second=document.querySelector('.wbf-window[data-form=Form2][data-skin=Ubuntu]');
+		return main && !!second?.querySelector('[data-control=Text1]') &&
+			getComputedStyle(main).borderRadius==='0px' && getComputedStyle(second).borderRadius!=='0px';
+	}`)
 	if !frame.MustEval(`() => {
 		const win=document.querySelector('.wbf-window[data-form=Form2]');
 		const title=win.querySelector('.wbf-title');

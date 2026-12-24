@@ -230,8 +230,8 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Form themes",
-      "text": "Select the window, then pick a tile in the Design section at the top of the inspector. The seven tiles are VB6, AuraGo Dark, AuraGo Light, iOS, Futuristic, Glossy Black and Glass. The current tile is marked. The choice applies to the whole window, including elements you add later. Undo and redo wor…",
-      "words": "work here too existing forms open classic style appearance theme value windows controls desktop auragodark or auragolight inspired rounded luminous technical display polished panels glossyblack translucent save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over its preserves client coordinates canvas contents timer state selected use guiset inside event switch styles while program runs for example enter these lines button s click procedure"
+      "text": "Select the window, then pick one of the nine tiles under Design at the top of the inspector. The current tile is marked. The choice applies to the whole window, including elements you add later. Undo and redo work here too. Forms without a theme open in the classic VB6 style. Appearance Theme value…",
+      "words": "windows controls aurago desktop auragodark or auragolight ios inspired rounded luminous technical display futuristic polished black panels glossyblack translucent glass charcoal title bar light orange accents ubuntu workbench blue bevelled buttons monospaced text amiga save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over its preserves client coordinates canvas contents timer state selected use guiset inside event switch styles while program runs for example enter these lines button s click procedure"
     },
     {
       "id": "ide--layout-and-properties",
@@ -455,7 +455,7 @@
       "kind": "section",
       "title": "The examples gallery",
       "text": "Expand any category under Examples. WasBas remembers the open groups in this browser. Type in the sidebar to search names, descriptions and groups, including collapsed groups. Clearing the search restores the previous layout. Opening the same example again keeps your edits. Try GUI & forms first. T…",
-      "words": "these start automatically switch design inspect their controls wavescope layers 31 waveforms pause animation compare seven theme variants orbit lab animates 96 objects a 3d canvas choose shape change viewing angle step grid plays pattern on 16 by 8 click cell toggle note enable sound listen move tempo slider timer interval show range of programs from short that draw single picture longer games simulations each is complete program read an after you finish part i run it see how larger built audio meters pulse 128 release press f5 hear music optional microphone button appears for miclevel shares levels one simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows its frames per second millions pixels mpx s or iterations miter keys all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
+      "words": "these start automatically switch design inspect their controls wavescope layers 31 waveforms pause animation compare form themes orbit lab animates 96 objects a 3d canvas choose shape change viewing angle step grid plays pattern on 16 by 8 click cell toggle note enable sound listen move tempo slider timer interval show range of programs from short that draw single picture longer games simulations each is complete program read an after you finish part i run it see how larger built audio meters pulse 128 release press f5 hear music optional microphone button appears for miclevel shares levels one simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows its frames per second millions pixels mpx s or iterations miter keys all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
     },
     {
       "id": "ide--the-handbook-and-f1",
@@ -10567,7 +10567,7 @@
       "kind": "ref",
       "title": "GuiSet",
       "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an inva…",
-      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating theme accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ignore case unknown raises guiget reads canonical see ide visual selector guiadd guievent"
+      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating theme accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ubuntu amiga ignore case unknown raises guiget reads canonical see ide visual selector guiadd guievent"
     },
     {
       "id": "reference-h",

@@ -8,8 +8,8 @@ import (
 	"aurago/internal/memory"
 )
 
-// The graph can start alongside the helper. The subsequent optional searches
-// share one vector wait, independent of the primary search and helper latency.
+// The graph can start alongside the helper. Each subsequent stage shares
+// one wait among its lookups. A timeout exhausts the remaining stages' wait.
 var optionalLookupWait = 2 * time.Second
 
 func memorySearchCovered(ctx context.Context, vdb memory.VectorDB, ranked []rankedMemory) bool {

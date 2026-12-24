@@ -700,12 +700,12 @@ check('wb_gui uses per-run names, string properties, radio groups and determinis
   assert.equal(add('Timer', 'Early'), 5);
   assert.equal(add('form', 'Main'), 0);
   assert.equal(get('main', 'theme'), 'VB6');
-  for (const id of ['AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass']) {
+  for (const id of ['AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass', 'Ubuntu', 'Amiga']) {
     assert.equal(set('main', 'Theme', id.toLowerCase()), 0);
     assert.equal(get('Main', 'Theme'), id);
   }
   assert.equal(set('Main', 'Theme', 'unknown'), 5);
-  assert.equal(get('Main', 'Theme'), 'Glass');
+  assert.equal(get('Main', 'Theme'), 'Amiga');
   assert.equal(add('Form', 'Other'), 0);
   assert.equal(get('Main', 'Active'), '0');
   assert.equal(get('Other', 'Active'), '1');

@@ -516,6 +516,58 @@ func TestStuckOptionalLookupDoesNotHoldTurn(t *testing.T) {
 	}
 }
 
+func TestTurnRetrievalDependentFusionKeepsSemanticEvidence(t *testing.T) {
+	f := newTurnFixture(t)
+	f.addSearchCandidates(t)
+	f.run.Config.Tools.Memory.OnDemandRetrieval.Enabled = false
+	f.run.Config.Tools.KnowledgeGraph.MaxPromptNodes = 1
+	// Only the NAS should match the question lexically. A second node is
+	// reachable through the vector of the selected memory during fusion.
+	for _, id := range []string{"disk", "job"} {
+		if err := f.kg.DeleteNode(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const label = "Secondary evidence"
+	if err := f.kg.AddNodeIndexed(t.Context(), "auxiliary", label, map[string]string{"type": "device"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.kg.RunSemanticReindex(); err != nil {
+		t.Fatal(err)
+	}
+	col := f.vdb.GetDB().ListCollections()["kg_embeddings"]
+	doc, err := col.GetByID(t.Context(), "auxiliary")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.Embedding = turnTestVector("[trust:legacy-unknown] Backup schedule The nas backup schedule runs every night at two and copies the photo share.")
+	if err := col.AddDocument(t.Context(), doc); err != nil {
+		t.Fatal(err)
+	}
+
+	// Each request fits its own deadline. Fusion needs the selected text.
+	f.server.reset(func(input string) {
+		if input == "nas backup snapshot retention" || strings.Contains(input, "Backup schedule") {
+			time.Sleep(3 * optionalLookupWait / 5)
+		}
+	})
+	if err := f.ask(t.Context(), "How does the NAS backup schedule work?"); err != nil {
+		t.Fatal(err)
+	}
+	inputs, _ := f.server.requests()
+	if !slices.Contains(inputs, "nas backup snapshot retention") || !slices.ContainsFunc(inputs, func(s string) bool {
+		return strings.Contains(s, "Backup schedule")
+	}) {
+		t.Fatalf("expected both expansion and fusion queries, got %q", inputs)
+	}
+	if block := f.sections(); !strings.Contains(block, "runs every night") || !strings.Contains(block, label) {
+		t.Fatalf("missing backup schedule or linked device in model request: %s", block)
+	}
+	if !strings.Contains(f.logs.String(), "over_limit=0") {
+		t.Fatal("a healthy dependent search expired")
+	}
+}
+
 func TestStuckOptionalLookupsShareWait(t *testing.T) {
 	shortenLookupWait(t, time.Second)
 	f := newTurnFixture(t)

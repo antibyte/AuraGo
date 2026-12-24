@@ -204,10 +204,9 @@ main window ends the generated loop**, a second window only closes itself and le
 
 ### Form themes
 
-Above the form stand six previews. The two halves of **AuraGo** choose between the dark and the light
-Desktop palette. You can also select the form in the object list and set **Theme**. The choice applies to
-the whole form, including controls you add later, and it is saved with the other changes in the BASIC
-source.
+Select the window in the object list and pick one of the nine tiles under **Design** in the inspector.
+The theme applies to the whole window, including controls you add later. WasBas records the choice
+in the BASIC source when you save.
 
 | Preview | Theme value | Look |
 | --- | --- | --- |
@@ -217,6 +216,8 @@ source.
 | Futuristic | `Futuristic` | luminous technical display |
 | Glossy Black | `GlossyBlack` | polished black panels |
 | Glass | `Glass` | translucent glass |
+| Ubuntu | `Ubuntu` | charcoal title bar, light panels and orange accents |
+| Amiga | `Amiga` | Workbench-style blue title bar, bevelled buttons and monospaced text |
 
 Existing forms open in the classic VB6 style. With `GuiSet "Form1", "Theme", "Glass"` you switch the
 design while the program runs; an explicit colour wins over the theme. The exported HTML contains every

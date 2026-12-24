@@ -24,6 +24,10 @@ func TestGUIWindowOwnership(t *testing.T) {
 		set("A", "Value", "1") != 0 || add("Form", "Other") != 0 || add("Form", "main") != 5 {
 		t.Fatal("form creation must preserve globally unique names")
 	}
+	if get("Main", "Theme") != "VB6" || set("Main", "Theme", "ubuntu") != 0 || set("Other", "Theme", "AMIGA") != 0 ||
+		set("Other", "Theme", "unknown") != 5 || get("Main", "Theme") != "Ubuntu" || get("Other", "Theme") != "Amiga" {
+		t.Fatal("themes must retain their canonical names independently across windows and invalid writes")
+	}
 	if set("MAIN", "Active", "1") != 0 || add("OptionButton", "B") != 0 || get("B", "Parent") != "Other" ||
 		set("B", "Parent", "Main") != 5 || set("B", "Value", "1") != 0 || get("A", "Value") != "1" {
 		t.Fatal("changing the active window must preserve parentage and isolate option groups")
