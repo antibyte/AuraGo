@@ -18,10 +18,11 @@ shared parts, then each feature with its model before its consumers, and `app.js
 
 - `core.js` - Window lifecycle (render/dispose), the state of a window, container start, path helpers. `policy.js` says what
   a read-only desktop or a starting container locks. `number-text.js` writes numbers, sizes and counted texts.
-- `api.js`, `extensions.js`, `dom.js`, `icons.js`, `dialogs.js`, `error-text.js`, `theme-tokens.js` - Requests, registries
-  and events, keyed DOM helpers with `emptyPage`, icon set, small dialogs, sentences for error codes, code colours and density.
+- `api.js`, `extensions.js`, `dom.js`, `icons.js`, `dialog-layer.js`, `dialogs.js`, `error-text.js`, `theme-tokens.js` - Requests,
+  registries and events, keyed DOM helpers with `emptyPage`, icon set, how a dialog lies in its window, small dialogs, sentences
+  for error codes, code colours and density.
 - `app.js` - `window.CodeStudioApp`, what the desktop and the tests may call.
-- `layout-model.js`, `layout.js`, `deck.js`, `status.js`,
+- `layout-model.js`, `layout.js`, `dock-head.js`, `deck.js`, `status.js`,
   `breadcrumbs.js` - Dock arrangement without DOM, the drawn frame, the deck,
   the status bar and the path above the editor. `crumb-model.js` finds the symbols
   around the caret, `indent.js` the indentation of a file.
@@ -41,6 +42,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be
   read or saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and
   `tab-restore.js` brings the tabs back.
+- `drafts.js`, `drafts-model.js`, `drafts-settings.js` - Copies of unsaved text in the browser, their rules without DOM, and
+  their rows in the settings. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
+  move, go or are replaced, `desktop-files.js` opens files that come from the desktop.
 - `tabs.js` - Tab strip with order, preview tab and duplicate-name labels.
   `tab-history.js` keeps navigation and recently closed files, `tab-picker.js` the list of tabs. `workspace-model.js`
   validates pin paths and `workspace.js` applies each workspace session.
@@ -132,7 +136,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `sameWorkspace(target)` at its start, send every request through it, and stop when the workspace is another one.
 - Paths are the same in every workspace. Work that reads or writes after an `await` takes `sameWorkspace(target)` at its start and
   stops when it says no; `mutatePath()` binds rename and delete to their window. Verify
-  `node --test ui/js/desktop/apps/code-studio/editor-requests.test.cjs`.
+  `node --test` for `editor-requests.test.cjs` and `window-steps.test.cjs`.
 - `shellPart()` answers null when a window is closed or not built; only `render()`
   writes the frame, because it also wires it.
 - No path loses text or claims a save that did not happen (`document-files.js`, rules without DOM in
@@ -143,6 +147,38 @@ shared parts, then each feature with its model before its consumers, and `app.js
   line says so; every other failure keeps the tab with the reason and a way to try again. A save without an answer counts as
   not saved. Verify `TestCodeStudioEditorKeepsFilesSafeBrowser` and
   `node --test ui/js/desktop/apps/code-studio/document-model.test.cjs`.
+
+### Unsaved text
+
+What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_test.go` and `ui/code_studio_drafts_browser_test.go`
+(one test for each way in which it once did), and `node --test ui/js/desktop/apps/code-studio/drafts-model.test.cjs`.
+
+- Whoever asks first and waits afterwards compares again after the wait. `textMayGo(target, which, options)` in `closing.js` does
+  it for every way out (tab, tabs, window, workspace): it waits for `tabWork(tab)` (saves, format, rename), says so after 300 ms,
+  asks, and starts over while there is text the user has not given up. `given` holds what he has given up, word for word.
+- `mutatePath(target, entry, request, { follow, replaces })` is the only way to change a path. It locks the tabs of the path, and
+  of the file it replaces, in all windows of the workspace and waits for their saves. `follow` moves or closes the tabs before
+  anything that waits goes on. A save during a rename is written afterwards, under the new name.
+- A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
+  the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
+- `applyTabChanges()` in `tab-doc.js` is the only way a part changes the text of a tab. What follows from a change (marks, unsaved,
+  draft, auto save) then happens for every tab, on screen or not.
+- Drafts (`drafts.js`): every unsaved tab and every commit message has a copy in the IndexedDB `aurago.codeStudio.drafts`, one second
+  after the last key, every five seconds while somebody types on, and when the page is hidden or left. The key is
+  workspace, page and path; the copy has the text, the `sha` it is based on and the time, no undo history.
+  - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
+    screen is never trimmed. Files that hold secrets (`isSecretPath`) get none; keep the manual and the hint in the settings true.
+  - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. When the file on disk has another `sha`
+    the usual conflict notice shows it, now with "Compare".
+  - Each page (tab of the browser) writes copies of its own. Before it takes, replaces or deletes one of another page it asks over a
+    `BroadcastChannel` whether the text is on screen there. Of texts nobody shows, the one of this page comes back, else the
+    last typed one.
+  - They stay in this browser when somebody signs out. The settings have a switch, the number and size, and "Delete all drafts".
+  - Only pages with AuraGo's origin can read them. Generated apps, widgets, previews and players run in a sandbox without
+    `allow-same-origin` or on another port. Keep it that way: a frame with foreign code and this origin could read every draft.
+  - Without a storage everything works; `draftStore.trouble` and one line in the settings say so.
+- Files that come from the desktop belong to this computer. The desktop asks `CodeStudioApp.showsThisComputer(windowId)`; a window
+  with an SSH folder never opens them, another or a new window does (`desktop-files.js`).
 
 ### Frame, views and commands
 
@@ -192,6 +228,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   never dispatch synthetic keys or click hidden buttons from the palette.
   Palette and shortcut overlays close with their owner; closing another window
   must leave them intact. Dialogs trap keyboard focus and restore it on close.
+- A dialog lies in its own window (`mountDialogLayer`), which is `inert` behind it; other windows go on working. A question that comes
+  late takes no keyboard: in a window that is not active it waits for the user to come, and keys of somebody who is just typing
+  are not answers. The first focus is never on a button that destroys.
   Verify `TestCodeStudioCommandSearchBrowser`, `TestCodeStudioProjectIndexBrowser` and `node --test` for
   `palette-model`, `project-index-model`, `shortcut-keys` and `commands.test.cjs`.
 - One live `readOnly` policy (`policy.js`) comes from status and
@@ -238,13 +277,17 @@ shared parts, then each feature with its model before its consumers, and `app.js
 ### Workspace, session and start
 
 - `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its tabs, split, docks, open folders and recent files
-  (`session-model.js`, no DOM; `session.js`). `aurago.codeStudio.state.v2` keeps what all share: code size, run entries,
+  (`session-model.js`, no DOM; `session.js`). Each tab of the browser has its own copy in `sessionStorage`, which it reads first;
+  `localStorage` is what a new tab starts with. After a reload each window has its workspace again (`aurago.codeStudio.windows`).
+  A full storage is said once. `aurago.codeStudio.state.v2` keeps what all share: code size, run entries,
   project names and the last docks, with which a new workspace starts. `saveState()` leaves the stored session alone until
   the workspace is open and writes only what changed in its own window.
 - Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so
   none writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the
-  workspace: change them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Two pages of
-  the browser share the places; there the last change wins.
+  workspace: change them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Verify
+  `node --test ui/js/desktop/apps/code-studio/session-pages.test.cjs`.
+- A connection to another computer can take long: the window works on, the banner says where it is going and has a way back
+  (`workspaceConnectNext`), and `switchWorkspace` asks about unsaved text again when it is there.
 - All stored tabs (200 at most) are back at once; only files on screen are read (`tab-restore.js`). Any other tab has the
   problem `unread` until it is opened. Code that walks over tabs skips tabs with `tab.problem`; `tabProblem(tab)` answers null for an unread one.
   Verify `TestCodeStudioSessionTabsBrowser` and `node --test ui/js/desktop/apps/code-studio/session-model.test.cjs`.
@@ -313,8 +356,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   Verify `TestCodeStudioEditorTabsAndCrumbsBrowser`.
 - Save, Save All and Run share a per-tab serialized save queue. A completion
   clears dirty state only for the saved buffer; later edits remain intact.
-  Rename/delete wait for pending saves and block new saves until the path change
-  completes. Run retains its document and terminal session and stops after a
+  Rename/delete wait for pending saves; a save meanwhile is written after the path change. Run retains its document and terminal session and stops after a
   failed/superseded save or a removed/renamed document.
 - Keep editor rendering incremental.
   Textarea content updates synchronously; syntax highlighting coalesces at
@@ -538,8 +580,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `go test ./ui -run '(?i)(CodeStudio|LineBudget|I18n|Theme|Bundle)'`
 - Browser: `TestCodeStudio*Browser` and `TestDesktopCodeStudio*Browser` render the real shell,
   bundle, CodeMirror and xterm against an in-memory backend (no Docker) with
-  `AURAGO_RUN_BROWSER_SMOKE=1`; set `AURAGO_BROWSER_ARTIFACT_DIR` for
-  screenshots.
+  `AURAGO_RUN_BROWSER_SMOKE=1`; set `AURAGO_BROWSER_ARTIFACT_DIR` for screenshots. Small windows, forced colours, a full
+  storage: `ui/code_studio_room_browser_test.go`. Text of servers and programs stays text: `ui/code_studio_foreign_text_browser_test.go`.
 
 ## Child DOX Index
 

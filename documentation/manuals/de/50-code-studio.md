@@ -91,6 +91,9 @@ offenes Terminal hält ihn wach.
 Passwort oder Schlüssel bewahrt AuraGo in seinem Tresor auf. Meldet sich ein bekannter Computer mit einem anderen Schlüssel, öffnet
 Code Studio ihn nicht und zeigt, wie du den alten Schlüssel vergisst, wenn du den Grund kennst.
 
+Bis die Verbindung steht, arbeitest du im alten Arbeitsbereich weiter oder brichst mit **Abbrechen** ab. Eine Datei vom Desktop oder aus
+dem Dateimanager öffnet sich immer in einem Fenster mit den Dateien dieses Computers.
+
 Git, Sprachserver und Werkzeuge kommen bei einem SSH-Ordner von dem anderen Computer. Was dort fehlt, kann Code Studio nicht
 benutzen.
 
@@ -149,8 +152,21 @@ Verwerfen oder Ersetzen rückgängig machen**. Die Frage vor dem Löschen sagt d
 - **Formatieren:** **Umschalt+Alt+F** für Go, JavaScript, TypeScript und WasBas.
 
 Ein Punkt am Tab bedeutet: noch nicht gespeichert. Hat sich eine Datei auf der Festplatte geändert, während du daran schreibst,
-überschreibt Code Studio nichts. Eine Leiste über dem Text lässt dich wählen, ob du den Stand der Festplatte lädst oder ihn
-überschreibst. Ein Fenster mit ungespeicherten Dateien fragt vor dem Schließen.
+überschreibt Code Studio nichts. Eine Leiste über dem Text lässt dich beide Fassungen vergleichen, den Stand der Festplatte laden oder ihn
+überschreiben. Ein Fenster mit ungespeicherten Dateien fragt vor dem Schließen.
+
+### Ungespeicherter Text
+
+Stürzt der Browser ab oder lädst du die Seite neu, ist dein Text wieder da: Der Browser hebt etwa eine Sekunde nach dem Tippen eine Kopie
+auf, auch von der Nachricht für einen Commit. Der Text kommt als ungespeichert zurück, und eine Meldung bietet **Verwerfen** an. Hat sich die
+Datei inzwischen geändert, fragt dich Code Studio wie sonst auch.
+
+- Die Kopien liegen nur in diesem Browser. Sie verschwinden, sobald du speicherst oder verwirfst, spätestens nach 30 Tagen. Zusammen
+  belegen sie höchstens 50 MB, dann gehen die ältesten zuerst.
+- Beim Abmelden bleiben sie erhalten. An einem fremden Computer löschst du sie vorher: **Einstellungen → Dateien → Alle Entwürfe löschen**.
+  Dort schaltest du sie auch ab.
+- Dateien mit Geheimnissen, etwa `.env` oder private Schlüssel, bekommen **keine** Kopie. Speichere sie, bevor du die Seite verlässt.
+- In einem privaten Fenster hebt der Browser nichts auf. Die Einstellungen sagen es dir.
 
 ### Code verstehen
 
@@ -176,7 +192,7 @@ und Kleinschreibung, ganze Wörter und reguläre Ausdrücke ein. Hinter den drei
 welche aus, etwa `*.go` oder `docs/`.
 
 **Strg+Umschalt+H** öffnet das Feld zum Ersetzen. Du siehst vorher, was sich ändert, und ersetzt einen Treffer, eine Datei oder alles.
-In geöffneten Dateien ändert Code Studio nur den Text im Editor, speichern musst du sie selbst. Dateien, die sich seit der Suche geändert
+In geöffneten Dateien ändert Code Studio nur den Text im Editor. Ohne automatisches Speichern speicherst du sie selbst. Dateien, die sich seit der Suche geändert
 haben, lässt es aus und nennt sie.
 
 ## Git
@@ -253,7 +269,7 @@ Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere
 |---|---|
 | Darstellung | Farbschema des Codes, Schrift, Größe, Zeilenhöhe und Dichte |
 | Editor | Einrückung, Tabulatorbreite, Zeilenumbruch, Marken an geänderten Zeilen, Autor der Zeile, Code-Intelligenz, Hinweise im Code und Zahl der Verweise |
-| Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen |
+| Dateien | automatisch speichern, ungespeicherten Text aufheben, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen |
 | KI | das Sprachmodell von Aura, dazu, was sie zu sehen bekommt |
 | Tastatur | die Übersicht aller Tastenkürzel |
 
@@ -326,6 +342,8 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
   nicht heraus. Ein Shell-Befehl, den Aura ausführt, kann sie trotzdem ausgeben. Was sie nie sehen darf, gehört nicht in den
   Arbeitsbereich.
 - **Zugangsdaten** für SSH liegen im Tresor von AuraGo, nicht im Browser.
+- **Ungespeicherter Text** liegt als Kopie in deinem Browser (siehe [Ungespeicherter Text](#ungespeicherter-text)). Wer deinen Browser
+  benutzt, kann ihn lesen.
 - **Schreibgeschützt:** In einem schreibgeschützten Virtual Desktop kannst du lesen und suchen. Speichern, Terminal, Ausführen, Aura und
   alles, was Git ändert, sind gesperrt.
 
