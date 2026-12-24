@@ -69,6 +69,9 @@ func handleDesktopChat(s *Server) http.HandlerFunc {
 		if commands.IsStop(body.Message) {
 			operation = desktopStop
 		}
+		if isCodeStudioChatContext(body.Context) {
+			r = r.WithContext(withCodeStudioWork(r.Context()))
+		}
 		if !checkDesktopOperation(s, w, r, operation) {
 			return
 		}
@@ -145,6 +148,9 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 		operation := desktopExecute
 		if commands.IsStop(body.Message) {
 			operation = desktopStop
+		}
+		if isCodeStudioChatContext(body.Context) {
+			r = r.WithContext(withCodeStudioWork(r.Context()))
 		}
 		if !checkDesktopOperation(s, w, r, operation) {
 			return

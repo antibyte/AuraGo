@@ -218,7 +218,12 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   inspect on ordinary access. Discovery, workspace repair and seeding run only
   during startup/adoption. Docker I/O stays outside the state mutex; the
   lifecycle lock serializes startup/stop while allowing concurrent acquisitions.
-  Do not retry uncertain writes. `HoldTerminal` returns an idempotent lease:
+  Do not retry uncertain writes. `Service.HandOverCodeContainer` gives the running
+  container to the service for changed settings; without it, `Close` would stop all
+  programs because of any Desktop setting. Only a container that the new settings do not
+  allow stays behind and stops: network access switched off, another workspace folder or
+  another Docker host. Verify `TestCodeStudioContainerSurvivesOtherSettings` in
+  `internal/server`. `HoldTerminal` returns an idempotent lease:
   live sessions suspend idle stop, the last release restarts the idle interval,
   and timer generations reject callbacks superseded by activity. Verify
   `TestCodeContainerCachedParallelAccessDoesOneInspect` and

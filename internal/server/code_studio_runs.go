@@ -67,7 +67,7 @@ func newCodeStudioRunService(s *Server) codeStudioRunService {
 // caller ends its processes with a context of its own and calls done last. The error is a
 // codeStudioRemoteError.
 func (s *Server) beginCodeStudioProcesses(b codeStudioBackend, limit time.Duration) (ctx context.Context, done func(), err error) {
-	ctx, cancel, err := s.beginDesktopBackgroundRun(limit)
+	ctx, cancel, err := s.beginBackgroundRun(withCodeStudioWork(s.backgroundContext()), limit)
 	if err != nil {
 		refusal := &codeStudioRemoteError{Status: http.StatusForbidden, Code: err.Error(), Message: "The desktop does not allow this action.", Err: err}
 		if errors.Is(err, context.Canceled) {

@@ -657,6 +657,17 @@ Server-owned HTTP and cross-component integration contracts.
   `beginCodeStudioProcesses` check it for callers without a request. Switching it
   off ends runs, terminals and language servers. Verify
   `TestCodeStudioRoutesNeedTheSwitch`.
+- Saved settings end work of Code Studio only when `codeStudioAccess.refusal` refuses it
+  afterwards. Its requests, programs and agent turns carry `withCodeStudioWork`, which
+  gives them a registry of their own (`desktop_operation.go`). A feature that has to end
+  the work that its own setting no longer allows calls `desktopRuns.revoke()`;
+  `revokeDesktopRuns` ends both and belongs to the Desktop and Code Studio switches, the
+  read-only mode and the shutdown. Work in the container also ends with another Docker
+  host. A changed Desktop setting leads to a new Desktop service, which takes the
+  container over with its programs (`HandOverCodeContainer`, contract in
+  `internal/desktop/AGENTS.md`). Verify `TestCodeStudio*SurviveOtherSettings`,
+  `TestCodeStudioContainerSurvivesOtherSettings` and
+  `TestOtherSettingsStillEndOtherDesktopWork`.
 - Nothing calls the client of a pooled SSH connection directly: the SSH and SFTP
   libraries wait without end for a host that keeps the connection but does not
   answer. Use `openSession`, `startSession`, `ask`, `hangUp`, `files(ctx)` or

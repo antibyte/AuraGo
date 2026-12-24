@@ -271,9 +271,9 @@ func (env *runTestServer) requireNothingLeft(t *testing.T) {
 	t.Helper()
 	container := reflect.ValueOf(env.DesktopService.CodeContainer()).Elem()
 	waitCodeStudioLSP(t, "admissions, lease and goroutines of the runs", func() bool {
-		env.desktopRuns.mu.Lock()
-		desktop := len(env.desktopRuns.runs)
-		env.desktopRuns.mu.Unlock()
+		env.codeStudioWork.mu.Lock()
+		desktop := len(env.codeStudioWork.runs)
+		env.codeStudioWork.mu.Unlock()
 		env.dockerTerminalRuns.mu.Lock()
 		docker := len(env.dockerTerminalRuns.runs)
 		env.dockerTerminalRuns.mu.Unlock()
