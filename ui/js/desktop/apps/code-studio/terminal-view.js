@@ -138,24 +138,25 @@
         const host = session.pane && session.pane.querySelector('[data-terminal-state]');
         if (!host) return;
         const connecting = session.status === 'connecting';
-        const note = terminalNote(session, waited && (!connecting || !host.hidden || performance.now() - (session.connectingAt || 0) >= TERMINAL_CONNECTING_MS));
+        const note = terminalNotice(session, waited && (!connecting || !host.hidden || performance.now() - (session.connectingAt || 0) >= TERMINAL_CONNECTING_MS));
         const shown = note ? [note.text, note.tone, note.busy, ...note.actions.map(action => action.label)].join('\n') : '';
         if (host.dataset.shown === shown) return;
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !note;
-        host.dataset.tone = note ? note.tone : '';
         host.replaceChildren();
         if (note) {
             const icon = document.createElement('span');
             if (note.busy) icon.className = 'cs-loader';
             else {
                 icon.className = 'cs-terminal-note-icon';
+                icon.dataset.csTone = note.tone;
                 icon.innerHTML = csIcon(note.tone === 'warning' ? 'warning' : 'info', 14);
             }
             const text = document.createElement('span');
             text.className = 'cs-terminal-note-text';
             text.textContent = note.text;
+            if (note.tone === 'muted') text.dataset.csTone = 'muted';
             host.append(icon, text, ...note.actions.map(action => {
                 const button = studioButton(`cs-btn is-small${action.kind === 'primary' ? ' is-primary' : ''}`, action.run);
                 button.dataset.terminalAction = action.id;

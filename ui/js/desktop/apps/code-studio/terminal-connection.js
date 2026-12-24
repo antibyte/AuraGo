@@ -161,7 +161,7 @@
     }
 
     // The note below the screen: { text, tone, busy, actions: [{ id, label, kind, run }] }, null when there is nothing to say.
-    function terminalNote(session, waited) {
+    function terminalNotice(session, waited) {
         const connect = (kind, label) => ({ id: 'connect', kind, label: label || tr('codeStudio.terminalConnect', 'Connect'), run: () => restartTerminalSession(session) });
         if (session.status === 'connecting') {
             const text = workspaceIsRemote() ? tr('codeStudio.terminalConnectingTo', 'Connecting to {{host}}…', { host: workspaceHostLabel() }) : tr('codeStudio.terminalConnecting', 'Connecting…');

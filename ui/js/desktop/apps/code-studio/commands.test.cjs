@@ -22,9 +22,11 @@ test('every entry of a menu is a command, and no menu has one twice', () => {
     }
     assert.equal(new Set(placed).size, placed.length);
     // These act on a view, not on the window; their buttons and menus are in the heads of the views. What belongs to
-    // source control starts with "git-" and is reached from there.
+    // source control starts with "git-" and is reached from there, what belongs to a shell with "terminal-".
     const elsewhere = commands.map(command => command.id).filter(id => !placed.includes(id));
-    assert.deepEqual(elsewhere.filter(id => !id.startsWith('git-')).sort(), ['collapse-all', 'knowledge', 'refresh']);
+    assert.deepEqual(elsewhere.filter(id => !/^(git|terminal)-/.test(id)).sort(), ['collapse-all', 'knowledge', 'refresh']);
+    const terminalMenus = /function terminalScreenMenu\([^]*/.exec(read('terminal-input.js'))[0];
+    assert.deepEqual(elsewhere.filter(id => id.startsWith('terminal-') && !terminalMenus.includes(`'${id}'`)), []);
     const menu = /function gitMoreItems\(\)[^]*?\n    \}/.exec(read('git.js'))[0];
     const buttons = elsewhere.filter(id => id.startsWith('git-') && !menu.includes(`'${id}'`));
     assert.deepEqual(buttons.sort(), ['git-commit', 'git-commit-push', 'git-sync']);

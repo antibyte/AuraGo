@@ -62,7 +62,7 @@
         const copied = await writeClipboardText(text, term.textarea);
         if (!isLiveInstance(instance)) return;
         if (copied) term.clearSelection();
-        runWithInstance(instance, () => flashStatus(copied ? tr('desktop.copied', 'Copied') : tr('codeStudio.copyFailed', 'The browser does not allow copying here')));
+        runWithInstance(instance, () => flashStatus(copied ? tr('desktop.copied', 'Copied!') : tr('codeStudio.copyFailed', 'The browser does not allow copying here')));
     }
 
     // True when the text is in the clipboard. A page without a secure connection has only the old way, which needs a field with

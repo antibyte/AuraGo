@@ -20,16 +20,16 @@
 
     registerStudioCommands('run', [
         ['terminal-split', () => tr('codeStudio.terminalSplit', 'Split Terminal'), {
-            icon: 'split-right', writes: true, words: ['split terminal', 'second shell', 'side by side', 'terminal teilen', 'zweite konsole', 'nebeneinander'],
+            icon: 'split-right', writes: true, words: ['second shell', 'side by side', 'terminal split', 'terminal teilen', 'zweite konsole', 'nebeneinander'],
             when: () => viewIsVisible('terminal') && canSplitTerminal(), why: () => whyNotSplitTerminal() || terminalScreenMissing(), run: () => splitTerminalSession()
         }],
         ['terminal-find', () => tr('codeStudio.terminalFind', 'Find in Terminal'), {
             icon: 'search', words: ['find in terminal', 'search output', 'im terminal suchen', 'ausgabe durchsuchen'],
-            when: () => viewIsVisible('terminal') && !!terminalFindScreen(), why: terminalScreenMissing, run: () => openTerminalFind()
+            when: () => viewIsVisible('terminal') && !!terminalFindScreen(), why: () => terminalScreenMissing(), run: () => openTerminalFind()
         }],
         ['terminal-clear', () => tr('codeStudio.terminalClear', 'Clear Terminal'), {
             icon: 'trash', words: ['clear terminal', 'cls', 'clear screen', 'terminal leeren', 'bildschirm leeren'],
-            when: () => viewIsVisible('terminal') && !!activeTerminalSession() && !activeTerminalItem(), why: terminalScreenMissing, run: () => clearTerminal()
+            when: () => viewIsVisible('terminal') && !!activeTerminalSession() && !activeTerminalItem(), why: () => terminalScreenMissing(), run: () => clearTerminal()
         }],
         ['terminal-rename', () => tr('codeStudio.terminalRename', 'Rename Terminal'), {
             icon: 'rename', words: ['rename terminal', 'name shell', 'terminal umbenennen', 'konsole benennen'],
@@ -38,7 +38,7 @@
         }],
         ['terminal-close', () => tr('codeStudio.terminalClose', 'Close Terminal'), {
             icon: 'close', words: ['kill terminal', 'close terminal', 'end shell', 'terminal schließen', 'konsole beenden'],
-            when: () => viewIsVisible('terminal') && !!activeTerminalSession() && !activeTerminalItem(), why: terminalScreenMissing, run: () => closeTerminalSession(state.activeTerminalSession)
+            when: () => viewIsVisible('terminal') && !!activeTerminalSession() && !activeTerminalItem(), why: () => terminalScreenMissing(), run: () => closeTerminalSession(state.activeTerminalSession)
         }]
     ]);
 

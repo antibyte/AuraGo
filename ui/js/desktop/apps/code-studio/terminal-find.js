@@ -138,7 +138,7 @@
             event.preventDefault();
             event.stopPropagation();
         }));
-        const width = new ResizeObserver(() => bar.classList.toggle('is-narrow', bar.parentElement && bar.parentElement.clientWidth < 420));
+        const width = new ResizeObserver(() => bar.classList.toggle('is-narrow', bar.parentElement && bar.parentElement.clientWidth < 340));
         width.observe(find.host);
         return bar;
     }

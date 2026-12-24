@@ -450,10 +450,8 @@
                 state.lastDiagnosticsAt = Date.now();
                 refreshHeads();
                 // What was found stands in the list and in the status bar already.
-                if (failed && !parsed.length) {
-                    flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
-                    renderStatus(state.statusMessage);
-                } else if (!parsed.length) flashStatus(tr('codeStudio.checkClean', '{{name}}: no problems found', { name: plan.source }));
+                if (failed && !parsed.length) flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
+                else if (!parsed.length) flashStatus(tr('codeStudio.checkClean', '{{name}}: no problems found', { name: plan.source }));
                 else renderStatus();
             });
         } catch (err) {

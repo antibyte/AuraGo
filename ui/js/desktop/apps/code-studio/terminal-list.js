@@ -203,10 +203,10 @@
         row.tabIndex = active ? 0 : -1;
         icon.classList.toggle('cs-loader', sign === 'loading');
         setIcon(icon, sign === 'loading' ? '' : sign, 14);
-        setAttribute(icon, 'data-tone', item ? item.tone || null : busy ? 'success' : null);
+        setAttribute(icon, 'data-cs-tone', item ? item.tone || null : busy ? 'success' : null);
         if (!row.querySelector('.cs-terminal-rename')) setText(row.querySelector('.cs-row-label'), name);
         setText(end, item ? String(item.trailing || '') : place);
-        setAttribute(end, 'data-tone', item && item.tone || null);
+        setAttribute(end, 'data-cs-tone', item && item.tone || null);
         setAttribute(row, 'title', item ? item.title || name : [place ? `${place}: ${name}` : name, program || (session.status === 'closed' && session.end ? terminalEndText(session.end) : '')].filter(Boolean).join('\n'));
         close.hidden = !!item && typeof item.close !== 'function';
         setAttribute(close, 'title', closeText);

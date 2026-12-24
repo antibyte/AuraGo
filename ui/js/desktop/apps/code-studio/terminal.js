@@ -104,10 +104,15 @@
         return Math.round(TERMINAL_FONT * clampEditorFontSize(state.editorFontSize) / DEFAULT_EDITOR_FONT_SIZE * 2) / 2;
     }
 
+    // What programs print is as quiet as the rest of the dock. The cursor and bold white stand out.
+    function terminalColors() {
+        return { ...terminalTheme(), foreground: resolveColor('--cs-soft') };
+    }
+
     function terminalOptions() {
         return {
-            cursorBlink: true, fontFamily: terminalFont(), fontSize: terminalFontSize(), lineHeight: 1.15,
-            scrollback: TERMINAL_SCROLLBACK, theme: terminalTheme(), minimumContrastRatio: 4.5, // Programs combine the colours freely.
+            cursorBlink: true, showCursorImmediately: true, fontFamily: terminalFont(), fontSize: terminalFontSize(), lineHeight: 1.15,
+            scrollback: TERMINAL_SCROLLBACK, theme: terminalColors(), minimumContrastRatio: 4.5, // Programs combine the colours freely.
             allowProposedApi: true, // The marks of the search need it.
             linkHandler: terminalLinkHandler()
         };
@@ -366,7 +371,7 @@
 
     on('settings', payload => {
         if (!payload || payload.source !== 'theme' || !state.terminalSessions.length) return;
-        const theme = terminalTheme();
+        const theme = terminalColors();
         const fontFamily = terminalFont();
         state.terminalSessions.forEach(({ term }) => { if (term) Object.assign(term.options, { theme, fontFamily }); });
         scheduleTerminalFit();
