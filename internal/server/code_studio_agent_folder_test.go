@@ -123,3 +123,21 @@ func TestCodeStudioNotesTheToolsThatAreNotClosed(t *testing.T) {
 		t.Errorf("the checkpoint notes %v, but these can still use the desktop: %v", noted, open)
 	}
 }
+
+// A tool that changes files on another machine counts as well. Reading there does not.
+func TestCodeStudioNotesChangesOnOtherMachines(t *testing.T) {
+	for _, tc := range []struct {
+		tool, operation string
+		want            bool
+	}{
+		{"transfer_remote_file", "", true},
+		{"remote_control_files", "write_file", true}, {"remote_control_files", "json_edit", true}, {"remote_control_files", "read_file", false},
+		{"remote_control_shell", "execute_command", true}, {"remote_control_desktop", "desktop_input", true},
+		{"remote_control", "edit_file", true}, {"remote_control", "list_files", false}, {"remote_control_devices", "list_devices", false},
+		{"execute_remote_shell", "", true}, {"filesystem", "write_file", false},
+	} {
+		if got := codeStudioChangesUnseen(agent.ToolCall{Action: tc.tool, Operation: tc.operation}); got != tc.want {
+			t.Errorf("%s %s = %v", tc.tool, tc.operation, got)
+		}
+	}
+}

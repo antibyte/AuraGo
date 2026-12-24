@@ -796,7 +796,7 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioTurnDoesNotDeleteCredentials`,
   `TestCodeStudioTurnContextsKeepCredentials` and `go test ./internal/codehistory`.
 - During the same turns the folder of the desktop is closed to every tool that is not one
-  of the desktop service (`withClosedDesktop` in `code_studio_agent_folder.go`; contract of
+  of the desktop service (`withClosedWorkspace` in `code_studio_agent_folder.go`; contract of
   `tools.WithClosedFolder` in `internal/tools/AGENTS.md`). Only the desktop service keeps
   credentials back and reports a change to the checkpoint. The tools that run programs are
   not closed: `codeStudioShellTools`, which the checkpoint notes, and
@@ -804,6 +804,12 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioTurnClosesTheDesktopForOtherTools`,
   `TestCodeStudioTurnContextsCloseTheDesktop` and
   `TestCodeStudioNotesTheToolsThatAreNotClosed`.
+- The host of an open SSH workspace is closed in the same way (`remote.WithClosedHost`,
+  contract in `internal/remote/AGENTS.md`): no file transfer and no command of a remote
+  device gets there, whatever the inventory calls it. On other machines both stay allowed,
+  and the checkpoint notes the ones that change something (`codeStudioChangesUnseen`).
+  `execute_remote_shell` runs a program and stays open like the other ones. Verify
+  `TestCodeStudioTurnClosesItsSSHHost*` and `TestCodeStudioNotesChangesOnOtherMachines`.
 - `GET conversations` lists the sessions of one workspace from their messages
   (`memory.SessionOverviews`). Reading them needs the scope of the chat itself, `admin`.
   A conversation of another workspace is unknown, not forbidden. Titles pass

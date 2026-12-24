@@ -162,7 +162,7 @@ func (t *codeStudioTurn) recorder(ws string) *codeStudioTurnRecorder {
 func (s *Server) beginCodeStudioTurn(ctx context.Context, chat desktopChatContext, message string) (context.Context, *codeStudioTurn, error) {
 	if chat.asksOnly() { // nothing to record
 		attach := func(ctx context.Context) context.Context {
-			return s.withClosedDesktop(attachCodeStudioAsk(ctx), chat.chatWorkspaceID())
+			return s.withClosedWorkspace(attachCodeStudioAsk(ctx), chat.chatWorkspaceID())
 		}
 		return agent.WithDelegatedValues(attach(ctx), attach), nil, nil
 	}
@@ -188,10 +188,10 @@ func attachCodeStudioAsk(ctx context.Context) context.Context {
 }
 
 // attach makes a context report its changes to the turn, keeps the content of files with
-// credentials from it and leaves the desktop to the tools of the desktop. Co-agents get it
-// as well.
+// credentials from it and leaves the workspace and the desktop to their own tools. Co-agents
+// get it as well.
 func (t *codeStudioTurn) attach(ctx context.Context) context.Context {
-	ctx = desktop.WithContentGuard(t.h.server.withClosedDesktop(ctx, t.main.ws), codeStudioSecretGuard{})
+	ctx = desktop.WithContentGuard(t.h.server.withClosedWorkspace(ctx, t.main.ws), codeStudioSecretGuard{})
 	return desktop.WithMutationObserver(context.WithValue(ctx, codeStudioTurnKey{}, t), codeStudioTurnObserver{t})
 }
 
@@ -233,6 +233,13 @@ func (t *codeStudioTurn) claim(ctx context.Context, sessionID, message string) e
 var codeStudioShellTools = []string{"execute_shell", "execute_python", "execute_sandbox", "execute_sudo", "execute_remote_shell", "remote_execution",
 	"run_tool", "execute_skill", "run_agent_skill_script"}
 
+// codeStudioChangesUnseen also counts what the turn does on other machines. Reading there
+// changes nothing.
+func codeStudioChangesUnseen(call agent.ToolCall) bool {
+	return slices.Contains(codeStudioShellTools, call.Action) ||
+		slices.Contains(agent.RemoteFileTools, call.Action) && agent.DescribeAction(call, nil).Mutating
+}
+
 // watch lets the checkpoint know about the tools it cannot look into.
 func (t *codeStudioTurn) watch(run *agent.RunConfig) {
 	if t == nil || t.main.id == "" {
@@ -244,7 +251,7 @@ func (t *codeStudioTurn) watch(run *agent.RunConfig) {
 	}
 	earlier := hooks.BeforeTool
 	hooks.BeforeTool = func(ctx context.Context, call agent.ToolCall) error {
-		if slices.Contains(codeStudioShellTools, call.Action) {
+		if codeStudioChangesUnseen(call) {
 			t.main.noteCommand()
 		}
 		if earlier != nil {

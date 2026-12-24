@@ -323,6 +323,9 @@ func checkDispatchActionPolicy(ctx context.Context, tc ToolCall, dc *DispatchCon
 	if refusal := checkClosedFolder(ctx, tc, dc); refusal != nil {
 		return refusal
 	}
+	if refusal := checkClosedHost(ctx, tc, dc); refusal != nil {
+		return refusal
+	}
 	if reason := roleToolRestriction(tc, dc); reason != "" {
 		return &ToolDispatchResult{Output: reason, Status: ToolResultDenied, IsError: true}
 	}

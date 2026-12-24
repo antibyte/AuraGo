@@ -2,17 +2,26 @@ package server
 
 import (
 	"context"
+	"errors"
+	"io"
+	"net"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
+	"time"
 
+	"aurago/internal/remote"
 	"aurago/internal/tools"
 )
 
-// withClosedDesktop leaves the folder of the desktop to the tools of the desktop while the
-// agent works for Code Studio. Only they keep files with credentials back and report their
-// changes to the checkpoint. The other file tools reach all of agent_workspace, and the
-// desktop lies in there. The files of an SSH workspace are out of their reach anyway.
-func (s *Server) withClosedDesktop(ctx context.Context, workspaceID string) context.Context {
+// withClosedWorkspace leaves the files of the desktop and of the open workspace to the tools
+// that belong to them, while the agent works for Code Studio. Only these tools keep files
+// with credentials back and report their changes to the checkpoint. The other file tools
+// reach all of agent_workspace, and the desktop lies in there. The host of an SSH workspace
+// is closed as a whole, because a transfer or a remote device could use any path there. The
+// programs that the agent starts itself (codeStudioShellTools) are the limit of both.
+func (s *Server) withClosedWorkspace(ctx context.Context, workspaceID string) context.Context {
 	cfg := s.ConfigSnapshot()
 	if cfg == nil {
 		return ctx
@@ -24,8 +33,63 @@ func (s *Server) withClosedDesktop(ctx context.Context, workspaceID string) cont
 	answer := closedLocalWorkspace
 	if workspaceID != codeStudioLocalWorkspaceID {
 		answer = closedDesktopFiles
+		ctx = remote.WithClosedHost(ctx, newCodeStudioHandlers(s).closedHost(workspaceID))
 	}
 	return tools.WithClosedFolder(ctx, tools.ClosedFolder{Path: folder, Answer: answer})
+}
+
+const codeStudioHostNameWait = 15 * time.Second
+
+// closedHost describes the host of an SSH workspace. Nothing is asked before a tool needs it.
+func (h codeStudioHandlers) closedHost(workspaceID string) remote.ClosedHost {
+	device := func(ctx context.Context) (string, error) {
+		store, err := h.workspaceStore(ctx)
+		if err != nil {
+			return "", err
+		}
+		rec, err := store.Get(ctx, workspaceID)
+		return rec.DeviceID, err
+	}
+	var known atomic.Value // the name; a busy host must not hold up commands to others
+	return remote.ClosedHost{
+		Address: func(ctx context.Context) (string, error) {
+			id, err := device(ctx)
+			if err != nil {
+				return "", err
+			}
+			target := h.codeStudioSSHTargetFor(h.remoteState(), id)
+			if target.Host == "" {
+				return "", errors.New("the device of the workspace has no address")
+			}
+			return net.JoinHostPort(target.Host, strconv.Itoa(target.Port)), nil
+		},
+		Name: func(ctx context.Context) (string, error) {
+			if name, ok := known.Load().(string); ok {
+				return name, nil
+			}
+			id, err := device(ctx)
+			if err != nil {
+				return "", err
+			}
+			ctx, cancel := context.WithTimeout(ctx, codeStudioHostNameWait)
+			defer cancel()
+			var name strings.Builder
+			err = h.remoteState().pool.withConn(ctx, id, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) error {
+				name.Reset()
+				code, err := c.run(ctx, "uname -n", nil, &name, io.Discard, nil)
+				if err == nil && code != 0 {
+					err = errors.New("the host does not tell its name")
+				}
+				return err
+			})
+			if err != nil {
+				return "", err
+			}
+			known.Store(name.String())
+			return name.String(), nil
+		},
+		Answer: "This is the host of the open workspace, which this tool cannot use during this request. Use code_studio_workspace for the files of the workspace.",
+	}
 }
 
 func closedLocalWorkspace(named, file string) string {
