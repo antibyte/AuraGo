@@ -56,4 +56,3 @@
 @container code-studio (width < 640px) {
     .cs-git-back.cs-iconbtn { display: inline-grid; }
 }
-
