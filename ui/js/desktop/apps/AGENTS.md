@@ -3177,8 +3177,12 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
 
 - `tresor.js` owns setup, recovery confirmation, note/file workflows, encrypted note autosave/draft recovery, the five-minute idle lock and window disposal. Desktop close awaits saves and reports failures. Explicit, idle and pagehide locks immediately clear decrypted state even during failed/pending writes; only completed ciphertext drafts survive. Late operations cannot alter a newer session. Commit note selection only after loading/decryption succeeds, and keep both draft fields in state across redraws. `perform()` clears `busy` before it forgets a session and always clears it afterwards: `forget()` bumps the epoch, so a `finally` that only ran under the task guard would leave every control disabled for good. Errors are classified by the server's `code`, never by status or prose: `desktop_readonly` and `desktop_disabled` show a message and keep the vault open (unsaved drafts survive a policy change), while `admin_required` and `https_required` lock it. Drafts are pruned when their entry is deleted and on every `refresh()` for records the list no longer has; a re-import resets the file input, and a selected row carries `aria-current`. A Desktop import goes through `readBounded`: `Content-Length` is only a hint, so the body is read in pieces and dropped past the 50 MiB limit instead of being buffered whole first (the browser fixture serves it chunked). `tresor-crypto.js` derives Argon2id keys with locally copied `argon2id@1.0.1` WASM, wipes its entire workspace and encrypts metadata and bodies with Web Crypto AES-256-GCM. `parseKdf` reads the stored label (empty means the frozen `KDF_V1` values) and bounds it, because a header cannot be authenticated; new headers always carry `KDF_LABEL`. Never send passwords, recovery keys or plaintext to `/api/desktop/tresor` or persistent browser storage. Sizes are translated through `desktop.bytes`/`desktop.kib`/`desktop.mib`, never hardcoded English units. The door artwork is decorative; forms stay keyboard-accessible and reduced motion disables the opening effect. Verify `TestDesktopTresorBrowser` (including `checkTresorFailureRecovery`) and `npm run test:tresor-crypto`.
 
-- Game Maker's existing asset browser includes sprite packs and individual 3D
-  models. `game-maker-studio-models.js` owns one disposable viewer per modal,
+- Game Maker Studio previews fixed sheets, assemblies and pixel atlases in
+  `game-maker-studio-assets.js`. Decode the selected clip and layers before
+  advancing. Share one clock across parts, pause offscreen and resume at the
+  displayed pose. Release the clock, observer and object URLs on viewer changes.
+  Keep the sheet aspect ratio. Verify with `TestGameMakerWorldAssetBrowser`.
+  `game-maker-studio-models.js` owns one disposable 3D viewer per modal,
   sharing the pinned local 0.187.0 runtime helper. Cancel pending fetches and
   release rigs, controls, shadow maps and renderer on replacement/close/dispose.
   Render only on interaction or while an animation is playing and visible.
@@ -5987,7 +5991,7 @@ registration lives in `internal/desktop/types.go`.
   Split modules (soft budget **≤1000 lines** per file): `galaxa-entities-{core,
   spawning, behaviors, combat, weapons}.js`, `galaxa-render-{effects, stage, hud,
   world}.js`, `galaxa-audio-{core, sfx, music}.js`, `galaxa-enemy-motion.js`,
-  `galaxa-enemy-fx.js`.
+  `galaxa-enemy-fx.js`, `galaxa-enemy-tactics.js`.
   Orchestrator glue stays in `galaxa-entities.js`, `galaxa-render.js`, and
   `galaxa-audio.js`.
 - `galaxa-campaign.js` owns seeded run randomness, the pause-aware game
@@ -6018,11 +6022,22 @@ registration lives in `internal/desktop/types.go`.
   cross run/disposal boundaries. Desktop `isActive` gates all controls;
   focus loss pauses and releases held input. The 540x720 field fits the
   available viewport at DPR 1/2 without cropping; touch has Parry/Super buttons.
-- New gameplay audio is synthesized. Separate music/SFX buses feed the
-  master compressor; SFX have a 32-voice priority cap and cached noise.
-  Music is scheduled against the audio clock with 120 ms lookahead and
-  bar-boundary transitions. Keep `img/audio/galaga.mp3` unchanged for title
-  and demo, and stop it before synthesized gameplay. Persist volume zero.
+- New gameplay audio is synthesized. Dual-bus chains feed the master
+  compressor: SFX go through `sfxTone` (4.5 kHz highshelf) with a dedicated
+  `reverbBus -> reverbNode -> reverbGain -> sfxBus` return; music goes through
+  `musicFilter` (dynamic lowpass) and `musicMidScoop` (1.9 kHz peaking dip)
+  with an isolated `musicReverbBus -> musicReverbNode -> musicReverbGain ->
+  musicBus` return reusing the 0.55 s stereo IR buffer. SFX keep a 32-voice
+  priority cap, `ctx.sfxCooldown` throttling (64-key cap), cached noise, and
+  scale-harmonized cues via `MusicEngine.getActiveScale()`; music keeps a
+  40-voice cap, `opts.pitchDur`, optional ADSR (`sustain`/`decay`/`release`),
+  optional vibrato LFO (`vibDepth`/`vibRate`), 6 distinct biome motifs
+  (`scale`/`kickSteps`/`snareSteps`/`bassStyle`/`leadVib`), 8-bar phrasing,
+  filtered-noise ambient layers, 120 ms lookahead and bar-boundary shimmer
+  transitions. Keep `img/audio/galaga.mp3` unchanged for title and demo,
+  sync its volume via `GalagaMusic.syncVolume()` (`vol * musicVol / 100`),
+  and stop it before synthesized gameplay. Persist volume zero.
+  Verify `scripts/test-galaxa-audio-system.mjs` and `TestGalaxaAudioSystem*`.
 - Arcade acceptance: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
   'Galaxa|AdaptiveMusic' -count=1`; the 30-minute real-time browser run also
   needs `AURAGO_GALAXA_SOAK_SECONDS=1800` and Go `-timeout 35m`.
@@ -6080,6 +6095,20 @@ registration lives in `internal/desktop/types.go`.
   `ctx.mirrorDuplicateBullets(fromIdx)` for rockets and normal fire. SFX:
   `rocketLaunch`, `rocketHit`, `mineDrop`, `mineExplode`, `megabomb`.
   `collectPU` tracks every pickup in `collectedPU` at entry for `power_collector`.
+- `galaxa-enemy-tactics.js` owns the tactical enemy systems (`GC.createEnemyTactics`,
+  loaded right after `galaxa-enemy-fx.js`, ticked from `updateExp`, cleared in
+  `resetRun`/`startStage` and outside `PLAYING`/`STAGE_INTRO`, drawn via
+  `ctx.drawEnemyTacticsWorld(c)` between `drawEnemyFxWorld` and `renderDangers`):
+  escort V-formation dives and leader breaks (`GC.ESCORT_DIVE`), `shield_bee` Aegis
+  Link conduits (`GC.AEGIS_LINK`), `flicker` mid-dive mirage decoys (`GC.FLICKER`),
+  `martyr` delayed 4-bolt cross-bursts (`GC.MARTYR`), special bullet stepping
+  (`boomerang_shot`, `burst_orb`), `boomerang`/`flank_cut` dive-path turn whips,
+  species-specific hit marks, sniper lock-on reticle, dive intent chevrons,
+  kamikaze surged cones, low-HP hull smoke, and attacker dive thruster plumes
+  (`GC.ATTACKER_THRUST_COL`), all bounded by `GC.FX_CAPS` (`tactics`, `mirage`,
+  `martyr`, `thruster`). Matching mute-guarded SFX: `escortLaunch`, `leaderBreak`,
+  `mirageSplit`, `martyrWarn`, `martyrBurst`, `turnWhip`, `orbSplit`, `aegisLink`.
+  Verify `scripts/test-galaxa-enemy-tactics.mjs` and `TestGalaxaEnemyTactics*`.
 - Game mode logic lives in `galaxa-modes.js` (`GC.createModes(ctx)`): `gauntlet`
   (12 curated waves, no shop, 3 lives), `hyperdrive` (endless speed ramp +
   rotating modifiers; spawning/HP scaling matches `endless`), `mirror`
@@ -6088,7 +6117,11 @@ registration lives in `internal/desktop/types.go`.
   bullet-time recovery. Settings `mode` cycle plays `modeSelect` once via
   `GC.applySettingsInput`; daily challenge remains title hotkey `D`.
 - Adaptive biome layers in `galaxa-adaptive-music.js` attach to the active base
-  theme from `ctx.modesGetBaseMusicTheme`, not hardcoded `gameplay`.
+  theme from `ctx.modesGetBaseMusicTheme`, not hardcoded `gameplay`; Stage 1
+  initializes its ambient layer explicitly. `recompute()` unifies `baseTempo`,
+  `combo`, `bossPhase`, `enemies` and `health` (resetting to neutral when
+  `settings.adaptiveMusic` is false), and `updateMusicAtmosphere()` drives
+  `ctx.setMusicFilter` for freeze, slow-mo, super charge, shop and pause.
 - New Galaxa constants (biomes, super defs, parry tuning, explosion profiles)
   are added to `galaxa-constants.js`, not duplicated in game logic files.
 - Galaxa visible UI strings use `galaxa.*` keys in all
@@ -7751,6 +7784,11 @@ Verification (System World):
   `fxDrawWorld` and `renderDangers` and ticked from `updateExp`. Keep its pools
   bounded by `GC.FX_CAPS` and clear them outside `PLAYING`/`STAGE_INTRO`.
   No child DOX file needed.
+- `galaxa-enemy-tactics.js` owns escort V-dives, Aegis Links, `flicker` mirage
+  decoys, `martyr` beacons, `boomerang_shot`/`burst_orb` stepping, species hit
+  marks, sniper lock-on reticles, dive intent chevrons, low-HP smoke and dive
+  thrusters via `GC.createEnemyTactics`. Keep pools bounded by `GC.FX_CAPS` and
+  clear them outside `PLAYING`/`STAGE_INTRO`. No child DOX file needed.
 - `writer.js`, `writer-session.js`, `writer-panels.js` - Native DOCX Autor,
   revision-aware persistence, document panels and isolated AI suggestions.
   `desktop-app-writer.css` owns chrome only; the engine owns document geometry.

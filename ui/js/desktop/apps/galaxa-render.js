@@ -31,6 +31,7 @@
                 ctx.renderGame();
                 if (ctx.fxDrawWorld) ctx.fxDrawWorld(c);
                 if (ctx.drawEnemyFxWorld) ctx.drawEnemyFxWorld(c);
+                if (ctx.drawEnemyTacticsWorld) ctx.drawEnemyTacticsWorld(c);
                 ctx.renderDangers();
                 c.restore();
                 if (ctx.fxDrawOverlay) ctx.fxDrawOverlay(c);
