@@ -37,7 +37,7 @@
             const result = await apiClient.gitShow(id, repository);
             if (tab.commitRequest === request) Object.assign(tab, { commit: result, short: result.short || tab.short });
         } catch (err) {
-            if (tab.commitRequest === request) tab.error = runWithInstance(target, () => gitErrorMessage(err)) || String(err);
+            if (tab.commitRequest === request) tab.error = runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.commitRequest !== request) return;
         runWithInstance(target, () => {
@@ -82,7 +82,7 @@
         let body;
         if (!commit) {
             body = `<div class="cs-diff-content">${tab.error ? `<div class="cs-empty" role="alert"><div class="cs-empty-hint">${esc(tab.error)}</div></div>`
-                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit...'))}</span></span>`}</div>`;
+                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit…'))}</span></span>`}</div>`;
         } else {
             const files = Array.isArray(commit.files) ? commit.files : [];
             body = `<div class="cs-git-commit-meta">

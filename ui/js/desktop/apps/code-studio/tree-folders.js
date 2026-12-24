@@ -47,7 +47,7 @@
         }, err => {
             if (err.code === 'workspace_changed' || tree.loading.get(path) !== read || quiet) return null;
             if (!isLiveInstance(target)) return null;
-            const text = runWithInstance(target, () => fileErrorText(err));
+            const text = runWithInstance(target, () => errorText(err));
             tree.failed.set(path, text);
             if (path === target.currentPath) target.treeError = text;
             return null;

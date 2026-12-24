@@ -434,7 +434,7 @@
         target.diagnosticsRunning = true;
         runWithInstance(target, () => {
             refreshHeads();
-            renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking...'));
+            renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking…'));
         });
         const request = Symbol();
         target.diagnosticsRequest = request;

@@ -294,6 +294,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/session-model.js',
       'ui/js/desktop/apps/code-studio/session.js',
       'ui/js/desktop/apps/code-studio/dialogs.js',
+      'ui/js/desktop/apps/code-studio/error-text.js',
       'ui/js/desktop/apps/code-studio/undo-model.js',
       'ui/js/desktop/apps/code-studio/undo-notice.js',
       // Editor area

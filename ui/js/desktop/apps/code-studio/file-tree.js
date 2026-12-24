@@ -129,7 +129,7 @@
         const button = (id, icon, label) => `<button type="button" class="cs-btn" data-tree-do="${id}">${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
         const page = (role, title, hint, buttons) => `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${title ? `<div class="cs-empty-title">${esc(title)}</div>` : ''}${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}${buttons ? `<div class="cs-empty-actions">${buttons}</div>` : ''}</div>`;
         if (kind === 'loading') {
-            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files...'))}">${'<i></i>'.repeat(7)}</div>`;
+            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files…'))}">${'<i></i>'.repeat(7)}</div>`;
         } else if (kind === 'error') {
             box.innerHTML = page('alert', listing ? '' : tr('codeStudio.filesFailed', 'The files could not be read'),
                 listing ? tr('codeStudio.filesOld', 'The files could not be read again, so this list may be old. {{error}}', { error: treeError }) : treeError,

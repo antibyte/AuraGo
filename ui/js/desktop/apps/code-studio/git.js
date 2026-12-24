@@ -253,7 +253,7 @@
             askGitIdentity();
             return;
         }
-        const message = gitErrorMessage(err);
+        const message = errorText(err);
         if (!message) return;
         appendOutput(message, 'git');
         const terminal = { id: 'terminal', icon: 'terminal', label: tr('codeStudio.gitOpenTerminal', 'Open terminal'), write: true, run: addTerminalSession };

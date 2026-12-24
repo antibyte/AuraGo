@@ -102,14 +102,14 @@
         page.className = 'cs-unread-page';
         page.tabIndex = -1;
         page.setAttribute('role', 'group');
-        page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
+        page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(tab.path) }));
         page.setAttribute('aria-busy', 'true');
         host.append(page);
         tab.waitPage = page;
         // A fast answer needs no word about it.
         const note = setTimeout(bind(() => {
             showOpening(true);
-            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(tab.path) }));
         }), OPEN_NOTE_DELAY_MS);
         readUnreadTab(instance, tab);
         return {

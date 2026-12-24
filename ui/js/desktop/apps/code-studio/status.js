@@ -204,7 +204,7 @@
         switch (state.containerStatus) {
             case 'running': return tr('codeStudio.containerRunning', 'Container running');
             case 'error': return tr('codeStudio.containerFailed', 'Container error');
-            default: return tr('codeStudio.containerStarting', 'Container starting...');
+            default: return tr('codeStudio.containerStarting', 'Container starting…');
         }
     }
 
@@ -215,7 +215,7 @@
         if (detail && problem) return detail + ': ' + problem;
         if (problem) return problem;
         if (detail && detail !== 'running') return detail;
-        return tr('codeStudio.starting', 'Starting container...');
+        return tr('codeStudio.starting', 'Starting container…');
     }
 
     function containerIdleLabel(info) {

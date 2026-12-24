@@ -316,7 +316,7 @@
             container.innerHTML = shellMarkup();
             watchStudioTheme();
             buildShell();
-            coverEditor(tr('codeStudio.starting', 'Starting container...'));
+            coverEditor(tr('codeStudio.starting', 'Starting container…'));
         });
         try {
             // The editor and its font load while the container starts.
@@ -335,7 +335,7 @@
             if (context && context.path) await runAsyncStep(instance, () => openPath(context.path));
             await runAsyncStep(instance, workspaceReady);
         } catch (err) {
-            if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(err.message || String(err)));
+            if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
     }
 
@@ -587,7 +587,7 @@
         if (!terminal) return;
         state.runSession = terminal;
         command = workspaceShellCommand(command);
-        renderStatus(tr('codeStudio.running', 'Running...'));
+        renderStatus(tr('codeStudio.running', 'Running…'));
         writeTerminalBytes(command + '\n', terminal);
         renderTerminal();
         emit('run-start', Object.assign({ command, session: terminal }, detail));
@@ -617,9 +617,9 @@
 
     function showOperationError(err) {
         if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
-        const message = err && err.message ? err.message : String(err || '');
+        const message = errorText(err);
         // In an SSH workspace the error is not a container error.
-        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {error}', { error: message }));
+        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {{error}}', { error: message }));
         writeTerminalLine(message);
     }
 

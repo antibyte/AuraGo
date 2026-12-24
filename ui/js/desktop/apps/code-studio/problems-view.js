@@ -87,7 +87,7 @@
         return [
             {
                 id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
-                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
+                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking…') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
             },
             {
                 id: 'fold', icon: folded ? 'expand-all' : 'collapse-all', title: fold, disabled: !heads.length,
@@ -293,7 +293,7 @@
                 renderProblemsPanel();
                 focusView('problems');
             });
-        } else if (why === 'checking') page('<span class="cs-loader"></span>', tr('codeStudio.diagnosticsRunning', 'Checking...'));
+        } else if (why === 'checking') page('<span class="cs-loader"></span>', tr('codeStudio.diagnosticsRunning', 'Checking…'));
         else if (state.failedCheck && why) {
             page(csIcon('warning', 28), tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
             action(tr('codeStudio.panelOutput', 'Output'), () => showView('output', { focus: true }));

@@ -177,7 +177,7 @@
             session.symbolsRunning = true;
             while (palette === session && session.symbolsPending) {
                 const asked = session.query.text;
-                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: err.message }));
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
                 if (session.query.text !== asked) continue;
                 session.symbolsPending = false;
