@@ -56,16 +56,17 @@
         Object.assign(git, { key, path, loading: true, error: '' }, !same && { commits: [], more: false });
         renderTimeline();
         let answer = null;
-        let error = '';
+        let failure = null;
         try {
             const file = path.slice(GIT_MODEL.workspacePath(repository, '').length + 1);
             answer = await ask(() => gitApi('/api/code-studio/git/graph', { limit: TIMELINE_PAGE, skip, scope: 'head', path: file }, undefined, repository));
         } catch (err) {
             if (err.code === 'workspace_changed') return;
-            if (GIT_MODEL.errorCode(err) !== 'git_graph_end') error = err.message;
+            if (GIT_MODEL.errorCode(err) !== 'git_graph_end') failure = err;
         }
         if (git.key !== key || !ask.here()) return;
         runWithInstance(target, () => {
+            const error = failure ? fileErrorText(failure) : '';
             const commits = answer && answer.commits || [];
             const known = new Set(skip ? git.commits.map(commit => commit.hash) : []);
             Object.assign(git, {

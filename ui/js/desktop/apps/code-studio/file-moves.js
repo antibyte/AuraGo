@@ -100,12 +100,12 @@
         }
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail, tone: 'danger' })); };
+        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : fileErrorText(reason), tone: 'danger' })); };
         let present;
         try {
             present = (await ask(() => apiClient.files(folder))).files || [];
         } catch (err) {
-            nothing(err.code === 'workspace_changed' ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : err.message);
+            nothing(err.code === 'workspace_changed' ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : err);
             return;
         }
         const conflicts = takenNames(moving, present);
@@ -168,7 +168,7 @@
         runWithInstance(target, () => {
             const left = steps.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error.message }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (!count) {

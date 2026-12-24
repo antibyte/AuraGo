@@ -10,6 +10,19 @@
         return false;
     }
 
+    // Why something did not work with files, in plain words where the reason is known.
+    function fileErrorText(err) {
+        const kind = DOC.saveErrorKind(err);
+        if (['connection', 'offline', 'signed-out', 'locked', 'access', 'disk-full'].includes(kind)) return saveFailureReason({ saveError: kind });
+        if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
+        return err && err.message || String(err);
+    }
+
+    // The server did it, but the window has changed to another workspace since.
+    function sayDoneBefore(target, err, text) {
+        if (err.code === 'workspace_changed' && err.sent && isLiveInstance(target)) runWithInstance(target, () => showNotice({ text }));
+    }
+
     // All windows that show a workspace. A moved file has moved for them too.
     function windowsOnWorkspace(workspaceId) {
         return Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.workspaceId === workspaceId);
@@ -59,15 +72,12 @@
             type, folder: directory, taken: name => nameIsTaken(directory, name),
             async save(name, edit) {
                 const path = joinPath(directory, name);
-                if (type === 'directory') {
-                    await throwWhenTaken(ask, path);
-                    await ask(() => apiClient.createDirectory(path));
-                } else {
-                    try {
-                        await ask(() => apiClient.writeFile(path, '', true));
-                    } catch (err) {
-                        throw err.status === 409 ? nameTakenError(path) : err;
-                    }
+                if (type === 'directory') await throwWhenTaken(ask, path);
+                try {
+                    await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
+                } catch (err) {
+                    sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
+                    throw type === 'file' && err.status === 409 ? nameTakenError(path) : err;
                 }
                 edit.saved = true;
                 await runAsyncStep(target, () => {
@@ -102,10 +112,8 @@
                 try {
                     await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)));
                 } catch (err) {
-                    if (err.code === 'workspace_changed' && err.sent) {
-                        pathHasMoved(workspaceId, entry, to);
-                        if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }) }));
-                    }
+                    if (err.code === 'workspace_changed' && err.sent) pathHasMoved(workspaceId, entry, to);
+                    sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
                     throw err;
                 }
                 edit.saved = true;
@@ -218,7 +226,7 @@
             closeTabsOf(gone);
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error.message }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
@@ -272,7 +280,7 @@
             return Promise.resolve();
         }
         return exportDesktopFile({ path: entry.path, name: entry.name || baseName(entry.path), url }).catch(err => {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: fileErrorText(err), tone: 'danger' }));
         });
     }
 

@@ -87,7 +87,7 @@
         let refused = null;
         try {
             for (let round = 0; round < 5 && waiting.length && going(); round += 1) {
-                const steps = await planArrivals(target, ask, waiting, directory);
+                const steps = await planArrivals(target, ask, waiting, directory, job);
                 if (!steps) {
                     gaveUp = true;
                     break;
@@ -116,7 +116,7 @@
     }
 
     // What goes where, after the questions about names that are taken. null when the user gave up.
-    async function planArrivals(target, ask, items, directory) {
+    async function planArrivals(target, ask, items, directory, job) {
         const listings = new Map();
         // A folder that its parent does not list is new and needs no request.
         const listing = async folder => {
@@ -135,7 +135,12 @@
             plans.push({ group, present, conflicts: takenNames(group, present) });
         }
         const conflicts = plans.flatMap(plan => plan.conflicts);
-        if (conflicts.length && !await askAboutTakenNames(target, conflicts)) return null;
+        if (conflicts.length) {
+            job.asks(true);
+            const answered = await askAboutTakenNames(target, conflicts);
+            job.asks(false);
+            if (!answered) return null;
+        }
         return plans.flatMap(plan => FILE_MOVES.arrivalSteps(plan.group, plan.present, new Map(plan.conflicts.map(({ item, answer }) => [item.name, answer]))));
     }
 
@@ -166,8 +171,8 @@
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error.message }) : '',
-                refused ? refused.message : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                refused ? fileErrorText(refused) : '',
                 stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) }) : ''
             ].filter(Boolean).join(' ');
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');

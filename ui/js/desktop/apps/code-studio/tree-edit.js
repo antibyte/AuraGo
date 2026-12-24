@@ -115,6 +115,7 @@
         setAttribute(input, 'aria-invalid', text ? 'true' : null);
         if (!text) return;
         // Below the field, or above it when the tree ends there.
+        box.style.setProperty('--cs-field-left', input.offsetLeft + 'px');
         const area = state.treeView.scroller.getBoundingClientRect();
         box.classList.toggle('is-above', input.getBoundingClientRect().bottom + box.offsetHeight + 6 > area.bottom);
     }
@@ -149,10 +150,12 @@
                 busy(false);
                 if (fileTree().edit !== edit || !input.isConnected) {
                     endTreeEdit(edit, null);
-                    showOperationError(err);
+                    const changed = err.code === 'workspace_changed';
+                    if (edit.saved || (changed && err.sent)) return; // It is done. Whoever did it has said so.
+                    showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: changed ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : fileErrorText(err), tone: 'danger' });
                     return;
                 }
-                showTreeNameError(input, err.message || String(err));
+                showTreeNameError(input, fileErrorText(err));
                 if (document.activeElement !== input) input.focus({ preventScroll: true });
             });
             return;

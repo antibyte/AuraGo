@@ -2,7 +2,7 @@
     // the work takes a moment. A window does one such job at a time.
     //
     //   const job = startTreeJob((done, count) => text, count, { stops: true });   null when another one runs; that was said then
-    //   job.signal, job.stopped, job.step(), job.end()
+    //   job.signal, job.stopped, job.step(), job.end(), job.asks(on) while a question is open, when nothing is going on
 
     const TREE_JOB_WAIT_MS = 400;
 
@@ -16,10 +16,14 @@
         const ended = new AbortController();
         const draw = () => { if (isLiveInstance(target)) runWithInstance(target, renderTreeJob); };
         const job = {
-            count, done: 0, shown: false, stops, stopped: false, signal: ended.signal,
+            count, done: 0, shown: false, asking: false, stops, stopped: false, signal: ended.signal,
             text: () => text(Math.min(job.done + 1, count), count),
             step() {
                 job.done += 1;
+                if (job.shown) draw();
+            },
+            asks(on) {
+                job.asking = on;
                 if (job.shown) draw();
             },
             stop() {
@@ -46,7 +50,7 @@
         const strip = host && host.querySelector('[data-tree-job]');
         if (!strip) return;
         const { job } = fileTree();
-        const shown = !!job && job.shown;
+        const shown = !!job && job.shown && !job.asking;
         strip.hidden = !shown;
         if (!shown) {
             strip.replaceChildren();

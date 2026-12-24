@@ -46,8 +46,10 @@
             return entries;
         }, err => {
             if (err.code === 'workspace_changed' || tree.loading.get(path) !== read || quiet) return null;
-            tree.failed.set(path, err.message || String(err));
-            if (path === target.currentPath) target.treeError = err.message || String(err);
+            if (!isLiveInstance(target)) return null;
+            const text = runWithInstance(target, () => fileErrorText(err));
+            tree.failed.set(path, text);
+            if (path === target.currentPath) target.treeError = text;
             return null;
         }).finally(() => { if (tree.loading.get(path) === read) tree.loading.delete(path); });
         read.quiet = quiet;
