@@ -6404,6 +6404,12 @@ registration lives in `internal/desktop/types.go`.
   with Undo from the `kept` and `not_kept` of the answer. The question only promises
   what the server keeps; the rules in `undo-model.js` repeat
   `internal/codehistory/sensitive.go` and `internal/server/code_studio_keep.go`.
+- An action of several requests belongs to the window and to the workspace it began in.
+  Git chains send each request through `gitSteps()`, undo through the `ask` that
+  `bringBack(ask, items)` gets, loops over files check the workspace before each one.
+  When the window shows another workspace the action stops, says how far it came, and
+  `keepUndo()` offers Undo after switching back. Verify
+  `TestCodeStudioStepsStayInTheirWorkspaceBrowser`.
 - Search runs while typing after a short rest. A newer search aborts the older one, and
   a late answer is dropped. Results belong to `state.searchQuery` and
   `state.searchOptions`, not to what the form shows. Replacing asks with the numbers
@@ -8059,8 +8065,9 @@ Verification (System World):
   connection, multi-session management. Tab names and the xterm welcome
   line use `codeStudio.shell_n` plus `codeStudio.title`. No child DOX
   file needed.
-- `code-studio/search.js`, `search-results.js`, `search-model.js`, `replace.js` -
-  Search view: form and requests, the list, its rules without DOM, replacing.
+- `code-studio/search.js`, `search-results.js`, `search-model.js`, `replace.js`,
+  `replace-result.js` - Search view: form and requests, the list, its rules without
+  DOM, replacing, and what is said and undone afterwards.
 - `code-studio/row-list.js`, `undo-notice.js`, `undo-model.js` - Shared parts: long
   lists, notices, and the way back after discarding, deleting and replacing.
 - `code-studio/agent.js` - Agent chat panel, proposal diff preview,
