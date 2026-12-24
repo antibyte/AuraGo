@@ -201,21 +201,17 @@
     }
 
     function containerStatusLabel() {
-        switch (state.containerStatus) {
+        switch (containerStatus()) {
             case 'running': return tr('codeStudio.containerRunning', 'Container running');
-            case 'error': return tr('codeStudio.containerFailed', 'Container error');
+            case 'error': return (containerNote() || {}).title || tr('codeStudio.containerFailed', 'Container error');
             default: return tr('codeStudio.containerStarting', 'Container starting…');
         }
     }
 
-    function containerWaitMessage(payload) {
-        const info = payload || {};
-        const detail = String(info.state || '').trim();
-        const problem = String(info.error || '').trim();
-        if (detail && problem) return detail + ': ' + problem;
-        if (problem) return problem;
-        if (detail && detail !== 'running') return detail;
-        return tr('codeStudio.starting', 'Starting container…');
+    function containerStatus() {
+        const note = containerNote();
+        if (state.phase === 'error' || (note && !note.busy)) return 'error';
+        return note || !state.containerInfo || state.containerWait ? 'starting' : 'running';
     }
 
     function containerIdleLabel(info) {

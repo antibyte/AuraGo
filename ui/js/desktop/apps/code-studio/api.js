@@ -3,22 +3,31 @@
     // An error carries status, code and body of the answer.
 
     async function api(path, options) {
+        // Scoped requests name their workspace. The id is read when the request starts, so a request on its
+        // way stays with the workspace it was started for (switching waits for pending saves).
+        const instance = requestWindow(path);
+        const scoped = WS_MODEL.isScopedPath(path);
+        const workspaceId = instance && scoped ? instance.workspaceId : 'local';
+        for (let turn = 1; ; turn += 1) {
+            try {
+                return await sendRequest(path, options, workspaceId);
+            } catch (err) {
+                workspaceNoteRequestError(instance, workspaceId, err);
+                // Refused because the container does not run: it is started once for all who wait, then this is sent again.
+                if (turn > 2 || !scoped || workspaceId !== 'local' || !CONTAINER_MODEL.needOfError(err)) throw err;
+                await containerForRequest(instance, err, options && options.signal);
+            }
+        }
+    }
+
+    // One request for the named workspace, without a window. Everybody but container-start.js uses api().
+    async function sendRequest(path, options, workspaceId) {
         const requestOptions = Object.assign({
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' }
         }, options || {});
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
-        // Scoped requests name their workspace. The id is read when the request starts, so a request on its
-        // way stays with the workspace it was started for (switching waits for pending saves).
-        const instance = requestWindow(path);
-        const workspaceId = instance && WS_MODEL.isScopedPath(path) ? instance.workspaceId : 'local';
-        let response;
-        try {
-            response = await fetch(path, WS_MODEL.withWorkspaceHeaders(requestOptions, workspaceId, path));
-        } catch (err) {
-            workspaceNoteRequestError(instance, workspaceId, err);
-            throw err;
-        }
+        const response = await fetch(path, WS_MODEL.withWorkspaceHeaders(requestOptions, workspaceId, path));
         if (!response.ok) {
             const text = await response.text().catch(() => '');
             let body = null;
@@ -33,7 +42,6 @@
                 // Some Git routes put the code where the message belongs.
                 if (path.startsWith('/api/code-studio/git/')) error.code = window.CodeStudioGitModel.errorCode(error);
             }
-            workspaceNoteRequestError(instance, workspaceId, error);
             throw error;
         }
         if (response.status === 204) return {};
@@ -101,7 +109,6 @@
     }
 
     const apiClient = {
-        status: () => api('/api/code-studio/status'),
         files: path => api('/api/code-studio/files?path=' + encodeURIComponent(path || WORKSPACE_ROOT)),
         file: path => api('/api/code-studio/file?path=' + encodeURIComponent(path)),
         // expectedSha: the sha of the answer the change is based on. The server refuses with file_changed when somebody else
@@ -110,9 +117,11 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
-        renamePath: (oldPath, newPath) => api('/api/code-studio/file', {
+        // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
+        // answer names the old one in "kept" or "not_kept".
+        renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
             method: 'PATCH',
-            body: JSON.stringify({ old_path: oldPath, new_path: newPath })
+            body: JSON.stringify({ old_path: oldPath, new_path: newPath, replace: replace || undefined })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
         createDirectory: path => api('/api/code-studio/directory', {

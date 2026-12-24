@@ -395,6 +395,8 @@ const jsBundles = [
       // Workspaces
       'ui/js/desktop/apps/code-studio/workspace-model.js',
       'ui/js/desktop/apps/code-studio/workspace.js',
+      'ui/js/desktop/apps/code-studio/container-start-model.js',
+      'ui/js/desktop/apps/code-studio/container-start.js',
       'ui/js/desktop/apps/code-studio/workspace-menu.js',
       'ui/js/desktop/apps/code-studio/workspace-errors.js',
       'ui/js/desktop/apps/code-studio/workspace-connect.js',
