@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -242,6 +243,65 @@ func TestAppProjectStaysInItsFolder(t *testing.T) {
 	}
 }
 
+// A published app whose file was replaced by a huge one costs neither memory nor much time.
+func TestIntegrityOfHugeFiles(t *testing.T) {
+	svc, folder := testAppProject(t, map[string]string{"app.js": "script"})
+	ctx := context.Background()
+	if _, err := svc.PublishAppProject(ctx, "list", nil, SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	verify := func(want string) {
+		t.Helper()
+		var reason string
+		var err error
+		memory := allocated(func() { _, reason, err = svc.VerifyGeneratedAssetIntegrity(ctx, "Apps/list/index.html") })
+		if err != nil || reason != want || memory > 8<<20 {
+			t.Errorf("%q, %v with %d MB of memory, want %q", reason, err, memory>>20, want)
+		}
+	}
+	verify("")
+	for _, size := range []int64{32 << 20, appProjectMax.bytes + 1} {
+		if err := os.Truncate(filepath.Join(folder, "app.js"), size); err != nil {
+			t.Fatal(err)
+		}
+		verify("integrity_hash_mismatch")
+	}
+}
+
+// The limits must not reach the normal files of the desktop.
+func TestDesktopFilesUpToTheirLimit(t *testing.T) {
+	svc := testAppProjectService(t) // 1 MB
+	ctx := context.Background()
+	path := filepath.Join(svc.Config().WorkspaceDir, "Documents", "big.txt")
+	full := bytes.Repeat([]byte("x"), 1<<20)
+	if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, full, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	seen := -1
+	save := func() error {
+		_, err := svc.WriteFileBytesConditional(ctx, "Documents/big.txt", full, SourceUser, func(state FileWriteState) error {
+			seen = len(state.Data)
+			return nil
+		})
+		return err
+	}
+	if err := save(); err != nil || seen != len(full) {
+		t.Fatalf("saving a full file: %v, saw %d bytes", err, seen)
+	}
+	if text, _, err := svc.ReadFile(ctx, "Documents/big.txt"); err != nil || len(text) != len(full) {
+		t.Fatalf("ReadFile: %d bytes, %v", len(text), err)
+	}
+	if data, _, err := svc.ReadFileBytes(ctx, "Documents/big.txt"); err != nil || !bytes.Equal(data, full) {
+		t.Fatalf("ReadFileBytes: %d bytes, %v", len(data), err)
+	}
+	if err := os.WriteFile(path, append(full, 'x'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := save(); err == nil || !strings.Contains(err.Error(), "desktop file exceeds max size") {
+		t.Fatalf("saving over a file that is too large: %v", err)
+	}
+}
+
 type endlessReader struct{ read int64 }
 
 func (r *endlessReader) Read(p []byte) (int, error) {
@@ -257,6 +317,18 @@ func TestFileLimitReader(t *testing.T) {
 	for size, want := range map[int]error{0: nil, 999: nil, 1000: nil, 1001: errFileTooLarge} {
 		if _, n, err := hashFile(strings.NewReader(strings.Repeat("x", size)), 1000); !errors.Is(err, want) || n != int64(min(size, 1000)) {
 			t.Errorf("%d bytes: %d, %v", size, n, err)
+		}
+	}
+}
+
+func TestSecureWorkspaceFileHasText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "page.html")
+	for _, content := range []string{"", " \n\t\r", string([]rune{0xa0, 0x2003, 0x85}), string([]rune{0xa0, 'x'}), "x", "\xff", string(rune(0xfeff)), strings.Repeat(" ", 10000) + "x"} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := secureWorkspaceFileHasText(path, 20000); err != nil || got != (strings.TrimSpace(content) != "") {
+			t.Errorf("%.20q: %v, %v", content, got, err)
 		}
 	}
 }

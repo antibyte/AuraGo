@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 // specialFile is what a program can put in the place of a file to let a reader wait for ever
@@ -146,20 +148,69 @@ func secureOpenWorkspaceRead(path string) (*os.File, os.FileInfo, error) {
 	return file, info, nil
 }
 
-func secureReadWorkspaceFile(path string) ([]byte, os.FileInfo, error) {
-	file, info, err := secureOpenWorkspaceRead(path)
+// secureReadWorkspaceFile returns a regular file of at most limit bytes. It never waits for
+// another program, whatever that has put at the path.
+func secureReadWorkspaceFile(path string, limit int64) ([]byte, os.FileInfo, error) {
+	file, info, err := secureOpenWorkspaceFile(path, limit)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer file.Close()
-	data, err := io.ReadAll(file)
+	data, err := io.ReadAll(&fileLimitReader{file, limit})
 	if err != nil {
 		return nil, nil, err
 	}
 	return data, info, nil
 }
 
-// openInRoot opens a regular file, or a folder, of root. Like openFileNoFollow it neither
+// secureHashWorkspaceFile hashes such a file without keeping it in memory.
+func secureHashWorkspaceFile(path string, limit int64) (string, error) {
+	file, _, err := secureOpenWorkspaceFile(path, limit)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash, _, err := hashFile(file, limit)
+	return hash, err
+}
+
+// secureWorkspaceFileHasText tells whether such a file has more than white space.
+func secureWorkspaceFileHasText(path string, limit int64) (bool, error) {
+	file, _, err := secureOpenWorkspaceFile(path, limit)
+	if err != nil {
+		return false, err
+	}
+	defer file.Close()
+	text := bufio.NewReader(&fileLimitReader{file, limit})
+	for {
+		char, _, err := text.ReadRune()
+		if err == io.EOF {
+			return false, nil
+		}
+		if err != nil || !unicode.IsSpace(char) {
+			return err == nil, err
+		}
+	}
+}
+
+func secureOpenWorkspaceFile(path string, limit int64) (*os.File, os.FileInfo, error) {
+	file, info, err := secureOpenWorkspaceRead(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	if info.IsDir() {
+		err = errSpecialFilePath()
+	} else if info.Size() > limit {
+		err = errFileTooLarge
+	}
+	if err != nil {
+		_ = file.Close()
+		return nil, nil, err
+	}
+	return file, info, nil
+}
+
+// openInRoot opens a regular file, or a folder, of root. Like the functions above it neither
 // waits nor follows a link in the last part of name.
 func openInRoot(root *os.Root, name string, folder bool) (*os.File, error) {
 	before, err := root.Lstat(name)

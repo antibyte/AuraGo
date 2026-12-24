@@ -430,7 +430,7 @@ func (s *Service) validateGeneratedAppEntry(ctx context.Context, app AppManifest
 		app.HealthReason = "invalid_entry_path"
 		return app
 	}
-	data, _, err := secureReadWorkspaceFile(entryPath)
+	hasText, err := secureWorkspaceFileHasText(entryPath, s.integrityFileLimit())
 	if err != nil {
 		app.Health = "broken"
 		if os.IsNotExist(err) {
@@ -440,7 +440,7 @@ func (s *Service) validateGeneratedAppEntry(ctx context.Context, app AppManifest
 		}
 		return app
 	}
-	if strings.TrimSpace(string(data)) == "" {
+	if !hasText {
 		app.Health = "broken"
 		app.HealthReason = "empty_entry_file"
 		return app

@@ -4,9 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,6 +43,12 @@ func (s *Service) SetIntegritySecretStore(store IntegritySecretStore) {
 	s.integrityPublicKey = nil
 }
 
+// integrityFileLimit bounds each file of an app or a widget. It is never below what the page
+// of an app may have, so that a lower limit for files leaves published apps alone.
+func (s *Service) integrityFileLimit() int64 {
+	return max(int64(s.Config().MaxFileSizeMB)<<20, appProjectMax.bytes)
+}
+
 func (s *Service) buildDesktopIntegrity(kind, id, baseRel string, rels []string) (*IntegrityData, error) {
 	hashes := map[string]string{}
 	for _, rel := range cleanIntegrityRelPaths(rels) {
@@ -52,12 +56,9 @@ func (s *Service) buildDesktopIntegrity(kind, id, baseRel string, rels []string)
 		if err != nil {
 			return nil, err
 		}
-		data, _, err := secureReadWorkspaceFile(fullPath)
-		if err != nil {
+		if hashes[rel], err = secureHashWorkspaceFile(fullPath, s.integrityFileLimit()); err != nil {
 			return nil, fmt.Errorf("read integrity file %q: %w", rel, err)
 		}
-		sum := sha256.Sum256(data)
-		hashes[rel] = "sha256:" + hex.EncodeToString(sum[:])
 	}
 	signature, err := s.signDesktopIntegrity(kind, id, hashes)
 	if err != nil {
@@ -143,16 +144,14 @@ func (s *Service) verifyDesktopIntegrity(kind, id, baseRel string, integrity *In
 		if err != nil {
 			return "integrity_path_invalid"
 		}
-		data, _, err := secureReadWorkspaceFile(fullPath)
-		if err != nil {
+		got, err := secureHashWorkspaceFile(fullPath, s.integrityFileLimit())
+		if err != nil && !errors.Is(err, errFileTooLarge) {
 			if os.IsNotExist(err) {
 				return "integrity_file_missing"
 			}
 			return "integrity_file_unreadable"
 		}
-		sum := sha256.Sum256(data)
-		got := "sha256:" + hex.EncodeToString(sum[:])
-		if !strings.EqualFold(got, want) {
+		if err != nil || !strings.EqualFold(got, want) {
 			return "integrity_hash_mismatch"
 		}
 	}

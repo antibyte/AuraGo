@@ -187,14 +187,17 @@ func (s *Service) validateWidgetEntryFile(appID, entry string) error {
 	if err != nil {
 		return err
 	}
-	content, _, err := secureReadWorkspaceFile(path)
+	hasText, err := secureWorkspaceFileHasText(path, s.integrityFileLimit())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return fmt.Errorf("desktop widget entry file is missing")
 		}
 		return fmt.Errorf("read desktop widget entry file: %w", err)
 	}
-	return requireNonEmptyDesktopFile("widget entry", string(content))
+	if !hasText {
+		return requireNonEmptyDesktopFile("widget entry", "")
+	}
+	return nil
 }
 
 func (s *Service) listWidgets(ctx context.Context) ([]Widget, error) {
@@ -256,7 +259,7 @@ func (s *Service) validateWidgetEntry(widget Widget) Widget {
 		widget.HealthReason = "invalid_entry_path"
 		return widget
 	}
-	data, _, err := secureReadWorkspaceFile(entryPath)
+	hasText, err := secureWorkspaceFileHasText(entryPath, s.integrityFileLimit())
 	if err != nil {
 		widget.Health = "broken"
 		if os.IsNotExist(err) {
@@ -266,7 +269,7 @@ func (s *Service) validateWidgetEntry(widget Widget) Widget {
 		}
 		return widget
 	}
-	if strings.TrimSpace(string(data)) == "" {
+	if !hasText {
 		widget.Health = "broken"
 		widget.HealthReason = "empty_entry_file"
 		return widget

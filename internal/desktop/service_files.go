@@ -3,6 +3,7 @@ package desktop
 import (
 	"aurago/internal/fileutil"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -287,7 +288,10 @@ func (s *Service) ReadFile(ctx context.Context, rawPath string) (string, FileEnt
 			Created:   getCreationTime(info),
 		}, fmt.Errorf("desktop file is binary; use ReadFileBytes or download")
 	}
-	data, err := io.ReadAll(file)
+	data, err := io.ReadAll(&fileLimitReader{file, maxBytes})
+	if errors.Is(err, errFileTooLarge) {
+		return "", FileEntry{}, fmt.Errorf("desktop file exceeds max size")
+	}
 	if err != nil {
 		return "", FileEntry{}, fmt.Errorf("read desktop file: %w", err)
 	}
@@ -351,7 +355,10 @@ func (s *Service) ReadFileBytes(ctx context.Context, rawPath string) ([]byte, Fi
 	if info.Size() > maxBytes {
 		return nil, FileEntry{}, fmt.Errorf("desktop file exceeds max size")
 	}
-	data, err := io.ReadAll(file)
+	data, err := io.ReadAll(&fileLimitReader{file, maxBytes})
+	if errors.Is(err, errFileTooLarge) {
+		return nil, FileEntry{}, fmt.Errorf("desktop file exceeds max size")
+	}
 	if err != nil {
 		return nil, FileEntry{}, fmt.Errorf("read desktop file: %w", err)
 	}
@@ -546,10 +553,10 @@ func (s *Service) fileWriteStateLocked(path string, maxBytes int64) (FileWriteSt
 	if info.IsDir() {
 		return FileWriteState{}, fmt.Errorf("desktop path is a directory")
 	}
-	if maxBytes > 0 && info.Size() > maxBytes {
+	data, info, err := secureReadWorkspaceFile(path, maxBytes)
+	if errors.Is(err, errFileTooLarge) {
 		return FileWriteState{}, fmt.Errorf("desktop file exceeds max size")
 	}
-	data, info, err := secureReadWorkspaceFile(path)
 	if err != nil {
 		return FileWriteState{}, fmt.Errorf("read desktop file: %w", err)
 	}
