@@ -26,9 +26,10 @@
     }
 
     // Whether something lies in another place after an update. Most keys change the text of one row and nothing else, and what
-    // is drawn beside the text has nothing to do then. (geometryChanged is true for every change of the text.)
+    // is drawn beside the text has nothing to do then. (geometryChanged is true for every change of the text, and so is
+    // viewportChanged: the end of the viewport moves on by the new character.)
     function editorMoved(update) {
-        return update.heightChanged || update.viewportChanged || (update.docChanged ? update.startState.doc.lines !== update.state.doc.lines : update.geometryChanged);
+        return update.heightChanged || update.viewportMoved || (update.docChanged ? update.startState.doc.lines !== update.state.doc.lines : update.geometryChanged);
     }
 
     function toggleEditorFeature(key) {

@@ -82,7 +82,7 @@
             update(update) {
                 const { view, docChanged } = update;
                 if (isHugeText(view.state.doc)) this.decorations = cm.Decoration.none;
-                else if (update.viewportChanged || (docChanged ? bracketsTouched(update) : cm.syntaxTree(update.startState) !== cm.syntaxTree(view.state))) this.decorations = colored(view);
+                else if (update.viewportMoved || (docChanged ? bracketsTouched(update) : cm.syntaxTree(update.startState) !== cm.syntaxTree(view.state))) this.decorations = colored(view);
                 else if (docChanged) this.decorations = this.decorations.map(update.changes);
             }
         }, { decorations: own => own.decorations });
