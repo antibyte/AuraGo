@@ -2,8 +2,9 @@ package codehistory
 
 import "testing"
 
-func TestIsSensitivePath(t *testing.T) {
-	sensitive := []string{
+// sensitiveSamples and ordinarySamples also check the patterns for a search.
+var (
+	sensitiveSamples = []string{
 		"/workspace/.env", "/workspace/app/.env.local", "/workspace/.envrc", "/workspace/.ENV",
 		"/workspace/prod.env", "/workspace/deploy/Staging.ENV",
 		"/workspace/.npmrc", "/workspace/.pypirc", "/workspace/.netrc", "/workspace/.pgpass",
@@ -19,13 +20,19 @@ func TestIsSensitivePath(t *testing.T) {
 		"/workspace/secret.ini", "/workspace/secret.conf", "/workspace/secret.txt", "/workspace/secret.env",
 		"/workspace/secret.properties", "/workspace/credentials", "/workspace/.credentials", "/workspace/.secrets.json",
 		"credentials.json",
+		"/workspace/infra/prod.tfvars", "/workspace/terraform.tfvars.json", "/workspace/web/.htpasswd", "/workspace/registry/htpasswd", "/workspace/site.htpasswd",
+		"/workspace/kubeconfig", "/workspace/kubeconfig.yaml", "/workspace/prod-kubeconfig", "/workspace/staging.kubeconfig",
+		"/workspace/blog/wp-config.php", "/workspace/blog/wp-config.php.bak", "/workspace/blog/wp-config.php~",
+		"/workspace/.vault_pass", "/workspace/ansible/.vault_pass.txt", "/workspace/vault-password", "/workspace/.vault-token",
+		"/workspace/.config/gh/hosts.yml", "/workspace/gh/hosts.yml", "/workspace/.config/glab-cli/config.yml",
+		"/workspace/.m2/settings.xml", "/workspace/.m2/settings-security.xml", "/workspace/.gradle/gradle.properties",
+		"/workspace/auth.json", "auth.json", "/workspace/.composer/auth.json", "/workspace/home/.config/composer/auth.json",
+		"/workspace/.codex/auth.json", "/workspace/.config/containers/auth.json", "/workspace/.local/share/opencode/auth.json",
+		"/workspace/.gemini/oauth_creds.json", "/workspace/.my.cnf", "/workspace/.s3cfg", "/workspace/.config/rclone/rclone.conf",
+		"/workspace/.env.local.bak", "/workspace/tls/server.key.old", "/workspace/credentials.json.orig",
+		"/workspace/.docker", "/workspace/.docker/contexts/tls/a/ca.crt", "/workspace/.aws/sso/cache/1f.json", "/workspace/.aws/credentials",
 	}
-	for _, path := range sensitive {
-		if !IsSensitivePath(path) {
-			t.Errorf("%s must be sensitive", path)
-		}
-	}
-	ordinary := []string{
+	ordinarySamples = []string{
 		"", "/workspace", "/workspace/main.go",
 		"/workspace/.env.example", "/workspace/.env.sample", "/workspace/web/.env.template",
 		"/workspace/.gitignore", "/workspace/.gitattributes", "/workspace/.github/workflows/ci.yml",
@@ -33,8 +40,23 @@ func TestIsSensitivePath(t *testing.T) {
 		"/workspace/secret_store.go", "/workspace/credential-form.tsx", "/workspace/test_secrets.py", "/workspace/secrets.md",
 		"/workspace/secrets/main.go", "/workspace/keys.json", "/workspace/key", "/workspace/environment.ts", "/workspace/env", "/workspace/config.environment",
 		"/workspace/my_id_rsa_notes.md", "/workspace/tfstate.go",
+		"/workspace/infra/prod.tfvars.example", "/workspace/infra/variables.tf", "/workspace/tfvars.go", "/workspace/htpasswd.py",
+		"/workspace/kubeconfig.go", "/workspace/docs/kubeconfig.md", "/workspace/create_kubeconfig.sh", "/workspace/blog/wp-config-sample.php",
+		"/workspace/vault_pass.py", "/workspace/ansible/vault.yml", "/workspace/src/hosts.yml", "/workspace/inventory/hosts.yml", "/workspace/config.yml",
+		"/workspace/settings.xml", "/workspace/gradle.properties", "/workspace/gradle/wrapper/gradle-wrapper.properties",
+		"/workspace/testdata/auth.json", "/workspace/locales/en/auth.json", "/workspace/src/containers/auth.json", "/workspace/auth.ts",
+		"/workspace/.docker/php/Dockerfile", "/workspace/.docker/nginx/default.conf", "/workspace/.docker/entrypoint.sh", "/workspace/.docker/docker-compose.yml",
+		"/workspace/.aws/task-definition.json", "/workspace/.env.dist", "/workspace/.env.example.bak", "/workspace/main.go.orig", "/workspace/~",
 	}
-	for _, path := range ordinary {
+)
+
+func TestIsSensitivePath(t *testing.T) {
+	for _, path := range sensitiveSamples {
+		if !IsSensitivePath(path) {
+			t.Errorf("%s must be sensitive", path)
+		}
+	}
+	for _, path := range ordinarySamples {
 		if IsSensitivePath(path) {
 			t.Errorf("%s must stay usable", path)
 		}

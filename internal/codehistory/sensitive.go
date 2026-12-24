@@ -5,6 +5,7 @@ package codehistory
 import (
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -14,23 +15,45 @@ var sensitiveDirs = map[string]bool{
 	".ssh": true, ".aws": true, ".gnupg": true, ".kube": true, ".docker": true, ".git": true,
 }
 
-var sensitiveNames = map[string]bool{
-	".npmrc": true, ".pypirc": true, ".netrc": true, ".pgpass": true, ".git-credentials": true, ".dockercfg": true,
+// projectFiles are the exceptions: projects keep Dockerfiles in .docker and the task
+// definitions of a deployment in .aws. No login lies in a file with such a name.
+var projectFiles = map[string]*regexp.Regexp{
+	".docker": regexp.MustCompile(`^(?:dockerfile(?:\..+)?|(?:docker-)?compose.*\.ya?ml|.+\.(?:dockerfile|conf|cnf|ini|sh|md|php|sql))$`),
+	".aws":    regexp.MustCompile(`^task-?def(?:inition)?.*\.json$`),
 }
 
+var sensitiveNames = map[string]bool{
+	".npmrc": true, ".pypirc": true, ".netrc": true, ".pgpass": true, ".git-credentials": true, ".dockercfg": true,
+	"htpasswd": true, "wp-config.php": true, ".vault-token": true, ".my.cnf": true, ".s3cfg": true,
+	"rclone.conf": true, "oauth_creds.json": true, "settings-security.xml": true,
+}
+
+// sensitiveLogins are files with an ordinary name in the folder where a tool keeps its
+// login. auth.json is also a name for translations and test data, so it counts only there
+// and next to the workspace itself, where Composer reads it.
+var sensitiveLogins = regexp.MustCompile(`/(?:gh/hosts\.yml|glab-cli/config\.yml|\.m2/settings\.xml|\.gradle/gradle\.properties|` +
+	`(?:\.composer|\.config/composer|\.config/containers|\.codex|opencode)/auth\.json)$|^(?:/workspace)?/auth\.json$`)
+
 // envTemplates are the .env files that exist to be shared.
-var envTemplates = map[string]bool{".env.example": true, ".env.sample": true, ".env.template": true}
+var envTemplates = map[string]bool{
+	".env.example": true, ".env.sample": true, ".env.template": true, ".env.dist": true, "example.env": true, "sample.env": true,
+}
+
+// backupSuffixes are what editors and people append to a name. The content stays the same.
+var backupSuffixes = []string{"~", ".bak", ".backup", ".old", ".orig", ".save"}
 
 var sshKeyPrefixes = []string{"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"}
 
-// Terraform state holds secrets in plain text, and its backup is the previous state.
+// Terraform keeps secrets in plain text, in its state and in the values of its variables.
 var sensitiveSuffixes = []string{
 	".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".kdbx", ".ppk", ".gpg", ".asc",
-	".tfstate", ".tfstate.backup",
+	".tfstate", ".tfvars", ".tfvars.json", ".htpasswd", ".kubeconfig",
 }
 
-// secretDataExtensions are the files in which a name with "secret" or "credential"
-// means content. Source files such as secret_store.go stay usable.
+var secretWords = []string{"secret", "credential", "kubeconfig", "vault_pass", "vault-pass"}
+
+// secretDataExtensions are the files in which a name with one of the secretWords means
+// content. Source files such as secret_store.go stay usable.
 var secretDataExtensions = map[string]bool{
 	"": true, ".json": true, ".yaml": true, ".yml": true, ".toml": true, ".ini": true,
 	".conf": true, ".txt": true, ".env": true, ".properties": true,
@@ -41,13 +64,16 @@ var secretDataExtensions = map[string]bool{
 // not show its content. Case does not matter; a listed folder itself counts too.
 func IsSensitivePath(vpath string) bool {
 	clean := path.Clean("/" + strings.ToLower(strings.ReplaceAll(vpath, `\`, "/")))
+	name := path.Base(clean)
 	for _, segment := range strings.Split(clean, "/") {
-		if sensitiveDirs[segment] {
+		if sensitiveDirs[segment] && (projectFiles[segment] == nil || !projectFiles[segment].MatchString(name)) {
 			return true
 		}
 	}
-	name := path.Base(clean)
-	if sensitiveNames[name] {
+	for _, suffix := range backupSuffixes {
+		clean, name = strings.TrimSuffix(clean, suffix), strings.TrimSuffix(name, suffix)
+	}
+	if sensitiveNames[name] || sensitiveLogins.MatchString(clean) {
 		return true
 	}
 	// prod.env is as common a name as .env.prod.
@@ -64,11 +90,9 @@ func IsSensitivePath(vpath string) bool {
 			return true
 		}
 	}
-	if !strings.Contains(name, "secret") && !strings.Contains(name, "credential") {
-		return false
-	}
 	// ".credentials" is a hidden file without an extension, not an extension.
-	return secretDataExtensions[path.Ext(strings.TrimLeft(name, "."))]
+	return secretDataExtensions[path.Ext(strings.TrimLeft(name, "."))] &&
+		slices.ContainsFunc(secretWords, func(word string) bool { return strings.Contains(name, word) })
 }
 
 var privateKeyHeader = regexp.MustCompile(`-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----`)

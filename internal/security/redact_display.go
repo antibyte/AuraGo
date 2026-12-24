@@ -33,7 +33,7 @@ var (
 		regexp.MustCompile(`(?i)([?&][^=&\s"']*(?:token|key|secret|password|auth|sig|signature)[^=&\s"']*)(=)([^&\s"']+)`),
 		// sshpass -p secret, mysql -psecret
 		regexp.MustCompile(`(\bsshpass\s+-p)(\s*)(` + commandValue + `)`),
-		regexp.MustCompile(`(\b(?:mysql|mysqldump|mysqladmin|mariadb|mariadb-dump)\b[^|;&]*?\s-p)()([^\s|;&]+)`),
+		regexp.MustCompile(`(\b(?:mysql(?:dump|admin|import|check|show|pump|slap)?|mariadb(?:-dump|-admin|-import|-check|-show)?)\b[^|;&]*?\s-p)()([^\s|;&]+)`),
 	}
 	// curl -u name:secret; docker run -u 1000:1000 names no secret.
 	commandLoginRegex = regexp.MustCompile(`(\s(?:-u|-U|--(?:proxy-)?user)(?:\s*=?\s*)["']?)([^\s:"']*):([^\s"']+)`)
@@ -60,6 +60,7 @@ func RedactCommandLine(command string) string {
 			command = secret.ReplaceAllString(command, "${1}${2}"+redactedPlaceholder)
 		}
 	}
+	command = redactProgramSecrets(command)
 	command = commandLoginRegex.ReplaceAllStringFunc(command, func(match string) string {
 		part := commandLoginRegex.FindStringSubmatch(match)
 		if onlyDigits.MatchString(part[2]) && onlyDigits.MatchString(part[3]) {
