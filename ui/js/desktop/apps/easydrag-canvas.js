@@ -122,6 +122,7 @@
         const minimap = el.querySelector('.ed-minimap svg');
         const minimapWires = minimap.querySelector('.ed-minimap-wires');
         const minimapNodes = minimap.querySelector('.ed-minimap-nodes');
+        const minimapView = minimap.querySelector('.ed-minimap-view');
         const listEl = listRegion.querySelector('.ed-node-list');
         const liveEl = el.querySelector('[data-ed-live]');
 
@@ -142,11 +143,11 @@
         let handMoves = 0;
         let miniDrag = null;
         const voice = core.announcer(liveEl);
-        // The minimap geometry is redrawn only when the model, the document version, or a scale
-        // so small that cards need their minimum size changes. minimapMarks is the selection tick
-        // last copied onto those rects; selection and run status do not rebuild the layer.
+        // The visible flow bounds and both SVG layers share the same lifetime. Panning
+        // outside the flow changes the minimap scale, but never the graph geometry.
         let minimapKey = '';
         let minimapModel = null;
+        let minimapBounds = null;
         let selectionTick = 0;
         let minimapMarks = -1;
 
@@ -168,7 +169,8 @@
 
         const cards = ED.card.create(ed, { canvas: el, host: nodesHost, later });
         const viewFrame = core.frame(applyView);
-        const minimapFrame = core.frame(drawMinimap);
+        let drawnView = null;
+        let canvasSize = null;
         const listUpdate = core.debounce(drawList, 400);
 
         function info(n) { return ed.model.info(n.type); }
@@ -191,15 +193,20 @@
         }
 
         function applyView() {
+            drawMinimap();
             const v = ed.view;
+            if (v === drawnView) return;
             world.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.zoom + ')';
-            // far out every second dot goes, else they close up into a haze
+            // Tile one extra step on each side so the grid can move as a single layer.
             const step = (v.zoom < 0.5 ? 48 : 24) * v.zoom;
-            grid.style.backgroundSize = step + 'px ' + step + 'px';
-            grid.style.backgroundPosition = v.x + 'px ' + v.y + 'px';
-            el.classList.toggle('is-zoomed-out', v.zoom < ZOOMED_OUT);
-            zoomValue.textContent = Math.round(v.zoom * 100) + '%';
-            minimapFrame.request();
+            if (!drawnView || drawnView.zoom !== v.zoom) {
+                grid.style.inset = -step + 'px';
+                grid.style.backgroundSize = step + 'px ' + step + 'px';
+                el.classList.toggle('is-zoomed-out', v.zoom < ZOOMED_OUT);
+                zoomValue.textContent = Math.round(v.zoom * 100) + '%';
+            }
+            grid.style.transform = 'translate(' + (v.x % step) + 'px,' + (v.y % step) + 'px)';
+            drawnView = v;
         }
 
         // setView coerces the view: an x or y that is not a finite number becomes 0 and clampZoom
@@ -282,7 +289,7 @@
         // center is the world point in the middle of the canvas and the zoom: stored that way, a view
         // suits any window size (setCenter places it again).
         function center() {
-            const s = size();
+            const s = canvasSize || size();
             return { cx: (s.w / 2 - ed.view.x) / ed.view.zoom, cy: (s.h / 2 - ed.view.y) / ed.view.zoom, zoom: ed.view.zoom };
         }
 
@@ -426,7 +433,7 @@
         let tidyShape = '';
         function afterRender() {
             emptyEl.hidden = ed.model.doc.nodes.length > 0 || !!ed.runView || !!ed.readonly;
-            minimapFrame.request();
+            viewFrame.request();
             listUpdate();
             syncPortTip();
             // Its look depends on these three only; asking the registry on every drag frame would cost.
@@ -452,14 +459,14 @@
                 ids.forEach(id => { const n = ed.model.node(id); if (n) cards.paint(n, counts); });
             }
             selectionTick++;
-            minimapFrame.request();
+            viewFrame.request();
         }
 
         function onIssues() {
             const counts = cards.issueCounts();
             ed.model.doc.nodes.forEach(n => cards.paint(n, counts));
             selectionTick++;
-            minimapFrame.request();
+            viewFrame.request();
         }
 
         // refreshSelection updates the card classes and the tools' tab stops.
@@ -469,7 +476,7 @@
             ed.model.doc.nodes.forEach(n => cards.refresh(n));
             listEl.querySelectorAll('[data-ed-focus-node]').forEach(button => button.setAttribute('aria-current', ed.selection.has(button.dataset.edFocusNode) ? 'step' : 'false'));
             selectionTick++;
-            minimapFrame.request();
+            viewFrame.request();
         }
 
         // ── minimap ─────────────────────────────────────────────────────────────
@@ -481,7 +488,7 @@
         let miniTimer = 0;
         let miniHeld = 0;
         function peek() {
-            miniBox.classList.add('is-shown');
+            if (!miniBox.classList.contains('is-shown')) miniBox.classList.add('is-shown');
             cancel(miniTimer);
             if (!miniHeld && !miniDrag) miniTimer = later(() => miniBox.classList.remove('is-shown'), MINI_HOLD_MS);
         }
@@ -494,23 +501,27 @@
         // pan or zoom only moves the layer and the view rectangle.
         function drawMinimap() {
             ed.renderStats.minimap++;
-            const rects = allRects();
-            const s = size();
+            const key = ed.model.version + ':' + (ed.groups ? ed.groups.version : 0);
+            const rebuilt = minimapModel !== ed.model || key !== minimapKey;
+            if (rebuilt) minimapBounds = G.bounds(allRects());
+            const flow = minimapBounds;
+            const s = canvasSize || size();
             const viewRect = { x: -ed.view.x / ed.view.zoom, y: -ed.view.y / ed.view.zoom, w: s.w / ed.view.zoom, h: s.h / ed.view.zoom };
-            const flow = G.bounds(rects);
             miniBox.classList.toggle('is-whole', !flow || (flow.x >= viewRect.x && flow.y >= viewRect.y && flow.x + flow.w <= viewRect.x + viewRect.w && flow.y + flow.h <= viewRect.y + viewRect.h));
-            const box = G.bounds(rects.concat([viewRect]));
+            const box = flow ? G.bounds([flow, viewRect]) : viewRect;
             // 6 px of air inside the frame, so neither a card nor the view box runs into it
             const scale = Math.min((MINI_W - 12) / box.w, (MINI_H - 12) / box.h);
             const ox = (MINI_W - box.w * scale) / 2 - box.x * scale;
             const oy = (MINI_H - box.h * scale) / 2 - box.y * scale;
-            minimap.dataset.scale = scale;
-            minimap.dataset.ox = ox;
-            minimap.dataset.oy = oy;
-            // Cards stay at least 2 px; that size only matters when the scale is tiny.
-            const minSize = 2 / scale;
-            const key = ed.model.version + ':' + (ed.groups ? ed.groups.version : 0) + ':' + (minSize > G.NODE_H ? minSize.toFixed(1) : '');
-            const rebuilt = minimapModel !== ed.model || key !== minimapKey;
+            if (minimap.dataset.scale !== String(scale)) {
+                minimap.dataset.scale = scale;
+                // Add only the missing part of the 2 px minimum. Half-pixel steps
+                // keep the inherited stroke stable as the map scale drifts.
+                const extra = Math.max(0, 2 - scale * G.NODE_H);
+                minimapNodes.style.strokeWidth = Math.ceil(extra * 2) / 2 + 'px';
+            }
+            if (minimap.dataset.ox !== String(ox)) minimap.dataset.ox = ox;
+            if (minimap.dataset.oy !== String(oy)) minimap.dataset.oy = oy;
             if (rebuilt) {
                 minimapModel = ed.model;
                 minimapKey = key;
@@ -528,11 +539,11 @@
                     if (ed.groups && ed.groups.hidden(n.id)) return '';
                     const rc = G.nodeRect(n.position, outCount(n));
                     const st = cards.statusOf(n.id);
-                    return '<rect x="' + rc.x + '" y="' + rc.y + '" width="' + Math.max(minSize, rc.w).toFixed(1) + '" height="' + Math.max(minSize, rc.h).toFixed(1) +
+                    return '<rect x="' + rc.x + '" y="' + rc.y + '" width="' + rc.w + '" height="' + rc.h +
                         '" rx="12" data-node-id="' + esc(n.id) + '" data-cat="' + esc(core.catOf(info(n))) + '"' +
                         (st ? ' data-status="' + esc(st) + '"' : '') +
                         (ed.selection.has(n.id) ? ' class="is-selected"' : '') + '></rect>';
-                }).join('') + (ed.groups ? ed.groups.list().filter(group => ed.groups.collapsed.has(group.id)).map(group => { const rc = ed.groups.bounds(group); return '<rect x="' + rc.x + '" y="' + rc.y + '" width="' + Math.max(minSize, rc.w).toFixed(1) + '" height="' + Math.max(minSize, rc.h).toFixed(1) + '" rx="12" data-group-id="' + esc(group.id) + '" data-cat="logic"></rect>'; }).join('') : '');
+                }).join('') + (ed.groups ? ed.groups.list().filter(group => ed.groups.collapsed.has(group.id)).map(group => { const rc = ed.groups.bounds(group); return '<rect x="' + rc.x + '" y="' + rc.y + '" width="' + rc.w + '" height="' + rc.h + '" rx="12" data-group-id="' + esc(group.id) + '" data-cat="logic"></rect>'; }).join('') : '');
                 minimapWires.innerHTML = wires;
                 minimapNodes.innerHTML = rectsMarkup;
             }
@@ -553,13 +564,14 @@
                 minimapMarks = selectionTick;
             }
             const matrix = 'matrix(' + scale + ' 0 0 ' + scale + ' ' + ox.toFixed(1) + ' ' + oy.toFixed(1) + ')';
-            minimapWires.setAttribute('transform', matrix);
-            minimapNodes.setAttribute('transform', matrix);
-            const v = minimap.querySelector('.ed-minimap-view');
-            v.setAttribute('x', (viewRect.x * scale + ox).toFixed(1));
-            v.setAttribute('y', (viewRect.y * scale + oy).toFixed(1));
-            v.setAttribute('width', (viewRect.w * scale).toFixed(1));
-            v.setAttribute('height', (viewRect.h * scale).toFixed(1));
+            if (minimapNodes.getAttribute('transform') !== matrix) {
+                minimapWires.setAttribute('transform', matrix);
+                minimapNodes.setAttribute('transform', matrix);
+            }
+            minimapView.setAttribute('x', (viewRect.x * scale + ox).toFixed(1));
+            minimapView.setAttribute('y', (viewRect.y * scale + oy).toFixed(1));
+            minimapView.setAttribute('width', (viewRect.w * scale).toFixed(1));
+            minimapView.setAttribute('height', (viewRect.h * scale).toFixed(1));
         }
 
         function minimapToWorld(event) {
@@ -794,7 +806,7 @@
             else renderNodes(change.nodes.concat(affectedByEdges(change.edges)), change.structural);
         }));
         bag.add(ed.bus.on('selection', refreshSelection));
-        bag.add(ed.bus.on('group-view', () => { selectionTick++; minimapFrame.request(); }));
+        bag.add(ed.bus.on('group-view', () => { selectionTick++; viewFrame.request(); }));
         bag.add(ed.bus.on('run', onRun));
         bag.add(ed.bus.on('issues', onIssues));
 
@@ -816,12 +828,17 @@
             bag.listen(window, 'pointerdown', () => el.classList.remove('is-keys'), true);
         }
 
-        const resize = new ResizeObserver(() => { viewFrame.request(); });
+        // Only hit testing needs a fresh screen origin. Pans and stored centres use
+        // the size of the canvas, which the observer tracks independently of the view.
+        const resize = new ResizeObserver(entries => {
+            const rect = entries?.[0]?.contentRect;
+            canvasSize = rect && rect.width && rect.height ? { w: rect.width, h: rect.height } : null;
+            viewFrame.request();
+        });
         resize.observe(el);
         bag.add(() => resize.disconnect());
         bag.add(() => {
             viewFrame.cancel();
-            minimapFrame.cancel();
             listUpdate.cancel();
             voice.cancel();
             timers.forEach(id => clearTimeout(id));

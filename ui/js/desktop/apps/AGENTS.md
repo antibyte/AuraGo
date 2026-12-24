@@ -2499,6 +2499,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   change only `ed.view`, stored per flow on the device (`aurago.easydrag.view.<id>`): the model
   has no viewport command, so they never bump `model.version`, save, or count as unpublished
   changes; a document's own `viewport` (old drafts, imports) is kept as it came and not read.
+- `easydrag-canvas.js` draws the world, dot grid and minimap in one animation frame. Keep the
+  minimap layers and visible bounds keyed to model identity, document version and group view.
+  Panning beyond the flow changes the map scale without scanning steps or rebuilding SVG.
+  Verify `TestDesktopEasyDragPanBrowser` and `node scripts/test-easydrag-render-baseline.mjs`.
 - State words match Mission Control and the missions page: `state_draft` reads "Not published yet"
   (never published), `state_inactive` and `home_filter_inactive` read "Paused" (published,
   switched off; the filter lists only those). "Draft" is the editable version. The MC hint

@@ -429,8 +429,8 @@
         // unpublished changes.
         function onWheel(event) {
             event.preventDefault();
-            const s = canvas.size();
             if (event.ctrlKey || event.metaKey) {
+                const s = canvas.size();
                 const factor = Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0025));
                 canvas.setView(G.zoomAt(ed.view, ed.view.zoom * factor, { x: event.clientX - s.left, y: event.clientY - s.top }), { peek: true });
             } else {
