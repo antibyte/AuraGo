@@ -157,8 +157,33 @@
         return path;
     }
 
+    // How the lines of a text begin: { tabs: true }, { tabs: false, size: 2 } or null when they do not say. The size is the step
+    // that is taken most often from one line to the next; the lines of a block comment do not count.
+    function detectIndent(text) {
+        const steps = new Map();
+        let tabs = 0;
+        let spaces = 0;
+        let before = 0;
+        for (const line of String(text).split('\n', 1200)) {
+            const lead = /^[ \t]*/.exec(line)[0];
+            if (!line.trim() || /^ +\*/.test(line)) continue;
+            if (lead[0] === '\t') {
+                tabs += 1;
+                before = 0;
+                continue;
+            }
+            const step = Math.abs(lead.length - before);
+            before = lead.length;
+            if (lead) spaces += 1;
+            if (step > 1 && step <= 8) steps.set(step, (steps.get(step) || 0) + 1);
+        }
+        if (tabs && tabs >= spaces) return { tabs: true };
+        const [best] = Array.from(steps).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+        return best && spaces ? { tabs: false, size: best[0] } : null;
+    }
+
     return {
         splitDiskText, joinDiskText, plainText, readErrorKind, saveErrorKind, canRetry, fileIsGone, fileStamp, sameText,
-        cutMiddle, splitName, symbolPath
+        cutMiddle, splitName, symbolPath, detectIndent
     };
 });

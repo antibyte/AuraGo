@@ -1,108 +1,61 @@
-    // Find and replace for the active editor. The widget floats over the editor like the one
-    // in Visual Studio, works for both the CodeMirror view and the plain textarea fallback and
-    // keeps the match counter in sync while the user types.
+    // Find and replace in the file. The bar floats in the pane with the focus. Typing looks from the place where the search
+    // began, Enter and F3 walk on, and every change of the text is counted again. The calculations are in find-model.js, the
+    // marks in find-marks.js. In the text field without CodeMirror everything works except the marks.
+
+    const FIND_REFRESH_MS = 90;
+    const FIND_GAP = 8;
+    const FIND_HISTORY = 20;
+    const FIND_SELECT_LIMIT = 2000;
+    // Button in the field: its state, and its key together with Alt.
+    const FIND_OPTIONS = { case: ['findCaseSensitive', 'KeyC'], whole: ['findWholeWord', 'KeyW'], regex: ['findRegex', 'KeyR'] };
 
     function findTarget() {
         const tab = activeTab();
-        if (!tab) return null;
-        const view = tab.focusedView || tab.view;
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
         if (!view) return null;
-        if (view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
-            const cm = state.cmModule;
+        if (view.state && state.cmModule) {
             return {
-                kind: 'codemirror',
-                view,
+                view, element: view.dom,
                 text: () => view.state.doc.toString(),
-                // The editor must not grab the focus here: the find box keeps it while
-                // the user types, exactly like in Visual Studio.
-                reveal: pos => {
-                    view.dispatch({
-                        selection: { anchor: pos },
-                        effects: cm.EditorView.scrollIntoView(pos, { y: 'center' })
-                    });
-                },
-                select: (from, to) => {
-                    view.dispatch({ selection: { anchor: from, head: to } });
-                },
-                replaceRange: (from, to, insert) => {
-                    view.dispatch({ changes: { from, to, insert } });
-                },
-                replaceRanges: (ranges, insert) => {
-                    view.dispatch({ changes: ranges.map(range => ({ from: range.from, to: range.to, insert })) });
-                }
+                selection: () => ({ from: view.state.selection.main.from, to: view.state.selection.main.to }),
+                select: (from, to) => view.dispatch({ selection: { anchor: from, head: to }, effects: findScroll(view, from, to), userEvent: 'select.search' }),
+                replace: changes => view.dispatch({ changes, userEvent: 'input.replace' })
             };
         }
-        if (view.textarea) {
-            const textarea = view.textarea;
-            const notify = () => {
-                try { textarea.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
-            };
-            return {
-                kind: 'textarea',
-                view,
-                text: () => textarea.value,
-                reveal: pos => {
-                    textarea.setSelectionRange(pos, pos);
-                },
-                select: (from, to) => {
-                    textarea.setSelectionRange(from, to);
-                },
-                replaceRange: (from, to, insert) => {
-                    textarea.value = textarea.value.slice(0, from) + insert + textarea.value.slice(to);
-                    notify();
-                },
-                replaceRanges: (ranges, insert) => {
-                    let out = '';
-                    let cursor = 0;
-                    ranges.forEach(range => {
-                        out += textarea.value.slice(cursor, range.from) + insert;
-                        cursor = range.to;
-                    });
-                    out += textarea.value.slice(cursor);
-                    textarea.value = out;
-                    notify();
-                }
-            };
-        }
-        return null;
-    }
-
-    function escapeRegExp(value) {
-        return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-
-    function findMatches(text, query, options) {
-        const needle = String(query || '');
-        if (!needle) return [];
-        const flags = options.caseSensitive ? 'g' : 'gi';
-        let pattern;
-        try {
-            if (options.regex) pattern = new RegExp(needle, flags);
-            else if (options.wholeWord) pattern = new RegExp(`\\b${escapeRegExp(needle)}\\b`, flags);
-            else pattern = new RegExp(escapeRegExp(needle), flags);
-        } catch (_) {
-            return [];
-        }
-        const matches = [];
-        let match;
-        while ((match = pattern.exec(text)) !== null) {
-            if (match[0] === '') { pattern.lastIndex += 1; continue; }
-            matches.push({ from: match.index, to: match.index + match[0].length });
-            if (matches.length >= 5000) break;
-        }
-        return matches;
-    }
-
-    function findOptions() {
+        const { textarea } = view;
+        if (!textarea) return null;
         return {
-            caseSensitive: !!state.findCaseSensitive,
-            wholeWord: !!state.findWholeWord,
-            regex: !!state.findRegex
+            view, element: textarea.parentElement,
+            text: () => textarea.value,
+            selection: () => ({ from: textarea.selectionStart, to: textarea.selectionEnd }),
+            select: (from, to) => textarea.setSelectionRange(from, to),
+            replace: changes => {
+                textarea.value = changes.reduceRight((text, change) => text.slice(0, change.from) + change.insert + text.slice(change.to), textarea.value);
+                textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            }
         };
     }
 
-    // direction: 'here' takes the first match from the caret on (or from at), 'next' and 'previous' go on from the current one.
-    function refreshFindMatches(preferDirection, at) {
+    // A match that can be seen stays where it is. One outside, at the edge or under the bar comes into the middle.
+    function findScroll(view, from, to) {
+        const { EditorView } = state.cmModule;
+        const start = view.coordsAtPos(from);
+        const box = view.scrollDOM.getBoundingClientRect();
+        const bar = shellPart('[data-find-widget]').getBoundingClientRect();
+        const line = view.defaultLineHeight;
+        const seen = !!start && start.top >= Math.max(box.top, bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
+        const range = state.cmModule.EditorSelection.range(from, to);
+        return EditorView.scrollIntoView(range, { y: seen ? 'nearest' : 'center', x: 'nearest', xMargin: 40 });
+    }
+
+    function findOptions() {
+        return { caseSensitive: !!state.findCaseSensitive, wholeWord: !!state.findWholeWord, regex: !!state.findRegex };
+    }
+
+    // how: 'type' looks from the place where the search began, 'next' and 'previous' go on from the selection. Without it the
+    // matches are only counted again.
+    function refreshFindMatches(how) {
+        clearTimeout(state.findTimer);
         const target = findTarget();
         if (!target) {
             state.findMatches = [];
@@ -110,223 +63,392 @@
             renderFindWidget();
             return;
         }
-        const text = target.text();
-        const matches = findMatches(text, state.findQuery, findOptions());
-        state.findMatches = matches;
-        if (!matches.length) {
-            state.findIndex = -1;
-        } else if (preferDirection === 'here' || preferDirection === 'next') {
-            const cursor = at === undefined ? findCursorOffset(target) : at;
-            const found = matches.findIndex(match => (preferDirection === 'here' ? match.from >= cursor : match.from > cursor));
-            state.findIndex = found === -1 ? 0 : found;
-        } else if (preferDirection === 'previous') {
-            const cursor = findCursorOffset(target);
-            let found = -1;
-            for (let i = matches.length - 1; i >= 0; i -= 1) {
-                if (matches[i].from < cursor) { found = i; break; }
-            }
-            state.findIndex = found === -1 ? matches.length - 1 : found;
-        } else {
-            state.findIndex = Math.min(Math.max(0, state.findIndex), matches.length - 1);
+        const part = findPartOf(target.view);
+        const result = findMatches(target.text(), state.findQuery, findOptions(), part);
+        state.findMatches = result.matches;
+        state.findResult = { invalid: result.invalid, more: result.more, pattern: result.pattern };
+        const { matches } = result;
+        if (how && matches.length) {
+            const began = state.findStart === null || state.findStart === undefined ? target.selection().from : state.findStart;
+            const index = how === 'type' ? findStep(matches, { from: began, to: began }, 'here') : findStep(matches, target.selection(), how);
+            selectFindMatch(target, matches[index]);
+            if (how !== 'type') state.findStart = matches[index].from;
         }
+        state.findIndex = findSelected(matches, target.selection());
+        if (target.view.state) showFindMarks(target.view, { matches, current: matches[state.findIndex] || null });
         renderFindWidget();
-        if (matches.length && state.findIndex >= 0) {
-            const match = matches[state.findIndex];
-            target.reveal(match.from); // It moves the caret, so the match is selected after it.
+    }
+
+    function selectFindMatch(target, match) {
+        state.findMoves = true; // The selection is ours and not a new place to begin.
+        try {
             target.select(match.from, match.to);
+        } finally {
+            state.findMoves = false;
         }
     }
 
-    function findCursorOffset(target) {
-        try {
-            if (target.kind === 'codemirror') return target.view.state.selection.main.from;
-            return target.view.textarea.selectionStart;
-        } catch (_) {
-            return 0;
-        }
+    function findNumber(value) {
+        return new Intl.NumberFormat(document.documentElement.lang || undefined).format(value);
     }
 
     function findMatchLabel() {
-        const total = (state.findMatches || []).length;
-        if (!state.findQuery) return tr('codeStudio.findNoQuery', 'No results');
+        const total = state.findMatches.length;
+        const { invalid, more } = state.findResult || {};
+        if (!state.findQuery) return '';
+        if (invalid) return tr('codeStudio.findInvalid', 'Not valid');
         if (!total) return tr('codeStudio.findNoResults', 'No results');
-        return tr('codeStudio.findCounter', '{{current}} of {{total}}', {
-            current: (state.findIndex || 0) + 1,
-            total
-        });
+        const count = findNumber(total) + (more ? '+' : '');
+        if (state.findIndex >= 0) return tr('codeStudio.findCounter', '{{current}} of {{total}}', { current: findNumber(state.findIndex + 1), total: count });
+        return total === 1 ? tr('codeStudio.findOne', '1 match') : tr('codeStudio.findMany', '{{count}} matches', { count });
     }
 
+    /* ---- The bar ---- */
+
+    function findWidgetMarkup() {
+        const button = (hook, icon, label, keys = '') => {
+            const title = label + (keys ? ` (${shortcutText(keys)})` : '');
+            return `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(title)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
+        };
+        const field = (hook, label, inside = '') => `<div class="cs-field"><input type="text" ${hook} placeholder="${esc(label)}" aria-label="${esc(label)}" spellcheck="false" autocomplete="off" autocapitalize="off">${inside}</div>`;
+        const options = button('data-find-option="case" aria-pressed="false"', 'case', tr('codeStudio.findCase', 'Match case'), 'Alt+C')
+            + button('data-find-option="whole" aria-pressed="false"', 'whole-word', tr('codeStudio.findWholeWord', 'Match whole word'), 'Alt+W')
+            + button('data-find-option="regex" aria-pressed="false"', 'regex', tr('codeStudio.findRegex', 'Use regular expression'), 'Alt+R');
+        return `${button('data-find-replace-toggle aria-expanded="false"', 'chevron-right', tr('codeStudio.findToggleReplace', 'Toggle replace'))}
+            ${field('data-find-input', tr('codeStudio.findPlaceholder', 'Find'), options)}
+            <span class="cs-find-count" data-find-count role="status"></span>
+            <div class="cs-find-steps">
+                ${button('data-find-prev', 'up', tr('codeStudio.findPrevious', 'Previous match'), 'Shift+Enter')}
+                ${button('data-find-next', 'down', tr('codeStudio.findNext', 'Next match'), 'Enter')}
+                ${button('data-find-part aria-pressed="false"', 'in-selection', tr('codeStudio.findInSelection', 'Find in selection'), 'Alt+L')}
+            </div>
+            ${button('data-find-close', 'close', tr('desktop.close', 'Close'), 'Escape')}
+            <div class="cs-find-replace-row" data-find-replace-row hidden>
+                ${field('data-find-replace', tr('codeStudio.replacePlaceholder', 'Replace'))}
+                <span class="cs-find-steps">${button('data-find-replace-one', 'replace', tr('codeStudio.replaceOne', 'Replace'), 'Enter')}${button('data-find-replace-all', 'replace-all', tr('codeStudio.replaceAll', 'Replace All'), 'Ctrl+Enter')}</span>
+            </div>`;
+    }
+
+    // The bar is built once and then only updated, so typing never loses the caret.
     function renderFindWidget() {
         const widget = shellPart('[data-find-widget]');
         if (!widget) return;
-        widget.hidden = !state.findOpen;
-        if (!state.findOpen) return;
-        // The widget floats over the editor, not over the tab bar.
-        const editor = shellPart('[data-editor]');
-        const main = shellPart('.cs-editor-isle');
-        if (editor && main) {
-            const delta = editor.getBoundingClientRect().top - main.getBoundingClientRect().top;
-            widget.style.top = Math.max(0, delta + 8) + 'px';
-        }
-        const options = findOptions();
-        if (!widget.querySelector('[data-find-input]')) {
-            const button = (hook, icon, label) => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
-            const option = (id, icon, label) => button(`data-find-option="${id}" aria-pressed="false"`, icon, label);
-            widget.innerHTML = `
-            <div class="cs-find-row">
-                <button type="button" class="cs-iconbtn is-small" data-find-replace-toggle title="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}" aria-label="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}">${csIcon('chevron-right', 12)}</button>
-                <div class="cs-field"><input type="text" data-find-input value="${esc(state.findQuery || '')}" placeholder="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" aria-label="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" spellcheck="false" autocomplete="off">
-                    ${option('case', 'case', tr('codeStudio.findCase', 'Match case'))}${option('whole', 'whole-word', tr('codeStudio.findWholeWord', 'Match whole word'))}${option('regex', 'regex', tr('codeStudio.findRegex', 'Use regular expression'))}</div>
-                <span class="cs-find-count" data-find-count role="status">${esc(findMatchLabel())}</span>
-                ${button('data-find-prev', 'up', tr('codeStudio.findPrevious', 'Previous match') + ' (' + shortcutText('Shift+Enter') + ')')}
-                ${button('data-find-next', 'down', tr('codeStudio.findNext', 'Next match') + ' (' + shortcutText('Enter') + ')')}
-                ${button('data-find-close', 'close', tr('desktop.close', 'Close') + ' (' + shortcutText('Escape') + ')')}
-            </div>
-            <div class="cs-find-replace-row" data-find-replace-row${state.findReplaceOpen ? '' : ' hidden'}>
-                <div class="cs-field"><input type="text" data-find-replace value="${esc(state.findReplaceText || '')}" placeholder="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" aria-label="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" spellcheck="false" autocomplete="off"></div>
-                ${button('data-find-replace-one', 'replace', tr('codeStudio.replaceOne', 'Replace'))}
-                ${button('data-find-replace-all', 'replace-all', tr('codeStudio.replaceAll', 'Replace All'))}
-            </div>`;
+        const visible = !!state.findOpen && !!findTarget();
+        if (visible && !widget.firstElementChild) {
+            widget.setAttribute('role', 'search');
+            widget.setAttribute('aria-label', tr('codeStudio.findInFile', 'Find in File'));
+            widget.innerHTML = findWidgetMarkup();
             wireFindWidget(widget);
         }
-        // The widget is only patched from here on so typing never loses the caret.
-        const counter = widget.querySelector('[data-find-count]');
-        if (counter) counter.textContent = findMatchLabel();
-        const queryInput = widget.querySelector('[data-find-input]');
-        if (queryInput && queryInput !== document.activeElement && queryInput.value !== (state.findQuery || '')) {
-            queryInput.value = state.findQuery || '';
+        if (widget.hidden === visible) widget.hidden = !visible;
+        if (visible) updateFindWidget(widget);
+        placeFindWidget(widget, visible);
+    }
+
+    function updateFindWidget(widget) {
+        const part = selector => widget.querySelector(selector);
+        const target = findTarget();
+        const { invalid } = state.findResult || {};
+        const total = state.findMatches.length;
+        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const write = (input, value) => { if (input !== document.activeElement && input.value !== value) input.value = value; };
+        const input = part('[data-find-input]');
+        write(input, state.findQuery || '');
+        write(part('[data-find-replace]'), state.findReplaceText || '');
+        setAttribute(input, 'aria-invalid', invalid ? 'true' : null);
+        const count = part('[data-find-count]');
+        setText(count, findMatchLabel());
+        setAttribute(count, 'title', invalid ? tr('codeStudio.findInvalidHint', 'This regular expression is not finished or not valid.') : null);
+        count.classList.toggle('is-empty', !!state.findQuery && !total);
+        for (const [id, [key]] of Object.entries(FIND_OPTIONS)) {
+            const button = part(`[data-find-option="${id}"]`);
+            button.classList.toggle('is-active', !!state[key]);
+            setAttribute(button, 'aria-pressed', String(!!state[key]));
         }
-        const replaceField = widget.querySelector('[data-find-replace]');
-        if (replaceField && replaceField !== document.activeElement && replaceField.value !== (state.findReplaceText || '')) {
-            replaceField.value = state.findReplaceText || '';
-        }
-        widget.querySelectorAll('[data-find-option]').forEach(btn => {
-            const key = btn.dataset.findOption;
-            const active = key === 'case' ? options.caseSensitive : (key === 'whole' ? options.wholeWord : options.regex);
-            btn.classList.toggle('is-active', !!active);
-            setAttribute(btn, 'aria-pressed', String(!!active));
+        ['[data-find-prev]', '[data-find-next]'].forEach(selector => { part(selector).disabled = !total; });
+        const limit = part('[data-find-part]');
+        const limited = !!findPartOf(target.view);
+        limit.hidden = !target.view.state;
+        limit.classList.toggle('is-active', limited);
+        limit.disabled = !limited && !findLinesSelected(target);
+        setAttribute(limit, 'aria-pressed', String(limited));
+        const toggle = part('[data-find-replace-toggle]');
+        setAttribute(toggle, 'aria-expanded', String(!!state.findReplaceOpen));
+        part('[data-find-replace-row]').hidden = !state.findReplaceOpen;
+        [['[data-find-replace-one]', tr('codeStudio.replaceOne', 'Replace'), 'Enter'], ['[data-find-replace-all]', tr('codeStudio.replaceAll', 'Replace All'), 'Ctrl+Enter']].forEach(([selector, label, keys]) => {
+            const button = part(selector);
+            button.disabled = !!locked || !total;
+            setAttribute(button, 'title', `${label} (${shortcutText(keys)})` + (locked ? '\n' + locked : ''));
         });
-        const replaceRow = widget.querySelector('[data-find-replace-row]');
-        if (replaceRow) replaceRow.hidden = !state.findReplaceOpen;
-        setAttribute(widget.querySelector('[data-find-replace-toggle]'), 'aria-expanded', String(!!state.findReplaceOpen));
+    }
+
+    // Upper right in the pane that is searched. The editor gets as much room above its first line as the bar takes, so no
+    // line of the file can only be read under it; the text in view does not move for that.
+    function placeFindWidget(widget, visible) {
+        const editor = shellPart('[data-editor]');
+        const target = visible ? findTarget() : null;
+        const pane = target ? target.element.closest('.code-studio-split-pane') || editor : null;
+        if (state.findPane && state.findPane !== pane) giveFindRoom(state.findPane, 0);
+        state.findPane = pane;
+        if (!pane) return;
+        const left = pane === editor ? 0 : pane.offsetLeft;
+        const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop);
+        widget.style.top = top + FIND_GAP + 'px';
+        widget.style.right = editor.clientWidth - left - pane.clientWidth + 14 + 'px';
+        widget.style.maxWidth = Math.max(200, pane.clientWidth - 24) + 'px';
+        widget.classList.toggle('is-narrow', pane.clientWidth < 460);
+        giveFindRoom(pane, widget.offsetHeight + FIND_GAP);
+        if (!state.findObserver) {
+            state.findObserver = new ResizeObserver(bind(() => { if (state.findOpen) placeFindWidget(shellPart('[data-find-widget]'), true); }));
+            registerDisposer(() => state.findObserver.disconnect());
+            state.findObserver.observe(editor);
+        }
+        if (state.findObserved !== pane) {
+            if (state.findObserved && state.findObserved !== editor) state.findObserver.unobserve(state.findObserved);
+            state.findObserver.observe(pane);
+            state.findObserved = pane;
+        }
+    }
+
+    function giveFindRoom(pane, room) {
+        const before = Number(pane.dataset.findRoom) || 0;
+        if (before === room) return;
+        pane.classList.toggle('is-finding', room > 0);
+        if (room) pane.dataset.findRoom = room;
+        else delete pane.dataset.findRoom;
+        pane.style.setProperty('--cs-find-room', room + 'px');
+        const scroller = pane.querySelector('.cm-scroller');
+        if (scroller) scroller.scrollTop += room - before;
+        measureVisibleEditors();
     }
 
     function wireFindWidget(widget) {
         const input = widget.querySelector('[data-find-input]');
         const replaceInput = widget.querySelector('[data-find-replace]');
-        if (input) {
-            input.addEventListener('input', bind(event => {
-                state.findQuery = event.target.value;
-                refreshFindMatches('here');
-            }));
-            input.addEventListener('keydown', bind(event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    refreshFindMatches(event.shiftKey ? 'previous' : 'next');
-                } else if (event.key === 'Escape') {
-                    event.preventDefault();
-                    closeFindWidget();
-                }
-            }));
-        }
-        if (replaceInput) {
-            replaceInput.addEventListener('input', bind(event => { state.findReplaceText = event.target.value; }));
-            replaceInput.addEventListener('keydown', bind(event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    replaceCurrentMatch();
-                } else if (event.key === 'Escape') {
-                    event.preventDefault();
-                    closeFindWidget();
-                }
-            }));
-        }
-        widget.querySelectorAll('[data-find-option]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const key = btn.dataset.findOption;
-                if (key === 'case') state.findCaseSensitive = !state.findCaseSensitive;
-                if (key === 'whole') state.findWholeWord = !state.findWholeWord;
-                if (key === 'regex') state.findRegex = !state.findRegex;
-                refreshFindMatches('here');
-            }));
-        });
-        const prev = widget.querySelector('[data-find-prev]');
-        if (prev) prev.addEventListener('click', bind(() => refreshFindMatches('previous')));
-        const next = widget.querySelector('[data-find-next]');
-        if (next) next.addEventListener('click', bind(() => refreshFindMatches('next')));
-        const close = widget.querySelector('[data-find-close]');
-        if (close) close.addEventListener('click', bind(() => closeFindWidget()));
-        const toggleReplace = widget.querySelector('[data-find-replace-toggle]');
-        if (toggleReplace) toggleReplace.addEventListener('click', bind(() => {
+        const click = (selector, run) => widget.querySelector(selector).addEventListener('click', bind(run));
+        input.addEventListener('input', bind(() => {
+            state.findQuery = input.value;
+            state.findHistoryAt = -1;
+            refreshFindMatches('type');
+        }));
+        input.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            if (event.key === 'Enter' && event.altKey) selectAllMatches();
+            else if (event.key === 'Enter') walkFindMatches(event.shiftKey ? 'previous' : 'next');
+            else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.altKey && !event.ctrlKey && !event.metaKey) recallFindQuery(event.key === 'ArrowUp' ? 1 : -1, input);
+            else return;
+            event.preventDefault();
+        }));
+        replaceInput.addEventListener('input', bind(() => { state.findReplaceText = replaceInput.value; }));
+        replaceInput.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            event.preventDefault();
+            if (event.ctrlKey || event.metaKey) replaceAllMatches();
+            else replaceCurrentMatch();
+        }));
+        widget.addEventListener('keydown', bind(event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeFindWidget();
+            } else if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                const option = Object.keys(FIND_OPTIONS).find(id => FIND_OPTIONS[id][1] === event.code);
+                if (!option && event.code !== 'KeyL') return;
+                event.preventDefault();
+                if (option) toggleFindOption(option);
+                else toggleFindPart();
+            }
+        }));
+        Object.keys(FIND_OPTIONS).forEach(id => click(`[data-find-option="${id}"]`, () => toggleFindOption(id)));
+        click('[data-find-prev]', () => walkFindMatches('previous'));
+        click('[data-find-next]', () => walkFindMatches('next'));
+        click('[data-find-part]', toggleFindPart);
+        click('[data-find-close]', closeFindWidget);
+        click('[data-find-replace-one]', replaceCurrentMatch);
+        click('[data-find-replace-all]', replaceAllMatches);
+        click('[data-find-replace-toggle]', () => {
             state.findReplaceOpen = !state.findReplaceOpen;
             renderFindWidget();
-            const field = shellPart(state.findReplaceOpen ? '[data-find-replace]' : '[data-find-input]');
-            if (field) field.focus();
-        }));
-        const replaceOne = widget.querySelector('[data-find-replace-one]');
-        if (replaceOne) replaceOne.addEventListener('click', bind(() => replaceCurrentMatch()));
-        const replaceAll = widget.querySelector('[data-find-replace-all]');
-        if (replaceAll) replaceAll.addEventListener('click', bind(() => replaceAllMatches()));
+            (state.findReplaceOpen ? replaceInput : input).focus();
+        });
     }
 
+    function toggleFindOption(id) {
+        const [key] = FIND_OPTIONS[id];
+        state[key] = !state[key];
+        refreshFindMatches('type');
+    }
+
+    function walkFindMatches(how) {
+        rememberFindQuery();
+        refreshFindMatches(how);
+    }
+
+    // The last queries of this window. Arrow up in the field brings them back.
+    function rememberFindQuery() {
+        if (!state.findQuery) return;
+        state.findHistory = [state.findQuery, ...(state.findHistory || []).filter(query => query !== state.findQuery)].slice(0, FIND_HISTORY);
+        state.findHistoryAt = 0;
+    }
+
+    function recallFindQuery(step, input) {
+        const list = state.findHistory || [];
+        const at = Math.max(-1, Math.min(list.length - 1, (state.findHistoryAt ?? -1) + step));
+        if (at === state.findHistoryAt || !list.length) return;
+        state.findHistoryAt = at;
+        state.findQuery = input.value = at < 0 ? '' : list[at];
+        input.select();
+        refreshFindMatches('type');
+    }
+
+    /* ---- Only in the marked lines ---- */
+
+    function findLinesSelected(target) {
+        if (!target.view.state) return false;
+        const { from, to } = target.selection();
+        return target.view.state.doc.lineAt(from).number !== target.view.state.doc.lineAt(to).number;
+    }
+
+    function limitFindToSelection(target) {
+        const { doc } = target.view.state;
+        const { from, to } = target.selection();
+        const last = doc.lineAt(to);
+        // The caret at the start of a line does not mean that line.
+        showFindMarks(target.view, { part: { from: doc.lineAt(from).from, to: last.from === to && to > from ? to - 1 : last.to } });
+        state.findStart = from;
+    }
+
+    function toggleFindPart() {
+        const target = findTarget();
+        if (!target || !target.view.state) return;
+        if (findPartOf(target.view)) showFindMarks(target.view, { part: null });
+        else if (findLinesSelected(target)) limitFindToSelection(target);
+        else return;
+        refreshFindMatches('type');
+    }
+
+    /* ---- Open and close ---- */
+
+    // Marked text becomes the question, marked lines limit the search to them.
     function openFindWidget(showReplace) {
+        const target = findTarget();
+        if (!target) return;
+        const widget = shellPart('[data-find-widget]');
+        const inside = widget.contains(document.activeElement);
+        let seeded = false;
         state.findOpen = true;
         if (showReplace) state.findReplaceOpen = true;
-        const tab = activeTab();
-        const target = findTarget();
-        if (target && tab) {
-            const selection = target.kind === 'codemirror'
-                ? target.view.state.selection.main
-                : { from: target.view.textarea.selectionStart, to: target.view.textarea.selectionEnd };
-            const text = target.text();
-            if (!state.findQuery && selection && selection.from !== selection.to) {
-                state.findQuery = text.slice(selection.from, selection.to);
+        if (!inside) {
+            const { from, to } = target.selection();
+            state.findStart = from;
+            if (findLinesSelected(target)) limitFindToSelection(target);
+            else if (to > from) {
+                const text = target.text().slice(from, to);
+                state.findQuery = state.findRegex ? escapeRegExp(text) : text;
+                seeded = true;
             }
         }
         renderFindWidget();
-        refreshFindMatches('here');
-        const input = shellPart('[data-find-input]');
-        if (input) { input.focus(); input.select(); }
+        refreshFindMatches(inside ? undefined : 'type');
+        const field = widget.querySelector(showReplace && (seeded || inside) ? '[data-find-replace]' : '[data-find-input]');
+        field.focus();
+        field.select();
     }
 
     function closeFindWidget() {
+        const widget = shellPart('[data-find-widget]');
+        const outside = widget && document.activeElement !== document.body && !widget.contains(document.activeElement);
+        rememberFindQuery();
+        clearTimeout(state.findTimer);
         state.findOpen = false;
         state.findMatches = [];
         state.findIndex = -1;
+        state.openTabs.forEach(tab => (tab.views || []).forEach(view => { if (view && view.state) showFindMarks(view, null); }));
         renderFindWidget();
-        // The editor takes the focus back, like in Visual Studio.
-        const tab = activeTab();
-        const view = tab && (tab.focusedView || tab.view);
-        if (!view) return;
-        if (view.textarea && typeof view.textarea.focus === 'function') view.textarea.focus();
-        else if (typeof view.focus === 'function') view.focus();
+        if (!outside) focusEditor();
     }
 
+    // Another file, another pane or another text: the open bar goes on there.
+    function syncFindWidget() {
+        if (!state.findOpen) return;
+        const target = findTarget();
+        if (target) state.findStart = target.selection().from;
+        refreshFindMatches();
+    }
+
+    on('editor-focus', ({ view }) => {
+        if (!state.findOpen) return;
+        state.openTabs.forEach(tab => (tab.views || []).forEach(other => { if (other && other !== view && other.state) showFindMarks(other, null); }));
+        syncFindWidget();
+    });
+
+    on('selection', () => {
+        if (!state.findOpen || state.findMoves) return;
+        scheduleFindRefresh();
+        const target = findTarget();
+        if (target) state.findStart = target.selection().from;
+    });
+    on('file-change', () => { if (state.findOpen) scheduleFindRefresh(); });
+
+    function scheduleFindRefresh() {
+        clearTimeout(state.findTimer);
+        state.findTimer = setTimeout(bind(() => { if (state.findOpen) refreshFindMatches(); }), FIND_REFRESH_MS);
+    }
+
+    /* ---- Replace ---- */
+
+    // Replaces the match that is selected and goes to the next one. When none is selected, it only goes there: nobody should
+    // replace what he has not seen.
     function replaceCurrentMatch() {
         const target = findTarget();
-        const matches = state.findMatches || [];
-        if (!target || !matches.length) return;
-        const index = Math.min(Math.max(0, state.findIndex), matches.length - 1);
-        const match = matches[index];
-        const insert = state.findReplaceText || '';
-        target.replaceRange(match.from, match.to, insert);
-        state.findIndex = index;
-        refreshFindMatches('here', match.from + insert.length);
-    }
-
-    function replaceAllMatches() {
-        const target = findTarget();
-        if (!target) return;
-        // The document may have changed since the last search, so the ranges are
-        // recalculated before anything is rewritten.
-        const matches = findMatches(target.text(), state.findQuery, findOptions());
-        if (!matches.length) {
+        if (!target || !canWrite()) return;
+        refreshFindMatches();
+        const match = state.findMatches[state.findIndex];
+        if (!match) {
             refreshFindMatches('next');
             return;
         }
-        const insert = state.findReplaceText || '';
-        target.replaceRanges(matches, insert);
-        state.findMatches = matches;
-        refreshFindMatches('next');
-        flashStatus(tr('codeStudio.replaceDone', '{{count}} replacements', { count: matches.length }));
+        const insert = findReplacement(target.text(), match, state.findResult.pattern, state.findReplaceText || '', !!state.findRegex);
+        state.findMoves = true;
+        try {
+            target.replace([{ from: match.from, to: match.to, insert }]);
+            target.select(match.from + insert.length, match.from + insert.length);
+        } finally {
+            state.findMoves = false;
+        }
+        state.findStart = match.from + insert.length;
+        refreshFindMatches('type');
     }
+
+    // One step for "undo". The text may have changed since the last search, so it is searched again first.
+    function replaceAllMatches() {
+        const target = findTarget();
+        if (!target || !canWrite()) return;
+        rememberFindQuery();
+        refreshFindMatches();
+        const matches = state.findMatches;
+        if (!matches.length) return;
+        const text = target.text();
+        const { pattern, more } = state.findResult;
+        target.replace(matches.map(match => ({ from: match.from, to: match.to, insert: findReplacement(text, match, pattern, state.findReplaceText || '', !!state.findRegex) })));
+        refreshFindMatches();
+        flashStatus(matches.length === 1 ? tr('codeStudio.replaceDoneOne', '1 match replaced') : tr('codeStudio.replaceDone', '{{count}} replacements', { count: findNumber(matches.length) + (more ? '+' : '') }), 4000);
+    }
+
+    // A caret at every match. Typing then writes everywhere at once.
+    function selectAllMatches() {
+        const target = findTarget();
+        const matches = state.findMatches.filter(match => match.to > match.from);
+        if (!target || !target.view.state || !matches.length) return;
+        if (matches.length > FIND_SELECT_LIMIT) {
+            flashStatus(tr('codeStudio.findSelectLimit', 'Too many matches to select at once. Narrow the search down.'), 5000);
+            return;
+        }
+        const { EditorSelection } = state.cmModule;
+        target.view.dispatch({ selection: EditorSelection.create(matches.map(match => EditorSelection.range(match.from, match.to)), Math.max(0, state.findIndex)), userEvent: 'select.search' });
+        target.view.focus();
+    }
+
+    registerStudioCommands('edit', [
+        ['find-select-all', () => tr('codeStudio.findSelectAll', 'Select all matches'), { icon: 'find', when: () => state.findOpen && state.findMatches.length > 0, run: () => selectAllMatches() }]
+    ]);

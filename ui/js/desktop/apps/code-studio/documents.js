@@ -260,7 +260,11 @@
     async function saveCurrentFile() {
         const target = state;
         const tab = activeTab();
-        if (!tab || !canWrite(target)) return false;
+        if (!tab) return false;
+        if (!canWrite(target)) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+            return false;
+        }
         keepTab(tab);
         // An explicit save runs the save actions of the editor settings first.
         const done = await saveForGood(target, tab);

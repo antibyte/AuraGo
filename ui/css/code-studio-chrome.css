@@ -269,6 +269,7 @@
 
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
+.cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }
@@ -287,11 +288,16 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 }
 
 @container code-studio (width < 640px) {
+    /* On a phone every item has its shortest form, the branch takes what is left, and a message has the bar for itself. */
     .cs-status { gap: 4px; padding: 0 4px; }
-    .cs-status-item { padding: 0 5px; }
-    .cs-status-lsp .cs-status-text,
-    .cs-status-item[data-status-branch] .cs-status-text { max-width: 90px; }
-    .cs-status-message { max-width: 45vw; }
+    .cs-status-item { padding: 0 6px; }
+    .cs-status-item[data-status-branch] { flex: 0 1 auto; min-width: 44px; }
+    .cs-status-item[data-status-item="workspace"] .cs-status-text,
+    .cs-status-item[data-short] .cs-status-text,
+    .cs-status-idle { display: none; }
+    .cs-status-item[data-short]::after { content: attr(data-short); }
+    .cs-status:has(.cs-status-message) .cs-status-item:not(.cs-status-message) { display: none; }
+    .cs-status-message { max-width: none; }
 }
 
 @media (pointer: coarse) {

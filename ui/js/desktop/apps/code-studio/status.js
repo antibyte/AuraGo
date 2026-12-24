@@ -1,17 +1,28 @@
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
-    // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, busy: true for a spinner,
-    // dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, className, and dataset for hooks.
+    // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
+    // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
+    // run opens one, className, and dataset for hooks.
 
+    // What nobody takes back goes by itself.
+    const STATUS_NOTE_MS = 12000;
+
+    // message: what is happening now. The next renderStatus() takes it away. flashStatus() is for what has happened.
     function renderStatus(message) {
         const bar = shellPart('[data-statusbar]');
         if (!bar) return;
+        clearTimeout(state.statusNoteTimer);
         state.statusNote = message === undefined ? state.statusMessage || '' : message;
+        if (message) state.statusNoteTimer = setTimeout(bind(() => { if (state.statusNote === message && state.statusMessage !== message) renderStatus(); }), STATUS_NOTE_MS);
         if (!bar.firstChild) {
             bar.innerHTML = '<div class="cs-status-side" data-side="left"></div><div class="cs-status-side" data-side="right"></div><span class="cs-sr" role="status"></span>';
         }
+        const items = state.phase === 'loading' ? [] : [...statusItems('left'), ...statusItems('right')];
+        // What another item says already is not said twice.
+        const repeated = items.some(item => item.id !== 'message' && item.text === state.statusNote);
         ['left', 'right'].forEach(side => syncChildren(bar.querySelector(`[data-side="${side}"]`),
-            state.phase === 'loading' ? [] : statusItems(side).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
+            items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
+        if (state.findOpen) renderFindWidget(); // Read-only may have changed.
     }
 
     function createStatusItem({ item }) {
@@ -41,6 +52,7 @@
         setIcon(icon, item.busy || item.dot ? '' : item.icon || '', 12);
         icon.hidden = !(item.busy || item.dot || item.icon);
         setText(element.lastChild, item.text || '');
+        setAttribute(element, 'data-short', item.short === undefined ? null : item.short);
     }
 
     registerStatusItem({ id: 'workspace', side: 'left', order: 10, render: workspaceStatusItem });
@@ -67,7 +79,7 @@
             if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: errors }));
             if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: warnings }));
             return {
-                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), title: commandTitle('panel-problems'),
+                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), short: String(errors || warnings), title: commandTitle('panel-problems'),
                 className: 'cs-status-problems', run: () => runCommand('panel-problems')
             };
         }
@@ -88,7 +100,7 @@
         id: 'idle', side: 'left', order: 60,
         render() {
             const text = workspaceIsRemote() ? '' : containerIdleLabel(state.containerInfo);
-            return text ? { icon: 'clock', text } : null;
+            return text ? { icon: 'clock', text, className: 'cs-status-idle' } : null;
         }
     });
 
@@ -97,7 +109,7 @@
         render() {
             const count = state.openTabs.filter(tab => tab.modified).length;
             return count ? {
-                dot: 'busy', text: tr('codeStudio.countUnsaved', '{{count}} unsaved', { count }), title: commandTitle('save-all'), className: 'cs-status-unsaved', run: () => runCommand('save-all')
+                dot: 'busy', text: tr('codeStudio.countUnsaved', '{{count}} unsaved', { count }), short: String(count), title: titleWithReason(commandTitle('save-all'), 'save-all'), className: 'cs-status-unsaved', run: unavailableReason('save-all') ? null : () => runCommand('save-all')
             } : null;
         }
     });
@@ -111,19 +123,8 @@
         id: 'cursor', side: 'right', order: 10,
         render() {
             const text = cursorPositionText(activeTab());
-            return text ? { text, title: commandTitle('go-to-line'), className: 'cs-status-cursor', run: () => runCommand('go-to-line') } : null;
-        }
-    });
-
-    registerStatusItem({
-        id: 'indent', side: 'right', order: 20,
-        render() {
-            if (!isSourceTab(activeTab())) return null;
-            const { insertSpaces, tabSize } = editorSettings();
-            return {
-                text: insertSpaces ? tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size: tabSize }) : tr('codeStudio.statusTabs', 'Tabs: {{size}}', { size: tabSize }),
-                title: commandLabel('open-settings'), className: 'cs-status-extra', dataset: { statusIndent: '' }, run: () => runCommand('open-settings')
-            };
+            const { line, column } = codeStudioCursor();
+            return text ? { text, short: `${line}:${column}`, title: commandTitle('go-to-line'), className: 'cs-status-cursor', run: () => runCommand('go-to-line') } : null;
         }
     });
 

@@ -6322,8 +6322,7 @@ registration lives in `internal/desktop/types.go`.
 - Code Studio receives the office app context (`officeAppContext` in
   `menus-and-routing.js`): `setWindowBeforeClose`, `showContextMenu`,
   `promptDialog`, `confirmDialog`, `notify`. Modified tabs block tab close,
-  close-others/all and window close until the user confirms with
-  `codeStudio.unsavedClosePrompt` / `unsavedTabsPrompt` / `unsavedWindowPrompt`.
+  close-others/all, window close and leaving the page until the user has answered.
 - Explorer rows are `role="treeitem"` with `tabindex="0"`: arrows, Home/End,
   Enter, F2 and Delete work; the active tab is highlighted; right-click opens
   the shared context menu. New file/folder/upload target `targetDirectory()`
@@ -6382,7 +6381,27 @@ registration lives in `internal/desktop/types.go`.
   (`csIcon`, `fileBadge`) as inline `currentColor` SVG.
 - Code Studio New File uses the file API's `create_only` mode; a conflict leaves
   the existing disk file and open editor unchanged and uses the shared localized
-  `desktop.fm.paste_exists` message. Save retains overwrite semantics.
+  `desktop.fm.paste_exists` message.
+- No path of Code Studio loses text or claims a save that did not happen (`document-files.js`, rules without DOM in
+  `document-model.js`). Every read keeps the `sha` of the server, every save sends it as `expected_sha`. A 409 `file_changed`
+  leaves text and disk alone and shows a notice in the editor with load from disk and overwrite; undo brings the own text
+  back after taking over. A clean file follows the disk when the window gets the focus. `tab.modified` compares with the saved
+  text and is false again when the text is the same. Line ends of the file stay. Only a missing file loses its tab, and one
+  line says so; every other failure keeps the tab with the reason and a way to try again. A save without an answer counts as
+  not saved. Verify `TestCodeStudioEditorKeepsFilesSafeBrowser` and
+  `node --test ui/js/desktop/apps/code-studio/document-model.test.cjs`.
+- `askChoice()` in `code-studio/dialogs.js` is the question with several buttons: Cancel is always there, Escape and closing
+  the window mean cancel, a destructive choice never has the first focus. `askUnsaved(tabs)` offers save, discard and cancel; when a
+  save fails, nothing closes.
+- Editor strip and crumbs: `openFilePreview()` shows a file in the one preview tab (italic), which typing, a double click,
+  pinning or `openFile()` keeps. Tab elements are persistent. The last crumbs are the symbols at the caret (`crumb-model.js`).
+  Verify `TestCodeStudioEditorTabsAndCrumbsBrowser`.
+- The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
+  `find-marks.js` marks the text, `scroll-marks.js` the scroll bar (`setScrollMarks(view, name, places)`, also for problems and
+  later marks). The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
+  A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
+- Language server sockets: `lsp-status.js` maps every close code. After 4401 (signed out) and 4403 (not allowed) nothing connects
+  again by itself, after 1012 (new settings) once. The status bar shows the reason.
 - Code Studio Git uses the selected Docker or SSH workspace. Keep staged,
   unstaged and unmerged rows separate. A commit uses the index. Only an
   explicit confirmation with an empty index sets `add_all`. HTTP 409
@@ -8008,14 +8027,17 @@ Verification (System World):
   operations. Exposes `window.SheetsCharts`.
 - `code-studio/core.js` - Window lifecycle (render/dispose), instance state,
   policy, container start, running a file, path helpers. Opens the shared IIFE.
-- `code-studio/documents.js` - Files in the tabs: open, restore, reload, save
-  queue, close, rename. `session.js` stores docks and open files.
+- `code-studio/documents.js` - Files in the tabs: open, restore, save queue, close,
+  rename. `document-model.js` has the rules without DOM, `document-files.js` reads,
+  saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be
+  read or saved. `session.js` stores docks and open files.
 - `code-studio/api.js`, `extensions.js`, `dom.js`, `icons.js`, `dialogs.js`,
   `theme-tokens.js` - Requests, registries and events, keyed DOM helpers, icon
   set, small dialogs, code colours and density.
 - `code-studio/layout-model.js`, `layout.js`, `deck.js`, `status.js`,
   `breadcrumbs.js` - Dock arrangement without DOM, the drawn frame, the deck,
-  the status bar and the path above the editor.
+  the status bar and the path above the editor. `crumb-model.js` finds the symbols
+  around the caret, `indent.js` the indentation of a file.
 - `code-studio/overlay-model.js`, `overlays.js` - Popovers, menus and bottom
   sheets with one stack per window.
 - `code-studio/commands.js`, `shortcuts.js`, `command-palette.js`, `app.js` -
@@ -8023,15 +8045,18 @@ Verification (System World):
   `window.CodeStudioApp`, which closes the shared IIFE.
 - `code-studio/project.js`, `run-entries.js` - Project name and what can be run
   in it.
-- `code-studio/tabs.js` - Window-local navigation, pins, tab picker,
-  duplicate-name labels and recently closed files. `workspace-model.js`
+- `code-studio/tabs.js` - Tab strip with order, preview tab and duplicate-name labels.
+  `tab-history.js` keeps navigation and recently closed files, `tab-picker.js` the list of tabs. `workspace-model.js`
   validates pin paths and `workspace.js` applies each workspace session.
 - `code-studio/file-tree.js`, `files-view.js`, `outline.js` - Keyboard-navigable
   tree with drag & drop upload into the hovered folder and row menu, the files
   view with its scope and file actions, and the document outline.
 - `code-studio/editor.js` - CodeMirror and textarea editor views, linked-view
-  sync for split panes, Ctrl+wheel zoom, syntax highlighting integration. No
-  child DOX file needed.
+  sync for split panes, Ctrl+wheel zoom, syntax highlighting integration.
+  `wrap-indent.js` indents wrapped lines. No child DOX file needed.
+- `code-studio/find.js` - Find bar on `find-model.js`, `find-marks.js` and `scroll-marks.js`.
+- `code-studio/lsp.js` - Language server sessions. `lsp-status.js` owns close codes and the
+  status item, `lsp-actions.js` quick fixes, rename and references.
 - `code-studio/terminal.js` - Terminal sessions with xterm.js, WebSocket
   connection, multi-session management. Tab names and the xterm welcome
   line use `codeStudio.shell_n` plus `codeStudio.title`. No child DOX
@@ -8046,7 +8071,8 @@ Verification (System World):
   stashes. `git-review.js` owns Explorer markers and diff navigation/staging.
   `git-history.js` owns history, commit tabs and blame.
 - `code-studio/panels.js` - Split editor (right/down) with two files or linked
-  views of one tab and a resizable divider. No child DOX file needed.
+  views of one tab and a divider for pointer and keyboard; the panes lie one above the other
+  under 640 px. No child DOX file needed.
 - System World (`sysworld*.js`, about 170 modules in `ui/js/desktop/apps/`): the module-by-module
   description is in the "System World (`sysworld*.js`, desktop app `system-world`)" section of this file.
   Each file is described once there. Nothing needs a child DOX file.

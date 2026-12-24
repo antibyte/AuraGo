@@ -46,10 +46,15 @@
    not move when a language server comes or goes. */
 .code-studio .cs-editor .cs-lsp-bulb-gutter { z-index: 1; order: -1; width: 0; overflow: visible; }
 .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement { width: 0; padding: 0; background: none; }
-.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { display: grid; place-items: center; width: 20px; background: var(--cs-isle); }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { display: grid; place-items: center; width: 20px; }
+/* The dot below says where a problem is and how bad. The lamp takes its place on the line of the caret and under the pointer. */
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb):not(.cm-activeLineGutter, :hover) { opacity: 0; }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb):hover { background: var(--cs-isle); }
 .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-activeLineGutter:has(.cs-lsp-bulb) { background: var(--cs-current-line); }
 .code-studio .cs-editor .cs-blame-gutter { order: -2; }
-.cs-lsp-bulb { display: grid; place-items: center; width: 18px; height: 18px; border-radius: min(5px, var(--cs-corner)); color: var(--cs-warning); cursor: pointer; }
+.cs-lsp-bulb { display: grid; place-items: center; width: 18px; height: 18px; border-radius: min(5px, var(--cs-corner)); color: var(--cs-info); cursor: pointer; }
+.cs-lsp-bulb[data-severity="warning"] { color: var(--cs-warning); }
+.cs-lsp-bulb[data-severity="error"] { color: var(--cs-danger); }
 .cs-lsp-bulb:hover { background: var(--cs-raise-3); }
 
 /* Folding: the signs of open blocks show while the pointer is in the gutter. */
@@ -81,6 +86,9 @@
 .cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul { min-width: 220px; max-width: min(560px, calc(100vw - 24px)); max-height: 268px; padding: 4px; border-radius: inherit; font: 400 12.5px/1.4 var(--cs-code-font); scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
 .cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 9px 0 7px; border-radius: min(6px, var(--cs-corner)); color: var(--cs-soft); line-height: 24px; }
 .cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--cs-active); color: var(--cs-text); }
+.cs-completion-sign { width: 14px; }
+.cs-completion-sign[data-kind="keyword"] { color: var(--cs-syn-keyword); }
+.cs-completion-sign:is([data-kind="text"], [data-kind="module"]) { color: var(--cs-muted); }
 .cs-editor-tips .cm-completionLabel { overflow: hidden; text-overflow: ellipsis; }
 .cs-editor-tips .cm-completionMatchedText { color: var(--cs-accent); text-decoration: none; }
 .cs-editor-tips .cm-completionDetail { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 14px; overflow: hidden; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-overflow: ellipsis; }
@@ -94,7 +102,7 @@
 .cs-editor-tips .cm-diagnosticSource { color: var(--cs-muted); font-size: var(--cs-ui-small); opacity: 1; }
 
 .cm-lsp-documentation { max-width: min(560px, calc(100vw - 24px)); max-height: 320px; padding: 8px 11px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
-.cm-completionInfo .cm-lsp-documentation { padding: 0; }
+.cm-completionInfo .cm-lsp-documentation { padding: 0; white-space: normal; }
 .cm-lsp-documentation > :first-child { margin-top: 0; }
 .cm-lsp-documentation > :last-child { margin-bottom: 0; }
 .cm-lsp-documentation :is(p, pre, ul, ol, blockquote) { margin: 6px 0; }
@@ -102,11 +110,16 @@
 .cm-lsp-documentation :is(h1, h2, h3, h4) { margin: 8px 0 4px; font: 600 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
 .cm-lsp-documentation :is(pre, code) { color: var(--cs-syn-plain); font: 400 12.5px/1.55 var(--cs-code-font); }
 .cm-lsp-documentation :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); }
-.cm-lsp-documentation pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-lsp-documentation pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .cm-lsp-documentation hr { height: 1px; margin: 8px -11px; border: 0; background: var(--cs-line); }
 .cm-lsp-documentation a { color: var(--cs-info); text-underline-offset: 3px; }
-.cs-editor-tips .cm-lsp-signature { padding: 7px 11px; font: 400 12.5px/1.55 var(--cs-code-font); }
-.cs-editor-tips .cm-lsp-active-parameter { color: var(--cs-accent); font-weight: 600; }
+/* The call at the caret: the parameter being written stands out, the others step back. */
+.cs-editor-tips .cm-tooltip.cm-lsp-signature-tooltip { max-width: min(560px, calc(100vw - 24px)); max-height: 220px; padding: 7px 11px; overflow: auto; border-radius: var(--cs-radius-card); scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-editor-tips .cm-lsp-signature-tooltip .cm-lsp-signature { color: var(--cs-soft); font: 400 12.5px/1.55 var(--cs-code-font); }
+.cs-editor-tips .cm-lsp-signature-tooltip .cm-lsp-active-parameter { color: var(--cs-text); font-weight: 600; text-decoration: underline var(--cs-accent) 2px; text-underline-offset: 4px; }
+.cs-editor-tips .cm-lsp-signature-tooltip .cm-lsp-documentation { max-width: none; max-height: none; margin-top: 6px; padding: 6px 0 0; overflow: visible; border-top: 1px solid var(--cs-line); font-size: var(--cs-ui-size); }
+.cs-editor-tips .cm-lsp-signature-tooltip.cm-lsp-signature-multiple { padding-left: 44px; }
+.cs-editor-tips .cm-lsp-signature-tooltip .cm-lsp-signature-num { top: 9px; left: 11px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
 
 /* ---- When a file cannot be shown or saved ------------------------------------------------------------------------------ */
 .cs-problem-page { height: 100%; outline: 0; }
@@ -181,39 +194,96 @@
 .code-studio .hljs-strong { font-weight: 600; }
 
 /* ---- Side by side ---- */
-.cs-editor.code-studio-split { display: grid; }
+.cs-editor.code-studio-split { --cs-split-tracks: minmax(0, calc((100% - 5px) * var(--cs-split, 0.5))) 5px minmax(0, 1fr); display: grid; }
+.cs-editor.split-right { grid-template: minmax(0, 1fr) / var(--cs-split-tracks); }
+.cs-editor.split-down { grid-template: var(--cs-split-tracks) / minmax(0, 1fr); }
 .code-studio-split-pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.code-studio-split-divider { position: relative; z-index: 3; width: 5px; cursor: col-resize; touch-action: none; }
-.code-studio-split-divider::after { content: ""; position: absolute; inset: 0 2px; background: var(--cs-line); }
-.split-down > .code-studio-split-divider { width: auto; height: 5px; cursor: row-resize; }
+.code-studio-split-divider { position: relative; z-index: 7; outline: 0; cursor: col-resize; touch-action: none; }
+.code-studio-split-divider::before { content: ""; position: absolute; inset: 0 -3px; }
+.code-studio-split-divider::after { content: ""; position: absolute; inset: 0 2px; background: var(--cs-line); transition: background-color var(--cs-transition-fast); }
+.split-down > .code-studio-split-divider { cursor: row-resize; }
+.split-down > .code-studio-split-divider::before { inset: -3px 0; }
 .split-down > .code-studio-split-divider::after { inset: 2px 0; }
-.code-studio-split-divider:is(:hover, .dragging)::after { background: var(--cs-accent); }
+.code-studio-split-divider:is(:hover, :focus-visible, .dragging)::after { background: var(--cs-accent); }
+.code-studio-split-divider:is(:focus-visible, .dragging)::after { inset: 0 1px; }
+.split-down > .code-studio-split-divider:is(:focus-visible, .dragging)::after { inset: 1px 0; }
 .code-studio-split-pane.cs-split-pane-focused::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 2px; background: var(--cs-accent); pointer-events: none; }
 
-/* ---- Find and replace in the file ---- */
+@media (pointer: coarse) {
+    .code-studio-split-divider::before { inset: 0 -9px; }
+    .split-down > .code-studio-split-divider::before { inset: -9px 0; }
+}
+
+@container code-studio (width < 640px) {
+    .cs-editor.split-right { grid-template: var(--cs-split-tracks) / minmax(0, 1fr); }
+    .split-right > .code-studio-split-divider { cursor: row-resize; }
+    .split-right > .code-studio-split-divider::before { inset: -9px 0; }
+    .split-right > .code-studio-split-divider::after { inset: 2px 0; }
+    .split-right > .code-studio-split-divider:is(:focus-visible, .dragging)::after { inset: 1px 0; }
+}
+
+/* ---- Find and replace in the file -------------------------------------------------------------------------------------
+   Toggle for replace | field | count | steps | close. The second line uses the same columns, so its field is as wide. */
 .cs-find-widget {
     position: absolute;
     z-index: 5;
-    top: calc(var(--cs-strip) + 28px);
     right: 14px;
     display: grid;
-    gap: 4px;
-    max-width: calc(100% - 28px);
-    padding: 6px;
+    grid-template-columns: auto minmax(120px, 268px) minmax(84px, auto) auto auto;
+    align-items: center;
+    gap: 5px 4px;
+    box-sizing: border-box;
+    padding: 5px 5px 5px 4px;
     border: 1px solid var(--cs-line-2);
-    border-radius: min(10px, var(--cs-corner));
+    border-radius: var(--cs-radius-card);
     background: var(--cs-raise);
     box-shadow: var(--cs-shadow);
+    animation: cs-find-in 0.14s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.cs-find-widget[hidden],
+.cs-find-widget [hidden] { display: none; }
+@keyframes cs-find-in { from { opacity: 0; translate: 0 -6px; } }
+
+.cs-find-widget .cs-field { padding-right: 4px; }
+.cs-find-widget .cs-field > input { font-family: var(--cs-code-font); font-size: 12px; }
+.cs-find-steps { display: flex; gap: 1px; }
+/* As high as the lines it opens, with its sign beside the first one. */
+.cs-iconbtn[data-find-replace-toggle] { align-self: stretch; align-items: start; width: 20px; height: auto; padding: 7px 0 0; }
+[data-find-replace-toggle] > svg { transition: transform var(--cs-transition-fast); }
+[data-find-replace-toggle][aria-expanded="true"] { grid-row: 1 / 3; }
+[data-find-replace-toggle][aria-expanded="true"] > svg { transform: rotate(90deg); }
+.cs-find-replace-row { display: grid; grid-column: 2 / -1; grid-template-columns: subgrid; align-items: center; }
+.cs-find-count { padding: 0 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cs-find-count.is-empty { color: var(--cs-danger); }
+
+/* In a narrow pane the count and the steps get a line of their own. */
+.cs-find-widget.is-narrow { right: 8px; left: 8px; grid-template-columns: auto minmax(0, 1fr) auto; width: auto; margin-left: auto; }
+.cs-find-widget.is-narrow > .cs-find-count { grid-area: 2 / 2; }
+.cs-find-widget.is-narrow > .cs-find-steps { grid-area: 2 / 2 / 3 / 4; justify-self: end; }
+.cs-find-widget.is-narrow > [data-find-close] { grid-area: 1 / 3; }
+.cs-find-widget.is-narrow > [data-find-replace-toggle] { grid-row: 1 / 4; }
+.cs-find-widget.is-narrow > .cs-find-replace-row { display: flex; grid-column: 2 / -1; gap: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-find-widget { animation: none; }
 }
 
-.cs-find-row,
-.cs-find-replace-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
-.cs-find-row > .cs-field,
-.cs-find-replace-row > .cs-field { flex: 1 1 250px; width: 250px; min-width: 60px; padding-right: 4px; }
-[data-find-replace-toggle] > svg { transition: transform var(--cs-transition-fast); }
-[data-find-replace-toggle][aria-expanded="true"] > svg { transform: rotate(90deg); }
-.cs-find-replace-row { padding-left: 25px; }
-.cs-find-count { flex: none; min-width: 58px; padding: 0 5px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; text-align: center; }
+.code-studio .is-finding .cm-content { padding-top: calc(6px + var(--cs-find-room, 0px)); }
+.cs-find-match { border-radius: 2px; background: var(--cs-find); }
+.cs-find-current { border-radius: 2px; background: var(--cs-find-active); box-shadow: 0 0 0 1px var(--cs-warning); }
+.cs-find-current .cs-find-match { background: none; }
+.code-studio .is-finding .cm-selectionMatch { background: none; }
+.code-studio .cs-editor .cs-find-part:not(.cm-activeLine) { background: color-mix(in srgb, var(--cs-info) 7%, transparent); }
+
+/* ---- Marks on the scroll bar ----
+   Left third: changes. Whole width: matches. Right third: problems. */
+.cs-scroll-marks { position: absolute; z-index: 2; top: 0; right: 0; overflow: hidden; pointer-events: none; }
+.cs-scroll-marks[hidden] { display: none; }
+.cs-scroll-marks > i { position: absolute; inset: 0; }
+[data-scroll-marks="find"] { background: color-mix(in srgb, var(--cs-warning) 72%, transparent); }
+[data-scroll-marks="find-current"] { z-index: 1; background: var(--cs-text); }
+[data-scroll-marks="warning"] { left: 60%; background: var(--cs-warning); }
+[data-scroll-marks="error"] { z-index: 1; left: 60%; background: var(--cs-danger); }
 
 /* ---- Rename, and the list before a change in several files ---- */
 .cs-lsp-rename-box .cs-field { width: 240px; font-family: var(--cs-code-font); }

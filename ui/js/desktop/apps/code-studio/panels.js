@@ -24,9 +24,15 @@
         saveState();
     }
 
-    function splitGridTemplate(ratio) {
-        const clamped = Math.max(0.2, Math.min(0.8, Number(ratio) || 0.5));
-        return `minmax(0, ${clamped}fr) 4px minmax(0, ${1 - clamped}fr)`;
+    const SPLIT_MIN = 0.2;
+    const SPLIT_MAX = 0.8;
+
+    // The stylesheet makes the columns or rows of it. Under 640 pixels both are rows: two columns would be too narrow to read.
+    function applySplitRatio(editor, ratio) {
+        state.splitRatio = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, Number(ratio) || 0.5));
+        editor.style.setProperty('--cs-split', state.splitRatio);
+        const divider = editor.querySelector('.code-studio-split-divider');
+        if (divider) setAttribute(divider, 'aria-valuenow', Math.round(state.splitRatio * 100));
     }
 
     function renderSplitPanes(editor, tab) {
@@ -35,26 +41,23 @@
             mountTabEditor(editor, tab); // Something without a text is there only once.
             return;
         }
-        const isHorizontal = state.splitMode === 'right';
-        editor.classList.add('code-studio-split', isHorizontal ? 'split-right' : 'split-down');
-        if (isHorizontal) {
-            editor.style.gridTemplateColumns = splitGridTemplate(state.splitRatio);
-            editor.style.gridTemplateRows = 'minmax(0, 1fr)';
-        } else {
-            editor.style.gridTemplateColumns = 'minmax(0, 1fr)';
-            editor.style.gridTemplateRows = splitGridTemplate(state.splitRatio);
-        }
+        editor.classList.add('code-studio-split', state.splitMode === 'right' ? 'split-right' : 'split-down');
         const pane1 = document.createElement('div');
         pane1.className = 'code-studio-split-pane';
         pane1.dataset.splitPane = 'primary';
         const divider = document.createElement('div');
         divider.className = 'code-studio-split-divider';
         divider.setAttribute('role', 'separator');
-        divider.setAttribute('aria-orientation', isHorizontal ? 'vertical' : 'horizontal');
+        divider.tabIndex = 0;
+        divider.setAttribute('aria-label', tr('codeStudio.resizeSplit', 'Size of the two editors'));
+        divider.setAttribute('aria-valuemin', SPLIT_MIN * 100);
+        divider.setAttribute('aria-valuemax', SPLIT_MAX * 100);
+        divider.title = tr('codeStudio.resizeHint', 'Drag to resize. Double-click for the standard size.');
         const pane2 = document.createElement('div');
         pane2.className = 'code-studio-split-pane';
         pane2.dataset.splitPane = 'secondary';
         editor.append(pane1, divider, pane2);
+        applySplitRatio(editor, state.splitRatio);
         // Every pane shows its own tab and the focused pane shows the active tab. The same tab in both panes keeps the
         // linked views (one history, the second view follows the first).
         if (panes.primary === panes.secondary) {
@@ -74,42 +77,62 @@
         updateSplitPaneFocus(editor);
         pane1.addEventListener('focusin', bind(() => focusSplitPane('primary')));
         pane2.addEventListener('focusin', bind(() => focusSplitPane('secondary')));
-        wireSplitDivider(divider, editor, isHorizontal);
+        wireSplitDivider(divider, editor);
     }
 
-    function wireSplitDivider(divider, container, isHorizontal) {
-        let startPos = 0;
-        let startRatio = state.splitRatio;
-        const onPointerDown = bind(event => {
-            event.preventDefault();
-            startPos = isHorizontal ? event.clientX : event.clientY;
-            startRatio = state.splitRatio;
-            divider.classList.add('dragging');
-            divider.setPointerCapture(event.pointerId);
-            divider.addEventListener('pointermove', onPointerMove);
-            divider.addEventListener('pointerup', onPointerUp);
-            divider.addEventListener('pointercancel', onPointerUp);
-        });
-        const onPointerMove = bind(event => {
-            const currentPos = isHorizontal ? event.clientX : event.clientY;
-            const containerRect = container.getBoundingClientRect();
-            const containerSize = isHorizontal ? containerRect.width : containerRect.height;
-            if (!containerSize) return;
-            const delta = currentPos - startPos;
-            state.splitRatio = Math.max(0.2, Math.min(0.8, startRatio + delta / containerSize));
-            if (isHorizontal) container.style.gridTemplateColumns = splitGridTemplate(state.splitRatio);
-            else container.style.gridTemplateRows = splitGridTemplate(state.splitRatio);
-        });
-        const onPointerUp = bind(event => {
-            divider.classList.remove('dragging');
-            divider.releasePointerCapture(event.pointerId);
-            divider.removeEventListener('pointermove', onPointerMove);
-            divider.removeEventListener('pointerup', onPointerUp);
-            divider.removeEventListener('pointercancel', onPointerUp);
+    // Like the dividers of the docks: drag, arrow keys (more with Shift), Home and End, and Enter or a double click for half and
+    // half.
+    function wireSplitDivider(divider, editor) {
+        const rows = () => divider.offsetWidth > divider.offsetHeight;
+        const length = () => Math.max(1, rows() ? editor.clientHeight : editor.clientWidth);
+        const place = event => (rows() ? event.clientY : event.clientX);
+        const orient = () => setAttribute(divider, 'aria-orientation', rows() ? 'horizontal' : 'vertical');
+        const finish = () => {
             measureVisibleEditors();
             saveState();
+        };
+        const reset = () => { applySplitRatio(editor, 0.5); finish(); };
+        let drag = null;
+        orient();
+        divider.addEventListener('focus', orient);
+        divider.addEventListener('pointerdown', bind(event => {
+            if (event.button) return;
+            event.preventDefault();
+            orient();
+            divider.setPointerCapture(event.pointerId);
+            drag = { id: event.pointerId, from: place(event), ratio: state.splitRatio, moved: false };
+        }));
+        divider.addEventListener('pointermove', bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const delta = place(event) - drag.from;
+            if (!drag.moved && Math.abs(delta) < 2) return;
+            drag.moved = true;
+            divider.classList.add('dragging');
+            studioRoot().dataset.resizing = rows() ? 'row' : 'column'; // The preview frame must not swallow the pointer.
+            applySplitRatio(editor, drag.ratio + delta / length());
+        }));
+        const end = bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const { moved } = drag;
+            drag = null;
+            divider.classList.remove('dragging');
+            delete studioRoot().dataset.resizing;
+            if (moved) finish();
         });
-        divider.addEventListener('pointerdown', onPointerDown);
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => divider.addEventListener(type, end));
+        divider.addEventListener('dblclick', bind(reset));
+        divider.addEventListener('keydown', bind(event => {
+            const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (step) applySplitRatio(editor, state.splitRatio + step * (event.shiftKey ? RESIZE_STEP_LARGE : RESIZE_STEP) / length());
+            else if (event.key === 'Home') applySplitRatio(editor, SPLIT_MIN);
+            else if (event.key === 'End') applySplitRatio(editor, SPLIT_MAX);
+            else if (event.key === 'Enter') { applySplitRatio(editor, 0.5); }
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+            finish();
+        }));
     }
 
     // Split view with two different files. The primary pane is left or top, the secondary pane
@@ -265,18 +288,21 @@
     async function openToSide(path) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const panes = () => ({
+            splitMode: state.splitMode, splitRatio: state.splitRatio, splitFocus: state.splitFocus, splitPrimaryTab: state.splitPrimaryTab, splitSecondaryTab: state.splitSecondaryTab
+        });
+        const before = panes();
+        const current = activeTab();
         prepareSplitSide();
-        try {
-            await openFile(path);
-        } catch (err) {
-            if (isLiveInstance(target)) {
-                runWithInstance(target, () => {
-                    showOperationError(err);
-                    renderEditor();
-                    renderWindowMenus();
-                });
-            }
-        }
+        const prepared = panes();
+        if (await openFile(path) || !isLiveInstance(target)) return;
+        // Nothing opened, and openFile has said why. The editors stay as they were, unless the user has gone on meanwhile.
+        runWithInstance(target, () => {
+            const now = panes();
+            if (activeTab() !== current || Object.keys(now).some(key => now[key] !== prepared[key])) return;
+            Object.assign(state, before);
+            renderWindowMenus();
+        });
     }
 
     // Every mounted editor re-measures after a zoom or a divider drag; with two files both panes need it.

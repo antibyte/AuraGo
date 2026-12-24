@@ -29,6 +29,7 @@ test('a Go method shows its type first', async () => {
     assert.deepEqual((await crumbs('go', code)).map(({ name, kind }) => [name, kind]), [['Store', 'type'], ['Put', 'function']]);
     assert.equal(await names('go', 'package a\nfunc (m Map[K, V]) Len() int { return |0 }\n'), 'Map > Len');
     assert.equal(await names('go', 'package a\ntype Store struct {\n\tmu| int\n}\n'), 'Store');
+    assert.equal(await names('go', 'package a\nfunc Open() *Store { return &Store{sa|ts: nil} }\n'), 'Open');
     assert.equal(await names('go', 'package a\nfunc Open() {}\n\n|\n'), '', 'between two functions there is no symbol');
 });
 
@@ -36,6 +37,7 @@ test('classes, functions and stored functions of the other languages', async () 
     assert.equal(await names('javascript', 'export class A extends B { run(x) { return |1 } }', { typescript: true }), 'A > run');
     assert.equal(await names('javascript', 'export const load = async (a) => { const b = |a; }'), 'load', 'a local variable is no place');
     assert.equal(await names('javascript', 'const api = { get() { |x() }, put: function () {} }'), 'get');
+    assert.equal(await names('javascript', 'function a() { open({ title: "x|" }); }'), 'a');
     assert.equal(await names('python', 'class A:\n  def run(self):\n    pas|s\n'), 'A > run');
     assert.equal(await names('rust', 'impl Shape for Circle { fn area(&self) { a(|); } }'), 'Circle > area');
     assert.equal(await names('cpp', 'namespace n { class A { int run(int a) { return |1; } }; }'), 'n > A > run');

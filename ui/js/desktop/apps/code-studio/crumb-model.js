@@ -67,7 +67,11 @@
             // Only a function stored under a name is a place; the variables inside of it are not.
             case 'VariableDeclaration':
             case 'PropertyDeclaration': return parts.some(child => FUNCTION_VALUES.has(child.name)) ? entry(nameOf(node, read)) : [];
+            // Go calls every part of a literal like that, and in it there is no tag.
+            case 'Element': return parts.some(child => NAME_HOLDERS.has(child.name)) ? entry(nameOf(node, read)) : [];
             case 'Property': {
+                // In code only a function; the options in a call are no places.
+                if (node.parent && node.parent.name === 'ObjectExpression' && !parts.some(child => FUNCTION_VALUES.has(child.name) || child.name === 'ParamList')) return [];
                 const name = nameOf(node, read).replace(/^(["'])(.*)\1$/, '$2');
                 return entry(name, parts.some(child => FUNCTION_VALUES.has(child.name) || child.name === 'ParamList') ? FUNCTION : kind);
             }

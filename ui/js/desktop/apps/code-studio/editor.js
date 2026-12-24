@@ -8,14 +8,13 @@
         pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
-        editor.style.gridTemplateColumns = '';
-        editor.style.gridTemplateRows = '';
         editor.replaceChildren();
         editor.oncontextmenu = null;
         editor.onwheel = null;
         if (!tab) {
             renderEmptyEditor(editor);
             highlightActiveTreeRow();
+            syncFindWidget();
             return;
         }
         if (state.splitMode) {
@@ -34,6 +33,8 @@
             adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
         });
         highlightActiveTreeRow();
+        state.openTabs.filter(isSourceTab).forEach(markProblems);
+        syncFindWidget();
     }
 
     // One tab in one place: the text editor for a file, the registered part for everything else.
@@ -141,12 +142,29 @@
         }
     }
 
+    // The signs of the outline in front of the suggestions: one glance says function, type or value.
+    const COMPLETION_SIGNS = {
+        function: ['function'], method: ['function'], class: ['class'], interface: ['type'], type: ['type'], enum: ['type'], variable: ['variable'],
+        constant: ['variable', 'c'], property: ['variable', 'p'], namespace: ['module', '{}'], keyword: ['keyword', 'k'], text: ['text', 'a'], snippet: ['keyword', '…']
+    };
+
+    function completionSign(completion) {
+        const [kind, sign] = COMPLETION_SIGNS[String(completion.type || '').split(' ')[0]] || ['text'];
+        const element = document.createElement('span');
+        element.className = 'cs-outline-sign cs-completion-sign';
+        element.dataset.kind = kind;
+        element.setAttribute('aria-hidden', 'true');
+        element.textContent = sign || outlineSymbolSign(kind);
+        return element;
+    }
+
     function createCodeMirrorEditor(container, tab, link, index, snapshot) {
         const cm = state.cmModule;
         if (!cm || !cm.EditorState || !cm.EditorView) return createTextareaEditor(container, tab, link);
         const light = usesLightEditorTheme();
         // Indentation, tab size and word wrap follow the editor settings live (view.csSettings).
         const settingsCompartment = new cm.Compartment();
+        const indent = new cm.Compartment();
         const scheme = new cm.Compartment();
         const policy = new cm.Compartment();
         // Blame gutter of git-history.js, switched per view without rebuilding the editor.
@@ -173,11 +191,12 @@
             cm.dropCursor && cm.dropCursor(),
             cm.highlightActiveLine && cm.highlightActiveLine(),
             cm.EditorState.allowMultipleSelections && cm.EditorState.allowMultipleSelections.of(true),
+            indent.of(tabIndentExtensions(cm, tab)),
             settingsCompartment.of(editorSettingsExtensions(cm)),
             scheme.of(codeMirrorSchemeExtensions(cm)),
             policy.of(editorPolicyExtensions(cm)),
             cm.closeBrackets && cm.closeBrackets(),
-            cm.autocompletion && cm.autocompletion(),
+            cm.autocompletion && cm.autocompletion({ icons: false, addToOptions: [{ render: completionSign, position: 20 }] }),
             cm.linter && cm.linter(),
             cm.rectangularSelection && cm.rectangularSelection(),
             cm.crosshairCursor && cm.crosshairCursor(),
@@ -193,9 +212,8 @@
                 ...(cm.defaultKeymap || []),
                 // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
-                // The studio ships its own find widget, so CodeMirror's search panel is skipped.
-                // Ctrl+G belongs to the studio's Go to Line, so CodeMirror's find-next binding is skipped too.
-                ...(cm.searchKeymap || []).filter(binding => binding.key !== 'Mod-f' && binding.key !== 'Mod-g'),
+                // Only the two keys that select more: everything else would open the search panel of CodeMirror beside find.js.
+                ...(cm.searchKeymap || []).filter(binding => binding.key === 'Mod-d' || binding.key === 'Mod-Shift-l'),
                 ...(cm.historyKeymap || []).map(binding => index ? { ...binding,
                     run: () => binding.run(tab.view),
                     shift: binding.shift ? () => binding.shift(tab.view) : undefined
@@ -249,6 +267,7 @@
             else if (typeof tab.saved === 'string') tab.saved = view.state.toText(tab.saved);
         }
         view.csSettings = settingsCompartment;
+        view.csIndent = indent;
         view.csScheme = scheme;
         mounted.attach(view);
         view.csPolicy = policy;
@@ -370,8 +389,9 @@
                 event.preventDefault();
                 const start = textarea.selectionStart;
                 const end = textarea.selectionEnd;
-                textarea.value = textarea.value.slice(0, start) + '    ' + textarea.value.slice(end);
-                textarea.selectionStart = textarea.selectionEnd = start + 4;
+                const unit = indentUnitOf(tab);
+                textarea.value = textarea.value.slice(0, start) + unit + textarea.value.slice(end);
+                textarea.selectionStart = textarea.selectionEnd = start + unit.length;
                 updatePreview();
             }
         }));

@@ -147,3 +147,13 @@ test('the symbols around a line', () => {
     assert.deepEqual(names(25), ['main']);
     assert.deepEqual(json(M.symbolPath(null, 3)), []);
 });
+
+test('how the lines of a file begin', () => {
+    const indent = text => json(M.detectIndent(text));
+    assert.deepEqual(indent('func a() {\n\tb()\n\tif c {\n\t\td()\n\t}\n}\n'), { tabs: true });
+    assert.deepEqual(indent('a:\n  b:\n    c: 1\n  d: 2\n'), { tabs: false, size: 2 });
+    assert.deepEqual(indent('/**\n * text\n * text\n */\nif (a) {\n    b();\n}\nif (c) {\n    d();\n}\n'), { tabs: false, size: 4 });
+    assert.deepEqual(indent('call(a,\n     b)\nfor x in y:\n  if x:\n    z()\n  w()\n'), { tabs: false, size: 2 }, 'one line under a bracket decides nothing');
+    assert.equal(indent('one\ntwo\n   \n'), null);
+    assert.equal(indent(''), null);
+});
