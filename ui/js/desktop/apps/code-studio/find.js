@@ -36,14 +36,15 @@
         };
     }
 
-    // A match that can be seen stays where it is. One outside, at the edge or under the bar comes into the middle.
+    // A match that can be seen stays where it is. One outside, at the edge, under the bar or under the head lines that stay
+    // comes into the middle.
     function findScroll(view, from, to) {
         const { EditorView } = state.cmModule;
         const start = view.coordsAtPos(from);
         const box = view.scrollDOM.getBoundingClientRect();
         const bar = shellPart('[data-find-widget]').getBoundingClientRect();
         const line = view.defaultLineHeight;
-        const seen = !!start && start.top >= Math.max(box.top, bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
+        const seen = !!start && start.top >= Math.max(box.top + stickyHeight(view), bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
         const range = state.cmModule.EditorSelection.range(from, to);
         return EditorView.scrollIntoView(range, { y: seen ? 'nearest' : 'center', x: 'nearest', xMargin: 40 });
     }
@@ -190,7 +191,7 @@
         const left = pane === editor ? 0 : pane.offsetLeft;
         const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop);
         widget.style.top = top + FIND_GAP + 'px';
-        widget.style.right = editor.clientWidth - left - pane.clientWidth + 14 + 'px';
+        widget.style.right = editor.clientWidth - left - pane.clientWidth + minimapWidth(target.view) + 14 + 'px';
         widget.style.maxWidth = Math.max(200, pane.clientWidth - 24) + 'px';
         widget.classList.toggle('is-narrow', pane.clientWidth < 460);
         giveFindRoom(pane, widget.offsetHeight + FIND_GAP);
@@ -359,24 +360,25 @@
         state.findOpen = false;
         state.findMatches = [];
         state.findIndex = -1;
-        state.openTabs.forEach(tab => (tab.views || []).forEach(view => { if (view && view.state) showFindMarks(view, null); }));
+        if (state.cmModule) clearFindMarks();
         renderFindWidget();
         if (!outside) focusEditor();
     }
 
-    // Another file, another pane or another text: the open bar goes on there.
+    // Another file, another pane or another text: the open bar goes on there, and only there are marks.
     function syncFindWidget() {
         if (!state.findOpen) return;
         const target = findTarget();
+        if (state.cmModule) clearFindMarks(target && target.view);
         if (target) state.findStart = target.selection().from;
         refreshFindMatches();
     }
 
-    on('editor-focus', ({ view }) => {
-        if (!state.findOpen) return;
-        state.openTabs.forEach(tab => (tab.views || []).forEach(other => { if (other && other !== view && other.state) showFindMarks(other, null); }));
+    on('editor-focus', () => {
         syncFindWidget();
     });
+    // With the focus in the bar, a tab changes without a focused editor.
+    on('editor-mount', () => { if (state.findOpen) requestAnimationFrame(bind(syncFindWidget)); });
 
     on('selection', () => {
         if (!state.findOpen || state.findMoves) return;
@@ -385,6 +387,7 @@
         if (target) state.findStart = target.selection().from;
     });
     on('file-change', () => { if (state.findOpen) scheduleFindRefresh(); });
+    on('settings', () => { if (state.findOpen) requestAnimationFrame(bind(renderFindWidget)); }); // The minimap came or went.
 
     function scheduleFindRefresh() {
         clearTimeout(state.findTimer);

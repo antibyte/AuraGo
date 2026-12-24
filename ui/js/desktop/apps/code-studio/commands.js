@@ -98,7 +98,7 @@
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
         ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
-        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'expand-selection', shortcut: 'Ctrl+D', writes: false })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
         ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],
@@ -231,10 +231,11 @@
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
-            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
+            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-',
+            'toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', 'toggle-snippets', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]

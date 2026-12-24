@@ -35,7 +35,6 @@
             adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
         });
         highlightActiveTreeRow();
-        state.openTabs.filter(isSourceTab).forEach(markProblems);
         syncFindWidget();
     }
 
@@ -249,7 +248,7 @@
             cm.keymap && cm.keymap.of([
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
-                ...(cm.defaultKeymap || []),
+                ...(cm.defaultKeymap || []).filter(binding => binding.key !== 'Mod-i'), // Free for asking Aura at the caret.
                 // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
                 // Only the two keys that select more: everything else would open the search panel of CodeMirror beside find.js.
