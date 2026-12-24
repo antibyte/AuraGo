@@ -29,9 +29,25 @@ func (a *wasbasAsset) read(gm *gamemaker.Service, preview bool) ([]byte, string,
 		return nil, "", err
 	}
 	switch a.Kind {
+	case "sheet":
+		conf, err := png.DecodeConfig(bytes.NewReader(data))
+		if err != nil || conf.Width != a.Width*a.Columns || conf.Height != a.Height*(a.Frames/a.Columns) {
+			return nil, "", gamemaker.ErrNotFound
+		}
+		return data, "image/png", nil
 	case "3d":
 		if preview || !bytes.HasPrefix(data, []byte("glTF")) {
 			return nil, "", gamemaker.ErrNotFound
+		}
+		if a.animationLibrary != "" {
+			clips, err := gm.AssetPackFile(a.packID, a.animationLibrary)
+			if err != nil {
+				return nil, "", err
+			}
+			data, err = wasbasAnimatedGLB(data, clips, a.Clips)
+			if err != nil {
+				return nil, "", err
+			}
 		}
 		return data, "model/gltf-binary", nil
 	case "sound":

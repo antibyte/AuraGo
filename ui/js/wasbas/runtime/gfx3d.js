@@ -754,6 +754,21 @@
       const rec = entity(h, stmt);
       return scene().model ? 0 : R.g3dAssets.clipCount(rec);
     });
+    def('animation_name', 'iit', function (h, clip, stmt) {
+      return host.writeStr(entity(h, stmt).clips?.[clip]?.name || '');
+    });
+    def('play_animation', 'isdit', function (h, name, speed, looping, stmt) {
+      const rec = entity(h, stmt);
+      if (!Number.isFinite(speed)) fail(5, stmt);
+      if (!rec.clips || !name) return;
+      const key = name.toLowerCase();
+      const index = rec.clips.findIndex(clip => clip.name.toLowerCase() === key);
+      if (index >= 0) R.g3dAssets.animate(scene(), rec, index, speed, !!looping, true);
+    });
+    def('animation_playing', 'it', function (h, stmt) {
+      const rec = entity(h, stmt);
+      return !scene().model && R.g3dAssets.playing(scene(), rec) ? -1 : 0;
+    });
   }
 
   R.modules.gfx3d = installG3d;

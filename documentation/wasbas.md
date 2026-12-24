@@ -20,7 +20,12 @@ The IDE asks before discarding unsaved changes. The new program opens as an edit
 
 ## Insert a Game Maker asset
 
-Open a client BASIC file in a project or preview and choose **Insert asset** beside the editor tabs. Server modules cannot use these loaders. Pick 2D, 3D or sound, then search by name or tag. Try `explosion`, `airliner` or `forest`. Add an action and direction to find a particular animation, for example `boar hit up-right`. Select a result to see its loading code. You can listen to a sound before inserting it.
+Open a client BASIC file in a project or preview and choose **Insert asset** beside the editor tabs. Server modules cannot use these loaders. Search by name, pack, action or direction.
+
+- **2D** offers single images and actions like `boar hit up-right`. Preview the actual sequence. For an animated strip, put the suggested `Update(DeltaTime())` and `Draw()` calls in the game loop before `Flip`.
+- **Sprite sheets** offers all 22 fixed grids. Try `ranger_idle` and choose an animation. WasBas inserts its exact cell sequence, including held poses. Use `SpriteSheet.Define` or `Sequence` for additional actions on the same grid. See [Images and sprites](wasbas-manual/en/26-images.md).
+- **3D** offers static models like `airliner` and animated models like `diver swim`. Select a named action or leave playback off. Shared humanoid tracks are embedded in the project's GLB. Call `RenderWorld` with your camera, then `Flip` each frame. See [Model clips](wasbas-manual/en/42-3d-look.md).
+- **Sound** lets you listen before inserting an effect. Try `forest`.
 
 WasBas copies the PNG, GLB or WAV and its pack license into `assets/`. The editor inserts a working `LoadImage`, `LoadMesh` or `LoadSound` assignment with a comment naming the asset and pack. Multi-frame images also get `SetFrames`. WasBas keeps `Option` and `Import` lines first. With the cursor inside a generated form, the loader goes above the form so the designer can still edit it. Repeated insertions reuse identical files and give each handle a distinct name. Changed files are protected. Undo removes the inserted code and leaves the files available to other code.
 
@@ -85,7 +90,7 @@ See the handbook's **Using HTTP, WebSockets and structured data** section and re
 See [Images and sprites](wasbas-manual/en/26-images.md) for the API, runnable examples and collision rules.
 Koi Garden (38) animates a school of fish along a Bézier route. Prism Pass (39) compares hulls with opaque pixels and uses simulation substeps. Silk Sky (40) joins deformed strips and combines steering, tweens and bumps.
 
-The compiler includes `sprites.bas` when a program names `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
+The compiler includes `sprites.bas` when a program names `SpriteSheet`, `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
 
 ## Synthesizer, scores, game sounds and speech
 

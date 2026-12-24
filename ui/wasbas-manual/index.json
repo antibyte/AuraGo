@@ -2181,6 +2181,10 @@
       "chapter": "images",
       "title": "Sprite sheets and frames"
     },
+    "images--sharing-a-sprite-sheet": {
+      "chapter": "images",
+      "title": "Sharing a sprite sheet"
+    },
     "images--moving-and-deforming-a-sprite2d": {
       "chapter": "images",
       "title": "Moving and deforming a Sprite2D"
@@ -3945,6 +3949,10 @@
       "chapter": "3d-look",
       "title": "Models and animation"
     },
+    "3d-look--choose-an-animation-by-name": {
+      "chapter": "3d-look",
+      "title": "Choose an animation by name"
+    },
     "3d-look--sky-sun-and-fog": {
       "chapter": "3d-look",
       "title": "Sky, sun and fog"
@@ -4634,6 +4642,54 @@
       "title": "Example"
     },
     "ref-animationcount--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-animationname": {
+      "chapter": "reference-a",
+      "title": "AnimationName"
+    },
+    "ref-animationname--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-animationname--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-animationname--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-animationname--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-animationname--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-animationplaying": {
+      "chapter": "reference-a",
+      "title": "AnimationPlaying"
+    },
+    "ref-animationplaying--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-animationplaying--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-animationplaying--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-animationplaying--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-animationplaying--see-also": {
       "chapter": "reference-a",
       "title": "See also"
     },
@@ -13349,6 +13405,10 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "cls-mesh-clipname": {
+      "chapter": "reference-m",
+      "title": "Mesh.ClipName"
+    },
     "cls-mesh-copy": {
       "chapter": "reference-m",
       "title": "Mesh.Copy"
@@ -13380,6 +13440,14 @@
     "cls-mesh-play--see-also": {
       "chapter": "reference-m",
       "title": "See also"
+    },
+    "cls-mesh-playing": {
+      "chapter": "reference-m",
+      "title": "Mesh.Playing"
+    },
+    "cls-mesh-playnamed": {
+      "chapter": "reference-m",
+      "title": "Mesh.PlayNamed"
     },
     "ref-miclevel": {
       "chapter": "reference-m",
@@ -15394,6 +15462,30 @@
       "title": "Example"
     },
     "ref-play--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-playanimation": {
+      "chapter": "reference-p",
+      "title": "PlayAnimation"
+    },
+    "ref-playanimation--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-playanimation--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-playanimation--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-playanimation--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-playanimation--see-also": {
       "chapter": "reference-p",
       "title": "See also"
     },
@@ -18105,6 +18197,10 @@
       "chapter": "reference-s",
       "title": "Sprite2D.Hits"
     },
+    "cls-sprite2d-imagehandle": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ImageHandle"
+    },
     "cls-sprite2d-new": {
       "chapter": "reference-s",
       "title": "Sprite2D.New"
@@ -18112,6 +18208,10 @@
     "cls-sprite2d-overlaps": {
       "chapter": "reference-s",
       "title": "Sprite2D.Overlaps"
+    },
+    "cls-sprite2d-pauseanimation": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.PauseAnimation"
     },
     "cls-sprite2d-pivot": {
       "chapter": "reference-s",
@@ -18133,6 +18233,10 @@
       "chapter": "reference-s",
       "title": "Sprite2D.Playing"
     },
+    "cls-sprite2d-playsequence": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.PlaySequence"
+    },
     "cls-sprite2d-position": {
       "chapter": "reference-s",
       "title": "Sprite2D.Position"
@@ -18140,6 +18244,10 @@
     "cls-sprite2d-resetwarp": {
       "chapter": "reference-s",
       "title": "Sprite2D.ResetWarp"
+    },
+    "cls-sprite2d-resumeanimation": {
+      "chapter": "reference-s",
+      "title": "Sprite2D.ResumeAnimation"
     },
     "cls-sprite2d-rotate": {
       "chapter": "reference-s",
@@ -18272,6 +18380,42 @@
     "ref-sqr--see-also": {
       "chapter": "reference-s",
       "title": "See also"
+    },
+    "cls-spritesheet": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet"
+    },
+    "cls-spritesheet-count": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.Count"
+    },
+    "cls-spritesheet-createsprite": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.CreateSprite"
+    },
+    "cls-spritesheet-define": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.Define"
+    },
+    "cls-spritesheet-handle": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.Handle"
+    },
+    "cls-spritesheet-load": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.Load"
+    },
+    "cls-spritesheet-new": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.New"
+    },
+    "cls-spritesheet-play": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.Play"
+    },
+    "cls-spritesheet-sequence": {
+      "chapter": "reference-s",
+      "title": "SpriteSheet.Sequence"
     },
     "cls-stack": {
       "chapter": "reference-s",
@@ -24274,6 +24418,8 @@
     "andalso": "ref-andalso",
     "animate": "ref-animate",
     "animationcount": "ref-animationcount",
+    "animationname": "ref-animationname",
+    "animationplaying": "ref-animationplaying",
     "applyimpulse": "ref-applyimpulse",
     "as": "ref-as",
     "asc": "ref-asc",
@@ -24750,6 +24896,7 @@
     "me": "ref-me",
     "mesh": "cls-mesh",
     "mesh.build": "cls-mesh-build",
+    "mesh.clipname": "cls-mesh-clipname",
     "mesh.cone": "cls-mesh-cone",
     "mesh.copy": "cls-mesh-copy",
     "mesh.cube": "cls-mesh-cube",
@@ -24758,6 +24905,8 @@
     "mesh.new": "cls-mesh-new",
     "mesh.plane": "cls-mesh-plane",
     "mesh.play": "cls-mesh-play",
+    "mesh.playing": "cls-mesh-playing",
+    "mesh.playnamed": "cls-mesh-playnamed",
     "mesh.sphere": "cls-mesh-sphere",
     "mesh.torus": "cls-mesh-torus",
     "mesh.triangle": "cls-mesh-triangle",
@@ -24843,6 +24992,7 @@
     "pickedy": "ref-pickedy",
     "pickedz": "ref-pickedz",
     "play": "ref-play",
+    "playanimation": "ref-playanimation",
     "playsound": "ref-playsound",
     "point": "ref-point",
     "pointentity": "ref-pointentity",
@@ -25006,15 +25156,19 @@
     "sprite2d.following": "cls-sprite2d-following",
     "sprite2d.frame": "cls-sprite2d-frame",
     "sprite2d.hits": "cls-sprite2d-hits",
+    "sprite2d.imagehandle": "cls-sprite2d-imagehandle",
     "sprite2d.new": "cls-sprite2d-new",
     "sprite2d.overlaps": "cls-sprite2d-overlaps",
+    "sprite2d.pauseanimation": "cls-sprite2d-pauseanimation",
     "sprite2d.pivot": "cls-sprite2d-pivot",
     "sprite2d.pivotx": "cls-sprite2d-pivotx",
     "sprite2d.pivoty": "cls-sprite2d-pivoty",
     "sprite2d.play": "cls-sprite2d-play",
     "sprite2d.playing": "cls-sprite2d-playing",
+    "sprite2d.playsequence": "cls-sprite2d-playsequence",
     "sprite2d.position": "cls-sprite2d-position",
     "sprite2d.resetwarp": "cls-sprite2d-resetwarp",
+    "sprite2d.resumeanimation": "cls-sprite2d-resumeanimation",
     "sprite2d.rotate": "cls-sprite2d-rotate",
     "sprite2d.scale": "cls-sprite2d-scale",
     "sprite2d.scalex": "cls-sprite2d-scalex",
@@ -25041,6 +25195,15 @@
     "spritepath.new": "cls-spritepath-new",
     "spritepath.xat": "cls-spritepath-xat",
     "spritepath.yat": "cls-spritepath-yat",
+    "spritesheet": "cls-spritesheet",
+    "spritesheet.count": "cls-spritesheet-count",
+    "spritesheet.createsprite": "cls-spritesheet-createsprite",
+    "spritesheet.define": "cls-spritesheet-define",
+    "spritesheet.handle": "cls-spritesheet-handle",
+    "spritesheet.load": "cls-spritesheet-load",
+    "spritesheet.new": "cls-spritesheet-new",
+    "spritesheet.play": "cls-spritesheet-play",
+    "spritesheet.sequence": "cls-spritesheet-sequence",
     "sqr": "ref-sqr",
     "stack": "cls-stack",
     "stack.clear": "cls-stack-clear",

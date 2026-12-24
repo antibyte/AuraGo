@@ -693,6 +693,60 @@ pivot: 0, cube: 0
 #### See also
 [[Animate]] · [[LoadMesh]] · [[CopyEntity]]
 
+## AnimationName {#ref-animationname}
+
+{{signatures AnimationName}}
+
+Reads the name stored in a model's animation clip.
+
+#### Parameters
+- *entity* — a live entity handle.
+- *clip* — the zero-based index in the file.
+
+#### Returns
+A `String`. Missing clips and the headless interpreter return an empty string.
+
+#### Errors
+- Runtime error [[rt5]] for an invalid handle.
+
+#### Example
+```basic
+Print "name=[" & AnimationName(CreateCube(), 0) & "]"
+```
+```output
+name=[]
+```
+
+#### See also
+[[AnimationCount]] · [[PlayAnimation]] · [[3d-look]]
+
+## AnimationPlaying {#ref-animationplaying}
+
+{{signatures AnimationPlaying}}
+
+Checks playback on a single model instance.
+
+#### Parameters
+- *entity* — a live entity handle.
+
+#### Returns
+A `Boolean`. True while the clip is advancing, False at zero speed, after stopping, after
+a single play finishes or when no clips are available.
+
+#### Errors
+- Runtime error [[rt5]] for an invalid handle.
+
+#### Example
+```basic
+Print AnimationPlaying(CreatePivot())
+```
+```output
+False
+```
+
+#### See also
+[[PlayAnimation]] · [[Animate]] · [[RenderWorld]]
+
 ## ApplyImpulse {#ref-applyimpulse}
 
 {{signatures ApplyImpulse}}

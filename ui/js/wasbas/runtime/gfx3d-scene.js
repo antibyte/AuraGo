@@ -163,6 +163,7 @@
         const h = g.handleOf.get(o);
         if (h !== undefined) handles.push(h);
         if (model) return;
+        if (o.isSkinnedMesh && o.skeleton && owned.has(o.skeleton)) release(o.skeleton);
         if (o.geometry) gpu.add(o.geometry);
         if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) gpu.add(m);
       });
@@ -426,6 +427,23 @@
       if (rec.kind === 'built' && !model) g.flush();
       const obj = rec.obj.clone();
       if (model) return obj;
+      // Three's normal clone retains a SkinnedMesh's original skeleton. Bind
+      // each copied skin to the bones in its own subtree before either moves.
+      if (rec.kind === 'model') {
+        const nodes = new Map();
+        function pair(source, copy) {
+          nodes.set(source, copy);
+          source.children.forEach((child, i) => pair(child, copy.children[i]));
+        }
+        pair(rec.obj, obj);
+        for (const [source, copy] of nodes) {
+          if (!source.isSkinnedMesh) continue;
+          const skeleton = source.skeleton.clone();
+          skeleton.bones = source.skeleton.bones.map(bone => nodes.get(bone) || bone);
+          copy.bind(skeleton, source.bindMatrix);
+          owned.add(skeleton);
+        }
+      }
       if (rec.kind === 'built') {
         obj.geometry = obj.geometry.clone();
         owned.add(obj.geometry);

@@ -2,6 +2,8 @@
 
 ## WasBas
 
+- Insert asset offers whole fixed grids, action strips, named GLB clips and sound. Keep the selected preview and generated code on the same frame sequence and rate. Stop preview timers on selection changes, search and close. Honor reduced motion. Insert playback setup once and leave per-frame drawing to the user's game loop.
+
 - Keep the `c64`, `zxspectrum` and `pico8` previews in Graphics & simulation. Their `gui` tag starts the editable forms on open. File selection stays an explicit guest action.
 - The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
 - Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Keep JSON/CSV at 16 KiB and validate P8 cartridge text at both boundaries before offering `export.p8`. Check `TestWasBasPico8Browser`. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.

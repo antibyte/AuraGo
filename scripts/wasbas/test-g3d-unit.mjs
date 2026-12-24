@@ -200,6 +200,50 @@ check('real 3D: CameraPick through the screen centre hits a cube 5 m ahead; Pick
   assert.ok(Math.abs(g3d.picked_z() + 4.5) < 0.01, 'PickedZ ' + g3d.picked_z());
 });
 
+check('named model clips run on independent copied bones and hold a one-shot pose', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js', 'gfx3d-render.js', 'gfx3d-assets.js', 'gfx3d-fx.js']);
+  const host = R.createHost({ g3dModel: false });
+  const g = host.g3dScene(), api = host.imports.wb_g3d;
+  const T = globalThis.WasBasThree, root = new T.Group(), bone = new T.Bone();
+  bone.name = 'elbow';
+  const skin = new T.SkinnedMesh(new T.BufferGeometry(), new T.MeshBasicMaterial());
+  root.add(bone, skin);
+  skin.bind(new T.Skeleton([bone]));
+  const original = g.register('model', root, g.scene);
+  original.clips = [new T.AnimationClip('Raise', 1, [new T.NumberKeyframeTrack('elbow.position[y]', [0, 1], [0, 4])])];
+  const h = original.h, copy = api.copy_entity(h, 1);
+  const twin = g.entities.get(copy).obj;
+  const cloneBone = twin.getObjectByName('elbow');
+  const cloneSkin = twin.children[1];
+  assert.notEqual(cloneBone, bone);
+  assert.equal(cloneSkin.skeleton.bones[0], cloneBone);
+  host.writeStr = text => text;
+  host.readStr = id => id === 1 ? 'rAIse' : 'missing';
+  assert.equal(api.animation_name(copy, 0, 1), 'Raise');
+  assert.equal(api.animation_name(copy, 9, 1), '');
+  api.play_animation(h, 1, 5, 1, -1, 1);
+  api.play_animation(copy, 1, 5, -2, 0, 1);
+  R.g3dAssets.advance(g, 0.25);
+  assert.equal(bone.position.y, 1);
+  assert.equal(cloneBone.position.y, 2);
+  api.play_animation(h, 2, 7, 1, 0, 1);
+  R.g3dAssets.advance(g, 0.5);
+  assert.equal(bone.position.y, 3);
+  assert.equal(cloneBone.position.y, 0);
+  assert.equal(api.animation_playing(copy, 1), 0);
+  assert.equal(api.animation_playing(h, 1), -1);
+  api.play_animation(copy, 1, 5, 1, 0, 1);
+  R.g3dAssets.advance(g, 1.25);
+  assert.equal(cloneBone.position.y, 4);
+  assert.equal(api.animation_playing(copy, 1), 0);
+  api.animate(h, 0, 0, 1);
+  assert.equal(api.animation_playing(h, 1), 0);
+  api.free_entity(copy, 1);
+  assert.equal(g.owned.has(cloneSkin.skeleton), false);
+  assert.throws(() => api.animation_playing(copy, 1), err => err.number === 5);
+  assert.throws(() => api.play_animation(h, 1, 5, Infinity, -1, 1), err => err.number === 5);
+});
+
 // --- audio.js: positional voices (D2) ---
 
 check('EmitSound plays an HRTF voice at its entity; RenderWorld moves it and the listener (D2)', () => {

@@ -4362,6 +4362,14 @@
       "words": "not cut has frame whole drawsprite draws cell call x y angle scale centers on point turns it clockwise degrees scales last three arguments optional defaults 1 must be number minus any other raises runtime error 5 or less nothing next program paints four different colors then shows after another with new every animation picture 40 which uses because multiple 4 each block color here makes change clear real drawn changes animate drawing images follow camera like all sets its own transform for explains"
     },
     {
+      "id": "images--sharing-a-sprite-sheet",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Sharing a sprite sheet",
+      "text": "Use Insert asset → Sprite sheets to copy a whole Game Maker grid. Pick an action to preview its cells and insert that sequence. 2D also offers individual actions such as boar hit up-right. WasBas packs the selected action into one strip, even when the source frames come from different atlases. It k…",
+      "words": "keeps intentional holds pivot original speed inserted lines set playback put suggested update draw calls inside your loop before flip for own file spritesheet load assets hero png 16 24 makes of pixel existing image pass handle constructor sets s frame start at zero run left then top bottom count counts complete keep this unchanged while sprites free once with freeimage tiles after last define name first fps looping pingpong registers inclusive range indices takes integer array in order defaults true ping pong false each play starts independent clock on names ignore case new definition same affects future plays unknown invalid or nonpositive rate raise rt5 actor playsequence poses 4 ordered directly optional flags pauseanimation resumeanimation preserve fractional progress leave motion running imagehandle identifies shared"
+    },
+    {
       "id": "images--moving-and-deforming-a-sprite2d",
       "chapter": "images",
       "kind": "section",
@@ -7890,6 +7898,14 @@
       "words": "meshopt work that needs draco ktx2 compression refers to other raises runtime error 73 message names reason for example extension khr_draco_mesh_compression is not supported path in quotes another compile wb6006 bad 52 missing does decode 53 findchild named part such as wheel upper lower case do match exactly finds name spaces dots also found form three js stores become _ characters are left out never 0 no has an empty child you can still move same gives again bring clips animations animationcount their number animate plays clip 1 so on loop one at time speed leave 2 twice fast playing only changes stops past last nothing each renderworld ship turned by 180 degrees because front along z"
     },
     {
+      "id": "3d-look--choose-an-animation-by-name",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Choose an animation by name",
+      "text": "In Insert asset → 3D, try diver swim. Select a clip or choose No animation for a stationary start. WasBas embeds the shared bone tracks in the imported GLB. The program can use any of its clips offline. The model file defines the order, so use AnimationName to inspect a numbered clip or PlayAnimati…",
+      "words": "playanimation request particular action once when changes calling again restarts it each copy has independent skeleton single play holds final pose and animationplaying becomes false with object interface mesh load path actor playnamed clipname 0 playing"
+    },
+    {
       "id": "3d-look--sky-sun-and-fog",
       "chapter": "3d-look",
       "kind": "section",
@@ -8560,6 +8576,22 @@
       "title": "AnimationCount",
       "text": "Returns the number of animation clips of a model from LoadMesh. entity — the handle of an entity. An Integer: the number of clips. It is 0 for an entity without clips, such as a primitive or a pivot. Runtime error rt5 (Illegal function call) when the entity does not exist. The clips are numbered fr…",
       "words": "in order file animate plays them copyentity copy has same interpreter and node mode always since they do read files"
+    },
+    {
+      "id": "ref-animationname",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AnimationName",
+      "text": "Reads the name stored in a model's animation clip. entity — a live entity handle. clip — the zero-based index in the file. A String. Missing clips and the headless interpreter return an empty string. Runtime error rt5 for an invalid handle. AnimationCount · PlayAnimation · 3d-look",
+      "words": ""
+    },
+    {
+      "id": "ref-animationplaying",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AnimationPlaying",
+      "text": "Checks playback on a single model instance. entity — a live entity handle. A Boolean. True while the clip is advancing, False at zero speed, after stopping, after a single play finishes or when no clips are available. Runtime error rt5 for an invalid handle. PlayAnimation · Animate · RenderWorld",
+      "words": ""
     },
     {
       "id": "ref-applyimpulse",
@@ -11818,6 +11850,14 @@
       "words": ""
     },
     {
+      "id": "cls-mesh-clipname",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.ClipName",
+      "text": "mesh.ClipName(index) returns the name at the zero-based clip index, or an empty string. See AnimationName.",
+      "words": ""
+    },
+    {
       "id": "cls-mesh-copy",
       "chapter": "reference-m",
       "kind": "cls",
@@ -11831,6 +11871,22 @@
       "kind": "cls",
       "title": "Mesh.Play",
       "text": "Plays an animation clip of a loaded model in a loop, with Animate. Clip -1 stops it. clip — the clip number, from 0, or -1 to stop. speed — the playing speed, a Double that defaults to 1. Animate · AnimationCount · Mesh.Load",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-playing",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Playing",
+      "text": "mesh.Playing is True while this instance's clip advances. See AnimationPlaying.",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-playnamed",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.PlayNamed",
+      "text": "mesh.PlayNamed(name [, speed, looping]) starts a clip by name. For example, mesh.PlayNamed(\"hit\", 1, False) plays once. See PlayAnimation.",
       "words": ""
     },
     {
@@ -12496,6 +12552,14 @@
       "title": "Play",
       "text": "Statement In QB mode, plays the notes in the string music, written in QBasic's music macro language. music — a string of commands. Letters may be upper or lower case, and spaces are skipped. Command Effect A to G A note; # or + after it raises it, - lowers it; a number after it is its length (C8) N…",
       "words": "1 84 n0 pause p o octave 0 6 default 4 one down up o3 c middle l 64 where quarter t tempo 32 255 per minute 120 5 times as long again for each dot mn ml ms sound 7 8 their all 3 mf mb wait them background runtime error illegal function call x an unknown letter missing out range longer than hour queued before still see rt5 compile wb4104 on off stop wb4001 lasts 240000 milliseconds n46 440 hz with waits only own returns at once so game loop keeps running wasbas has no limit waiting settings stay whole run they apply too that handler traps reported line prelude qbsound bas timer differences"
+    },
+    {
+      "id": "ref-playanimation",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PlayAnimation",
+      "text": "Starts a model clip by name. Call once per action change. entity — a live entity handle. name — a clip name, matched without regard to case. speed — optional playback multiplier, default 1. Negative values play backwards from the end. Zero pauses playback. looping — optional, True by default. False…",
+      "words": "plays and holds final pose runtime error rt5 for an invalid or non finite each restarts matching unknown leaves current unchanged renderworld advances use animate stop release interpreter has no clips animationname animationcount animationplaying loadmesh 3d look"
     },
     {
       "id": "ref-playsound",
@@ -13578,6 +13642,14 @@
       "words": ""
     },
     {
+      "id": "cls-sprite2d-imagehandle",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ImageHandle",
+      "text": "s.ImageHandle returns the shared image. Use FrameCount to inspect the grid.",
+      "words": ""
+    },
+    {
       "id": "cls-sprite2d-new",
       "chapter": "reference-s",
       "kind": "cls",
@@ -13591,6 +13663,14 @@
       "kind": "cls",
       "title": "Sprite2D.Overlaps",
       "text": "Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area. Example — If s.Overlaps(wall) Then Print \"overlap\"",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-pauseanimation",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.PauseAnimation",
+      "text": "s.PauseAnimation() suspends frame changes until Sprite2D.ResumeAnimation. Position and other movement continue.",
       "words": ""
     },
     {
@@ -13634,6 +13714,14 @@
       "words": ""
     },
     {
+      "id": "cls-sprite2d-playsequence",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.PlaySequence",
+      "text": "s.PlaySequence(cells, fps [, looping, pingPong]) copies the given Integer array and plays its zero-based frame numbers in order. Include a number twice to hold a pose. Looping defaults to True and ping-pong to False. Out-of-range cells and nonpositive rates raise rt5. Use SpriteSheet.Sequence to na…",
+      "words": "name reusable"
+    },
+    {
       "id": "cls-sprite2d-position",
       "chapter": "reference-s",
       "kind": "cls",
@@ -13647,6 +13735,14 @@
       "kind": "cls",
       "title": "Sprite2D.ResetWarp",
       "text": "Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale. Example — s.ResetWarp()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-resumeanimation",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ResumeAnimation",
+      "text": "s.ResumeAnimation() resumes a paused clip at the same time within its frame. It leaves stopped and finished clips alone.",
       "words": ""
     },
     {
@@ -13864,6 +13960,78 @@
       "title": "Sqr",
       "text": "Returns the square root of x. x — the number to take the root of, a Double. An Integer is converted to Double. A Double. The root of 16 is the Double 4. Runtime error 5 (Illegal function call) when x is negative or not a number. See rt5. Sqr(0) is 0. Test a number for being negative before you take…",
       "words": "its so that program never raises sin abs int math"
+    },
+    {
+      "id": "cls-spritesheet",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet",
+      "text": "A grid of equal cells and named clips shared by independent Sprite2D players. See images for a complete example.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-count",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Count",
+      "text": "tiles.Count counts complete cells. The first is zero and the last is tiles.Count - 1.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-createsprite",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.CreateSprite",
+      "text": "tiles.CreateSprite([x, y]) returns a sprite on the shared image. Coordinates default to zero.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-define",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Define",
+      "text": "tiles.Define(name, first, last, fps [, looping, pingPong]) names an inclusive range. tiles.Define(\"jump\", 5, 2, 8, False) plays cells 5 through 2 once when started.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-handle",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Handle",
+      "text": "tiles.Handle is the image handle. Release it once with FreeImage when all players are done.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-load",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Load",
+      "text": "SpriteSheet.Load(path, cellWidth, cellHeight) loads a project image and sets the cell size in pixels. Each side must fit at least one cell. See LoadImage.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.New",
+      "text": "New SpriteSheet(image, cellWidth, cellHeight) sets the frame size of an existing image with SetFrames. The image remains shared.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-play",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Play",
+      "text": "tiles.Play(actor, name) starts or restarts a clip. The name ignores case. A missing clip or a player on a different image raises rt5.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-sequence",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Sequence",
+      "text": "tiles.Sequence(name, cells, fps [, looping, pingPong]) stores a copy of an Integer array. The flags default to True and False respectively. Defining the same name replaces it for future playback. See Sprite2D.PlaySequence for cell numbering and errors.",
+      "words": ""
     },
     {
       "id": "cls-stack",

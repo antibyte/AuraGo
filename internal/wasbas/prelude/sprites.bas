@@ -347,6 +347,101 @@ Private Class SpriteTest
     End Function
 End Class
 
+' A definition is immutable after publication. Replacing it leaves active
+' players on their original clip. Each sprite owns its playback clock.
+Private Class SpriteClip
+    Public Key As String
+    Public Cells() As Integer
+    Public FPS As Double
+    Public Looping As Boolean
+    Public Bounce As Boolean
+End Class
+
+Public Class SpriteSheet
+    Private img As Integer
+    Private clips() As SpriteClip
+    Private used As Integer
+
+    Sub New(image As Integer, cellWidth As Integer, cellHeight As Integer)
+        SetFrames image, cellWidth, cellHeight
+        img = image
+        ReDim clips(3)
+    End Sub
+
+    Public Shared Function Load(path As String, cellWidth As Integer, cellHeight As Integer) As SpriteSheet
+        Dim image As Integer = LoadImage(path)
+        If cellWidth < 1 OrElse cellHeight < 1 OrElse cellWidth > ImageWidth(image) OrElse cellHeight > ImageHeight(image) Then
+            FreeImage image
+            __Raise(5)
+        End If
+        Return New SpriteSheet(image, cellWidth, cellHeight)
+    End Function
+
+    ReadOnly Property Handle As Integer
+        Get
+            Return img
+        End Get
+    End Property
+
+    ReadOnly Property Count As Integer
+        Get
+            Return FrameCount(img)
+        End Get
+    End Property
+
+    Function CreateSprite(Optional x As Double = 0, Optional y As Double = 0) As Sprite2D
+        Return New Sprite2D(img, x, y)
+    End Function
+
+    Private Function FindClip(key As String) As Integer
+        Dim i As Integer
+        For i = 0 To used - 1
+            If clips(i).Key = key Then Return i
+        Next
+        Return used
+    End Function
+
+    Sub Define(name As String, first As Integer, finish As Integer, fps As Double, Optional looping As Boolean = True, Optional pingPong As Boolean = False)
+        If Min(first, finish) < 0 OrElse Max(first, finish) >= FrameCount(img) Then __Raise(5)
+        Dim cells(Abs(finish - first)) As Integer
+        Dim i As Integer
+        For i = 0 To UBound(cells)
+            cells(i) = first + i * Sgn(finish - first)
+        Next
+        Sequence(name, cells, fps, looping, pingPong)
+    End Sub
+
+    Sub Sequence(name As String, cells() As Integer, fps As Double, Optional looping As Boolean = True, Optional pingPong As Boolean = False)
+        Dim key As String = LCase(Trim(name))
+        Dim n As Integer = UBound(cells) - LBound(cells) + 1
+        If key = "" OrElse n < 1 OrElse Not (fps > 0) Then __Raise(5)
+        Dim clip As New SpriteClip()
+        clip.Key = key
+        clip.FPS = fps
+        clip.Looping = looping
+        clip.Bounce = pingPong
+        ReDim clip.Cells(n - 1)
+        Dim total As Integer = FrameCount(img)
+        Dim i As Integer
+        For i = 0 To n - 1
+            Dim cell As Integer = cells(LBound(cells) + i)
+            If cell < 0 OrElse cell >= total Then __Raise(5)
+            clip.Cells(i) = cell
+        Next
+        Dim slot As Integer = FindClip(key)
+        If slot > UBound(clips) Then ReDim Preserve clips(used * 2 - 1)
+        clips(slot) = clip
+        If slot = used Then used += 1
+    End Sub
+
+    Sub Play(target As Sprite2D, name As String)
+        Dim slot As Integer = FindClip(LCase(Trim(name)))
+        If slot = used OrElse target Is Nothing OrElse target.ImageHandle <> img Then __Raise(5)
+        Dim clip As SpriteClip = clips(slot)
+        target.PlaySequence(clip.Cells, clip.FPS, clip.Looping, clip.Bounce)
+    End Sub
+End Class
+
 Public Class Sprite2D
     Public X As Double
     Public Y As Double
@@ -380,6 +475,9 @@ Public Class Sprite2D
     Private elapsed As Double
     Private repeatClip As Boolean
     Private reverseClip As Boolean
+    Private ordered As Boolean
+    Private order() As Integer
+    Private paused As Boolean
     Private moveTime As Double
     Private moveSpan As Double
     Private moveEase As Integer
@@ -472,12 +570,14 @@ Public Class Sprite2D
 
     ReadOnly Property Playing As Boolean
         Get
-            Return rate > 0
+            Return rate > 0 AndAlso Not paused
         End Get
     End Property
 
     Sub Play(first As Integer, finish As Integer, fps As Double, Optional looping As Boolean = True, Optional pingPong As Boolean = False)
         If first < 0 OrElse finish < 0 OrElse Max(first,finish) >= FrameCount(img) OrElse fps <= 0 Then __Raise(5)
+        ordered = False
+        paused = False
         startFrame = first
         endFrame = finish
         repeatClip = looping
@@ -485,6 +585,40 @@ Public Class Sprite2D
         rate = fps
         elapsed = 0
         Frame = first
+    End Sub
+
+    ReadOnly Property ImageHandle As Integer
+        Get
+            Return img
+        End Get
+    End Property
+
+    Sub PlaySequence(cells() As Integer, fps As Double, Optional looping As Boolean = True, Optional pingPong As Boolean = False)
+        Dim n As Integer = UBound(cells) - LBound(cells) + 1
+        If n < 1 OrElse Not (fps > 0) Then __Raise(5)
+        Dim total As Integer = FrameCount(img)
+        Dim i As Integer
+        For i = LBound(cells) To UBound(cells)
+            If cells(i) < 0 OrElse cells(i) >= total Then __Raise(5)
+        Next
+        order = CopyArray(cells)
+        startFrame = 0
+        endFrame = n - 1
+        repeatClip = looping
+        reverseClip = pingPong
+        rate = fps
+        elapsed = 0
+        ordered = True
+        paused = False
+        Frame = order(LBound(order))
+    End Sub
+
+    Sub PauseAnimation()
+        paused = True
+    End Sub
+
+    Sub ResumeAnimation()
+        paused = False
     End Sub
 
     Sub StopAnimation()
@@ -501,6 +635,7 @@ Public Class Sprite2D
                 rate = 0
                 Frame = endFrame
                 If reverseClip Then Frame = startFrame
+                If ordered Then Frame = order(LBound(order) + Frame)
                 Return
             End If
             elapsed -= Int(elapsed / period) * period
@@ -509,6 +644,7 @@ Public Class Sprite2D
         If i > steps Then i = period - i
         If endFrame < startFrame Then i = -i
         Frame = startFrame + i
+        If ordered Then Frame = order(LBound(order) + Frame)
     End Sub
 
     ReadOnly Property Following As Boolean
@@ -599,7 +735,7 @@ Public Class Sprite2D
 
     Sub Update(dt As Double)
         If dt < 0 Then __Raise(5)
-        If rate > 0 Then AdvanceClip(dt)
+        If rate > 0 AndAlso Not paused Then AdvanceClip(dt)
         If route IsNot Nothing Then AdvancePath(dt)
         Dim t As Double
         If moveSpan > 0 Then

@@ -10,6 +10,8 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `node scripts/wasbas/test-g3d-unit.mjs` runs the bundled Three.js loader and mixer offline. Check independent bones on copies, reverse and one-shot playback, finished poses and resource release. The server's `TestWasBasLibraryBrowser` exercises a packaged Game Maker model in Chrome.
+
 - `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.
   Its offline check matches the audio.cpp revision to the Vulkan Dockerfile.
   The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.

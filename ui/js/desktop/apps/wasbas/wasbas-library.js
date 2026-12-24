@@ -112,15 +112,42 @@
 
         // Use the active selection line, preserving existing code and avoiding
         // collisions with case-insensitive BASIC names in all project buffers.
-        function assetCode(item) {
+        function assetCode(item, clip, cell) {
             const base = 'gm' + item.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
             const used = new Set(projectFiles().files.flatMap(f => f.text.toLowerCase().match(/[a-z_]\w*/g) || []));
             let handle = base;
-            for (let n = 2; used.has(handle.toLowerCase()); n++) handle = base + n;
+            const taken = id => ['', 'Sheet', 'Sprite', 'Frames'].some(s => used.has((id + s).toLowerCase()));
+            for (let n = 2; taken(handle); n++) handle = base + n;
             const rate = item.frames > 1 && item.fps ? ' · ' + item.fps + ' fps' : '';
             const note = (item.name + ' · ' + item.pack + rate).replace(/[\r\n]/g, ' ');
             const code = 'Dim ' + handle + ' As Integer = ' + item.loader + '("' + item.path + '")';
-            return code + "  ' " + note + (item.frames > 1 ? '\nSetFrames ' + handle + ', ' + item.width + ', ' + item.height : '');
+            const lines = [code + "  ' " + note];
+            const quoted = name => '"' + name.replace(/[\r\n]/g, ' ').replace(/"/g, '""') + '"';
+            const flag = b => b ? 'True' : 'False';
+            const sheet = handle + 'Sheet', sprite = handle + 'Sprite';
+            if (item.kind === '3d' && clip) {
+                lines.push('PlayAnimation ' + handle + ', ' + quoted(clip.name) + ', 1, ' + flag(clip.loop));
+                lines.push("' RenderWorld", "' Flip");
+            } else if (item.kind === 'sheet') {
+                lines.push('Dim ' + sheet + ' As New SpriteSheet(' + handle + ', ' + item.width + ', ' + item.height + ')');
+                if (clip) {
+                    lines.push('Dim ' + handle + 'Frames = {' + clip.frames.join(', ') + '}');
+                    lines.push(sheet + '.Sequence(' + quoted(clip.name) + ', ' + handle + 'Frames, ' + clip.fps + ', ' + flag(clip.loop) + ', ' + flag(clip.ping_pong) + ')');
+                }
+            } else if (item.frames > 1) {
+                lines.push('SetFrames ' + handle + ', ' + item.width + ', ' + item.height);
+            }
+            if (item.kind === 'sheet' || (item.kind === '2d' && item.frames > 1)) {
+                lines.push('Dim ' + sprite + ' As New Sprite2D(' + handle + ', 160, 90)');
+                const pivot = clip?.origin || item.origin;
+                if (pivot) lines.push(sprite + '.Pivot(' + pivot.x + ', ' + pivot.y + ')');
+                if (cell != null) lines.push(sprite + '.Frame = ' + cell);
+                else if (clip) lines.push(sheet + '.Play(' + sprite + ', ' + quoted(clip.name) + ')');
+                else if (item.fps) lines.push(sprite + '.Play(0, ' + (item.frames - 1) + ', ' + item.fps + ', ' + flag(item.loop) + ', ' + flag(item.ping_pong) + ')');
+                if (clip || item.fps) lines.push("' " + sprite + '.Update(DeltaTime())');
+                lines.push("' " + sprite + '.Draw()');
+            }
+            return lines.join('\n');
         }
 
         function canInsertAsset() {
@@ -140,12 +167,14 @@
             dialog.setAttribute('aria-label', local('insert'));
             dialog.innerHTML = '<header><h2>' + esc(local('insert')) + '</h2><span>Game Maker Studio</span></header>' +
                 '<div class="wb-catalog-tools"><div class="wb-actions">' +
-                [['2d', '2D'], ['3d', '3D'], ['sound', local('sound')]].map(([key, title]) =>
+                [['2d', '2D'], ['sheet', local('sheets')], ['3d', '3D'], ['sound', local('sound')]].map(([key, title]) =>
                     '<button type="button" class="wb-btn" data-kind="' + key + '">' + esc(title) + '</button>').join('') +
                 '</div><input type="search" maxlength="100" aria-label="' + esc(local('search')) + '" placeholder="' + esc(local('search')) + '"></div>' +
                 '<div class="wb-catalog-grid"></div><div class="wb-catalog-pager"><button class="wb-btn" data-prev>' + esc(t('wasbas.search.previous')) +
                 '</button><p role="status"></p><button class="wb-btn" data-next>' + esc(t('wasbas.search.next')) + '</button></div>' +
-                '<pre dir="ltr"></pre><div class="wb-actions"><button class="wb-btn" data-close>' + esc(t('wasbas.export.cancel')) +
+                '<div class="wb-catalog-detail" hidden><button type="button" class="wb-btn" data-preview hidden aria-label="' + esc(local('preview')) + '"><canvas></canvas></button>' +
+                '<div><select hidden aria-label="' + esc(local('animation')) + '"></select><pre dir="ltr"></pre></div></div>' +
+                '<div class="wb-actions"><button class="wb-btn" data-close>' + esc(t('wasbas.export.cancel')) +
                 '</button><button class="wb-btn" data-variant="primary" data-insert disabled>' + esc(local('insert')) + '</button></div>';
             const find = sel => dialog.querySelector(sel);
             const input = find('input'), grid = find('.wb-catalog-grid'), result = find('p'), code = find('pre');
@@ -153,6 +182,72 @@
             const kinds = [...dialog.querySelectorAll('[data-kind]')];
             const session = new AbortController();
             const { signal } = session;
+            const detail = find('.wb-catalog-detail'), choice = find('select'), preview = find('[data-preview]');
+            const canvas = find('canvas');
+            let frameTimer, sourceImage, currentClip, currentCell;
+            function stopPreview() {
+                clearTimeout(frameTimer);
+                if (sourceImage) sourceImage.onload = sourceImage.onerror = null;
+                sourceImage = null;
+                preview.onclick = null;
+                delete canvas.dataset.frame;
+                preview.hidden = true;
+            }
+
+            function showSelection() {
+                stopPreview();
+                const item = selected;
+                currentClip = item.clips?.[choice.value];
+                currentCell = choice.value.startsWith('#') ? Number(choice.value.slice(1)) : null;
+                code.textContent = assetCode(item, currentClip, currentCell);
+                code.scrollTop = 0;
+                detail.hidden = false;
+                if (item.kind !== 'sheet' && !(item.kind === '2d' && item.frames > 1)) return;
+                const clip = currentClip || item;
+                const cells = currentCell != null ? [currentCell] : currentClip?.frames || Array.from({ length: item.frames }, (_, i) => i);
+                const cols = item.columns || item.frames;
+                const img = sourceImage = new Image();
+                img.onload = () => {
+                    if (sourceImage !== img || signal.aborted) return;
+                    canvas.width = item.width;
+                    canvas.height = item.height;
+                    const draw = canvas.getContext('2d');
+                    if (!draw) return;
+                    preview.hidden = false;
+                    const paint = index => {
+                        const cell = cells[index];
+                        draw.clearRect(0, 0, canvas.width, canvas.height);
+                        draw.drawImage(img, (cell % cols) * item.width, Math.floor(cell / cols) * item.height,
+                            item.width, item.height, 0, 0, item.width, item.height);
+                        canvas.dataset.frame = String(cell);
+                    };
+                    const play = () => {
+                        clearTimeout(frameTimer);
+                        let step = 0;
+                        const cycle = clip.ping_pong && cells.length > 1 ? 2 * cells.length - 2 : cells.length;
+                        function tick() {
+                            if (signal.aborted || sourceImage !== img) return;
+                            paint(step < cells.length ? step : cycle - step);
+                            if (!clip.fps || cells.length < 2) return;
+                            if (++step === cycle) {
+                                if (!clip.loop) {
+                                    if (clip.ping_pong) frameTimer = setTimeout(() => paint(0), 1000 / clip.fps);
+                                    return;
+                                }
+                                step = 0;
+                            }
+                            frameTimer = setTimeout(tick, 1000 / clip.fps);
+                        }
+                        tick();
+                    };
+                    preview.disabled = cells.length < 2 || !clip.fps;
+                    preview.onclick = play;
+                    if (matchMedia('(prefers-reduced-motion: reduce)').matches) paint(0);
+                    else play();
+                };
+                img.src = '/api/wasbas/library/preview?strip=1&path=' + encodeURIComponent(item.path);
+            }
+            choice.onchange = showSelection;
             let search, timer, kind = '2d', offset = 0, selected, copying = false;
             const post = (name, body, signal) => ctx.api('/api/wasbas/library/' + name,
                 { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -161,6 +256,10 @@
             // The browser can deliver a queued play event after a search
             // changes. A detached card must never select the old result.
             function clearResults() {
+                stopPreview();
+                detail.hidden = true;
+                choice.replaceChildren();
+                currentClip = null;
                 for (const audio of grid.querySelectorAll('audio')) {
                     audio.onplay = null;
                     audio.pause();
@@ -187,7 +286,9 @@
                 const title = document.createElement('strong');
                 const pack = document.createElement('small');
                 title.textContent = item.name;
-                pack.textContent = item.pack + (item.frames > 1 ? ' · ×' + item.frames : '');
+                pack.textContent = item.kind === 'sheet' ? item.columns + ' × ' + item.frames / item.columns + ' · ' + item.width + ' × ' + item.height + ' px'
+                    : item.pack + (item.frames > 1 ? ' · ×' + item.frames : '') + (item.fps ? ' · ' + item.fps + ' fps' : '')
+                        + (item.clips?.length ? ' · ▶ ' + item.clips.length : '');
                 const url = '/api/wasbas/library/preview?path=' + encodeURIComponent(item.path);
                 if (kind === 'sound') {
                     const audio = document.createElement('audio');
@@ -213,7 +314,25 @@
                     grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
                     button.setAttribute('aria-pressed', 'true');
                     selected = item;
-                    code.textContent = assetCode(item);
+                    choice.replaceChildren();
+                    choice.hidden = !item.clips?.length && item.kind !== 'sheet';
+                    if (!choice.hidden) {
+                        const query = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+                        const clips = item.clips || [];
+                        for (const [i, clip] of clips.entries()) {
+                            const label = clip.name + (clip.fps ? ' · ' + clip.fps + ' fps' : '') + (clip.loop ? ' ↻' : '');
+                            choice.add(new Option(label, String(i)));
+                        }
+                        if (item.kind === 'sheet') {
+                            for (let i = 0; i < item.frames; i++) {
+                                const cell = '#' + i;
+                                choice.add(new Option(cell + '  ·  (' + (i % item.columns) + ', ' + Math.floor(i / item.columns) + ')', cell));
+                            }
+                        } else choice.add(new Option(local('noClip'), 'none'));
+                        const matching = clips.findIndex(c => query.some(q => c.name.toLowerCase() === q));
+                        if (matching >= 0) choice.selectedIndex = matching;
+                    }
+                    showSelection();
                     insert.disabled = false;
                 };
                 tile.prepend(button);
@@ -252,7 +371,7 @@
             insert.onclick = async () => {
                 if (copying || !selected || !active()) return;
                 copying = true;
-                insert.disabled = input.disabled = true;
+                choice.disabled = insert.disabled = input.disabled = true;
                 result.textContent = t('wasbas.run.loading');
                 try {
                     const data = await post('file', { path: selected.path }, signal);
@@ -269,7 +388,7 @@
                         project.assets = combined;
                     }
                     if (!active()) return finish();
-                    const source = assetCode(selected);
+                    const source = assetCode(selected, currentClip, currentCell);
                     finish();
                     layout.editor();
                     getEditor().insertLines(source);
@@ -278,7 +397,7 @@
                     if (signal.aborted) return;
                     result.textContent = err.code === 'asset_limit' ? t('wasbas.export.limit')
                         : err.code === 'file_exists' ? projectErrorText(err) : local('failed');
-                    copying = insert.disabled = input.disabled = false;
+                    copying = choice.disabled = insert.disabled = input.disabled = false;
                 }
             };
             for (const el of kinds) el.onclick = () => { if (!copying) { kind = el.dataset.kind; refresh(0); } };

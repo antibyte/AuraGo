@@ -2855,6 +2855,11 @@
               "level": 2
             },
             {
+              "id": "images--sharing-a-sprite-sheet",
+              "title": "Sharing a sprite sheet",
+              "level": 2
+            },
+            {
               "id": "images--moving-and-deforming-a-sprite2d",
               "title": "Moving and deforming a Sprite2D",
               "level": 2
@@ -5156,6 +5161,11 @@
               "level": 2
             },
             {
+              "id": "3d-look--choose-an-animation-by-name",
+              "title": "Choose an animation by name",
+              "level": 3
+            },
+            {
               "id": "3d-look--sky-sun-and-fog",
               "title": "Sky, sun and fog",
               "level": 2
@@ -5625,6 +5635,16 @@
             {
               "id": "ref-animationcount",
               "title": "AnimationCount",
+              "level": 2
+            },
+            {
+              "id": "ref-animationname",
+              "title": "AnimationName",
+              "level": 2
+            },
+            {
+              "id": "ref-animationplaying",
+              "title": "AnimationPlaying",
               "level": 2
             },
             {
@@ -7711,6 +7731,11 @@
               "level": 3
             },
             {
+              "id": "cls-mesh-clipname",
+              "title": "Mesh.ClipName",
+              "level": 3
+            },
+            {
               "id": "cls-mesh-copy",
               "title": "Mesh.Copy",
               "level": 3
@@ -7718,6 +7743,16 @@
             {
               "id": "cls-mesh-play",
               "title": "Mesh.Play",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-playing",
+              "title": "Mesh.Playing",
+              "level": 3
+            },
+            {
+              "id": "cls-mesh-playnamed",
+              "title": "Mesh.PlayNamed",
               "level": 3
             },
             {
@@ -8145,6 +8180,11 @@
             {
               "id": "ref-play",
               "title": "Play",
+              "level": 2
+            },
+            {
+              "id": "ref-playanimation",
+              "title": "PlayAnimation",
               "level": 2
             },
             {
@@ -8835,6 +8875,11 @@
               "level": 3
             },
             {
+              "id": "cls-sprite2d-imagehandle",
+              "title": "Sprite2D.ImageHandle",
+              "level": 3
+            },
+            {
               "id": "cls-sprite2d-new",
               "title": "Sprite2D.New",
               "level": 3
@@ -8842,6 +8887,11 @@
             {
               "id": "cls-sprite2d-overlaps",
               "title": "Sprite2D.Overlaps",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-pauseanimation",
+              "title": "Sprite2D.PauseAnimation",
               "level": 3
             },
             {
@@ -8870,6 +8920,11 @@
               "level": 3
             },
             {
+              "id": "cls-sprite2d-playsequence",
+              "title": "Sprite2D.PlaySequence",
+              "level": 3
+            },
+            {
               "id": "cls-sprite2d-position",
               "title": "Sprite2D.Position",
               "level": 3
@@ -8877,6 +8932,11 @@
             {
               "id": "cls-sprite2d-resetwarp",
               "title": "Sprite2D.ResetWarp",
+              "level": 3
+            },
+            {
+              "id": "cls-sprite2d-resumeanimation",
+              "title": "Sprite2D.ResumeAnimation",
               "level": 3
             },
             {
@@ -9013,6 +9073,51 @@
               "id": "ref-sqr",
               "title": "Sqr",
               "level": 2
+            },
+            {
+              "id": "cls-spritesheet",
+              "title": "SpriteSheet",
+              "level": 2
+            },
+            {
+              "id": "cls-spritesheet-count",
+              "title": "SpriteSheet.Count",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-createsprite",
+              "title": "SpriteSheet.CreateSprite",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-define",
+              "title": "SpriteSheet.Define",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-handle",
+              "title": "SpriteSheet.Handle",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-load",
+              "title": "SpriteSheet.Load",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-new",
+              "title": "SpriteSheet.New",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-play",
+              "title": "SpriteSheet.Play",
+              "level": 3
+            },
+            {
+              "id": "cls-spritesheet-sequence",
+              "title": "SpriteSheet.Sequence",
+              "level": 3
             },
             {
               "id": "cls-stack",

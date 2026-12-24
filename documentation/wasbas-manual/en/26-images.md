@@ -144,6 +144,48 @@ change clear. A real sprite sheet holds drawn cells, and the program changes the
 Images follow the camera like all other drawing, and `DrawSprite` sets its own transform for each cell. [[camera]] explains the
 camera.
 
+## Sharing a sprite sheet
+
+Use **Insert asset → Sprite sheets** to copy a whole Game Maker grid. Pick an action to
+preview its cells and insert that sequence. **2D** also offers individual actions such as
+`boar hit up-right`. WasBas packs the selected action into one strip, even when the source
+frames come from different atlases. It keeps intentional holds, the pivot and the original
+speed. The inserted lines set up playback. Put the suggested `Update` and `Draw` calls
+inside your game loop before [[Flip]].
+
+For your own file, `SpriteSheet.Load("assets/hero.png", 16, 24)` makes a sheet of
+16 × 24 pixel cells. To use an existing image, pass its handle to the constructor.
+The sheet sets the image's frame grid. Cells start at zero and run left to right, then
+top to bottom. `Count` counts complete cells. Keep this grid unchanged while sprites
+use it. Free the image once with `FreeImage tiles.Handle` after the last sprite.
+
+```basic
+Dim tiles As New SpriteSheet(CreateImage(32, 16), 8, 8)
+Dim poses = {4, 5, 6, 5}
+tiles.Sequence("walk", poses, 4)
+tiles.Define("jump", 3, 0, 8, False)
+Dim actor As Sprite2D = tiles.CreateSprite(40, 50)
+Dim partner As Sprite2D = tiles.CreateSprite(80, 50)
+tiles.Play(actor, "walk")
+tiles.Play(partner, "jump")
+actor.Update(0.75)
+partner.Update(0.75)
+Print "walk=" & actor.Frame & " jump=" & partner.Frame
+```
+```output
+walk=5 jump=0
+```
+
+- `Define(name, first, last, fps [, looping, pingPong])` registers an inclusive range.
+  `Sequence(name, indices, fps [, looping, pingPong])` takes an Integer array in playback order.
+  Looping defaults to True and ping-pong to False. Each sequence keeps a copy of the indices.
+- `Play(sprite, name)` starts an independent clock on a sprite of that image. Names ignore case.
+  A new definition with the same name affects future plays. Unknown names, invalid frames,
+  a different image or a nonpositive rate raise [[rt5]].
+- `actor.PlaySequence(poses, 4)` plays an ordered array directly with the same optional flags.
+  `PauseAnimation()` and `ResumeAnimation()` preserve fractional progress and leave motion running.
+  `ImageHandle` identifies the sprite's shared image.
+
 ## Moving and deforming a Sprite2D
 
 For a single stamp use [[DrawSprite]]. For a moving object create a `Sprite2D` from an image handle.

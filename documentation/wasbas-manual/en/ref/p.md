@@ -1561,6 +1561,40 @@ background: 0 ms
 #### See also
 [[Sound]] · [[Timer]] · [[sound]] · [[differences]]
 
+## PlayAnimation {#ref-playanimation}
+
+{{signatures PlayAnimation}}
+
+Starts a model clip by name. Call once per action change.
+
+#### Parameters
+- *entity* — a live entity handle.
+- *name* — a clip name, matched without regard to case.
+- *speed* — optional playback multiplier, default 1. Negative values play backwards from
+  the end. Zero pauses playback.
+- *looping* — optional, True by default. False plays once and holds the final pose.
+
+#### Errors
+- Runtime error [[rt5]] for an invalid handle or a non-finite speed.
+
+#### Remarks
+Each call restarts a matching clip. An unknown name leaves the current clip unchanged.
+[[RenderWorld]] advances playback. Use `Animate entity, -1` to stop and release the pose.
+The interpreter has no clips.
+
+#### Example
+```basic
+Dim prop As Integer = CreateCube()
+PlayAnimation prop, "idle"
+Print AnimationPlaying(prop)
+```
+```output
+False
+```
+
+#### See also
+[[AnimationName]] · [[AnimationCount]] · [[AnimationPlaying]] · [[LoadMesh]] · [[3d-look]]
+
 ## PlaySound {#ref-playsound}
 
 {{signatures PlaySound}}
