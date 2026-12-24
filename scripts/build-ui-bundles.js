@@ -343,6 +343,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/tree-drag.js',
       'ui/js/desktop/apps/code-studio/tree-job.js',
       'ui/js/desktop/apps/code-studio/file-actions.js',
+      'ui/js/desktop/apps/code-studio/file-arrivals.js',
       'ui/js/desktop/apps/code-studio/file-moves.js',
       'ui/js/desktop/apps/code-studio/file-uploads.js',
       'ui/js/desktop/apps/code-studio/files-view.js',

@@ -122,6 +122,51 @@ func TestCodeStudioFilesBrowser(t *testing.T) {
         return {ok:cut&&both&&replaced&&skipped&&!lab.take('PATCH','file').length,cut,both,replaced,skipped};
     }`)
 
+	step("what somebody else made a moment ago is not replaced, and moving free names reads no folder", `async()=>{
+        const files=lab.trees.local.files, sent=()=>lab.sent.filter(item=>['file','files','history'].includes(item.route)).map(item=>item.method+' '+item.route+(item.body.replace?'!':'')).join();
+        const paste=async(name,folder)=>{lab.key(name,{key:'x',ctrlKey:true});await csFrame();lab.sent=[];lab.key(folder,{key:'v',ctrlKey:true});};
+        files.set('/workspace/fresh.go','mine\n');await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the file',()=>lab.row('fresh.go'));
+        // The tree does not know this one. The server refuses the move, then comes the question with its size.
+        files.set('/workspace/docs/fresh.go','from somebody else\n');
+        await paste('fresh.go','docs');
+        const facts=(await lab.wait('the question',()=>document.querySelector('.cs-taken-facts'))).textContent, first=sent();
+        const untouched=lab.text('docs/fresh.go')==='from somebody else\n'&&lab.text('fresh.go')==='mine\n';
+        await lab.choose('replace');await lab.wait('the move',()=>lab.text('docs/fresh.go')==='mine\n');
+        await lab.undo();await lab.wait('both files',()=>lab.text('docs/fresh.go')==='from somebody else\n'&&lab.text('fresh.go')==='mine\n');
+        // Asked about what the tree shows, "Cancel" sends nothing at all.
+        await lab.wait('the tree',()=>lab.row('fresh.go')&&lab.row('docs/fresh.go'));
+        await paste('fresh.go','docs');await lab.choose('cancel');await new Promise(resolve=>setTimeout(resolve,150));
+        const canceled=sent();
+        files.delete('/workspace/docs/fresh.go');await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the free name',()=>!lab.row('docs/fresh.go'));
+        await paste('fresh.go','docs');await lab.wait('the free move',()=>lab.text('docs/fresh.go')==='mine\n');
+        const free=sent();
+        await lab.wait('the row',()=>lab.row('docs/fresh.go'));
+        files.delete('/workspace/docs/fresh.go');await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the tree',()=>!lab.row('docs/fresh.go'));
+        return {ok:untouched&&first.startsWith('PATCH file,GET files')&&!first.includes('!')&&facts.includes('19')&&!canceled.includes('PATCH')&&free.startsWith('PATCH file')&&!free.includes('!'),facts,first,untouched,canceled,free};
+    }`)
+
+	step("renaming onto a name that the tree does not know leaves both files and says so", `async()=>{
+        lab.trees.local.files.set('/workspace/late.txt','from somebody else\n');lab.sent=[];
+        lab.key('store.go','F2');await lab.name('late.txt');
+        await lab.wait('the answer',()=>lab.get('.cs-tree-field-error')?.textContent);
+        const says=lab.get('.cs-tree-field-error').textContent, reads=lab.take('GET','files').length;
+        csKey(lab.get('[data-tree-name]'),{key:'Escape'});await csFrame();
+        const both=lab.text('late.txt')==='from somebody else\n'&&lab.text('store.go')==='the new text\n';
+        lab.trees.local.files.delete('/workspace/late.txt');
+        return {ok:says.includes('late.txt')&&both&&reads===0,says,both,reads};
+    }`)
+
+	step("what the history cannot take is named as lost", `async()=>{
+        const files=lab.trees.local.files;files.set('/workspace/.env','NEW=1\n');files.set('/workspace/docs/.env','OLD=1\n');
+        await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the file',()=>lab.row('.env')&&lab.row('docs/.env'));
+        lab.key('.env',{key:'x',ctrlKey:true});await csFrame();lab.key('docs',{key:'v',ctrlKey:true});
+        const warns=(await lab.wait('the question',()=>document.querySelector('.cs-taken [data-dialog-text]'))).textContent;
+        await lab.choose('replace');await lab.wait('the move',()=>lab.text('docs/.env')==='NEW=1\n');
+        const said=(await lab.wait('the notice',()=>document.querySelector('.cs-notice small'))).textContent;
+        files.delete('/workspace/docs/.env');await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the tree',()=>!lab.row('docs/.env'));
+        return {ok:!!warns&&said.includes('.env'),warns,said};
+    }`)
+
 	step("dragging marks the folder it would land in and moves there", `async()=>{
         lab.key('go.mod','Escape');
         const data=new DataTransfer(), row=lab.row('store.go');
@@ -148,6 +193,22 @@ func TestCodeStudioFilesBrowser(t *testing.T) {
         await lab.undo();
         await lab.wait('the old texts',()=>lab.text('docs/store.go')==='an old text\n'&&lab.text('docs/guide.md')==='# Guide\n');
         return {ok:sent==='fresh.txt,guide.md!,store.go!'&&arrived==='dropped one\ndropped two\ndropped three\n'&&!document.querySelector('.cs-taken'),sent,arrived};
+    }`)
+
+	step("files dropped on a folder that was never opened are asked about when the server refuses them", `async()=>{
+        const files=lab.trees.local.files;['one','two'].forEach(name=>files.set('/workspace/closed/'+name+'.txt','old '+name+'\n'));
+        await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the folder',()=>lab.row('closed'));
+        lab.sent=[];const data=lab.transfer([['one.txt','new one\n'],['two.txt','new two\n'],['three.txt','new three\n']]);
+        lab.drag('dragover',lab.row('closed'),data);lab.drag('drop',lab.row('closed'),data);
+        const box=await lab.wait('the question',()=>document.querySelector('.cs-taken input'));
+        const kept=lab.text('closed/one.txt')==='old one\n'&&lab.text('closed/two.txt')==='old two\n'&&lab.text('closed/three.txt')==='new three\n';
+        box.click();await lab.choose('keep');
+        await lab.wait('the files',()=>lab.row('closed/two-2.txt')&&lab.row('closed/one-2.txt'));
+        const all=['one','two'].every(name=>lab.text('closed/'+name+'.txt')==='old '+name+'\n'&&lab.text('closed/'+name+'-2.txt')==='new '+name+'\n');
+        const open=lab.take('POST','upload').every(item=>item.body.create_only==='true');
+        [...files.keys()].filter(name=>name.startsWith('/workspace/closed/')).forEach(name=>files.delete(name));
+        await CodeStudioApp.command('refresh',[],csState().windowId);await lab.wait('the tree',()=>!lab.row('closed'));
+        return {ok:kept&&all&&open,kept,all,open};
     }`)
 
 	step("several rows are chosen and deleted together", `async()=>{

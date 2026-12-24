@@ -69,18 +69,19 @@
         const ask = async request => {
             if (!here()) throw workspaceChangedError(false);
             const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(true);
+            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
             if (answer.status === 'rejected') throw answer.reason;
             return answer.value;
         };
         return Object.assign(ask, { here });
     }
 
-    // sent: the server has the request. It is done, only this window no longer needs the answer.
-    function workspaceChangedError(sent) {
+    // sent: the server has done it, only this window no longer needs the answer.
+    function workspaceChangedError(sent, answer) {
         const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
         error.code = 'workspace_changed';
         error.sent = sent;
+        error.answer = answer;
         return error;
     }
 

@@ -102,7 +102,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
         ${api}
         ${read('container-start.js')}
-        return { api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, instances, sent, asked };
+        return { requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, instances, sent, asked };
     })()`, context);
 }
 
@@ -272,4 +272,20 @@ test('a window waits for the container until it has it or leaves', async () => {
     other.instances.delete('a');
     b.disposers.forEach(dispose => dispose());
     assert.equal(await waits, false);
+});
+
+test('an answer for a window that has left says whether the server did it', async () => {
+    const s = studio(request => (request.body.replace ? { body: { kept: [{ id: 'v1' }] } } : { status: 409, body: { code: 'file_exists' } }));
+    const [a] = s.instances.values();
+    const leave = async body => {
+        a.workspaceId = 'local';
+        const ask = s.requestsOf(a);
+        const answer = ask(() => s.api(a, FILE, { method: 'PATCH', body: JSON.stringify(body) })).then(() => null, error => error);
+        a.workspaceId = 'ssh-1';
+        return answer;
+    };
+    const refused = await leave({});
+    assert.deepEqual([refused.code, refused.sent], ['workspace_changed', false]);
+    const done = await leave({ replace: true });
+    assert.deepEqual([done.code, done.sent, done.answer.kept[0].id], ['workspace_changed', true, 'v1'], 'what was replaced can still be brought back');
 });
