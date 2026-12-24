@@ -234,7 +234,7 @@ The Virtual Desktop opens workspace-backed apps in AuraGo's browser desktop. It 
 | App | Purpose |
 |-----|---------|
 | **Files** | Browse the virtual desktop workspace and open files in the right app |
-| **Code Studio** | Container-backed IDE with file tree, editor, search, terminal, agent context and read-only Git diff tabs (working tree or index), plus a Visual-Studio-like bottom panel with Problems, Output and Terminal |
+| **Code Studio** | Development environment for a container or an SSH folder: editor with language help, search, Git, terminal, HTML preview and Aura. All about it in [Chapter 50](50-code-studio.md) |
 | **CYD Creator** | Design, code and build apps for Cheap Yellow Display boards (ESP32/ESP32-S3): a designer, an agent that writes the code, a Docker build, flashing over Web Serial and updates over Wi-Fi ([Chapter 25](25-cyd-creator.md)) |
 | **Terminal** | Workspace terminal with selectable CRT styles (retro tube look); with **Retro-Net** (on by default) also a dialing directory for Telnet BBSes, C64 boards, MUDs and more — see below |
 | **Writer / Sheets / Notes / Viewer** | Native DOCX word processor, native spreadsheet, and rich note editor (list, live preview, tags, rich layout), plus a file viewer. The German start menu calls them „Autor", „Tabellen" and „Notizen" |
