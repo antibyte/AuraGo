@@ -1,6 +1,5 @@
 /* Code Studio workspaces (plan C): pure helpers without DOM access - request header and link/socket query injection,
-   labels, per-workspace tab sessions and the active workspace in localStorage, error classification, reconnect backoff,
-   remote paths, folder listings, host search and new-host validation. Runs in the code-studio bundle
+   labels, the active workspace in localStorage, error classification, reconnect backoff, remote paths, folder listings, host search and new-host validation. Runs in the code-studio bundle
    (window.CodeStudioWorkspaceModel) and under node (workspace-model.test.cjs). */
 (function (root, factory) {
     'use strict';
@@ -12,10 +11,7 @@
 
     const LOCAL_ID = 'local';
     const HEADER = 'X-Code-Studio-Workspace';
-    const SESSIONS_KEY = 'aurago.codeStudio.workspaceSessions.v1';
     const ACTIVE_KEY = 'aurago.codeStudio.workspace.v1';
-    const MAX_SESSIONS = 24;
-    const MAX_SESSION_PATHS = 20;
     const BACKOFF_MS = [2000, 5000, 10000, 20000, 30000, 60000];
     const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
     // Workspace management and the container status are global; everything else under /api/code-studio/ is scoped.
@@ -180,68 +176,6 @@
             return null;
         }
     }
-    function sessionPaths(list) {
-        const seen = new Set();
-        const result = [];
-        (Array.isArray(list) ? list : []).forEach(item => {
-            const path = typeof item === 'string' ? item : (item && typeof item.path === 'string' ? item.path : '');
-            if (!/^\/workspace\/./.test(path) || path.includes('\0') || path.split('/').some(part => part === '..' || part === '.') || seen.has(path)) return;
-            seen.add(path);
-            if (result.length < MAX_SESSION_PATHS) result.push(path);
-        });
-        return result;
-    }
-    function sanitizeSession(raw) {
-        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-        const openTabs = sessionPaths(raw.openTabs);
-        const index = Number(raw.activeTabIndex);
-        return {
-            openTabs,
-            pinnedTabs: sessionPaths(raw.pinnedTabs).filter(path => openTabs.includes(path)),
-            activeTabIndex: openTabs.length ? Math.min(Math.max(Number.isInteger(index) ? index : 0, 0), openTabs.length - 1) : -1,
-            recentFiles: sessionPaths(raw.recentFiles),
-            split: raw.split && typeof raw.split === 'object' && !Array.isArray(raw.split) ? raw.split : null,
-            updatedAt: timeValue(raw.updatedAt)
-        };
-    }
-    function readSessions(storage) {
-        const data = readJSON(storage, SESSIONS_KEY);
-        const sessions = {};
-        if (!data || typeof data !== 'object' || Array.isArray(data)) return sessions;
-        Object.keys(data).forEach(id => {
-            if (normalizeId(id) !== id) return;
-            const session = sanitizeSession(data[id]);
-            if (session) sessions[id] = session;
-        });
-        return sessions;
-    }
-    function writeSessions(storage, sessions) {
-        const keep = {};
-        if (sessions[LOCAL_ID]) keep[LOCAL_ID] = sessions[LOCAL_ID];
-        Object.keys(sessions).filter(id => id !== LOCAL_ID)
-            .sort((a, b) => sessions[b].updatedAt - sessions[a].updatedAt)
-            .slice(0, MAX_SESSIONS - (sessions[LOCAL_ID] ? 1 : 0))
-            .forEach(id => { keep[id] = sessions[id]; });
-        try {
-            storage.setItem(SESSIONS_KEY, JSON.stringify(keep));
-            return true;
-        } catch (_) {
-            return false;
-        }
-    }
-    function writeSession(storage, id, session, now) {
-        const sessions = readSessions(storage);
-        const clean = sanitizeSession(Object.assign({}, session || {}, { updatedAt: Number(now) || Date.now() }));
-        if (!clean) return false;
-        sessions[normalizeId(id)] = clean;
-        return writeSessions(storage, sessions);
-    }
-    function forgetSession(storage, id) {
-        const sessions = readSessions(storage);
-        if (!sessions[id]) return false;
-        delete sessions[id];
-        return writeSessions(storage, sessions);
-    }
     function readActive(storage) {
         const data = readJSON(storage, ACTIVE_KEY);
         return normalizeId(data && typeof data === 'object' ? data.id : data);
@@ -383,12 +317,12 @@
     }
 
     return {
-        LOCAL_ID, HEADER, SESSIONS_KEY, ACTIVE_KEY, MAX_SESSIONS,
+        LOCAL_ID, HEADER, ACTIVE_KEY,
         normalizeId, isRemote, isScopedPath, withWorkspaceHeaders, withWorkspaceQuery, socketURL,
         localWorkspace, normalizeWorkspace, mergeWorkspace, normalizeWorkspaceList,
         displayRoot, tildePath, userAtHost, workspaceLabel,
         normalizeRemotePath, expandHome, remoteParent, remoteBreadcrumbs, normalizeBrowse,
-        readSessions, writeSession, forgetSession, readActive, writeActive,
+        readActive, writeActive,
         classifyError, backoffDelay, validateHostForm, splitAddress,
         fingerprintParts, compareFingerprint, showKeyCommand, forgetKeyCommand,
         normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, filterSaved, folderName, relativeTime

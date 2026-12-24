@@ -211,9 +211,14 @@
         return !!tab && (tab.kind === 'diff' || tab.kind === 'commit');
     }
 
+    // A tab without a text, such as one of last time that was not opened yet: there the file on disk counts.
+    function projectReplaceHasText(tab) {
+        return !projectReplaceIsVirtual(tab) && !tab.problem;
+    }
+
     function projectReplaceTab(path) {
         const wanted = normalizeCodeStudioPath(path);
-        return state.openTabs.find(tab => tab && tab.path === wanted && !projectReplaceIsVirtual(tab)) || null;
+        return state.openTabs.find(tab => tab && tab.path === wanted && projectReplaceHasText(tab)) || null;
     }
 
     function projectReplaceViews(tab) {
@@ -247,7 +252,7 @@
         if (!regex) return results;
         const open = new Map();
         state.openTabs.forEach(tab => {
-            if (tab && tab.path && !projectReplaceIsVirtual(tab) && !open.has(tab.path)) open.set(tab.path, tab);
+            if (tab && tab.path && projectReplaceHasText(tab) && !open.has(tab.path)) open.set(tab.path, tab);
         });
         const out = [];
         const done = new Set();

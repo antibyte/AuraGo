@@ -1,9 +1,200 @@
-/* Code Studio: the settings of the editor. */
+/* Code Studio: the settings tab and the picker of the colour themes, see js/desktop/apps/code-studio/settings-view.js. */
 
-.cs-modal.cs-settings-modal { width: min(440px, calc(100vw - 32px)); }
-.cs-settings-title { margin: 0 0 14px; font: 600 15px/1.4 var(--cs-ui-font); }
-.cs-settings-grid { display: grid; gap: 10px; }
-.cs-modal .cs-settings-row { grid-template-columns: minmax(0, 1fr) minmax(120px, 180px); align-items: center; gap: 12px; font-weight: 400; }
-.cs-modal .cs-settings-check { display: flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
-.cs-modal .cs-settings-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--cs-primary); }
-.cs-modal .cs-settings-check input:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+/* JetBrains Mono under a name of its own: other apps name the font in their fallbacks and must keep the look they have. */
+@font-face {
+    font-family: 'Code Studio JetBrains Mono';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Code Studio JetBrains Mono';
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/jetbrains-mono-latin-ext-400-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Code Studio JetBrains Mono';
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/JetBrainsMono-SemiBold.woff2') format('woff2');
+}
+
+.cs-settings {
+    container: cs-settings / inline-size;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--cs-soft);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+}
+
+.cs-settings-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 22px 28px 16px; }
+.cs-settings-head > h2 { flex: none; width: 172px; margin: 0; color: var(--cs-text); font: 600 20px/1.3 var(--cs-ui-font); letter-spacing: -0.01em; }
+.cs-settings-head > .cs-field { flex: 0 1 420px; }
+.cs-settings-head > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-settings-head > .cs-btn { margin-left: auto; }
+
+.cs-settings-body { display: flex; flex: 1; min-height: 0; padding-left: 18px; }
+.cs-settings-nav { flex: none; width: 172px; padding-top: 2px; }
+.cs-settings-nav > .cs-row { gap: 9px; height: max(30px, var(--cs-row)); margin-bottom: 1px; padding: 0 10px; }
+.cs-settings-nav > .cs-row > svg { flex: none; color: var(--cs-muted); }
+.cs-settings-nav > .cs-row.is-active > svg { color: var(--cs-accent-ink); }
+.cs-settings-nav.is-off { visibility: hidden; }
+
+.cs-settings-list { flex: 1; min-width: 0; padding: 0 28px 48px 22px; outline: 0; }
+.cs-settings-section { max-width: 820px; margin-bottom: 34px; scroll-margin-top: 0; }
+.cs-settings-section > h3 { margin: 0 0 4px; color: var(--cs-text); font: 600 15px/1.5 var(--cs-ui-font); }
+
+.cs-settings-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 28px; min-height: 54px; padding: 9px 0; border-top: 1px solid var(--cs-line); }
+.cs-settings-section > h3 + .cs-settings-row { border-top: 0; }
+.cs-settings-row.is-wide { grid-template-columns: minmax(0, 1fr); }
+.cs-settings-text { min-width: 0; }
+.cs-settings-label { color: var(--cs-text); font-weight: 500; }
+.cs-settings-hint { display: block; max-width: 62ch; margin: 2px 0 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-settings-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cs-settings-row:not(.is-wide) > .cs-settings-control { justify-content: flex-end; padding-right: 32px; position: relative; }
+.cs-settings-control > select.cs-field { width: min(300px, 100%); }
+
+/* The way back keeps its place while it has nothing to do, so no control moves. */
+.cs-settings-row:not(.is-wide) .cs-settings-back { position: absolute; right: 0; }
+.cs-settings-row.is-wide > .cs-settings-text { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 6px; }
+.cs-settings-row.is-wide .cs-settings-hint { grid-column: 1 / -1; }
+.cs-settings-row.is-wide .cs-settings-back { height: 20px; margin: -1px 0; }
+.cs-settings-row.is-wide .cs-settings-hint { grid-row: 2; }
+.cs-iconbtn.cs-settings-back.is-off { visibility: hidden; }
+
+.cs-settings-switch {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-field);
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color var(--cs-transition-fast), border-color var(--cs-transition-fast);
+}
+
+.cs-settings-switch::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: min(6px, var(--cs-corner));
+    background: var(--cs-muted);
+    transition: transform var(--cs-transition-normal), background-color var(--cs-transition-fast);
+}
+
+.cs-settings-switch:hover { border-color: var(--cs-faint); }
+.cs-settings-switch[aria-checked="true"] { border-color: transparent; background: var(--cs-primary); }
+.cs-settings-switch[aria-checked="true"]::before { background: var(--cs-primary-ink); transform: translateX(14px); }
+
+.desktop-body :is(.cs-settings-switch, .cs-settings-stepper, .cs-theme-card):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 2px; }
+
+.cs-settings-stepper { display: flex; align-items: center; gap: 2px; padding: 1px; border: 1px solid var(--cs-line); border-radius: var(--cs-radius-control); background: var(--cs-isle); }
+.cs-settings-stepper > span { min-width: 48px; color: var(--cs-text); font-variant-numeric: tabular-nums; text-align: center; }
+
+/* ---- Code samples --------------------------------------------------------------------------------------------------- */
+
+.cs-settings-code { display: block; overflow: hidden; color: var(--cs-syn-plain); font: inherit; tab-size: 4; white-space: pre; }
+
+.cs-settings-sample { flex: 1; min-width: 0; padding: 12px 14px; overflow: hidden; border: 1px solid var(--cs-line); border-radius: var(--cs-radius-card); background: var(--cs-isle); }
+.cs-settings-sample > code { font: 400 var(--cs-code-size)/var(--cs-code-line) var(--cs-code-font); }
+
+.cs-theme-cards { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; min-width: 0; padding: 4px 0 2px; }
+
+.cs-theme-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-card);
+    background: var(--cs-isle);
+    box-shadow: none;
+    color: var(--cs-soft);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+    transition: border-color var(--cs-transition-fast);
+}
+
+.cs-theme-card > code { width: 100%; padding: 11px 12px 9px; font: 400 11px/1.55 var(--cs-code-font); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.cs-theme-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 30px; padding: 0 12px; border-top: 1px solid var(--cs-line); background: var(--cs-raise); }
+.cs-theme-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-theme-name > svg { flex: none; color: var(--cs-accent-ink); visibility: hidden; }
+.cs-theme-card:hover { border-color: var(--cs-faint); }
+.cs-theme-card[aria-checked="true"] { border-color: var(--cs-accent); color: var(--cs-text); box-shadow: 0 0 0 1px var(--cs-accent); }
+.cs-theme-card[aria-checked="true"] > .cs-theme-name { font-weight: 500; }
+.cs-theme-card[aria-checked="true"] > .cs-theme-name > svg { visibility: visible; }
+
+/* ---- Aura, the keys and no hits ------------------------------------------------------------------------------------- */
+
+.cs-settings-notes { display: grid; justify-items: start; gap: 12px; padding-top: 8px; }
+.cs-settings-notes > .cs-btn { margin-left: -11px; }
+.cs-settings-outage { margin: 0; }
+.cs-settings-notes > .cs-card { justify-self: stretch; }
+.cs-settings-notes .cs-card-head > svg { flex: none; color: var(--cs-muted); }
+.cs-settings-notes ul { margin: 0; padding: 2px 16px 12px 33px; list-style: disc; }
+.cs-settings-notes li { max-width: 76ch; padding: 2px 0; }
+.cs-settings-notes li::marker { color: var(--cs-faint); }
+
+.cs-settings-keys { padding-top: 8px; }
+.cs-settings-empty { height: 60%; }
+
+/* ---- The picker of the colour themes -------------------------------------------------------------------------------- */
+
+.cs-theme-list { min-width: 250px; }
+.cs-theme-list > .cs-row { height: max(30px, var(--cs-row)); }
+.cs-theme-list > .cs-row:focus-visible { outline: 0; } /* The one with the focus is the one that is shown. */
+.cs-theme-colors { display: flex; flex: none; gap: 4px; }
+.cs-theme-colors > i { width: 9px; height: 9px; border-radius: 50%; background: var(--cs-syn-keyword); }
+.cs-theme-colors > i:nth-child(2) { background: var(--cs-syn-function); }
+.cs-theme-colors > i:nth-child(3) { background: var(--cs-syn-type); }
+.cs-theme-colors > i:nth-child(4) { background: var(--cs-syn-string); }
+.cs-theme-colors > i:nth-child(5) { background: var(--cs-syn-number); }
+.cs-theme-now { display: grid; flex: none; place-items: center; width: 16px; }
+.cs-theme-hint { margin: 6px 8px 2px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+@container cs-settings (max-width: 900px) {
+    .cs-settings-head { padding: 18px 20px 12px; }
+    .cs-settings-head > h2, .cs-settings-nav { width: 148px; }
+    .cs-settings-body { padding-left: 10px; }
+    .cs-settings-list { padding: 0 20px 40px 16px; }
+}
+
+@container cs-settings (max-width: 640px) {
+    .cs-settings-head { flex-wrap: wrap; gap: 10px; padding: 16px 16px 10px; }
+    .cs-settings-head > h2 { flex: 1; width: auto; }
+    .cs-settings-head > .cs-field { flex: 1 0 100%; order: 3; }
+    .cs-settings-body { flex-direction: column; padding: 0; }
+    .cs-settings-nav { display: flex; width: auto; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; }
+    .cs-settings-nav > .cs-row { flex: none; width: auto; margin: 0; }
+    .cs-settings-list { padding: 8px 16px 32px; }
+    .cs-settings-row { gap: 8px 16px; }
+    .cs-settings-row:has(> .cs-settings-control > :is(.cs-seg, select)) { grid-template-columns: minmax(0, 1fr); }
+    .cs-settings-row:not(.is-wide):has(> .cs-settings-control > :is(.cs-seg, select)) > .cs-settings-control { justify-content: flex-start; }
+    .cs-settings-control > .cs-seg { flex: 0 1 auto; min-width: 0; }
+    .cs-settings-control > .cs-seg > button { flex: 0 1 auto; min-width: 0; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; }
+    .cs-theme-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+
+@media (pointer: coarse) {
+    .cs-settings-switch { width: 46px; height: 28px; }
+    .cs-settings-switch::before { top: 4px; left: 4px; width: 18px; height: 18px; }
+    .cs-settings-switch[aria-checked="true"]::before { transform: translateX(18px); }
+}

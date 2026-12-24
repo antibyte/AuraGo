@@ -1,6 +1,8 @@
     // Where the user was: back and forward between places in open tabs, the files that were closed last, and pinned tabs.
     // The strip itself is in tabs.js.
 
+    const CLOSED_TABS_KEPT = 20;
+
     // Each workspace activation gets a fresh history. Only pins are part of the persisted tab session.
     function createTabNavigation() {
         return { back: [], forward: [], closed: [], replaying: false };
@@ -114,7 +116,7 @@
             if (!isSourceTab(tab)) continue;
             const { anchor, head } = tabLocation(tab);
             closed.unshift({ path: tab.path, anchor, head });
-            if (closed.length > MAX_PERSISTED_PATHS) closed.pop();
+            if (closed.length > CLOSED_TABS_KEPT) closed.pop();
         }
     }
 
@@ -123,7 +125,7 @@
             if (path !== oldPath && !path.startsWith(oldPath + '/')) return path;
             return newPath ? newPath + path.slice(oldPath.length) : '';
         };
-        state.recentFiles = normalizePersistedPaths(state.recentFiles.map(remap));
+        renameRecentFiles(oldPath, newPath);
         const nav = state.tabNavigation;
         nav.closed = nav.closed.map(item => ({ ...item, path: remap(item.path) })).filter(item => item.path);
         renderTabPicker();

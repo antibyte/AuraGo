@@ -26,7 +26,9 @@
         'collapse-all': ['collapse all folders', 'close folders', 'alle einklappen', 'ordner zuklappen'],
         'reveal-file': ['reveal in explorer', 'show in tree', 'locate file', 'select opened file', 'im baum zeigen', 'datei im explorer anzeigen'],
         knowledge: ['insights', 'learnings', 'notes', 'erkenntnisse', 'wissen', 'notizen'],
-        'open-settings': ['settings', 'preferences', 'options', 'font size', 'theme', 'einstellungen', 'optionen', 'schriftgröße', 'konfiguration'],
+        'open-settings': ['settings', 'preferences', 'options', 'font size', 'theme', 'density', 'einstellungen', 'optionen', 'schriftgröße', 'schriftart', 'zeilenhöhe', 'konfiguration'],
+        'color-theme': ['color theme', 'colour scheme', 'syntax colors', 'highlighting', 'farbschema', 'farben', 'syntaxfarben', 'theme'],
+        home: ['start page', 'welcome', 'recent files', 'startseite', 'willkommen', 'zuletzt bearbeitet', 'anfang'],
         shortcuts: ['keyboard shortcuts', 'keybindings', 'hotkeys', 'cheat sheet', 'help', 'tastenkürzel', 'tastenkombinationen', 'tastatur', 'hilfe'],
 
         'switch-tab': ['switch tab', 'open editors', 'tab wechseln', 'offene dateien'],

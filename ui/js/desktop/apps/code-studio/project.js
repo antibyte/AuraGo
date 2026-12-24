@@ -9,19 +9,20 @@
     async function readProject() {
         const target = state;
         const request = target.projectRequest = Symbol('project');
-        const list = path => runWithInstance(target, () => apiClient.files(path)).then(result => result.files || [], () => []);
+        const ask = requestsOf(target);
+        const list = path => ask(() => apiClient.files(path)).then(result => result.files || [], () => []);
         const root = await list(WORKSPACE_ROOT);
         const has = (name, type) => root.some(entry => entry.name === name && (entry.type === 'directory') === (type === 'directory'));
         const files = root.slice();
         const [top, texts] = await Promise.all([
             Promise.all(PROJECT_FOLDERS.filter(name => has(name.split('/')[0], 'directory')).map(name => list(`${WORKSPACE_ROOT}/${name}`))),
-            Promise.all(PROJECT_FILES.map(name => (has(name, 'file') && isLiveInstance(target)
-                ? runWithInstance(target, () => apiClient.file(`${WORKSPACE_ROOT}/${name}`)).then(result => String(result.content || ''), () => '') : '')))
+            Promise.all(PROJECT_FILES.map(name => (has(name, 'file')
+                ? ask(() => apiClient.file(`${WORKSPACE_ROOT}/${name}`)).then(result => String(result.content || ''), () => '') : '')))
         ]);
         top.forEach(entries => files.push(...entries));
         const commands = files.filter(entry => entry.type === 'directory' && /^\/workspace\/(cmd|src\/bin)\/[^/]+$/.test(entry.path)).slice(0, PROJECT_MAX_COMMANDS);
         (await Promise.all(commands.map(entry => list(entry.path)))).forEach(entries => files.push(...entries));
-        if (!isLiveInstance(target) || target.projectRequest !== request) return;
+        if (!ask.here() || target.projectRequest !== request) return;
         const [goMod, packageJson, cargoToml, makefile] = texts;
         runWithInstance(target, () => {
             state.project = { name: readProjectName(goMod, packageJson, cargoToml), entries: window.CodeStudioRunEntries.detectRunEntries({ files, packageJson, makefile, cargoToml }) };
@@ -33,6 +34,7 @@
             }
             renderDeckState();
             refreshHeads();
+            refreshStartPage();
         });
     }
 
@@ -95,11 +97,15 @@
     }
 
     function selectRunEntry(entry) {
-        if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[state.workspaceId];
-        else state.runEntries[state.workspaceId] = entry.id;
+        const id = state.workspaceId;
+        // The choice belongs to the workspace, so every window of it shows it.
+        workspaceWindows(id).forEach(instance => runWithInstance(instance, () => {
+            if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[id];
+            else state.runEntries[id] = entry.id;
+            renderDeckState();
+            renderWindowMenus();
+        }));
         saveState();
-        renderDeckState();
-        renderWindowMenus();
     }
 
     // A command of the project runs with what is on screen: open changes are saved first.

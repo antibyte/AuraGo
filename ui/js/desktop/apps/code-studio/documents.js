@@ -1,5 +1,5 @@
-    // The files in the tabs: opening, restoring, closing and renaming them. What a tab holds and how it is saved is in
-    // document-files.js, how it looks in tabs.js, how its text is edited in editor.js.
+    // The files in the tabs: opening, closing and renaming them. What a tab holds and how it is saved is in document-files.js,
+    // the tabs of last time come back in tab-restore.js, how a tab looks is in tabs.js, how its text is edited in editor.js.
     //
     //   openFile(path, persist, onReady, options)  opens a file for good, or brings its tab to the front
     //   openFilePreview(path, onReady)             opens it in the preview tab, which the next preview replaces
@@ -7,42 +7,6 @@
     // Both resolve with the tab, or with null when the file does not exist or something else was opened meanwhile.
 
     const OPEN_NOTE_DELAY_MS = 200;
-
-    async function restoreTabs() {
-        const target = state;
-        if (!target) return;
-        const savedPaths = target.openTabs.map(tab => tab.path);
-        const pinnedPaths = new Set(target.openTabs.filter(tab => tab.pinned).map(tab => tab.path));
-        const navigation = target.tabNavigation;
-        if (!savedPaths.length && !(target.context && target.context.path) && !workspaceIsRemote(target)) {
-            for (const name of ['hello.go', 'hello.py', 'hello.c', 'hello.js', 'hello.ts']) {
-                const path = WORKSPACE_ROOT + '/' + name;
-                if (target.files.some(file => file.path === path && file.type !== 'directory')) savedPaths.push(path);
-            }
-        }
-        const desiredPath = savedPaths[target.activeTabIndex] || savedPaths[0];
-        state.openTabs = [];
-        const reads = await Promise.all(savedPaths.map(path => readTabFile(target, path)));
-        if (!isLiveInstance(target) || target.tabNavigation !== navigation) return;
-        runWithInstance(target, () => {
-            // Only a file that is really gone loses its tab. Every other trouble stays visible and can be tried again.
-            const gone = savedPaths.filter((path, index) => reads[index] && reads[index].gone);
-            const restored = savedPaths.map((path, index) => (!reads[index] || reads[index].gone || state.openTabs.some(tab => tab.path === path && isSourceTab(tab))
-                ? null : tabFromRead(path, reads[index]))).filter(Boolean);
-            const current = state.openTabs[state.activeTabIndex]; // Something was opened in the meantime.
-            state.openTabs.unshift(...restored);
-            if (current) state.activeTabIndex = state.openTabs.indexOf(current);
-            for (const tab of restored) tab.pinned = pinnedPaths.has(tab.path);
-            restoreSplitTabs(); // before the remembered tab lands in the focused pane
-            const desired = current ? state.activeTabIndex : Math.max(0, state.openTabs.findIndex(tab => tab.path === desiredPath));
-            activateTab(state.openTabs.length ? desired : -1, state.openTabs.length > 0, false);
-            restored.forEach(tab => emit('file-open', { tab, path: tab.path, restored: true }));
-            if (gone.length) {
-                flashStatus(gone.length === 1 ? tr('codeStudio.tabGone', '{{name}} does not exist any more, its tab is closed.', { name: codeStudioDesktopPath(gone[0]) })
-                    : tr('codeStudio.tabsGone', 'These files do not exist any more, their tabs are closed: {{names}}', { names: gone.map(codeStudioDesktopPath).join(', ') }), 10000);
-            }
-        });
-    }
 
     async function openFile(path, persist, onReady, options) {
         const target = state;
@@ -61,8 +25,9 @@
             activateTab(existing);
             emit('file-open', { tab, path });
             await reloadCleanTabFromDisk(target, tab);
-            if (isLiveInstance(target) && typeof onReady === 'function') runWithInstance(target, () => {
-                if (activeTab() === tab && tab.path === path) onReady(tab);
+            if (isLiveInstance(target)) runWithInstance(target, () => {
+                if (!tab.problem && target.openTabs.includes(tab)) rememberRecentFile(tab.path);
+                if (typeof onReady === 'function' && activeTab() === tab && tab.path === path && !tab.problem) onReady(tab);
             });
             return tab;
         }
@@ -88,7 +53,7 @@
             if (preview) takePreviewPlace(tab);
             else state.openTabs.push(tab);
             state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
-            if (!tab.problem) state.recentFiles = [path, ...state.recentFiles.filter(item => item !== path)].slice(0, 20);
+            if (!tab.problem) rememberRecentFile(path);
             activateTab(state.openTabs.indexOf(tab), persist !== false);
             emit('file-open', { tab, path });
             if (typeof onReady === 'function' && !tab.problem) onReady(tab);

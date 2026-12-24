@@ -1,82 +1,259 @@
-    // What this browser remembers of Code Studio: the arrangement of the docks (layout-model.js), the open files, the split
-    // and the size of the code. Version 1 is read once and never written, so an older build finds its own state again.
-    // The tabs of each workspace are stored separately, see workspaceSaveSession().
-    const MAX_PERSISTED_PATHS = 20;
+    // What this browser remembers of Code Studio. Two kinds:
+    //   for each workspace   the tabs, the split, the docks, the open folders and the files used last. The rules, also for
+    //                        several windows of one workspace, are in session-model.js. The tabs are read in tab-restore.js.
+    //   for all of them      the size of the code, what Run runs, the names of the projects, and the last arrangement of the
+    //                        docks: a workspace that is opened for the first time starts with it.
 
-    function normalizePersistedPaths(values) {
-        const unique = [];
-        const seen = new Set();
-        for (const item of Array.isArray(values) ? values : []) {
-            const rawPath = typeof item === 'string' ? item : (item && item.path);
-            const path = normalizeCodeStudioPath(rawPath);
-            if (path === WORKSPACE_ROOT || seen.has(path)) continue;
-            seen.add(path);
-            unique.push(path);
-            if (unique.length >= MAX_PERSISTED_PATHS) break;
-        }
-        return unique;
+    const SESSION_MODEL = window.CodeStudioSessionModel;
+    const SESSION_REST_MS = 400; // Opening folders comes in bursts.
+
+    /* ---- Windows and their places ---- */
+
+    // The windows of this page that show the workspace, or are on their way to it.
+    function workspaceWindows(id = state.sessionWorkspace) {
+        return Array.from(instances.values()).filter(instance => instance.sessionWorkspace === id);
     }
 
+    function takeSessionPlace(id) {
+        const taken = workspaceWindows(id).filter(instance => instance !== state).map(instance => instance.sessionPlace);
+        state.sessionPlace = SESSION_MODEL.freePlace(taken);
+        state.sessionWorkspace = id;
+        state.sessionWritten = '';
+    }
+
+    // The windows behind this one move up, so that the places in use are always the first ones.
+    function leaveSessionPlace() {
+        const id = state.sessionWorkspace;
+        let free = state.sessionPlace;
+        state.sessionPlace = 0;
+        if (!free) return;
+        workspaceWindows(id).filter(instance => instance.sessionPlace > free).sort((a, b) => a.sessionPlace - b.sessionPlace).forEach(instance => {
+            SESSION_MODEL.swapPlaces(localStorage, id, free, instance.sessionPlace);
+            [free, instance.sessionPlace] = [instance.sessionPlace, free];
+        });
+    }
+
+    function storedSession() {
+        return state.sessionPlace ? SESSION_MODEL.read(localStorage, state.sessionWorkspace, state.sessionPlace) : null;
+    }
+
+    /* ---- Reading ---- */
+
+    function studioWidth() { return parseFloat(getComputedStyle(state.root).width) || 0; }
+
+    // The arrangement of the docks is known before anything is drawn, so that nothing moves while the workspace opens.
     function loadState() {
-        const width = parseFloat(getComputedStyle(state.root).width) || 0;
+        const instance = state;
+        const width = studioWidth();
         let saved = null;
         try {
             saved = LAYOUT_MODEL.readState(localStorage, width);
         } catch (err) {
             console.warn('Failed to load Code Studio state', err);
         }
-        state.layout = LAYOUT_MODEL.sanitize(saved, width);
+        saved = saved || {};
+        takeOldTabs(saved);
+        takeSessionPlace(WS_MODEL.readActive(localStorage));
+        const session = storedSession();
+        state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);
         state.layoutMode = LAYOUT_MODEL.mode(width);
-        if (!saved) return;
+        // Last time ended without a file: the start page opens, and it has the window for itself.
+        if (session && !session.openTabs.length && !(state.context && state.context.path)) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
+        takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
+        state.expandedDirs = new FolderSet(bind(scheduleSessionSave));
         // Only a size the user chose is stored; the standard follows the updates of the app.
         state.editorFontSize = saved.editorZoomExplicit === true ? clampEditorFontSize(saved.editorFontSize) : DEFAULT_EDITOR_FONT_SIZE;
-        state.recentFiles = normalizePersistedPaths(saved.recentFiles);
-        state.runEntries = saved.runEntries && typeof saved.runEntries === 'object' ? saved.runEntries : {};
-        state.projectNames = saved.projectNames && typeof saved.projectNames === 'object' ? saved.projectNames : {};
-        restoreSplitPreference(saved.split);
-        state.openTabs = normalizePersistedPaths(saved.openTabs).map(path => ({
-            path,
-            content: '',
-            modified: false,
-            language: languageForPath(path),
-            view: null
+        state.runEntries = valuesByWorkspace(saved.runEntries);
+        state.projectNames = valuesByWorkspace(saved.projectNames);
+        watchCodeText();
+        registerDisposer(() => runWithInstance(instance, () => {
+            if (state.sessionTimer) saveState();
+            leaveSessionPlace();
         }));
-        const active = Number(saved.activeTabIndex);
-        state.activeTabIndex = state.openTabs.length && Number.isInteger(active) ? Math.min(Math.max(active, 0), state.openTabs.length - 1) : -1;
     }
 
-    // What is stored about the tabs of the local workspace, also when only version 1 is there.
-    function storedTabs() {
-        const saved = LAYOUT_MODEL.readState(localStorage, 0) || {};
-        return {
-            openTabs: Array.isArray(saved.openTabs) ? saved.openTabs : [],
-            activeTabIndex: Number.isInteger(saved.activeTabIndex) ? saved.activeTabIndex : -1,
-            recentFiles: Array.isArray(saved.recentFiles) ? saved.recentFiles : [],
-            split: saved.split || null
-        };
+    function valuesByWorkspace(values) {
+        return values && typeof values === 'object' && !Array.isArray(values) ? Object.assign({}, values) : {};
     }
 
-    // The docks can be moved while a workspace still opens. Its list of tabs is not complete then, so what is stored about the
-    // tabs stays as it is until workspaceReady().
+    // Older builds kept the tabs of the container beside the arrangement of the docks.
+    function takeOldTabs(saved) {
+        if (!Array.isArray(saved.openTabs) || SESSION_MODEL.read(localStorage, WS_MODEL.LOCAL_ID)) return;
+        SESSION_MODEL.write(localStorage, WS_MODEL.LOCAL_ID, 1, saved);
+        SESSION_MODEL.changeRecent(localStorage, WS_MODEL.LOCAL_ID, () => saved.recentFiles || []);
+    }
+
+    // The window shows this workspace now: its tabs, docks, folders and files used last. At the start loadState() has taken
+    // the place and the docks already, and the user may have moved them since.
+    function applyWorkspaceSession(id) {
+        closeTabPicker();
+        clearTimeout(state.sessionTimer);
+        state.sessionTimer = 0;
+        const arrives = state.sessionWorkspace !== id;
+        if (arrives) {
+            leaveSessionPlace();
+            takeSessionPlace(id);
+        }
+        const session = storedSession();
+        state.firstVisit = !SESSION_MODEL.read(localStorage, id);
+        state.tabNavigation = createTabNavigation();
+        state.openTabs = (session ? session.openTabs : []).map(path => Object.assign(newUnreadTab(path), { pinned: session.pinnedTabs.includes(path) }));
+        state.activeTabIndex = session ? session.activeTabIndex : -1;
+        state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
+        takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
+        restoreSplitPreference(session && session.split);
+        if (!arrives) return;
+        const layout = session && session.layout ? LAYOUT_MODEL.sanitize(session.layout, studioWidth()) : state.layout;
+        changeLayout(LAYOUT_MODEL.setScene(layout, session && !state.openTabs.length ? 'start' : ''), { save: false });
+    }
+
+    /* ---- Writing ---- */
+
+    // The docks can be moved while a workspace still opens. Its tabs are not complete then, so what is stored about the
+    // workspace stays as it is until workspaceReady().
     function saveState() {
         if (!state || !state.layout) return;
-        const openPaths = normalizePersistedPaths(state.openTabs.filter(tab => !isVirtualTab(tab)));
-        const recentPaths = normalizePersistedPaths(state.recentFiles);
-        const pinnedTabs = state.openTabs.filter(tab => tab.pinned && isSourceTab(tab)).map(tab => tab.path);
-        const activeIndex = openPaths.length ? Math.max(0, openPaths.indexOf(activeTab()?.path)) : -1;
-        const split = splitStatePayload();
+        clearTimeout(state.sessionTimer);
+        state.sessionTimer = 0;
         state.saveWaits = !state.booted;
-        if (state.booted) workspaceSaveSession({ openTabs: openPaths, pinnedTabs, activeTabIndex: activeIndex, recentFiles: recentPaths, split });
-        // The tabs belong to the workspace. An SSH workspace must not replace the ones of the local workspace here.
-        const payload = Object.assign(LAYOUT_MODEL.serialize(state.layout), !state.booted || workspaceIsRemote() ? storedTabs() : {
-            openTabs: openPaths.map(path => ({ path })), activeTabIndex: activeIndex, recentFiles: recentPaths, split
-        });
+        if (state.booted) saveWorkspaceSession();
+        const stored = LAYOUT_MODEL.readState(localStorage, 0) || {};
+        const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
-        if (Object.keys(state.runEntries).length) payload.runEntries = state.runEntries;
-        if (Object.keys(state.projectNames).length) payload.projectNames = state.projectNames;
+        // Another window may have changed what belongs to its own workspace.
+        for (const name of ['runEntries', 'projectNames']) {
+            const values = valuesByWorkspace(stored[name]);
+            const own = state[name][state.workspaceId];
+            if (own) values[state.workspaceId] = own;
+            else delete values[state.workspaceId];
+            if (Object.keys(values).length) payload[name] = values;
+        }
         try {
             localStorage.setItem(LAYOUT_MODEL.STATE_KEY, JSON.stringify(payload));
         } catch (err) {
             console.warn('Failed to save Code Studio state', err); // private mode, or the storage is full
         }
     }
+
+    // Writes only what changed in this window since its last write: another page of the desktop may show the workspace too.
+    function saveWorkspaceSession() {
+        if (!state.sessionPlace) return;
+        const files = state.openTabs.filter(isSourceTab);
+        const session = {
+            openTabs: files.map(tab => tab.path), pinnedTabs: files.filter(tab => tab.pinned).map(tab => tab.path),
+            activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(),
+            layout: LAYOUT_MODEL.serialize(state.layout), folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
+        };
+        const written = JSON.stringify(session);
+        if (written === state.sessionWritten) return;
+        if (SESSION_MODEL.write(localStorage, state.sessionWorkspace, state.sessionPlace, session)) state.sessionWritten = written;
+    }
+
+    function scheduleSessionSave() {
+        if (!state.booted) {
+            state.saveWaits = true;
+            return;
+        }
+        clearTimeout(state.sessionTimer);
+        state.sessionTimer = setTimeout(bind(saveState), SESSION_REST_MS);
+    }
+
+    /* ---- The open folders of the tree ---- */
+
+    // A set that says when it changes.
+    class FolderSet extends Set {
+        constructor(changed) {
+            super();
+            this.changed = changed;
+        }
+        add(path) {
+            if (this.has(path)) return this;
+            super.add(path);
+            this.changed();
+            return this;
+        }
+        delete(path) {
+            const known = super.delete(path);
+            if (known) this.changed();
+            return known;
+        }
+        clear() {
+            if (!this.size) return;
+            super.clear();
+            this.changed();
+        }
+    }
+
+    // Reads the folders that were open last time and draws the tree once. A folder that does not exist any more is
+    // forgotten; one that cannot be read now stays remembered until the next try.
+    async function restoreFolders() {
+        const target = state;
+        const wanted = target.foldersWait;
+        if (!wanted) return;
+        const ask = requestsOf(target);
+        const queue = SESSION_MODEL.visibleFolders(wanted, WORKSPACE_ROOT);
+        const read = new Map();
+        let failed = false;
+        const readNext = async () => {
+            while (queue.length && ask.here()) {
+                const path = queue.shift();
+                try {
+                    const answer = await ask(() => apiClient.files(path));
+                    read.set(path, sortTreeEntries(answer.files));
+                } catch (err) {
+                    failed = failed || !['missing', 'gone', 'no-file'].includes(DOC.readErrorKind(err));
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: 6 }, readNext));
+        if (!ask.here() || target.foldersWait !== wanted) return;
+        runWithInstance(target, () => {
+            if (!failed) state.foldersWait = null;
+            for (const path of SESSION_MODEL.visibleFolders(read.keys(), WORKSPACE_ROOT)) {
+                state.treeCache[path] = read.get(path);
+                state.expandedDirs.add(path);
+            }
+            renderTree();
+        });
+    }
+
+    /* ---- The files used last: state.recentFiles are the paths, state.recentTimes their times, the newest first ---- */
+
+    function takeRecentFiles(instance, list) {
+        instance.recentFiles = list.map(entry => entry.path);
+        instance.recentTimes = new Map(list.map(entry => [entry.path, entry.at]));
+    }
+
+    // They belong to the workspace: every window of it shows the change.
+    function changeRecentFiles(change) {
+        const list = SESSION_MODEL.changeRecent(localStorage, state.sessionWorkspace, change);
+        workspaceWindows().forEach(instance => runWithInstance(instance, () => {
+            takeRecentFiles(state, list);
+            refreshStartPage('recent');
+        }));
+    }
+
+    function rememberRecentFile(path) {
+        changeRecentFiles(list => SESSION_MODEL.withRecent(list, path, Date.now()));
+    }
+
+    // Without a new path the file, or the folder with everything in it, is gone.
+    function renameRecentFiles(from, to) {
+        changeRecentFiles(list => SESSION_MODEL.renameRecent(list, from, to));
+    }
+
+    on('file-save', ({ path }) => rememberRecentFile(path));
+    // Working in a file counts as using it, also when its tab was there all the time.
+    on('file-change', ({ tab }) => { if (isSourceTab(tab) && tab.modified && state.recentFiles[0] !== tab.path) rememberRecentFile(tab.path); });
+
+    // A page that reloads does not wait for the pause.
+    window.addEventListener('pagehide', () => instances.forEach(instance => { if (instance.sessionTimer) runWithInstance(instance, saveState); }));
+
+    // Another page of the desktop used a file.
+    window.addEventListener('storage', event => {
+        if (event.key !== SESSION_MODEL.SESSIONS_KEY || event.storageArea !== localStorage) return;
+        instances.forEach(instance => runWithInstance(instance, () => {
+            takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
+            refreshStartPage('recent');
+        }));
+    });

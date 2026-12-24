@@ -68,36 +68,6 @@ test('workspace list: local first, newest next, duplicates dropped; merge keeps 
     assert.equal(merged.root, '/b');
 });
 
-test('sessions per workspace: sanitised, pruned, forgotten', () => {
-    const storage = memoryStorage();
-    assert.equal(W.SESSIONS_KEY, 'aurago.codeStudio.workspaceSessions.v1');
-    assert.ok(W.writeSession(storage, 'ws-1', { openTabs: ['/workspace/a.go', '/etc/passwd', '/workspace/../x', 7], activeTabIndex: 5, recentFiles: ['/workspace/a.go'] }, 1000));
-    W.writeSession(storage, 'local', { openTabs: ['/workspace/main.go'], activeTabIndex: 0 }, 2000);
-    const sessions = W.readSessions(storage);
-    deepEq(json(sessions['ws-1'].openTabs), ['/workspace/a.go']);
-    assert.equal(sessions['ws-1'].activeTabIndex, 0);
-    deepEq(json(sessions.local.openTabs), ['/workspace/main.go']);
-    for (let i = 0; i < 40; i++) W.writeSession(storage, 'w' + i, { openTabs: [] }, 3000 + i);
-    const pruned = W.readSessions(storage);
-    assert.ok(Object.keys(pruned).length <= W.MAX_SESSIONS);
-    assert.ok(pruned.local, 'local is never pruned');
-    assert.ok(pruned.w39 && !pruned.w0);
-    W.forgetSession(storage, 'w39');
-    assert.equal(W.readSessions(storage).w39, undefined);
-    storage.setItem(W.SESSIONS_KEY, '{broken');
-    deepEq(json(W.readSessions(storage)), {});
-});
-
-test('only pins for open workspace paths survive a session round trip', () => {
-    const storage = memoryStorage();
-    const path = '/workspace/app.js';
-    W.writeSession(storage, 'local', { openTabs: [path], pinnedTabs: [path, path, '/workspace/missing', '/workspace/../x', 7] }, 1);
-    W.writeSession(storage, 'ssh', { openTabs: [path] }, 2);
-    const sessions = W.readSessions(storage);
-    deepEq(json(sessions.local.pinnedTabs), [path]);
-    deepEq(json(sessions.ssh.pinnedTabs), []);
-});
-
 test('active workspace per browser', () => {
     const storage = memoryStorage();
     assert.equal(W.readActive(storage), 'local');
