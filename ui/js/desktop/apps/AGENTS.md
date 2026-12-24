@@ -6415,9 +6415,23 @@ registration lives in `internal/desktop/types.go`.
   button falls back to a transparent background and the palette loses its match
   highlight. Signs of functions and file types come from `code-studio/icons.js`
   (`csIcon`, `fileBadge`) as inline `currentColor` SVG.
-- Code Studio New File uses the file API's `create_only` mode; a conflict leaves
-  the existing disk file and open editor unchanged and uses the shared localized
-  `desktop.fm.paste_exists` message.
+- Files of Code Studio: names of new files, new folders and renames are typed in the tree (`[data-tree-name]`), never in a
+  dialog. A new file uses `create_only`; a rename and a new folder read the folder first, because the server replaces or
+  accepts silently. A refused name stays in the field with the reason below it.
+  - A name that is taken is asked about once (`askAboutTakenNames`: replace, keep both, skip, for all). Nothing is replaced
+    without that answer. Uploads send `create_only`, and a 409 `file_exists` leads back to the question. Folders are never
+    merged. What was replaced or deleted comes back through the local history, a move through the way back.
+  - Every action keeps `requestsOf(target)`: when the workspace changes in the middle it stops and says how far it came
+    (`keepUndo` or `showNotice`). Reasons of a failure go through `fileErrorText`, never as raw browser text.
+  - `readTreeFolder` is the only reader of a listing (`treeCache`); the newest request of a folder wins. Changing
+    `currentPath` changes `files` at once. Folders that hold one folder share a row; it is drawn when the whole chain is known.
+  - `drawTreeRow` runs for every row on every scroll step: write only what differs (`view.drawing`), and keep the actions of
+    a row `display: none` until hover or focus. The page has thousands of rules, so each element costs.
+  - The filter searches the loaded folders and `projectIndex`. The heights of outline and timeline are shared by all windows
+    (`aurago.codeStudio.files.v1`), whether they are open belongs to the arrangement of the window.
+  - Verify `node --test ui/js/desktop/apps/code-studio/tree-model.test.cjs ui/js/desktop/apps/code-studio/file-move-model.test.cjs
+    ui/js/desktop/apps/code-studio/timeline-model.test.cjs ui/js/desktop/apps/code-studio/outline.test.cjs` and
+    `TestCodeStudioFilesBrowser` (its two workspaces are in `ui/testdata/code-studio-files-lab.js`).
 - No path of Code Studio loses text or claims a save that did not happen (`document-files.js`, rules without DOM in
   `document-model.js`). Every read keeps the `sha` of the server, every save sends it as `expected_sha`. A 409 `file_changed`
   leaves text and disk alone and shows a notice in the editor with load from disk and overwrite; undo brings the own text
@@ -8130,9 +8144,14 @@ Verification (System World):
 - `code-studio/tabs.js` - Tab strip with order, preview tab and duplicate-name labels.
   `tab-history.js` keeps navigation and recently closed files, `tab-picker.js` the list of tabs. `workspace-model.js`
   validates pin paths and `workspace.js` applies each workspace session.
-- `code-studio/file-tree.js`, `files-view.js`, `outline.js` - Keyboard-navigable
-  tree with drag & drop upload into the hovered folder and row menu, the files
-  view with its scope and file actions, and the document outline.
+- `code-studio/files-view.js`, `files-sections.js` - The files view: head, folder shown alone, the sections below the tree.
+- `code-studio/tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
+  `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
+  the name field, the filter, dragging, the menus, and the strip for work on many files.
+- `code-studio/file-actions.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete, download;
+  moving and names that are taken; their rules without DOM; files from the computer.
+- `code-studio/outline.js`, `timeline.js`, `timeline-model.js` - Symbols of the open file; its commits and the saves of
+  this session.
 - `code-studio/editor.js` - CodeMirror and textarea editor views, linked-view
   sync for split panes, Ctrl+wheel zoom, syntax highlighting integration.
   `wrap-indent.js` indents wrapped lines. No child DOX file needed.
