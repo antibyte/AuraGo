@@ -5101,7 +5101,14 @@
 
 /* Phosphor monochrome conversion for raster images, avatars, and icons
    without putting a layout-breaking filter on <body>. */
-[data-theme="retro-crt"] :is(.avatar img, .greeting-icon img, .bubble img, .chat-robot-mascot, .tool-icon-stack, .status-tool-icon, .integration-icon, .attachment-thumb) {
+[data-theme="retro-crt"] :is(.avatar img),
+[data-theme="retro-crt"] :is(.greeting-icon img),
+[data-theme="retro-crt"] :is(.bubble img),
+[data-theme="retro-crt"] :where(.chat-robot-mascot):not(._):not(_),
+[data-theme="retro-crt"] :where(.tool-icon-stack):not(._):not(_),
+[data-theme="retro-crt"] :where(.status-tool-icon):not(._):not(_),
+[data-theme="retro-crt"] :where(.integration-icon):not(._):not(_),
+[data-theme="retro-crt"] :where(.attachment-thumb):not(._):not(_) {
     filter: grayscale(100%) sepia(100%) hue-rotate(76deg) saturate(4.6) brightness(0.98) contrast(1.22) drop-shadow(0 0 8px rgba(98, 255, 59, 0.28));
     transition: filter 0.25s ease, transform 0.25s ease;
 }
@@ -5879,26 +5886,40 @@ html[data-theme="retro-crt"]::after {
     color: var(--crt-text);
 }
 
-[data-theme="retro-crt"] :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type) {
+[data-theme="retro-crt"] .hljs-keyword,
+[data-theme="retro-crt"] .hljs-selector-tag,
+[data-theme="retro-crt"] .hljs-built_in,
+[data-theme="retro-crt"] .hljs-type {
     color: var(--crt-peak);
     font-weight: 600;
     text-shadow: 0 0 6px rgba(216, 255, 204, 0.32);
 }
 
-[data-theme="retro-crt"] :is(.hljs-string, .hljs-attr, .hljs-symbol, .hljs-bullet, .hljs-addition) {
+[data-theme="retro-crt"] .hljs-string,
+[data-theme="retro-crt"] .hljs-attr,
+[data-theme="retro-crt"] .hljs-symbol,
+[data-theme="retro-crt"] .hljs-bullet,
+[data-theme="retro-crt"] .hljs-addition {
     color: #98ff7c;
 }
 
-[data-theme="retro-crt"] :is(.hljs-number, .hljs-literal, .hljs-variable, .hljs-template-variable) {
+[data-theme="retro-crt"] .hljs-number,
+[data-theme="retro-crt"] .hljs-literal,
+[data-theme="retro-crt"] .hljs-variable,
+[data-theme="retro-crt"] .hljs-template-variable {
     color: var(--crt-amber-bright);
     text-shadow: 0 0 6px rgba(255, 181, 56, 0.25);
 }
 
-[data-theme="retro-crt"] :is(.hljs-title, .hljs-section, .hljs-function) {
+[data-theme="retro-crt"] .hljs-title,
+[data-theme="retro-crt"] .hljs-section,
+[data-theme="retro-crt"] .hljs-function {
     color: #bdffaa;
 }
 
-[data-theme="retro-crt"] :is(.hljs-comment, .hljs-quote, .hljs-meta) {
+[data-theme="retro-crt"] .hljs-comment,
+[data-theme="retro-crt"] .hljs-quote,
+[data-theme="retro-crt"] .hljs-meta {
     color: var(--crt-text-dim);
     font-style: italic;
 }
@@ -12635,7 +12656,10 @@ html[data-darksun="flare"][data-theme="dark-sun"] #chat-box::before {
     font-weight: 600;
 }
 
-[data-theme="dark-sun"] .bubble :is(h1, h2, h3, h4) {
+[data-theme="dark-sun"] .bubble h1,
+[data-theme="dark-sun"] .bubble h2,
+[data-theme="dark-sun"] .bubble h3,
+[data-theme="dark-sun"] .bubble h4 {
     font-family: var(--darksun-font-ui);
     font-weight: 700;
     letter-spacing: 0.015em;
@@ -14932,7 +14956,10 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] body::after { display: none; }
 [data-theme="galaxy"] #galaxy-scene { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 240ms ease; }
 [data-theme="galaxy"] #galaxy-scene.is-ready { opacity: 1; }
-[data-theme="galaxy"] :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--galaxy-warm); outline-offset: 2px; }
+[data-theme="galaxy"] :where(button):focus-visible:not(._),
+[data-theme="galaxy"] :where(a):focus-visible:not(._),
+[data-theme="galaxy"] :where(summary):focus-visible:not(._),
+[data-theme="galaxy"] [tabindex]:focus-visible { outline: 2px solid var(--galaxy-warm); outline-offset: 2px; }
 [data-theme="galaxy"] #chat-box:focus-visible { outline-offset: -2px; }
 [data-theme="galaxy"] .is-hidden { display: none !important; }
 
@@ -14953,12 +14980,18 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] .logo-wordmark-base { color: var(--galaxy-ink-soft); }
 [data-theme="galaxy"] .app-header .header-actions { --chat-header-control-size: 44px; --chat-header-control-radius: 12px; position: static; flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 4px; margin: 0; padding: 0; min-height: 44px; }
 [data-theme="galaxy"] .header-actions::before { display: none; }
-[data-theme="galaxy"] .header-actions :is(button, a.btn-header, #logout-btn),
+[data-theme="galaxy"] .header-actions :where(button):not(#_),
+[data-theme="galaxy"] .header-actions :where(a.btn-header):not(#_),
+[data-theme="galaxy"] .header-actions #logout-btn,
 [data-theme="galaxy"] #radialTrigger { background: transparent; border: 1px solid transparent; border-radius: 12px; box-shadow: none; color: var(--galaxy-ink); transition: background-color 160ms ease, border-color 160ms ease; }
-[data-theme="galaxy"] .header-actions :is(button, a.btn-header, #logout-btn):hover,
+[data-theme="galaxy"] .header-actions :where(button):hover:not(#_),
+[data-theme="galaxy"] .header-actions :where(a.btn-header):hover:not(#_),
+[data-theme="galaxy"] .header-actions #logout-btn:hover,
 [data-theme="galaxy"] .header-actions :is(button)[aria-expanded="true"],
 [data-theme="galaxy"] #radialTrigger:hover { background: var(--galaxy-hover); border-color: var(--galaxy-line); color: #fff; transform: none; box-shadow: none; }
-[data-theme="galaxy"] .header-actions :is(button, a.btn-header, #logout-btn):active,
+[data-theme="galaxy"] .header-actions :where(button):active:not(#_),
+[data-theme="galaxy"] .header-actions :where(a.btn-header):active:not(#_),
+[data-theme="galaxy"] .header-actions #logout-btn:active,
 [data-theme="galaxy"] #radialTrigger:active { background: rgba(238, 243, 255, 0.16); }
 [data-theme="galaxy"] #radialTrigger { width: 44px; height: 44px; min-width: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
 [data-theme="galaxy"] #radialTrigger::before { display: none; }
@@ -14976,7 +15009,8 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] #personality-select .galaxy-control-label,
 [data-theme="galaxy"] #moodToggle .galaxy-control-label { position: absolute; left: 45px; bottom: 6px; right: 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.15; color: var(--galaxy-ink-soft); }
 [data-theme="galaxy"] #moodToggle .galaxy-control-label { left: 39px; }
-[data-theme="galaxy"] .app-header :is(.personality-chevron, .mood-chevron) { margin-left: auto; opacity: 0.6; }
+[data-theme="galaxy"] .app-header .personality-chevron,
+[data-theme="galaxy"] .app-header .mood-chevron { margin-left: auto; opacity: 0.6; }
 [data-theme="galaxy"] .app-header .header-actions .btn-warnings { width: auto !important; min-width: 56px !important; display: inline-flex !important; align-items: center; gap: 6px; padding: 0 10px !important; }
 [data-theme="galaxy"] .app-header .header-actions .warnings-badge { position: static; transform: none; min-width: 20px; height: 20px; padding: 0 6px; font: 600 12px/1 'Geist', sans-serif; color: var(--galaxy-ink) !important; -webkit-text-fill-color: currentColor !important; background: rgba(255, 180, 106, 0.2); border: 1px solid rgba(255, 180, 106, 0.55); box-shadow: none; text-shadow: none; }
 [data-theme="galaxy"] .app-header .header-actions .warnings-badge.seen { background: rgba(238, 243, 255, 0.08); border-color: var(--galaxy-line); }
@@ -15001,8 +15035,12 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] .galaxy-nav > button { position: relative; top: auto; left: auto; transform: none; display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; box-shadow: none; color: var(--galaxy-ink); text-decoration: none; font: inherit; cursor: pointer; transition: background-color 160ms ease; }
 [data-theme="galaxy"] .galaxy-nav > :hover { background: var(--galaxy-hover); box-shadow: none; transform: none; }
 [data-theme="galaxy"] .galaxy-nav > :active { background: rgba(238, 243, 255, 0.18); }
-[data-theme="galaxy"] .galaxy-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open) { background: var(--galaxy-hover); }
-[data-theme="galaxy"] .galaxy-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open)::after { content: ''; position: absolute; left: -7px; top: 11px; bottom: 11px; width: 2px; border-radius: 2px; background: var(--galaxy-warm); box-shadow: 0 0 8px rgba(255, 180, 106, 0.8); }
+[data-theme="galaxy"] .galaxy-nav > [aria-expanded="true"],
+[data-theme="galaxy"] .galaxy-nav > [aria-current="page"],
+[data-theme="galaxy"] .galaxy-nav > .is-open { background: var(--galaxy-hover); }
+[data-theme="galaxy"] .galaxy-nav > [aria-expanded="true"]::after,
+[data-theme="galaxy"] .galaxy-nav > [aria-current="page"]::after,
+[data-theme="galaxy"] .galaxy-nav > .is-open::after { content: ''; position: absolute; left: -7px; top: 11px; bottom: 11px; width: 2px; border-radius: 2px; background: var(--galaxy-warm); box-shadow: 0 0 8px rgba(255, 180, 106, 0.8); }
 [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin-top: 9px; }
 [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings::before { content: ''; position: absolute; left: 10px; right: 10px; top: -8px; border-top: 1px solid rgba(238, 243, 255, 0.16); }
 [data-theme="galaxy"] .galaxy-nav .chat-ui-icon { width: 20px; height: 20px; }
@@ -15074,16 +15112,21 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] .bubble::before,
 [data-theme="galaxy"] .bubble::after { display: none; }
 [data-theme="galaxy"] .bubble.user { background: var(--user-bubble); border-radius: 18px 18px 6px 18px; }
-[data-theme="galaxy"] .bubble :is(h1, h2, h3, h4) { color: #fff; font-weight: 550; letter-spacing: -0.01em; line-height: 1.3; }
+[data-theme="galaxy"] .bubble h1,
+[data-theme="galaxy"] .bubble h2,
+[data-theme="galaxy"] .bubble h3,
+[data-theme="galaxy"] .bubble h4 { color: #fff; font-weight: 550; letter-spacing: -0.01em; line-height: 1.3; }
 [data-theme="galaxy"] .bubble > :first-child { margin-top: 0; }
 [data-theme="galaxy"] .bubble a { color: #a9ccff; text-decoration: underline; text-decoration-color: rgba(169, 204, 255, 0.45); text-underline-offset: 3px; }
 [data-theme="galaxy"] .bubble a:hover { color: #fff; text-decoration-color: currentColor; }
 [data-theme="galaxy"] .bubble blockquote { margin: 12px 0; padding: 2px 0 2px 14px; border-left: 2px solid rgba(238, 243, 255, 0.28); color: var(--galaxy-ink-soft); }
 [data-theme="galaxy"] .bubble table { display: block; width: max-content; max-width: 100%; overflow-x: auto; margin: 14px 0; border: 0; border-collapse: collapse; font-size: 0.93em; font-variant-numeric: tabular-nums; background: none; }
-[data-theme="galaxy"] .bubble :is(th, td) { padding: 8px 28px 8px 0; border: 0; border-bottom: 1px solid var(--galaxy-line); text-align: left; vertical-align: top; background: none; }
+[data-theme="galaxy"] .bubble th,
+[data-theme="galaxy"] .bubble td { padding: 8px 28px 8px 0; border: 0; border-bottom: 1px solid var(--galaxy-line); text-align: left; vertical-align: top; background: none; }
 [data-theme="galaxy"] .bubble :is(th, td)[align="right"] { text-align: right; }
 [data-theme="galaxy"] .bubble :is(th, td)[align="center"] { text-align: center; }
-[data-theme="galaxy"] .bubble :is(th, td):last-child { padding-right: 4px; }
+[data-theme="galaxy"] .bubble th:last-child,
+[data-theme="galaxy"] .bubble td:last-child { padding-right: 4px; }
 [data-theme="galaxy"] .bubble th { color: var(--galaxy-ink-soft); font-weight: 500; border-bottom-color: rgba(238, 243, 255, 0.3); white-space: nowrap; }
 [data-theme="galaxy"] .bubble tbody tr:last-child td { border-bottom: 0; }
 [data-theme="galaxy"] .bubble img { border: 1px solid var(--galaxy-line); box-shadow: none; }
@@ -15091,9 +15134,13 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] .code-block-wrapper,
 [data-theme="galaxy"] .bubble pre { background: var(--code-bg); border: 1px solid var(--galaxy-line); border-radius: 12px; box-shadow: none; }
 [data-theme="galaxy"] .code-block-wrapper pre { border: 0; }
-[data-theme="galaxy"] :is(details.tool-call, details.thinking-block, .thinking-block, .tool-output-block) { background: rgba(7, 10, 18, 0.8); border: 1px solid var(--galaxy-line); border-radius: 12px; box-shadow: none; color: var(--galaxy-ink-soft); }
+[data-theme="galaxy"] details.tool-call,
+[data-theme="galaxy"] details.thinking-block,
+[data-theme="galaxy"] :where(.thinking-block):not(._):not(_),
+[data-theme="galaxy"] :where(.tool-output-block):not(._):not(_) { background: rgba(7, 10, 18, 0.8); border: 1px solid var(--galaxy-line); border-radius: 12px; box-shadow: none; color: var(--galaxy-ink-soft); }
 [data-theme="galaxy"] #agentStatusContainer { z-index: 4; margin: 0 var(--galaxy-lane-inset) 10px; }
-[data-theme="galaxy"] :is(.typing-indicator, #agentStatusContainer .status-pill) { position: relative; overflow: hidden; padding: 8px 16px; color: var(--galaxy-ink); background: rgba(7, 10, 18, 0.84); border: 1px solid var(--galaxy-line); border-radius: 999px; box-shadow: var(--galaxy-shadow); }
+[data-theme="galaxy"] :where(.typing-indicator):not(#_):not(._),
+[data-theme="galaxy"] :is(#agentStatusContainer .status-pill) { position: relative; overflow: hidden; padding: 8px 16px; color: var(--galaxy-ink); background: rgba(7, 10, 18, 0.84); border: 1px solid var(--galaxy-line); border-radius: 999px; box-shadow: var(--galaxy-shadow); }
 [data-theme="galaxy"] #agentStatusContainer .pulsing-dot { background: var(--galaxy-warm); box-shadow: 0 0 8px rgba(255, 180, 106, 0.7); }
 [data-theme="galaxy"] .scroll-to-bottom-btn { right: calc(max(var(--galaxy-lane-right), (100% - var(--galaxy-column)) / 2) + 10px); bottom: calc(var(--galaxy-footer-height, 76px) + 10px); box-sizing: border-box; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; background: var(--galaxy-solid); border: 1px solid var(--border-accent); box-shadow: var(--galaxy-shadow); color: var(--galaxy-ink); z-index: 32; }
 [data-theme="galaxy"] .scroll-to-bottom-btn:hover { background: #1c2537; color: #fff; }
@@ -15139,11 +15186,19 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] #composer-panel #stop-btn:not(:disabled) { color: #ffa49a; }
 
 /* ── Menus, drawers, dialogs ───────────────────────────────────────────────── */
-[data-theme="galaxy"] :is(.session-drawer, .integrations-drawer, .modal-card, .todo-debug-panel, .chat-theme-dropdown, .personality-dropdown, .mood-panel) { background: var(--galaxy-solid); border: 1px solid var(--modal-border); border-radius: 20px; box-shadow: var(--galaxy-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="galaxy"] .session-drawer,
+[data-theme="galaxy"] .integrations-drawer,
+[data-theme="galaxy"] .modal-card,
+[data-theme="galaxy"] .todo-debug-panel,
+[data-theme="galaxy"] .chat-theme-dropdown,
+[data-theme="galaxy"] .personality-dropdown,
+[data-theme="galaxy"] .mood-panel { background: var(--galaxy-solid); border: 1px solid var(--modal-border); border-radius: 20px; box-shadow: var(--galaxy-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
 [data-theme="galaxy"] .session-drawer { border-width: 0 1px 0 0; border-radius: 0 20px 20px 0; }
 [data-theme="galaxy"] .integrations-drawer { border-width: 0 0 0 1px; border-radius: 20px 0 0 20px; }
-[data-theme="galaxy"] :is(.session-new-btn, .modal-btn.confirm) { background: var(--galaxy-ink); border: 1px solid transparent; color: #0c111c; box-shadow: none; }
-[data-theme="galaxy"] :is(.session-new-btn, .modal-btn.confirm):hover { background: #fff; }
+[data-theme="galaxy"] :where(.session-new-btn):not(._):not(._),
+[data-theme="galaxy"] .modal-btn.confirm { background: var(--galaxy-ink); border: 1px solid transparent; color: #0c111c; box-shadow: none; }
+[data-theme="galaxy"] :where(.session-new-btn):hover:not(._):not(._),
+[data-theme="galaxy"] .modal-btn.confirm:hover { background: #fff; }
 [data-theme="galaxy"] .warnings-item { background: var(--bg-glass); border-color: var(--galaxy-line); }
 
 @keyframes galaxyOrbitLight { to { stroke-dashoffset: -100; } }
@@ -15174,7 +15229,11 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] .galaxy-mark-halo { animation: galaxyRingGlow 7s ease-in-out infinite; }
     [data-theme="galaxy"] #connectionPill.pill-reconnecting::before { animation: galaxyStatusPulse 1.4s ease-in-out infinite; }
     [data-theme="galaxy"] .msg-row { animation: galaxyMsgEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-    [data-theme="galaxy"] :is(#composer-panel:not(.is-hidden), .chat-theme-dropdown, .personality-dropdown, .mood-panel, .galaxy-welcome) { animation: galaxyRise 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    [data-theme="galaxy"] :is(#composer-panel:not(.is-hidden)),
+[data-theme="galaxy"] :where(.chat-theme-dropdown):not(#_):not(._),
+[data-theme="galaxy"] :where(.personality-dropdown):not(#_):not(._),
+[data-theme="galaxy"] :where(.mood-panel):not(#_):not(._),
+[data-theme="galaxy"] :where(.galaxy-welcome):not(#_):not(._) { animation: galaxyRise 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     [data-theme="galaxy"] .galaxy-suggestion { animation: galaxyRise 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(120ms + var(--galaxy-chip-index, 0) * 60ms); }
     [data-theme="galaxy"] #chat-form.is-launching #send-btn .galaxy-glyph { animation: galaxySendLaunch 560ms cubic-bezier(0.22, 1, 0.36, 1); }
 }
@@ -15184,12 +15243,15 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] .galaxy-clock small { display: none; }
     [data-theme="galaxy"] .app-header .header-actions { overflow-x: auto; scrollbar-width: none; justify-content: safe flex-end; }
     [data-theme="galaxy"] .app-header .header-actions > * { flex-shrink: 0; }
-    [data-theme="galaxy"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { position: fixed !important; top: calc(var(--galaxy-header-height) + 4px) !important; right: var(--galaxy-gap) !important; left: auto !important; max-height: calc(100dvh - var(--galaxy-header-height) - 24px); }
+    [data-theme="galaxy"] .chat-theme-dropdown,
+[data-theme="galaxy"] .personality-dropdown,
+[data-theme="galaxy"] .mood-panel { position: fixed !important; top: calc(var(--galaxy-header-height) + 4px) !important; right: var(--galaxy-gap) !important; left: auto !important; max-height: calc(100dvh - var(--galaxy-header-height) - 24px); }
 }
 @media (min-width: 768px) and (max-width: 1180px) {
     /* The status readouts need more room than the rail when the lane reaches the edges. */
     [data-theme="galaxy"] { --galaxy-lane-right: calc(var(--galaxy-status-width) + var(--galaxy-gap) + 8px); }
-    [data-theme="galaxy"] :is(#chat-box, #agentStatusContainer) { margin-right: var(--galaxy-lane-right); }
+    [data-theme="galaxy"] #chat-box,
+[data-theme="galaxy"] #agentStatusContainer { margin-right: var(--galaxy-lane-right); }
 }
 @media (max-width: 900px) {
     [data-theme="galaxy"] .logo-wordmark-accent,
@@ -15211,8 +15273,10 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] .app-header .header-actions #moodWidget { flex: 0 0 44px; min-width: 44px; padding: 0; }
     [data-theme="galaxy"] #moodToggle { justify-content: center; padding: 0; }
     [data-theme="galaxy"] #moodEmoji { margin: 0; }
-    [data-theme="galaxy"] .app-header :is(#moodText, .mood-chevron, .personality-chevron),
-    [data-theme="galaxy"] .app-header :is(#personality-select, #moodToggle) .galaxy-control-label { display: none; }
+    [data-theme="galaxy"] .app-header #moodText,
+[data-theme="galaxy"] .app-header :where(.mood-chevron):not(#_),
+[data-theme="galaxy"] .app-header :where(.personality-chevron):not(#_),
+[data-theme="galaxy"] .app-header :is(#personality-select, #moodToggle) .galaxy-control-label { display: none; }
     [data-theme="galaxy"] .app-header .header-actions .btn-warnings { min-width: 52px !important; gap: 4px; padding: 0 4px !important; }
 
     /* The rail becomes a slim strip under the header; the robot docks at its right end. */
@@ -15220,7 +15284,9 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] .galaxy-nav::before { display: none; }
     [data-theme="galaxy"] .galaxy-nav > a,
     [data-theme="galaxy"] .galaxy-nav > button { flex: 1 1 0; min-width: 40px; max-width: 48px; border-radius: 22px; }
-    [data-theme="galaxy"] .galaxy-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open)::after { left: 12px; right: 12px; top: auto; bottom: 1px; width: auto; height: 2px; }
+    [data-theme="galaxy"] .galaxy-nav > [aria-expanded="true"]::after,
+[data-theme="galaxy"] .galaxy-nav > [aria-current="page"]::after,
+[data-theme="galaxy"] .galaxy-nav > .is-open::after { left: 12px; right: 12px; top: auto; bottom: 1px; width: auto; height: 2px; }
     [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin: 0; }
     [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings::before { display: none; }
     [data-theme="galaxy"] .galaxy-nav .galaxy-control-label { display: none; }
@@ -15230,7 +15296,8 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] #chat-content { --chat-bubble-max-width: calc(100% - 3rem); padding: 0 8px; }
     [data-theme="galaxy"] #chat-content.galaxy-welcome-only { padding: 0 16px; }
     [data-theme="galaxy"] .bubble { padding: 12px 14px; }
-    [data-theme="galaxy"] .bubble :is(th, td) { padding-right: 14px; }
+    [data-theme="galaxy"] .bubble th,
+[data-theme="galaxy"] .bubble td { padding-right: 14px; }
     [data-theme="galaxy"] .galaxy-welcome::before { inset: -24px -40px; }
     [data-theme="galaxy"] .galaxy-welcome .galaxy-mark { width: 112px; height: 112px; margin: -22px 0 -12px; }
     [data-theme="galaxy"] .galaxy-eyebrow { font-size: 10px; letter-spacing: 0.2em; margin-bottom: 10px; }
@@ -15251,7 +15318,9 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] #composer-panel { right: 0; width: auto; max-width: none; }
     [data-theme="galaxy"] #agentStatusContainer { margin: 0 8px 8px; }
     [data-theme="galaxy"] .scroll-to-bottom-btn { right: 14px; bottom: calc(var(--galaxy-footer-height, 130px) + 10px); }
-    [data-theme="galaxy"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { right: 8px !important; left: 8px !important; max-width: none; width: auto; }
+    [data-theme="galaxy"] .chat-theme-dropdown,
+[data-theme="galaxy"] .personality-dropdown,
+[data-theme="galaxy"] .mood-panel { right: 8px !important; left: 8px !important; max-width: none; width: auto; }
 }
 @media (max-width: 374px) {
     [data-theme="galaxy"] #personality-label { display: none; }
@@ -15280,9 +15349,15 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     [data-theme="galaxy"] *, [data-theme="galaxy"] *::before, [data-theme="galaxy"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
-    [data-theme="galaxy"] :is(#chat-form, .bubble, .galaxy-suggestion, .scroll-to-bottom-btn) { border: 1px solid CanvasText; }
+    [data-theme="galaxy"] #chat-form,
+[data-theme="galaxy"] :where(.bubble):not(#_),
+[data-theme="galaxy"] :where(.galaxy-suggestion):not(#_),
+[data-theme="galaxy"] :where(.scroll-to-bottom-btn):not(#_) { border: 1px solid CanvasText; }
     [data-theme="galaxy"] #chat-form > #send-btn { border: 1px solid ButtonText; }
-    [data-theme="galaxy"] :is(#connectionPill, .galaxy-welcome-status, #tokenCounter, #budgetPill)::before { forced-color-adjust: none; }
+    [data-theme="galaxy"] #connectionPill::before,
+[data-theme="galaxy"] :where(.galaxy-welcome-status):not(#_)::before,
+[data-theme="galaxy"] #tokenCounter::before,
+[data-theme="galaxy"] #budgetPill::before { forced-color-adjust: none; }
 }
 
 /* === chat-sandstorm.css === */
@@ -16918,11 +16993,20 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease, color 0.18s ease;
 }
 
-[data-theme="papyrus"] .app-header .header-actions :where(.pill, .select-personality, .btn-header, .btn-header-link, #logout-btn) {
+[data-theme="papyrus"] .app-header .header-actions :where(.pill),
+[data-theme="papyrus"] .app-header .header-actions :where(.select-personality),
+[data-theme="papyrus"] .app-header .header-actions :where(.btn-header),
+[data-theme="papyrus"] .app-header .header-actions :where(.btn-header-link),
+[data-theme="papyrus"] .app-header .header-actions :where(#logout-btn) {
     display: inline-flex !important;
 }
 
-[data-theme="papyrus"] .app-header .header-actions :where(.pill, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn) {
+[data-theme="papyrus"] .app-header .header-actions :where(.pill),
+[data-theme="papyrus"] .app-header .header-actions :where(.select-personality),
+[data-theme="papyrus"] .app-header .header-actions :where(.mood-toggle),
+[data-theme="papyrus"] .app-header .header-actions :where(.btn-header),
+[data-theme="papyrus"] .app-header .header-actions :where(.btn-header-link),
+[data-theme="papyrus"] .app-header .header-actions :where(#logout-btn) {
     align-items: center !important;
     justify-content: center !important;
     line-height: 1 !important;
@@ -16930,7 +17014,8 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
     padding-bottom: 0 !important;
 }
 
-[data-theme="papyrus"] .app-header .header-actions :where(.personality-select-label, #moodText) {
+[data-theme="papyrus"] .app-header .header-actions :where(.personality-select-label),
+[data-theme="papyrus"] .app-header .header-actions :where(#moodText) {
     line-height: 1 !important;
 }
 
@@ -18805,12 +18890,28 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
 }
 
 /* One keyboard focus ring for every control the theme restyles. */
-[data-theme="black-matrix"] :is(.chat-theme-btn, .session-edge-tab, .integrations-edge-tab,
-        .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header,
-        .btn-header-link, #logout-btn, .session-new-btn, .session-drawer-close,
-        .integrations-drawer-close, .btn-send, .btn-voice, .btn-more, .composer-tool-btn,
-        .modal-btn, .scroll-to-bottom-btn, .chat-theme-option, .personality-option,
-        .session-item):focus-visible {
+[data-theme="black-matrix"] :where(.chat-theme-btn):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.session-edge-tab):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.integrations-edge-tab):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-speaker):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-warnings):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.select-personality):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.mood-toggle):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-header):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-header-link):focus-visible:not(#_),
+[data-theme="black-matrix"] #logout-btn:focus-visible,
+[data-theme="black-matrix"] :where(.session-new-btn):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.session-drawer-close):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.integrations-drawer-close):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-send):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-voice):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.btn-more):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.composer-tool-btn):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.modal-btn):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.scroll-to-bottom-btn):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.chat-theme-option):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.personality-option):focus-visible:not(#_),
+[data-theme="black-matrix"] :where(.session-item):focus-visible:not(#_) {
     outline: none;
     box-shadow: var(--matrix-focus-ring);
 }
@@ -19803,7 +19904,8 @@ html[data-theme="8bit"]::after {
     text-shadow: 1px 1px 0 #0d1520;
 }
 
-[data-theme="8bit"] .bubble :where(ul, ol) {
+[data-theme="8bit"] .bubble :where(ul),
+[data-theme="8bit"] .bubble :where(ol) {
     box-sizing: border-box;
     max-width: 100%;
     padding-left: 2.85rem;
@@ -20318,13 +20420,17 @@ html[data-theme="8bit"]::after {
     z-index: 4;
 }
 
-.app-header .header-actions :where(.chat-theme-picker, .personality-select-wrapper, .mood-widget) {
+.app-header .header-actions :where(.chat-theme-picker),
+.app-header .header-actions :where(.personality-select-wrapper),
+.app-header .header-actions :where(.mood-widget) {
     flex: 0 0 auto;
     position: relative;
     z-index: 4;
 }
 
-.app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings) {
+.app-header .header-actions :where(.chat-theme-btn),
+.app-header .header-actions :where(.btn-speaker),
+.app-header .header-actions :where(.btn-warnings) {
     width: var(--chat-header-control-size) !important;
     height: var(--chat-header-control-size) !important;
     min-width: var(--chat-header-control-size) !important;
@@ -20342,7 +20448,15 @@ html[data-theme="8bit"]::after {
     touch-action: pan-y;
 }
 
-.app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn, .personality-mobile-btn) {
+.app-header .header-actions :where(.chat-theme-btn),
+.app-header .header-actions :where(.btn-speaker),
+.app-header .header-actions :where(.btn-warnings),
+.app-header .header-actions :where(.select-personality),
+.app-header .header-actions :where(.mood-toggle),
+.app-header .header-actions :where(.btn-header),
+.app-header .header-actions :where(.btn-header-link),
+.app-header .header-actions :where(#logout-btn),
+.app-header .header-actions :where(.personality-mobile-btn) {
     pointer-events: auto !important;
     position: relative;
     z-index: 4;
@@ -20368,7 +20482,11 @@ html[data-theme="8bit"]::after {
     z-index: 5;
 }
 
-.app-header .header-actions :where(.chat-ui-icon, .chat-theme-icon, .warnings-icon, .personality-chevron, .mood-chevron) {
+.app-header .header-actions :where(.chat-ui-icon),
+.app-header .header-actions :where(.chat-theme-icon),
+.app-header .header-actions :where(.warnings-icon),
+.app-header .header-actions :where(.personality-chevron),
+.app-header .header-actions :where(.mood-chevron) {
     pointer-events: none;
 }
 
@@ -20411,7 +20529,15 @@ html[data-theme="8bit"]::after {
     --chat-header-control-radius: 0;
 }
 
-[data-theme="8bit"] .app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn, .personality-mobile-btn) {
+[data-theme="8bit"] .app-header .header-actions :where(.chat-theme-btn),
+[data-theme="8bit"] .app-header .header-actions :where(.btn-speaker),
+[data-theme="8bit"] .app-header .header-actions :where(.btn-warnings),
+[data-theme="8bit"] .app-header .header-actions :where(.select-personality),
+[data-theme="8bit"] .app-header .header-actions :where(.mood-toggle),
+[data-theme="8bit"] .app-header .header-actions :where(.btn-header),
+[data-theme="8bit"] .app-header .header-actions :where(.btn-header-link),
+[data-theme="8bit"] .app-header .header-actions :where(#logout-btn),
+[data-theme="8bit"] .app-header .header-actions :where(.personality-mobile-btn) {
     border-radius: 0 !important;
 }
 
@@ -20454,7 +20580,9 @@ html[data-theme="8bit"]::after {
 }
 
 @media (max-width: 1100px) {
-    .app-header .header-actions :where(.chat-theme-dropdown, .personality-dropdown, .mood-panel) {
+    .app-header .header-actions :where(.chat-theme-dropdown),
+.app-header .header-actions :where(.personality-dropdown),
+.app-header .header-actions :where(.mood-panel) {
         position: fixed !important;
         top: 64px !important;
         right: 12px !important;
@@ -20475,14 +20603,38 @@ html[data-theme="8bit"]::after {
         transform-style: flat !important;
     }
 
-    [data-theme="threedee"] .app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn, .personality-mobile-btn) {
+    [data-theme="threedee"] .app-header .header-actions :where(.chat-theme-btn),
+[data-theme="threedee"] .app-header .header-actions :where(.btn-speaker),
+[data-theme="threedee"] .app-header .header-actions :where(.btn-warnings),
+[data-theme="threedee"] .app-header .header-actions :where(.select-personality),
+[data-theme="threedee"] .app-header .header-actions :where(.mood-toggle),
+[data-theme="threedee"] .app-header .header-actions :where(.btn-header),
+[data-theme="threedee"] .app-header .header-actions :where(.btn-header-link),
+[data-theme="threedee"] .app-header .header-actions :where(#logout-btn),
+[data-theme="threedee"] .app-header .header-actions :where(.personality-mobile-btn) {
         transform: none !important;
         transform-style: flat !important;
         backface-visibility: visible !important;
     }
 
-    [data-theme="threedee"] .app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn, .personality-mobile-btn):hover,
-    [data-theme="threedee"] .app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn, .personality-mobile-btn):active {
+    [data-theme="threedee"] .app-header .header-actions :where(.chat-theme-btn):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-speaker):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-warnings):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.select-personality):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.mood-toggle):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-header):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-header-link):hover,
+[data-theme="threedee"] .app-header .header-actions :where(#logout-btn):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.personality-mobile-btn):hover,
+[data-theme="threedee"] .app-header .header-actions :where(.chat-theme-btn):active,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-speaker):active,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-warnings):active,
+[data-theme="threedee"] .app-header .header-actions :where(.select-personality):active,
+[data-theme="threedee"] .app-header .header-actions :where(.mood-toggle):active,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-header):active,
+[data-theme="threedee"] .app-header .header-actions :where(.btn-header-link):active,
+[data-theme="threedee"] .app-header .header-actions :where(#logout-btn):active,
+[data-theme="threedee"] .app-header .header-actions :where(.personality-mobile-btn):active {
         transform: none !important;
     }
 }
@@ -20915,7 +21067,8 @@ html[data-theme="8bit"]::after {
    :root:is([data-theme="dark"], :not([data-theme])), so no other chat theme is touched
    (TestChatStandardThemeIsScoped). Values come from desktop-materials.css and desktop-app-chat.css. */
 
-:root:is([data-theme="dark"], :not([data-theme])) {
+:root:is([data-theme="dark"]),
+:root:is(:not([data-theme])) {
     color-scheme: dark;
     --bg-primary: #12161d;
     --bg-secondary: #1a212b;
@@ -20971,8 +21124,10 @@ html[data-theme="8bit"]::after {
 }
 
 /* Background: no noise, orbs, tint or logo. */
-:root:is([data-theme="dark"], :not([data-theme])) body::before,
-:root:is([data-theme="dark"], :not([data-theme])) body::after,
+:root:is([data-theme="dark"]) body::before,
+:root:is(:not([data-theme])) body::before,
+:root:is([data-theme="dark"]) body::after,
+:root:is(:not([data-theme])) body::after,
 :root:is([data-theme="dark"], :not([data-theme])) #chat-box::before,
 :root:is([data-theme="dark"], :not([data-theme])) #chat-box::after {
     content: none;
@@ -20983,12 +21138,14 @@ html[data-theme="8bit"]::after {
     background-image: none;
 }
 
-:root:is([data-theme="dark"], :not([data-theme])) ::selection {
+:root:is([data-theme="dark"]) ::selection,
+:root:is(:not([data-theme])) ::selection {
     background: rgba(233, 84, 32, 0.28);
     text-shadow: none;
 }
 
-:root:is([data-theme="dark"], :not([data-theme])) ::-moz-selection {
+:root:is([data-theme="dark"]) ::-moz-selection,
+:root:is(:not([data-theme])) ::-moz-selection {
     background: rgba(233, 84, 32, 0.28);
 }
 

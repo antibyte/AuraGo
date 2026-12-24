@@ -125,7 +125,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   model of Aura and what she may read; formatting a document.
 - Style sheets: `code-studio-base.css` has the tokens and shared classes, `-colors.css` the colours of the code,
   `code-studio.css` the frame, `-deck.css`, `-chrome.css` (tabs, crumbs, status bar), `-overlays.css` and `-notice.css`
-  the shared surfaces; every view has its own sheet.
+  the shared surfaces; every view has its own sheet. The app loads them as `css/code-studio.bundle.css`; a new sheet goes into
+  its list in `scripts/build-ui-bundles.js` and into `desktopAppMaterialsViaTokens` in `ui/desktop_app_materials_test.go`.
 
 ## Local Contracts
 

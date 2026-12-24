@@ -1264,6 +1264,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Every Desktop main-bundle part starts and ends at a function boundary inside the shell IIFE (only
   `desktop-foundation.js` opens and `sdk-events-bootstrap.js` closes it); never cut a function across
   part files to meet the line budget. Verify with `npm run test:ui-regressions`.
+- CSS bundles are written with `scripts/css-selector-buckets.mjs`: `.x :is(.a, .b)` becomes `.x .a, .x .b` with the same
+  strength. A browser files a rule under one name of the last part of its selector; a list there fits nowhere, so every
+  element of the page was checked against 700 rules and scrolling code spent 80 of 86 ms on it. Keep writing `:is()` in
+  the sources and never search a bundle for the text of a selector; look at the source file. `X *`, `X ::selection` and
+  `X ::-webkit-scrollbar` of a theme still concern every element: a theme gets as few of them as possible.
+  Verify `node --test scripts/css-selector-buckets.test.mjs`.
 - The shell receives server Desktop events over both its WebSocket and SSE.
   `handleDesktopEvent` drops an event whose `id` it handled in the last minute
   (`desktopEventAlreadyHandled`), so one notification shows one toast and one
