@@ -30,10 +30,13 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   const jobs = createJobs(resourceURL('/js/vendor/system-world/nature-worker.js'));
   // One wake map for the life of the renderer: the sea of every tier samples the same uniforms.
   const wake = createWake(renderer);
+  wake.setTier(quality);
   const timer = createGpuTimer(renderer);
   const wind = { x: 1, z: 0, strength: 0 }, air = { x: 0, z: 0 };
   const sunDirection = new THREE.Vector3(0, 1, 0), haze = new THREE.Color();
-  const seaLight = { day: { value: 1 }, dusk: { value: 0 }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, shallow: { value: new THREE.Color() }, sky: { value: new THREE.Color() } };
+  const seaLight = { day: { value: 1 }, dusk: { value: 0 }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, shallow: { value: new THREE.Color() }, sky: { value: new THREE.Color() },
+    // for the boat's spray: the sun as the sea gets it, the air's drift (m/s) and the tier it counts its drops by
+    sunLight: { value: new THREE.Color() }, wind: { value: new THREE.Vector2() }, tier: { value: quality } };
   let tier = quality, parts = null, light = null, disposed = false, holding = true, elapsedNow = 0, indoor = false;
   let width = 1, height = 1, dpr = 1, planting = null, floor = null, building = null;
   const fallSpots = [];
@@ -150,6 +153,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     seaLight.dusk.value = Math.min(1, Math.max(0, (look.warmth - .1) * 7));
     seaLight.sunDir.value.copy(sunDirection);
     seaLight.sunColor.value.fromArray(look.sunColor);
+    seaLight.sunLight.value.fromArray(look.sunColor).multiplyScalar(look.sunPower);
     seaLight.shallow.value.fromArray(look.seaShallow);
     seaLight.sky.value.fromArray(look.horizon);
     light?.setPhase(look);
@@ -212,6 +216,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     light.dispose();
     parts = made;
     tier = next;
+    seaLight.tier.value = next;
     show(parts);
     addLight();
     disposeParts(old);
@@ -282,6 +287,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
       windAt(elapsedNow, timeline.weather, wind);
       const speed = 2 + wind.strength * 7;
       air.x = wind.x * speed; air.z = wind.z * speed;
+      seaLight.wind.value.set(air.x, air.z);
       const { sky, terrain, sea, rain, plants, water: falls } = parts;
       sky.update(reduced ? 0 : dt, elapsedNow);
       terrain.update(elapsedNow);

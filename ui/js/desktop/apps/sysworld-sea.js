@@ -9,7 +9,7 @@ import { SHORE_GLSL, MESH_WAVES, idleWake, seaVertexShader, seaFragmentShader } 
 
 const REACH = 6000, FROZEN_TIME = 12;
 const TIERS = {
-  low: { rings: 170, segments: 220, waves: 4, ssr: 0, layers: 2 },
+  low: { rings: 170, segments: 220, waves: 4, ssr: 0, layers: 2, plainWake: true },
   medium: { rings: 220, segments: 300, waves: 6, ssr: 0, layers: 2 },
   high: { rings: 300, segments: 384, waves: 8, ssr: 18, layers: 3 },
   ultra: { rings: 400, segments: 512, waves: 8, ssr: 30, layers: 3 },
@@ -74,9 +74,9 @@ export function createSea({ renderer, island, quality = 'high', reduced = false,
 
   const material = new THREE.ShaderMaterial({
     name: 'sysworld-sea', uniforms, defines: { SW_WORLD: '' },
-    vertexShader: seaVertexShader(tier.waves),
+    vertexShader: seaVertexShader(tier.waves, tier.plainWake),
     fragmentShader: seaFragmentShader({
-      waves: tier.waves, ssr: tier.ssr, layers: tier.layers,
+      waves: tier.waves, ssr: tier.ssr, layers: tier.layers, plainWake: tier.plainWake,
       skyGlsl: sky?.glsl || 'vec3 skyRadiance(vec3 dir){return mix(vec3(0.42,0.62,0.86),vec3(0.045,0.15,0.42),pow(clamp(dir.y,0.0,1.0),0.5));}vec3 skyRadianceCone(vec3 dir,vec3 up,vec3 low){return skyRadiance(dir);}',
     }),
     side: THREE.DoubleSide,
