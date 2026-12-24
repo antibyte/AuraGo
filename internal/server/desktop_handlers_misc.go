@@ -106,6 +106,8 @@ func handleDesktopEmbedToken(s *Server) http.HandlerFunc {
 				jsonError(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
+		} else {
+			token = s.issueDesktopOpenTicket(r.Context(), svc, normalizedPath, now)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{

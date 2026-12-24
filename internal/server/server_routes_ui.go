@@ -48,7 +48,10 @@ func setWorkspaceFileResponseHeaders(w http.ResponseWriter, r *http.Request) {
 }
 
 var desktopPrinterCameraProxyPattern = regexp.MustCompile(`/api/3d-printers/[^"'<>\\\s)]+/camera/stream(?:\?[^"'<>\\\s)]*)?`)
-var desktopAppResourceAttrPattern = regexp.MustCompile(`\b(src|href)=(["'])([^"']+)(["'])`)
+
+// The first alternative swallows module script tags: a module is identified by its full
+// address, so an import of the entry file without desktop_v would run it a second time.
+var desktopAppResourceAttrPattern = regexp.MustCompile(`(?i:<script\b[^>]*\btype\s*=\s*["']?\s*module\b[^>]*>)|\b(src|href)=(["'])([^"']+)(["'])`)
 var desktopAppExternalScriptPattern = regexp.MustCompile(`(?is)<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*</script>`)
 
 // A backend restart must not change the identity of browser resources.
@@ -535,7 +538,7 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 		http.NotFound(w, r)
 		return true
 	}
-	content = inlineDesktopAppSiblingScripts(content, desktopDir, relPath, desktopSiblingFilter(r))
+	content = inlineDesktopAppSiblingScripts(content, desktopDir, relPath, desktopAppFilesFrom(r))
 	embedToken := desktopTicketFromRequest(r)
 	content = prepareDesktopHTMLContentForEmbed(content, cfg, embedToken)
 	content = injectDesktopSDKChannelHTML(content)
@@ -550,11 +553,13 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 	return true
 }
 
-// inlineDesktopAppSiblingScripts inlines the plain sibling scripts of the
-// index.html at the slash-separated indexRelPath inside desktopDir. A sibling
-// must name a path inside the index's folder; it is read root-bound to
-// desktopDir, so links that stay inside the desktop directory keep working.
-func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath string, allowed ...func(string) bool) []byte {
+// inlineDesktopAppSiblingScripts inlines the sibling scripts of the page at the
+// slash-separated indexRelPath inside desktopDir. Module, defer, async and
+// nomodule tags stay external when files reports that the frame can load their
+// file; without the cookie nothing unpublished is inlined. A sibling must name a
+// path inside the index's folder; it is read root-bound to desktopDir, so links
+// that stay inside the desktop directory keep working.
+func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath string, files desktopAppFiles) []byte {
 	if len(content) == 0 || !bytes.Contains(content, []byte(`<script`)) {
 		return content
 	}
@@ -579,17 +584,21 @@ func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath str
 			return match
 		}
 		sibling := pathpkg.Join(indexRelDir, src)
-		for _, allow := range allowed {
-			if allow != nil && !allow(sibling) {
-				return match
-			}
+		module, external := desktopScriptLoading(match)
+		published := files.published != nil && (external || files.only) && files.published(sibling)
+		if external && published || files.only && !published {
+			return match
 		}
 		data, _, err := readRootBoundFile(desktopDir, sibling)
 		if err != nil || len(data) == 0 {
 			return match
 		}
 		out := make([]byte, 0, len(data)+16)
-		out = append(out, "<script>\n"...)
+		open := "<script>\n"
+		if module {
+			open = "<script type=\"module\">\n"
+		}
+		out = append(out, open...)
 		out = append(out, data...)
 		out = append(out, "\n</script>"...)
 		return out
@@ -625,7 +634,7 @@ func rewriteDesktopAppResourceURLs(content []byte, modTime time.Time, _ string) 
 	version := fmt.Sprintf("%d", modTime.UnixNano())
 	rewritten := desktopAppResourceAttrPattern.ReplaceAllStringFunc(string(content), func(match string) string {
 		parts := desktopAppResourceAttrPattern.FindStringSubmatch(match)
-		if len(parts) != 5 {
+		if len(parts) != 5 || parts[1] == "" {
 			return match
 		}
 		value := strings.TrimSpace(parts[3])
@@ -1206,9 +1215,9 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, shutdownCh chan struct{}) 
 			http.NotFound(w, r)
 			return
 		}
-		if ticketRequest, ok := s.desktopAppTicketAccess(w, r); ok {
-			r = ticketRequest
-		} else if !requireDesktopPermission(s, w, r, desktopScopeRead) {
+		ticketRequest, ok := s.desktopAppTicketAccess(w, r)
+		r = ticketRequest
+		if !ok && !requireDesktopPermission(s, w, r, desktopScopeRead) {
 			s.Logger.Warn("unauthorized access attempt to desktop files", "path", r.URL.Path, "remote_addr", r.RemoteAddr)
 			return
 		}
