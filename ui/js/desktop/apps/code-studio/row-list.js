@@ -13,6 +13,8 @@
     //     emptied()                       the last row went while the keyboard was in the list
     //     end()                           the last rows are drawn: time to load more
     //     sticky(item)                    true for the head of a group, which stays visible above its rows (position: sticky)
+    //     kind(item)                      rows of the same kind can be used again: update() then has to set everything that
+    //                                     depends on the item, also what create() has written
     //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
     //   })
     //   list.set(items)   items: { key, ... }     list.focus(index)     list.reveal(key)     list.refresh()     list.active     list.selection(item)
@@ -64,7 +66,8 @@
             host.style.paddingTop = from * height + 'px';
             const active = activeIndex();
             if (host.contains(document.activeElement) && (active < from || active >= to)) rows.unshift({ ...all[active], outside: 'focus' });
-            if (options.sticky && rows.length && !options.sticky(items[from])) {
+            // from is behind the last row for a moment when the list has become much shorter.
+            if (options.sticky && rows.length && from < items.length && !options.sticky(items[from])) {
                 let head = from - 1;
                 while (head >= 0 && !options.sticky(items[head])) head -= 1;
                 if (head === active && rows[0].outside) rows[0].outside = 'head';
@@ -73,18 +76,42 @@
             return rows;
         }
 
+        // Making a row costs the browser many times what changing one does. Where the content changes under the window, as
+        // with every key in a filter, a row that leaves becomes the one that comes in its place. No row has to move for it,
+        // and the one with the focus is not touched.
+        function reuseRows(rows) {
+            const wanted = new Set(rows.map(row => row.key));
+            const kept = new Map(Array.from(host.children).filter(row => wanted.has(row.dataset.key)).map(row => [row.dataset.key, row]));
+            const isFree = row => row && !wanted.has(row.dataset.key);
+            let next = host.firstElementChild;
+            rows.forEach(({ key, item }) => {
+                if (kept.has(key)) {
+                    next = kept.get(key).nextElementSibling;
+                    return;
+                }
+                const kind = options.kind(item);
+                let row = next;
+                while (isFree(row) && (row.csKind !== kind || row.contains(document.activeElement))) row = row.nextElementSibling;
+                if (!isFree(row)) return;
+                next = row.nextElementSibling;
+                row.dataset.key = key;
+            });
+        }
+
         function draw() {
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => {
                 const rows = drawnRows();
                 const windowed = host.classList.contains('is-windowed');
                 const stop = activeIndex();
+                if (options.kind) reuseRows(rows);
                 // Rows that go leave first. Then no other row has to move, and moving would take the focus from it.
                 const wanted = new Set(rows.map(row => row.key));
                 Array.from(host.children).forEach(row => { if (!wanted.has(row.dataset.key)) row.remove(); });
                 syncChildren(host, rows, ({ item }) => {
                     const row = options.create(item);
                     row.dataset.row = '';
+                    if (options.kind) row.csKind = options.kind(item);
                     return row;
                 }, (row, { item, index, outside }) => {
                     setTabStop(row, index === stop);

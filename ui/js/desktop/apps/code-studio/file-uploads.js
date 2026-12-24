@@ -119,6 +119,7 @@
         if (count || folders.length) {
             scheduleGitRefresh();
             lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
+            codeTaskFilesChanged(workspaceId, done);
             if (directory !== state.currentPath) state.expandedDirs.add(directory);
             filesWereReplaced(workspaceId, done);
             const here = sameWorkspace(target);

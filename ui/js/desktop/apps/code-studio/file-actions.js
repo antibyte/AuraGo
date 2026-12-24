@@ -110,6 +110,7 @@
     function pathHasMoved(workspaceId, entry, to) {
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
+        codeTaskPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
@@ -234,6 +235,7 @@
             if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
         });
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
+        entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) {
             const keep = activeTab();
             removed.forEach(tab => destroyTabView(tab, true));

@@ -44,6 +44,7 @@
         row.classList.toggle('is-plain', !!item.plain);
         setText(name, item.name);
         setText(detail, item.detail || '');
+        row.classList.toggle('has-detail', !!item.detail);
         detail.classList.toggle('is-code', !!item.code);
         setText(end, item.end || '');
         end.classList.toggle('cs-kbd', !!item.keys);
@@ -174,60 +175,23 @@
     registerStartSection({
         id: 'tasks', order: 30, column: 'side',
         render: host => {
-            readStartTasks();
-            const { list, more } = state.startTasks;
-            const items = list.slice(0, list.length > START_TASKS + 1 ? START_TASKS : START_TASKS + 1).map(task => ({
-                key: `${task.path}:${task.line}`, tag: task.tag, tone: task.tag === 'FIXME' ? 'danger' : 'warning', name: task.text,
-                end: `${baseName(task.path)}:${task.line}`, title: `${codeStudioDesktopPath(task.path)}:${task.line}\n${task.text}`,
-                run: () => openFromStart(task.path, () => jumpToLine(task.line, 1, false)), beside: () => openToSide(task.path)
+            // Read once and then only after something has changed. What is known stays on screen until the answer is here.
+            const { files, cut, stale, loading } = codeTasks();
+            if (state.booted && stale && !loading) queueMicrotask(bind(() => { refreshCodeTasks(); }));
+            const list = TODO_MODEL.recentTasks(files, state.recentFiles);
+            const total = TODO_MODEL.countTasks(files);
+            const items = list.slice(0, total > START_TASKS + 1 ? START_TASKS : START_TASKS + 1).map(task => ({
+                key: taskKey(task), tag: task.tag, tone: taskTone(task.tag), name: task.text, end: `${baseName(task.path)}:${task.line}`, title: `${taskPlaceLabel(task)}\n${taskSentence(task)}`,
+                run: () => openFromStart(task.path, () => jumpToLine(task.line, task.column, false)), beside: () => openCodeTask(task, { side: true })
             }));
-            if (list.length > items.length) {
-                items.push({ key: 'more', plain: true, icon: 'search', name: more ? tr('codeStudio.startAllTasks', 'Show all') : tr('codeStudio.startAllTasksCount', 'Show all {{count}}', { count: formatNumber(list.length) }), run: showAllTasks });
+            if (total > items.length) {
+                items.push({ key: 'more', plain: true, icon: 'todo', name: cut ? tr('codeStudio.startAllTasks', 'Show all') : tr('codeStudio.startAllTasksCount', 'Show all {{count}}', { count: formatNumber(total) }), run: () => showView('tasks', { focus: true }) });
             }
             return drawStartList(host, tr('codeStudio.startTasks', 'Open tasks in the code'), items);
         }
     });
 
-    // Asks once and then only after something in the files has changed. What is known stays on screen until the answer is here.
-    function readStartTasks() {
-        const target = state;
-        const known = target.startTasks || (target.startTasks = { list: [], more: false, workspace: '', request: null, stale: true });
-        if (known.workspace !== target.workspaceId) Object.assign(known, { list: [], more: false, workspace: target.workspaceId, request: null, stale: true });
-        if (!target.booted || !known.stale || known.request) return;
-        known.stale = false;
-        const request = known.request = Symbol('tasks');
-        const current = () => isLiveInstance(target) && known.request === request;
-        requestsOf(target)(() => apiClient.search({ q: START_MODEL.TASK_QUERY, regex: 'true', case: 'true', whole: 'false', limit: String(START_MODEL.TASK_LIMIT) })).then(answer => {
-            if (!current()) return;
-            known.request = null;
-            Object.assign(known, { list: START_MODEL.tasksOf(answer.results, target.recentFiles), more: answer.truncated === true });
-            runWithInstance(target, () => refreshStartPage('tasks'));
-        }, () => { if (current()) known.request = null; }); // Without an answer the list is not there. The next change asks again.
-    }
-
-    function startTasksChanged() {
-        if (!state.startTasks) return;
-        state.startTasks.stale = true;
-        refreshStartPage('tasks');
-    }
-
-    function showAllTasks() {
-        showView('search');
-        const form = searchForm();
-        Object.assign(form.elements.regex, { checked: true });
-        Object.assign(form.elements.case, { checked: true });
-        Object.assign(form.elements.whole, { checked: false });
-        form.elements.include.value = form.elements.exclude.value = '';
-        form.elements.q.value = START_MODEL.TASK_QUERY;
-        runSearch();
-        focusSearch();
-    }
-
-    on('file-save', startTasksChanged);
-    on('agent-turn', event => {
-        refreshStartPage('aura');
-        if (event && event.phase === 'end') startTasksChanged();
-    });
+    on('agent-turn', () => refreshStartPage('aura'));
     on('workspace', () => {
         refreshStartPage();
         if (startPageIsShown() && document.activeElement === document.body && studioHasFocus()) focusStartPage();

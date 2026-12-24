@@ -27,6 +27,7 @@
             trimTrailingWhitespace: value.trimTrailingWhitespace === true,
             insertFinalNewline: value.insertFinalNewline === true,
             formatOnSave: value.formatOnSave === true,
+            taskTags: window.CodeStudioTodoModel.readTags(value.taskTags).text,
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
