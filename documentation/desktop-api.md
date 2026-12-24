@@ -101,6 +101,10 @@ iframe `WindowProxy`. Navigating the frame or closing it revokes its channel and
 cancels pending SDK work. A shell-managed app/widget reload creates a fresh document
 and channel; an arbitrary in-frame navigation does not inherit the SDK grant.
 
+The channel script also reports presses and Escape inside the page to the shell, which
+closes an open shell menu, as a click on the desktop does. The page still receives the
+press. It does not receive the Escape press that closes a context, window or start menu.
+
 This transport does not change manifest permissions or add a new permission gate.
 Existing SDK v1 context and clipboard behavior remains available to valid apps, and
 `files:read`/`files:write` are still checked by the parent for file operations.

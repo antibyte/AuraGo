@@ -432,6 +432,7 @@
             });
         });
         state.contextMenu = menu;
+        reportShellMenus();
         state.contextMenuKeydown = closeContextMenuOnEscape;
         document.addEventListener('keydown', closeContextMenuOnEscape);
     }
@@ -1504,6 +1505,7 @@
         menu.classList.add('open');
         fitWindowMenu(menu);
         state.openWindowMenu = { windowId, menuId };
+        reportShellMenus();
     }
 
     function runWindowMenuAction(windowId, actionKey) {

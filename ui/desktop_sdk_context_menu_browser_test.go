@@ -3,6 +3,7 @@ package ui
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"regexp"
@@ -47,18 +48,21 @@ const (
 	sdkContextMenuWindowFrame = `.vd-generated-frame[data-app-id="ctxprobe"]`
 )
 
-// openSDKContextMenuDesktop starts a desktop with the probe app as installed app and as widget. The page
-// collects what the probe frames report in probeReady, probeActions and probe.
-func openSDKContextMenuDesktop(t *testing.T) *rod.Page {
+// serverScript returns a script that the server injects into app and widget pages.
+func serverScript(t *testing.T, file, name string) string {
+	t.Helper()
+	found := regexp.MustCompile("(?s)const " + name + " = `(.*?)`").FindStringSubmatch(string(mustReadUIFile(t, "../internal/server/"+file)))
+	if found == nil {
+		t.Fatalf("%s not found in %s", name, file)
+	}
+	return found[1]
+}
+
+// openFrameProbeDesktop starts a desktop with the given apps and widgets; serve answers for their pages.
+func openFrameProbeDesktop(t *testing.T, apps []desktop.AppManifest, widgets []desktop.Widget, serve func(r *http.Request) string) *rod.Page {
 	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 
-	// The frame gets the same channel bootstrap that the server injects into generated apps.
-	channel := regexp.MustCompile("(?s)const desktopSDKChannelBootstrapScript = `(.*?)`").
-		FindStringSubmatch(string(mustReadUIFile(t, "../internal/server/desktop_sdk_channel.go")))
-	if channel == nil {
-		t.Fatal("desktop SDK channel bootstrap not found")
-	}
 	settings := desktop.DesktopSettingDefaults()
 	for key, value := range map[string]string{"windows.restore_session": "false", "windows.animations": "false", "pet.enabled": "false", "phone_gadget.enabled": "false", "desktop.show_widgets": "true"} {
 		settings[key] = value
@@ -69,19 +73,31 @@ func openSDKContextMenuDesktop(t *testing.T) *rod.Page {
 			_ = json.NewEncoder(w).Encode(value)
 		})
 	}
-	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+	return desktopAuditBrowserWithAPI(t, map[string]http.Handler{
 		"/api/desktop/bootstrap": jsonHandler(map[string]interface{}{
 			"enabled": true, "builtin_apps": desktop.BuiltinApps(), "shortcuts": []interface{}{}, "desktop_files": []interface{}{},
-			"installed_apps": []desktop.AppManifest{{ID: "ctxprobe", Name: "Context probe", Entry: "index.html"}},
-			"widgets":        []desktop.Widget{{ID: "ctxwidget", AppID: "ctxprobe", Title: "Probe widget", Entry: "widget.html", X: 3, Y: 1, W: 3, H: 2, Visible: true}},
-			"workspace":      map[string]interface{}{"readonly": false}, "settings": settings,
+			"installed_apps": apps, "widgets": widgets,
+			"workspace": map[string]interface{}{"readonly": false}, "settings": settings,
 		}),
-		"/api/desktop/embed-token": jsonHandler(map[string]string{"token": ""}),
-		"/files/desktop/": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		"/api/desktop/embed-token":        jsonHandler(map[string]string{"token": ""}),
+		"/api/desktop/integrations/todos": jsonHandler([]interface{}{}),
+		"/files/desktop/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, sdkContextMenuProbeHTML, channel[1])
+			_, _ = io.WriteString(w, serve(r))
 		}),
 	})
+}
+
+// openSDKContextMenuDesktop starts a desktop with the probe app as installed app and as widget. The page
+// collects what the probe frames report in probeReady, probeActions and probe.
+func openSDKContextMenuDesktop(t *testing.T) *rod.Page {
+	t.Helper()
+	// The frame gets the same channel bootstrap that the server injects into generated apps.
+	html := fmt.Sprintf(sdkContextMenuProbeHTML, serverScript(t, "desktop_sdk_channel.go", "desktopSDKChannelBootstrapScript"))
+	page := openFrameProbeDesktop(t,
+		[]desktop.AppManifest{{ID: "ctxprobe", Name: "Context probe", Entry: "index.html"}},
+		[]desktop.Widget{{ID: "ctxwidget", AppID: "ctxprobe", Title: "Probe widget", Entry: "widget.html", X: 3, Y: 1, W: 3, H: 2, Visible: true}},
+		func(*http.Request) string { return html })
 	page.MustEval(`()=>{window.probeReady=new Set();window.probeActions=[];window.probe={keys:[],presses:0,shown:0,sync:0};addEventListener('message',e=>{
 		const d=e.data;if(!d||!d.probe)return;
 		if(d.kind==='action')probeActions.push(d.id);
