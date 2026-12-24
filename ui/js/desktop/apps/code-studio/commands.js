@@ -138,7 +138,7 @@
         ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
             icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
         }],
-        ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
+        ['zen', () => tr('codeStudio.zenMode', 'Zen mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
         ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=',
             repeats: true, why: () => tr('codeStudio.zoomLargest', 'The text cannot get larger'), when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1)
         }],

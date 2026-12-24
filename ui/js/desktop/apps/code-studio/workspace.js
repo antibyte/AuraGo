@@ -83,12 +83,6 @@
         return command.replaceAll("'" + WORKSPACE_ROOT, "'" + (root === '/' ? '' : root).replaceAll("'", "'\"'\"'"));
     }
 
-    function workspaceToast(message) {
-        const notify = state && state.context && state.context.notify;
-        if (typeof notify === 'function') notify({ title: tr('codeStudio.title', 'Code Studio'), message });
-        flashStatus(message, 6000);
-    }
-
     // --- Banner ----------------------------------------------------------------------------------------
 
     function workspaceRenderBanner() {
@@ -201,7 +195,7 @@
         } catch (err) {
             if (!isLiveInstance(target)) return;
             if (err.status !== 404) {
-                runWithInstance(target, () => workspaceToast(workspaceErrorText(workspaceErrorKind(err))));
+                runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
         }
@@ -369,9 +363,10 @@
         instance.workspaceForgetting = true;
         const id = instance.workspaceId;
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
-        workspaceToast(tr('codeStudio.workspaceMissing', 'This SSH workspace no longer exists. Code Studio switched to the local workspace.'));
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
             if (ok) SESSION_MODEL.forget(localStorage, id);
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => showWorkspaceTrouble('workspace_not_found', ok ? tr('codeStudio.workspaceMissingHint', 'Code Studio shows the container instead.') : ''));
         }).finally(() => { instance.workspaceForgetting = false; });
     }
 
@@ -386,7 +381,7 @@
             } : {}));
             if (choice === 'cancel' || !isLiveInstance(target)) return false;
             if (choice === 'save' && !await runWithInstance(target, () => saveAllFiles())) {
-                if (isLiveInstance(target)) runWithInstance(target, () => workspaceToast(tr('codeStudio.workspaceSwitchFailed', 'Could not open {{workspace}}: {{error}}', { workspace: workspaceDisplayLabel(next), error: tr('codeStudio.unsavedChanges', 'Unsaved changes') })));
+                if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace: workspaceDisplayLabel(next) }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') }));
                 return false;
             }
         }
@@ -428,7 +423,7 @@
                         logWorkspaceError('switch', err);
                         if (kind === 'workspace_not_found') {
                             target.workspaces = target.workspaces.filter(ws => ws.id !== failed.id);
-                            workspaceToast(workspaceErrorText(kind));
+                            showWorkspaceTrouble(kind);
                             return;
                         }
                         // The dialog has the room for the cause, the remedy and another try.

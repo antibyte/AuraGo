@@ -303,13 +303,6 @@
         } else writeTerminalBytes(new Uint8Array([0x03]), session);
     }
 
-    // A message of the studio in the terminal. Without one it goes where it can be read later.
-    function writeTerminalLine(line, session = activeTerminalSession()) {
-        if (session && !state.terminalSessions.includes(session)) return;
-        if (session && session.term) String(line || '').split('\n').forEach(part => session.term.writeln(part));
-        else if (line) appendOutput(line, tr('codeStudio.title', 'Code Studio'));
-    }
-
     /* ---- What runs ---- */
 
     function terminalIsBusy(session) {

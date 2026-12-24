@@ -203,7 +203,7 @@
         try {
             result = await requestsOf(target)(() => runFormatter(kind, tab, source));
         } catch (err) {
-            result = { error: errorText(err) };
+            result = { error: runWithInstance(target, () => errorText(err)) };
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return false;
         return runWithInstance(target, () => {

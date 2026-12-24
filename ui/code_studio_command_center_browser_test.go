@@ -216,7 +216,7 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		window.fetch=original;
 		const note=document.querySelector('[data-cp-note]'),sentence=document.querySelector('.cs-cp-empty');
 		if(cp.rows().length!==3||!sentence)return 'no way out: '+JSON.stringify(cp.rows());
-		if(!note.textContent||note.textContent.includes('container')||!note.title.includes('container'))return 'the reason is missing: '+note.outerHTML;
+		if(!note.textContent||note.textContent.includes('container')||!note.title.includes('Container')||note.title.includes('running'))return 'the reason is missing, or it is the text of the server: '+note.outerHTML;
 		const claimed=sentence.textContent;await csWait(()=>document.querySelector('[data-cp-status]').textContent===claimed,3000);
 		document.querySelector('.cs-cp-item').click();
 		await csWait(()=>cp.rows().length===2&&!note.textContent,8000);

@@ -100,7 +100,7 @@
         if (entry.loading) return entry.loading;
         if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
         entry.changed = false;
-        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = (err && err.message) || tr('codeStudio.indexFailed', 'The file list could not be read.'); }).then(() => {
+        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
             entry.at = Date.now();
             entry.loading = null;
         });
