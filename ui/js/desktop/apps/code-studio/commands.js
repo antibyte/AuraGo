@@ -133,10 +133,14 @@
         ['panel-terminal', () => tr('codeStudio.panelTerminal', 'Terminal'), { icon: 'terminal', shortcut: 'Control+`', checked: () => viewIsVisible('terminal'), run: () => toggleTerminal() }],
         ['panel-problems', () => tr('codeStudio.panelProblems', 'Problems'), { icon: 'warning', shortcut: 'Ctrl+Shift+M', checked: () => viewIsVisible('problems'), run: () => showView('problems', { focus: true }) }],
         ['panel-output', () => tr('codeStudio.panelOutput', 'Output'), { icon: 'output', shortcut: 'Ctrl+Shift+U', checked: () => viewIsVisible('output'), run: () => showView('output', { focus: true }) }],
-        ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), { icon: 'split-right', checked: () => state.splitMode === 'right', run: () => splitEditor('right') }],
-        ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), { icon: 'split-down', checked: () => state.splitMode === 'down', run: () => splitEditor('down') }],
+        ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), {
+            icon: 'split-right', checked: () => state.splitMode === 'right', why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => canSplitEditor('right'), run: () => splitEditor('right')
+        }],
+        ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), {
+            icon: 'split-down', checked: () => state.splitMode === 'down', why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => canSplitEditor('down'), run: () => splitEditor('down')
+        }],
         ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
-            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
+            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => canSplitEditor('right'), run: () => toggleSplitEditor()
         }],
         ['zen', () => tr('codeStudio.zenMode', 'Zen mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
         ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=',

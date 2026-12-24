@@ -1,5 +1,6 @@
     // The strip over the editor: the tabs, the button of the list while not all of them fit, the eye, split and "more". What
-    // a tab holds is in documents.js, the places inside the files in tab-history.js, the list in tab-picker.js.
+    // a tab holds is in documents.js, the places inside the files in tab-history.js, the list in tab-picker.js, dragging in
+    // tab-drag.js.
 
     const TAB_NAME_MAX = 30;
     const TAB_SCROLL_EDGE = 26;
@@ -150,7 +151,7 @@
         if (!toggle) return;
         setText(toggle.querySelector('[data-tab-count]'), String(state.openTabs.length));
         const split = shellPart('[data-tab-split]');
-        const disabled = !state.splitMode && policyDisables('split-right');
+        const disabled = !canSplitEditor('right');
         if (split.disabled !== disabled) split.disabled = disabled;
         setAttribute(split, 'aria-pressed', state.splitMode ? 'true' : 'false');
         renderWindowMenus();
@@ -269,60 +270,6 @@
         }));
     }
 
-    // A tab is dragged inside its own strip. The line stands where it would really land: pinned tabs stay in front.
-    function wireTabDrag(tabs) {
-        const line = [];
-        const clear = () => { line.splice(0).forEach(element => element.classList.remove('drop-before', 'drop-after')); };
-        const place = event => {
-            const from = state.openTabs.indexOf(state.draggedTab);
-            if (from < 0) return null;
-            const elements = Array.from(tabs.children);
-            const over = elements.findIndex(element => event.clientX < element.getBoundingClientRect().right);
-            const rect = over >= 0 ? elements[over].getBoundingClientRect() : null;
-            let to = over < 0 ? elements.length : over + (event.clientX > rect.left + rect.width / 2 ? 1 : 0);
-            const pinned = state.openTabs.filter(tab => tab.pinned).length;
-            to = state.draggedTab.pinned ? Math.min(to, pinned) : Math.max(to, pinned);
-            return { from, to, elements, moves: to !== from && to !== from + 1 };
-        };
-        tabs.addEventListener('dragstart', bind(event => {
-            const element = event.target.closest('[data-tab]');
-            const tab = element && state.openTabs[Number(element.dataset.tab)];
-            if (!tab) return;
-            state.draggedTab = tab;
-            // Not as plain text: dropped on the editor it would become a part of the code.
-            event.dataTransfer.setData('application/x-aurago-code-studio-tab', tab.path || tab.key || '');
-            event.dataTransfer.effectAllowed = 'move';
-            element.classList.add('dragging');
-        }));
-        tabs.addEventListener('dragend', bind(() => {
-            clear();
-            state.draggedTab = null;
-            tabs.querySelectorAll('.dragging').forEach(element => element.classList.remove('dragging'));
-        }));
-        tabs.addEventListener('dragover', bind(event => {
-            const target = place(event);
-            if (!target) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-            const edge = tabs.getBoundingClientRect();
-            if (event.clientX < edge.left + TAB_SCROLL_EDGE) tabs.scrollLeft -= 9;
-            else if (event.clientX > edge.right - TAB_SCROLL_EDGE) tabs.scrollLeft += 9;
-            clear();
-            if (!target.moves) return;
-            const element = target.elements[target.to] || target.elements[target.elements.length - 1];
-            element.classList.add(target.elements[target.to] ? 'drop-before' : 'drop-after');
-            line.push(element);
-        }));
-        tabs.addEventListener('dragleave', event => { if (!tabs.contains(event.relatedTarget)) clear(); });
-        tabs.addEventListener('drop', bind(event => {
-            const target = place(event);
-            clear();
-            if (!target) return;
-            event.preventDefault();
-            if (target.moves) reorderTab(target.from, target.to);
-        }));
-    }
-
     /* ---- Order and menu ---- */
 
     registerStudioCommands('tabs', [
@@ -376,8 +323,8 @@
             { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'tab-reopen', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
             { separator: true },
             { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', hidden: !file, action: bind(() => openToSide(tab.path)) },
-            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: !file, checked: state.splitMode === 'right', action: bind(() => { activateTab(at()); splitEditor('right'); }) },
-            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: !file, checked: state.splitMode === 'down', action: bind(() => { activateTab(at()); splitEditor('down'); }) }
+            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: SPLIT_RULES.alone(tab), disabled: !file && state.openTabs.length < 2, checked: state.splitMode === 'right', action: bind(() => { activateTab(at()); splitEditor('right'); }) },
+            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: SPLIT_RULES.alone(tab), disabled: !file && state.openTabs.length < 2, checked: state.splitMode === 'down', action: bind(() => { activateTab(at()); splitEditor('down'); }) }
         ];
         showStudioContextMenu(event, items);
     }

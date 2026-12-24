@@ -96,6 +96,8 @@
 }
 
 .cs-tab.dragging { opacity: 0.45; }
+.cs-tab.is-held { background: var(--cs-active); box-shadow: inset 0 0 0 1.5px var(--cs-accent); color: var(--cs-text); }
+.cs-tab { -webkit-touch-callout: none; } /* A long touch is ours. */
 
 /* Where a dragged tab lands */
 .cs-tab:is(.drop-before, .drop-after)::before {
@@ -110,6 +112,80 @@
 }
 
 .cs-tab.drop-after::before { right: -2px; left: auto; }
+
+/* The zones over the editor while a tab is dragged: a sign for each, and the part of the editor that the tab would cover. */
+.cs-tab-zones { position: absolute; z-index: 12; overflow: hidden; border-radius: inherit; }
+
+.cs-tab-zone-sign {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    color: var(--cs-soft);
+    transform: translate(-50%, -50%);
+}
+
+.cs-tab-zone-sign.is-aim { visibility: hidden; }
+
+.cs-tab-zone {
+    position: absolute;
+    display: grid;
+    box-sizing: border-box;
+    place-items: center;
+    border: 2px solid var(--cs-accent);
+    border-radius: min(8px, var(--cs-corner));
+    background: color-mix(in srgb, var(--cs-accent) 16%, transparent);
+    transition: left var(--cs-transition-fast), top var(--cs-transition-fast), width var(--cs-transition-fast), height var(--cs-transition-fast);
+}
+
+.cs-tab-zone[hidden] { display: none; }
+
+.cs-tab-zone-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: calc(100% - 16px);
+    box-sizing: border-box;
+    padding: 6px 11px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-raise);
+    color: var(--cs-text);
+    font-size: var(--cs-ui-small);
+    line-height: 1.4;
+}
+
+.cs-tab-zone-label > svg { flex: none; }
+.cs-tab-zone-label > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* The tab at the finger */
+.cs-tab-ghost {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: 3px;
+    max-width: 240px;
+    box-sizing: border-box;
+    padding: 7px 12px;
+    border: 1px solid var(--cs-accent);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow, 0 6px 18px rgb(0 0 0 / 0.35));
+    color: var(--cs-text);
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+.cs-tab-ghost > div { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cs-tab-ghost svg { flex: none; }
+.cs-tab-ghost > .cs-tab-ghost-aim { color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-tab-ghost[hidden], .cs-tab-ghost > [hidden], .cs-tab-zone > [hidden] { display: none; }
 
 .cs-tab-tools { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 6px; }
 .cs-tab-tools .cs-iconbtn[aria-pressed="true"] { background: var(--cs-active); color: var(--cs-text); }
