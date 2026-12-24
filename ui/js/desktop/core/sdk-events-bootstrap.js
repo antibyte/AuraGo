@@ -105,7 +105,8 @@
         const widgets = (state.bootstrap && state.bootstrap.widgets) || [];
         client.widget = widgets.find(item => item.id === client.widgetId) || null;
         const widgetAction = msg.action === 'desktop:widget:resize' || msg.action === 'desktop:widget:reload';
-        if (!client || (!client.app && !widgetAction)) return;
+        // Widgets may belong to no app; their input closes the shell's menus all the same.
+        if (!client || (!client.app && !widgetAction && msg.action !== 'desktop:context-menu:clear')) return;
         const assertCurrent = () => {
             if (!isCurrentSDKClient(client, port, generation)) throw new Error('Desktop SDK connection was revoked.');
         };
@@ -175,7 +176,9 @@
                 return { status: 'ok' };
             case 'desktop:context-menu:clear':
                 guard();
-                closeContextMenu();
+                // Apps also clear their own context menu without any input, for example while they start.
+                if (payload.input === true) closeShellMenus();
+                else closeContextMenu();
                 return { status: 'ok' };
             case 'desktop:clipboard:read-text': {
                 if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') throw new Error(t('desktop.clipboard_read_unavailable'));
@@ -882,7 +885,24 @@
 
     document.addEventListener('pointerdown', trackDesktopKeyboardScope, true);
 
+    // An Escape press that the shell used belongs to it as a whole: repeats and keyup do not go to the active app either.
+    let escapeUsedByShell = false;
+
+    // Closes what lies on top of the windows, one layer per press.
+    function closeTopShellLayer() {
+        if (document.getElementById('vd-shortcuts-help')) closeShortcutsHelp();
+        else if (isSpacesOverviewOpen()) closeSpacesOverview();
+        else if (document.getElementById('vd-spotlight-backdrop')) closeSpotlight();
+        else if (shellMenuOpen()) closeShellMenus();
+        else return false;
+        return true;
+    }
+
     function handleDesktopKeydown(event) {
+        if (event.key === 'Escape') {
+            if (event.repeat && escapeUsedByShell) return;
+            escapeUsedByShell = true;
+        }
         if (event.defaultPrevented || hasOtherDesktopModal()) return;
         if (handleWindowSwitcherKeydown(event)) return;
         if (window.AuraDesktopWindowOverview?.isOpen()) return;
@@ -901,6 +921,10 @@
                 else history?.undo();
                 return;
             }
+        }
+        if (event.key === 'Escape') {
+            if (closeTopShellLayer()) return;
+            escapeUsedByShell = false;
         }
         if (relayGeneratedFrameKeyboardEvent(event)) return;
         if (event.ctrlKey && event.key.toLowerCase() === 'k') {
@@ -935,16 +959,6 @@
         }
         if ((event.key === 'Enter' || event.key === 'Delete' || event.key === 'F2') && !desktopIconKeysAllowed(event)) return;
         switch (event.key) {
-        case 'Escape': {
-            const shortcuts = document.getElementById('vd-shortcuts-help');
-            if (shortcuts) { closeShortcutsHelp(); return; }
-            if (isSpacesOverviewOpen()) { closeSpacesOverview(); return; }
-            if (document.getElementById('vd-spotlight-backdrop')) { closeSpotlight(); return; }
-            closeContextMenu();
-            closeWindowMenu();
-            closeStartMenu();
-            return;
-        }
         case 'Enter': {
             const icon = selectedDesktopIcon();
             if (icon) activateDesktopItem(icon);
@@ -971,6 +985,7 @@
 
     function handleDesktopKeyup(event) {
         if (handleWindowSwitcherKeyup(event)) return;
+        if (event.key === 'Escape' && escapeUsedByShell) { escapeUsedByShell = false; return; }
         relayGeneratedFrameKeyboardEvent(event);
     }
 

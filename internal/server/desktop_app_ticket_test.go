@@ -206,11 +206,13 @@ func TestDesktopAppTicketServesOnlyPublishedAppFiles(t *testing.T) {
 	t.Run("bad tickets", func(t *testing.T) {
 		target := "Apps/app-one/style.css"
 		refused(t, http.MethodGet, at(sign("Apps/app-one/index.html", session, time.Now().Add(-time.Second)), target))
-		last := "A"
-		if strings.HasSuffix(token, "A") {
-			last = "B"
+		// The last signature character has unused bits, so forge the first one.
+		sig := strings.IndexByte(token, '.') + 1
+		forged := "A"
+		if token[sig] == 'A' {
+			forged = "B"
 		}
-		refused(t, http.MethodGet, at(token[:len(token)-1]+last, target))
+		refused(t, http.MethodGet, at(token[:sig]+forged+token[sig+1:], target))
 		fromBearer, _ := ticket(t, "Apps/app-one/index.html", "", map[string]string{"Authorization": "Bearer " + bearer})
 		refused(t, http.MethodGet, at(fromBearer, target))
 		refused(t, http.MethodGet, at(fromBearer, "Apps/app-one/sound.mp3"))

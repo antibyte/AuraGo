@@ -7,6 +7,7 @@
         return global && global.dataset.ownerWindow === windowId ? global : null;
     }
     function syncDesktopMenuBar() {
+        reportShellMenus(); // a menu bar that was rebuilt or removed took its open menu with it
         const enabled = themeUsesGlobalMenu() && !isCompactViewport();
         let top = document.getElementById('vd-global-bar');
         const taskbar = document.querySelector('.vd-taskbar');
