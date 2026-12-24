@@ -1,12 +1,23 @@
 package desktop
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 )
+
+// specialFile is what a program can put in the place of a file to let a reader wait for ever
+// or read without end.
+const specialFile = os.ModeNamedPipe | os.ModeSocket | os.ModeDevice | os.ModeCharDevice
+
+var errNotRegularFile = errors.New("not a regular file")
+
+func errSpecialFilePath() error {
+	return &os.PathError{Op: "open", Path: "desktop path", Err: errNotRegularFile}
+}
 
 func (s *Service) resolveWorkspacePathNoSymlinks(rawPath string, allowMissing bool) (string, error) {
 	return s.resolveWorkspacePathNoSymlinksFor(rawPath, allowMissing, false)

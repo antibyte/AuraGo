@@ -4,6 +4,8 @@ package desktop
 
 import "os"
 
+const openNonblock = 0
+
 // secureOpenAfterLstat is a test-only seam run between the pre-open Lstat and
 // the open. It is nil in production.
 var secureOpenAfterLstat func(path string)
@@ -20,6 +22,9 @@ func openFileNoFollow(path string, flag int, perm os.FileMode) (*os.File, error)
 	if info, err := os.Lstat(path); err == nil {
 		if info.Mode()&os.ModeSymlink != 0 {
 			return nil, errSymlinkPath()
+		}
+		if info.Mode()&specialFile != 0 {
+			return nil, errSpecialFilePath()
 		}
 		// Windows Lstat loads the file ID lazily from the path the first time
 		// SameFile needs it, which would read the post-swap entry. Load it now;
@@ -49,6 +54,13 @@ func openFileNoFollow(path string, flag int, perm os.FileMode) (*os.File, error)
 		// No identity to compare: refuse a symlink planted before the open.
 		_ = file.Close()
 		return nil, errSymlinkPath()
+	}
+	if info, err := file.Stat(); err != nil || info.Mode()&specialFile != 0 {
+		_ = file.Close()
+		if err != nil {
+			return nil, err
+		}
+		return nil, errSpecialFilePath()
 	}
 	if truncate {
 		if err := file.Truncate(0); err != nil {
