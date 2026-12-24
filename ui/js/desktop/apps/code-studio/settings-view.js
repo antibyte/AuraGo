@@ -97,7 +97,15 @@
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
                     settingRow('wordWrap', { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), hint: tr('codeStudio.settingsWordWrapHint', 'Long lines go on below instead of scrolling to the side.') }, switchSetting()),
                     settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
-                    ...languageHintRows()
+                    ...languageHintRows(),
+                    settingRow('changeMarks', {
+                        label: tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), hint: tr('codeStudio.settingsChangeMarksHint', 'A bar beside the line numbers shows what differs from the last commit. A click opens the old lines.'),
+                        words: ['git', 'diff', 'gutter', 'changes', 'änderungen', 'randmarken']
+                    }, switchSetting()),
+                    settingRow('blameLine', {
+                        label: tr('codeStudio.settingsBlameLine', 'Who wrote this line'), hint: tr('codeStudio.settingsBlameLineHint', 'Author, date and commit in pale text behind the line of the caret.'),
+                        words: ['git', 'blame', 'annotate', 'author', 'autor', 'commit']
+                    }, switchSetting())
                 ]
             },
             {

@@ -107,7 +107,6 @@
             refreshGitDetails();
             refreshGitHistory();
             refreshGitReviews();
-            state.openTabs.forEach(tab => { if (tab.blameOn && !tab.modified) refreshGitBlame(tab); });
         });
     }
 

@@ -856,13 +856,17 @@
             return gitApi('/api/code-studio/git/branch', null, changes ? { name, action } : undefined);
         },
         gitGraph: options => gitApi('/api/code-studio/git/graph', options),
-        gitStage: paths => gitApi('/api/code-studio/git/stage', null, { paths }),
-        gitUnstage: paths => gitApi('/api/code-studio/git/unstage', null, { paths }),
+        // The text of a file at "HEAD", ":0" to ":3" (stages of the index) or a commit. known: a blob whose text is already here.
+        gitFile: (path, ref, known, repository) => gitApi('/api/code-studio/git/file', { path, ref, ...(known ? { known } : {}) }, undefined, repository),
+        // The next text of the index. Refused when the index no longer has the blob it was made from.
+        gitStageContent: (path, blob, content, repository) => gitApi('/api/code-studio/git/stage-content', null, { path, expected_blob: blob, content }, repository),
+        gitStage: (paths, repository) => gitApi('/api/code-studio/git/stage', null, { paths }, repository),
+        gitUnstage: (paths, repository) => gitApi('/api/code-studio/git/unstage', null, { paths }, repository),
         gitDiscard: paths => gitApi('/api/code-studio/git/discard', null, { paths }),
         gitResolve: (path, action) => gitApi('/api/code-studio/git/resolve', null, { path, action }),
         gitInit: () => gitApi('/api/code-studio/git/init', null, {}),
         gitShow: (hash, repository) => gitApi('/api/code-studio/git/show', { hash }, undefined, repository),
-        gitBlame: (path, repository) => gitApi('/api/code-studio/git/blame', { path }, undefined, repository),
+        gitBlame: (path, repository) => gitApi('/api/code-studio/git/blame', { path, rev: 'HEAD' }, undefined, repository),
         // Workspaces and the SSH folder picker (unscoped, see workspace-model.js).
         workspaces: () => api('/api/code-studio/workspaces'),
         createWorkspace: body => api('/api/code-studio/workspaces', { method: 'POST', body: JSON.stringify(body) }),
@@ -5842,12 +5846,6 @@
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
         else if (was && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
-        // Blame line numbers belong to the saved file; hide the gutter until the text is the saved one again.
-        if (tab.blameOn && tab.modified && tab.blameLines) {
-            tab.blameLines = null;
-            tab.blameRequest = null;
-            applyGitBlame(tab);
-        } else if (tab.blameOn && was && !tab.modified && !tab.pendingSave) refreshGitBlame(tab);
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
@@ -10718,6 +10716,9 @@
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
             ...normalizeLanguageHints(value),
+            // Git in the editor: the bar beside changed lines, and who wrote the line of the caret.
+            changeMarks: value.changeMarks !== false,
+            blameLine: value.blameLine !== false,
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeAppearanceSettings(value)
@@ -11286,7 +11287,15 @@
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
                     settingRow('wordWrap', { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), hint: tr('codeStudio.settingsWordWrapHint', 'Long lines go on below instead of scrolling to the side.') }, switchSetting()),
                     settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
-                    ...languageHintRows()
+                    ...languageHintRows(),
+                    settingRow('changeMarks', {
+                        label: tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), hint: tr('codeStudio.settingsChangeMarksHint', 'A bar beside the line numbers shows what differs from the last commit. A click opens the old lines.'),
+                        words: ['git', 'diff', 'gutter', 'changes', 'änderungen', 'randmarken']
+                    }, switchSetting()),
+                    settingRow('blameLine', {
+                        label: tr('codeStudio.settingsBlameLine', 'Who wrote this line'), hint: tr('codeStudio.settingsBlameLineHint', 'Author, date and commit in pale text behind the line of the caret.'),
+                        words: ['git', 'blame', 'annotate', 'author', 'autor', 'commit']
+                    }, switchSetting())
                 ]
             },
             {
@@ -17324,7 +17333,6 @@
             refreshGitDetails();
             refreshGitHistory();
             refreshGitReviews();
-            state.openTabs.forEach(tab => { if (tab.blameOn && !tab.modified) refreshGitBlame(tab); });
         });
     }
 
@@ -18726,8 +18734,8 @@
         if (change.worktree === 'D' && GIT_MODEL.conflictKind(change) === 'both-deleted') return undefined;
         revealGitEditor();
         return openFile(GIT_MODEL.workspacePath(state.gitRepository, change.path), true, tab => {
-            const line = String(editorValue(tab)).split('\n').findIndex(text => text.startsWith('<<<<<<< ')) + 1;
-            if (line) jumpToLine(line, 1, false);
+            const [block] = CONFLICTS.conflictBlocks(String(editorValue(tab)).split('\n'));
+            if (block) jumpToLine(block.start + 1, 1, false);
         });
     }
 
@@ -20185,21 +20193,1552 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/git-blame.js */
-    // Who wrote a line: a gutter beside the code with author, date and hash. A click opens the commit.
+/* ui/js/desktop/apps/code-studio/change-model.js */
+// What was changed in a text, and what the index of Git has to look like when one of the changes is staged. Pure: texts and
+// documents of CodeMirror go in, line numbers and texts come out.
+//
+// All ranges are lines from zero, the end is not included. A text is seen as what stands between its line breaks: "a\n" has the
+// two lines "a" and "". So a line break that is missing at the end is a difference like every other one, and lines that are put
+// back together are the text again, byte by byte.
+//
+//   changeRanges(a, b, { refine })     the diff for Chunk.build(), updateB() and the diff editor: { override: ... }
+//   linesOfChunk(chunk, docA, docB)    { a0, a1, b0, b1 }, null when no line differs
+//   changesOf(...)                     the changes of a file against HEAD and the index; everybody means these by "one change"
+//   composeStage(...), composeUnstage(...)   the next text of the index
+//   baseLineFor(changes, line)         the line in HEAD, null for one that was changed
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioChangeModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const EXACT_LINES = 800;       // up to here all paths are looked at, longer parts are cut at lines that exist once
+    const MOST_LIKENESS = 2500;    // old lines times new lines that are looked at for the colour of a mark
+    const MOST_STEPS = 400;        // what is still not alike after so many different lines counts as replaced
+    const REFINE_LENGTH = 20000;   // of one replaced part, REFINE_TOTAL of all: more is not compared inside of the lines
+    const REFINE_TOTAL = 200000;
+    const LINES_BEHIND = 50;       // so many equal lines behind the last difference are looked at, see settled()
 
-    let gitBlameMarkerType = null;
-    let gitBlameMarkerBase = null;
+    /* ---- Which lines differ ---- */
+
+    // Lines become numbers, the same text the same number.
+    function numbered(a, b) {
+        const known = new Map();
+        const numbers = lines => Int32Array.from(lines, line => {
+            let number = known.get(line);
+            if (number === undefined) known.set(line, number = known.size);
+            return number;
+        });
+        return [numbers(a), numbers(b), known.size];
+    }
+
+    // Hunks [a0, a1, b0, b1] in their order, apart from each other by at least one common line.
+    function lineHunks(linesA, linesB) {
+        const [a, b, kinds] = numbered(linesA, linesB);
+        const hunks = [];
+        const add = (a0, a1, b0, b1) => {
+            const last = hunks[hunks.length - 1];
+            if (last && last[1] === a0 && last[3] === b0) {
+                last[1] = a1;
+                last[3] = b1;
+            } else hunks.push([a0, a1, b0, b1]);
+        };
+        const waiting = [[0, a.length, 0, b.length]];
+        while (waiting.length) {
+            let [a0, a1, b0, b1] = waiting.pop();
+            while (a0 < a1 && b0 < b1 && a[a0] === b[b0]) { a0 += 1; b0 += 1; }
+            while (a0 < a1 && b0 < b1 && a[a1 - 1] === b[b1 - 1]) { a1 -= 1; b1 -= 1; }
+            if (a0 === a1 && b0 === b1) continue;
+            if (a0 === a1 || b0 === b1) {
+                add(a0, a1, b0, b1);
+                continue;
+            }
+            const anchors = a1 - a0 + b1 - b0 > EXACT_LINES ? sharedLines(a, b, a0, a1, b0, b1, kinds) : [];
+            if (!anchors.length) {
+                shortestEdit(a, b, a0, a1, b0, b1).forEach(hunk => add(...hunk));
+                continue;
+            }
+            // The last part is put on the stack first, so that the hunks come out in their order.
+            let [endA, endB] = [a1, b1];
+            for (let index = anchors.length - 1; index >= 0; index -= 1) {
+                const [lineA, lineB] = anchors[index];
+                waiting.push([lineA + 1, endA, lineB + 1, endB]);
+                [endA, endB] = [lineA, lineB];
+            }
+            waiting.push([a0, endA, b0, endB]);
+        }
+        return settled(hunks, a, b);
+    }
+
+    // Lines that exist once on each side and come in the same order: the longest such row.
+    function sharedLines(a, b, a0, a1, b0, b1, kinds) {
+        const countA = new Uint8Array(kinds);
+        const countB = new Uint8Array(kinds);
+        const placeB = new Int32Array(kinds);
+        for (let at = a0; at < a1; at += 1) if (countA[a[at]] < 2) countA[a[at]] += 1;
+        for (let at = b0; at < b1; at += 1) {
+            if (countB[b[at]] < 2) countB[b[at]] += 1;
+            placeB[b[at]] = at;
+        }
+        const pairs = [];
+        for (let at = a0; at < a1; at += 1) if (countA[a[at]] === 1 && countB[a[at]] === 1) pairs.push([at, placeB[a[at]]]);
+        const ends = []; // ends[n]: the pair that ends a row of n + 1 pairs as early as possible in b
+        const before = new Int32Array(pairs.length);
+        pairs.forEach(([, place], index) => {
+            let low = 0;
+            for (let high = ends.length; low < high;) {
+                const middle = (low + high) >> 1;
+                if (pairs[ends[middle]][1] < place) low = middle + 1;
+                else high = middle;
+            }
+            before[index] = low ? ends[low - 1] : -1;
+            ends[low] = index;
+        });
+        const row = [];
+        for (let index = ends.length ? ends[ends.length - 1] : -1; index >= 0; index = before[index]) row.push(pairs[index]);
+        return row.reverse();
+    }
+
+    // Myers: the fewest lines that have to go and to come.
+    function shortestEdit(a, b, a0, a1, b0, b1) {
+        const n = a1 - a0;
+        const m = b1 - b0;
+        const most = Math.min(n + m, n + m > EXACT_LINES ? MOST_STEPS : n + m);
+        const reach = new Int32Array(2 * most + 3);
+        const steps = [];
+        for (let step = 0; step <= most; step += 1) {
+            steps.push(reach.slice(most + 1 - step - 1, most + 1 + step + 2));
+            for (let k = -step; k <= step; k += 2) {
+                const at = most + 1 + k;
+                let x = k === -step || (k !== step && reach[at - 1] < reach[at + 1]) ? reach[at + 1] : reach[at - 1] + 1;
+                while (x < n && x - k < m && a[a0 + x] === b[b0 + x - k]) x += 1;
+                reach[at] = x;
+                if (x >= n && x - k >= m) return editHunks(steps, step, n, m, a0, b0);
+            }
+        }
+        return [[a0, a1, b0, b1]];
+    }
+
+    // The way back through what every step has reached.
+    function editHunks(steps, count, n, m, a0, b0) {
+        const hunks = [];
+        let x = n;
+        let y = m;
+        for (let step = count; step > 0; step -= 1) {
+            const reach = steps[step]; // as it was before this step, from diagonal -step - 1 on
+            const k = x - y;
+            const at = k + step + 1;
+            const down = k === -step || (k !== step && reach[at - 1] < reach[at + 1]);
+            const fromX = down ? reach[at + 1] : reach[at - 1];
+            const fromY = fromX - (down ? k + 1 : k - 1);
+            const [toX, toY] = down ? [fromX, fromY + 1] : [fromX + 1, fromY];
+            const last = hunks[hunks.length - 1];
+            if (last && last[0] === a0 + toX && last[2] === b0 + toY) {
+                last[0] = a0 + fromX;
+                last[2] = b0 + fromY;
+            } else hunks.push([a0 + fromX, a0 + toX, b0 + fromY, b0 + toY]);
+            x = fromX;
+            y = fromY;
+        }
+        return hunks.reverse();
+    }
+
+    // Lines that only came or only went can often stand at several places. The lowest one is that of Git, and the one where a
+    // new function begins with its head and not with the brace of the one before.
+    function settled(hunks, a, b) {
+        const result = [];
+        for (let index = hunks.length - 1; index >= 0; index -= 1) {
+            let [a0, a1, b0, b1] = hunks[index];
+            const next = result[result.length - 1];
+            const [endA, endB] = next ? [next[0], next[2]] : [a.length, b.length];
+            const [lines, from, to] = a0 === a1 ? [b, b0, b1] : [a, a0, a1];
+            let by = 0;
+            if (a0 === a1 || b0 === b1) while (a1 + by < endA && b1 + by < endB && lines[from + by] === lines[to + by]) by += 1;
+            [a0, a1, b0, b1] = [a0 + by, a1 + by, b0 + by, b1 + by];
+            if (next && a1 === endA && b1 === endB) {
+                next[0] = a0;
+                next[2] = b0;
+            } else result.push([a0, a1, b0, b1]);
+        }
+        return result.reverse();
+    }
+
+    /* ---- The diff that everybody shares ---- */
+
+    // For { override } of the diff configuration: places in the texts, what differs inside of replaced lines is told by refine,
+    // the diff() of CodeMirror. Its own diff takes a long text with several changes for one single change.
+    function changeRanges(a, b, { refine } = {}) {
+        if (a === b) return [];
+        const [start, endA, endB] = differentPart(a, b);
+        const ranges = partRanges(a.slice(start, endA), b.slice(start, endB), refine);
+        if (start) ranges.forEach(range => { for (let index = 0; index < 4; index += 1) range[index] += start; });
+        return ranges;
+    }
+
+    function partRanges(a, b, refine) {
+        const linesA = a.split('\n');
+        const linesB = b.split('\n');
+        const startsA = lineStarts(linesA);
+        const startsB = lineStarts(linesB);
+        const ranges = [];
+        let left = REFINE_TOTAL;
+        for (const [a0, a1, b0, b1] of lineHunks(linesA, linesB)) {
+            // Whole lines go with the break behind them, at the end of the text with the one in front.
+            const back = a1 < linesA.length && b1 < linesB.length ? 0 : 1;
+            if ((a0 === a1 || b0 === b1) && startsA[a0] >= back && startsB[b0] >= back) {
+                ranges.push([startsA[a0] - back, startsA[a1] - back, startsB[b0] - back, startsB[b1] - back]);
+                continue;
+            }
+            const [fromA, toA, fromB, toB] = [startsA[a0], Math.max(startsA[a0], startsA[a1] - 1), startsB[b0], Math.max(startsB[b0], startsB[b1] - 1)];
+            const length = toA - fromA + toB - fromB;
+            if (refine && length <= Math.min(REFINE_LENGTH, left)) {
+                left -= length;
+                refine(a.slice(fromA, toA), b.slice(fromB, toB)).forEach(part => ranges.push([fromA + part.fromA, fromA + part.toA, fromB + part.fromB, fromB + part.toB]));
+            } else ranges.push(withoutEqualEnds(a, b, fromA, toA, fromB, toB));
+        }
+        return ranges;
+    }
+
+    // Most of a long text is the same: only the lines from the first difference to a few behind the last one are compared.
+    function differentPart(a, b) {
+        const most = Math.min(a.length, b.length);
+        let same = 0;
+        for (let step = 1 << 16; step; step >>= 1) while (same + step <= most && a.slice(same, same + step) === b.slice(same, same + step)) same += step;
+        const start = same ? a.lastIndexOf('\n', same - 1) + 1 : 0;
+        let tail = 0;
+        for (let step = 1 << 16; step; step >>= 1) {
+            while (tail + step <= most - start && a.slice(a.length - tail - step, a.length - tail) === b.slice(b.length - tail - step, b.length - tail)) tail += step;
+        }
+        let end = a.length - tail - 1;
+        for (let lines = 0; lines <= LINES_BEHIND; lines += 1) {
+            end = a.indexOf('\n', end + 1);
+            if (end < 0) return [start, a.length, b.length];
+        }
+        return [start, end + 1, b.length - a.length + end + 1];
+    }
+
+    function lineStarts(lines) {
+        const starts = new Int32Array(lines.length + 1);
+        lines.forEach((line, index) => { starts[index + 1] = starts[index] + line.length + 1; });
+        return starts;
+    }
+
+    function withoutEqualEnds(a, b, fromA, toA, fromB, toB) {
+        while (fromA < toA && fromB < toB && a.charCodeAt(fromA) === b.charCodeAt(fromB)) { fromA += 1; fromB += 1; }
+        while (fromA < toA && fromB < toB && a.charCodeAt(toA - 1) === b.charCodeAt(toB - 1)) { toA -= 1; toB -= 1; }
+        return [fromA, toA, fromB, toB];
+    }
+
+    /* ---- From chunks to the changes of a file ---- */
+
+    // toA and toB of a chunk stand behind its last line break, which can be behind the end of the text.
+    function linesOfChunk(chunk, docA, docB) {
+        const lineOf = (doc, place) => (place > doc.length ? doc.lines : doc.lineAt(place).number - 1);
+        let [a0, a1] = [lineOf(docA, chunk.fromA), lineOf(docA, chunk.toA)];
+        let [b0, b1] = [lineOf(docB, chunk.fromB), lineOf(docB, chunk.toB)];
+        const same = (a, b) => docA.line(a + 1).text === docB.line(b + 1).text;
+        while (a0 < a1 && b0 < b1 && same(a0, b0)) { a0 += 1; b0 += 1; }
+        while (a0 < a1 && b0 < b1 && same(a1 - 1, b1 - 1)) { a1 -= 1; b1 -= 1; }
+        return a0 === a1 && b0 === b1 ? null : { a0, a1, b0, b1 };
+    }
+
+    function wordsOf(line) {
+        return line.match(/[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu) || [];
+    }
+
+    // How alike two lines are, from 0 to 1: the share of words and signs that both have.
+    function likeness(a, b) {
+        if (!a.length || !b.length) return 0;
+        const left = new Map();
+        a.forEach(word => left.set(word, (left.get(word) || 0) + 1));
+        let common = 0;
+        b.forEach(word => {
+            const count = left.get(word);
+            if (!count) return;
+            left.set(word, count - 1);
+            common += 1;
+        });
+        return 2 * common / (a.length + b.length);
+    }
+
+    // More new lines than old ones: which of them are the old ones, changed? Those that are most like them, in the same order.
+    // The others are new. Returns for each new line whether it is one of the old ones.
+    function linesThatStayed(oldLines, newLines) {
+        const [n, m] = [oldLines.length, newLines.length];
+        if (n >= m) return new Array(m).fill(true);
+        if (n * m > MOST_LIKENESS) return newLines.map((_, index) => index < n);
+        const [a, b] = [oldLines.map(wordsOf), newLines.map(wordsOf)];
+        const best = Array.from({ length: n + 1 }, (_, i) => new Float64Array(m + 1).fill(i ? -1 : 0)); // -1: not enough new lines
+        for (let i = 1; i <= n; i += 1) {
+            for (let j = i; j <= m; j += 1) best[i][j] = Math.max(best[i][j - 1], best[i - 1][j - 1] + likeness(a[i - 1], b[j - 1]));
+        }
+        const stayed = new Array(m).fill(false);
+        for (let i = n, j = m; i > 0; j -= 1) {
+            if (j > i && best[i][j] === best[i][j - 1]) continue;
+            stayed[j - 1] = true;
+            i -= 1;
+        }
+        return stayed;
+    }
+
+    // Beside the lines of a chunk the tone of each new one: "mod" when it was there before in another form, else "add". A chunk
+    // also holds very short lines that stayed between two others, such as "}": they look like the one above them.
+    function hunkOfChunk(chunk, docA, docB) {
+        const lines = linesOfChunk(chunk, docA, docB);
+        if (!lines) return null;
+        const { a0, a1, b0, b1 } = lines;
+        if (a0 === a1 || b0 === b1) return { a0, a1, b0, b1, tones: new Array(b1 - b0).fill('add') };
+        if (a1 - a0 === 1 && b1 - b0 === 1) return { a0, a1, b0, b1, tones: ['mod'] };
+        const texts = (doc, from, to) => Array.from({ length: to - from }, (_, index) => doc.line(from + index + 1).text);
+        const tones = new Array(b1 - b0).fill('');
+        const [was, now] = [texts(docA, a0, a1), texts(docB, b0, b1)];
+        lineHunks(was, now).forEach(([old0, old1, new0, new1]) => {
+            linesThatStayed(was.slice(old0, old1), now.slice(new0, new1)).forEach((stayed, index) => { tones[new0 + index] = stayed ? 'mod' : 'add'; });
+        });
+        tones.forEach((tone, index) => { if (!tone) tones[index] = tones[index - 1] || 'mod'; });
+        return { a0, a1, b0, b1, tones };
+    }
+
+    // The changes of a file. head and index are the hunks that lead from there to the text of the editor, index is null when it
+    // has the text of HEAD. Where hunks of both meet they are one change, so that outside of the changes all three texts are the
+    // same, and each change can be staged, unstaged and taken back without the others:
+    //   { a0, a1, i0, i1, b0, b1    its lines in HEAD, in the index and in the editor
+    //     kind    'add', 'mod', 'del', seen from HEAD; from the index when only that one differs (base: 'index')
+    //     state   'open', 'staged', or 'part' when the index has a third text here
+    //     marks   [{ line, toLine, tone, staged, below }], lines from one, for editor-marks.js }
+    // sameText(a0, a1, i0, i1) tells whether HEAD and the index have the same lines there. lines is the number of lines in the
+    // editor, created says that the file is new: then nothing in it is a modified line.
+    function changesOf({ head, index, sameText, lines, created }) {
+        const changes = [];
+        let atHead = 0;
+        let atIndex = 0;
+        let offHead = 0; // how far the lines of the editor are ahead here
+        let offIndex = 0;
+        const staged = index || [];
+        while (atHead < head.length || atIndex < staged.length) {
+            const nextHead = head[atHead];
+            const nextIndex = staged[atIndex];
+            const b0 = Math.min(nextHead ? nextHead.b0 : Infinity, nextIndex ? nextIndex.b0 : Infinity);
+            const [a0, i0] = [b0 - offHead, b0 - offIndex];
+            let b1 = b0;
+            const [firstHead, firstIndex] = [atHead, atIndex];
+            for (;;) {
+                if (atHead < head.length && head[atHead].b0 <= b1) {
+                    b1 = Math.max(b1, head[atHead].b1);
+                    offHead = head[atHead].b1 - head[atHead].a1;
+                    atHead += 1;
+                } else if (atIndex < staged.length && staged[atIndex].b0 <= b1) {
+                    b1 = Math.max(b1, staged[atIndex].b1);
+                    offIndex = staged[atIndex].b1 - staged[atIndex].a1;
+                    atIndex += 1;
+                } else break;
+            }
+            const change = { a0, a1: b1 - offHead, i0, i1: b1 - offIndex, b0, b1 };
+            if (!index) Object.assign(change, { i0: a0, i1: change.a1 });
+            const [fromHead, fromIndex] = [head.slice(firstHead, atHead), staged.slice(firstIndex, atIndex)];
+            change.base = fromHead.length ? 'head' : 'index';
+            change.state = !index || (fromIndex.length && fromHead.length && sameText(change.a0, change.a1, change.i0, change.i1)) ? 'open'
+                : fromIndex.length ? 'part' : 'staged';
+            const [old0, old1] = change.base === 'head' ? [change.a0, change.a1] : [change.i0, change.i1];
+            change.kind = created || old0 === old1 ? 'add' : b0 === b1 ? 'del' : 'mod';
+            change.marks = marksOf(change, fromHead.length ? fromHead : fromIndex, index ? fromIndex : null, lines, created);
+            changes.push(change);
+        }
+        return changes;
+    }
+
+    // One mark for neighbours that look the same.
+    function marksOf({ b0, b1, kind, state }, hunks, open, lines, created) {
+        if (b0 === b1) return [{ line: Math.min(b0 + 1, lines), toLine: Math.min(b0 + 1, lines), tone: kind, staged: state === 'staged', below: b0 >= lines }];
+        const marks = [];
+        let hunk = 0;
+        let part = 0;
+        for (let line = b0; line < b1; line += 1) {
+            while (hunk < hunks.length - 1 && hunks[hunk].b1 <= line) hunk += 1;
+            while (open && part < open.length && open[part].b1 <= line) part += 1;
+            const tone = created || kind === 'add' ? 'add' : hunks[hunk].tones[line - hunks[hunk].b0] || 'mod';
+            const staged = !!open && !(part < open.length && open[part].b0 <= line);
+            const last = marks[marks.length - 1];
+            if (last && last.tone === tone && last.staged === staged) last.toLine = line + 1;
+            else marks.push({ line: line + 1, toLine: line + 1, tone, staged, below: false });
+        }
+        return marks;
+    }
+
+    // The place of the first change that ends at this line of the editor or behind it.
+    function firstChangeFrom(changes, line) {
+        let low = 0;
+        for (let high = changes.length; low < high;) {
+            const middle = (low + high) >> 1;
+            if (Math.max(changes[middle].b1, changes[middle].b0 + 1) <= line) low = middle + 1;
+            else high = middle;
+        }
+        return low;
+    }
+
+    // The change at a line of the editor, for lines that went the one at the line behind them. lines as in changesOf().
+    function changeAtLine(changes, line, lines) {
+        const change = changes[firstChangeFrom(changes, line)];
+        if (change && change.b0 <= line) return change;
+        const last = changes[changes.length - 1];
+        return last && last.b0 === last.b1 && last.b0 >= lines && line === lines - 1 ? last : null;
+    }
+
+    // The line of HEAD (or of the index) that stands unchanged at this line of the editor.
+    function baseLineFor(changes, line, side = 'a') {
+        const place = firstChangeFrom(changes, line);
+        const next = changes[place];
+        // Where only the index differs, the lines of the editor are those of HEAD.
+        if (next && next.b0 <= line && line < next.b1) return next.base === 'index' && side === 'a' ? next.a0 + line - next.b0 : null;
+        // Lines that went here stand in front of the line.
+        const before = next && next.b0 === next.b1 && next.b0 === line ? next : changes[place - 1];
+        return before ? line - before.b1 + before[side + '1'] : line;
+    }
+
+    /* ---- Texts with their own line ends ---- */
+
+    function splitRaw(raw) {
+        const texts = String(raw).split('\n');
+        const ends = texts.map((text, index) => {
+            if (index === texts.length - 1) return '';
+            if (!text.endsWith('\r')) return '\n';
+            texts[index] = text.slice(0, -1);
+            return '\r\n';
+        });
+        return { texts, ends };
+    }
+
+    // The line end that a text has most often, '' without any.
+    function commonEnd({ ends }) {
+        const pairs = ends.filter(end => end === '\r\n').length;
+        const single = ends.filter(end => end === '\n').length;
+        return !pairs && !single ? '' : pairs > single ? '\r\n' : '\n';
+    }
+
+    // raw with other lines at i0 to i1. What stays keeps its line ends, what is the same in the new lines too. Other new lines
+    // get the one of the text; when it has several and the new line comes with its own, that one.
+    function replaceRawLines(raw, i0, i1, lines, fallback) {
+        const { texts, ends } = splitRaw(raw);
+        const common = commonEnd({ ends }) || fallback || '\n';
+        const varied = ends.includes('\r\n');
+        let place = i0;
+        const put = lines.texts.map((text, index) => {
+            let same = place;
+            while (same < i1 && texts[same] !== text) same += 1;
+            if (same < i1) place = same + 1;
+            const own = varied && lines.ends && lines.ends[index];
+            return { text, end: (same < i1 && ends[same]) || own || common };
+        });
+        const all = [...texts.slice(0, i0).map((text, index) => ({ text, end: ends[index] })), ...put,
+            ...texts.slice(i1).map((text, index) => ({ text, end: ends[i1 + index] }))];
+        // Only the last line has none, and the last one never has one.
+        return all.map(({ text, end }, index) => text + (index === all.length - 1 ? '' : end || common)).join('');
+    }
+
+    // The index after a change was staged. bufferText is the text of the editor, "\r" stands in it only when the file has several
+    // kinds of line ends. fallback is the line end for an index that has none.
+    function composeStage({ indexRaw, bufferText, change, fallback }) {
+        const { texts, ends } = splitRaw(bufferText);
+        const own = ends.includes('\r\n') ? ends : null;
+        return replaceRawLines(indexRaw, change.i0, change.i1, { texts: texts.slice(change.b0, change.b1), ends: own && own.slice(change.b0, change.b1) }, fallback);
+    }
+
+    // The index after a change was taken out of it again: its lines are those of HEAD.
+    function composeUnstage({ indexRaw, headRaw, change }) {
+        const head = splitRaw(headRaw);
+        return replaceRawLines(indexRaw, change.i0, change.i1, { texts: head.texts.slice(change.a0, change.a1), ends: head.ends.slice(change.a0, change.a1) }, commonEnd(head));
+    }
+
+    // The edit for the editor that puts these lines to b0 up to b1.
+    function replaceLines(doc, b0, b1, lines) {
+        if (b1 < doc.lines) return { from: doc.line(b0 + 1).from, to: doc.line(b1 + 1).from, insert: lines.map(line => line + '\n').join('') };
+        if (b0 > 0) return { from: doc.line(b0).to, to: doc.length, insert: lines.map(line => '\n' + line).join('') };
+        return { from: 0, to: doc.length, insert: lines.join('\n') };
+    }
+
+    return { lineHunks, changeRanges, linesOfChunk, hunkOfChunk, changesOf, firstChangeFrom, changeAtLine, baseLineFor, splitRaw, commonEnd, composeStage, composeUnstage, replaceLines };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/git-base.js */
+    // What Git has of the files that are open in an editor: their text in HEAD and in the index. The marks of changed lines,
+    // the blame of a line and the conflicts all start from here.
+    //
+    //   tab.gitBase = { repository, file, commit, state, head, index, conflicted, renamedFrom }
+    //     state   'ready'      both texts are here and can be compared
+    //             'conflict'   a merge left several versions
+    //             'none'       untracked, ignored, binary, too large, a link, a submodule or in no repository
+    //     head, index   { blob, raw, doc, missing }; the same object when both have the same text. raw is what Git has, doc has "\n"
+    //   gitBaseChanged(tab, { text, commit })   is called with every new one
+    //
+    // Read for the tabs that are shown, again when the state of Git was read. A text that is known already is not sent again.
+    // Nobody asked for these requests, so a failure is silent: what was known stays, and the next look at Git tries again.
+
+    const CHANGES = window.CodeStudioChangeModel;
+    const GIT_BASE_RETRY_MS = 4000;
+    const GIT_BASE_PATIENCE_MS = 15000; // a request without an answer for so long holds up nobody
+
+    // The repository a file belongs to, null for a file outside of all of them.
+    function gitBaseRepository(path) {
+        const { list } = state.gitReview.found;
+        // Without the list only the shown repository is known, and that it exists.
+        const known = list.length ? list : state.gitIsRepo ? [{ path: state.gitRepository }] : [];
+        const own = GIT_MODEL.repositoryOf(path, known);
+        return own ? own.path : null;
+    }
+
+    function gitFileIn(repository, path) {
+        return path.slice(GIT_MODEL.workspacePath(repository, '').length + 1);
+    }
+
+    // The changes Git lists for a repository, also for one that is not the shown one.
+    function gitChangesOf(repository) {
+        if (repository === state.gitRepository) return state.gitChanges;
+        const shot = state.gitReview.found.shots.get(repository);
+        return shot ? shot.changes : [];
+    }
+
+    function gitBaseSide(answer) {
+        const cm = state.cmModule;
+        const raw = answer.missing ? '' : String(answer.content || '');
+        return { blob: answer.missing ? '' : answer.blob, raw, doc: cm.Text.of(raw.replace(/\r\n/g, '\n').split('\n')), missing: !!answer.missing };
+    }
+
+    async function loadGitBase(tab) {
+        const target = state;
+        if (!isSourceTab(tab) || tab.problem || !target.cmModule || target.editorType !== 'codemirror' || !workspaceHas('git', target)) return;
+        const { path } = tab;
+        const turn = target.gitBaseTurn || 0;
+        const running = tab.gitBaseRead && tab.gitBaseRead.path === path ? tab.gitBaseRead : null;
+        if (running && running.turn === turn) return;
+        const repository = gitBaseRepository(path);
+        const file = repository === null ? '' : gitFileIn(repository, path);
+        // Before the first answer nobody knows whether there is a repository.
+        if (repository === null && !target.gitReview.found.loaded) return;
+        // What is on its way is waited for and then asked again. Thrown away, it would never arrive on a slow computer where
+        // Git is looked at more often than it answers.
+        if (running && !running.done && running.repository === repository && performance.now() - running.since < GIT_BASE_PATIENCE_MS) {
+            running.again = true;
+            return;
+        }
+        const read = tab.gitBaseRead = { turn, path, repository, since: performance.now(), done: false, again: false };
+        const none = { repository, file, commit: '', state: 'none', head: null, index: null, conflicted: false, renamedFrom: '' };
+        if (repository === null || !file || /(^|\/)\.git(\/|$)/.test(file)) {
+            read.done = true;
+            takeGitBase(tab, none);
+            return;
+        }
+        const old = tab.gitBase && tab.gitBase.repository === repository && tab.gitBase.file === file ? tab.gitBase : null;
+        const ask = requestsOf(target);
+        const current = () => tab.gitBaseRead === read && target.openTabs.includes(tab) && tab.path === path && !tab.problem;
+        const get = async (ref, name, side) => {
+            const answer = await ask(() => apiClient.gitFile(name, ref, side && side.blob, repository));
+            if (!current()) throw new DOMException('Another answer counts', 'AbortError');
+            return answer;
+        };
+        // An answer that does not say what the text is counts as no answer, never as an empty file.
+        const usable = answer => !answer.binary && !answer.truncated && !answer.submodule && !/^(12|16)/.test(answer.mode || '')
+            && (typeof answer.content === 'string' || !!answer.unchanged || !!answer.missing);
+        const take = (answer, side) => (answer.unchanged ? side : runWithInstance(target, () => gitBaseSide(answer)));
+        try {
+            let answer = await get('HEAD', file, old && old.head);
+            const { commit, index_blob: indexBlob } = answer;
+            const base = { ...none, commit, conflicted: !!answer.conflicted };
+            // A file that was renamed with Git is compared with the one it was.
+            const change = answer.missing && indexBlob ? runWithInstance(target, () => gitChangesOf(repository).find(item => item.path === file && item.original_path)) : null;
+            if (change) {
+                base.renamedFrom = change.original_path;
+                answer = await get('HEAD', change.original_path, old && old.renamedFrom === change.original_path ? old.head : null);
+            }
+            if (base.conflicted) {
+                base.state = 'conflict';
+                if (usable(answer)) base.head = take(answer, old && old.head);
+            } else if ((indexBlob || !answer.missing) && usable(answer)) {
+                base.head = take(answer, old && old.head);
+                if (!indexBlob) {
+                    // Taken out of the index: there is nothing that a part could be staged into.
+                    base.index = base.head;
+                    base.unlisted = true;
+                    base.state = 'ready';
+                } else if (indexBlob === base.head.blob) {
+                    base.index = base.head;
+                    base.state = 'ready';
+                } else if (old && old.index && old.index.blob === indexBlob) {
+                    base.index = old.index;
+                    base.state = 'ready';
+                } else {
+                    const staged = await get(':0', file, null);
+                    if (usable(staged) && !staged.missing) {
+                        base.index = take(staged, null);
+                        base.state = 'ready';
+                    }
+                }
+            }
+            read.done = true;
+            runWithInstance(target, () => {
+                takeGitBase(tab, base);
+                if (read.again) loadGitBase(tab);
+            });
+        } catch (_) {
+            if (tab.gitBaseRead !== read) return;
+            // The next look at Git asks again. When nothing happens there, once more after a while.
+            tab.gitBaseRead = null;
+            if (tab.gitBaseFailed === turn && !read.again) return;
+            tab.gitBaseFailed = turn;
+            setTimeout(bindInstance(target, () => { if (isLiveInstance(target) && target.openTabs.includes(tab) && editorViewsOf(tab).length) loadGitBase(tab); }), read.again ? 0 : GIT_BASE_RETRY_MS);
+        }
+    }
+
+    function takeGitBase(tab, base) {
+        const old = tab.gitBase;
+        const same = (a, b) => a === b || (!!a && !!b && a.blob === b.blob && a.missing === b.missing);
+        const text = !old || old.state !== base.state || old.file !== base.file || old.repository !== base.repository || !same(old.head, base.head) || !same(old.index, base.index);
+        const commit = !old || old.commit !== base.commit || old.file !== base.file || old.repository !== base.repository || old.renamedFrom !== base.renamedFrom;
+        // The old objects stay when they say the same: what was worked out from them is kept with them.
+        tab.gitBase = text || commit ? { ...base, head: old && same(old.head, base.head) ? old.head : base.head, index: old && same(old.index, base.index) ? old.index : base.index } : old;
+        if (text || commit) gitBaseChanged(tab, { text, commit });
+    }
+
+    function gitBaseChanged(tab, what) {
+        if (what.text) {
+            showTabChanges(tab);
+            showTabConflicts(tab);
+        }
+        if (what.commit) refreshGitBlame(tab);
+    }
+
+    on('git-status', () => {
+        state.gitBaseTurn = (state.gitBaseTurn || 0) + 1;
+        state.openTabs.forEach(tab => { if (editorViewsOf(tab).length) loadGitBase(tab); });
+    });
+    on('editor-mount', ({ tab }) => { loadGitBase(tab); });
+
+    /* ---- Versions to compare ---- */
+
+    // { type: 'git', ref: 'HEAD' | ':0' | ':1' | ':2' | ':3' | hash | hash + '^', path }, path as in the workspace. Without
+    // repository the one that the file belongs to.
+    function gitVersionLabel(ref) {
+        switch (ref) {
+            case 'HEAD': return tr('codeStudio.gitVersionHead', 'Last commit');
+            case ':0': return tr('codeStudio.gitVersionIndex', 'Staged');
+            case ':1': return tr('codeStudio.gitVersionBase', 'Common version');
+            case ':2': return tr('codeStudio.gitVersionOurs', 'Current version');
+            case ':3': return tr('codeStudio.gitVersionTheirs', 'Incoming version');
+            default: return ref.endsWith('^') ? tr('codeStudio.gitVersionBefore', 'Before {{hash}}', { hash: ref.slice(0, 7) }) : ref.slice(0, 7);
+        }
+    }
+
+    registerDocSource('git', async ({ ref, path, repository = gitBaseRepository(path) }) => {
+        const label = gitVersionLabel(ref);
+        if (repository === null) return { label, missing: true };
+        const answer = await apiClient.gitFile(gitFileIn(repository, path), ref, '', repository);
+        return { label, text: answer.content, missing: answer.missing || answer.submodule, binary: answer.binary, truncated: answer.truncated };
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/change-gutter.js */
+    // The changed lines of a file: which they are, and the bar beside their numbers. Everybody who speaks of "one change" asks
+    // here: the bar, the look at the old lines (change-peek.js), staging and the diff editor.
+    //
+    //   tabChanges(tab)          the changes as they are at this moment, see changesOf() in change-model.js; always the same
+    //                            array while neither the text nor Git has changed
+    //   changeAt(tab, line)      the one at a line (from one), null without
+    //   changeDiffConfig(cm)     { override } for Chunk.build(), MergeView and unifiedMergeView(): the diff of all of them
+    //
+    // A key costs nothing here: the edits are only remembered. In the next frame the chunks beside them are compared again; the
+    // rest of the text is not read. Where that takes longer (a file that differs in thousands of places) the marks move with
+    // their lines, and the comparison waits for a pause.
+
+    const CHANGE_QUICK_MS = 4;        // what may be done in every frame while somebody types
+    const CHANGE_PAUSE_MS = [150, 1000];
+    const NO_CHANGES = Object.freeze([]);
+
+    const changeParts = onceForEditor(cm => {
+        const Change = cm.diff('a', 'b')[0].constructor; // Chunk.build() needs objects of this class, which has no other name.
+        const refine = (a, b) => cm.diff(a, b, { scanLimit: 500, timeout: 20 });
+        return { diff: { override: (a, b) => CHANGES.changeRanges(a, b, { refine }).map(range => new Change(...range)) } };
+    });
+
+    function changeDiffConfig(cm) {
+        return changeParts(cm).diff;
+    }
+
+    // Mixed line ends stay in the text of the editor. Compared is without them, line for line the same.
+    function comparedText(cm, tab, doc) {
+        return tab.mixed ? cm.Text.of(doc.toString().replace(/\r\n/g, '\n').split('\n')) : doc;
+    }
+
+    function docLines(doc, from, to) {
+        const lines = [];
+        if (from < to) for (const cursor = doc.iterLines(from + 1, to + 1); !cursor.next().done;) lines.push(cursor.value);
+        return lines;
+    }
+
+    function sameDocLines(a, a0, a1, b, b0, b1) {
+        if (a1 - a0 !== b1 - b0) return false;
+        for (let line = 0; line < a1 - a0; line += 1) if (a.line(a0 + line + 1).text !== b.line(b0 + line + 1).text) return false;
+        return true;
+    }
+
+    function tabChanges(tab) {
+        const base = tab.gitBase;
+        const cm = state.cmModule;
+        const doc = base && base.state === 'ready' ? tabDoc(tab) : null;
+        if (!doc || !cm || isHugeText(doc) || isHugeText(base.head.doc)) {
+            tab.changes = null;
+            return NO_CHANGES;
+        }
+        const old = tab.changes;
+        if (old && old.doc === doc && old.base === base) return old.list;
+        const started = performance.now();
+        const text = comparedText(cm, tab, doc);
+        // edits lead from old.doc to old.last. When that is the text of now, only what is beside them is compared again.
+        const follow = !!old && !tab.mixed && old.last === doc && !!old.edits;
+        const chunksOf = (side, chunks, before) => (follow && before === side
+            ? cm.Chunk.updateB(chunks, side.doc, text, old.edits, changeDiffConfig(cm))
+            : old && old.doc === doc && before === side ? chunks : cm.Chunk.build(side.doc, text, changeDiffConfig(cm)));
+        const headChunks = chunksOf(base.head, old && old.headChunks, old && old.base.head);
+        const indexChunks = base.index === base.head ? null : chunksOf(base.index, old && old.indexChunks, old && old.base.index);
+        const hunks = (chunks, side) => chunks.map(chunk => CHANGES.hunkOfChunk(chunk, side.doc, text)).filter(Boolean);
+        const list = CHANGES.changesOf({
+            head: hunks(headChunks, base.head), index: indexChunks && hunks(indexChunks, base.index), lines: text.lines, created: base.head.missing,
+            sameText: (a0, a1, i0, i1) => sameDocLines(base.head.doc, a0, a1, base.index.doc, i0, i1)
+        });
+        tab.changes = { base, doc, last: doc, edits: null, headChunks, indexChunks, list, cost: performance.now() - started };
+        return list;
+    }
+
+    function changeAt(tab, line) {
+        const list = tabChanges(tab);
+        return list.length ? CHANGES.changeAtLine(list, line - 1, tabDoc(tab).lines) : null;
+    }
+
+    function changeMarksOn() {
+        return editorSettings().changeMarks;
+    }
+
+    // Brings the marks up to date, and everything that stands on them.
+    function showTabChanges(tab) {
+        cancelAnimationFrame(tab.changeFrame);
+        clearTimeout(tab.changeTimer);
+        tab.changeFrame = tab.changeTimer = 0;
+        const [view] = editorViewsOf(tab);
+        if (!view) return;
+        const list = changeMarksOn() || tab.blameOn || blameLineOn() ? tabChanges(tab) : NO_CHANGES;
+        const marks = changeMarksOn() ? list.flatMap(change => change.marks.map(mark => ({ ...mark, went: change.kind === 'del' ? (change.base === 'head' ? change.a1 - change.a0 : change.i1 - change.i0) : 0 }))) : NO_CHANGES;
+        // A mark that only counts as edited because somebody typed in its line is still the right one.
+        const shown = editorMarks(view.state, 'change');
+        const same = shown.length === marks.length && marks.every((mark, index) => ['line', 'toLine', 'tone', 'staged', 'below', 'went'].every(name => shown[index][name] === mark[name]));
+        if (!same) {
+            setEditorMarks(tab, 'change', marks);
+            showChangePlaces(tab, marks);
+        }
+        syncChangePeek(tab);
+        blameLinesMoved(tab);
+    }
+
+    // The scroll bar has the places of all of them, a block of lines as one bar. They move with the text by themselves.
+    function showChangePlaces(tab, marks) {
+        editorViewsOf(tab).forEach(view => {
+            const { doc } = view.state;
+            ['add', 'mod', 'del'].forEach(tone => {
+                const places = [];
+                marks.forEach(mark => {
+                    if (mark.tone !== tone) return;
+                    for (let line = mark.line; line <= Math.min(mark.toLine || mark.line, doc.lines); line += 1) places.push(doc.line(line).from);
+                });
+                setScrollMarks(view, `change-${tone}`, places);
+            });
+        });
+    }
+
+    function scheduleTabChanges(tab) {
+        if (!tab.gitBase || tab.gitBase.state !== 'ready' || !editorViewsOf(tab).length) return;
+        const cost = tab.changes ? tab.changes.cost : 0;
+        const show = bind(() => { if (state.openTabs.includes(tab)) showTabChanges(tab); });
+        if (cost <= CHANGE_QUICK_MS) {
+            if (!tab.changeFrame) tab.changeFrame = requestAnimationFrame(show);
+            return;
+        }
+        clearTimeout(tab.changeTimer);
+        tab.changeTimer = setTimeout(show, Math.min(CHANGE_PAUSE_MS[1], Math.max(CHANGE_PAUSE_MS[0], cost * 6)));
+    }
+
+    // Only the first editor of a tab tells: the second one follows it.
+    registerEditorExtension('changes', {
+        create: (tab, cm) => cm.EditorView.updateListener.of(bind(update => {
+            const { changes } = tab;
+            if (update.geometryChanged && update.view.csCodeRoom) keepCodeRoom(update.view);
+            if (update.startState.readOnly !== update.state.readOnly) setTimeout(bind(() => syncChangePeek(tab)), 0);
+            if (!update.docChanged || !changes || update.view !== tab.view) return;
+            const known = changes.last === update.startState.doc;
+            changes.edits = !known ? null : changes.edits ? changes.edits.composeDesc(update.changes.desc) : update.changes.desc;
+            changes.last = known ? update.state.doc : null;
+        }))
+    });
+
+    on('file-change', ({ tab }) => scheduleTabChanges(tab));
+    on('editor-mount', ({ tab }) => showTabChanges(tab));
+    on('settings', ({ source }) => {
+        if (source !== 'editor') return;
+        state.openTabs.forEach(tab => {
+            if (!editorViewsOf(tab).length) return;
+            showTabChanges(tab);
+        });
+    });
+
+    // What stands between the lines (the card of a change, the row of a conflict) stays in sight while long lines are moved
+    // sideways. The style needs to know for that where the code begins and how much of its width can be seen.
+    const NARROW_ROOM = 440; // pixels; the card of a change does not fit into one row there
+
+    function keepCodeRoom(view) {
+        view.csCodeRoom = true;
+        view.requestMeasure({
+            key: 'code-room',
+            read: () => {
+                const { scrollDOM, contentDOM } = view;
+                const left = Math.round(contentDOM.getBoundingClientRect().left - scrollDOM.getBoundingClientRect().left + scrollDOM.scrollLeft);
+                return [left + 'px', Math.max(0, scrollDOM.clientWidth - left) + 'px'];
+            },
+            write: ([left, room]) => {
+                const { style, dataset } = view.scrollDOM;
+                const size = parseInt(room, 10) < NARROW_ROOM ? 'narrow' : '';
+                if ((dataset.codeRoom || '') !== size) dataset.codeRoom = size;
+                if (style.getPropertyValue('--cs-code-left') !== left) style.setProperty('--cs-code-left', left);
+                if (style.getPropertyValue('--cs-code-room') !== room) style.setProperty('--cs-code-room', room);
+            }
+        });
+    }
+
+    /* ---- The bar ---- */
+
+    // What the colour says, in words.
+    function changeMarkTitle({ tone, staged, line, toLine, went }) {
+        const count = went || toLine - line + 1;
+        const text = tone === 'add' ? countedText('codeStudio.changeAdded', ['1 new line', '1 new line', '{{count}} new lines'], count)
+            : tone === 'del' ? countedText('codeStudio.changeDeleted', ['1 line deleted here', '1 line deleted here', '{{count}} lines deleted here'], count)
+                : countedText('codeStudio.changeModified', ['1 changed line', '1 changed line', '{{count}} changed lines'], count);
+        return staged ? tr('codeStudio.changeIsStaged', '{{text}}, staged', { text }) : text;
+    }
+
+    registerGutterSign('change', {
+        lane: 'bar', order: 10,
+        sign: mark => ({ kind: [mark.staged ? 'staged' : '', mark.below ? 'below' : ''].filter(Boolean).join(' '), title: changeMarkTitle(mark) }),
+        press: ({ tab, view, line }) => toggleChangePeek(tab, view, line),
+        menu: ({ tab, view, line, event }) => openChangeMenu(tab, view, line, event)
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/change-peek.js */
+    // The old lines of one change, in place: a card with the actions, the lines as Git has them, and below them the new lines,
+    // which are those of the editor and can be edited. One is open at a time in a window.
+    //
+    //   openChangePeek(tab, view, change)    also when another one is open
+    //   closeChangePeek()
+    //   goToChange(1), goToChange(-1)        the next one, the previous one, around the end of the file
+    //   syncChangePeek(tab)                  after the text or Git has changed: the same change as it is now, or none
+    //
+    // The place of the card moves with the text, everything else is asked from tabChanges() again.
+
+    const PEEK_LINES = 400;            // more old lines are counted, not shown
+    const PEEK_CONTEXT = 200;          // lines in front that are read for the colours
+    const PEEK_EMPHASIS_LENGTH = 20000;
+    const PEEK_EMPHASIS_SHARE = 0.65;  // when more than that differs, single words say nothing
+
+    const peekParts = onceForEditor(cm => {
+        const { Decoration, EditorView, Facet, GutterMarker, RangeSet, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define();
+        const act = Facet.define(); // (action, view) => runs a button of the card inside the window of its tab
+        class PeekCard extends WidgetType {
+            constructor(face) {
+                super();
+                this.face = face;
+                this.look = JSON.stringify(face);
+            }
+
+            eq(other) {
+                return other.look === this.look;
+            }
+
+            get estimatedHeight() {
+                return 48;
+            }
+
+            toDOM(view) {
+                const run = action => view.state.facet(act).forEach(answer => answer(action, view));
+                return drawPeekCard(buildPeekCard(run), this.face);
+            }
+
+            updateDOM(element) {
+                drawPeekCard(element, this.face);
+                return true;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        class PeekLine extends WidgetType {
+            constructor(row, place) {
+                super();
+                this.row = row;
+                this.place = place;
+            }
+
+            eq(other) {
+                return other.row.look === this.row.look && other.place === this.place;
+            }
+
+            get estimatedHeight() {
+                return this.row.height;
+            }
+
+            toDOM() {
+                return drawPeekLine(this.row);
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const besideOld = new class extends GutterMarker { elementClass = 'cs-peek-old'; }();
+        const besideNew = new class extends GutterMarker { elementClass = 'cs-peek-new'; }();
+        const newLine = Decoration.line({ class: 'cs-peek-new' });
+        const newPart = Decoration.mark({ class: 'cs-peek-part' });
+        const draw = ({ face, rows, place, below, from, to, parts }, doc) => {
+            const at = below ? doc.length : place;
+            const side = below ? 1 : -2000;
+            const lines = [];
+            for (let line = from; line <= to; line += 1) lines.push(doc.line(line).from);
+            return {
+                drawn: Decoration.set([
+                    Decoration.widget({ widget: new PeekCard(face), block: true, side }).range(at),
+                    ...rows.map((row, index) => Decoration.widget({ widget: new PeekLine(row, index), block: true, side: side + 1 + index }).range(at)),
+                    ...lines.map(start => newLine.range(start)),
+                    ...parts.map(([start, end]) => newPart.range(start, end))
+                ], true),
+                beside: RangeSet.of(lines.map(start => besideNew.range(start)))
+            };
+        };
+        const none = { place: -1, below: false, look: '', drawn: Decoration.none, beside: RangeSet.empty };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value !== none) {
+                    next = { ...value, place: transaction.changes.mapPos(value.place, -1), drawn: value.drawn.map(transaction.changes), beside: value.beside.map(transaction.changes) };
+                }
+                transaction.effects.forEach(effect => {
+                    if (effect.is(set)) next = effect.value ? { place: effect.value.place, below: effect.value.below, look: effect.value.look, ...draw(effect.value, transaction.newDoc) } : none;
+                });
+                return next;
+            },
+            provide: own => [EditorView.decorations.from(own, value => value.drawn), cm.gutterLineClass.from(own, value => value.beside)]
+        });
+        return { set, act, field, none, beside: cm.gutterWidgetClass.of((_view, widget) => (widget instanceof PeekLine ? besideOld : null)) };
+    });
+
+    registerEditorExtension('change-peek', {
+        order: 5,
+        create: (tab, cm) => [
+            peekParts(cm).field, peekParts(cm).beside,
+            peekParts(cm).act.of(bind((action, view) => runPeekAction(tab, view, action))),
+            cm.keymap.of([{
+                key: 'Escape',
+                run: bind(view => (cm.completionStatus(view.state) || !state.changePeek || state.changePeek.view !== view ? false : closeChangePeek()))
+            }])
+        ]
+    });
+
+    /* ---- What is shown ---- */
+
+    // The card stays the same element while its texts change, so the focus stays on its button.
+    function buildPeekCard(run) {
+        const room = document.createElement('div');
+        room.className = 'cs-peek';
+        room.addEventListener('mousedown', event => event.preventDefault()); // The caret stays where it is.
+        const card = document.createElement('div');
+        card.className = 'cs-peek-card';
+        card.setAttribute('role', 'group');
+        const text = document.createElement('span');
+        text.className = 'cs-peek-title';
+        const numbers = document.createElement('span');
+        numbers.className = 'cs-peek-numbers';
+        const note = document.createElement('span');
+        note.className = 'cs-peek-note';
+        const actions = document.createElement('span');
+        actions.className = 'cs-peek-actions';
+        ['previous', 'next', 'discard', 'unstage', 'stage', 'close'].forEach(name => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.peekAction = name;
+            button.className = name === 'stage' ? 'cs-btn is-small is-primary' : ['discard', 'unstage'].includes(name) ? 'cs-btn is-small is-ghost' : 'cs-iconbtn is-small';
+            button.addEventListener('click', () => run(name));
+            actions.append(button);
+        });
+        card.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            run('close');
+        });
+        card.append(text, numbers, note, actions);
+        room.append(card);
+        return room;
+    }
+
+    function drawPeekCard(room, { title, label, plus, minus, note, buttons }) {
+        const card = room.firstChild;
+        setAttribute(card, 'aria-label', label);
+        const [text, numbers, remark, actions] = card.children;
+        setText(text, title);
+        numbers.innerHTML = (plus ? `<b data-cs-tone="add">+${esc(plus)}</b>` : '') + (minus ? `<b data-cs-tone="del">\u2212${esc(minus)}</b>` : '');
+        setText(remark, note);
+        remark.title = note;
+        remark.hidden = !note;
+        Array.from(actions.children).forEach(button => {
+            const look = buttons[button.dataset.peekAction];
+            button.hidden = !look;
+            if (!look) return;
+            setAttribute(button, 'title', look.title);
+            setAttribute(button, 'aria-label', look.label);
+            setAttribute(button, 'aria-disabled', look.reason ? 'true' : null);
+            if (look.icon) setIcon(button, look.icon, 15);
+            else setText(button, look.label);
+        });
+        return room;
+    }
+
+    function drawPeekLine({ text, spans, start, parts, more, indent }) {
+        const row = document.createElement('div');
+        row.className = 'cs-peek-row';
+        if (more) {
+            row.classList.add('is-more');
+            row.textContent = more;
+            return row;
+        }
+        // renderStaticLine() makes one element for each piece, in the same order.
+        const pieces = peekPieces(text, spans, start, parts);
+        const code = renderStaticLine(text, pieces);
+        Array.from(code.children).forEach((element, index) => { if (pieces[index].part) element.classList.add('cs-peek-part'); });
+        if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
+        const sign = document.createElement('span');
+        sign.className = 'cs-sr';
+        sign.textContent = '\u2212 ';
+        row.append(sign, code);
+        return row;
+    }
+
+    // The coloured pieces of a line, cut where a changed part begins or ends.
+    function peekPieces(text, spans, start, parts) {
+        const pieces = [];
+        const inside = spans.map(span => ({ from: Math.max(0, span.from - start), to: Math.min(text.length, span.to - start), role: span.role })).filter(span => span.from < span.to);
+        const edges = [...new Set([0, text.length, ...inside.flatMap(span => [span.from, span.to]), ...parts.flat()])].filter(edge => edge >= 0 && edge <= text.length).sort((a, b) => a - b);
+        edges.slice(1).forEach((to, index) => {
+            const from = edges[index];
+            const span = inside.find(item => item.from <= from && item.to >= to);
+            pieces.push({ from, to, role: span ? span.role : 'plain', part: parts.some(part => part[0] <= from && part[1] >= to) });
+        });
+        return pieces;
+    }
+
+    // What differs inside of the lines: [from, to] in the old and in the new text. Nothing when the lines have little in common.
+    function peekEmphasis(before, after) {
+        if (!before || !after || before.length + after.length > PEEK_EMPHASIS_LENGTH) return [[], []];
+        const ranges = state.cmModule.presentableDiff(before, after, { scanLimit: 500, timeout: 20 });
+        const share = ranges.reduce((sum, range) => sum + range.toA - range.fromA + range.toB - range.fromB, 0) / (before.length + after.length);
+        if (share > PEEK_EMPHASIS_SHARE) return [[], []];
+        return [partsOfLines(before, ranges.map(range => [range.fromA, range.toA])), partsOfLines(after, ranges.map(range => [range.fromB, range.toB]))];
+    }
+
+    // A line that is new as a whole is coloured already, only parts of lines stand out.
+    function partsOfLines(text, ranges) {
+        const parts = [];
+        let start = 0;
+        text.split('\n').forEach(line => {
+            const end = start + line.length;
+            const [first, last] = [start + line.length - line.trimStart().length, start + line.trimEnd().length];
+            ranges.forEach(([from, to]) => {
+                const part = [Math.max(from, start), Math.min(to, end)];
+                if (part[0] < part[1] && (part[0] > first || part[1] < last)) parts.push(part);
+            });
+            start = end + 1;
+        });
+        return parts;
+    }
+
+    // The old lines with their colours. They stay the same while somebody types in the new ones.
+    function peekOldLines(tab, doc, from, to) {
+        const known = tab.changePeekLines;
+        if (known && known.doc === doc && known.from === from && known.to === to && known.language === tab.language) return known;
+        const lines = docLines(doc, from, Math.min(to, from + PEEK_LINES));
+        const above = docLines(doc, Math.max(0, from - PEEK_CONTEXT), from);
+        const lead = above.reduce((sum, line) => sum + line.length + 1, 0);
+        const spans = highlightText(state.cmModule, [...above, ...lines].join('\n'), tab.language);
+        return tab.changePeekLines = { doc, from, to, language: tab.language, lines, lead, spans };
+    }
+
+    function peekRows(tab, view, change, oldText, oldParts) {
+        const { lines, lead, spans } = oldText;
+        const [from, to] = [oldText.from, oldText.to];
+        const wrap = editorSettings().wordWrap;
+        const height = Math.round(view.defaultLineHeight);
+        const rows = [];
+        let start = 0;
+        let place = 0;
+        lines.forEach(text => {
+            const end = start + text.length;
+            while (place < spans.length && spans[place].to <= lead + start) place += 1;
+            const own = [];
+            for (let index = place; index < spans.length && spans[index].from < lead + end; index += 1) own.push(spans[index]);
+            const parts = oldParts.filter(part => part[0] < end && part[1] > start).map(part => [Math.max(0, part[0] - start), Math.min(text.length, part[1] - start)]);
+            const indent = wrap ? wrapIndentColumns(text, view.state.tabSize) : 0;
+            rows.push({ text, spans: own, start: lead + start, parts, indent, height, look: JSON.stringify([text, parts, indent, tab.language, height]) });
+            start = end + 1;
+        });
+        const hidden = to - from - lines.length;
+        if (hidden > 0) {
+            const more = countedText('codeStudio.changeMoreLines', ['1 more line', '1 more line', '{{count}} more lines'], hidden);
+            rows.push({ more, height, look: more });
+        }
+        return rows;
+    }
+
+    // Everything that is drawn for one change.
+    function peekValue(tab, view, change) {
+        const { base, list } = tab.changes;
+        const { doc } = view.state;
+        const side = change.base === 'head' ? base.head : base.index;
+        const [old0, old1] = change.base === 'head' ? [change.a0, change.a1] : [change.i0, change.i1];
+        const oldText = peekOldLines(tab, side.doc, old0, old1);
+        const newLines = docLines(doc, change.b0, change.b1);
+        const newText = change.b1 - change.b0 > PEEK_LINES ? '' : newLines.join('\n');
+        const [oldParts, newParts] = old1 - old0 > PEEK_LINES ? [[], []] : peekEmphasis(oldText.lines.join('\n'), newText);
+        const below = change.b0 === change.b1 && change.b0 >= doc.lines;
+        const place = below ? doc.length : doc.line(change.b0 + 1).from;
+        const face = peekFace(tab, change, list, { minus: old1 - old0, plus: change.b1 - change.b0 });
+        const rows = peekRows(tab, view, change, oldText, oldParts);
+        return {
+            face, rows, place, below, from: change.b0 + 1, to: Math.min(change.b1, change.b0 + PEEK_LINES * 5),
+            parts: newParts.map(([from, to]) => [place + from, place + to]),
+            look: JSON.stringify([face, rows.map(row => row.look), place, below, change.b0, change.b1, newParts])
+        };
+    }
+
+    function peekFace(tab, change, list, { plus, minus }) {
+        const number = formatNumber(list.indexOf(change) + 1);
+        const total = formatNumber(list.length);
+        const title = tr('codeStudio.changeNumber', 'Change {{number}} of {{total}}', { number, total });
+        const { doc } = tab.view.state;
+        const lastBreak = !tab.gitBase.head.missing && plus + minus === 1 && (plus ? change.b1 === doc.lines && doc.line(doc.lines).length === 0
+            : change.a1 === tab.gitBase.head.doc.lines && change.b0 === doc.lines && tab.gitBase.head.doc.line(change.a1).length === 0);
+        const note = [
+            change.base === 'index' ? tr('codeStudio.changeOnlyStaged', 'Undone here, but still staged')
+                : change.state === 'staged' ? tr('codeStudio.gitStagedTitle', 'Staged')
+                    : change.state === 'part' ? tr('codeStudio.changePartStaged', 'Partly staged') : '',
+            lastBreak ? (plus ? tr('codeStudio.changeFinalBreakNew', 'Only the line break at the end of the file is new') : tr('codeStudio.changeFinalBreakGone', 'Only the line break at the end of the file is gone')) : ''
+        ].filter(Boolean).join(', ');
+        const writable = canWrite();
+        const reason = changeStageReason(tab);
+        const icon = (name, label, shortcut) => ({ icon: name, label, title: shortcut ? `${label} (${shortcutText(shortcut)})` : label });
+        const several = list.length > 1;
+        const button = (label, why, hint) => ({ label, reason: why, title: why || hint });
+        return {
+            title, plus: plus ? formatNumber(plus) : '', minus: minus ? formatNumber(minus) : '', note,
+            label: [title, plus ? countedText('codeStudio.changeAdded', ['1 new line', '1 new line', '{{count}} new lines'], plus) : '',
+                minus ? countedText('codeStudio.changeOldLines', ['1 old line', '1 old line', '{{count}} old lines'], minus) : '', note].filter(Boolean).join(', '),
+            buttons: {
+                previous: several && icon('change-previous', commandLabel('previous-change'), 'Shift+Alt+F5'),
+                next: several && icon('change-next', commandLabel('next-change'), 'Alt+F5'),
+                discard: writable && change.base === 'head' && button(tr('codeStudio.changeDiscard', 'Discard'), '', tr('codeStudio.changeDiscardHint', 'Puts the old lines back into the editor. Undo brings the new ones back.')),
+                unstage: writable && change.state !== 'open' && button(tr('codeStudio.gitUnstageOne', 'Unstage'), reason, tr('codeStudio.changeUnstageHint', 'Leaves this change out of the next commit')),
+                stage: writable && change.base === 'head' && change.state !== 'staged' && button(tr('codeStudio.gitStageOne', 'Stage'), reason, tr('codeStudio.changeStageHint', 'Saves the file and takes only this change into the next commit')),
+                close: icon('close', tr('desktop.close', 'Close'), 'Escape')
+            }
+        };
+    }
+
+    /* ---- Opening, moving, closing ---- */
+
+    function openChangePeek(tab, view, change, { travel = false, focus = true } = {}) {
+        const parts = peekParts();
+        if (!change || !parts || !view || !view.state.field(parts.field, false)) return false;
+        const { changePeek } = state;
+        if (changePeek && changePeek.view !== view) closeChangePeek();
+        const value = peekValue(tab, view, change);
+        const line = view.state.doc.lineAt(value.place);
+        // The lines that were clicked stay where they are on the screen: the old ones unfold above them.
+        const before = peekLineEdge(view, value) - view.scrollDOM.scrollTop;
+        state.changePeek = { tab, view };
+        keepCodeRoom(view);
+        view.dispatch({
+            effects: parts.set.of(value),
+            ...(travel ? { selection: { anchor: line.from + (/^\s*/.exec(line.text)[0].length) }, userEvent: 'select' } : {})
+        });
+        view.requestMeasure({
+            key: 'change-peek',
+            read: () => {
+                const { doc } = view.state;
+                const last = Math.min(doc.lines, Math.max(value.from, Math.min(value.to, value.from + 20)));
+                return {
+                    block: view.lineBlockAt(value.place), edge: peekLineEdge(view, value), last: view.lineBlockAt(doc.line(last).from),
+                    height: view.scrollDOM.clientHeight, top: view.scrollDOM.scrollTop, pad: view.documentPadding.top
+                };
+            },
+            write: ({ block, edge, last, height, top, pad }) => {
+                let next = travel ? top : edge - before;
+                const bottom = Math.min(last.bottom, block.top + height - 40) + pad;
+                const start = block.top + pad - 8;
+                if (start < next || bottom + 24 > next + height) next = travel ? Math.max(0, start - Math.max(16, (height - (bottom - start)) / 3)) : start < next ? start : Math.min(bottom + 24 - height, start);
+                if (Math.abs(next - top) > 1) view.scrollDOM.scrollTop = next;
+            }
+        });
+        if (focus) view.focus();
+        sayInStudio(value.face.label);
+        return true;
+    }
+
+    // The edge of the line that has no rows of the peek beside it: it does not move with them.
+    function peekLineEdge(view, { place, below }) {
+        const block = view.lineBlockAt(Math.min(place, view.state.doc.length));
+        return below ? block.top : block.bottom;
+    }
+
+    // Also while a peek of another editor is open. Returns true, so a key that closes it is used up.
+    function closeChangePeek() {
+        const { changePeek } = state;
+        const parts = peekParts();
+        state.changePeek = null;
+        if (!changePeek || !parts) return false;
+        const { view, tab } = changePeek;
+        tab.changePeekLines = null;
+        const inside = view.dom.contains(document.activeElement);
+        if (view.dom.isConnected && view.state.field(parts.field, false) !== parts.none) {
+            const value = view.state.field(parts.field);
+            const before = peekLineEdge(view, value) - view.scrollDOM.scrollTop;
+            view.dispatch({ effects: parts.set.of(null) });
+            view.requestMeasure({
+                key: 'change-peek', read: () => peekLineEdge(view, value) - before,
+                write: top => { if (Math.abs(top - view.scrollDOM.scrollTop) > 1) view.scrollDOM.scrollTop = Math.max(0, top); }
+            });
+        }
+        if (inside) view.focus();
+        return true;
+    }
+
+    function syncChangePeek(tab) {
+        const { changePeek } = state;
+        if (!changePeek || changePeek.tab !== tab) return;
+        const { view } = changePeek;
+        const parts = peekParts();
+        const value = editorViewsOf(tab).includes(view) ? view.state.field(parts.field, false) : null;
+        if (!value || value === parts.none) {
+            state.changePeek = null;
+            return;
+        }
+        const { doc } = view.state;
+        const change = changeAt(tab, doc.lineAt(Math.min(value.place, doc.length)).number);
+        if (!change) {
+            closeChangePeek();
+            return;
+        }
+        const next = peekValue(tab, view, change);
+        if (next.look !== value.look) view.dispatch({ effects: parts.set.of(next) });
+    }
+
+    // An editor that comes back keeps its state, but nobody waits for the card of last time.
+    on('editor-mount', ({ tab }) => {
+        const parts = peekParts();
+        if (state.changePeek && state.changePeek.tab === tab && !editorViewsOf(tab).includes(state.changePeek.view)) state.changePeek = null;
+        editorViewsOf(tab).forEach(view => {
+            const value = parts && view.state.field(parts.field, false);
+            if (value && value !== parts.none && !(state.changePeek && state.changePeek.view === view)) view.dispatch({ effects: parts.set.of(null) });
+        });
+    });
+
+    function toggleChangePeek(tab, view, line) {
+        const change = changeAt(tab, line);
+        if (!change) return false;
+        const { changePeek } = state;
+        if (changePeek && changePeek.view === view && shownChange() === change) return closeChangePeek();
+        return openChangePeek(tab, view, change);
+    }
+
+    // The change whose card is open.
+    function shownChange() {
+        const { changePeek } = state;
+        if (!changePeek || !editorViewsOf(changePeek.tab).includes(changePeek.view)) return null;
+        const { doc } = changePeek.view.state;
+        const value = changePeek.view.state.field(peekParts().field, false);
+        return value && value.place >= 0 ? changeAt(changePeek.tab, doc.lineAt(Math.min(value.place, doc.length)).number) : null;
+    }
+
+    // What a command without a pointer means: the open change, else the one at the caret.
+    function chosenChange() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        if (!view || !view.state || !view.state.doc) return null;
+        const open = state.changePeek && state.changePeek.tab === tab ? shownChange() : null;
+        const change = open || changeAt(tab, view.state.doc.lineAt(view.state.selection.main.head).number);
+        return change ? { tab, view, change } : null;
+    }
+
+    function goToChange(step) {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        const list = tab ? tabChanges(tab) : NO_CHANGES;
+        if (!view || !list.length) return false;
+        const { doc, selection } = view.state;
+        const open = state.changePeek && state.changePeek.view === view ? shownChange() : null;
+        let at = open ? list.indexOf(open) + step : 0;
+        if (!open) {
+            // Without a card the first key shows the change the caret stands in, or the nearest one in that direction.
+            const line = doc.lineAt(selection.main.head).number - 1;
+            const here = CHANGES.changeAtLine(list, line, doc.lines);
+            const next = list.findIndex(change => change.b0 > line);
+            at = here ? list.indexOf(here) : step > 0 ? Math.max(0, next) : (next < 0 ? list.length : next) - 1;
+        }
+        return openChangePeek(tab, view, list[(at + list.length) % list.length], { travel: true });
+    }
+
+    function runPeekAction(tab, view, action) {
+        const change = shownChange();
+        if (action === 'close') closeChangePeek();
+        else if (action === 'next' || action === 'previous') goToChange(action === 'next' ? 1 : -1);
+        else if (change && action === 'discard') discardChange(tab, view, change);
+        else if (change) stageChange(tab, change, action === 'stage');
+    }
+
+    // For somebody who does not see the card or the line.
+    function sayInStudio(text) {
+        const root = studioRoot();
+        if (!root) return;
+        let region = root.querySelector(':scope > [data-studio-says]');
+        if (!region) {
+            region = document.createElement('div');
+            region.className = 'cs-sr';
+            region.dataset.studioSays = '';
+            region.setAttribute('role', 'status');
+            root.append(region);
+        }
+        region.textContent = '';
+        setTimeout(() => { region.textContent = text; }, 60);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/change-stage.js */
+    // Single changes on their way into the next commit, out of it, and back to the old lines.
+    //
+    //   stageChange(tab, change, on)          on: into the index, else the lines of HEAD go there again
+    //   discardChange(tab, view, change)      the old lines come back into the editor, as one step of undo; the disk stays as it is
+    //
+    // The text of the index is put together here (composeStage() in change-model.js) and handed over with the blob it was made
+    // from: when something else has written the index in between, the server refuses it.
+
+    // Why the button is there but cannot be used; '' when it can.
+    function changeStageReason(tab) {
+        const base = tab.gitBase;
+        if (base && base.unlisted) return tr('codeStudio.changeUnlisted', 'Git no longer tracks this file. Stage the whole file first.');
+        return '';
+    }
+
+    // Who stages change after change is faster than Git: the next one waits until the last one is through.
+    async function whenGitIsFree(target, review) {
+        for (let tries = 0; tries < 300 && gitOwnerLive(target, review); tries += 1) {
+            if (!review.busy && !review.syncing && !review.moving) return true;
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        return false;
+    }
+
+    async function stageChange(tab, change, on) {
+        const target = state;
+        const lasting = gitLastingReason();
+        const reason = lasting || changeStageReason(tab);
+        if (reason) {
+            showNotice({ tone: 'warning', text: reason });
+            return false;
+        }
+        const review = target.gitReview;
+        const here = sameWorkspace(target);
+        const { repository } = tab.gitBase;
+        const same = sameChange(tab, change);
+        if (tab.modified && !await saveTab(target, tab)) return false;
+        if (!here() || !await whenGitIsFree(target, review)) return false;
+        if (!target.openTabs.includes(tab)) return false;
+        return runWithInstance(target, () => {
+            const now = tab.gitBase.repository === repository ? tabChanges(tab).find(same) : null;
+            if (!now) {
+                showNotice({ tone: 'warning', text: tr('codeStudio.changeMoved', 'The lines have changed in the meantime. Look at the change again.') });
+                return false;
+            }
+            return now.state === (on ? 'staged' : 'open') || sendStagedChange(tab, now, on);
+        });
+    }
+
+    // Knows a change again after a save, after another one was staged and after edits elsewhere: the lines of HEAD do not move.
+    function sameChange(tab, change) {
+        const lines = docLines(tabDoc(tab), change.b0, change.b1).join('\n');
+        return item => item.a0 === change.a0 && item.a1 === change.a1 && item.b1 - item.b0 === change.b1 - change.b0 && docLines(tabDoc(tab), item.b0, item.b1).join('\n') === lines;
+    }
+
+    async function sendStagedChange(tab, change, on) {
+        const target = state;
+        const base = tab.gitBase;
+        const text = on
+            ? CHANGES.composeStage({ indexRaw: base.index.raw, bufferText: tab.content, change, fallback: CHANGES.commonEnd(CHANGES.splitRaw(base.head.raw)) || tab.eol })
+            : CHANGES.composeUnstage({ indexRaw: base.index.raw, headRaw: base.head.raw, change });
+        // The first lines of an empty file, and the last ones that leave a new file: Git knows better which line ends it wants
+        // and that the file is not in the index any more.
+        const whole = on ? !base.index.raw.includes('\n') && tabChanges(tab).length === 1 : base.head.missing;
+        const label = on ? tr('codeStudio.gitStaging', 'Staging') : tr('codeStudio.gitUnstaging', 'Unstaging');
+        const send = () => (whole ? (on ? apiClient.gitStage([base.file], base.repository) : apiClient.gitUnstage([base.file], base.repository))
+            : apiClient.gitStageContent(base.file, base.index.blob, text, base.repository));
+        const same = sameChange(tab, change);
+        let refused = null;
+        const done = await gitMutation(label, async () => {
+            try {
+                return await send();
+            } catch (err) {
+                // These have their own answer below.
+                if (!['git_diff_changed', 'git_file_conflicted', 'git_filtered_file'].includes(GIT_MODEL.errorCode(err))) throw err;
+                refused = GIT_MODEL.errorCode(err);
+                return null;
+            }
+        }, answer => {
+            if (!answer || whole || tab.gitBase !== base) return;
+            // The bar changes at once; the look at Git that follows says the same.
+            tab.gitBaseRead = null; // What is on its way may still have the index of before.
+            const index = answer.blob === base.head.blob ? base.head : { ...gitBaseSide({ content: text, blob: answer.blob }) };
+            takeGitBase(tab, { ...base, index });
+        });
+        if (!isLiveInstance(target)) return false;
+        if (refused) runWithInstance(target, () => (refused === 'git_filtered_file' ? offerWholeFile(tab, base) : tellIndexMoved(tab, same, on)));
+        // A repository that is not the shown one is not read again by gitMutation().
+        if (done && !refused && base.repository !== target.gitRepository) runWithInstance(target, () => { tab.gitBaseRead = null; loadGitBase(tab); });
+        return done && !refused;
+    }
+
+    async function tellIndexMoved(tab, same, on) {
+        const target = state;
+        tab.gitBaseRead = null;
+        await loadGitBase(tab);
+        if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return;
+        runWithInstance(target, () => sayIndexMoved(tab, same, on));
+    }
+
+    function sayIndexMoved(tab, same, on) {
+        const now = tabChanges(tab).find(same);
+        if (now && now.state === (on ? 'staged' : 'open')) return; // It has done just that.
+        showNotice({ tone: 'warning', text: tr('codeStudio.changeIndexMoved', 'Something else has staged this file in the meantime. The marks show it now, try again.') });
+    }
+
+    // Git changes such a file on its way into the index (Git LFS, another encoding): a part of it cannot be put together here.
+    function offerWholeFile(tab, base) {
+        const { name } = GIT_MODEL.splitPath(base.file);
+        showNotice({
+            tone: 'warning', text: tr('codeStudio.changeWholeOnly', 'Git converts {{name}} when it is staged. Only the whole file can be staged.', { name }),
+            actions: [{ id: 'whole', label: tr('codeStudio.changeStageFile', 'Stage the whole file'), run: () => gitMutation(tr('codeStudio.gitStaging', 'Staging'), () => apiClient.gitStage([base.file], base.repository)) }]
+        });
+    }
+
+    function discardChange(tab, view, change) {
+        const base = tab.gitBase;
+        if (!canWrite() || !base || base.state !== 'ready' || change.base !== 'head') return false;
+        const doc = tabDoc(tab);
+        let lines = docLines(base.head.doc, change.a0, change.a1);
+        // In a text with several kinds of line ends "\r" is a part of the line.
+        if (tab.mixed && base.head.raw.includes('\r\n')) {
+            const { texts, ends } = CHANGES.splitRaw(base.head.raw);
+            lines = texts.slice(change.a0, change.a1).map((text, index) => text + (ends[change.a0 + index] === '\r\n' ? '\r' : ''));
+        }
+        const open = state.changePeek && state.changePeek.tab === tab;
+        if (open) closeChangePeek();
+        if (!applyTabChanges(tab, CHANGES.replaceLines(doc, change.b0, change.b1, lines), 'input.discard')) return false;
+        showTabChanges(tab);
+        flashStatus(tr('codeStudio.changeDiscarded', 'The old lines are back. {{keys}} undoes it.', { keys: shortcutText('Ctrl+Z') }), 5000);
+        if (view) view.focus();
+        return true;
+    }
+
+    // The menu of a bar, with the right button.
+    function openChangeMenu(tab, view, line, event) {
+        const change = changeAt(tab, line);
+        if (!change) return null;
+        const reason = gitLastingReason() || changeStageReason(tab);
+        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const old = change.base === 'head' ? [tab.gitBase.head.doc, change.a0, change.a1] : [tab.gitBase.index.doc, change.i0, change.i1];
+        return openMenu(event, [
+            { label: tr('codeStudio.changeShow', 'Show the old lines'), icon: 'diff', run: () => openChangePeek(tab, view, change) },
+            { type: 'separator' },
+            change.base === 'head' && change.state !== 'staged' && { label: tr('codeStudio.changeStage', 'Stage this change'), icon: 'stage', disabled: !!reason, reason, run: () => stageChange(tab, change, true) },
+            change.state !== 'open' && { label: tr('codeStudio.changeUnstage', 'Unstage this change'), icon: 'unstage', disabled: !!reason, reason, run: () => stageChange(tab, change, false) },
+            change.base === 'head' && { label: tr('codeStudio.changeDiscardThis', 'Discard this change'), icon: 'discard', disabled: !!locked, reason: locked, run: () => discardChange(tab, view, change) },
+            { type: 'separator' },
+            old[2] > old[1] && { label: tr('codeStudio.changeCopyOld', 'Copy the old lines'), icon: 'copy', run: () => copyTextToClipboard(docLines(...old).join('\n') + '\n') }
+        ].filter(Boolean), { label: tr('codeStudio.changeMenu', 'This change') });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-blame.js */
+    // Who wrote a line. Git is asked once for each file and commit, for the lines as they are in HEAD; the changes of the file
+    // (change-gutter.js) say where these lines are now. So the names stay beside their lines while somebody types, and a line
+    // that was changed is "not committed yet".
+    //
+    //   blameOfLine(tab, line)    { entry } of a line from one, { fresh: true } for a changed one, null when nobody knows
+    //   loadTabBlame(tab)         resolves when the answer for the shown commit is here; fails like every request
+    //
+    // This file also has the gutter beside the code. The text behind the line of the caret is in blame-line.js.
 
     function gitBlameUncommitted(entry) {
         return !entry || /^0+$/.test(String(entry.hash || ''));
     }
 
-    // GutterMarker comes from the dynamically imported CodeMirror bundle, so the subclass is built on first use.
-    function gitBlameMarkerClass(cm) {
-        if (gitBlameMarkerType && gitBlameMarkerBase === cm.GutterMarker) return gitBlameMarkerType;
-        gitBlameMarkerBase = cm.GutterMarker;
-        gitBlameMarkerType = class GitBlameMarker extends cm.GutterMarker {
+    const BLAME_RETRY_MS = 15000;
+
+    function blameMayBeAsked(tab) {
+        const { blame, gitBase } = tab;
+        return !blame || blame.commit !== gitBase.commit || !blame.failed || performance.now() - blame.failed > BLAME_RETRY_MS;
+    }
+
+    // The answer belongs to a commit. After a new one the old answer stays until the next is here. again: somebody asks for it
+    // by hand, so a failure of a moment ago does not count.
+    function loadTabBlame(tab, again = false) {
+        const target = state;
+        const base = tab.gitBase;
+        if (!base || base.state !== 'ready' || !base.commit || base.head.missing) return Promise.resolve(null);
+        const known = tab.blame;
+        const file = base.renamedFrom || base.file;
+        const same = !!known && known.commit === base.commit && known.file === file && known.repository === base.repository;
+        if (same && !(known.failed && (again || blameMayBeAsked(tab)))) return known.request;
+        const ask = requestsOf(target);
+        const blame = { commit: base.commit, file, repository: base.repository, lines: known && known.file === file ? known.lines : null };
+        blame.request = ask(() => apiClient.gitBlame(file, base.repository)).then(answer => {
+            const lines = [];
+            (Array.isArray(answer.lines) ? answer.lines : []).forEach(entry => { if (entry && entry.line > 0) lines[entry.line - 1] = entry; });
+            blame.lines = lines;
+            return blame;
+        });
+        blame.request.catch(() => { blame.failed = performance.now(); });
+        tab.blame = blame;
+        return blame.request;
+    }
+
+    function blameOfLine(tab, line) {
+        const base = tab.gitBase;
+        if (!base || base.state !== 'ready') return null;
+        const list = tabChanges(tab);
+        if (!tab.changes) return null; // Too long to be compared: nobody knows where the lines are now.
+        const place = base.head.missing ? null : CHANGES.baseLineFor(list, line - 1);
+        if (place === null) return { fresh: true };
+        const entry = tab.blame && tab.blame.lines && tab.blame.lines[place];
+        return !entry ? null : gitBlameUncommitted(entry) ? { fresh: true } : { entry };
+    }
+
+    /* ---- The gutter ---- */
+
+    const blameGutterParts = onceForEditor(cm => {
+        const set = cm.StateEffect.define();
+        class BlameMarker extends cm.GutterMarker {
             constructor(entry, first) {
                 super();
                 this.entry = entry;
@@ -20211,106 +21750,1082 @@
             }
 
             toDOM() {
-                const element = document.createElement('div');
-                const entry = this.entry;
-                element.className = 'cs-blame-entry' + (this.first ? ' first' : '');
-                const uncommitted = gitBlameUncommitted(entry);
-                if (uncommitted) element.classList.add('uncommitted');
-                element.title = uncommitted ? tr('codeStudio.gitNotCommitted', 'Not committed yet') : String(entry.summary || '');
-                if (this.first) {
-                    element.textContent = uncommitted
-                        ? tr('codeStudio.gitNotCommitted', 'Not committed yet')
-                        : [entry.author || '', gitRelativeDate(entry.date), entry.short || String(entry.hash || '').slice(0, 7)].filter(Boolean).join(' · ');
-                }
-                return element;
+                return blameEntryElement(this.entry, this.first);
             }
+        }
+        const field = cm.StateField.define({
+            create: () => cm.RangeSet.empty,
+            update(value, transaction) {
+                for (const effect of transaction.effects) if (effect.is(set)) return effect.value;
+                return transaction.docChanged ? value.map(transaction.changes) : value;
+            }
+        });
+        class BlameTop {
+            constructor(view) {
+                this.view = view;
+                this.box = document.createElement('div');
+                this.box.className = 'cs-blame-top';
+                this.box.setAttribute('aria-hidden', 'true');
+                this.box.hidden = true;
+                this.shown = null;
+                view.dom.append(this.box);
+                this.measure = { key: this, read: () => this.read(), write: found => this.write(found) };
+                this.onScroll = () => view.requestMeasure(this.measure);
+                view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
+                view.requestMeasure(this.measure);
+            }
+
+            update(update) {
+                if (update.docChanged || update.geometryChanged || update.startState.field(field, false) !== update.state.field(field, false)) this.view.requestMeasure(this.measure);
+            }
+
+            markerAt(block) {
+                let found = null;
+                this.view.state.field(field).between(block.from, block.from, (_from, _to, marker) => { found = marker; });
+                return found;
+            }
+
+            read() {
+                const { view } = this;
+                const top = view.scrollDOM.scrollTop - view.documentPadding.top;
+                if (top <= 0) return null;
+                const block = view.lineBlockAtHeight(top);
+                const marker = this.markerAt(block);
+                const next = block.to < view.state.doc.length ? this.markerAt(view.lineBlockAt(block.to + 1)) : null;
+                const gutter = view.dom.querySelector('.cs-blame-gutter');
+                if (!marker || !gutter || (next && next.first) || (marker.first && block.top >= top)) return null;
+                return { marker, width: gutter.offsetWidth, height: view.defaultLineHeight };
+            }
+
+            write(found) {
+                this.box.hidden = !found;
+                if (!found) return;
+                this.box.style.cssText = `width:${found.width}px;height:${found.height}px;line-height:${found.height}px`;
+                if (this.shown === found.marker.entry && this.box.firstChild) return;
+                this.shown = found.marker.entry;
+                this.box.replaceChildren(blameEntryElement(this.shown, true));
+            }
+
+            destroy() {
+                this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
+                this.box.remove();
+            }
+        }
+        return { set, field, BlameMarker, top: cm.ViewPlugin.fromClass(BlameTop) };
+    });
+
+    function blameEntryElement(entry, named) {
+        const element = document.createElement('div');
+        element.className = `cs-blame-entry${named ? ' first' : ''}${entry ? '' : ' uncommitted'}`;
+        if (entry) element.style.setProperty('--cs-blame-age', blameAge(entry.date));
+        if (!named) return element;
+        const part = (className, text) => {
+            const span = document.createElement('span');
+            span.className = className;
+            span.textContent = text;
+            element.append(span);
         };
-        return gitBlameMarkerType;
+        if (!entry) part('cs-blame-who', tr('codeStudio.gitNotCommitted', 'Not committed yet'));
+        else {
+            part('cs-blame-who', entry.author || '');
+            part('cs-blame-when', gitRelativeDate(entry.date));
+            part('cs-blame-hash', entry.short || String(entry.hash).slice(0, 7));
+        }
+        return element;
     }
 
-    // Content of the per-view blame compartment: a gutter that shows author, relative date and
-    // short hash on the first line of each run of lines from one commit; a click opens the commit.
+    // One for a commit of today, a tenth for one that is years old: the stripe beside the names gets paler with the age.
+    function blameAge(date) {
+        const days = Math.max(0, (Date.now() - Date.parse(date || 0)) / 86400000);
+        return Math.max(0.12, 1 - Math.log10(1 + days) / 3).toFixed(2);
+    }
+
+    // What the blame compartment of an editor holds, see createCodeMirrorEditor().
     function gitBlameExtensions(cm, tab) {
-        if (!cm || typeof cm.gutter !== 'function' || typeof cm.GutterMarker !== 'function') return [];
-        if (!tab || !tab.blameOn || !Array.isArray(tab.blameLines)) return [];
-        const Marker = gitBlameMarkerClass(cm);
-        const byLine = [];
-        tab.blameLines.forEach(entry => {
-            if (entry && entry.line > 0) byLine[entry.line] = entry;
-        });
-        const markers = [];
-        const markerAt = number => {
-            const entry = byLine[number];
-            if (!entry) return null;
-            if (!markers[number]) {
-                const previous = byLine[number - 1];
-                markers[number] = new Marker(entry, !previous || previous.hash !== entry.hash);
-            }
-            return markers[number];
-        };
-        const instance = state;
-        return [cm.gutter({
+        if (!cm || typeof cm.gutter !== 'function' || !tab || !tab.blameOn) return [];
+        const { field, top } = blameGutterParts(cm);
+        const lineOf = (view, block) => view.state.doc.lineAt(block.from).number;
+        return [field.init(() => blameMarkers(cm, tab, tab.view ? tab.view.state.doc : null)), top, cm.gutter({
             class: 'cs-blame-gutter',
-            lineMarker: (view, line) => markerAt(view.state.doc.lineAt(line.from).number),
-            lineMarkerChange: update => update.docChanged,
+            markers: view => view.state.field(field),
             domEventHandlers: {
-                click: bindInstance(instance, (view, line) => {
-                    const entry = byLine[view.state.doc.lineAt(line.from).number];
-                    if (!entry || gitBlameUncommitted(entry)) return false;
-                    openGitCommit(entry.hash, { path: tab.blamePath, repository: tab.blameRepository });
+                mousedown(_view, _block, event) {
+                    event.preventDefault();
+                    return true;
+                },
+                click: bind((view, block, event) => {
+                    const found = blameOfLine(tab, lineOf(view, block));
+                    if (!found || !found.entry) return false;
+                    openBlameCard(tab, found.entry, event.target.closest('.cm-gutterElement') || event);
                     return true;
                 })
             }
         })];
     }
 
-    function applyGitBlame(tab) {
+    function blameMarkers(cm, tab, doc) {
+        if (!doc || !tab.blame || !tab.blame.lines) return cm.RangeSet.empty;
+        const { BlameMarker } = blameGutterParts(cm);
+        const ranges = [];
+        let before = null;
+        let from = 0;
+        let line = 0;
+        for (const lines = doc.iterLines(); !lines.next().done;) {
+            line += 1;
+            const found = blameOfLine(tab, line);
+            if (found) {
+                const key = found.fresh ? 'fresh' : found.entry.hash;
+                ranges.push(new BlameMarker(found.entry || null, key !== before).range(from));
+                before = key;
+            } else before = null;
+            from += lines.value.length + 1;
+        }
+        return cm.RangeSet.of(ranges);
+    }
+
+    // After every change of the text or of Git. The gutter is only built again when lines have moved against HEAD.
+    function blameLinesMoved(tab) {
+        blameLineMoved(tab);
         const cm = state.cmModule;
-        if (!cm || !tab) return;
-        (tab.views || []).forEach(view => {
-            if (!view || !view.csBlame) return;
-            // The gutter moves the text. CodeMirror draws the selection again only when it is set.
-            try { view.dispatch({ effects: view.csBlame.reconfigure(gitBlameExtensions(cm, tab)), selection: view.state.selection }); } catch (_) {}
+        if (!cm || !tab.blameOn || !tab.gitBase) return;
+        const { set, field } = blameGutterParts(cm);
+        const look = tab.changes ? tab.changes.list.map(({ a0, a1, b0, b1 }) => [a0, a1, b0, b1].join()).join(' ') : '';
+        editorViewsOf(tab).forEach(view => {
+            if (!view.state.field(field, false)) return;
+            const { shown } = tab.blameShown && tab.blameShown.view === view ? tab.blameShown : {};
+            if (shown && shown.look === look && shown.blame === tab.blame && shown.lines === (tab.blame && tab.blame.lines)) return;
+            view.dispatch({ effects: set.of(blameMarkers(cm, tab, view.state.doc)) });
+            tab.blameShown = { view, shown: { look, blame: tab.blame, lines: tab.blame && tab.blame.lines } };
         });
     }
 
+    function applyGitBlame(tab) {
+        const cm = state.cmModule;
+        if (!cm || !tab) return;
+        tab.blameShown = null;
+        editorViewsOf(tab).forEach(view => {
+            // The gutter moves the text. CodeMirror draws the selection again only when it is set.
+            if (view.csBlame) view.dispatch({ effects: view.csBlame.reconfigure(gitBlameExtensions(cm, tab)), selection: view.state.selection });
+        });
+        blameLinesMoved(tab);
+    }
+
     // Command "Git: Toggle Blame" for the active editor.
-    function toggleGitBlame() {
+    async function toggleGitBlame() {
         const tab = activeTab();
-        if (!tab || isVirtualTab(tab)) return undefined;
+        if (!isSourceTab(tab)) return undefined;
+        const target = state;
         tab.blameOn = !tab.blameOn;
-        // A modified buffer no longer matches the blamed lines: the gutter stays empty until the post-save refresh.
-        if (tab.blameOn) return tab.modified ? undefined : refreshGitBlame(tab);
-        tab.blameRequest = null;
-        tab.blameLines = null;
-        applyGitBlame(tab);
+        if (tab.blameOn) {
+            showTabChanges(tab);
+            try {
+                await loadTabBlame(tab, true);
+            } catch (err) {
+                if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return undefined;
+                tab.blameOn = false;
+                tab.blame = null;
+                if (err.code !== 'workspace_changed') runWithInstance(target, () => showGitError(err));
+                return undefined;
+            }
+            if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return undefined;
+        }
+        runWithInstance(target, () => applyGitBlame(tab));
         return undefined;
     }
 
+    // HEAD of the file is another commit now, or it is known for the first time.
     async function refreshGitBlame(tab) {
         const target = state;
-        if (!isLiveInstance(target) || !tab || !tab.blameOn || isVirtualTab(tab)) return;
-        const path = tab.path;
-        const request = tab.blameRequest = Symbol();
+        if (!tab.blameOn) {
+            blameLineMoved(tab);
+            return;
+        }
         try {
-            // The file can belong to another repository than the one the panel shows.
-            tab.blameRepository = gitRepositoryFor(path);
-            tab.blamePath = path.slice(GIT_MODEL.workspacePath(tab.blameRepository, '').length + 1);
-            const result = await apiClient.gitBlame(tab.blamePath, tab.blameRepository);
-            if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.blameRequest !== request || tab.path !== path || !tab.blameOn) return;
-            runWithInstance(target, () => {
-                tab.blameLines = Array.isArray(result.lines) ? result.lines : [];
-                applyGitBlame(tab);
+            await loadTabBlame(tab);
+        } catch (_) {
+            return; // Nobody asked now. The names of before stay, for the lines they belong to.
+        }
+        if (isLiveInstance(target) && target.openTabs.includes(tab)) runWithInstance(target, () => blameLinesMoved(tab));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/blame-line.js */
+    // Who wrote the line of the caret, as pale text behind it: "Andi, yesterday: Secure the store". It appears when the caret has
+    // rested, goes with the next key and is not a part of the text. Resting on it, or a click, opens the card of the commit.
+
+    const BLAME_REST_MS = 400;
+    const BLAME_LINE_LENGTH = 200;  // behind longer lines it would be far away from where somebody looks
+    const BLAME_LEAST_ROOM = 140;   // pixels
+    const BLAME_CARD_MS = 350;
+
+    const blameLineParts = onceForEditor(cm => {
+        const set = cm.StateEffect.define();
+        const open = cm.Facet.define(); // (view, element, byHand) => the card of the shown commit
+        class BlameText extends cm.WidgetType {
+            constructor({ text, fresh, room }) {
+                super();
+                Object.assign(this, { text, fresh, room });
+            }
+
+            eq(other) {
+                return other.text === this.text && other.fresh === this.fresh && other.room === this.room;
+            }
+
+            // An element without a size holds the text, so that it never moves or breaks the line it stands behind.
+            toDOM(view) {
+                const place = document.createElement('span');
+                place.className = 'cs-blame-line';
+                place.setAttribute('aria-hidden', 'true'); // The command git-line-commit is the way without a pointer.
+                const text = document.createElement('span');
+                text.textContent = this.text;
+                text.style.maxWidth = this.room + 'px';
+                place.append(text);
+                if (this.fresh) return place;
+                text.className = 'has-card';
+                let timer = 0;
+                const show = byHand => view.state.facet(open).forEach(run => run(view, text, byHand));
+                text.addEventListener('mousedown', event => event.preventDefault());
+                text.addEventListener('click', () => { clearTimeout(timer); show(true); });
+                text.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !event.buttons) timer = setTimeout(show, BLAME_CARD_MS, false); });
+                text.addEventListener('pointerleave', () => clearTimeout(timer));
+                return place;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const field = cm.StateField.define({
+            create: () => ({ shown: null, drawn: cm.Decoration.none }),
+            update(value, transaction) {
+                for (const effect of transaction.effects) {
+                    if (!effect.is(set)) continue;
+                    if (!effect.value) return { shown: null, drawn: cm.Decoration.none };
+                    const { to } = transaction.newDoc.line(effect.value.line);
+                    return { shown: effect.value, drawn: cm.Decoration.set(cm.Decoration.widget({ widget: new BlameText(effect.value), side: 1 }).range(to)) };
+                }
+                if (!value.shown) return value;
+                const { main, ranges } = transaction.newSelection;
+                const stays = !transaction.docChanged && (!transaction.selection || (main.empty && ranges.length === 1 && transaction.newDoc.lineAt(main.head).number === value.shown.line));
+                return stays ? value : { shown: null, drawn: cm.Decoration.none };
+            },
+            provide: own => cm.EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, open, field };
+    });
+
+    function blameLineOn() {
+        return editorSettings().blameLine;
+    }
+
+    registerEditorExtension('blame-line', {
+        order: 90,
+        enabled: blameLineOn,
+        create: (tab, cm) => [
+            blameLineParts(cm).field,
+            blameLineParts(cm).open.of(bind((view, element, byHand) => {
+                const found = blameOfLine(tab, view.state.doc.lineAt(view.state.selection.main.head).number);
+                if (found && found.entry) openBlameCard(tab, found.entry, element, !byHand);
+            })),
+            cm.EditorView.updateListener.of(bind(update => {
+                if (update.docChanged || update.selectionSet || update.geometryChanged || update.focusChanged) restBlameLine(tab, update.view);
+            }))
+        ]
+    });
+
+    function restBlameLine(tab, view) {
+        clearTimeout(view.csBlameTimer);
+        view.csBlameTimer = setTimeout(bind(() => showBlameLine(tab, view)), BLAME_REST_MS);
+    }
+
+    // The base or the changes are others now: what is shown may be wrong.
+    function blameLineMoved(tab) {
+        if (!blameLineOn()) return;
+        const view = focusedEditorView(tab);
+        if (view && view.state && view.state.doc) restBlameLine(tab, view);
+    }
+
+    async function showBlameLine(tab, view) {
+        const target = state;
+        const parts = blameLineParts();
+        const here = () => isLiveInstance(target) && target.openTabs.includes(tab) && editorViewsOf(tab).includes(view) && !!view.state.field(parts.field, false);
+        if (!parts || !here() || !blameLineOn()) return;
+        const wanted = () => {
+            const { doc, selection: { main, ranges } } = view.state;
+            const line = doc.lineAt(main.head);
+            return main.empty && ranges.length === 1 && line.length <= BLAME_LINE_LENGTH && view === focusedEditorView(tab) && !editorIsBusyAt(tab, view, line) ? line.number : 0;
+        };
+        const line = wanted();
+        let found = line ? blameOfLine(tab, line) : null;
+        if (line && !found && tab.gitBase && tab.gitBase.state === 'ready' && blameMayBeAsked(tab)) {
+            try {
+                await loadTabBlame(tab);
+            } catch (_) {
+                return;
+            }
+            if (!here() || runWithInstance(target, wanted) !== line) return;
+            found = runWithInstance(target, () => blameOfLine(tab, line));
+        }
+        runWithInstance(target, () => drawBlameLine(view, line, found));
+    }
+
+    // The old lines of a change stand beside the line: they say more.
+    function editorIsBusyAt(tab, view, line) {
+        if (!state.changePeek || state.changePeek.view !== view) return false;
+        const change = shownChange();
+        return !!change && change.b0 < line.number && line.number <= change.b1;
+    }
+
+    function drawBlameLine(view, line, found) {
+        const { set, field } = blameLineParts();
+        const { shown } = view.state.field(field);
+        const text = !found ? '' : found.fresh ? tr('codeStudio.gitNotCommitted', 'Not committed yet')
+            : [[found.entry.author, gitRelativeDate(found.entry.date)].filter(Boolean).join(', '), found.entry.summary].filter(Boolean).join(': ');
+        if (!text) {
+            if (shown) view.dispatch({ effects: set.of(null) });
+            return;
+        }
+        view.requestMeasure({
+            key: 'blame-line',
+            read: () => {
+                const end = view.coordsAtPos(view.state.doc.line(line).to, -1);
+                const { left } = view.scrollDOM.getBoundingClientRect();
+                const gap = view.defaultCharacterWidth * 4 + 16;
+                return end ? Math.floor(left + view.scrollDOM.clientWidth - end.right - gap) : 0;
+            },
+            write: bind(room => {
+                const next = room >= BLAME_LEAST_ROOM ? { line, text, fresh: !!found.fresh, room } : null;
+                const now = view.state.field(field, false);
+                if (!now || (!next && !now.shown) || (next && now.shown && ['line', 'text', 'fresh', 'room'].every(name => now.shown[name] === next[name]))) return;
+                // Not while CodeMirror measures.
+                setTimeout(() => {
+                    const value = view.dom.isConnected && view.state.field(field, false);
+                    if (!value || (next && (next.line > view.state.doc.lines || view.state.doc.lineAt(view.state.selection.main.head).number !== next.line))) return;
+                    view.dispatch({ effects: set.of(next) });
+                }, 0);
+            })
+        });
+    }
+
+    // Only the editor somebody works in has the text.
+    on('editor-focus', ({ tab, view }) => {
+        const parts = blameLineParts();
+        if (!parts) return;
+        state.openTabs.forEach(item => editorViewsOf(item).forEach(other => {
+            const value = other !== view && other.state.field(parts.field, false);
+            if (value && value.shown) other.dispatch({ effects: parts.set.of(null) });
+        }));
+        if (view.state && view.state.doc && blameLineOn()) restBlameLine(tab, view);
+    });
+    on('editor-mount', ({ tab }) => blameLineMoved(tab));
+    on('settings', ({ source }) => { if (source === 'editor') reconfigureBlameLines(); });
+
+    // reconfigureEditorExtension() reaches all windows, and each of them hears of the settings.
+    function reconfigureBlameLines() {
+        const parts = blameLineParts();
+        const cm = state.cmModule;
+        if (!parts || !cm) return;
+        state.openTabs.forEach(tab => {
+            const wrong = editorViewsOf(tab).some(view => !!view.state.field(parts.field, false) !== blameLineOn());
+            if (wrong) reconfigureEditorExtension('blame-line', tab);
+        });
+    }
+
+    /* ---- The card of a commit ---- */
+
+    // passing: opened by resting on something, so it goes when the pointer leaves and never takes the focus.
+    function openBlameCard(tab, entry, anchor, passing = false) {
+        const { repository, file } = tab.blame || {};
+        const card = document.createElement('div');
+        card.className = 'cs-blame-card';
+        card.innerHTML = `<div class="cs-blame-card-title">${esc(entry.summary || entry.short)}</div>
+            <div class="cs-blame-card-by"><b>${esc(entry.author)}</b><span title="${esc(gitAbsoluteDate(entry.date))}">${esc(gitRelativeDate(entry.date))}, ${esc(gitAbsoluteDate(entry.date))}</span></div>
+            <div class="cs-blame-card-actions"></div>`;
+        let handle = null;
+        const action = (icon, label, run, className = 'cs-btn is-small is-ghost') => {
+            const button = studioButton(className, () => {
+                if (handle) handle.close();
+                run();
             });
+            button.innerHTML = `${csIcon(icon, 14)}<span>${esc(label)}</span>`;
+            card.lastChild.append(button);
+            return button;
+        };
+        action('commit', tr('codeStudio.gitOpenCommit', 'Open commit'), () => openGitCommit(entry.hash, { path: file, repository }), 'cs-btn is-small');
+        action('hash', entry.short || entry.hash.slice(0, 7), () => copyTextToClipboard(entry.hash)).title = tr('codeStudio.gitCopyHash', 'Copy hash');
+        handle = openPopover(anchor, card, {
+            placement: 'bottom-start', label: tr('codeStudio.blameCard', 'Commit of this line'), className: 'cs-blame-popover', toggle: !passing, focus: passing ? false : undefined
+        });
+        if (handle && passing) leaveWithPointer(handle, anchor);
+        return handle;
+    }
+
+    // Closes a card when the pointer is neither on it nor on what it belongs to. The way between both takes a moment.
+    function leaveWithPointer(handle, anchor) {
+        let timer = 0;
+        const stay = () => clearTimeout(timer);
+        const leave = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => { if (handle.open && !handle.element.contains(document.activeElement)) handle.close(); }, 220);
+        };
+        [anchor, handle.element].forEach(element => {
+            element.addEventListener('pointerenter', stay);
+            element.addEventListener('pointerleave', leave);
+        });
+    }
+
+    // Without a pointer: the card at the caret.
+    async function showLineCommit() {
+        const target = state;
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        if (!view || !view.state || !view.state.doc) return false;
+        try {
+            await loadTabBlame(tab, true);
         } catch (err) {
-            if (!isLiveInstance(target) || tab.blameRequest !== request) return;
-            runWithInstance(target, () => {
-                tab.blameOn = false;
-                tab.blameLines = null;
-                applyGitBlame(tab);
-                showGitError(err);
+            if (isLiveInstance(target) && err.code !== 'workspace_changed') runWithInstance(target, () => showGitError(err));
+            return false;
+        }
+        if (!isLiveInstance(target) || !editorViewsOf(tab).includes(view)) return false;
+        return runWithInstance(target, () => {
+            const { head } = view.state.selection.main;
+            const found = blameOfLine(tab, view.state.doc.lineAt(head).number);
+            if (!found || !found.entry) {
+                flashStatus(tr('codeStudio.gitNotCommitted', 'Not committed yet'));
+                return false;
+            }
+            const at = view.coordsAtPos(head);
+            return !!openBlameCard(tab, found.entry, at ? { x: at.left, y: at.bottom + 2, source: view.contentDOM } : view.contentDOM);
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/conflict-model.js */
+// The marks that a merge leaves in a file: which lines belong to which side, and what is cut to keep one or both of them.
+// Pure functions over lines, see conflict-model.test.cjs. All line numbers count from zero, `to` is the line after the last.
+//
+//   conflictBlocks(lines)       [{ size, start, common, middle, end, ours, theirs, base }], every complete conflict in a text.
+//                               start, common (-1 without), middle and end are the lines of the marks; ours, theirs and base
+//                               are { from, to, name }, base is null without the common version
+//   looksLikeMark(line)         whether a change of this line can make or break a conflict
+//   conflictCuts(block, keep)   [[from, to]] of the lines that go for 'ours', 'theirs' or 'both', in order, never touching
+//   refName(name)               what a mark says, short enough for a button
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioConflictModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // Git writes seven signs, more where .gitattributes says so, and more for the conflicts inside of a common version.
+    const MARK = /^(<{7,}|\|{7,}|={7,}|>{7,})(?: (.*?))?\r?$/;
+    const SIGNS = { '<': 'start', '|': 'common', '=': 'middle', '>': 'end' };
+
+    function looksLikeMark(line) {
+        return MARK.test(line);
+    }
+
+    function readMark(line) {
+        // Asked for every line of every file: most of them end here.
+        const first = line.charCodeAt(0);
+        if (first !== 60 && first !== 61 && first !== 62 && first !== 124) return null;
+        const match = MARK.exec(line);
+        return match && { kind: SIGNS[match[1][0]], size: match[1].length, name: (match[2] || '').trim() };
+    }
+
+    function conflictBlocks(lines) {
+        const blocks = [];
+        let open = null;
+        let number = -1;
+        for (const line of lines) {
+            number += 1;
+            const mark = readMark(line);
+            if (!mark) continue;
+            if (mark.kind === 'start' && (!open || mark.size <= open.size)) {
+                // A second start of the same kind: the first one was never finished.
+                open = { size: mark.size, start: number, common: -1, middle: -1, oursName: mark.name, baseName: '' };
+            } else if (open && mark.size === open.size) {
+                if (mark.kind === 'common' && open.common < 0 && open.middle < 0) {
+                    open.common = number;
+                    open.baseName = mark.name;
+                } else if (mark.kind === 'middle' && open.middle < 0) {
+                    if (!mark.name) open.middle = number;
+                } else if (mark.kind === 'end') {
+                    if (open.middle >= 0) blocks.push(finished(open, number, mark.name));
+                    open = null;
+                }
+            }
+        }
+        return blocks;
+    }
+
+    function finished({ size, start, common, middle, oursName, baseName }, end, theirsName) {
+        return {
+            size, start, common, middle, end,
+            ours: { from: start + 1, to: common < 0 ? middle : common, name: oursName },
+            base: common < 0 ? null : { from: common + 1, to: middle, name: baseName },
+            theirs: { from: middle + 1, to: end, name: theirsName }
+        };
+    }
+
+    function conflictCuts(block, keep) {
+        const { start, end, ours, theirs } = block;
+        const kept = keep === 'ours' ? [ours] : keep === 'theirs' ? [theirs] : [ours, theirs];
+        const cuts = [];
+        let from = start;
+        kept.filter(side => side.from < side.to).forEach(side => {
+            if (side.from > from) cuts.push([from, side.from]);
+            from = side.to;
+        });
+        cuts.push([from, end + 1]);
+        return cuts;
+    }
+
+    // "refs/heads/main" is main, "a1b2c3d4... (Fix the store)" and "a1b2c3d (Fix the store)" are what stands in the brackets.
+    function refName(name) {
+        const text = String(name || '').replace(/^refs\/(?:heads|remotes|tags)\//, '');
+        const commit = /^[0-9a-f]{7,64}(?:\.\.\.)? \((.+)\)$/.exec(text) || /^[0-9a-f]{7,64}\.\.\. (.+)$/.exec(text);
+        if (commit) return commit[1];
+        return /^[0-9a-f]{40,64}$/.test(text) ? text.slice(0, 7) : text;
+    }
+
+    return { looksLikeMark, conflictBlocks, conflictCuts, refName };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/conflict-editor.js */
+    // Merge conflicts, solved where they are: both sides coloured and named, a row of buttons above each conflict, and a bar
+    // above the editor with what is left and the way out. Which lines belong to a conflict says conflict-model.js.
+    //
+    //   conflictsOf(view)                       the conflicts in an editor, [{ start, end, ours, theirs, ... }] in lines from zero
+    //   goToConflict(1), goToConflict(-1)       around the end of the file
+    //   resolveConflict(tab, view, block, keep)     'ours', 'theirs' or 'both', one step of undo
+    //   finishConflict(tab, action)             'mark' saves the file and tells Git, 'delete' removes it
+    //
+    // The rows and colours are there for every file with complete marks, the bar only while Git waits for this file.
+
+    const CONFLICTS = window.CodeStudioConflictModel;
+
+    const conflictParts = onceForEditor(cm => {
+        const { Decoration, EditorView, Facet, GutterMarker, RangeSet, StateEffect, StateField, WidgetType } = cm;
+        const redraw = StateEffect.define();        // the names or what is allowed have changed
+        const names = Facet.define({ combine: values => values[0] });
+        const act = Facet.define({ combine: values => values[0] });
+        class ConflictRow extends WidgetType {
+            constructor(shown) {
+                super();
+                this.shown = shown;
+                this.look = JSON.stringify(shown);
+            }
+
+            eq(other) {
+                return other.look === this.look;
+            }
+
+            get estimatedHeight() {
+                return 32;
+            }
+
+            toDOM(view) {
+                return drawConflictRow(buildConflictRow((action, row) => view.state.facet(act)(action, view, row)), this.shown);
+            }
+
+            updateDOM(element) {
+                drawConflictRow(element, this.shown);
+                return true;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const line = {};
+        const beside = {};
+        ['ours', 'base', 'theirs'].forEach(side => {
+            line[side] = Decoration.line({ class: `cs-conflict-line is-${side}` });
+            beside[side] = new class extends GutterMarker { elementClass = `cs-conflict-line is-${side}`; }();
+        });
+        const markLine = (side, name) => Decoration.line({ class: `cs-conflict-line cs-conflict-mark is-${side}`, attributes: name ? { 'data-conflict-name': name } : {} });
+        const none = { blocks: [], places: [], drawn: Decoration.none, beside: RangeSet.empty };
+
+        // Without a changed mark the conflicts only move. Their lines are known by the places of the marks.
+        const read = editorState => {
+            const { doc } = editorState;
+            const blocks = CONFLICTS.conflictBlocks(doc.iterLines());
+            return blocks.length ? draw(editorState, blocks) : none;
+        };
+        const draw = (editorState, blocks) => {
+            const { doc } = editorState;
+            const drawn = [];
+            const gutter = [];
+            const writable = !editorState.readOnly;
+            const start = number => doc.line(number + 1).from;
+            blocks.forEach((block, index) => {
+                const named = editorState.facet(names)(block);
+                drawn.push(Decoration.widget({ widget: new ConflictRow({ ...named, index, total: blocks.length, writable }), block: true, side: -100 }).range(start(block.start)));
+                const add = (number, side, decoration) => {
+                    drawn.push(decoration.range(start(number)));
+                    gutter.push(beside[side].range(start(number)));
+                };
+                add(block.start, 'ours', markLine('ours', named.oursLong));
+                for (let number = block.ours.from; number < block.ours.to; number += 1) add(number, 'ours', line.ours);
+                if (block.base) {
+                    add(block.common, 'base', markLine('base', named.baseLong));
+                    for (let number = block.base.from; number < block.base.to; number += 1) add(number, 'base', line.base);
+                }
+                drawn.push(markLine('middle', '').range(start(block.middle)));
+                for (let number = block.theirs.from; number < block.theirs.to; number += 1) add(number, 'theirs', line.theirs);
+                add(block.end, 'theirs', markLine('theirs', named.theirsLong));
+            });
+            const places = blocks.map(block => [block.start, block.common, block.middle, block.end].map(number => (number < 0 ? -1 : start(number))));
+            return { blocks, places, drawn: Decoration.set(drawn, true), beside: RangeSet.of(gutter) };
+        };
+        const move = (value, transaction) => {
+            const places = value.places.map(marks => marks.map(place => (place < 0 ? -1 : transaction.changes.mapPos(place, 1))));
+            let lines = false;
+            transaction.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+                lines = lines || inserted.lines > 1 || transaction.startState.doc.lineAt(fromA).to < toA;
+            });
+            if (!lines) return { blocks: value.blocks, places, drawn: value.drawn.map(transaction.changes), beside: value.beside.map(transaction.changes) };
+            const numberAt = place => (place < 0 ? -1 : transaction.newDoc.lineAt(place).number - 1);
+            return draw(transaction.state, value.blocks.map((block, index) => {
+                const [start, common, middle, end] = places[index].map(numberAt);
+                return {
+                    ...block, start, common, middle, end,
+                    ours: { ...block.ours, from: start + 1, to: common < 0 ? middle : common },
+                    base: block.base && { ...block.base, from: common + 1, to: middle },
+                    theirs: { ...block.theirs, from: middle + 1, to: end }
+                };
+            }));
+        };
+        const touchesMark = transaction => {
+            const marked = (doc, from, to) => {
+                const last = doc.lineAt(to).number;
+                for (let number = doc.lineAt(from).number; number <= last; number += 1) if (CONFLICTS.looksLikeMark(doc.line(number).text)) return true;
+                return false;
+            };
+            let touched = false;
+            transaction.changes.iterChanges((fromA, toA, fromB, toB) => {
+                touched = touched || marked(transaction.startState.doc, fromA, toA) || marked(transaction.newDoc, fromB, toB);
+            });
+            return touched;
+        };
+        const field = StateField.define({
+            create: read,
+            update(value, transaction) {
+                if (transaction.docChanged) return touchesMark(transaction) ? read(transaction.state) : value.blocks.length ? move(value, transaction) : value;
+                const other = value.blocks.length && (transaction.reconfigured || transaction.effects.some(effect => effect.is(redraw)));
+                return other ? draw(transaction.state, value.blocks) : value;
+            },
+            provide: own => [EditorView.decorations.from(own, value => value.drawn), cm.gutterLineClass.from(own, value => value.beside)]
+        });
+        return { redraw, names, act, field };
+    });
+
+    registerEditorExtension('conflicts', {
+        order: 4,
+        create: (tab, cm) => {
+            const parts = conflictParts(cm);
+            return [
+                parts.names.of(bind(block => conflictNames(block, tab))),
+                parts.act.of(bind((action, view, index) => runConflictAction(tab, view, action, index))),
+                parts.field,
+                cm.EditorView.updateListener.of(bind(update => {
+                    const before = update.startState.field(parts.field, false);
+                    const now = update.state.field(parts.field, false);
+                    if (before && now && (before.blocks !== now.blocks || update.startState.readOnly !== update.state.readOnly)) scheduleTabConflicts(tab);
+                }))
+            ];
+        }
+    });
+
+    function conflictsOf(view) {
+        const parts = conflictParts();
+        const value = parts && view && view.state && view.state.doc && view.state.field(parts.field, false);
+        return value ? value.blocks : [];
+    }
+
+    /* ---- Names ---- */
+
+    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit.
+    function conflictNames({ ours, base, theirs }, tab) {
+        const rebase = state.gitReview.operation === 'rebase' && !!tab.gitBase && tab.gitBase.conflicted;
+        const name = side => CONFLICTS.refName(side.name);
+        const here = rebase && name(ours) === 'HEAD' ? tr('codeStudio.conflictNewBase', 'New base') : name(ours) === 'HEAD' && state.gitBranch ? state.gitBranch : name(ours);
+        const there = name(theirs);
+        const long = (label, text) => (text ? `${label}: ${text}` : label);
+        const oursLabel = tr('codeStudio.conflictOurs', 'Current version');
+        const theirsLabel = tr('codeStudio.conflictTheirs', 'Incoming version');
+        const alike = here === there;
+        return {
+            ours: here && !alike ? here : oursLabel, theirs: there && !alike ? there : theirsLabel,
+            oursLong: long(oursLabel, here), theirsLong: long(theirsLabel, there),
+            baseLong: base ? tr('codeStudio.conflictBase', 'Common version of before') : ''
+        };
+    }
+
+    /* ---- The row above a conflict ---- */
+
+    const CONFLICT_ACTIONS = ['ours', 'theirs', 'both', 'compare', 'next'];
+
+    function buildConflictRow(run) {
+        const row = document.createElement('div');
+        row.className = 'cs-conflict-row';
+        row.setAttribute('role', 'group');
+        row.addEventListener('mousedown', event => event.preventDefault()); // The caret stays where it is.
+        const title = document.createElement('span');
+        title.className = 'cs-conflict-title';
+        const lead = document.createElement('span');
+        lead.className = 'cs-conflict-lead';
+        row.append(title, lead);
+        CONFLICT_ACTIONS.forEach(action => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = action === 'next' ? 'cs-iconbtn is-small' : `cs-btn is-small${action === 'compare' ? ' is-ghost' : ''}`;
+            button.dataset.conflictAction = action;
+            button.innerHTML = action === 'next' ? csIcon('change-next', 15) : `<i class="cs-conflict-side is-${action}" aria-hidden="true"></i><span></span>`;
+            button.addEventListener('click', () => run(action, Number(row.dataset.conflict)));
+            row.append(button);
+        });
+        return row;
+    }
+
+    function drawConflictRow(row, { ours, theirs, index, total, writable }) {
+        row.dataset.conflict = index;
+        const title = total > 1 ? tr('codeStudio.conflictNumber', 'Conflict {{number}} of {{total}}', { number: formatNumber(index + 1), total: formatNumber(total) }) : tr('codeStudio.conflictOne', 'Conflict');
+        row.firstChild.innerHTML = `${csIcon('conflict', 14)}<span>${esc(title)}</span>`;
+        setAttribute(row, 'aria-label', title);
+        setText(row.children[1], writable ? tr('codeStudio.conflictKeep', 'Keep:') : '');
+        const looks = {
+            ours: [ours, tr('codeStudio.conflictTakeHint', 'Keep only the lines of {{name}}', { name: ours }), writable],
+            theirs: [theirs, tr('codeStudio.conflictTakeHint', 'Keep only the lines of {{name}}', { name: theirs }), writable],
+            both: [tr('codeStudio.conflictBoth', 'Both'), tr('codeStudio.conflictBothHint', 'Keep the lines of both, {{ours}} first', { ours }), writable],
+            compare: [tr('codeStudio.conflictCompare', 'Compare'), tr('codeStudio.conflictCompareHint', 'Shows both versions side by side'), true],
+            next: ['', tr('codeStudio.conflictNext', 'Next conflict'), total > 1]
+        };
+        row.querySelectorAll('[data-conflict-action]').forEach(button => {
+            const [text, hint, shown] = looks[button.dataset.conflictAction];
+            button.hidden = !shown;
+            setAttribute(button, 'title', hint);
+            setAttribute(button, 'aria-label', text ? (button.dataset.conflictAction === 'compare' ? text : hint) : hint);
+            if (text) setText(button.lastChild, text);
+        });
+        return row;
+    }
+
+    function runConflictAction(tab, view, action, index) {
+        const block = conflictsOf(view)[index];
+        if (!block) return;
+        if (action === 'next') goToConflict(1, index, view);
+        else if (action === 'compare') compareConflict(tab, view, block);
+        else resolveConflict(tab, view, block, action);
+    }
+
+    function resolveConflict(tab, view, block, keep) {
+        if (!canWrite() || !block) return false;
+        const { doc } = view.state;
+        const changes = CONFLICTS.conflictCuts(block, keep).map(([from, to]) => {
+            const start = doc.line(from + 1).from;
+            if (to < doc.lines) return { from: start, to: doc.line(to + 1).from };
+            return { from: Math.max(0, start - 1), to: doc.length }; // Nothing comes behind: the line break in front goes.
+        });
+        if (!applyTabChanges(tab, changes, 'input.conflict')) return false;
+        const { head } = view.state.selection.main;
+        const start = Math.min(view.state.doc.length, changes[0].from);
+        if (head < start || head > view.state.doc.length) view.dispatch({ selection: { anchor: start }, userEvent: 'select' });
+        view.focus();
+        const left = conflictsOf(view).length;
+        sayInStudio(left ? conflictCountText(left) : tr('codeStudio.conflictNoneLeft', 'No conflicts left in this file'));
+        return true;
+    }
+
+    function goToConflict(step, from = -1, view = null) {
+        const tab = activeTab();
+        const editor = view || (isSourceTab(tab) ? focusedEditorView(tab) : null);
+        const blocks = conflictsOf(editor);
+        if (!blocks.length) return false;
+        const { doc, selection } = editor.state;
+        const line = doc.lineAt(selection.main.head).number - 1;
+        const here = from >= 0 ? from : blocks.findIndex(block => line >= block.start && line <= block.end);
+        const next = blocks.findIndex(block => block.start > line);
+        const at = here >= 0 ? here + step : step > 0 ? (next < 0 ? 0 : next) : (next < 0 ? blocks.length : next) - 1;
+        const block = blocks[(at + blocks.length) % blocks.length];
+        const first = doc.line(block.start + 1).from;
+        editor.dispatch({
+            selection: { anchor: doc.line(Math.min(block.start + 2, block.end + 1)).from }, userEvent: 'select',
+            effects: editor.constructor.scrollIntoView(first, { y: 'start', yMargin: 72 })
+        });
+        editor.focus();
+        // The row with the buttons stands above the first line, and in a narrow editor it is higher than the margin.
+        requestAnimationFrame(() => {
+            if (!editor.dom.isConnected || editor.state.doc !== doc) return;
+            const top = Math.max(0, editor.lineBlockAt(first).top + editor.documentPadding.top - 8);
+            if (editor.scrollDOM.scrollTop > top) editor.scrollDOM.scrollTop = top;
+        });
+        return true;
+    }
+
+    /* ---- The bar above the editor ---- */
+
+    function conflictCountText(count) {
+        return countedText('codeStudio.conflictsLeft', ['1 conflict left in this file', '1 conflict left in this file', '{{count}} conflicts left in this file'], count);
+    }
+
+    // What Git says about this file, and what is left to do in it. null when Git does not wait for it.
+    function conflictStateOf(tab) {
+        const base = tab.gitBase;
+        const change = base && base.conflicted ? gitConflictAt(base.repository, base.file) : null;
+        if (!change) return null;
+        const kind = GIT_MODEL.conflictKind(change);
+        return { kind, left: kind === 'both' ? conflictsOf(tab.view).length : 0 };
+    }
+
+    function gitConflictAt(repository, file) {
+        return GIT_MODEL.changeGroups(gitChangesOf(repository)).conflicts.find(change => change.path === file) || null;
+    }
+
+    function scheduleTabConflicts(tab) {
+        if (!tab.conflictFrame) tab.conflictFrame = requestAnimationFrame(bind(() => { if (state.openTabs.includes(tab)) showTabConflicts(tab); }));
+    }
+
+    function showTabConflicts(tab) {
+        cancelAnimationFrame(tab.conflictFrame);
+        tab.conflictFrame = 0;
+        const parts = conflictParts();
+        const views = editorViewsOf(tab);
+        if (!parts || !views.length) return;
+        const blocks = conflictsOf(views[0]);
+        // The names come from Git, which may know more now.
+        const named = blocks.length ? JSON.stringify([state.gitBranch, state.gitReview.operation, tab.gitBase && tab.gitBase.conflicted]) : '';
+        if (tab.conflictNamed !== named && blocks.length) views.forEach(view => view.dispatch({ effects: parts.redraw.of(null) }));
+        tab.conflictNamed = named;
+        const marks = blocks.map(block => ({ line: block.start + 1, toLine: block.end + 1, tone: 'warning' }));
+        const shown = editorMarks(views[0].state, 'conflict');
+        if (marks.length !== shown.length || marks.some((mark, index) => mark.line !== shown[index].line || mark.toLine !== shown[index].toLine)) setEditorMarks(tab, 'conflict', marks);
+        const places = blocks.map(block => views[0].state.doc.line(block.start + 1).from);
+        const facts = conflictStateOf(tab);
+        views.forEach(view => {
+            setScrollMarks(view, 'conflict', places);
+            if (blocks.length) keepCodeRoom(view);
+            drawConflictBar(tab, view, facts);
+        });
+    }
+
+    function drawConflictBar(tab, view, facts) {
+        const host = view.dom.parentElement;
+        if (!host) return;
+        let bar = host.querySelector(':scope > .cs-conflict-bar');
+        if (!facts) {
+            if (bar) bar.remove();
+            return;
+        }
+        const { kind, left } = facts;
+        const deleted = kind !== 'both';
+        const text = kind === 'ours-deleted' ? tr('codeStudio.conflictOursDeleted', 'Deleted here, changed in the incoming version')
+            : kind === 'theirs-deleted' ? tr('codeStudio.conflictTheirsDeleted', 'Changed here, deleted in the incoming version')
+                : left ? conflictCountText(left) : tr('codeStudio.conflictNoneLeft', 'No conflicts left in this file');
+        const writable = canWrite();
+        const look = JSON.stringify([kind, left, writable, tab.gitBase.file]);
+        if (bar && bar.dataset.look === look) return;
+        const focused = bar && bar.contains(document.activeElement) && document.activeElement.dataset.conflictBar;
+        const button = (action, icon, label, { primary, reason } = {}) => `<button type="button" class="cs-btn is-small${primary ? ' is-primary' : ''}" data-conflict-bar="${action}" aria-label="${esc(label)}" title="${esc(reason || label)}"${reason ? ' aria-disabled="true"' : ''}>${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
+        const fresh = document.createElement('div');
+        fresh.className = 'cs-conflict-bar';
+        fresh.dataset.look = look;
+        fresh.setAttribute('role', 'group');
+        fresh.setAttribute('aria-label', tr('codeStudio.gitConflicts', 'Merge conflicts'));
+        fresh.innerHTML = `<span class="cs-conflict-state" role="status" data-cs-tone="${left || deleted ? 'warning' : 'success'}">${csIcon(left || deleted ? 'conflict' : 'check', 15)}<span>${esc(text)}</span></span>
+            <span class="cs-conflict-ways">${[
+                left > 0 && button('previous', 'change-previous', tr('codeStudio.conflictPreviousShort', 'Previous')),
+                left > 0 && button('next', 'change-next', tr('codeStudio.conflictNextShort', 'Next')),
+                writable && deleted && button('delete', 'trash', tr('codeStudio.gitResolveDelete', 'Delete the file')),
+                writable && deleted && button('mark', 'check', tr('codeStudio.conflictKeepFile', 'Keep the file'), { primary: true }),
+                writable && !deleted && button('mark', 'check', tr('codeStudio.gitResolved', 'Mark as resolved'), { primary: !left, reason: left ? conflictCountText(left) : '' })
+            ].filter(Boolean).join('')}</span>`;
+        fresh.addEventListener('click', bind(event => {
+            const chosen = event.target.closest('[data-conflict-bar]');
+            if (!chosen || chosen.getAttribute('aria-disabled') === 'true') return;
+            const action = chosen.dataset.conflictBar;
+            if (action === 'next' || action === 'previous') goToConflict(action === 'next' ? 1 : -1, -1, view);
+            else finishConflict(tab, action);
+        }));
+        if (bar) bar.replaceWith(fresh);
+        else host.prepend(fresh);
+        const again = focused && fresh.querySelector(`[data-conflict-bar="${focused}"]`);
+        if (again) again.focus({ preventScroll: true });
+    }
+
+    /* ---- Telling Git ---- */
+
+    async function finishConflict(tab, action) {
+        const target = state;
+        const review = target.gitReview;
+        const here = sameWorkspace(target);
+        const { repository, file } = tab.gitBase;
+        if (action === 'mark' && tab.modified && !await saveTab(target, tab)) return false;
+        if (!here() || !await whenGitIsFree(target, review)) return false;
+        const clean = !tabHasLocalState(tab);
+        return runWithInstance(target, () => withGitRepository(repository, async () => {
+            const change = gitConflictAt(repository, file);
+            if (!change) return false;
+            const done = await resolveGitConflict(change, action);
+            if (!done || !isLiveInstance(target)) return done;
+            // Nothing is left to show of a file that was deleted here. Undo brings it back.
+            if (action === 'delete' && clean && target.openTabs.includes(tab)) await runWithInstance(target, () => closeTab(target.openTabs.indexOf(tab), true));
+            // After a deletion the notice with the way back is there.
+            if (action === 'mark' && isLiveInstance(target)) runWithInstance(target, () => tellConflictsLeft(file));
+            return done;
+        }));
+    }
+
+    // Where it goes on: the next file with conflicts, or the end of the merge in the Git view.
+    function tellConflictsLeft(file) {
+        const { conflicts } = gitChangeGroups();
+        const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(file) });
+        const next = conflicts.find(change => GIT_MODEL.conflictKind(change) !== 'both-deleted');
+        if (next) {
+            showNotice({
+                tone: 'success', text, detail: countedText('codeStudio.conflictFilesLeft', ['1 file still has conflicts', '1 file still has conflicts', '{{count}} files still have conflicts'], conflicts.length),
+                actions: [{ id: 'next', icon: 'conflict', label: tr('codeStudio.conflictNextFile', 'Next file'), run: () => openGitConflict(next) }]
+            });
+        } else if (!conflicts.length && state.gitReview.operation) {
+            showNotice({
+                tone: 'success', text, detail: tr('codeStudio.conflictAllDone', 'No file has conflicts any more. Go on in the Git view.'),
+                actions: [{ id: 'git', icon: 'git', label: tr('codeStudio.conflictOpenGit', 'Open Git'), run: () => showView('git', { focus: true }) }]
             });
         }
+    }
+
+    // The conflict at the caret, for commands.
+    function chosenConflict() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        const blocks = conflictsOf(view);
+        if (!blocks.length) return null;
+        const line = view.state.doc.lineAt(view.state.selection.main.head).number - 1;
+        const block = blocks.find(item => line >= item.start && line <= item.end);
+        return block ? { tab, view, block } : null;
+    }
+
+    on('editor-mount', ({ tab }) => showTabConflicts(tab));
+    on('git-status', () => { state.openTabs.forEach(tab => { if (editorViewsOf(tab).length) showTabConflicts(tab); }); });
+
+;
+/* ui/js/desktop/apps/code-studio/conflict-compare.js */
+    // Both versions of a file with conflicts, whole and side by side; below each other where there is little room. Only to look
+    // at: what counts is decided in the file.
+    //
+    // The data of the tab has the form of the contract for comparisons: { key, title, path, left, right, reveal }, left and
+    // right are document sources (doc-sources.js), reveal is a line of the left text.
+
+    const COMPARE_NARROW = 640; // pixels
+
+    registerEditorKind('conflict-compare', {
+        title: tab => tr('codeStudio.conflictCompareTab', '{{name}} (both versions)', { name: baseName(tab.path) }),
+        icon: () => 'compare',
+        mount: mountConflictCompare
+    });
+
+    // Without a conflict in Git (marks somebody has committed) only the lines of the two sides can be compared.
+    function compareConflict(tab, view, block) {
+        const { ours, theirs } = conflictNames(block, tab);
+        const { doc } = view.state;
+        const lines = docLines(doc, block.ours.from, block.ours.to);
+        const inGit = !!tab.gitBase && tab.gitBase.conflicted;
+        const side = (ref, name, part) => (inGit ? { type: 'git', ref, path: tab.path, repository: tab.gitBase.repository, name }
+            : { type: 'text', text: docLines(doc, part.from, part.to).join('\n'), name });
+        return openEditorKind('conflict-compare', {
+            key: tab.path, path: tab.path, language: tab.language, left: side(':2', ours, block.ours), right: side(':3', theirs, block.theirs),
+            find: inGit ? lines.join('\n') : ''
+        });
+    }
+
+    // Where the lines of the conflict stand in the version of one side; the first line when they are not to be found.
+    function placeOfLines(text, part) {
+        const at = part ? `\n${text}\n`.indexOf(`\n${part}\n`) : -1;
+        return at < 0 ? 0 : text.slice(0, at).split('\n').length - (at ? 0 : 1);
+    }
+
+    function mountConflictCompare(host, tab) {
+        const target = state;
+        const cm = state.cmModule;
+        const page = document.createElement('div');
+        page.className = 'cs-conflict-compare';
+        page.tabIndex = -1;
+        host.append(page);
+        const stop = new AbortController();
+        const alive = () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab);
+        let merge = null;
+        let sizes = null;
+        const tell = (icon, title, reason = '') => {
+            const again = `<button type="button" class="cs-btn">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button>`;
+            page.innerHTML = emptyPage(icon, title, reason, reason ? { actions: again, role: 'alert' } : {});
+            if (reason) page.querySelector('button').addEventListener('click', bind(() => load()));
+        };
+        const extensions = () => [
+            cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(),
+            cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false), cm.EditorView.contentAttributes.of({ tabindex: '0' }),
+            editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)
+        ];
+        const phrases = { '$ unchanged lines': tr('codeStudio.compareSameLines', '$ unchanged lines') };
+        const named = name => [cm.EditorState.phrases.of(phrases), cm.EditorView.contentAttributes.of({ 'aria-label': name })];
+        const draw = (left, right) => {
+            if (merge) merge.destroy();
+            const narrow = page.clientWidth < COMPARE_NARROW;
+            page.innerHTML = `<div class="cs-conflict-compare-head${narrow ? ' is-narrow' : ''}"><span class="is-ours"><i class="cs-conflict-side is-ours" aria-hidden="true"></i><span>${esc(tab.left.name)}</span></span><span class="is-theirs"><i class="cs-conflict-side is-theirs" aria-hidden="true"></i><span>${esc(tab.right.name)}</span></span></div><div class="cs-conflict-compare-body cs-editor"></div>`;
+            const body = page.lastChild;
+            const options = { collapseUnchanged: { margin: 3, minSize: 6 }, diffConfig: changeDiffConfig(cm), highlightChanges: true, gutter: true };
+            if (narrow) {
+                merge = new cm.EditorView({
+                    parent: body, doc: right.text, extensions: [extensions(), named(tab.right.name), cm.unifiedMergeView({ ...options, original: left.text, mergeControls: false })]
+                });
+            } else {
+                merge = new cm.MergeView({
+                    parent: body, ...options,
+                    a: { doc: left.text, extensions: [extensions(), named(tab.left.name)] }, b: { doc: right.text, extensions: [extensions(), named(tab.right.name)] }
+                });
+            }
+            const editor = narrow ? merge : merge.a;
+            if (page.contains(document.activeElement) || document.activeElement === document.body) editor.contentDOM.focus({ preventScroll: true });
+            const doc = editor.state.doc;
+            const line = narrow ? 1 : Math.min(doc.lines, placeOfLines(left.text, tab.find) + 1);
+            if (!narrow && line > 1) editor.dispatch({ effects: cm.EditorView.scrollIntoView(doc.line(line).from, { y: 'center' }) });
+            return narrow;
+        };
+        const load = async () => {
+            page.innerHTML = '';
+            try {
+                const [left, right] = await Promise.all([tab.left, tab.right].map(source => runAsyncStep(target, () => loadDocSource(source, { signal: stop.signal }))));
+                if (!alive()) return;
+                runWithInstance(target, () => {
+                    if ([left, right].some(side => side.binary || side.truncated)) {
+                        tell('file-binary', tr('codeStudio.conflictCompareNot', 'These versions cannot be shown as text'));
+                        return;
+                    }
+                    if (left.missing && right.missing) {
+                        tell('check', tr('codeStudio.conflictCompareGone', 'This conflict is solved. Git no longer has the two versions.'));
+                        return;
+                    }
+                    let narrow = draw(left, right);
+                    if (sizes) sizes.disconnect();
+                    sizes = new ResizeObserver(bind(() => { if (page.clientWidth && page.clientWidth < COMPARE_NARROW !== narrow) narrow = draw(left, right); }));
+                    sizes.observe(page);
+                });
+            } catch (err) {
+                if (alive() && err.name !== 'AbortError') runWithInstance(target, () => tell('error', tr('codeStudio.conflictCompareFailed', 'The two versions could not be loaded'), errorText(err)));
+            }
+        };
+        load();
+        return {
+            focus: () => (page.querySelector('.cm-content') || page).focus({ preventScroll: true }),
+            dispose() {
+                stop.abort();
+                if (sizes) sizes.disconnect();
+                if (merge) merge.destroy();
+                merge = null;
+            }
+        };
     }
 
 ;
@@ -21896,6 +24411,7 @@
             items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(tab.path)) });
             items.push({ separator: true });
             items.push(...lspContextItems(event));
+            items.push({ separator: true }, ...gitLineMenuItems());
         }
         AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
         if (codeStudioSelection().text) {
@@ -33416,9 +35932,9 @@
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'toggle-code-hints', 'toggle-reference-counts', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'blame-line', 'change-marks', 'zen', '-', 'toggle-code-hints', 'toggle-reference-counts', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
-            'next-problem', 'previous-problem', '?search-next', '?search-previous']],
+            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 
@@ -33483,6 +35999,95 @@
             state.context.setWindowMenus(state.windowId, menus);
         });
         instance.menuFrame = requestAnimationFrame(draw);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/change-commands.js */
+    // The commands for changed lines, for who wrote a line and for conflicts, and their part of the menu on the text. What they
+    // work on is where the caret stands, or the change whose old lines are shown.
+
+    const noChangeHere = () => tr('codeStudio.changeNoneHere', 'The line of the caret has not changed');
+    const noConflictHere = () => tr('codeStudio.conflictNoneHere', 'The caret is not in a conflict');
+    const activeSource = () => (isSourceTab(activeTab()) ? activeTab() : null);
+    const chosenIs = test => { const chosen = chosenChange(); return !!chosen && test(chosen.change); };
+    const changeWhy = () => {
+        const chosen = chosenChange();
+        return !chosen ? noChangeHere() : gitLastingReason() || changeStageReason(chosen.tab);
+    };
+    const onChange = run => () => { const chosen = chosenChange(); return chosen ? run(chosen) : false; };
+    const onConflict = run => () => { const chosen = chosenConflict(); return chosen ? run(chosen) : false; };
+    const canStageHere = test => () => chosenIs(test) && !changeWhy();
+
+    registerStudioCommands('git', [
+        ['next-change', () => tr('codeStudio.nextChange', 'Next change'), {
+            icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => tabChanges(activeSource()).length > 0, run: () => goToChange(1)
+        }],
+        ['previous-change', () => tr('codeStudio.previousChange', 'Previous change'), {
+            icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => tabChanges(activeSource()).length > 0, run: () => goToChange(-1)
+        }],
+        ['change-show', () => tr('codeStudio.changeShow', 'Show the old lines'), {
+            icon: 'diff', needsFile: true, words: ['peek change', 'show diff here', 'inline diff', 'alte fassung', 'was stand hier'],
+            why: noChangeHere, when: () => chosenIs(() => true), run: onChange(({ tab, view, change }) => openChangePeek(tab, view, change))
+        }],
+        ['change-stage', () => tr('codeStudio.changeStage', 'Stage this change'), {
+            icon: 'stage', needsFile: true, writes: true, words: ['stage hunk', 'stage selected lines', 'git add -p', 'block vormerken', 'zeilen vormerken'],
+            why: () => changeWhy() || tr('codeStudio.changeAlreadyStaged', 'This change is staged already'), when: canStageHere(change => change.base === 'head' && change.state !== 'staged'),
+            run: onChange(({ tab, change }) => stageChange(tab, change, true))
+        }],
+        ['change-unstage', () => tr('codeStudio.changeUnstage', 'Unstage this change'), {
+            icon: 'unstage', needsFile: true, writes: true, words: ['unstage hunk', 'unstage selected lines', 'block nicht mehr vormerken', 'vormerkung aufheben'],
+            why: () => changeWhy() || tr('codeStudio.changeNotStaged', 'This change is not staged'), when: canStageHere(change => change.state !== 'open'),
+            run: onChange(({ tab, change }) => stageChange(tab, change, false))
+        }],
+        ['change-discard', () => tr('codeStudio.changeDiscardThis', 'Discard this change'), {
+            icon: 'discard', needsFile: true, writes: true, words: ['revert hunk', 'restore old lines', 'git restore', 'zeilen zurücksetzen', 'änderung verwerfen'],
+            why: noChangeHere, when: () => chosenIs(change => change.base === 'head'), run: onChange(({ tab, view, change }) => discardChange(tab, view, change))
+        }],
+        ['change-marks', () => tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), {
+            icon: 'diff', words: ['git gutter', 'change bars', 'dirty diff', 'randmarken', 'änderungen am rand'], checked: () => changeMarksOn(), run: () => updateEditorSettings({ changeMarks: !changeMarksOn() })
+        }],
+        ['blame-line', () => tr('codeStudio.settingsBlameLine', 'Who wrote this line'), {
+            icon: 'blame', words: ['inline blame', 'current line blame', 'gitlens', 'autor der zeile', 'blame in der zeile'], checked: () => blameLineOn(), run: () => updateEditorSettings({ blameLine: !blameLineOn() })
+        }],
+        ['git-line-commit', () => tr('codeStudio.blameCard', 'Commit of this line'), {
+            icon: 'commit', needsFile: true, words: ['blame', 'who changed this line', 'last change of line', 'letzter commit der zeile', 'wer hat das geschrieben'],
+            why: () => tr('codeStudio.blameNothing', 'This file is not in Git'), when: () => { const { gitBase } = activeSource() || {}; return !!gitBase && gitBase.state === 'ready' && !gitBase.head.missing; }, run: () => showLineCommit()
+        }],
+        ['next-conflict', () => tr('codeStudio.conflictNext', 'Next conflict'), {
+            icon: 'conflict', needsFile: true, repeats: true, words: ['next merge conflict', 'nächster merge-konflikt'],
+            why: () => tr('codeStudio.conflictNoneLeft', 'No conflicts left in this file'), when: () => conflictsOf(focusedEditorView(activeSource())).length > 0, run: () => goToConflict(1)
+        }],
+        ['previous-conflict', () => tr('codeStudio.conflictPrevious', 'Previous conflict'), {
+            icon: 'conflict', needsFile: true, repeats: true, words: ['previous merge conflict', 'voriger merge-konflikt'],
+            why: () => tr('codeStudio.conflictNoneLeft', 'No conflicts left in this file'), when: () => conflictsOf(focusedEditorView(activeSource())).length > 0, run: () => goToConflict(-1)
+        }],
+        ...[
+            { keep: 'ours', icon: 'ours', label: () => tr('codeStudio.conflictTakeOurs', 'Conflict: keep the current version'), words: ['accept current', 'take ours', 'aktuelle fassung übernehmen'] },
+            { keep: 'theirs', icon: 'theirs', label: () => tr('codeStudio.conflictTakeTheirs', 'Conflict: keep the incoming version'), words: ['accept incoming', 'take theirs', 'eingehende fassung übernehmen'] },
+            { keep: 'both', icon: 'both', label: () => tr('codeStudio.conflictTakeBoth', 'Conflict: keep both versions'), words: ['accept both', 'beide fassungen übernehmen'] }
+        ].map(({ keep, icon, label, words }) => ['conflict-' + keep, label, {
+            icon, needsFile: true, writes: true, words, why: noConflictHere, when: () => !!chosenConflict(),
+            run: onConflict(({ tab, view, block }) => resolveConflict(tab, view, block, keep))
+        }]),
+        ['conflict-compare', () => tr('codeStudio.conflictCompareBoth', 'Conflict: compare both versions'), {
+            icon: 'compare', needsFile: true, words: ['compare ours and theirs', 'merge diff', 'beide fassungen vergleichen'],
+            why: noConflictHere, when: () => !!chosenConflict(), run: onConflict(({ tab, view, block }) => compareConflict(tab, view, block))
+        }],
+        ['conflict-resolved', () => tr('codeStudio.conflictMarkResolved', 'Conflict: mark this file as resolved'), {
+            icon: 'check', needsFile: true, writes: true, words: ['git add conflict', 'resolve conflict', 'konflikt gelöst', 'als gelöst markieren'],
+            why: () => { const facts = activeSource() && conflictStateOf(activeSource()); return facts && facts.left ? conflictCountText(facts.left) : tr('codeStudio.conflictNotWaiting', 'Git reports no conflict for this file'); },
+            when: () => { const facts = activeSource() && conflictStateOf(activeSource()); return !!facts && !facts.left; }, run: () => finishConflict(activeTab(), 'mark')
+        }]
+    ]);
+
+    // For the menu on the text: only what makes sense at the caret.
+    function gitLineMenuItems() {
+        const ids = chosenConflict() ? ['conflict-ours', 'conflict-theirs', 'conflict-both', 'conflict-compare']
+            : chosenChange() ? ['change-show', 'change-stage', 'change-unstage', 'change-discard'] : [];
+        const items = ids.filter(id => commandAvailable(id)).map(id => ({ id, label: commandLabel(id), icon: commandTable.get(id).icon, action: bind(() => runCommand(id)) }));
+        return items.length ? [...items, { separator: true }] : [];
     }
 
 ;

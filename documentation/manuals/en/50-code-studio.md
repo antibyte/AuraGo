@@ -175,14 +175,22 @@ Studio only changes the text in the editor, and you save them yourself. It leave
 **Ctrl+Shift+G** opens Source Control. If the folder has no repository yet, you create it there.
 
 - **Staging:** Move over a file and use the plus. A click on the file shows its changes. There you can also stage or discard single blocks.
+- **Changed lines:** In the editor, marks beside the line numbers show what differs from the last commit: green for new lines, blue for changed ones and
+  a small wedge where lines were deleted. Staged changes are drawn hollow. A click on the mark or **Alt+F5** shows the old lines in place. From there you
+  stage or discard exactly this change. **Ctrl+Z** brings back what you discarded. Code Studio saves the file before it stages a change.
 - **Committing:** Write a message and press the button below it. It always says what it does, for example **Commit 2 files**. When nothing is staged, it
   asks whether all changes belong in the commit.
 - **After that** the same button offers the next step: push, pull, sync or publish the branch. Code Studio asks before the first push to a branch.
 - **Branches:** A click on the branch in the status bar switches it or creates a new one.
 - **Stashes:** **Stash changes** puts your changes aside. The list below the files brings them back.
-- **Conflicts:** After a merge or rebase with conflicts, the view shows the files concerned and the buttons to continue or abort.
+- **Conflicts:** After a merge or rebase with conflicts, the view shows the files concerned and the buttons to continue or abort. A click on a file opens
+  it in the editor. Both versions are coloured there and named after their branches. Above each conflict you keep one, the other or both, or you compare
+  them side by side. You can also change the text by hand. The bar above the editor counts what is left. When nothing is left, press **Mark as resolved**.
+  If one side has deleted the file, you choose there whether it stays.
 - **History:** The **History** area at the bottom lists the commits with branches and tags. A click shows a commit. **Git: File History** shows only the
-  commits of the open file, **Git: Toggle Blame** writes beside each line who changed it last.
+  commits of the open file.
+- **Author of a line:** When the caret rests, the text behind the line says who changed it, when and in which commit. A click on it shows the commit.
+  **Git: Toggle Blame** writes that to the left of all lines.
 
 If the workspace contains several repositories, you choose the active one in the head of the view. It follows the open file.
 
@@ -227,7 +235,7 @@ The page runs isolated: it reaches neither your login nor other windows. A singl
 | Section | What you set |
 |---|---|
 | Appearance | color theme of the code, font, size, line height and density |
-| Editor | indentation, tab size, word wrap, code intelligence, hints in the code and the number of references |
+| Editor | indentation, tab size, word wrap, marks for changed lines, who wrote a line, code intelligence, hints in the code and the number of references |
 | Files | auto save, format on save, trim whitespace at line ends, finish the last line |
 | AI | the language model of Aura, and what she gets to see |
 | Keyboard | the overview of all keyboard shortcuts |
@@ -249,6 +257,7 @@ The colours around the code come from the theme of the desktop.
 | `Alt+←`, `Alt+→` | Back, forward |
 | `F8`, `Shift+F8` | Next, previous problem |
 | `F12`, `Ctrl+F12` | Go to definition, to implementation |
+| `Alt+F5`, `Shift+Alt+F5` | Next, previous change since the last commit |
 | `Shift+F12` | Find All References |
 | `Shift+Alt+H` | Show Calls |
 | **Files and tabs** | |

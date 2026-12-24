@@ -70,6 +70,12 @@ shared parts, then each feature with its model before its consumers, and `app.js
   comment names the duty of every `git-*.js` part. `git-repository.js` owns the
   state, the repositories and the one way to change something (`gitMutation`),
   `git-model.js` the rules without DOM.
+- `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
+  rules without DOM, HEAD and index of an open file, the bars, the old lines, and staging one change.
+- `git-blame.js`, `blame-line.js` - Who wrote a line: the gutter, the text behind the line of the caret, the card.
+- `conflict-model.js`, `conflict-editor.js`, `conflict-compare.js` - Merge conflicts: finding them without DOM, colours, buttons
+  and the bar above the editor, both versions side by side.
+- `change-commands.js` - The commands of these parts and their entries in the menu on the text.
 - `aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
   `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
   connection, safe text and code blocks, questions, the drawn conversation, chips and context, field with drafts and the
@@ -385,6 +391,18 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `TestDesktopCodeStudioDiffTabPreservesSource`, `TestDesktopCodeStudioLivePolicyAndDrafts`,
   `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
   `TestDesktopCodeStudioRenderCostAndWindowWidth`.
+- "One change" is an entry of `tabChanges(tab)` for the bars, the old lines, staging and comparisons. Compare texts with
+  `changeDiffConfig(cm)`: the plain diff of CodeMirror joins far places of a long file into one. A change is found again by its
+  lines in HEAD and its text, never by lines of the editor. No key compares the whole text; where that takes long the marks
+  move with their lines until a pause.
+- Staging one change sends the whole text the index shall have (`composeStage`) with the blob it was made from. Line ends,
+  byte order mark and a missing last line break stay as in the index. Discarding a change is one edit that undo takes back; it
+  never writes the file. HEAD and index come from `git-base.js`, which reads them again after each look at Git.
+  Verify `node --test ui/js/desktop/apps/code-studio/change-model.test.cjs ui/js/desktop/apps/code-studio/change-git.test.cjs`
+  (the second one asks a real Git) and `TestCodeStudioChangesBrowser`.
+- Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
+  one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
+  `node --test ui/js/desktop/apps/code-studio/conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.
 - Only explicit actions contact a remote. Show tracking counts from local
   refs. Confirm branch and destination before the first push to it in a window and
   before every publication; the request names the tip the user saw. Pull is

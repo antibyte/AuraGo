@@ -142,6 +142,7 @@
             items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(tab.path)) });
             items.push({ separator: true });
             items.push(...lspContextItems(event));
+            items.push({ separator: true }, ...gitLineMenuItems());
         }
         AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
         if (codeStudioSelection().text) {
