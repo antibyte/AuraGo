@@ -22,8 +22,11 @@
 .cs-start-title { margin: 0 0 8px; color: var(--cs-text); font: 600 30px/1.15 var(--cs-ui-font); letter-spacing: -0.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .cs-start-line { min-height: 1.45em; margin: 0; color: var(--cs-muted); font-size: 14px; }
 .cs-start-heading { margin: 28px 0 6px; color: var(--cs-soft); font: 600 12.5px/1.45 var(--cs-ui-font); }
-.cs-start-side > section:not([hidden]):first-of-type > .cs-start-heading { margin-top: 8px; }
+.cs-start-side > section:not([hidden], :not([hidden]) ~ *) > .cs-start-heading { margin-top: 8px; }
 .cs-start-side.is-waiting { visibility: hidden; }
+
+/* Without a tab there is nothing that the strip and its tools could be about. */
+.cs-editor-isle:has(> .cs-editor > .cs-start) > .cs-tab-bar { display: none; }
 
 /* The field for Aura: one frame around the text, the microphone and the arrow. */
 .cs-start-ask { margin-top: 20px; }
@@ -31,7 +34,7 @@
 .cs-start-aura {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
+    gap: 12px;
     min-height: 50px;
     padding: 10px 10px 10px 16px;
     border: 1px solid var(--cs-line-2);
@@ -43,7 +46,7 @@
 
 .cs-start-aura:hover:not(:has(:disabled:is(textarea))) { border-color: var(--cs-faint); }
 .cs-start-aura:has(textarea:focus) { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); }
-.cs-start-aura-sign { display: grid; flex: none; place-items: center; height: 28px; margin-right: 8px; color: var(--cs-ai); }
+.cs-start-aura-sign { display: grid; flex: none; align-self: flex-start; place-items: center; height: 28px; color: var(--cs-ai); }
 
 .cs-start-aura > textarea {
     --vd-theme-amiga-ring: transparent; /* the frame around it has the ring */
@@ -65,14 +68,23 @@
 }
 
 .cs-start-aura > textarea::placeholder { color: var(--cs-muted); opacity: 1; }
-.cs-start-aura > button { flex: none; width: 28px; height: 28px; }
-.cs-start-aura > .cs-start-send:not(:disabled) { cursor: pointer; }
+
+/* The dictation button belongs to the desktop; here it is a quiet one beside the text. */
+.cs-start-aura > button { display: inline-grid; flex: none; place-items: center; width: 28px; min-width: 0; height: 28px; min-height: 0; }
+.cs-start-aura > .vd-dictate { width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--cs-radius-control); background: none; box-shadow: none; color: var(--cs-muted); }
+.cs-start-aura > .vd-dictate:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); transform: none; }
+.cs-start-aura > .vd-dictate:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-start-aura > .vd-dictate[aria-pressed="true"] { background: var(--cs-danger-soft); color: var(--cs-danger); }
+.cs-start-aura > .vd-dictate > svg { width: 15px; height: 15px; }
 .cs-start-note { margin: 7px 2px 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
 /* The rows reach a little over the edge, so that their texts stand below the headline. */
 .cs-start-list { margin: 0 -10px; }
 .cs-row.cs-start-row { gap: 10px; height: max(34px, var(--cs-row)); padding: 0 10px; border-radius: min(8px, var(--cs-corner)); }
 .cs-start-row > b { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--cs-text); font-weight: 500; line-height: 1.45; text-overflow: ellipsis; }
+/* A long name leaves room for what stands behind it. */
+.cs-start-row:has(> .cs-start-detail:not(:empty)) > b { max-width: 70%; }
+.cs-start-row.is-plain > b { color: inherit; font-weight: 400; }
 .cs-start-row > .cs-start-detail { flex: 1 10 0; min-width: 0; overflow: hidden; color: var(--cs-muted); line-height: 1.45; text-overflow: ellipsis; }
 .cs-start-detail.is-code { font: 400 11.5px/1.45 var(--cs-mono-font); }
 .cs-start-row > .cs-row-end { font-variant-numeric: tabular-nums; }
@@ -92,12 +104,14 @@
 @container cs-start (max-width: 640px) {
     .cs-start-page { display: block; padding: 28px 24px; }
     .cs-start-title { font-size: 26px; }
-    .cs-start-side > section:not([hidden]):first-of-type > .cs-start-heading { margin-top: 28px; }
+    .cs-start-aura { gap: 4px; padding-left: 13px; }
+    .cs-start-aura-sign { margin-right: 6px; }
+    .cs-start-side > section:not([hidden], :not([hidden]) ~ *) > .cs-start-heading { margin-top: 28px; }
 }
 
 @media (pointer: coarse) {
     .cs-start-aura > textarea { font-size: 16px; } /* A smaller one makes some phones zoom in. */
-    .cs-start-aura > button { width: 36px; height: 36px; }
+    .cs-start-aura > :is(button, .vd-dictate) { width: 36px; height: 36px; }
     .cs-start-aura-sign, .cs-start-aura > textarea { height: 36px; }
     .cs-start-aura > textarea { padding: 8px 0; }
     .cs-start .cs-kbd { display: none; }

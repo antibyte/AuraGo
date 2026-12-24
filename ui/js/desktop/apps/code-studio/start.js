@@ -1,18 +1,15 @@
     // The start page: where the project stands in one sentence, a field for Aura, and the lists of start-lists.js. It fills
     // the editor area while no tab is open, and the command "home" shows it in a tab of its own. Both are the same page: one
     // element for each window, so what was typed and where the page was scrolled to survives everything around it.
-    // refreshStartPage(part) draws what changed: 'head', 'aura' or the id of a section, without a part everything.
+    // refreshStartPage(part) draws what changed: 'head', 'aura', 'side' (only whether it is shown) or the id of a section,
+    // without a part everything.
 
     const START_MODEL = window.CodeStudioStartModel;
     const START_FIELD_HEIGHT = 220;
-    const START_SIDE_WAIT_MS = 1200;
+    const START_SIDE_WAIT_MS = 4000;
     const START_CLOCK_MS = 60000; // "3 min. ago" goes on
 
     registerEditorKind('start', { title: () => tr('codeStudio.home', 'Home'), icon: () => 'home', mount: mountStartTab });
-    registerCommand({
-        id: 'home', category: 'view', icon: 'home', label: () => tr('codeStudio.home', 'Home'), checked: () => startPageIsShown(), run: () => toggleStartPage(),
-        words: ['start page', 'welcome', 'recent files', 'startseite', 'willkommen', 'zuletzt bearbeitet', 'anfang']
-    });
 
     /* ---- Showing it ---- */
 
@@ -99,11 +96,13 @@
         element.addEventListener('keydown', bind(onStartKey));
         element.addEventListener('contextmenu', bind(onStartMenu));
         ['main', 'side'].forEach(column => renderStartSections(element.querySelector(`[data-start-column="${column}"]`), column));
-        // What the project offers is known a moment later. The column waits for it, so nothing in it moves.
-        const side = element.querySelector('.cs-start-side');
-        const show = bindInstance(instance, () => side.classList.remove('is-waiting'));
-        side.classList.toggle('is-waiting', !state.project);
-        const wait = setTimeout(show, START_SIDE_WAIT_MS);
+        // What the project offers is known a moment later and stands above the rest. The column waits for it, so nothing in
+        // it moves, but not for a workspace that does not answer.
+        element.querySelector('.cs-start-side').classList.add('is-waiting');
+        const wait = setTimeout(bindInstance(instance, () => {
+            page.waited = true;
+            refreshStartPage('side');
+        }), START_SIDE_WAIT_MS);
         const clock = setInterval(bind(() => { if (startPageIsShown()) refreshStartPage('recent'); }), START_CLOCK_MS);
         // The switch to read-only reaches the window first, see watchStudioPolicy().
         const policy = bind(() => refreshStartPage());
@@ -125,7 +124,7 @@
         const { element } = state.startPage;
         if (!part || part === 'head') drawStartHead(element);
         if (!part || part === 'aura') drawStartField();
-        if (state.project) element.querySelector('.cs-start-side').classList.remove('is-waiting');
+        if (state.project || state.startPage.waited || workspaceIsLost()) element.querySelector('.cs-start-side').classList.remove('is-waiting');
         element.querySelectorAll('[data-start-section]').forEach(section => { if (!part || part === section.dataset.startSection) drawStartSection(section); });
     }
 
@@ -145,9 +144,11 @@
         setText(element.querySelector('.cs-start-line'), welcome ? tr('codeStudio.startWelcomeLine', 'Open a file, or tell Aura what you want to build.') : startSentence());
     }
 
+    function workspaceIsLost() { return workspaceIsRemote() && ['lost', 'error', 'hostkey'].includes(state.workspaceStatus); }
+
     // Empty while Git is still asked: the line keeps its height.
     function startSentence() {
-        if (workspaceIsRemote() && ['lost', 'error', 'hostkey'].includes(state.workspaceStatus)) {
+        if (workspaceIsLost()) {
             return tr('codeStudio.startOffline', '{{host}} cannot be reached at the moment.', { host: workspaceHostLabel() });
         }
         const review = state.gitReview || {};
@@ -222,7 +223,11 @@
     function sendFromStart() {
         const { box } = state.startPage;
         const message = box.value.trim();
-        if (!message || auraOutage()) return;
+        if (auraOutage()) return;
+        if (!message) {
+            box.focus();
+            return;
+        }
         box.value = '';
         drawStartField();
         if (state.agentBusy) {
@@ -238,7 +243,7 @@
         const { box, send, note } = state.startPage;
         const reason = auraOutage();
         box.disabled = !!reason;
-        send.disabled = !!reason || !box.value.trim();
+        send.disabled = !!reason;
         setText(note, reason);
         note.hidden = !reason;
         setAttribute(box, 'aria-describedby', reason ? note.id : null);

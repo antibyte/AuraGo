@@ -58,10 +58,11 @@
         return String(root || '').split('/').filter(Boolean).pop() || '/';
     }
 
+    // The first time at once, the start page waits for it. Later several files may change together.
     function scheduleProjectRead() {
         clearTimeout(state.projectTimer);
         state.projectSignature = projectSignature();
-        state.projectTimer = setTimeout(bind(() => { readProject().catch(err => reportExtensionError('reading the project', err)); }), 250);
+        state.projectTimer = setTimeout(bind(() => { readProject().catch(err => reportExtensionError('reading the project', err)); }), state.project ? 250 : 0);
     }
 
     // Only what decides about the project counts; a new file somewhere else does not read everything again.

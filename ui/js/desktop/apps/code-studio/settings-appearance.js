@@ -2,7 +2,7 @@
     // sample that shows every change at once. And the command "Color theme", which shows each theme in the open file while
     // you walk through the list.
 
-    const THEME_SAMPLE = '// when is the next pass?\nasync function next(id: string) {\n  const sat = await find(id, 42);\n  return sat ?? "none";\n}';
+    const THEME_SAMPLE = '// next pass\nlet at: Time = 7;\nif (at < now()) {\n  send("up");\n}'; // short enough for four cards in a row
     const TEXT_SAMPLE = '// 0O 1lI i| {} [] () => != === ">="\nexport function altitude(orbit: Orbit): number {\n  if (!orbit.points.length) throw new Error("no points");\n  return Math.round(orbit.points[0].z * 1.5);\n}';
 
     function sampleCode(source) {
@@ -51,7 +51,7 @@
             return button;
         };
         return {
-            id: 'fontSize', label, hint: tr('codeStudio.settingsFontSizeHint', 'Ctrl and the mouse wheel in the editor change it too.', { ctrl: shortcutText('Ctrl+A').replace(/\s?A$/, '') }),
+            id: 'fontSize', label, hint: tr('codeStudio.settingsFontSizeHint', '{{ctrl}} and the mouse wheel in the editor change it too.', { ctrl: shortcutText('Ctrl+A').replace(/\s?A$/, '') }),
             words: ['zoom'],
             control() {
                 box = document.createElement('div');
@@ -144,11 +144,6 @@
     }
 
     /* ---- The command "Color theme" ---- */
-
-    registerCommand({
-        id: 'color-theme', category: 'file', icon: 'theme', label: () => tr('codeStudio.colorTheme', 'Color theme'), run: () => openColorThemePicker(),
-        words: ['color theme', 'colour scheme', 'syntax colors', 'highlighting', 'farbschema', 'farben', 'syntaxfarben', 'theme']
-    });
 
     // It lies in the corner of the editor, so that the code beside it shows the theme.
     function openColorThemePicker() {

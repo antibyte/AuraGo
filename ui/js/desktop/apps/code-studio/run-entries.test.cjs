@@ -7,7 +7,7 @@ const test = require('node:test');
 // package.json has "type": "module": run the UMD source in a vm with a fake module, like workspace-model.test.cjs.
 const mod = { exports: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'run-entries.js'), 'utf8'), { module: mod, window: {} });
-const { detectRunEntries, makeTargets } = mod.exports;
+const { detectRunEntries, startersFirst, makeTargets } = mod.exports;
 const commands = project => Array.from(detectRunEntries(project), item => item.command);
 const targets = text => Array.from(makeTargets(text));
 
@@ -23,6 +23,13 @@ test('a mixed project lists scripts, Go programs and Makefile targets', () => {
         { id: 'go:cmd/orbit', kind: 'go', label: 'cmd/orbit', command: 'go run ./cmd/orbit' },
         { id: 'make:run', kind: 'make', label: 'run', command: 'make run' }
     ]);
+});
+
+test('a short list begins with what starts the program', () => {
+    const labels = Array.from(startersFirst(detectRunEntries({
+        files: ['go.mod', 'cmd/orbit/main.go'], packageJson: { scripts: { build: 'vite build', dev: 'vite', test: 'vitest' } }, makefile: 'test:\nrun:\n'
+    })), entry => entry.id);
+    assert.deepEqual(labels, ['npm:dev', 'go:cmd/orbit', 'make:run', 'npm:build', 'npm:test', 'make:test']);
 });
 
 test('names that a shell or a command line could read differently are left out', () => {

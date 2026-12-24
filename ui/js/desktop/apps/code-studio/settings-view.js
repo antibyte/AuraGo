@@ -5,7 +5,7 @@
     // A row: { id, label, hint, words, control(row) => element, update(), isStandard(), standardText(), reset() }. Rows of
     // editorSettings() are made by settingRow(), which needs only the key and the kind of control.
 
-    registerEditorKind('settings', { title: () => tr('codeStudio.settingsTitle', 'Settings'), icon: () => 'settings', mount: mountSettings });
+    registerEditorKind('settings', { title: () => tr('desktop.app_settings', 'Settings'), icon: () => 'settings', mount: mountSettings });
 
     // The command toggles nothing: it brings the settings to the front and puts the keyboard into the search.
     function openEditorSettings() {
@@ -66,7 +66,7 @@
     // On or off.
     function switchSetting(on = true, off = false) {
         return {
-            textOf: value => (value === on ? tr('codeStudio.settingOn', 'on') : tr('codeStudio.settingOff', 'off')),
+            textOf: value => (value === on ? tr('desktop.on', 'On') : tr('desktop.off', 'Off')),
             build({ key, value, change, label }) {
                 let button;
                 return {
@@ -87,9 +87,9 @@
     function settingsSections() {
         const plainNumber = value => ({ value, label: formatNumber(value) });
         return [
-            { id: 'appearance', icon: 'theme', title: tr('codeStudio.settingsAppearance', 'Appearance'), rows: appearanceRows() },
+            { id: 'appearance', icon: 'theme', title: tr('desktop.settings_category_appearance', 'Appearance'), rows: appearanceRows() },
             {
-                id: 'editor', icon: 'code', title: tr('codeStudio.settingsEditor', 'Editor'), rows: [
+                id: 'editor', icon: 'code', title: tr('codeStudio.shortcutsEditor', 'Editor'), rows: [
                     settingRow('tabSize', { label: tr('codeStudio.settingsTabSize', 'Tab size'), hint: tr('codeStudio.settingsTabSizeHint', 'How many columns one step of the indentation takes.'), words: ['indent'] }, choiceSetting(EDITOR_TAB_SIZES.map(plainNumber))),
                     settingRow('insertSpaces', { label: tr('codeStudio.settingsIndentation', 'Indentation'), hint: tr('codeStudio.settingsIndentationHint', 'What the Tab key inserts.') }, choiceSetting([
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
@@ -98,14 +98,14 @@
                 ]
             },
             {
-                id: 'files', icon: 'save', title: tr('codeStudio.settingsFiles', 'Files'), rows: [
+                id: 'files', icon: 'save', title: tr('codeStudio.files', 'Files'), rows: [
                     settingRow('autoSave', { label: tr('codeStudio.settingsAutoSave', 'Auto save'), hint: tr('codeStudio.settingsAutoSaveHint', 'Writes a changed file one second after the last key.') }, switchSetting('afterDelay', 'off')),
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
                     settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting())
                 ]
             },
-            { id: 'ai', icon: 'spark', title: tr('codeStudio.auraView', 'Aura'), words: ['AI', 'KI', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },
+            { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },
             { id: 'keyboard', icon: 'keyboard', title: tr('codeStudio.settingsKeyboard', 'Keyboard'), rows: [], extra: keyboardSettings }
         ];
     }
@@ -119,9 +119,9 @@
         const search = tr('codeStudio.settingsSearch', 'Search settings');
         const sections = settingsSections();
         page.innerHTML = `<header class="cs-settings-head">
-                <h2>${esc(tr('codeStudio.settingsTitle', 'Settings'))}</h2>
+                <h2>${esc(tr('desktop.app_settings', 'Settings'))}</h2>
                 <div class="cs-field">${csIcon('search', 14)}<input type="text" data-settings-search placeholder="${esc(search)}" aria-label="${esc(search)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search">
-                    <button type="button" class="cs-iconbtn is-small" data-settings-clear title="${esc(tr('codeStudio.clearSearch', 'Clear search'))}" aria-label="${esc(tr('codeStudio.clearSearch', 'Clear search'))}" hidden>${csIcon('close', 13)}</button></div>
+                    <button type="button" class="cs-iconbtn is-small" data-settings-clear title="${esc(tr('desktop.gallery_search_clear', 'Clear search'))}" aria-label="${esc(tr('desktop.gallery_search_clear', 'Clear search'))}" hidden>${csIcon('close', 13)}</button></div>
                 <button type="button" class="cs-btn is-ghost" data-settings-reset>${csIcon('undo', 14)}<span>${esc(tr('codeStudio.settingsResetAll', 'Reset all'))}</span></button>
             </header>
             <div class="cs-settings-body">
@@ -138,7 +138,7 @@
         empty.className = 'cs-empty cs-settings-empty';
         empty.innerHTML = `${csIcon('search', 28)}<div class="cs-empty-title"></div><div class="cs-empty-actions"></div>`;
         const clear = studioButton('cs-btn', () => clearSettingsSearch(view));
-        clear.textContent = tr('codeStudio.clearSearch', 'Clear search');
+        clear.textContent = tr('desktop.gallery_search_clear', 'Clear search');
         empty.lastChild.append(clear);
         view.list.append(empty);
         host.append(page);
@@ -241,7 +241,7 @@
         const rows = settingsToReset(view);
         if (!rows.length) return;
         const names = rows.map(row => row.label).join(', ');
-        if (!await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('codeStudio.settingsResetConfirm', 'Reset'), confirmIcon: 'undo' })) return;
+        if (!await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' })) return;
         if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
             const font = rows.some(row => row.id === 'fontSize');

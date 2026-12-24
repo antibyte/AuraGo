@@ -3,11 +3,12 @@
     // different, so a row keeps the focus.
 
     const START_RECENT = 6;
-    const START_RUN = 5;
+    const START_RUN = 4;
     const START_WORKSPACES = 5;
     const START_TASKS = 6;
 
     // item: { key, name, detail, code, end, title, reason, run(), beside(), menu() } and one of icon, badge or tag.
+    // plain: a command between or below the things that can be opened.
     function drawStartList(host, title, items) {
         if (!host.firstChild) {
             host.innerHTML = '<h3 class="cs-start-heading"></h3><div class="cs-start-list" role="group"></div>';
@@ -40,6 +41,7 @@
         }
         setAttribute(sign, 'data-cs-tone', item.tone);
         row.classList.toggle('is-task', !!item.tag);
+        row.classList.toggle('is-plain', !!item.plain);
         setText(name, item.name);
         setText(detail, item.detail || '');
         detail.classList.toggle('is-code', !!item.code);
@@ -57,7 +59,7 @@
     function shortTimeAgo(time) {
         const relative = WS_MODEL.relativeTime(time, Date.now());
         if (!relative) return '';
-        if (!relative.value && relative.unit === 'minute') return tr('codeStudio.justNow', 'just now');
+        if (!relative.value && relative.unit === 'minute') return tr('desktop.notes_time_now', 'just now');
         try {
             return new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: 'auto', style: 'short' }).format(relative.value, relative.unit);
         } catch (_) {
@@ -67,14 +69,14 @@
 
     registerStartSection({
         id: 'recent', order: 10, column: 'main',
-        render: host => drawStartList(host, tr('codeStudio.recentFiles', 'Recent files'), state.recentFiles.slice(0, START_RECENT).map(path => {
+        render: host => drawStartList(host, tr('codeStudio.startRecent', 'Recent files'), state.recentFiles.slice(0, START_RECENT).map(path => {
             const time = state.recentTimes.get(path);
             return {
                 key: path, badge: path, name: baseName(path), detail: codeStudioDesktopPath(parentPath(path)), end: shortTimeAgo(time),
                 title: codeStudioDesktopPath(path) + (time ? '\n' + new Date(time).toLocaleString() : ''),
                 run: () => openFromStart(path), beside: () => openToSide(path),
                 menu: () => [
-                    { label: tr('codeStudio.open', 'Open'), icon: 'file', run: () => openFromStart(path) },
+                    { label: tr('desktop.context_open', 'Open'), icon: 'file', run: () => openFromStart(path) },
                     { label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', run: () => openToSide(path) },
                     { type: 'separator' },
                     { label: tr('codeStudio.workspaceForget', 'Remove from the list'), icon: 'close', run: () => changeRecentFiles(list => list.filter(entry => entry.path !== path)) }
@@ -91,9 +93,9 @@
 
     registerStartSection({
         id: 'open', order: 30, column: 'main',
-        render: host => drawStartList(host, tr('codeStudio.startOpen', 'Open'), ['new-file', 'open-file-dialog', 'go-to-file', 'command-palette'].filter(id => commandTable.has(id)).map(id => {
+        render: host => drawStartList(host, tr('codeStudio.startOpen', 'Open and create'), ['new-file', 'open-file-dialog', 'go-to-file', 'command-palette'].filter(id => commandTable.has(id)).map(id => {
             const { icon, shortcut } = commandTable.get(id);
-            return { key: id, icon, name: commandLabel(id), end: shortcut ? shortcutText(shortcut) : '', keys: !!shortcut, title: commandTitle(id), reason: commandReason(id), run: () => runCommand(id) };
+            return { key: id, plain: true, icon, name: commandLabel(id), end: shortcut ? shortcutText(shortcut) : '', keys: !!shortcut, title: commandTitle(id), reason: commandReason(id), run: () => runCommand(id) };
         }))
     });
 
@@ -102,7 +104,7 @@
     registerStartSection({
         id: 'run', order: 10, column: 'side',
         render: host => {
-            const entries = runEntries().filter(entry => entry !== CURRENT_FILE_ENTRY);
+            const entries = window.CodeStudioRunEntries.startersFirst(runEntries().filter(entry => entry !== CURRENT_FILE_ENTRY));
             const items = entries.slice(0, entries.length > START_RUN + 1 ? START_RUN : START_RUN + 1).map(entry => ({
                 key: entry.id, icon: 'run', tone: 'success', name: runEntryLabel(entry), detail: entry.command, code: true, title: entry.command,
                 reason: runEntryAvailable(entry) ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
@@ -111,7 +113,7 @@
                     runCommand('run-entry');
                 }
             }));
-            if (entries.length > items.length) items.push({ key: 'more', icon: 'more', name: moreText(entries.length - items.length), run: () => openMenu(host.querySelector('[data-key="more"]'), runEntryMenu, { label: tr('codeStudio.runWhat', 'Run') }) });
+            if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openMenu(host.querySelector('[data-key="more"]'), runEntryMenu, { label: tr('codeStudio.runWhat', 'Run') }) });
             return drawStartList(host, tr('codeStudio.startRun', 'Run'), items);
         }
     });
@@ -130,8 +132,8 @@
             const current = all.find(ws => ws.id === state.workspaceId);
             if (current && !shown.includes(current)) shown[START_WORKSPACES - 1] = current;
             const items = shown.map(startWorkspaceItem);
-            if (all.length > shown.length) items.push({ key: 'more', icon: 'more', name: moreText(all.length - shown.length), run: () => openWorkspaceMenu(host.querySelector('[data-key="more"]')) });
-            items.push({ key: 'connect', icon: 'plus', name: tr('codeStudio.startConnect', 'Connect via SSH'), title: commandTitle('workspace-connect'), reason: commandReason('workspace-connect'), run: () => runCommand('workspace-connect') });
+            if (all.length > shown.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(all.length - shown.length), run: () => openWorkspaceMenu(host.querySelector('[data-key="more"]')) });
+            items.push({ key: 'connect', plain: true, icon: 'plus', name: tr('codeStudio.startConnect', 'Connect via SSH'), title: commandTitle('workspace-connect'), reason: commandReason('workspace-connect'), run: () => runCommand('workspace-connect') });
             return drawStartList(host, tr('codeStudio.workspaceMenu', 'Workspaces'), items);
         }
     });
@@ -164,7 +166,7 @@
                 run: () => openFromStart(task.path, () => jumpToLine(task.line, 1, false)), beside: () => openToSide(task.path)
             }));
             if (list.length > items.length) {
-                items.push({ key: 'more', icon: 'search', name: more ? tr('codeStudio.startAllTasks', 'Show all') : tr('codeStudio.startAllTasksCount', 'Show all {{count}}', { count: formatNumber(list.length) }), run: showAllTasks });
+                items.push({ key: 'more', plain: true, icon: 'search', name: more ? tr('codeStudio.startAllTasks', 'Show all') : tr('codeStudio.startAllTasksCount', 'Show all {{count}}', { count: formatNumber(list.length) }), run: showAllTasks });
             }
             return drawStartList(host, tr('codeStudio.startTasks', 'Open tasks in the code'), items);
         }

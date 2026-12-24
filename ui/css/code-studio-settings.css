@@ -111,7 +111,8 @@
 .cs-settings-sample { flex: 1; min-width: 0; padding: 12px 14px; overflow: hidden; border: 1px solid var(--cs-line); border-radius: var(--cs-radius-card); background: var(--cs-isle); }
 .cs-settings-sample > code { font: 400 var(--cs-code-size)/var(--cs-code-line) var(--cs-code-font); }
 
-.cs-theme-cards { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; min-width: 0; padding: 4px 0 2px; }
+/* Eight cards: four in a row where they fit, otherwise two, so that no row has a gap. */
+.cs-theme-cards { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(max(140px, 25% - 8px, min(50% - 5px, (630px - 100%) * 999)), 1fr)); gap: 10px; min-width: 0; padding: 4px 0 2px; }
 
 .cs-theme-card {
     display: flex;
@@ -133,7 +134,7 @@
     transition: border-color var(--cs-transition-fast);
 }
 
-.cs-theme-card > code { width: 100%; padding: 11px 12px 9px; font: 400 11px/1.55 var(--cs-code-font); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
+.cs-theme-card > code { width: 100%; padding: 11px 12px 9px; font: 400 11px/1.55 var(--cs-code-font); }
 .cs-theme-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 30px; padding: 0 12px; border-top: 1px solid var(--cs-line); background: var(--cs-raise); }
 .cs-theme-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-theme-name > svg { flex: none; color: var(--cs-accent-ink); visibility: hidden; }
@@ -182,7 +183,7 @@
     .cs-settings-head > h2 { flex: 1; width: auto; }
     .cs-settings-head > .cs-field { flex: 1 0 100%; order: 3; }
     .cs-settings-body { flex-direction: column; padding: 0; }
-    .cs-settings-nav { display: flex; width: auto; padding: 0 12px 8px; overflow-x: auto; scrollbar-width: none; }
+    .cs-settings-nav { display: flex; flex: none; width: auto; padding: 0 26px 8px 12px; overflow-x: auto; mask-image: linear-gradient(to left, transparent, #000 26px); scrollbar-width: none; }
     .cs-settings-nav > .cs-row { flex: none; width: auto; margin: 0; }
     .cs-settings-list { padding: 8px 16px 32px; }
     .cs-settings-row { gap: 8px 16px; }
@@ -190,7 +191,6 @@
     .cs-settings-row:not(.is-wide):has(> .cs-settings-control > :is(.cs-seg, select)) > .cs-settings-control { justify-content: flex-start; }
     .cs-settings-control > .cs-seg { flex: 0 1 auto; min-width: 0; }
     .cs-settings-control > .cs-seg > button { flex: 0 1 auto; min-width: 0; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; }
-    .cs-theme-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 
 @media (pointer: coarse) {

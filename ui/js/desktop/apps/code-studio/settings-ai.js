@@ -22,13 +22,13 @@
     }
 
     function auraSettingRows() {
-        const label = tr('codeStudio.settingsAuraModel', 'Language model');
+        const label = tr('codeStudio.settingsAuraModel', 'Language model of Aura');
         const model = { providers: null, value: '', trouble: '', saving: false };
         const standard = tr('codeStudio.settingsAuraStandard', 'Same as the main chat');
         let select;
         const row = {
             id: 'auraModel', label, shared: true, words: ['LLM', 'AI', 'KI', 'provider', 'model'],
-            hint: tr('codeStudio.settingsAuraModelHint', 'Aura uses it on the whole desktop. The list comes from the providers of AuraGo.'),
+            hint: tr('codeStudio.settingsAuraModelHint', 'It applies to the assistant on the whole desktop. The list comes from the providers of AuraGo.'),
             control() {
                 select = document.createElement('select');
                 select.className = 'cs-field';
@@ -40,7 +40,7 @@
             },
             update() {
                 const { providers, value, trouble, saving } = model;
-                const list = [{ id: '', text: providers ? standard : trouble || tr('codeStudio.loading', 'Loading...') }, ...(providers || []).map(provider => ({ id: provider.id, text: auraProviderText(provider) }))];
+                const list = [{ id: '', text: providers ? standard : trouble || tr('codeStudio.loading', 'Loading\u2026') }, ...(providers || []).map(provider => ({ id: provider.id, text: auraProviderText(provider) }))];
                 // A provider that was deleted is still what the desktop has stored.
                 if (providers && value && !list.some(option => option.id === value)) list.push({ id: value, text: tr('codeStudio.settingsAuraGone', '{{name}} (no longer there)', { name: value }) });
                 const drawn = JSON.stringify(list);
@@ -62,7 +62,7 @@
             try {
                 const [list, desktop] = await Promise.all([api('/api/desktop/integrations/providers'), api('/api/desktop/settings')]);
                 const all = Array.isArray(list) ? list : (list && list.providers) || [];
-                model.providers = all.filter(provider => provider && provider.id && provider.usage !== 'decisions');
+                model.providers = all.filter(provider => provider && provider.id && (!provider.usage || provider.usage === 'general'));
                 model.value = String(desktop.settings && desktop.settings[AURA_PROVIDER_SETTING] || '');
             } catch (err) {
                 model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this')

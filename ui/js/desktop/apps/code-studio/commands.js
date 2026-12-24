@@ -50,7 +50,8 @@
         ['knowledge', () => tr('codeStudio.knowledge', 'Insights'), {
             icon: 'learnings', when: () => !!window.AuraGoLearnings && typeof window.AuraGoLearnings.open === 'function', run: () => showProjectKnowledge()
         }],
-        ['open-settings', () => tr('codeStudio.settingsTitle', 'Settings'), { icon: 'settings', shortcut: 'Ctrl+,', run: () => openEditorSettings() }],
+        ['open-settings', () => tr('desktop.app_settings', 'Settings'), { icon: 'settings', shortcut: 'Ctrl+,', run: () => openEditorSettings() }],
+        ['color-theme', () => tr('codeStudio.colorTheme', 'Color theme'), { icon: 'theme', words: ['colour scheme', 'syntax highlighting', 'farben', 'syntaxfarben'], run: () => openColorThemePicker() }],
         ['shortcuts', () => tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'), { icon: 'keyboard', shortcut: '?', scope: 'text', run: () => showShortcutOverlay() }]
     ]);
 
@@ -103,6 +104,7 @@
     ]);
 
     registerStudioCommands('view', [
+        ['home', () => tr('codeStudio.home', 'Home'), { icon: 'home', words: ['start page', 'welcome', 'startseite', 'willkommen'], checked: () => startPageIsShown(), run: () => toggleStartPage() }],
         ['command-palette', () => tr('codeStudio.commandPalette', 'Command Palette'), { icon: 'command', shortcut: 'Ctrl+Shift+P', moreShortcuts: ['F1'], run: () => openCommandSearch('>') }],
         ['layout-code', () => tr('codeStudio.layoutCode', 'Code layout'), { icon: 'code', group: true, checked: () => currentLayout() === 'code', run: () => applyLayout('code') }],
         ['layout-debug', () => tr('codeStudio.layoutDebug', 'Debug layout'), {

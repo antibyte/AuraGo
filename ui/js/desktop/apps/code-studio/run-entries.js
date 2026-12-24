@@ -141,5 +141,11 @@
             .filter(item => !seen.has(item.id) && seen.add(item.id));
     }
 
-    return { detectRunEntries, makeTargets, SAFE_NAME };
+    // For a short list: what starts the program comes before what builds or checks it.
+    function startersFirst(entries) {
+        const starts = item => item.kind === 'go' || item.kind === 'cargo' || item.label === 'run' || START_SCRIPTS.includes(item.label);
+        return [...entries.filter(starts), ...entries.filter(item => !starts(item))];
+    }
+
+    return { detectRunEntries, startersFirst, makeTargets, SAFE_NAME };
 });
