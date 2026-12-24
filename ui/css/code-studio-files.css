@@ -28,7 +28,7 @@
     position: absolute;
     inset: 0 auto 0 0;
     width: calc(var(--cs-depth) * 14px);
-    background: repeating-linear-gradient(to right, transparent 0 6px, var(--cs-line) 6px 7px, transparent 7px 14px);
+    background: repeating-linear-gradient(to right, transparent 0 6px, var(--cs-guide) 6px 7px, transparent 7px 14px);
     pointer-events: none;
 }
 
@@ -68,8 +68,9 @@
 .cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
 .cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
 
-/* What can be done with the row, in the place of the Git letter while the pointer or the keyboard is on it. */
-.cs-file-actions { position: absolute; right: 4px; display: flex; gap: 1px; opacity: 0; pointer-events: none; }
+/* What can be done with the row, in the place of the Git letter while the pointer or the keyboard is on it. Not displayed
+   and not only invisible: the browser then leaves the buttons out when it works out the styles of a long list. */
+.cs-file-actions { position: absolute; right: 4px; display: none; gap: 1px; }
 .cs-file-actions .cs-iconbtn { width: 20px; height: 20px; }
 .cs-file-actions .cs-iconbtn:hover:not([aria-disabled="true"]) { background: var(--cs-line-2); }
 .cs-file-actions .cs-iconbtn[aria-disabled="true"] { opacity: 0.45; }
@@ -78,18 +79,17 @@
     .cs-tree-item:is(:hover, :focus-visible, :focus-within) { padding-right: 70px; }
     .cs-tree-item.is-dir:is(:hover, :focus-visible, :focus-within) { padding-right: 50px; }
     .cs-tree-item.is-editing.is-editing { padding-right: 8px; }
-    .cs-tree-item:is(:hover, :focus-visible, :focus-within) .cs-file-actions { opacity: 1; pointer-events: auto; }
+    .cs-tree-item:is(:hover, :focus-visible, :focus-within) .cs-file-actions { display: flex; }
     .cs-tree-item:is(:hover, :focus-visible, :focus-within) > [data-git-marker] { visibility: hidden; }
 }
 
 /* A finger has no hover: one button that is always there opens the menu of the row. */
 @media (hover: none) {
-    .cs-file-actions { position: static; margin-right: -6px; opacity: 1; pointer-events: auto; }
-    .cs-file-actions .cs-iconbtn { width: 28px; height: 24px; color: var(--cs-faint); }
+    .cs-file-actions { position: static; display: flex; margin-right: -8px; }
+    .cs-file-actions .cs-iconbtn { width: 40px; height: var(--cs-row); color: var(--cs-muted); }
 }
 
-.cs-tree-item.is-editing > .cs-file-actions,
-.cs-tree-item.is-editing > [data-git-marker] { display: none; }
+.cs-tree-item.is-editing.is-editing > :is(.cs-file-actions, [data-git-marker]) { display: none; }
 
 .cs-tree-note { color: var(--cs-muted); }
 .cs-tree-rows > .cs-tree-note[data-note="error"] { color: var(--cs-danger); cursor: pointer; }
@@ -206,7 +206,7 @@
 .cs-files-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 2px 8px 6px 22px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; overflow-wrap: anywhere; }
 
 .cs-outline-rows > .cs-outline-item { padding-left: calc(20px + var(--cs-depth, 0) * 14px); }
-.cs-outline-item[aria-current="true"] { color: var(--cs-text); font-weight: 500; }
+.cs-outline-item[aria-current="true"] { color: var(--cs-text); font-weight: 600; }
 
 .cs-outline-sign { flex: none; width: 12px; color: var(--cs-syn-type); font: 500 12px/1 var(--cs-mono-font); text-align: center; }
 .cs-outline-sign[data-kind="function"] { color: var(--cs-syn-function); font-style: italic; }
@@ -227,10 +227,13 @@
 
 /* ---- A name that is taken ------------------------------------------------------------------------------------------- */
 
+.cs-modal.cs-ask.cs-taken { width: min(500px, calc(100vw - 32px)); }
 .cs-taken-facts { display: grid; gap: 4px; margin: 4px 0 0; padding: 9px 12px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); color: var(--cs-soft); }
 .cs-taken-facts > div { display: flex; gap: 12px; }
 .cs-taken-facts dt { flex: none; min-width: 84px; color: var(--cs-muted); }
 .cs-taken-facts dd { margin: 0; color: var(--cs-text); }
 .cs-taken p { margin-top: 6px; }
+.cs-taken-all input { width: 15px; height: 15px; margin: 0; accent-color: var(--cs-primary); }
+.cs-taken-all input:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-modal.cs-taken label.cs-taken-all { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--cs-soft); font-weight: 400; cursor: pointer; }
 .cs-taken-all input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--cs-primary); }

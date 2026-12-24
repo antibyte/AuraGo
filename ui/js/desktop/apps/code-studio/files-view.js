@@ -59,10 +59,15 @@
         bar.querySelector('button').addEventListener('click', bind(showWholeTree));
     }
 
-    function showOnlyFolder(path) {
+    async function showOnlyFolder(path) {
+        const target = state;
         if (fileTree().query) setTreeFilter('');
-        refreshFiles(path);
-        focusTree();
+        const known = !!target.treeCache[path];
+        const reading = refreshFiles(path);
+        const start = () => { if (target.treeView && !(target.treeView.rows.length && target.treeView.list.focus(0))) focusTree(); };
+        if (known) start();
+        await reading;
+        if (!known && isLiveInstance(target) && target.currentPath === path && document.activeElement === document.body) runWithInstance(target, start);
     }
 
     // The folder that was shown alone stays unfolded and keeps the keyboard.

@@ -61,7 +61,7 @@
     function outlineLanguage(tab) {
         if (!tab) return '';
         const language = tab.language || languageForPath(tab.path);
-        return OUTLINE_RULES[language] ? language : '';
+        return OUTLINE_RULES[language] || language === 'markdown' ? language : '';
     }
 
     function scanDocumentSymbols(tab) {
@@ -69,8 +69,9 @@
         if (!code) return [];
         const language = outlineLanguage(tab);
         if (!language) return [];
-        const rules = OUTLINE_RULES[language];
         const lines = code.split('\n');
+        if (language === 'markdown') return scanHeadings(lines);
+        const rules = OUTLINE_RULES[language];
         const symbols = [];
         let depth = 0;
         lines.forEach((raw, index) => {
@@ -98,6 +99,23 @@
         return symbols;
     }
 
+    // The headings of a Markdown text. What looks like one inside of a code block is none.
+    function scanHeadings(lines) {
+        const symbols = [];
+        let fence = '';
+        lines.forEach((raw, index) => {
+            const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
+            if (mark && !fence) fence = mark[1];
+            else if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = '';
+            else if (!mark && !fence) {
+                const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
+                const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
+                if (name) symbols.push({ name, kind: 'heading', sign: '', line: index + 1, column: raw.indexOf('#') + 1, level: heading[1].length - 1 });
+            }
+        });
+        return symbols;
+    }
+
     function indentLevel(raw) {
         const match = /^\s*/.exec(raw);
         return Math.floor((match ? match[0].length : 0) / 4);
@@ -114,7 +132,7 @@
     }
 
     function outlineSymbolSign(kind) {
-        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v' }[kind] || '·';
+        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', heading: '#' }[kind] || '·';
     }
 
     // struct, interface or enum: the letter tells types apart at a glance.

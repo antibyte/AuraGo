@@ -70,12 +70,13 @@
                     }
                 }
                 edit.saved = true;
-                await runAsyncStep(target, async () => {
+                await runAsyncStep(target, () => {
                     scheduleGitRefresh();
                     lspNotifyFilesChanged([{ path, type: 1 }]);
-                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) state.expandedDirs.add(at);
-                    await readTreeFolder(parentPath(path), { fresh: true });
-                    await reloadTreeFolders([directory, parentPath(path)]);
+                    const way = [];
+                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) way.push(at);
+                    way.forEach(at => state.expandedDirs.add(at));
+                    return reloadTreeFolders([directory, ...way]);
                 });
                 return { path };
             }

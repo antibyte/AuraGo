@@ -102,6 +102,7 @@
         if (!treeView) return;
         const { view, rows, list } = treeView;
         const active = activeTab();
+        view.drawing = {}; // Tells the rows that something may have changed.
         view.active = isSourceTab(active) ? active : null;
         view.open = new Map(state.openTabs.filter(isSourceTab).map(tab => [tab.path, tab]));
         view.guide = view.active ? TREE_MODEL.activeGuide(rows, view.active.path) : null;

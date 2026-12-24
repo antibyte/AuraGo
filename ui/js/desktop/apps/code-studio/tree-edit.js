@@ -13,6 +13,7 @@
         if (!target.treeView) return null;
         cancelTreeEdit();
         const same = sameWorkspace(target);
+        const from = target.treeView.rows[target.treeView.list.active];
         if (folder) {
             if (fileTree().query) setTreeFilter('');
             if (folder !== target.currentPath) {
@@ -30,7 +31,7 @@
                 const at = path ? row.parts.findIndex(part => part.path === path) : -1;
                 const beside = (from, to) => (path ? row.parts.slice(from, to).map(part => part.name) : []);
                 const before = path ? baseName(path) : '';
-                const edit = { path, folder, type, key: path ? row.key : 'draft', before, value: before, busy: false, saved: false, taken, save, resolve };
+                const edit = { path, folder, type, key: path ? row.key : 'draft', before, value: before, busy: false, saved: false, back: from ? from.path : '', taken, save, resolve };
                 // Folders that share the row stay readable around the field.
                 edit.around = [beside(0, at).map(name => name + '/').join(''), beside(at + 1).map(name => '/' + name).join('')];
                 fileTree().edit = edit;
@@ -76,12 +77,14 @@
             showBadge();
             showTreeNameError(input, treeNameProblem(edit, false));
         }));
-        // Going somewhere else takes a good name and drops a bad one. A look at another window is not going somewhere else.
-        input.addEventListener('blur', bind(() => {
-            if (edit.busy || !input.isConnected || !document.hasFocus() || fileTree().edit !== edit) return;
+        // Going somewhere else takes a good name and drops a bad one. A look at another window is not going somewhere else, and
+        // neither is a list that draws its rows again: the browser reports that as blur too, in the middle of the drawing.
+        const leave = bind(() => {
+            if (edit.busy || !input.isConnected || input === document.activeElement || !document.hasFocus() || fileTree().edit !== edit) return;
             if (treeNameProblem(edit, true) || edit.value.trim() === edit.before) endTreeEdit(edit, null);
             else submitTreeEdit(edit, input);
-        }));
+        });
+        input.addEventListener('blur', () => setTimeout(leave));
     }
 
     function drawTreeDraft(row, item) {
@@ -145,7 +148,7 @@
             runWithInstance(target, () => {
                 busy(false);
                 if (fileTree().edit !== edit || !input.isConnected) {
-                    edit.resolve(null);
+                    endTreeEdit(edit, null);
                     showOperationError(err);
                     return;
                 }
@@ -165,7 +168,7 @@
             renderTree();
             if (back && state.treeView) {
                 if (result && result.path) focusTreeRow(result.path);
-                else if (!edit.path || !focusTreeRow(edit.path)) focusTree();
+                else if (!focusTreeRow(edit.path || edit.back)) focusTree();
             }
         }
         edit.resolve(result);

@@ -59,7 +59,15 @@
     function drawTreeRow(row, item) {
         const { depth } = item;
         const { view, tree } = state.treeView;
-        row.style.setProperty('--cs-depth', depth);
+        const tab = item.type === 'file' && !item.note && !item.draft ? view.open.get(item.path) : null;
+        const active = !!tab && tab === view.active;
+        const picked = !!view.many && view.many.has(item.key);
+        if (!item.note && !item.draft) setAttribute(row, 'aria-selected', picked || (active && !view.many) ? 'true' : 'false'); // The list sets its own on every drawing.
+        // While somebody scrolls, the same rows are drawn over and over. Every write would cost the browser a look at the styles.
+        if (row.csItem === item && row.csView === view.drawing) return;
+        row.csItem = item;
+        row.csView = view.drawing;
+        if (row.csDepth !== depth) row.style.setProperty('--cs-depth', row.csDepth = depth);
         setAttribute(row, 'aria-level', depth + 1);
         // The guide of the folder the open file is in.
         const { guide } = view;
@@ -80,9 +88,6 @@
         }
         const folder = item.type === 'directory';
         const editing = !!tree.edit && !tree.edit.saved && tree.edit.key === item.key;
-        const tab = folder ? null : view.open.get(item.path);
-        const active = !!tab && tab === view.active;
-        const picked = !!view.many && view.many.has(item.key);
         row.classList.toggle('active', active);
         row.classList.toggle('is-open', !!tab);
         row.classList.toggle('is-modified', !!tab && !!tab.modified);
@@ -91,7 +96,6 @@
         row.classList.toggle('is-cut', tree.cut.some(path => path === item.path || TREE_MODEL.isInside(item.path, path)));
         row.classList.toggle('is-menu', view.menuKey === item.key);
         row.draggable = view.canDrag && !editing;
-        setAttribute(row, 'aria-selected', picked || (active && !view.many) ? 'true' : 'false');
         setAttribute(row, 'aria-current', active ? 'true' : null);
         setAttribute(row, 'aria-expanded', folder ? String(!!item.expanded) : null);
         setAttribute(row, 'aria-posinset', item.position);
@@ -137,7 +141,7 @@
             row.querySelector('.cs-file-name').after(marker);
         }
         setText(marker, git.code);
-        marker.dataset.gitKind = git.kind;
+        setAttribute(marker, 'data-git-kind', git.kind);
         setAttribute(marker, 'title', !git.count ? null : git.count === 1 ? tr('codeStudio.changedInFolderOne', '1 changed file in it')
             : tr('codeStudio.changedInFolder', '{{count}} changed files in it', { count: formatNumber(git.count) }));
     }
@@ -151,7 +155,7 @@
             loading: tr('codeStudio.loadingFolder', 'Reading the folder...'),
             empty: tr('codeStudio.emptyFolder', 'Empty folder'),
             more: tr('codeStudio.filterMore', 'There are more. Type another letter.'),
-            error: tr('codeStudio.folderFailed', 'This folder could not be read. Click to try again.')
+            error: tr('codeStudio.folderFailed', 'Could not be read. Try again')
         }[item.note];
         row.innerHTML = `<span class="cs-tree-twisty">${item.note === 'error' ? csIcon('warning', 12) : ''}</span><span class="cs-row-label">${esc(text)}</span>`;
         setAttribute(row, 'title', item.note === 'error' ? `${text}\n${item.text}` : null);
