@@ -11,7 +11,11 @@ import (
 
 // codeStudioGitCmd is the docker exec command execGit builds for the given git arguments.
 func codeStudioGitCmd(args ...string) []string {
-	return append([]string{"git", "-C", "/workspace", "--literal-pathspecs"}, args...)
+	command := append([]string{"git", "-C", "/workspace", "--literal-pathspecs"}, args...)
+	if codeStudioGitReads(args) {
+		return append([]string{"env", "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1"}, command...)
+	}
+	return command
 }
 
 func TestCodeStudioGitPorcelainKeepsIndexAndWorktree(t *testing.T) {

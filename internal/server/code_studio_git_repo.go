@@ -177,6 +177,5 @@ func (b codeStudioGitRepoBackend) Exec(ctx context.Context, argv []string, vcwd 
 
 // Git pins English messages like the SSH backend does; they are parsed.
 func (b codeStudioGitRepoBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	argv := append([]string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "git", "-C", b.Info().Root, "--literal-pathspecs"}, args...)
-	return b.Exec(ctx, argv, "", nil, timeout)
+	return b.Exec(ctx, codeStudioGitCommand(b.Info().Root, codeStudioGitEnglish, args...), "", nil, timeout)
 }

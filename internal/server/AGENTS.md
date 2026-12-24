@@ -750,6 +750,12 @@ Server-owned HTTP and cross-component integration contracts.
   An invalid line before that cap still fails the search. Verify
   `TestCodeStudioGitPorcelain*`, `TestCodeStudioSearchLeadingDash*` and
   `TestCodeStudioSearchCapsResults`.
+- A Git command that only reads runs with `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_LAZY_FETCH=1`,
+  one that writes without them: a switch in a partial clone has to load objects.
+  `codeStudioGitReads` (`code_studio_git_exec.go`) decides by the command and takes an
+  unknown one for a writing one; add new reading commands there. Build a command with
+  `codeStudioGitCommand`; scripts for `codeStudioGitShell` and `codeStudioGitScript` only
+  read. Verify `TestCodeStudioGitReads*`.
 - GET `/api/code-studio/status` omits `workspace_host_path`. `network` follows
   the configured mode until the container is running, then the inspected Docker
   mode. `read_only` mirrors the desktop grant. A failed inspect keeps the

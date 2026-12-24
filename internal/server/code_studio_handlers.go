@@ -741,10 +741,7 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 }
 
 func (h codeStudioHandlers) execGit(ctx context.Context, containerID string, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	cmd := make([]string, 0, len(args)+4)
-	cmd = append(cmd, "git", "-C", codeStudioWorkspaceRoot, "--literal-pathspecs")
-	cmd = append(cmd, args...)
-	return h.docker.Exec(ctx, containerID, cmd, timeout)
+	return h.docker.Exec(ctx, containerID, codeStudioGitCommand(codeStudioWorkspaceRoot, nil, args...), timeout)
 }
 
 func codeStudioGitAddPath(raw string) (string, error) {

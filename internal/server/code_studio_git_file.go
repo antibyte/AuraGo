@@ -147,6 +147,9 @@ func codeStudioGitTreeEntry(ctx context.Context, b codeStudioBackend, commit, re
 		}
 		entry := codeStudioGitEntry{Mode: fields[0], Hash: fields[2]}
 		if fields[1] == "blob" {
+			if fields[3] == "BAD" { // a partial clone, and reading loads nothing
+				return nil, errCodeStudioGitObjectMissing
+			}
 			if entry.Size, err = strconv.ParseInt(fields[3], 10, 64); err != nil {
 				return nil, errCodeStudioGitUnreadable
 			}

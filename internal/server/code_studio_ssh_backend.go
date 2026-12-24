@@ -674,8 +674,7 @@ func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd str
 
 // Git pins English messages (codeStudioGitNotRepository / identity checks parse them).
 func (b *codeStudioSSHBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	argv := append([]string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "git", "-C", b.root, "--literal-pathspecs"}, args...)
-	return b.Exec(ctx, argv, "", nil, timeout)
+	return b.Exec(ctx, codeStudioGitCommand(b.root, codeStudioGitEnglish, args...), "", nil, timeout)
 }
 
 func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {

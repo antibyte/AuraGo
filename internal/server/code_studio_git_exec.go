@@ -10,6 +10,7 @@ import (
 	"hash"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -58,29 +59,83 @@ code=${err##*status=}
 printf "%s" "${err%status=*}"
 exit "$code"`
 
-// codeStudioGitScript runs a constant script. Its arguments are the Git command of the
-// workspace followed by args; none of them is ever part of the script text.
+// codeStudioGitReadEnv goes with every Git command that only reads: it takes no lock that a
+// commit in the terminal needs, and loads nothing from the remote of a partial clone. A
+// command that writes must be able to do both. Only git diff still notes the new time of a
+// file that was touched and not changed: Git would list such a file as changed otherwise.
+var codeStudioGitReadEnv = []string{"GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1"}
+
+// codeStudioGitEnglish: the answers are parsed, and nobody could answer a prompt.
+var codeStudioGitEnglish = []string{"LC_ALL=C", "GIT_TERMINAL_PROMPT=0"}
+
+// codeStudioGitReads reports whether a Git command only reads. One that is not listed here
+// may write.
+func codeStudioGitReads(args []string) bool {
+	for len(args) > 2 && args[0] == "-c" {
+		args = args[2:]
+	}
+	if len(args) == 0 {
+		return false
+	}
+	command, rest := args[0], args[1:]
+	switch command {
+	case "blame", "cat-file", "diff", "for-each-ref", "grep", "log", "ls-files", "ls-tree", "merge-base", "rev-list", "rev-parse", "show", "status":
+		return true
+	case "branch":
+		return slices.Equal(rest, []string{"-a"}) || slices.Equal(rest, []string{"--show-current"})
+	case "config":
+		return slices.ContainsFunc(rest, func(arg string) bool { return strings.HasPrefix(arg, "--get") })
+	case "hash-object":
+		return !slices.Contains(rest, "-w")
+	case "remote":
+		return len(rest) == 0 || rest[0] == "get-url"
+	case "stash":
+		return len(rest) > 0 && (rest[0] == "list" || rest[0] == "show")
+	}
+	return false
+}
+
+// codeStudioGitCommand is the Git command args in the folder root.
+func codeStudioGitCommand(root string, env []string, args ...string) []string {
+	if codeStudioGitReads(args) {
+		env = append(slices.Clone(env), codeStudioGitReadEnv...)
+	}
+	var command []string
+	if len(env) > 0 {
+		command = append([]string{"env"}, env...)
+	}
+	return append(append(command, "git", "-C", root, "--literal-pathspecs"), args...)
+}
+
+// codeStudioGitScript runs a constant script that only reads. Its arguments are the Git
+// command of the workspace followed by args; none of them is ever part of the script text.
 func codeStudioGitScript(ctx context.Context, b codeStudioBackend, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
 	command := append([]string{"git", "-C", b.Info().Root, "--literal-pathspecs"}, args...)
 	return codeStudioGitShell(ctx, b, script, stdin, timeout, command...)
 }
 
-// codeStudioGitShell pins the language Git answers in, never prompts and takes no
-// optional lock, so reading does not get in the way of a commit in the terminal.
-// Standard input is always attached: that transport bounds the output and waits for the
-// real exit code.
+// codeStudioGitShell runs a script that only reads.
 func codeStudioGitShell(ctx context.Context, b codeStudioBackend, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
+	return codeStudioGitRun(ctx, b, codeStudioGitReadEnv, script, stdin, timeout, args...)
+}
+
+// codeStudioGitRun pins the language Git answers in and never prompts. Standard input is
+// always attached: that transport bounds the output and waits for the real exit code.
+func codeStudioGitRun(ctx context.Context, b codeStudioBackend, env []string, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
 	if stdin == nil {
 		stdin = []byte{}
 	}
-	argv := append([]string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0",
-		"sh", "-c", script, "aurago-git"}, args...)
+	argv := slices.Concat([]string{"env"}, codeStudioGitEnglish, env, []string{"sh", "-c", script, "aurago-git"}, args)
 	return b.Exec(ctx, argv, "", stdin, timeout)
 }
 
 // codeStudioGitOutput runs Git; a successful result holds standard output only.
 func codeStudioGitOutput(ctx context.Context, b codeStudioBackend, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return codeStudioGitScript(ctx, b, codeStudioGitStdoutScript, stdin, timeout, args...)
+	var env []string
+	if codeStudioGitReads(args) {
+		env = codeStudioGitReadEnv
+	}
+	return codeStudioGitRun(ctx, b, env, codeStudioGitStdoutScript, stdin, timeout, append([]string{"git", "-C", b.Info().Root, "--literal-pathspecs"}, args...)...)
 }
 
 // codeStudioGitRead returns the complete standard output of a Git command that must succeed.
@@ -115,17 +170,18 @@ func codeStudioGitError(status int, code, message string) error {
 }
 
 var (
-	errCodeStudioGitTooLarge    = codeStudioGitError(http.StatusRequestEntityTooLarge, "git_output_too_large", "Git returned more data than can be shown.")
-	errCodeStudioGitInvalidPath = codeStudioGitError(http.StatusBadRequest, "invalid_path", "This path is not a file in the workspace.")
-	errCodeStudioGitInvalidRef  = codeStudioGitError(http.StatusBadRequest, "git_invalid_ref", "This is not a valid revision.")
-	errCodeStudioGitRefNotFound = codeStudioGitError(http.StatusNotFound, "git_ref_not_found", "This commit does not exist in the repository.")
-	errCodeStudioGitUnreadable  = codeStudioGitError(http.StatusBadGateway, "git_blob_unreadable", "Git did not return the exact content of this file.")
-	errCodeStudioGitDiffChanged = codeStudioGitError(http.StatusConflict, "git_diff_changed", "The file changed in the meantime. Review it again.")
-	errCodeStudioGitHeadChanged = codeStudioGitError(http.StatusConflict, "git_head_changed", "The last commit changed in the meantime.")
-	errCodeStudioGitPublished   = codeStudioGitError(http.StatusConflict, "git_commit_published", "This commit is already on a remote and cannot be changed.")
-	errCodeStudioGitRunning     = codeStudioGitError(http.StatusConflict, "git_operation_running", "Finish the running merge, rebase, cherry-pick or revert first.")
-	errCodeStudioGitSpecialFile = codeStudioGitError(http.StatusConflict, "git_special_file", "This is a symbolic link or a submodule, not a text file.")
-	errCodeStudioGitSubfolder   = codeStudioGitError(http.StatusConflict, "git_workspace_subfolder", "This workspace is only a part of a larger repository.")
+	errCodeStudioGitTooLarge      = codeStudioGitError(http.StatusRequestEntityTooLarge, "git_output_too_large", "Git returned more data than can be shown.")
+	errCodeStudioGitInvalidPath   = codeStudioGitError(http.StatusBadRequest, "invalid_path", "This path is not a file in the workspace.")
+	errCodeStudioGitInvalidRef    = codeStudioGitError(http.StatusBadRequest, "git_invalid_ref", "This is not a valid revision.")
+	errCodeStudioGitRefNotFound   = codeStudioGitError(http.StatusNotFound, "git_ref_not_found", "This commit does not exist in the repository.")
+	errCodeStudioGitUnreadable    = codeStudioGitError(http.StatusBadGateway, "git_blob_unreadable", "Git did not return the exact content of this file.")
+	errCodeStudioGitObjectMissing = codeStudioGitError(http.StatusConflict, "git_object_missing", "This content is not in the workspace yet: it was cloned only in part. Fetch it in the terminal.")
+	errCodeStudioGitDiffChanged   = codeStudioGitError(http.StatusConflict, "git_diff_changed", "The file changed in the meantime. Review it again.")
+	errCodeStudioGitHeadChanged   = codeStudioGitError(http.StatusConflict, "git_head_changed", "The last commit changed in the meantime.")
+	errCodeStudioGitPublished     = codeStudioGitError(http.StatusConflict, "git_commit_published", "This commit is already on a remote and cannot be changed.")
+	errCodeStudioGitRunning       = codeStudioGitError(http.StatusConflict, "git_operation_running", "Finish the running merge, rebase, cherry-pick or revert first.")
+	errCodeStudioGitSpecialFile   = codeStudioGitError(http.StatusConflict, "git_special_file", "This is a symbolic link or a submodule, not a text file.")
+	errCodeStudioGitSubfolder     = codeStudioGitError(http.StatusConflict, "git_workspace_subfolder", "This workspace is only a part of a larger repository.")
 )
 
 // codeStudioGitFailure turns a failed command into a stable code. Git's own words go to
@@ -145,6 +201,8 @@ func codeStudioGitFailure(result codeStudioExecResult) error {
 		return codeStudioGitError(http.StatusConflict, "git_not_installed", "Git is not installed in this workspace.")
 	case codeStudioGitNotRepository(text):
 		return codeStudioGitError(http.StatusConflict, "git_not_repository", "This folder is not a Git repository.")
+	case has("lazy fetching disabled", "from promisor remote"):
+		return errCodeStudioGitObjectMissing
 	case has("dubious ownership"):
 		return codeStudioGitError(http.StatusConflict, "git_unsafe_repository", "Git refuses this repository because another user owns it.")
 	case has(".lock': file exists", "cannot lock ref", "unable to lock", "could not lock"):
