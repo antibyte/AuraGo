@@ -1,0 +1,262 @@
+package desktop
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+// testAppProject has a project "list" with the files of the map in its folder.
+func testAppProject(t *testing.T, files map[string]string) (*Service, string) {
+	t.Helper()
+	svc := testAppProjectService(t)
+	folder := filepath.Join(svc.Config().WorkspaceDir, "Apps", "list")
+	writeAppFiles(t, folder, map[string]string{"index.html": "page", appProjectManifest: `{"id":"list","name":"List","entry":"index.html"}`})
+	writeAppFiles(t, folder, files)
+	return svc, folder
+}
+
+func writeAppFiles(t *testing.T, folder string, files map[string]string) {
+	t.Helper()
+	for name, content := range files {
+		path := filepath.Join(folder, filepath.FromSlash(name))
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(content), 0o644)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// allocated returns how much memory fn asks for.
+func allocated(fn func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	fn()
+	runtime.ReadMemStats(&after)
+	return after.TotalAlloc - before.TotalAlloc
+}
+
+func wantAppProjectError(t *testing.T, err error, want string) {
+	t.Helper()
+	var project *AppProjectError
+	if !errors.As(err, &project) || !strings.Contains(project.Message, want) || !strings.HasSuffix(project.Message, ".") {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+}
+
+func TestAppProjectManifestSize(t *testing.T) {
+	svc, folder := testAppProject(t, nil)
+	ctx := context.Background()
+	manifest := `{"id":"list","name":"List","entry":"index.html"}`
+	full := manifest + strings.Repeat(" ", appProjectManifestBytes-len(manifest))
+	writeAppFiles(t, folder, map[string]string{appProjectManifest: full})
+	if _, err := svc.ReviewAppProject(ctx, "list"); err != nil {
+		t.Fatalf("a manifest at the limit: %v", err)
+	}
+	writeAppFiles(t, folder, map[string]string{appProjectManifest: full + " "})
+	_, err := svc.ReviewAppProject(ctx, "list")
+	wantAppProjectError(t, err, "manifest.json is larger than 64 KB")
+
+	if err := os.Truncate(filepath.Join(folder, appProjectManifest), 64<<20); err != nil {
+		t.Fatal(err)
+	}
+	memory := allocated(func() {
+		if _, err := svc.ReviewAppProject(ctx, "list"); err == nil {
+			t.Error("a huge manifest was accepted")
+		}
+		if _, err := svc.PublishAppProject(ctx, "list", nil, SourceUser); err == nil {
+			t.Error("a huge manifest was published")
+		}
+	})
+	if memory > 8<<20 {
+		t.Errorf("a manifest of 64 MB took %d MB of memory", memory>>20)
+	}
+}
+
+func TestAppProjectLimits(t *testing.T) {
+	svc, _ := testAppProject(t, map[string]string{"img/a.png": "12345", "README.md": "not part of the page", "node_modules/x/y/z.js": "x"})
+	root, err := svc.openAppProject("list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	ctx := context.Background()
+	// index.html has 4 bytes, img/a.png 5; the folder has five entries, and img one more.
+	fits := appProjectLimits{fileBytes: 5, bytes: 9, files: 2, entries: 6}
+	if hashes, err := hashAppPage(ctx, root, fits); err != nil || len(hashes) != 2 {
+		t.Fatalf("at the limits: %v, %v", hashes, err)
+	}
+	for want, change := range map[string]func(*appProjectLimits){
+		"img/a.png is larger than":  func(l *appProjectLimits) { l.fileBytes-- },
+		"more than 2 files or 0 MB": func(l *appProjectLimits) { l.bytes-- },
+		"more than 1 files":         func(l *appProjectLimits) { l.files-- },
+		"more than 5 entries":       func(l *appProjectLimits) { l.entries-- },
+	} {
+		limits := fits
+		change(&limits)
+		_, err := hashAppPage(ctx, root, limits)
+		wantAppProjectError(t, err, want)
+	}
+	stopped, stop := context.WithCancel(ctx)
+	stop()
+	if _, err := hashAppPage(stopped, root, fits); !errors.Is(err, context.Canceled) {
+		t.Fatalf("a stopped request: %v", err)
+	}
+}
+
+// Programs decide how long it takes to read a project, so nobody else may wait for that.
+func TestPublishAppProjectReadsWithoutTheLock(t *testing.T) {
+	svc, folder := testAppProject(t, map[string]string{"big.bin": strings.Repeat("x", 1<<20+1)})
+	publish := func(want string) {
+		t.Helper()
+		done := make(chan error, 1)
+		go func() {
+			_, err := svc.PublishAppProject(context.Background(), "list", nil, SourceUser)
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			wantAppProjectError(t, err, want)
+		case <-time.After(time.Minute):
+			t.Fatal("the files are read under the lock of the desktop")
+		}
+	}
+	desktopMutationMu.Lock()
+	defer desktopMutationMu.Unlock()
+	publish("big.bin is larger than 1 MB")
+	writeAppFiles(t, folder, map[string]string{appProjectManifest: "{"})
+	publish("manifest.json is not valid")
+}
+
+// What is signed is what was read, and only for the version that the consent was compared with.
+func TestPublishAppProjectKeepsNewerVersion(t *testing.T) {
+	svc, folder := testAppProject(t, nil)
+	ctx := context.Background()
+	registered := func() (AppManifest, bool) {
+		t.Helper()
+		app, found, err := svc.findApp(ctx, "list")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return app, found
+	}
+	read := func() appProject {
+		t.Helper()
+		project, err := svc.readAppProject(ctx, "list", []string{"files:read"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return project
+	}
+
+	first := read()
+	writeAppFiles(t, folder, map[string]string{"index.html": "changed after reading"})
+	if _, err := svc.registerAppProject(ctx, first, SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	if app, _ := registered(); app.Integrity.Hashes["index.html"] != first.hashes["index.html"] {
+		t.Fatal("the signature is not for the file that was read")
+	}
+	if ok, reason, err := svc.VerifyGeneratedAssetIntegrity(ctx, "Apps/list/index.html"); ok || err != nil {
+		t.Fatalf("the desktop serves a page that was not read: %q, %v", reason, err)
+	}
+
+	old := read()
+	writeAppFiles(t, folder, map[string]string{appProjectManifest: `{"id":"list","name":"List","entry":"index.html","permissions":["files:read"]}`})
+	if _, err := svc.PublishAppProject(ctx, "list", []string{"files:read"}, SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.registerAppProject(ctx, old, SourceUser); !errors.Is(err, errAppRegistered) {
+		t.Fatalf("an older publication came last: %v", err)
+	}
+	if app, _ := registered(); len(app.Permissions) != 1 {
+		t.Fatalf("permissions = %q", app.Permissions)
+	}
+
+	old = read()
+	if err := svc.DeleteApp(ctx, "list", SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.registerAppProject(ctx, old, SourceUser); !errors.Is(err, errAppRegistered) {
+		t.Fatalf("a deleted app came back: %v", err)
+	}
+	if _, found := registered(); found {
+		t.Fatal("a deleted app is registered")
+	}
+}
+
+func TestAppProjectStaysInItsFolder(t *testing.T) {
+	svc, folder := testAppProject(t, map[string]string{"img/a.png": "image"})
+	outside := t.TempDir()
+	writeAppFiles(t, outside, map[string]string{"a.png": "secret", "list/index.html": "secret", "list/" + appProjectManifest: `{"id":"list","name":"Other","entry":"index.html"}`})
+	if err := os.Symlink(outside, filepath.Join(folder, "link")); err != nil {
+		t.Skipf("NOT CHECKED: this system makes no links: %v", err)
+	}
+	ctx := context.Background()
+	want, err := svc.readAppProject(ctx, "list", nil)
+	if err != nil || len(want.hashes) != 2 {
+		t.Fatalf("signs %v, %v", want.hashes, err)
+	}
+
+	root, err := svc.openAppProject("list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	apps := filepath.Dir(folder)
+	if err := errors.Join(os.Rename(apps, apps+"-old"), os.Symlink(outside, apps)); err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := readAppManifest(root, "list")
+	if err != nil || manifest.Name != "List" {
+		t.Fatalf("manifest of a swapped folder: %q, %v", manifest.Name, err)
+	}
+	hashes, err := hashAppPage(ctx, root, appProjectMax)
+	if err != nil || hashes["index.html"] != want.hashes["index.html"] {
+		t.Fatalf("hashes of a swapped folder: %v, %v", hashes, err)
+	}
+	if _, err := svc.openAppProject("list"); err == nil {
+		t.Fatal("a link was opened as the folder of the app")
+	}
+
+	// The same inside the folder, after its list was read.
+	inside := filepath.Join(apps+"-old", "list")
+	if err := errors.Join(os.RemoveAll(filepath.Join(inside, "img")), os.Symlink(outside, filepath.Join(inside, "img")),
+		os.Symlink("index.html", filepath.Join(inside, "same.html"))); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"img/a.png", "same.html"} {
+		if file, err := openInRoot(root, name, false); err == nil {
+			file.Close()
+			t.Errorf("%s was opened through a link", name)
+		}
+	}
+	if file, err := openInRoot(root, "img", true); err == nil {
+		file.Close()
+		t.Error("a link was opened as a folder")
+	}
+}
+
+type endlessReader struct{ read int64 }
+
+func (r *endlessReader) Read(p []byte) (int, error) {
+	r.read += int64(len(p))
+	return len(p), nil
+}
+
+func TestFileLimitReader(t *testing.T) {
+	endless := &endlessReader{}
+	if data, err := io.ReadAll(&fileLimitReader{endless, 1000}); !errors.Is(err, errFileTooLarge) || len(data) != 1000 || endless.read != 1001 {
+		t.Errorf("a file that grows without end: %d bytes of %d, %v", len(data), endless.read, err)
+	}
+	for size, want := range map[int]error{0: nil, 999: nil, 1000: nil, 1001: errFileTooLarge} {
+		if _, n, err := hashFile(strings.NewReader(strings.Repeat("x", size)), 1000); !errors.Is(err, want) || n != int64(min(size, 1000)) {
+			t.Errorf("%d bytes: %d, %v", size, n, err)
+		}
+	}
+}

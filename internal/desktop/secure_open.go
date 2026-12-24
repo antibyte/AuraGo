@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +15,11 @@ import (
 // or read without end.
 const specialFile = os.ModeNamedPipe | os.ModeSocket | os.ModeDevice | os.ModeCharDevice
 
-var errNotRegularFile = errors.New("not a regular file")
+var (
+	errNotRegularFile = errors.New("not a regular file")
+	errFileTooLarge   = errors.New("the file is too large")
+	errFileChanged    = errors.New("the file changed while it was opened")
+)
 
 func errSpecialFilePath() error {
 	return &os.PathError{Op: "open", Path: "desktop path", Err: errNotRegularFile}
@@ -151,6 +157,55 @@ func secureReadWorkspaceFile(path string) ([]byte, os.FileInfo, error) {
 		return nil, nil, err
 	}
 	return data, info, nil
+}
+
+// openInRoot opens a regular file, or a folder, of root. Like openFileNoFollow it neither
+// waits nor follows a link in the last part of name.
+func openInRoot(root *os.Root, name string, folder bool) (*os.File, error) {
+	before, err := root.Lstat(name)
+	if err != nil {
+		return nil, err
+	}
+	if before.IsDir() != folder || !folder && !before.Mode().IsRegular() {
+		return nil, errNotRegularFile
+	}
+	file, err := root.OpenFile(name, os.O_RDONLY|openNonblock, 0)
+	if err != nil {
+		return nil, err
+	}
+	if opened, err := file.Stat(); err != nil || !os.SameFile(before, opened) {
+		_ = file.Close()
+		return nil, errFileChanged
+	}
+	return file, nil
+}
+
+// fileLimitReader fails at its limit instead of ending there. The size of a file is no
+// protection, because it can grow while it is read.
+type fileLimitReader struct {
+	reader io.Reader
+	left   int64
+}
+
+func (r *fileLimitReader) Read(p []byte) (int, error) {
+	if r.left < 0 {
+		return 0, errFileTooLarge
+	}
+	if int64(len(p)) > r.left {
+		p = p[:r.left+1]
+	}
+	n, err := r.reader.Read(p)
+	if r.left -= int64(n); r.left < 0 {
+		return n - 1, errFileTooLarge
+	}
+	return n, err
+}
+
+// hashFile returns the hash as it stands in the manifests of apps and widgets, and the size.
+func hashFile(reader io.Reader, limit int64) (string, int64, error) {
+	hash := sha256.New()
+	n, err := io.Copy(hash, &fileLimitReader{reader, limit})
+	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), n, err
 }
 
 func secureWriteWorkspaceFile(path string, content []byte) (os.FileInfo, error) {

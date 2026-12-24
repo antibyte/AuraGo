@@ -3,6 +3,7 @@
 package desktop
 
 import (
+	"context"
 	"errors"
 	"net"
 	"os"
@@ -71,5 +72,120 @@ func TestOpenFileNoFollowRefusesSpecialFiles(t *testing.T) {
 		t.Errorf("a folder: %v", err)
 	} else {
 		folder.Close()
+	}
+}
+
+// Whatever a program in the workspace puts in the place of a file, the desktop goes on.
+func TestPipesInTheWorkspaceBlockNothing(t *testing.T) {
+	svc := testAppProjectService(t)
+	ctx := context.Background()
+	workspace := svc.Config().WorkspaceDir
+	write := func(name, content string) {
+		t.Helper()
+		path := filepath.Join(workspace, filepath.FromSlash(name))
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.RemoveAll(path), os.WriteFile(path, []byte(content), 0o644)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pipe := func(name string) {
+		t.Helper()
+		makePipe(t, filepath.Join(workspace, filepath.FromSlash(name)))
+	}
+	files := map[string]string{"Apps/list/index.html": "page", "Apps/list/app.js": "script",
+		"Apps/list/manifest.json": `{"id":"list","name":"List","entry":"index.html"}`}
+	restore := func() {
+		t.Helper()
+		for name, content := range files {
+			write(name, content)
+		}
+	}
+	publish := func() error {
+		_, err := svc.PublishAppProject(ctx, "list", nil, SourceUser)
+		return err
+	}
+	changesWork := func(after string) {
+		t.Helper()
+		if err := soon(t, "a change of the desktop after "+after, func() error {
+			return svc.WriteFile(ctx, "Documents/note.txt", after, SourceUser)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	restore()
+	pipe("Apps/list/manifest.json")
+	for what, fn := range map[string]func() error{
+		"the review": func() error { _, err := svc.ReviewAppProject(ctx, "list"); return err }, "publishing": publish,
+	} {
+		var project *AppProjectError
+		if err := soon(t, what, fn); !errors.As(err, &project) || project.Message != "manifest.json must be a normal file." {
+			t.Errorf("%s with a pipe as manifest: %v", what, err)
+		}
+		changesWork(what)
+	}
+
+	// A pipe or a socket that belongs to a running program is not part of the page.
+	restore()
+	pipe("Apps/list/run/control")
+	if err := soon(t, "publishing beside a pipe", publish); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, want := range map[string]string{
+		"Apps/list/index.html": "unreadable_entry_file",
+		"Apps/list/app.js":     "integrity_file_unreadable",
+	} {
+		restore()
+		pipe(name)
+		var reason string
+		if err := soon(t, "the start of the desktop", func() error {
+			svc.InvalidateApps()
+			bootstrap, err := svc.Bootstrap(ctx)
+			if err == nil {
+				reason = testFindApp(t, bootstrap.InstalledApps, "list").HealthReason
+			}
+			return err
+		}); err != nil || reason != want {
+			t.Errorf("%s is a pipe: %q, %v, want %q", name, reason, err, want)
+		}
+	}
+	restore()
+
+	widget := Widget{ID: "clock", Title: "Clock", Entry: "clock.html"}
+	pipe("Widgets/clock.html")
+	if err := soon(t, "a new widget", func() error { return svc.UpsertWidget(ctx, widget, SourceUser) }); err == nil {
+		t.Error("a pipe became a widget")
+	}
+	write("Widgets/clock.html", "clock")
+	if err := svc.UpsertWidget(ctx, widget, SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	pipe("Widgets/clock.html")
+	if err := soon(t, "the list of widgets", func() error {
+		widgets, err := svc.ListAllWidgets(ctx)
+		for _, listed := range widgets {
+			if listed.ID == "clock" && listed.HealthReason != "unreadable_entry_file" {
+				t.Errorf("health of the widget = %q", listed.HealthReason)
+			}
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	pipe("Documents/pipe.txt")
+	for what, fn := range map[string]func() error{
+		"ReadFile":        func() error { _, _, err := svc.ReadFile(ctx, "Documents/pipe.txt"); return err },
+		"ReadFileBytes":   func() error { _, _, err := svc.ReadFileBytes(ctx, "Documents/pipe.txt"); return err },
+		"OpenPreviewFile": func() error { _, _, _, err := svc.OpenPreviewFile(ctx, "Documents/pipe.txt"); return err },
+		"saving over it": func() error {
+			_, err := svc.WriteFileBytesConditional(ctx, "Documents/pipe.txt", []byte("x"), SourceUser, func(FileWriteState) error { return nil })
+			return err
+		},
+	} {
+		if err := soon(t, what, fn); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+			t.Errorf("%s: %v", what, err)
+		}
+		changesWork(what)
 	}
 }
