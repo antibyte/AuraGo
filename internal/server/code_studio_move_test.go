@@ -6,6 +6,7 @@ import (
 	"os"
 	pathpkg "path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -177,9 +178,9 @@ func TestCodeStudioMoveIsOneStepOverSSH(t *testing.T) {
 func TestCodeStudioReplacesWithoutPosixRename(t *testing.T) {
 	b := newCodeStudioHistoryBench(t)
 	const old, name = "/home/dev/one/old.txt", "/home/dev/one/name.txt"
-	fail := false
+	fail, stuck := false, false
 	b.renames(sftp.ErrSSHFxOpUnsupported, func(from, to string) error {
-		if fail && to == name && !strings.Contains(from, ".aurago-old-") {
+		if to == name && (stuck || fail && !strings.Contains(from, ".aurago-old-")) {
 			return errors.New("the disk has a problem")
 		}
 		return nil
@@ -215,6 +216,13 @@ func TestCodeStudioReplacesWithoutPosixRename(t *testing.T) {
 	onlyKept(t, b.replace("/workspace/old.txt", "/workspace/name.txt"), "/workspace/name.txt")
 	if left("name.txt"); b.onDisk(name) != "moved" {
 		t.Fatalf("name.txt = %q", b.onDisk(name))
+	}
+	// The old file cannot get its name back either: the answer says where it is.
+	stuck = true
+	answer := b.send(b.one, http.MethodPut, "file", map[string]any{"path": "/workspace/name.txt", "content": "new"})
+	aside := regexp.MustCompile(`name\.txt\.aurago-old-[a-z0-9]+`).FindString(answer.Body.String())
+	if answer.Code != http.StatusBadGateway || !strings.Contains(answer.Body.String(), "replace_incomplete") || b.onDisk(pathpkg.Dir(name)+"/"+aside) != "moved" {
+		t.Fatalf("save = %d %s, %q has %q", answer.Code, answer.Body, aside, b.onDisk(pathpkg.Dir(name)+"/"+aside))
 	}
 }
 

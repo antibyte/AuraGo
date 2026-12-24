@@ -123,22 +123,22 @@ func codeStudioDAPRequestOf(r *http.Request) (codeStudioDAPRequest, error) {
 	request := codeStudioDAPRequest{adapter: adapter, session: query.Get("session"), parent: query.Get("parent")}
 	switch {
 	case !known:
-		return request, codeStudioBadRequest("adapter must be go, python or node")
+		return request, codeStudioInvalidRequest("adapter must be go, python or node.")
 	case !codeStudioDAPSessionID.MatchString(request.session):
-		return request, codeStudioBadRequest("session must be 32 lowercase hex characters")
+		return request, codeStudioInvalidRequest("session must be 32 lowercase hex characters.")
 	case request.parent != "" && !codeStudioDAPSessionID.MatchString(request.parent):
-		return request, codeStudioBadRequest("parent must be 32 lowercase hex characters")
+		return request, codeStudioInvalidRequest("parent must be 32 lowercase hex characters.")
 	}
 	var err error
 	if request.cwd, err = sanitizeCodeStudioPath(query.Get("cwd")); err != nil {
-		return request, codeStudioBadRequest(err.Error())
+		return request, errCodeStudioInvalidPath
 	}
 	return request, nil
 }
 
 // codeStudioDAPUpgrader reads with a buffer of its own. With that of the HTTP server a lost
 // connection ends the context of the request, just as the end of the access does.
-var codeStudioDAPUpgrader = websocket.Upgrader{CheckOrigin: desktop.SameHostWebSocketOrigin, ReadBufferSize: 4096}
+var codeStudioDAPUpgrader = websocket.Upgrader{CheckOrigin: desktop.SameHostWebSocketOrigin, Error: refuseCodeStudioUpgrade, ReadBufferSize: 4096}
 
 // handleDAP is GET /api/code-studio/dap. A browser cannot read the answer to a refused
 // upgrade, so whatever a user can act on is told on the open socket.

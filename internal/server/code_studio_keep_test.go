@@ -200,8 +200,8 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 			}
 			write(map[string]string{"changed.txt": "mine again\n"})
 			var refused codeStudioKeepAnswer
-			b.ask(http.StatusBadRequest, b.one, http.MethodPost, "git/discard?repo="+at.repo, map[string]any{"paths": []string{"changed.txt", "nope.txt"}}, &refused)
-			if !strings.Contains(refused.Error, "did not match") || b.read(virtual+"changed.txt") != "mine again\n" {
+			b.ask(http.StatusNotFound, b.one, http.MethodPost, "git/discard?repo="+at.repo, map[string]any{"paths": []string{"changed.txt", "nope.txt"}}, &refused)
+			if refused.Code != "git_path_not_found" || b.read(virtual+"changed.txt") != "mine again\n" {
 				t.Errorf("refused discard = %+v, file %q", refused, b.read(virtual+"changed.txt"))
 			}
 		})

@@ -33,12 +33,11 @@ func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -53,7 +52,7 @@ func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Reques
 	}
 	file, err := files.OpenDownload(r.Context(), path)
 	if err != nil {
-		writeCodeStudioProbeError(w, err)
+		writeCodeStudioOpError(w, err)
 		return
 	}
 	defer func() {

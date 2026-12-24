@@ -85,14 +85,13 @@ func codeStudioGitRequestPath(r *http.Request, raw string) (string, error) {
 	return rel, nil
 }
 
-// writeCodeStudioGitPathError answers a refused path. Requests without repo keep the
-// answer without a code that they always had.
+// writeCodeStudioGitPathError answers a refused path.
 func writeCodeStudioGitPathError(w http.ResponseWriter, err error) {
-	if coded, ok := err.(*codeStudioRemoteError); ok {
-		writeCodeStudioRemoteError(w, coded)
-		return
+	coded, ok := err.(*codeStudioRemoteError)
+	if !ok {
+		coded = errCodeStudioInvalidPath
 	}
-	jsonError(w, err.Error(), http.StatusBadRequest)
+	writeCodeStudioRemoteError(w, coded)
 }
 
 // codeStudioGitVirtualPath returns the workspace path of a file in the repository of b.

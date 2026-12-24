@@ -36,7 +36,7 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if listed.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(listed.Output, "git status failed"), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(listed))
 		return
 	}
 	steps, lost, complete := planCodeStudioGitDiscard(listed.Output, rels)
@@ -45,7 +45,7 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	}
 	folder := strings.TrimSuffix(codeStudioGitVirtualPath(b, ""), "/")
 	removal := h.keepCodeStudioFiles(r.Context(), b, lost, folder, pathpkg.Dir(realCodeStudioPath(r.Context(), b, folder+"/.git")))
-	if !h.gitSteps(w, r, b, steps, "git discard failed") {
+	if !h.gitSteps(w, r, b, steps) {
 		return
 	}
 	virtual := make([]string, len(rels))

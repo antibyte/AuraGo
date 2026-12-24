@@ -81,12 +81,16 @@ func (h codeStudioHandlers) handleWriteFile(w http.ResponseWriter, r *http.Reque
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, h.maxFileSizeBytes()*6+4096)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		jsonError(w, "Invalid JSON", http.StatusBadRequest)
+		if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
+			writeCodeStudioCoded(w, http.StatusRequestEntityTooLarge, map[string]any{"error": "The file is larger than the limit.",
+				"code": "file_too_large", "limit": h.maxFileSizeBytes()})
+			return
+		}
+		refuseCodeStudioRequest(w, "Invalid JSON")
 		return
 	}
-	path, err := sanitizeCodeStudioPath(firstNonEmpty(body.Path, r.URL.Query().Get("path")))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, firstNonEmpty(body.Path, r.URL.Query().Get("path")))
+	if !ok {
 		return
 	}
 	if int64(len(body.Content)) > h.maxFileSizeBytes() {
@@ -166,7 +170,7 @@ func (h codeStudioHandlers) writeSaveError(w http.ResponseWriter, err error) {
 	case errors.As(err, &conflict):
 		writeCodeStudioConflict(w, "file_changed", conflict)
 	case errors.Is(err, errCodeStudioExists):
-		answer := map[string]any{"error": err.Error(), "code": "file_exists"}
+		answer := map[string]any{"error": codeStudioAnswerTo(err).Message, "code": "file_exists"}
 		if occupied := (codeStudioOccupiedError{}); errors.As(err, &occupied) {
 			answer["type"] = occupied.Type
 		}
@@ -217,7 +221,7 @@ func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	limit := h.maxFileSizeBytes()
@@ -226,7 +230,7 @@ func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request)
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, limit+(1<<20))
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		answer := map[string]any{"error": "Invalid upload"}
+		answer := map[string]any{"error": "This is not a valid upload.", "code": "invalid_request"}
 		if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
 			answer["code"], answer["limit"] = "file_too_large", limit
 		}
@@ -234,14 +238,13 @@ func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
-	destDir, err := sanitizeCodeStudioPath(r.FormValue("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	destDir, ok := codeStudioPath(w, r.FormValue("path"))
+	if !ok {
 		return
 	}
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		jsonError(w, "file is required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "The field file is missing.")
 		return
 	}
 	defer file.Close()
@@ -250,18 +253,17 @@ func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request)
 
 func (h codeStudioHandlers) writeUploadedFile(w http.ResponseWriter, r *http.Request, destDir string, file multipart.File, header *multipart.FileHeader, limit int64) {
 	if header == nil || strings.TrimSpace(header.Filename) == "" {
-		jsonError(w, "filename is required", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "The file has no name.")
 		return
 	}
 	name := pathpkg.Base(strings.ReplaceAll(header.Filename, "\\", "/"))
-	path, err := sanitizeCodeStudioPath(pathpkg.Join(destDir, name))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, pathpkg.Join(destDir, name))
+	if !ok {
 		return
 	}
 	var buf bytes.Buffer
 	if _, err := io.CopyN(&buf, file, limit+1); err != nil && err != io.EOF {
-		jsonError(w, "Failed to read upload", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "The upload could not be read.")
 		return
 	}
 	if int64(buf.Len()) > limit {

@@ -61,7 +61,7 @@ func codeStudioGitSearch(ctx context.Context, b codeStudioBackend, opts codeStud
 	}
 	if result.ExitCode > 1 {
 		if strings.Contains(result.Output, "command line, ") || strings.Contains(result.Output, "-e option, ") {
-			return nil, false, codeStudioGitError(http.StatusBadRequest, "search_pattern_invalid", "This search pattern is not valid.")
+			return nil, false, errCodeStudioSearchPattern
 		}
 		return nil, false, codeStudioGitFailure(result)
 	}

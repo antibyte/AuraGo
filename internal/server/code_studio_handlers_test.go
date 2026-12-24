@@ -544,7 +544,15 @@ func testCodeStudioServer(t *testing.T) *Server {
 
 func testCodeStudioServerWithFakeCodeContainer(t *testing.T, maxFileSizeMB int) *Server {
 	t.Helper()
+	return testCodeStudioServerWithDockerHost(t, maxFileSizeMB, "")
+}
+
+// testCodeStudioServerWithDockerHost is for tests that do not replace the Docker client of
+// the handlers: without a host they would talk to the Docker of this computer.
+func testCodeStudioServerWithDockerHost(t *testing.T, maxFileSizeMB int, host string) *Server {
+	t.Helper()
 	s := testCodeStudioServer(t)
+	s.Cfg.Docker.Host = host
 	s.Cfg.Auth.Enabled = false
 	s.Cfg.VirtualDesktop.MaxFileSizeMB = maxFileSizeMB
 	svc, err := desktop.NewService(desktop.ConfigFromAuraConfig(s.Cfg))

@@ -261,7 +261,7 @@ func TestCodeStudioGitInitOnlyOutsideRepository(t *testing.T) {
 	}{
 		{"already a repository", codeStudioExecResult{Output: "true\n"}, http.StatusConflict, [][]string{probe}},
 		{"no repository", codeStudioExecResult{ExitCode: 128, Output: "fatal: not a git repository (or any of the parent directories): .git\n"}, http.StatusOK, [][]string{probe, codeStudioGitCmd("init")}},
-		{"other failure", codeStudioExecResult{ExitCode: 128, Output: "fatal: detected dubious ownership in repository at '/workspace'\n"}, http.StatusBadRequest, [][]string{probe}},
+		{"other failure", codeStudioExecResult{ExitCode: 128, Output: "fatal: detected dubious ownership in repository at '/workspace'\n"}, http.StatusConflict, [][]string{probe}},
 	}
 	for _, tc := range cases {
 		docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{tc.result}}
@@ -326,7 +326,7 @@ func TestCodeStudioGitBlameHandler(t *testing.T) {
 	h.docker = docker
 	rec = httptest.NewRecorder()
 	h.handleGitBlame(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/blame?path=src/new.js", nil))
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "no such path") {
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "git_path_not_found") {
 		t.Fatalf("blame failure: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }

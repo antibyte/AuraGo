@@ -333,7 +333,7 @@ func (b *codeStudioSSHBackend) Probe(ctx context.Context, vpath string) (codeStu
 	if err != nil {
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: err.Error()}
 	}
-	unavailable := codeStudioProbeRejection{message: "file is outside the workspace or unavailable"}
+	missing := codeStudioProbeRejection{message: "no such file or directory"}
 	var probe codeStudioFileProbe
 	err = b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
 		realRoot, err := b.realRoot(files)
@@ -343,18 +343,18 @@ func (b *codeStudioSSHBackend) Probe(ctx context.Context, vpath string) (codeStu
 		real, err := files.RealPath(target)
 		if err != nil {
 			if codeStudioSFTPNotExist(err) {
-				return unavailable
+				return missing
 			}
 			return codeStudioSFTPError(err, vpath)
 		}
 		virtual, err := codeStudioVirtualPath(realRoot, real)
 		if err != nil {
-			return unavailable
+			return codeStudioProbeRejection{message: "path is outside the workspace"}
 		}
 		info, err := files.Stat(real)
 		if err != nil {
 			if codeStudioSFTPNotExist(err) {
-				return unavailable
+				return missing
 			}
 			return codeStudioSFTPError(err, vpath)
 		}
@@ -646,7 +646,7 @@ func (b *codeStudioSSHBackend) run(ctx context.Context, script string, stdin []b
 
 func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd string, stdin []byte, timeout time.Duration) (codeStudioExecResult, error) {
 	if len(argv) == 0 || strings.TrimSpace(argv[0]) == "" {
-		return codeStudioExecResult{}, codeStudioBadRequest("command is required")
+		return codeStudioExecResult{}, errCodeStudioNoCommand
 	}
 	if timeout <= 0 || timeout > codeStudioMaxExecTime {
 		timeout = codeStudioMaxExecTime
@@ -680,7 +680,7 @@ func (b *codeStudioSSHBackend) Git(ctx context.Context, timeout time.Duration, a
 
 func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
 	if strings.TrimSpace(opts.Query) == "" {
-		return nil, false, codeStudioBadRequest("search query is required")
+		return nil, false, errCodeStudioNoQuery
 	}
 	dir, err := b.remote(opts.Path)
 	if err != nil {
@@ -696,14 +696,11 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 	}
 	text := out.Complete()
 	if code == 127 {
-		return nil, false, codeStudioBadRequest("grep is not installed on " + b.target.Host)
+		return nil, false, &codeStudioRemoteError{Status: http.StatusNotImplemented, Code: codeStudioCodeNotAvailable,
+			Message: "Searching needs grep, which is not installed on " + b.target.Host + "."}
 	}
 	if code > 1 && text == "" && !out.Full() {
-		msg := strings.TrimSpace(errOut.String())
-		if msg == "" {
-			msg = "search failed"
-		}
-		return nil, false, codeStudioBadRequest(msg)
+		return nil, false, codeStudioSearchError(errOut.String())
 	}
 	results, truncated, err := parseCodeStudioGrepRecords(rewriteCodeStudioGrepPaths(b.root, text), opts.limit())
 	if err != nil {
@@ -817,8 +814,8 @@ func (c *codeStudioSSHConn) acquireLong() (func(), error) {
 	case c.longSem <- struct{}{}:
 		return sync.OnceFunc(func() { <-c.longSem; c.touch() }), nil
 	default:
-		return nil, &codeStudioStatusError{Status: http.StatusTooManyRequests,
-			Message: "too many terminals and language servers on this SSH connection"}
+		return nil, &codeStudioRemoteError{Status: http.StatusTooManyRequests, Code: "ssh_sessions_busy",
+			Message: "Too many terminals, language servers and programs use this SSH connection. Close one and try again."}
 	}
 }
 
@@ -864,7 +861,7 @@ func (p codeStudioSSHProcess) Close() error { return p.end(ssh.SIGKILL) }
 
 func (b *codeStudioSSHBackend) StartProcess(ctx context.Context, argv []string, vcwd string) (codeStudioProcess, error) {
 	if len(argv) == 0 {
-		return nil, codeStudioBadRequest("command is required")
+		return nil, errCodeStudioNoCommand
 	}
 	cwd := b.root
 	if vcwd != "" {

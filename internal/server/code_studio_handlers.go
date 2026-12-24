@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -186,12 +185,12 @@ func (h codeStudioHandlers) handleStatus(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	svc, _, err := h.server.getDesktopService(r.Context())
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusServiceUnavailable)
+		writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
 		return
 	}
 	container := svc.CodeContainer()
@@ -206,12 +205,11 @@ func (h codeStudioHandlers) handleFiles(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -241,14 +239,13 @@ func (h codeStudioHandlers) handleFile(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		h.handleDeleteFile(w, r)
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
 func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Request) {
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -258,7 +255,7 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 	}
 	probed, probeErr := b.Probe(r.Context(), path)
 	if probeErr != nil {
-		writeCodeStudioProbeError(w, probeErr)
+		writeCodeStudioOpError(w, probeErr)
 		return
 	}
 	if probed.Size > h.maxFileSizeBytes() {
@@ -301,13 +298,12 @@ func (h codeStudioHandlers) handleDeleteFile(w http.ResponseWriter, r *http.Requ
 	if h.rejectReadOnly(w) {
 		return
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, r.URL.Query().Get("path"))
+	if !ok {
 		return
 	}
 	if path == codeStudioWorkspaceRoot {
-		jsonError(w, "cannot delete workspace root", http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "invalid_path", "The workspace itself cannot be deleted.")
 		return
 	}
 	b, err := h.backendFor(r)
@@ -331,19 +327,17 @@ func (h codeStudioHandlers) handleDirectory(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	var body struct {
 		Path string `json:"path"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
-	path, err := sanitizeCodeStudioPath(body.Path)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	path, ok := codeStudioPath(w, body.Path)
+	if !ok {
 		return
 	}
 	b, err := h.backendFor(r)
@@ -367,7 +361,7 @@ func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	var body struct {
@@ -377,18 +371,17 @@ func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 		TimeoutSec int      `json:"timeout_seconds"`
 		Stdin      *string  `json:"stdin"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	// A stdin payload is a whole file (Format Document), so it shares the configured file size cap.
 	if body.Stdin != nil && int64(len(*body.Stdin)) > h.maxFileSizeBytes() {
-		jsonError(w, "stdin exceeds configured maximum size", http.StatusRequestEntityTooLarge)
+		h.writeFileTooLarge(w, int64(len(*body.Stdin)))
 		return
 	}
 	argv, vcwd, err := codeStudioExecArgv(body.Command, body.Args, body.CWD)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioOpError(w, err)
 		return
 	}
 	timeout := normalizeCodeStudioExecTimeout(body.TimeoutSec)
@@ -415,7 +408,7 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	options, err := codeStudioSearchOptionsFromRequest(r)
@@ -424,11 +417,11 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if strings.ContainsRune(options.Query, 0) {
-		jsonError(w, "search query contains a null byte", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "The search text is not valid.")
 		return
 	}
 	if _, err := buildCodeStudioSearchCommand(options); err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return
 	}
 	backendFor := h.backendFor
@@ -472,7 +465,7 @@ func (h codeStudioHandlers) handleTerminal(w http.ResponseWriter, r *http.Reques
 	if local, ok := b.(*codeStudioLocalBackend); ok {
 		release, err := local.container.HoldTerminal(local.containerID)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
 			return
 		}
 		defer release()
@@ -505,7 +498,7 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	b, err := h.gitBackendFor(r)
@@ -565,7 +558,7 @@ func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	file := r.URL.Query().Get("file")
@@ -600,7 +593,7 @@ func (h codeStudioHandlers) handleGitBranch(w http.ResponseWriter, r *http.Reque
 	case http.MethodGet:
 		action := strings.TrimSpace(r.URL.Query().Get("action"))
 		if action == "create" || action == "switch" || action == "delete" {
-			jsonError(w, "use POST", http.StatusMethodNotAllowed)
+			refuseCodeStudio(w, http.StatusMethodNotAllowed, "method_not_allowed", "Use POST to change a branch.")
 			return
 		}
 		if !h.requirePermission(w, r, desktopScopeRead) {
@@ -621,7 +614,7 @@ func (h codeStudioHandlers) handleGitBranch(w http.ResponseWriter, r *http.Reque
 		}
 		h.mutateGitBranch(w, r)
 	default:
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 	}
 }
 
@@ -651,18 +644,17 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		Action string `json:"action"`
 		Name   string `json:"name"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	action := strings.TrimSpace(body.Action)
 	if action != "create" && action != "switch" && action != "delete" {
-		jsonError(w, "action must be create, switch or delete", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "action must be create, switch or delete.")
 		return
 	}
 	name, err := sanitizeGitRef(body.Name)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "git_branch_name_invalid", "This is not a valid name for a branch.")
 		return
 	}
 	b, err := h.gitBackendFor(r)
@@ -671,7 +663,6 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	args := []string{"switch", name}
-	fallback := "git switch failed"
 	switch action {
 	case "create":
 		args = []string{"switch", "-c", name}
@@ -682,12 +673,11 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 			return
 		}
 		if current.ExitCode == 0 && strings.TrimSpace(current.Output) == name {
-			jsonError(w, "the current branch cannot be deleted", http.StatusConflict)
+			refuseCodeStudio(w, http.StatusConflict, "git_branch_current", "The current branch cannot be deleted.")
 			return
 		}
 		// -d (not -D) lets git refuse a branch whose commits are not merged.
 		args = []string{"branch", "-d", name}
-		fallback = "git branch -d failed"
 	}
 	result, err := b.Git(r.Context(), 15*time.Second, args...)
 	if err != nil {
@@ -695,7 +685,7 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if result.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(result.Output, fallback), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(result))
 		return
 	}
 	if action == "create" || action == "switch" {
@@ -712,25 +702,20 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	var body struct {
 		Name  string `json:"name"`
 		Email string `json:"email"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
 	name, err := sanitizeGitIdentity(body.Name)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	email, err := sanitizeGitIdentity(body.Email)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	email, emailErr := sanitizeGitIdentity(body.Email)
+	if err != nil || emailErr != nil {
+		refuseCodeStudio(w, http.StatusBadRequest, "git_identity_invalid", "Git needs a name and an email address of one line each.")
 		return
 	}
 	b, err := h.gitBackendFor(r)
@@ -748,7 +733,7 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 			return
 		}
 		if result.ExitCode != 0 {
-			jsonError(w, codeStudioGitExecError(result.Output, "git config failed"), http.StatusBadRequest)
+			h.writeGitError(w, r, codeStudioGitFailure(result))
 			return
 		}
 	}
@@ -844,7 +829,7 @@ func (h codeStudioHandlers) handleGitLog(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	count := parsePositiveInt(r.URL.Query().Get("count"), 20)
@@ -965,7 +950,7 @@ func (h codeStudioHandlers) rejectReadOnly(w http.ResponseWriter) bool {
 	if !readonly {
 		return false
 	}
-	jsonError(w, "virtual desktop is read-only", http.StatusForbidden)
+	refuseCodeStudio(w, http.StatusForbidden, "desktop_readonly", "The desktop is read-only.")
 	return true
 }
 
@@ -984,6 +969,7 @@ func (h codeStudioHandlers) maxFileSizeBytes() int64 {
 
 var codeStudioWSUpgrader = websocket.Upgrader{
 	CheckOrigin: desktop.SameHostWebSocketOrigin,
+	Error:       refuseCodeStudioUpgrade,
 }
 
 func sanitizeCodeStudioPath(raw string) (string, error) {
@@ -1067,21 +1053,6 @@ type codeStudioProbeRejection struct {
 
 func (e codeStudioProbeRejection) Error() string { return e.message }
 
-func codeStudioProbeHTTPError(err error) (int, string, bool) {
-	if err == nil {
-		return 0, "", false
-	}
-	var rejected codeStudioProbeRejection
-	if errors.As(err, &rejected) {
-		message := strings.TrimSpace(rejected.message)
-		if message == "" {
-			message = "file is outside the workspace or unavailable"
-		}
-		return http.StatusBadRequest, message, true
-	}
-	return http.StatusBadGateway, err.Error(), true
-}
-
 func (h codeStudioHandlers) probeCodeStudioFile(ctx context.Context, containerID, lexical string) (codeStudioFileProbe, error) {
 	result, err := h.docker.Exec(ctx, containerID, codeStudioPathCommand("probe", lexical), 30*time.Second)
 	if err != nil {
@@ -1090,7 +1061,7 @@ func (h codeStudioHandlers) probeCodeStudioFile(ctx context.Context, containerID
 	if result.ExitCode != 0 {
 		message := strings.TrimSpace(result.Output)
 		if message == "" {
-			message = "file is outside the workspace or unavailable"
+			message = "the file could not be examined"
 		}
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: message}
 	}
@@ -1125,7 +1096,7 @@ func (h codeStudioHandlers) readCodeStudioFileBytes(ctx context.Context, contain
 		if message == "" {
 			message = "read code studio file failed"
 		}
-		return nil, errors.New(message)
+		return nil, codeStudioBadRequest(message)
 	}
 	content, err := base64.StdEncoding.DecodeString(strings.TrimSpace(result.Output))
 	if err != nil {
@@ -1153,7 +1124,7 @@ func parseCodeStudioStatLine(line string) (int64, time.Time, error) {
 func codeStudioSearchOptionsFromRequest(r *http.Request) (codeStudioSearchOptions, error) {
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
 	if query == "" {
-		return codeStudioSearchOptions{}, fmt.Errorf("search query is required")
+		return codeStudioSearchOptions{}, errCodeStudioNoQuery
 	}
 	git := r.URL.Query().Get("source") == "git"
 	path, err := "", error(nil)
@@ -1184,7 +1155,7 @@ func buildCodeStudioSearchCommand(options codeStudioSearchOptions) ([]string, er
 		return nil, err
 	}
 	if strings.TrimSpace(options.Query) == "" {
-		return nil, fmt.Errorf("search query is required")
+		return nil, errCodeStudioNoQuery
 	}
 	args := []string{"grep", "-n", "-I"}
 	if options.Regex {
@@ -1265,13 +1236,13 @@ func sanitizeCodeStudioExclude(raw string) string {
 func normalizeCodeStudioExecCommand(command string, args []string, cwd string) ([]string, error) {
 	if len(args) > 0 {
 		if strings.TrimSpace(args[0]) == "" {
-			return nil, fmt.Errorf("command is required")
+			return nil, errCodeStudioNoCommand
 		}
 		return args, nil
 	}
 	command = strings.TrimSpace(command)
 	if command == "" {
-		return nil, fmt.Errorf("command is required")
+		return nil, errCodeStudioNoCommand
 	}
 	if strings.TrimSpace(cwd) == "" {
 		return []string{"sh", "-c", command}, nil

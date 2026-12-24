@@ -324,7 +324,7 @@ func (f *studioGitPreviewFile) Read(ctx context.Context, path string, limit int6
 func TestCodeStudioGitUntrackedPreviewInRepository(t *testing.T) {
 	for physical, statuses := range map[string][2]int{
 		"/workspace/app/new.txt":  {200, 200},
-		"/workspace/real/new.txt": {200, 400},
+		"/workspace/real/new.txt": {200, 409},
 	} {
 		for i, status := range statuses {
 			file := &studioGitPreviewFile{studioGitNewFile{physical: physical, data: []byte("hello\n")}, i == 1}

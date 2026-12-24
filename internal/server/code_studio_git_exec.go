@@ -151,6 +151,24 @@ func codeStudioGitFailure(result codeStudioExecResult) error {
 		return codeStudioGitError(http.StatusConflict, "git_locked", "Another Git command is running in this repository. Try again.")
 	case codeStudioGitIdentityMissing(text):
 		return codeStudioGitError(http.StatusConflict, "git_identity_required", "Set your name and email for Git first.")
+	case has("overwritten by checkout", "overwritten by merge"): // the page looks for these words
+		return codeStudioGitError(http.StatusConflict, "git_would_overwrite", "Local changes would be overwritten by checkout. Commit or stash them first.")
+	case has("not fully merged"):
+		return codeStudioGitError(http.StatusConflict, "git_branch_not_merged", "This branch is not fully merged: some of its commits are on no other branch.")
+	case has("a branch named"):
+		return codeStudioGitError(http.StatusConflict, "git_branch_exists", "A branch with this name already exists.")
+	case has("invalid reference: ", "error: branch '"):
+		return codeStudioGitError(http.StatusNotFound, "git_branch_not_found", "This branch does not exist.")
+	case has("already checked out at", "already used by worktree"):
+		return codeStudioGitError(http.StatusConflict, "git_branch_in_use", "This branch is checked out in another folder.")
+	case has("resolve your current index first"):
+		return codeStudioGitError(http.StatusConflict, "git_conflicts_unresolved", "Resolve the conflicts first.")
+	case has("do not have the initial commit yet"):
+		return codeStudioGitError(http.StatusConflict, "git_no_commit", "The repository has no commit yet.")
+	case has("ignored by one of your .gitignore files"):
+		return codeStudioGitError(http.StatusConflict, "git_path_ignored", "Git ignores this file.")
+	case has("did not match any file", "no such path"):
+		return codeStudioGitError(http.StatusNotFound, "git_path_not_found", "Git does not find this file.")
 	case has("no space left on device"):
 		return codeStudioGitError(http.StatusInsufficientStorage, "git_disk_full", "The disk of this workspace is full.")
 	case has("permission denied", "read-only file system", "operation not permitted", "insufficient permission"):
@@ -171,22 +189,12 @@ func codeStudioGitScrub(text string) string {
 	return codeStudioGitQuerySecret.ReplaceAllString(codeStudioGitUserInfo.ReplaceAllString(text, "$1"), "$1***")
 }
 
-// writeGitError answers {error, code}. Errors without a code come from the transport;
-// their text can name hosts and containers, so it only goes to the log.
+// writeGitError is writeCodeStudioOpError for the Git routes: a command that took too long
+// has a code of its own, and the log names the route.
 func (h codeStudioHandlers) writeGitError(w http.ResponseWriter, r *http.Request, err error) {
-	var coded *codeStudioRemoteError
-	if !errors.As(err, &coded) {
-		coded = &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "workspace_unavailable", Message: "The workspace did not answer.", Err: err}
-		var status *codeStudioStatusError
-		var unavailable codeStudioUnavailableError
-		switch {
-		case errors.Is(err, context.DeadlineExceeded):
-			coded.Status, coded.Code, coded.Message = http.StatusGatewayTimeout, "git_timeout", "Git took too long."
-		case errors.As(err, &status):
-			coded.Status = status.Status
-		case errors.As(err, &unavailable):
-			coded.Status, coded.Message = http.StatusServiceUnavailable, unavailable.Error()
-		}
+	coded := codeStudioAnswerTo(err)
+	if errors.Is(coded.Err, context.DeadlineExceeded) {
+		coded = &codeStudioRemoteError{Status: http.StatusGatewayTimeout, Code: "git_timeout", Message: "Git took too long.", Err: err}
 	}
 	if coded.Err != nil && r.Context().Err() == nil && h.server != nil && h.server.Logger != nil {
 		h.server.Logger.Warn("code studio git request failed", "route", r.URL.Path, "code", coded.Code,
@@ -200,15 +208,7 @@ func (h codeStudioHandlers) gitPost(w http.ResponseWriter, r *http.Request, body
 	if !h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopWrite) {
 		return false
 	}
-	if err := decodeJSONRequest(w, r, body, h.server); err != nil {
-		coded := &codeStudioRemoteError{Status: jsonDecodeStatus(err), Code: "invalid_request", Message: "Invalid JSON"}
-		if coded.Status == http.StatusRequestEntityTooLarge {
-			coded.Code, coded.Message = "request_too_large", "The request is too large."
-		}
-		writeCodeStudioRemoteError(w, coded)
-		return false
-	}
-	return true
+	return h.codeStudioBody(w, r, body)
 }
 
 // codeStudioGitCodedPath is codeStudioGitRequestPath for the routes whose errors all have a code.

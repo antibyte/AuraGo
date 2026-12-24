@@ -53,22 +53,19 @@ func (h codeStudioHandlers) handleMoveFile(w http.ResponseWriter, r *http.Reques
 		NewPath string `json:"new_path"`
 		Replace bool   `json:"replace"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return
 	}
-	oldPath, err := sanitizeCodeStudioPath(body.OldPath)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	oldPath, ok := codeStudioPath(w, body.OldPath)
+	if !ok {
 		return
 	}
-	newPath, err := sanitizeCodeStudioPath(body.NewPath)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+	newPath, ok := codeStudioPath(w, body.NewPath)
+	if !ok {
 		return
 	}
 	if strings.HasPrefix(newPath, oldPath+"/") {
-		jsonError(w, "a folder cannot be moved into itself", http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "invalid_path", "A folder cannot be moved into itself.")
 		return
 	}
 	b, err := h.backendFor(r)
@@ -225,7 +222,9 @@ func codeStudioSFTPReplace(client *sftp.Client, from, to string) error {
 	}
 	if err := client.Rename(from, to); err != nil {
 		if back := client.Rename(aside, to); back != nil {
-			return codeStudioBadRequest(fmt.Sprintf("the file could not be replaced: %v; the previous one is now called %s", err, pathpkg.Base(aside)))
+			return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "replace_incomplete",
+				Message: "The file could not be replaced. The previous one is still there and is now called " + pathpkg.Base(aside) + ".",
+				Err:     fmt.Errorf("replace: %v; put back: %v", err, back)} // not wrapped: a lost connection must not hide the name
 		}
 		return err
 	}

@@ -60,7 +60,7 @@ func (b *codeStudioLocalBackend) StartManaged(ctx context.Context, spec codeStud
 		return nil, err
 	}
 	if spec.Cwd, err = sanitizeCodeStudioPath(spec.Cwd); err != nil {
-		return nil, codeStudioBadRequest(err.Error())
+		return nil, errCodeStudioInvalidPath
 	}
 	process, err := runner.StartProcess(ctx, b.containerID, spec)
 	if err != nil {

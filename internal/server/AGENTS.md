@@ -700,6 +700,14 @@ Server-owned HTTP and cross-component integration contracts.
   posix-rename gets the old file moved aside, never removed first. Verify
   `TestCodeStudioMove*`, `TestCodeStudioReplacesWithoutPosixRename`,
   `TestCodeStudioRootedPaths` (Linux) and `TestCodeStudioUploadKeepsWhatItReplaces`.
+- Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login
+  gate and the previews keep their own answers. Never use `jsonError` or `http.Error` and
+  never answer with the text of a program, a host or the system: it goes to the log, the
+  answer has a sentence. `codeStudioAnswerTo` gives any error of a workspace its status,
+  code and sentence, `codeStudioGitFailure` any failure of Git; add a new case there and to
+  the table of codes. Only `git_commit_failed` shows the output, because it comes from a hook
+  of the user. Verify `TestCodeStudioSourcesWriteNoErrorWithoutACode`,
+  `TestCodeStudioRoutesAnswerErrorsWithACode` and `TestCodeStudioAnswerTo`.
 - The Code Studio terminal rejects an empty or foreign `Origin` with HTTP 403
   before the container starts and before the WebSocket upgrade.
   `CheckOrigin` is `desktop.SameHostWebSocketOrigin`. Verify

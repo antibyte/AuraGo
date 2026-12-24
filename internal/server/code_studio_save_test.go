@@ -470,7 +470,7 @@ func TestCodeStudioDownloadFromTheContainer(t *testing.T) {
 		_, _ = io.WriteString(p.errW, "[Errno 2] No such file or directory: 'data.bin'\n")
 		p.finish(2, nil)
 	})
-	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "No such file") {
+	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "file_not_found") {
 		t.Fatalf("missing file = %d %s", resp.StatusCode, body)
 	}
 	ended(p)
