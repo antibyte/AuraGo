@@ -179,6 +179,13 @@
         return true;
     }
 
+    // A shell without a screen shows no prompt of its own and does not tell when a program ends. Only half a line is known.
+    function activityLine(activity, data) {
+        const rest = data.split(/[\r\n\x03]/);
+        activity.keys = typedKeys(rest.length > 1 ? '' : activity.keys, rest.at(-1));
+        activity.typing = true;
+    }
+
     function activityOutput(activity, hasLineBreak) {
         if (activity.running && hasLineBreak) activity.answered = true;
     }
@@ -206,6 +213,6 @@
 
     return {
         findLinks, resolveFile, cleanPaste, plainCommand, splitFrames,
-        samePrompt, endsWithPrompt, newActivity, activityInput, activityOutput, activityRest, nextNumber
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
     };
 });

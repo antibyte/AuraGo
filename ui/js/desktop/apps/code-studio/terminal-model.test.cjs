@@ -152,6 +152,20 @@ test('the command is known before the shell has shown it, and after keys that ch
     assert.equal(command(['\x1b[200~go vet\x1b[201~', 'dev$ '], ['\r', 'dev$ go vet']), 'go vet');
 });
 
+test('a shell without a screen: half a line is known, a sent one is gone', () => {
+    const activity = model.newActivity();
+    const typed = data => { model.activityLine(activity, data); return activity.keys; };
+    assert.equal(typed('ma'), 'ma');
+    assert.equal(typed('ke\x7f'), 'mak');
+    assert.equal(typed('e\r'), '');
+    assert.equal(typed('one\ntwo'), 'two');
+    assert.equal(typed('\x03'), '');
+    assert.equal(typed('a\t'), null);
+    assert.equal(typed('b'), null);
+    assert.equal(typed('\r'), '');
+    assert.equal(activity.running, false);
+});
+
 test('a new shell gets a new number', () => {
     assert.equal(model.nextNumber([]), 1);
     assert.equal(model.nextNumber([1, 3]), 4);

@@ -48,8 +48,9 @@
     }
 
     // Half a command somebody has typed is not to be continued by another one.
-    function terminalHasText({ activity, lineMode, ...session }) {
-        if (!activity.typing || lineMode) return false;
+    function terminalHasText(session) {
+        const { activity } = session;
+        if (!activity.typing) return false;
         return activity.keys === null ? terminalLine(session).trim() !== activity.prompt.trim() : activity.keys !== '';
     }
 

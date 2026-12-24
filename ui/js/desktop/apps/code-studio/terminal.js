@@ -137,6 +137,7 @@
     }
 
     function createTerminalScreen(session, screen) {
+        const instance = state;
         const term = new window.Terminal(terminalOptions());
         const pane = createTerminalPane(session);
         let terminalDisposed = false;
@@ -147,6 +148,7 @@
             if (terminalDisposed) return;
             terminalDisposed = true;
             unregister();
+            if (instance.terminalFind && instance.terminalFind.term === term) runWithInstance(instance, () => closeTerminalFind());
             dropTerminalSocket(session);
             term.dispose();
             pane.remove();
@@ -268,7 +270,8 @@
         const { ws } = session;
         if (!canWrite() || !ws || ws.readyState !== WebSocket.OPEN) return;
         if (!session.activity.running) session.leaving = text === '\x04';
-        if (!session.lineMode && TERMINAL_MODEL.activityInput(session.activity, text, terminalLine(session))) terminalProgramStarted(session);
+        if (session.lineMode) TERMINAL_MODEL.activityLine(session.activity, text);
+        else if (TERMINAL_MODEL.activityInput(session.activity, text, terminalLine(session))) terminalProgramStarted(session);
         // Binary frames: a text frame on this socket is a message to the server.
         TERMINAL_MODEL.splitFrames(text).forEach(data => ws.send(new TextEncoder().encode(data)));
     }

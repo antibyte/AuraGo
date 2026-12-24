@@ -472,6 +472,15 @@
         }
     }
 
+    // What a check still finds out belongs to the workspace it began in.
+    on('workspace', () => {
+        state.diagnosticsRequest = null;
+        state.diagnosticsRunning = false;
+        state.failedCheck = '';
+        state.problemsChoice = null;
+        renderProblemsPanel();
+    });
+
     // --- Inline decorations --------------------------------------------------------
 
     function applyDiagnosticsToOpenTabs() {
