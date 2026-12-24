@@ -59,3 +59,6 @@
 
 /* ---- A list of places at the cursor ---------------------------------------------------------------------------------- */
 .cs-lsp-places .cs-menu-label { font: 400 12px/1.5 var(--cs-mono-font); }
+
+/* ---- Settings that need the language servers -------------------------------------------------------------------------- */
+.cs-settings-switch:disabled { opacity: 0.45; cursor: default; }

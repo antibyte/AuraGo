@@ -417,6 +417,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/lsp-hints.js',
       'ui/js/desktop/apps/code-studio/lsp-counts-model.js',
       'ui/js/desktop/apps/code-studio/lsp-counts.js',
+      'ui/js/desktop/apps/code-studio/lsp-settings.js',
       'ui/js/desktop/apps/code-studio/lsp-places-model.js',
       'ui/js/desktop/apps/code-studio/lsp-targets.js',
       'ui/js/desktop/apps/code-studio/lsp-hierarchy.js',
