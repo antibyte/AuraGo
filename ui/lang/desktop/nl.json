@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Blok klaarzetten",
   "codeStudio.gitUnstageHunk": "Blok uit index halen",
   "codeStudio.gitBinary": "Binair bestand",
-  "codeStudio.gitSearchHistory": "Zoek op onderwerp, auteur of hash",
   "codeStudio.gitBranchMenu": "Branches wisselen, maken of verwijderen",
   "codeStudio.gitDetached": "Losgekoppelde HEAD",
   "codeStudio.gitNewBranchName": "Naam van de nieuwe branch",

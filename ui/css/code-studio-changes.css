@@ -284,10 +284,3 @@
 .code-studio .cs-conflict-compare-body .cm-changedLineGutter { background: var(--cs-side); }
 .code-studio .cs-conflict-compare-body .cm-deletedLineGutter { background: var(--cs-add); }
 .code-studio .cs-conflict-compare-body .cm-collapsedLines { padding: 4px 14px; background: var(--cs-raise); color: var(--cs-soft); font: 400 var(--cs-ui-small)/1.5 var(--cs-ui-font); }
-
-/* ---- Places on the scroll bar ------------------------------------------------------------------------------------------ */
-
-.cs-scroll-marks > [data-scroll-marks="change-add"] { left: 0; width: 33%; background: var(--cs-add); }
-.cs-scroll-marks > [data-scroll-marks="change-mod"] { left: 0; width: 33%; background: var(--cs-mod); }
-.cs-scroll-marks > [data-scroll-marks="change-del"] { left: 0; width: 33%; background: var(--cs-del); }
-.cs-scroll-marks > [data-scroll-marks="conflict"] { left: 0; width: 100%; background: var(--cs-warning); }

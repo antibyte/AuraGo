@@ -58,7 +58,16 @@ shared parts, then each feature with its model before its consumers, and `app.js
   signs beside the numbers. `lens-model.js` and `editor-lens.js` own the rows above lines.
 - `tab-doc.js`, `editor-static.js`, `doc-sources.js` - Text of a tab with or without an editor, coloured code
   outside of an editor, and the texts a comparison can show.
-- `find.js` - Find bar on `find-model.js`, `find-marks.js` and `scroll-marks.js`.
+- `find.js` - Find bar on `find-model.js` and `find-marks.js`.
+- `editor-features.js` - The switches of what an editor shows besides the text, with their commands and settings rows.
+- `minimap-model.js`, `minimap.js`, `scroll-marks.js` - The minimap and the marks on the scroll bar, both from `setEditorMarks`.
+- `sticky-model.js`, `editor-sticky.js` - Head lines of the blocks around the view.
+- `indent-model.js`, `editor-indent.js` - Guides of the indentation.
+- `editor-pairs.js` - Brackets in the colours of their depth and the partner of a JSX tag.
+- `color-model.js`, `editor-swatches.js` - Samples of colours and the colour picker.
+- `expand-model.js`, `editor-expand.js` - Selection that grows and shrinks with the structure of the code.
+- `snippets-data.js`, `snippets-model.js`, `editor-snippets.js` - Snippets, when they fit, and their place in the suggestions.
+- `long-lines.js` - Corrects the height CodeMirror gives a very long wrapped line.
 - `files-view.js`, `files-sections.js` - The files view: head, folder shown alone, the sections below the tree.
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
   `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
@@ -80,6 +89,10 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `conflict-model.js`, `conflict-editor.js`, `conflict-compare.js` - Merge conflicts: finding them without DOM, colours, buttons
   and the bar above the editor, both versions side by side.
 - `change-commands.js` - The commands of these parts and their entries in the menu on the text.
+- `git-history.js` - The view with all commits: reading, following what others change, notes. `git-graph-model.js` has lanes, colours,
+  paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
+  `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit, `git-version-diff.js` one file of it.
+- `git-amend.js`, `git-tags.js`, `git-remotes.js` - Correcting or undoing the last commit; tags; servers, and the list dialog both use.
 - `aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
   `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
   connection, safe text and code blocks, questions, the drawn conversation, chips and context, field with drafts and the
@@ -116,7 +129,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   model of Aura and what she may read; formatting a document.
 - Style sheets: `code-studio-base.css` has the tokens and shared classes, `-colors.css` the colours of the code,
   `code-studio.css` the frame, `-deck.css`, `-chrome.css` (tabs, crumbs, status bar), `-overlays.css` and `-notice.css`
-  the shared surfaces; every view has its own sheet.
+  the shared surfaces; every view has its own sheet. The app loads them as `css/code-studio.bundle.css`; a new sheet goes into
+  its list in `scripts/build-ui-bundles.js` and into `desktopAppMaterialsViaTokens` in `ui/desktop_app_materials_test.go`.
 
 ## Local Contracts
 
@@ -382,9 +396,18 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `css/code-studio-marks.css`); tabs, notice and status bar are drawn once per frame (`drawEditorState`). What needs the whole
   text waits for a pause. Verify `TestCodeStudioEditorFoundationBrowser` and
   `node --test ui/js/desktop/apps/code-studio/marks-model.test.cjs ui/js/desktop/apps/code-studio/lens-model.test.cjs ui/js/desktop/apps/code-studio/editor-marks.test.cjs`.
+- Whoever has places in a file gives them to `setEditorMarks(tab, source, marks)` with a `tone`; the scroll bar and the minimap
+  draw every source that has one (`markLayers` in `minimap-model.js` knows the tones and their lane). No part draws there itself.
+- What an editor shows besides the text is registered with `registerSwitchedExtension(name, key, extension)` and a key in
+  `EDITOR_FEATURES`. It must do nothing for a key that changes one row (`editorMoved(update)`), read heights through
+  `lineBlockAt` and divide them by `view.scaleY`, and stay off in `isHugeText`. The head lines cover the text: scrolling to a
+  place goes through CodeMirror's `scrollIntoView` or `findScroll`, which know `stickyHeight(view)`. Bracket colours are
+  `--cs-bracket-1/2` for each colour theme; `TestCodeStudioBracketColors` measures contrast and distance. Verify
+  `TestCodeStudioEditorVisualsBrowser` and `node --test` for the models `minimap`, `sticky`, `indent`, `color`, `expand`, `snippets`.
+- Snippets repeat nothing that CodeMirror's language packages bring, begin with a label without spaces and stay out of strings and
+  comments. `snippets-model.test.cjs` checks every entry.
 - The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
-  `find-marks.js` marks the text, `scroll-marks.js` the scroll bar (`setScrollMarks(view, name, places)`, also for problems and
-  later marks). The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
+  `find-marks.js` marks the text. The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
   A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
 - The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with
   `editorZoomExplicit`), and Reset Zoom goes back to it.
@@ -397,7 +420,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 - `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer
   lists only hold the rows near the window; an update keeps scroll position, focus
-  and selection. All rows of a list have one height. Verify
+  and selection. All rows of a list have one height. Instead of an array it takes `{ length, at, indexOf }` for a list that never has
+  all rows at once, and with `reuse` its elements stay and only their texts change (a new element costs about 0.15 ms). Verify
   `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and
   a late answer is dropped. Results belong to `state.searchQuery` and
@@ -445,6 +469,13 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
   one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
   `node --test ui/js/desktop/apps/code-studio/conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.
+- The history keeps only the pages around the visible rows. `revision` of `GET /git/graph` tells that somebody else has changed something;
+  then the list is read again behind the scenes and the row at the top edge stays where it is. Lanes only depend on the commits above,
+  so a page that was let go comes back with the same ones (`carry`). The graph is one SVG with a path for each colour, never elements
+  for each row; no `:has()` over the list. Verify `node --test ui/js/desktop/apps/code-studio/git-graph-model.test.cjs` and
+  `TestCodeStudioGitHistoryBrowser` (its repository is `ui/testdata/code-studio-history-lab.js`).
+- Amend and undo are locked with their reason as soon as a remote branch contains the commit (`gitHeadFacts`); the server checks again
+  through `head`. An amend that waits in the commit box ends when the last commit is another one, and the typed text stays.
 - Only explicit actions contact a remote. Show tracking counts from local
   refs. Confirm branch and destination before the first push to it in a window and
   before every publication; the request names the tip the user saw. Pull is

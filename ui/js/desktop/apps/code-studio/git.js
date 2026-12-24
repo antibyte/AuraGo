@@ -1,12 +1,14 @@
     // Source control: the view in the left dock. This part builds it, shows what stands in the way (no Git, no repository, an
     // open merge, a failed step) with the way out, and locks what cannot be done. The rest:
     //   git-model.js       rules without DOM          git-repository.js  state, refresh, several repositories, one change at a time
-    //   git-commit.js      message and commit         git-changes.js     lists of files
-    //   git-actions.js     stage, discard, resolve    git-sync.js        fetch, pull, push, publish
-    //   git-branches.js    branch menu                git-stash.js       changes put aside
-    //   git-operations.js  merge and rebase that wait git-history.js     bottom view with the commits
-    //   git-review.js      tabs with changes          git-commit-tab.js  tab of a commit
-    //   git-tree.js        marks in the file tree     git-blame.js       authors beside the lines
+    //   git-commit.js      message and commit         git-amend.js       correct or undo the last commit
+    //   git-changes.js     lists of files             git-actions.js     stage, discard, resolve
+    //   git-sync.js        fetch, pull, push, publish git-branches.js    branch menu
+    //   git-remotes.js     dialog of the remotes      git-tags.js        tags, their dialog
+    //   git-stash.js       changes put aside          git-operations.js  merge and rebase that wait
+    //   git-review.js      tabs with changes          git-history.js     bottom view with the commits
+    //   git-commit-tab.js  tab of a commit            git-tree.js        marks in the file tree
+    //   git-blame.js       authors beside the lines
 
     const GIT_STATUS_AGE = 3000;
 
@@ -33,7 +35,7 @@
 
     registerStudioCommands('git', [
         ['git-refresh', () => tr('codeStudio.gitRefresh', 'Git: Refresh'), {
-            icon: 'refresh', why: gitWhy(() => tr('codeStudio.gitReading', 'Git is being read')), when: () => state.gitIsRepo !== null || !!state.gitReview.error, run: () => refreshGitView()
+            icon: 'refresh', why: gitWhy(() => tr('codeStudio.gitStillReading', 'Git is still being read')), when: () => state.gitIsRepo !== null || !!state.gitReview.error, run: () => refreshGitView()
         }]
     ]);
 
@@ -110,8 +112,9 @@
         if (!state.gitIsRepo) return gitMenu(['git-refresh']);
         return [
             ...gitMenu(['git-fetch', 'git-pull', 'git-push']), ...gitRemoteItems(), { type: 'separator' },
-            ...gitMenu(['git-switch-branch', 'git-new-branch']), { type: 'separator' },
+            ...gitMenu(['git-switch-branch', 'git-new-branch', 'git-tags', 'git-remotes']), { type: 'separator' },
             ...gitMenu(['git-stage-all', 'git-unstage-all', 'git-stash', 'git-stash-named']), { type: 'separator' },
+            ...gitMenu(['git-amend', 'git-undo-commit']), { type: 'separator' },
             ...gitMenu(['git-history', 'git-filter', 'git-refresh'])
         ];
     }
@@ -156,8 +159,8 @@
             };
         }
         if (state.gitIsRepo) return null;
-        if (review.error) return { icon: 'warning', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
-        if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository...') };
+        if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
+        if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
         return {
             icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
@@ -230,7 +233,7 @@
             `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ' data-git-write' : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
-            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${csIcon(part.icon, 28)}<div class="cs-empty-title">${esc(part.title)}</div><div class="cs-empty-hint">${esc(part.hint)}</div><div class="cs-empty-actions">${actions}</div></div>`
+            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
             : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text">${esc(part.text)}</span>
                 ${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
                 ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}

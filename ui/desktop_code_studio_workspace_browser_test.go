@@ -104,7 +104,9 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		await csWait(()=>csRoot().querySelectorAll('.cs-tree-item').length>0&&wsStub.requests.some(r=>r.url.startsWith('/api/code-studio/files')&&r.ws==='ws-1'),8000);
 		const chip=csRoot().querySelector('[data-status-remote]'),sw=csDeck().querySelector('[data-ws-switcher]');
 		if(chip.dataset.remoteState!=='connected'||!chip.textContent.includes('Build box'))throw new Error('chip '+chip.outerHTML.slice(0,160));
-		if(sw.textContent.trim()!=='proj'||!sw.title.includes('dev@10.0.0.5'))throw new Error('switcher '+sw.textContent);
+		// The folder gives the name until package.json is read, then that file does; how fast this is depends on the machine.
+		if(!['proj','demo'].includes(sw.textContent.trim())||!sw.title.includes('dev@10.0.0.5'))throw new Error('switcher '+sw.textContent);
+		await csWait(()=>sw.textContent.trim()==='demo'&&csState().project,5000);
 		if(csRoot().closest('.vd-window').querySelector('.vd-window-subtitle').textContent!=='dev@10.0.0.5:~/proj')throw new Error('subtitle');
 		if(JSON.parse(localStorage.getItem('aurago.codeStudio.workspace.v1')).id!=='ws-1')throw new Error('active workspace not stored');
 		if(wsStub.requests.some(r=>r.url.startsWith('/api/code-studio/workspaces')&&r.ws))throw new Error('workspace API must stay unscoped');

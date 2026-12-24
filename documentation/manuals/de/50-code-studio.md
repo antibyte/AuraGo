@@ -216,8 +216,16 @@ haben, lässt es aus und nennt sie.
   jedem Konflikt behältst du die eine, die andere oder beide, oder du vergleichst sie nebeneinander. Du kannst den Text auch von
   Hand ändern. Die Leiste über dem Editor zählt, was noch offen ist. Ist nichts mehr offen, drückst du **Als gelöst markieren**. Hat eine
   Seite die Datei gelöscht, wählst du dort, ob sie bleibt.
-- **Verlauf:** Der Bereich **Verlauf** unten listet die Commits mit Branches und Tags. Ein Klick zeigt einen Commit. **Git: Dateiverlauf**
-  zeigt nur die Commits der offenen Datei.
+- **Verlauf:** Der Bereich **Verlauf** unten zeichnet die Commits aller Branches als Graph, mit Branches und Tags daran. Der offene
+  Kreis ist der aktuelle Commit, darüber stehen deine offenen Änderungen. Ein Klick zeigt einen Commit daneben: Nachricht, Dateien und
+  Vorgänger. Ein Klick auf eine Datei öffnet ihre Änderung. Ein Rechtsklick auf den Commit checkt ihn aus oder legt dort einen Branch oder
+  ein Tag an.
+- **Commits finden:** Die Lupe im Verlauf sucht nach Nachricht oder Hash und filtert nach Autor und Branch. **Verlauf der Datei** steht im
+  Menü jeder Datei und zeigt nur ihre Commits. **Esc** zeigt wieder alle.
+- **Letzten Commit korrigieren:** Im Menü der Ansicht (**…**) holt **Letzten Commit korrigieren** die Nachricht zurück ins Feld.
+  Vorgemerkte Dateien kommen dazu. **Letzten Commit zurücknehmen** löst ihn auf, seine Dateien bleiben vorgemerkt. Beides geht nur, solange der Commit
+  auf keinem Server ist.
+- **Tags und Remotes** verwaltest du im selben Menü.
 - **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
   zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 

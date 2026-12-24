@@ -90,27 +90,9 @@
         // A mark that only counts as edited because somebody typed in its line is still the right one.
         const shown = editorMarks(view.state, 'change');
         const same = shown.length === marks.length && marks.every((mark, index) => ['line', 'toLine', 'tone', 'staged', 'below', 'went'].every(name => shown[index][name] === mark[name]));
-        if (!same) {
-            setEditorMarks(tab, 'change', marks);
-            showChangePlaces(tab, marks);
-        }
+        if (!same) setEditorMarks(tab, 'change', marks);
         syncChangePeek(tab);
         blameLinesMoved(tab);
-    }
-
-    // The scroll bar has the places of all of them, a block of lines as one bar. They move with the text by themselves.
-    function showChangePlaces(tab, marks) {
-        editorViewsOf(tab).forEach(view => {
-            const { doc } = view.state;
-            ['add', 'mod', 'del'].forEach(tone => {
-                const places = [];
-                marks.forEach(mark => {
-                    if (mark.tone !== tone) return;
-                    for (let line = mark.line; line <= Math.min(mark.toLine || mark.line, doc.lines); line += 1) places.push(doc.line(line).from);
-                });
-                setScrollMarks(view, `change-${tone}`, places);
-            });
-        });
     }
 
     function scheduleTabChanges(tab) {

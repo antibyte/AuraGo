@@ -20,7 +20,12 @@
         cwd_not_found: () => tr('codeStudio.errorFolderGone', 'The folder does not exist any more.'),
         ssh_sessions_busy: () => tr('codeStudio.errorTooManySessions', 'The computer allows no more connections. Close a terminal and try again.'),
         shutting_down: () => tr('codeStudio.errorShuttingDown', 'AuraGo is shutting down.'),
+        interrupted: () => tr('codeStudio.errorInterrupted', 'AuraGo has interrupted this. Try again.'),
+        workspace_failed: () => tr('codeStudio.errorWorkspaceFailed', 'The workspace could not do this. The log of AuraGo names the reason.'),
+        vault_unavailable: () => tr('codeStudio.errorVault', 'AuraGo could not put the password into its vault. The log of AuraGo names the reason.'),
         // Files
+        file_not_found: () => tr('codeStudio.errorGone', 'It does not exist any more.'),
+        not_a_file: () => tr('codeStudio.errorNotAFile', 'This is no file, but a folder, a link or something special.'),
         file_exists: () => tr('codeStudio.errorFileExists', 'There is already something with this name.'),
         file_changed: () => tr('codeStudio.errorFileChanged', 'The file was changed in the meantime.'),
         file_unreadable: () => tr('codeStudio.saveUnreadable', 'It could not be compared with the version on disk, so nothing was written.'),
@@ -30,6 +35,8 @@
         download_failed: () => tr('codeStudio.errorDownload', 'The download broke off.'),
         disk_full: () => tr('codeStudio.saveDiskFull', 'There is no space left on the disk.'),
         permission_denied: () => tr('codeStudio.fileDenied', 'There is no permission for this.'),
+        file_system_readonly: () => tr('codeStudio.errorReadonlyDisk', 'This disk can only be read.'),
+        folder_not_empty: () => tr('codeStudio.errorFolderNotEmpty', 'The folder is not empty.'),
         search_pattern_invalid: () => tr('codeStudio.searchPatternInvalid', 'This expression is not valid'),
         // The local history
         history_not_found: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),
@@ -41,6 +48,15 @@
         // Git
         git_target_changed: () => tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.'),
         git_head_changed: () => tr('codeStudio.errorGitHead', 'There are new commits in the meantime. Check the refreshed list.'),
+        git_would_overwrite: () => tr('codeStudio.errorGitOverwrite', 'Your changes would be overwritten. Commit or stash them first.'),
+        git_branch_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_branch_exists: () => tr('codeStudio.errorGitBranchExists', 'There is already a branch with this name.'),
+        git_branch_not_found: () => tr('codeStudio.errorGitBranchGone', 'This branch does not exist any more.'),
+        git_branch_current: () => tr('codeStudio.errorGitBranchCurrent', 'This branch is checked out. Switch to another one first.'),
+        git_branch_not_merged: () => tr('codeStudio.errorGitBranchUnmerged', 'This branch has commits that are on no other branch.'),
+        git_branch_in_use: () => tr('codeStudio.errorGitBranchInUse', 'This branch is checked out in another folder.'),
+        git_no_commit: () => tr('codeStudio.errorGitNoCommit', 'The repository has no commit yet.'),
+        git_stash_conflict: () => tr('codeStudio.errorGitStashConflict', 'The stash does not fit the files as they are now. Look for conflicts in the changes.'),
         git_diff_changed: () => tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.'),
         git_dirty: () => tr('codeStudio.gitDirty', 'Commit or stash your changes first.'),
         git_operation_running: () => tr('codeStudio.errorGitBusy', 'Finish or cancel the merge or rebase first.'),
@@ -54,6 +70,10 @@
         git_disk_full: () => tr('codeStudio.gitDiskFull', 'The disk is full.'),
         git_sign_failed: () => tr('codeStudio.gitSignFailed', 'The commit could not be signed. Check the signing key.'),
         git_identity_required: () => tr('codeStudio.errorGitIdentity', 'Git needs your name and your e-mail address first.'),
+        git_identity_invalid: () => tr('codeStudio.errorGitIdentityForm', 'Name and e-mail address must not be empty, and each is one line.'),
+        git_nothing_to_commit: () => tr('codeStudio.gitNothing', 'Nothing to commit'),
+        git_commit_empty: () => tr('codeStudio.errorGitCommitEmpty', 'Nothing would be left of the commit.'),
+        git_conflicts_unresolved: () => tr('codeStudio.errorGitUnresolved', 'Resolve the conflicts first.'),
         git_failed: () => tr('codeStudio.errorGitFailed', 'Git could not finish this. "git status" in the terminal shows more.'),
         git_message_required: () => tr('codeStudio.errorGitMessage', 'A commit needs a message.'),
         git_add_failed: () => tr('codeStudio.errorGitAdd', 'The files could not be staged.'),
@@ -62,6 +82,9 @@
         git_stage_missing: () => tr('codeStudio.gitSideMissing', 'This side does not have the file. Keep the other one or delete the file.'),
         git_not_conflicted: () => tr('codeStudio.gitNotConflicted', 'This conflict is already resolved.'),
         git_file_missing: () => tr('codeStudio.errorGitFileMissing', 'The file does not exist in this version.'),
+        git_path_not_found: () => tr('codeStudio.errorGitPath', 'Git does not know this file.'),
+        git_path_ignored: () => tr('codeStudio.errorGitIgnored', 'Git ignores this file. The .gitignore says so.'),
+        git_object_missing: () => tr('codeStudio.errorGitNotLoaded', 'This version is only on the server, because the repository is cloned in part. Git loads it when you open it in the terminal.'),
         git_special_file: () => tr('codeStudio.errorGitSpecial', 'This is a link or a submodule. Only the whole of it can be staged.'),
         git_filtered_file: () => tr('codeStudio.errorGitFiltered', 'Git converts this file (for example with LFS). Only the whole of it can be staged.'),
         git_blob_unreadable: () => tr('codeStudio.errorGitBroken', 'Git cannot read this version. The repository may be damaged.'),
@@ -112,6 +135,8 @@
         const status = Number(err && err.status) || 0;
         const sentence = text => (/[\p{L}\p{N})]$/u.test(text) ? text + '.' : text);
         if (Object.hasOwn(ERROR_TEXTS, code)) return sentence(ERROR_TEXTS[code]());
+        // On an SSH computer that replaces in two steps, the second one failed. The reason is the new name of the old file.
+        if (code === 'replace_incomplete') return tr('codeStudio.errorReplaceHalf', 'The file could not be replaced. The old one is still there, its name is {{name}} now.', { name: err.body && err.body.reason || '?' });
         if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
         if (kind === 'connection') return sentence(silentWorkspaceText());
         if (ERROR_KINDS.includes(kind)) return sentence(saveFailureReason({ saveError: kind }));

@@ -25,14 +25,15 @@
             try { body = text ? JSON.parse(text) : null; } catch (_) { body = null; }
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
-            // The Git routes answer 400 and 409 without a code when only Git itself knows what is wrong.
-            error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409);
             if (body && typeof body === 'object') {
                 error.body = body;
                 error.code = body.code || '';
                 // Some Git routes put the code where the message belongs.
                 if (path.startsWith('/api/code-studio/git/')) error.code = window.CodeStudioGitModel.errorCode(error);
             }
+            // What a hook of the commit has printed. Without a code only Git itself knows what is wrong.
+            error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409)
+                && (!error.code || error.code === 'git_commit_failed');
             workspaceNoteRequestError(instance, workspaceId, error);
             throw error;
         }
@@ -147,8 +148,14 @@
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
-        gitCommit: (message, options) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!(options && options.addAll), staged_only: !(options && options.addAll), paths: [] }),
+        // amend replaces the last commit, which has to be head.
+        gitCommit: (message, { addAll, amend, head } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }) }),
+        gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
+        gitRemotes: () => gitApi('/api/code-studio/git/remote'),
+        gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
+        gitTags: () => gitApi('/api/code-studio/git/tag'),
+        gitTag: change => gitApi('/api/code-studio/git/tag', null, change),
         gitIdentity: (name, email) => gitApi('/api/code-studio/git/identity', null, { name, email }),
         gitBranch: (name, action) => {
             const changes = action === 'create' || action === 'switch' || action === 'delete';

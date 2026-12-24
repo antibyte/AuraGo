@@ -97,6 +97,7 @@
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
                     settingRow('wordWrap', { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), hint: tr('codeStudio.settingsWordWrapHint', 'Long lines go on below instead of scrolling to the side.') }, switchSetting()),
                     settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
+                    ...editorFeatureRows(),
                     ...languageHintRows(),
                     settingRow('changeMarks', {
                         label: tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), hint: tr('codeStudio.settingsChangeMarksHint', 'A bar beside the line numbers shows what differs from the last commit. A click opens the old lines.'),
@@ -115,6 +116,13 @@
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
                     settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting())
+                ]
+            },
+            {
+                id: 'git', icon: 'git', title: 'Git', words: ['git', 'commit', 'branch'], rows: [
+                    settingRow('gitGraph', { label: tr('codeStudio.settingsGitGraph', 'Branch lines in the history'), hint: tr('codeStudio.settingsGitGraphHint', 'Shows which commits belong together. Without them the history is a plain list.'), words: ['graph'] }, switchSetting()),
+                    settingRow('gitCommitOpen', { label: tr('codeStudio.settingsGitOpen', 'A click on a commit opens'), hint: tr('codeStudio.settingsGitOpenHint', 'The details stand beside the list. A tab shows all changes at once.') }, choiceSetting([
+                        { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }]))
                 ]
             },
             { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },

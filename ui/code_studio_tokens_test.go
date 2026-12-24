@@ -183,6 +183,34 @@ var codeStudioContrastRules = []codeStudioContrastRule{
 	{4.5, []string{"accent-contrast"}, []string{"accent"}},
 	{4.5, []string{"primary-ink"}, []string{"primary", "primary-hover"}},
 	{4.5, []string{"ai-contrast"}, []string{"ai-fill", "ai-hover"}},
+	{3, codeStudioLanes, []string{"isle", "raise", "raise-2"}},
+}
+
+// codeStudioLanes are the lines and commits of the graph in the history.
+var codeStudioLanes = []string{"graph-0", "graph-1", "graph-2", "graph-3", "graph-4", "graph-5", "graph-6", "graph-7"}
+
+// codeStudioLabelViolations measures the names of branches: --cs-lane-ink on the tint of their lane, as in
+// code-studio-history.css, on a row at rest, below the pointer and chosen.
+func (tokens codeStudioTokens) codeStudioLabelViolations(t testing.TB) []string {
+	t.Helper()
+	var found []string
+	for _, lane := range codeStudioLanes {
+		ink, _, err := tokens.colour("color-mix(in srgb, var(--cs-"+lane+") 45%, var(--cs-text))", 0)
+		tint, alpha, tintErr := tokens.colour("color-mix(in srgb, var(--cs-"+lane+") 16%, transparent)", 0)
+		if err != nil || tintErr != nil {
+			t.Fatalf("--cs-%s: %v %v", lane, err, tintErr)
+		}
+		for _, surface := range []string{"isle", "raise", "raise-2"} {
+			below, _, err := tokens.colour("var(--cs-"+surface+")", 0)
+			if err != nil {
+				t.Fatalf("--cs-%s: %v", surface, err)
+			}
+			if ratio := cssContrastRatio(ink, codeStudioOver(tint, alpha, below)); ratio < 4.5 {
+				found = append(found, fmt.Sprintf("the label of --cs-%s on --cs-%s is %.2f:1, want 4.5:1", lane, surface, ratio))
+			}
+		}
+	}
+	return found
 }
 
 // codeStudioSyntaxRules hold for the default colours and for every colour theme of the code.
@@ -291,7 +319,7 @@ func TestCodeStudioTokensContrast(t *testing.T) {
 	}
 	for _, variant := range variants {
 		tokens := codeStudioCascade(sheets(variant.Skin), variant.Body)
-		for _, violation := range tokens.violations(codeStudioContrastRules) {
+		for _, violation := range append(tokens.violations(codeStudioContrastRules), tokens.codeStudioLabelViolations(t)...) {
 			t.Errorf("%s: %s", variant.Name, violation)
 		}
 		for _, surface := range []string{"canvas", "raise", "raise-2", "raise-3"} {

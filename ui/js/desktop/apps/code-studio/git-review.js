@@ -21,9 +21,9 @@
     }
 
     registerEditorKind('diff', {
-        title: tab => (tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
+        title: tab => (gitTabShowsVersions(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
         icon: tab => (tab.stashHash ? 'stash' : 'diff'),
-        mount: (host, tab) => mountGitPatch(host, tab, renderGitDiffTab)
+        mount: (host, tab) => (gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
     });
 
     // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.
@@ -75,7 +75,7 @@
         revealGitEditor();
         const target = state;
         const repository = target.gitRepository;
-        const diffs = target.openTabs.filter(item => item.kind === 'diff');
+        const diffs = target.openTabs.filter(item => item.kind === 'diff' && !gitTabShowsVersions(item));
         let tab = diffs.find(item => item.path === fields.path && item.stashHash === fields.stashHash && item.repository === repository);
         if (tab) {
             if (!preview) tab.preview = false;
@@ -127,7 +127,7 @@
 
     function refreshGitReviews() {
         state.openTabs.forEach(tab => {
-            if (tab.kind !== 'diff' || tab.stashHash || tab.loading) return;
+            if (tab.kind !== 'diff' || tab.stashHash || tab.loading || gitTabShowsVersions(tab)) return;
             if (tab.redraw) loadGitReview(tab);
             else tab.stale = true;
         });
@@ -229,8 +229,8 @@
         const waiting = tab.loading ? `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>` : '';
         const notice = tab.error || (tab.patch?.binary ? tr('codeStudio.gitBinary', 'Binary file') : '');
         const clipped = tab.patch?.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
-        const quiet = text => `<div class="cs-empty"><div class="cs-empty-hint">${esc(text)}</div></div>`;
-        const content = waiting || (notice ? quiet(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : quiet(tr('codeStudio.noChanges', 'No changes')));
+        const quiet = text => emptyPage('git', '', text);
+        const content = waiting || (tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : notice ? quiet(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : quiet(tr('codeStudio.noChanges', 'No changes')));
         host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(title, tab.stashHash ? tab.path : searchResultLabel(tab.path), (folder ? `<span class="cs-git-folder">${esc(folder)}</span>` : '') + gitDiffStatsHtml(stats), navigation + source)}
             <div class="cs-diff-content" dir="ltr">${content}${clipped}</div></div>`;
         wireGitPatchHead(host, tab);

@@ -18,13 +18,13 @@
         } else {
             const tabs = head.querySelector('[role="tablist"]');
             syncChildren(tabs, viewDefinitions(dock).map(view => ({ key: view.id, view, active: view.id === id })), createDockTab, updateDockTab);
-            showActiveDockTab(tabs, id);
         }
         const mounted = id && state.views.get(id);
         const actions = mounted && mounted.handle && state.phase === 'ready' ? mounted.handle.actions() : [];
         syncChildren(head.querySelector('.cs-dock-actions'), actions.map(action => ({ key: `${id}:${action.id}`, action, view: id })), createDockAction, updateDockAction);
         head.querySelector('[data-dock-close]').hidden = dock !== 'bottom' && !overlay;
         if (dock === 'left') fitDockHead(head);
+        else showActiveDockTab(head.querySelector('[role="tablist"]'), id); // The buttons beside the tabs take their room first.
     }
 
     // The name of the view comes first: when it does not fit beside a button with text, the button shows its icon and what
@@ -41,8 +41,9 @@
     // In a narrow window not all tabs fit. Once for each choice, so that scrolling by hand stays.
     function showActiveDockTab(tabs, id) {
         const tab = tabs.querySelector('.is-active');
-        if (!tab || !tabs.clientWidth || tabs.dataset.shown === `${id} ${tabs.clientWidth}`) return;
-        tabs.dataset.shown = `${id} ${tabs.clientWidth}`;
+        const now = `${id} ${tabs.clientWidth} ${tabs.scrollWidth}`; // A tab that got a number is wider.
+        if (!tab || !tabs.clientWidth || tabs.dataset.shown === now) return;
+        tabs.dataset.shown = now;
         const view = tabs.getBoundingClientRect();
         const box = tab.getBoundingClientRect();
         if (box.left < view.left || box.width > view.width) tabs.scrollLeft += box.left - view.left;

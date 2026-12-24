@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Klargør blok",
   "codeStudio.gitUnstageHunk": "Fjern blok fra indekset",
   "codeStudio.gitBinary": "Binær fil",
-  "codeStudio.gitSearchHistory": "Søg efter emne, forfatter eller hash",
   "codeStudio.gitBranchMenu": "Skift, opret eller slet grene",
   "codeStudio.gitDetached": "Frakoblet HEAD",
   "codeStudio.gitNewBranchName": "Navn på ny gren",

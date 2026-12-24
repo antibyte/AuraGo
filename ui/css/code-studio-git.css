@@ -1,4 +1,4 @@
-/* Code Studio: the view of source control and the history of the bottom dock. Tabs with changes: code-studio-diff.css. */
+/* Code Studio: the view of source control. The history: code-studio-history.css, tabs with changes: code-studio-diff.css. */
 
 .cs-git { container: git-panel / inline-size; display: flex; flex-direction: column; }
 .cs-git [hidden] { display: none; }
@@ -137,35 +137,6 @@
 .cs-git-row-actions > .cs-iconbtn { width: 20px; height: 20px; }
 .cs-git-row-actions > .cs-iconbtn:hover:not(:disabled) { background: var(--cs-line-2); }
 
-/* ---- History -------------------------------------------------------------------------------------------------------- */
-
-.cs-git-history { container: git-history / inline-size; display: flex; flex-direction: column; min-height: 0; }
-.cs-git-history [hidden] { display: none; }
-.cs-git-history-bar { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 10px 6px; }
-.cs-git-history-bar > .cs-field { flex: 0 1 340px; gap: 6px; }
-.cs-git-history-bar > .cs-field > svg { flex: none; color: var(--cs-muted); }
-.cs-git-history-bar > .cs-chip { padding-right: 2px; }
-.cs-git-history-bar > .cs-chip > .cs-iconbtn { width: 18px; height: 18px; }
-.cs-git-history-scroll { position: relative; flex: 1; padding: 0 6px 6px; }
-.cs-git-history-list { position: relative; box-sizing: border-box; }
-.cs-git-history-list > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
-
-.cs-git-commit-line.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(56px, 10cqi, 130px) clamp(90px, 10cqi, 110px) 62px; gap: 12px; height: calc(var(--cs-row) + 4px); }
-.cs-git-commit-line > span { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
-.cs-git-commit-line > .cs-git-subject { display: flex; align-items: center; gap: 6px; }
-.cs-git-subject-text { flex: 1; min-width: 40px; overflow: hidden; text-overflow: ellipsis; }
-.cs-git-refs { display: flex; flex: 0 1 auto; gap: 5px; min-width: 0; max-width: 55%; }
-.cs-git-refs:empty { display: none; }
-.cs-git-ref { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 24px; padding: 1px 6px; border-radius: var(--cs-radius-small); background: var(--cs-raise-2); color: var(--cs-soft); font-size: 11px; line-height: 16px; }
-.cs-git-ref > svg { flex: none; }
-.cs-git-ref > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cs-git-ref[data-git-ref="branch"] { background: var(--cs-info-soft); color: color-mix(in srgb, var(--cs-info) 70%, var(--cs-text)); }
-.cs-git-ref:is([data-git-current], [data-git-ref="head"]) { background: var(--cs-accent-soft); color: var(--cs-accent-ink); font-weight: 500; }
-.cs-git-ref[data-git-ref="tag"] { background: var(--cs-warning-soft); color: color-mix(in srgb, var(--cs-warning) 70%, var(--cs-text)); }
-.cs-git-commit-line > :is(.cs-git-author, .cs-git-date) { color: var(--cs-muted); font-size: inherit; }
-.cs-git-hash { color: var(--cs-muted); font: 400 11px/1.6 var(--cs-mono-font); }
-.cs-git-commit-line > .cs-git-hash { text-align: right; }
-
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 
 @container git-panel (width < 245px) {
@@ -177,16 +148,6 @@
     .cs-git-note-actions { margin-left: 0; }
 }
 
-/* The longest name gives way first, a short one beside it stays readable. */
-@container git-history (width < 900px) {
-    .cs-git-ref:not(:only-child) { max-width: 16cqi; }
-}
-
-@container git-history (width < 620px) {
-    .cs-git-commit-line.cs-row { grid-template-columns: minmax(0, 1fr) auto; }
-    .cs-git-commit-line > :is(.cs-git-author, .cs-git-hash) { display: none; }
-}
-
 @media (hover: none) {
     .cs-git-section-actions { opacity: 1; }
     .cs-git-rows > .cs-row { padding-right: 0; }
@@ -196,8 +157,6 @@
 
 @media (pointer: coarse) {
     .cs-git-row-actions > .cs-iconbtn { width: 32px; height: 32px; }
-    .cs-git-history-bar > .cs-chip { height: 32px; }
-    .cs-git-history-bar > .cs-chip > .cs-iconbtn { width: 28px; height: 28px; }
 }
 
 /* The system draws its own colours, and the copy would show through. */

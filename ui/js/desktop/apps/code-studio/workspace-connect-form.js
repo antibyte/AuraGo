@@ -160,7 +160,7 @@
     }
 
     function dialogFormFailed(dialog, form, err) {
-        const kind = err.status === 503 && !err.code ? 'vault' : workspaceErrorKind(err);
+        const kind = err.code === 'vault_unavailable' && err.status === 503 ? 'vault' : workspaceErrorKind(err);
         const trouble = kind === 'unreachable' ? { title: tr('codeStudio.auraOffline', 'No connection to AuraGo.'), text: '' } : workspaceTrouble(kind);
         const field = { passphrase_required: 'passphrase', invalid_private_key: 'key' }[kind] || (err.status === 409 ? 'name' : '');
         if (field) {

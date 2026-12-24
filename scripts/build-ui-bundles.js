@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storymakerHostParts, storymakerPlayerParts } from './storymaker-bundle-parts.js';
 import { desktopSoundParts } from './desktop-sound-bundle-parts.js';
+import { openSelectors } from './css-selector-buckets.mjs';
 import './build-storymaker-vendor.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -328,7 +329,23 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/editor.js',
       'ui/js/desktop/apps/code-studio/panels.js',
       'ui/js/desktop/apps/code-studio/find-model.js',
+      'ui/js/desktop/apps/code-studio/long-lines.js',
+      'ui/js/desktop/apps/code-studio/editor-features.js',
+      'ui/js/desktop/apps/code-studio/minimap-model.js',
       'ui/js/desktop/apps/code-studio/scroll-marks.js',
+      'ui/js/desktop/apps/code-studio/minimap.js',
+      'ui/js/desktop/apps/code-studio/indent-model.js',
+      'ui/js/desktop/apps/code-studio/editor-indent.js',
+      'ui/js/desktop/apps/code-studio/sticky-model.js',
+      'ui/js/desktop/apps/code-studio/editor-sticky.js',
+      'ui/js/desktop/apps/code-studio/color-model.js',
+      'ui/js/desktop/apps/code-studio/editor-swatches.js',
+      'ui/js/desktop/apps/code-studio/editor-pairs.js',
+      'ui/js/desktop/apps/code-studio/expand-model.js',
+      'ui/js/desktop/apps/code-studio/editor-expand.js',
+      'ui/js/desktop/apps/code-studio/snippets-data.js',
+      'ui/js/desktop/apps/code-studio/snippets-model.js',
+      'ui/js/desktop/apps/code-studio/editor-snippets.js',
       'ui/js/desktop/apps/code-studio/find-marks.js',
       'ui/js/desktop/apps/code-studio/find.js',
       'ui/js/desktop/apps/code-studio/settings.js',
@@ -365,18 +382,27 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/replace.js',
       'ui/js/desktop/apps/code-studio/replace-result.js',
       'ui/js/desktop/apps/code-studio/git-model.js',
+      'ui/js/desktop/apps/code-studio/git-graph-model.js',
+      'ui/js/desktop/apps/code-studio/git-history-pages.js',
       'ui/js/desktop/apps/code-studio/git-repository.js',
       'ui/js/desktop/apps/code-studio/git.js',
       'ui/js/desktop/apps/code-studio/git-commit.js',
+      'ui/js/desktop/apps/code-studio/git-amend.js',
       'ui/js/desktop/apps/code-studio/git-changes.js',
       'ui/js/desktop/apps/code-studio/git-actions.js',
       'ui/js/desktop/apps/code-studio/git-sync.js',
       'ui/js/desktop/apps/code-studio/git-operations.js',
       'ui/js/desktop/apps/code-studio/git-branches.js',
       'ui/js/desktop/apps/code-studio/git-stash.js',
+      'ui/js/desktop/apps/code-studio/git-remotes.js',
+      'ui/js/desktop/apps/code-studio/git-tags.js',
       'ui/js/desktop/apps/code-studio/git-tree.js',
       'ui/js/desktop/apps/code-studio/git-review.js',
+      'ui/js/desktop/apps/code-studio/git-version-diff.js',
       'ui/js/desktop/apps/code-studio/git-history.js',
+      'ui/js/desktop/apps/code-studio/git-history-rows.js',
+      'ui/js/desktop/apps/code-studio/git-history-filter.js',
+      'ui/js/desktop/apps/code-studio/git-history-details.js',
       'ui/js/desktop/apps/code-studio/git-commit-tab.js',
       // Git in the editor: change-model.js and conflict-model.js are pure, git-base.js reads what the others show
       'ui/js/desktop/apps/code-studio/change-model.js',
@@ -570,6 +596,35 @@ const cssBundles = [
     ]
   },
   {
+    // Tokens and shared classes come first (base, overlays, colors), then the frame, then one file for each region.
+    out: 'ui/css/code-studio.bundle.css',
+    parts: [
+      'ui/css/code-studio-base.css',
+      'ui/css/code-studio-overlays.css',
+      'ui/css/code-studio-colors.css',
+      'ui/css/code-studio.css',
+      'ui/css/code-studio-deck.css',
+      'ui/css/code-studio-files.css',
+      'ui/css/code-studio-notice.css',
+      'ui/css/code-studio-search.css',
+      'ui/css/code-studio-git.css',
+      'ui/css/code-studio-history.css',
+      'ui/css/code-studio-diff.css',
+      'ui/css/code-studio-editor.css',
+      'ui/css/code-studio-marks.css',
+      'ui/css/code-studio-lsp.css',
+      'ui/css/code-studio-changes.css',
+      'ui/css/code-studio-chrome.css',
+      'ui/css/code-studio-panel.css',
+      'ui/css/code-studio-aura.css',
+      'ui/css/code-studio-palette.css',
+      'ui/css/code-studio-start.css',
+      'ui/css/code-studio-settings.css',
+      'ui/css/code-studio-workspace.css',
+      'ui/css/code-studio-preview.css'
+    ]
+  },
+  {
     out: 'ui/css/homedash.bundle.css',
     parts: [
       'ui/css/homedash-tokens.css',
@@ -643,7 +698,7 @@ async function buildCSSBundle(bundle) {
   for (const part of bundle.parts) {
     const absolute = path.join(root, part);
     const source = (await readFile(absolute, 'utf8')).replace(/^\uFEFF/, '');
-    sections.push(`\n/* ${toPosixPath(part)} */\n${normalizeBundleContent(source)}\n`);
+    sections.push(`\n/* ${toPosixPath(part)} */\n${openSelectors(normalizeBundleContent(source))}\n`);
   }
   const header = [
     '/* Generated by scripts/build-ui-bundles.js. Do not edit by hand.',

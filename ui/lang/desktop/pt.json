@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Preparar bloco",
   "codeStudio.gitUnstageHunk": "Retirar bloco do índice",
   "codeStudio.gitBinary": "Arquivo binário",
-  "codeStudio.gitSearchHistory": "Buscar assunto, autor ou hash",
   "codeStudio.gitBranchMenu": "Trocar, criar ou excluir branches",
   "codeStudio.gitDetached": "HEAD desanexado",
   "codeStudio.gitNewBranchName": "Nome do novo branch",
