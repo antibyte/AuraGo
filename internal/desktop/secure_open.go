@@ -231,6 +231,23 @@ func openInRoot(root *os.Root, name string, folder bool) (*os.File, error) {
 	return file, nil
 }
 
+// readInRoot returns the content of a regular file of root with at most limit bytes.
+func readInRoot(root *os.Root, name string, limit int64) ([]byte, error) {
+	file, err := openInRoot(root, name, false)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if info.Size() > limit {
+		return nil, errFileTooLarge
+	}
+	return io.ReadAll(&fileLimitReader{file, limit})
+}
+
 // fileLimitReader fails at its limit instead of ending there. The size of a file is no
 // protection, because it can grow while it is read.
 type fileLimitReader struct {
