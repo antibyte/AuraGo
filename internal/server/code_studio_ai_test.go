@@ -360,17 +360,44 @@ func TestCodeStudioAICancel(t *testing.T) {
 		t.Fatalf("%d slots are still taken", n)
 	}
 
-	// The end of the permission is different: the page is there and gets its answer.
-	rec, done = httptest.NewRecorder(), make(chan struct{})
-	go func() {
-		defer close(done)
-		h.handleAIEdit(rec, studioAIRequest(t, studioBody{"selection": "a", "instruction": "x"}))
-	}()
-	model.waitFor(t, 2)
-	h.server.revokeDesktopRuns()
-	<-done
-	if rec.Code != 403 || !strings.Contains(rec.Body.String(), "desktop_readonly") {
-		t.Fatalf("revoked: %d %s", rec.Code, rec.Body.String())
+}
+
+// When AuraGo ends a request, the page is still there and learns the real reason.
+func TestCodeStudioAIEndsWithTheRealReason(t *testing.T) {
+	const host = "device-1"
+	for _, test := range []struct {
+		name, workspace string
+		change          func(cfg *config.Config) // nil: ended without a reason in the settings
+		status          int
+		code            string
+	}{
+		{"read-only", "local", func(cfg *config.Config) { cfg.VirtualDesktop.ReadOnly = true }, http.StatusForbidden, "desktop_readonly"},
+		{"Code Studio off", "local", func(cfg *config.Config) { cfg.VirtualDesktop.CodeStudio.Enabled = false }, http.StatusForbidden, "code_studio_disabled"},
+		{"desktop off", "local", func(cfg *config.Config) { cfg.VirtualDesktop.Enabled = false }, http.StatusForbidden, "desktop_disabled"},
+		{"login needed now", "local", func(cfg *config.Config) {
+			cfg.Auth.Enabled, cfg.Auth.SessionSecret = true, "secret"
+		}, http.StatusUnauthorized, "unauthorized"},
+		{"no reason", "local", nil, http.StatusServiceUnavailable, "interrupted"},
+		{"no Docker for another host", host, func(cfg *config.Config) { cfg.Docker.Enabled = false }, http.StatusServiceUnavailable, "interrupted"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			h, model, _ := studioAIHandlers(t)
+			model.hold = make(chan struct{})
+			request := studioAIRequest(t, studioBody{"selection": "a", "instruction": "x"})
+			request.Header.Set(codeStudioWorkspaceHeader, test.workspace)
+			rec, done := httptest.NewRecorder(), make(chan struct{})
+			go func() { defer close(done); h.handleAIEdit(rec, request) }()
+			model.waitFor(t, 1)
+			if test.change != nil {
+				configureServer(h.server, test.change)
+			}
+			h.server.revokeDesktopRuns() // the settings above do so themselves, or it is the shutdown
+			<-done
+			var answer struct{ Code, Error string }
+			if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil || rec.Code != test.status || answer.Code != test.code || !strings.HasSuffix(answer.Error, ".") {
+				t.Errorf("answer = %d %s, want %d %s", rec.Code, rec.Body, test.status, test.code)
+			}
+		})
 	}
 }
 

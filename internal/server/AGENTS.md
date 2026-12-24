@@ -856,6 +856,10 @@ Server-owned HTTP and cross-component integration contracts.
   could write a name into a file. Verify `TestCodeStudioAI*Credentials`,
   `TestCodeStudioAIMask`, `go test ./internal/security -run CredentialSpans` and
   `go test ./internal/codehistory -run PrivateKey`.
+- An AI request that AuraGo ends while its page is still there answers with the code of
+  `codeStudioAccess.refusal`. Without a refusal it is 503 `interrupted`, which the page may
+  repeat by itself. Never name a reason that was not looked up
+  (`codeStudioAccess.interruption`). Verify `TestCodeStudioAIEndsWithTheRealReason`.
 - `ai` in `GET status` names provider and model, never a key, an address or a call to a
   model. `line_text` of a review finding comes from the diff, never from the answer, and is
   empty when it shows a credential. Verify `TestCodeStudioStatusAboutAI` and
