@@ -1,49 +1,49 @@
 package agent
 
 import (
+	"encoding/json"
 	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
-// Keep only undecided input. The assembler always receives the raw provider
-// response, including markers and text that must never reach the chat stream.
+// The model parser and the chat stream share the raw response buffer. The
+// cursor only advances past text we can safely forward, even for long objects.
 type streamTextFilter struct {
-	pending    string
+	raw        strings.Builder
+	sent       int
+	object     streamJSONObject
 	suppressed bool
 }
 
 func (f *streamTextFilter) push(delta string) string {
+	f.raw.WriteString(delta)
 	if f.suppressed {
 		return ""
 	}
-	text := strings.ReplaceAll(f.pending+delta, "<done/>", "")
-	f.pending = ""
-	if i, ok := shouldSuppressStreamedToolCallText(text); ok {
-		text, f.suppressed = text[:i], true
+	text := f.raw.String()[f.sent:]
+	// A pending JSON object may be large. Only recheck the overlap needed
+	// for a markup prefix straddling this delta.
+	start := max(0, len(text)-len(delta)-len("minimax:tool_call"))
+	if i, ok := shouldSuppressStreamedToolCallText(text[start:]); ok {
+		text, f.suppressed = text[:start+i], true
+	} else {
+		text, _ = utf8SafePrefixSplit(text, streamSafeLength(text))
 	}
-	if i, hide := streamJSONBoundary(text); i < len(text) {
-		if hide {
-			f.suppressed = true
-		}
-		if !f.suppressed {
-			f.pending = text[i:]
-		}
-		return text[:i]
-	}
-	if f.suppressed {
-		return text
-	}
-	safe, pending := utf8SafePrefixSplit(text, streamSafeLength(text))
-	f.pending = pending
-	return safe
+	n, hide := f.object.boundary(text)
+	f.sent += n
+	f.suppressed = f.suppressed || hide
+	return strings.ReplaceAll(text[:n], "<done/>", "")
 }
 
 func (f *streamTextFilter) finish() string {
-	remaining := f.pending
-	f.pending = ""
-	return remaining
+	remaining := f.raw.String()[f.sent:]
+	f.sent = f.raw.Len()
+	if f.suppressed || (f.object.depth > 0 && shouldHoldPotentialStreamedToolCallJSON(remaining)) {
+		return ""
+	}
+	return strings.ReplaceAll(remaining, "<done/>", "")
 }
 
 // Match partial tags only at the end. This also handles a marker immediately
@@ -70,47 +70,140 @@ func streamSafeLength(text string) int {
 	return len(text)
 }
 
-// A bare opening brace, partial key or split Markdown fence can become a
-// tool call on the next delta. Keep the existing 512-byte classification
-// window, including when a wrapper starts after prose.
-func streamJSONBoundary(text string) (int, bool) {
-	const window = 512
-	// A provider can deliver an entire long tool payload in one delta.
-	// The hold limit only bounds data retained across calls.
-	if len(text) > window && shouldSuppressStreamedToolCallJSON(text) {
-		return 0, true
-	}
-	for i := 0; i < len(text); {
-		next := strings.IndexAny(text[i:], "{\x60")
-		if next < 0 {
-			break
-		}
-		i += next
-		s := text[i:]
-		if s[0] == '`' && !strings.HasPrefix(s, "```") {
-			if s == "`" || s == "``" {
-				return i, false
+// Offsets are relative to the start of the pending object (including its
+// optional Markdown fence). Scan each byte once, even for one-byte deltas.
+type streamJSONObject struct {
+	open, scanned, depth int
+	quoted, escaped      bool
+}
+
+func (j *streamJSONObject) boundary(text string) (int, bool) {
+	for pos := 0; pos < len(text); {
+		if j.depth == 0 {
+			next := strings.IndexAny(text[pos:], "{\x60")
+			if next < 0 {
+				break
 			}
-			i++
-			continue
-		}
-		if shouldSuppressStreamedToolCallJSON(s[:min(len(s), window)]) {
-			return i, true
-		}
-		if len(s) < window {
-			if shouldHoldPotentialStreamedToolCallJSON(s) {
-				return i, false
-			}
-			if s[0] == '{' {
-				body := strings.TrimLeft(s[1:], " \r\n\t")
-				if body == "" || (body[0] == '"' && !strings.Contains(body[1:], `"`)) {
-					return i, false
+			pos += next
+			s := text[pos:]
+			open := 0
+			if s[0] == '`' {
+				open = streamFenceObject(s)
+				if open < 0 {
+					pos++
+					continue
+				}
+				if open == len(s) {
+					return pos, false
 				}
 			}
+			body := strings.TrimLeft(s[open+1:], " \r\n\t")
+			if body == "" {
+				return pos, false
+			}
+			if body[0] != '"' {
+				pos += open + 1
+				continue
+			}
+			j.open, j.scanned, j.depth = open, open+1, 1
 		}
-		i++
+		s := text[pos:]
+		for j.scanned < len(s) && j.depth > 0 {
+			c := s[j.scanned]
+			j.scanned++
+			switch {
+			case j.escaped:
+				j.escaped = false
+			case j.quoted && c == '\\':
+				j.escaped = true
+			case c == '"':
+				j.quoted = !j.quoted
+			case !j.quoted && c == '{':
+				j.depth++
+			case !j.quoted && c == '}':
+				j.depth--
+			}
+		}
+		if j.depth > 0 {
+			return pos, false
+		}
+		if streamObjectIsToolCall(s[j.open:j.scanned]) {
+			return pos, true
+		}
+		pos += j.scanned
 	}
 	return len(text), false
+}
+
+// Return the brace offset, len(s) for an undecided prefix, or -1 for prose.
+func streamFenceObject(s string) int {
+	if s == "`" || s == "``" {
+		return len(s)
+	}
+	if !strings.HasPrefix(s, "```") {
+		return -1
+	}
+	end := strings.IndexAny(s, "\r\n")
+	if end < 0 {
+		if isStreamedJSONFencePrefix(strings.ToLower(s)) {
+			return len(s)
+		}
+		return -1
+	}
+	lang := strings.TrimSpace(s[3:end])
+	if lang != "" && !strings.EqualFold(lang, "json") && !strings.EqualFold(lang, "jsonc") {
+		return -1
+	}
+	body := strings.TrimLeft(s[end:], " \r\n\t")
+	if body == "" || body[0] == '{' {
+		return len(s) - len(body)
+	}
+	return -1
+}
+
+// Classify fields in the same object. A word in a value or a key in
+// another example is not evidence that the object is a tool call.
+func streamObjectIsToolCall(raw string) bool {
+	var obj map[string]any
+	if err := json.Unmarshal([]byte(raw), &obj); err != nil {
+		// Keep the conservative filter for malformed provider output.
+		return shouldSuppressStreamedToolCallJSON(raw)
+	}
+	return streamToolFields(obj)
+}
+
+func streamToolFields(obj map[string]any) bool {
+	var tools, args int
+	var name, arguments bool
+	for k, value := range obj {
+		switch strings.ToLower(k) {
+		case "tool_calls":
+			if calls, ok := value.([]any); ok && len(calls) != 0 {
+				return true
+			}
+		case "function", "tool_call":
+			if inner, ok := value.(map[string]any); ok && streamToolFields(inner) {
+				return true
+			}
+			if strings.EqualFold(k, "tool_call") {
+				tools++
+			}
+		case "tool", "action", "tool_name", "tool_call_path":
+			tools++
+		case "parameters", "params", "operation", "command":
+			args++
+		case "name":
+			_, name = value.(string)
+		case "arguments":
+			args++
+			// The parser accepts an object or JSON encoded as a string.
+			switch value.(type) {
+			case map[string]any, string:
+				arguments = true
+			}
+		}
+	}
+	return (name && arguments) || (tools > 0 && args > 0) || tools >= 2 || args >= 3
 }
 
 // Only the streaming call uses this wrapper. All other broker capabilities

@@ -978,10 +978,12 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		turnMemoryCandidates, turnPendingActions, memorySnapshotRestored := s.turnSnapshot.restoreMemory(&flags)
 		retrievalPromptTokens := 0
 		if !memorySnapshotRestored {
-			// Start the wait lazily, after the primary search and helper.
+			// Dependent stages cannot start until their inputs are known. Give
+			// each a full wait while vectors arrive on time. Once one expires,
+			// reuse that wait so a stalled provider only costs one timeout.
 			var optionalWait *memory.QueryVectorWait
-			optionalContext := func() context.Context {
-				if optionalWait == nil {
+			nextLookupStage := func() context.Context {
+				if optionalWait == nil || optionalWait.Expired() == 0 {
 					optionalWait = memory.NewQueryVectorWait(optionalLookupWait)
 				}
 				return optionalWait.Context(ctx)
@@ -1075,7 +1077,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 									(err != nil || !memorySearchCovered(ctx, longTermMem, ranked)) {
 									ragQuery = helperQuery
 									secondStart := time.Now()
-									extraMemories, extraDocIDs, extraSimilarities, extraErr := searchSimilarWithScores(optionalContext(), longTermMem, ragQuery, 4, "tool_guides", "documentation")
+									extraMemories, extraDocIDs, extraSimilarities, extraErr := searchSimilarWithScores(nextLookupStage(), longTermMem, ragQuery, 4, "tool_guides", "documentation")
 									lookups.secondSearch = time.Since(secondStart)
 									if extraErr != nil {
 										s.currentLogger.Warn("[RAG] Additional memory retrieval incomplete", "error", extraErr)
@@ -1206,7 +1208,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 						g, _ := errgroup.WithContext(ctx)
 						g.SetLimit(3)
-						lookupCtx := optionalContext()
+						lookupCtx := nextLookupStage()
 						for i, pred := range predictions {
 							i, query := i, predictiveSearchText(pred, lastUserMsg)
 							g.Go(func() error {
@@ -1313,7 +1315,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					lookups.overLimit += turnGraph.wait.Expired()
 					turnGraph = nil
 				} else {
-					kgResult, kgErr = plan.search(optionalContext(), kg)
+					kgResult, kgErr = plan.search(nextLookupStage(), kg)
 					lookups.graph = time.Since(graphStart)
 				}
 				lookups.ran, lookups.graphWait = true, time.Since(graphStart)
@@ -1349,7 +1351,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					fusionBudget = fusionOnDemandCharBudget
 				}
 				fusionStart := time.Now()
-				fusionResult := applyRetrievalFusionWithBudget(optionalContext(), topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
+				fusionResult := applyRetrievalFusionWithBudget(nextLookupStage(), topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
 				lookups.ran, lookups.fusion = true, time.Since(fusionStart)
 				if len(fusionResult.EnrichedMemories) > 0 {
 					if cfg.Tools.Memory.OnDemandRetrieval.Enabled {
