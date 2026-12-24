@@ -792,6 +792,20 @@ Server-owned HTTP and cross-component integration contracts.
   through: every channel that prepares a turn shares it. Run the tests of all its callers
   when it changes. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode` and
   `TestDesktopTurnErrorCode`.
+- `POST ai/complete` leaves files alone that Git ignores (`code_studio_ai_ignored.go`),
+  because nobody asked for that request. It asks Git once per file, for the file and its
+  related ones in one call, and keeps the answer: 60 seconds as it is, 10 minutes while a
+  new one is fetched. The question outlives the request, since a page aborts requests with
+  every key, and ends with the server. Without an answer nothing is sent:
+  `ai_file_unchecked` with the reason `waiting` or `no_answer`, so that a host that is
+  silent for good does not look like a model without ideas. No Git and no repository are
+  answers. The other AI routes are asked for by the user and do not check. Verify
+  `TestCodeStudioAICompleteLeavesOut*`, `TestCodeStudioAICompleteWithoutGit`,
+  `TestCodeStudioAICompleteNeedsAnAnswer` and `TestCodeStudioIgnoredFiles*`.
+- `ai` in `GET status` names provider and model, never a key, an address or a call to a
+  model. `line_text` of a review finding comes from the diff, never from the answer, and is
+  empty when it shows a credential. Verify `TestCodeStudioStatusAboutAI` and
+  `TestCodeStudioAILineText*`.
 - A turn with `checkpoint_id` claims that checkpoint before it starts, or does
   not start. Its recorder learns about changes from `desktop.MutationObserver`,
   the SSH file tool and a comparison around each SSH command, and writes to

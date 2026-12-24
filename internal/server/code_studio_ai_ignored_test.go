@@ -71,6 +71,16 @@ func ignoredHandlers(t *testing.T) (codeStudioHandlers, string, *studioAIModel, 
 	return h, dir, model, git
 }
 
+// ignoredState asks about a file as a request for it does.
+func ignoredState(t *testing.T, h codeStudioHandlers, ctx context.Context, path string) codeStudioIgnoredState {
+	t.Helper()
+	states, err := h.ignoredFiles(ctx, studioAIRequest(t, nil), path, []string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return states[path]
+}
+
 // idle waits until no question is running.
 func (c *codeStudioIgnoredFiles) idle(t *testing.T) {
 	t.Helper()
@@ -160,9 +170,8 @@ func TestCodeStudioIgnoredFilesBehindLinks(t *testing.T) {
 	if os.Symlink(filepath.Join(dir, "real"), filepath.Join(dir, "link")) != nil || os.Symlink(outside, filepath.Join(dir, "away")) != nil {
 		t.Skip("no symbolic links here")
 	}
-	got := h.ignoredFiles(t.Context(), studioAIRequest(t, nil), []string{"link/a.go", "away/a.go"})
-	if !got["link/a.go"] || got["away/a.go"] {
-		t.Errorf("ignored: %v", got)
+	if inside, away := ignoredState(t, h, t.Context(), "link/a.go"), ignoredState(t, h, t.Context(), "away/a.go"); inside != codeStudioIgnoredYes || away != codeStudioIgnoredSilent {
+		t.Errorf("inside %s, outside %s", inside, away)
 	}
 }
 
@@ -173,65 +182,66 @@ func TestCodeStudioIgnoredFilesAreRemembered(t *testing.T) {
 	now := time.Now()
 	cache.now = func() time.Time { clock.Lock(); defer clock.Unlock(); return now }
 	later := func(d time.Duration) { clock.Lock(); defer clock.Unlock(); now = now.Add(d) }
-	ignored := func() bool {
+	const no, yes, silent = codeStudioIgnoredNo, codeStudioIgnoredYes, codeStudioIgnoredSilent
+	expect := func(want codeStudioIgnoredState, questions int, when string) {
 		t.Helper()
-		return h.ignoredFiles(t.Context(), studioAIRequest(t, nil), []string{"a.txt"})["a.txt"]
-	}
-	expect := func(want bool, questions int, when string) {
-		t.Helper()
-		if got := ignored(); got != want || git.asked() != questions {
-			t.Errorf("%s: %v after %d questions, want %v after %d", when, got, git.asked(), want, questions)
+		if got := ignoredState(t, h, t.Context(), "a.txt"); got != want || git.asked() != questions {
+			t.Errorf("%s: %s after %d questions, want %s after %d", when, got, git.asked(), want, questions)
 		}
 	}
-	expect(false, 1, "first")
+	expect(no, 1, "first")
 	studioGitWrite(t, dir, ".gitignore", "a.txt\n")
 	later(59 * time.Second)
-	expect(false, 1, "fresh")
+	expect(no, 1, "fresh")
 
 	// The old answer counts at once while Git takes its time, and Git is asked only once.
 	hold := make(chan struct{})
 	git.set(hold, nil)
 	later(time.Second)
 	for range 5 {
-		if ignored() {
-			t.Error("an answer before Git gave one")
+		if got := ignoredState(t, h, t.Context(), "a.txt"); got != no {
+			t.Errorf("%s before Git gave another answer", got)
 		}
 	}
 	close(hold)
 	cache.idle(t)
-	expect(true, 2, "after the refresh")
+	expect(yes, 2, "after the refresh")
 
 	// Too old to use: the request waits.
 	studioGitWrite(t, dir, ".gitignore", "")
 	later(10 * time.Minute)
-	expect(false, 3, "expired")
+	expect(no, 3, "expired")
 
 	// A failure keeps what is known, as long as that is usable.
 	studioGitWrite(t, dir, ".gitignore", "a.txt\n")
 	later(10 * time.Minute)
-	expect(true, 4, "expired again")
+	expect(yes, 4, "expired again")
 	git.set(nil, errors.New("connection lost"))
 	later(2 * time.Minute)
 	for i := range 3 {
-		if !ignored() {
-			t.Error("a failure made the file readable")
+		if got := ignoredState(t, h, t.Context(), "a.txt"); got != yes {
+			t.Errorf("a failure made the file %s", got)
 		}
 		cache.idle(t)
-		if git.asked() != 5+i {
-			t.Errorf("%d questions", git.asked())
-		}
+		expect(yes, 5+i, "right after a failure") // not another question with every key
+		later(codeStudioIgnoredPause)
 	}
 	later(10 * time.Minute)
-	expect(false, 8, "failure without an old answer")
+	if got := ignoredState(t, h, t.Context(), "a.txt"); got != silent {
+		t.Errorf("failure without an old answer: %s", got)
+	}
+	cache.idle(t)
+	expect(silent, 8, "right after a failure")
 	// The next request does not wait, but Git is asked again.
+	later(codeStudioIgnoredPause)
 	hold = make(chan struct{})
 	git.set(hold, nil)
-	if ignored() {
-		t.Error("an answer before Git gave one")
+	if got := ignoredState(t, h, t.Context(), "a.txt"); got != silent {
+		t.Errorf("%s before Git gave an answer", got)
 	}
 	close(hold)
 	cache.idle(t)
-	expect(true, 9, "after the failure")
+	expect(yes, 9, "after the failure")
 
 	// Another workspace is another file.
 	if ask, _ := cache.lookUp("ws_other", []string{"a.txt"}); len(ask) != 1 {
@@ -253,21 +263,106 @@ func TestCodeStudioIgnoredFilesDoNotHoldUpTyping(t *testing.T) {
 
 	gone, leave := context.WithCancel(t.Context())
 	leave()
-	if h.ignoredFiles(gone, studioAIRequest(t, nil), []string{"a.txt"})["a.txt"] {
-		t.Error("an answer without Git")
+	waiting := func(ctx context.Context, when string) {
+		t.Helper()
+		if got := ignoredState(t, h, ctx, "a.txt"); got != codeStudioIgnoredWaiting {
+			t.Errorf("%s: %s without an answer of Git", when, got)
+		}
 	}
-	if h.ignoredFiles(t.Context(), studioAIRequest(t, nil), []string{"a.txt"})["a.txt"] { // waits and gives up
-		t.Error("an answer without Git")
-	}
+	waiting(gone, "aborted request")
+	waiting(t.Context(), "request that gives up")
 	codeStudioIgnoredWait = time.Hour
 	now = now.Add(2 * time.Hour)
-	if h.ignoredFiles(t.Context(), studioAIRequest(t, nil), []string{"a.txt"})["a.txt"] { // must not wait
-		t.Error("an answer without Git")
-	}
+	waiting(t.Context(), "later request, which must not wait")
 	close(hold)
 	cache.idle(t)
-	if got := h.ignoredFiles(t.Context(), studioAIRequest(t, nil), []string{"a.txt"}); !got["a.txt"] || git.asked() != 1 {
-		t.Errorf("%v after %d questions", got, git.asked())
+	if got := ignoredState(t, h, t.Context(), "a.txt"); got != codeStudioIgnoredYes || git.asked() != 1 {
+		t.Errorf("%s after %d questions", got, git.asked())
+	}
+}
+
+// Without an answer no code goes out, and the page can tell why there is no suggestion.
+func TestCodeStudioAICompleteNeedsAnAnswer(t *testing.T) {
+	h, dir, model, git := ignoredHandlers(t)
+	cache := codeStudioIgnoredOf(h.server)
+	now := time.Now()
+	cache.now = func() time.Time { return now }
+	ask := func(status int, code, reason string) map[string]any {
+		t.Helper()
+		reply := studioAICall(t, h.handleAIComplete, studioBody{"path": "a.txt", "prefix": "a = ", "related": []studioBody{{"path": "b.txt", "text": "b"}}}, status, code)
+		if got, _ := reply["reason"].(string); got != reason {
+			t.Fatalf("reason %q, want %q", got, reason)
+		}
+		return reply
+	}
+	hold := make(chan struct{})
+	git.set(hold, nil)
+	codeStudioIgnoredWait = 20 * time.Millisecond // put back by useStudioAIModel
+	ask(409, "ai_file_unchecked", "waiting")
+	// The question ends without an answer. From now on the page can say so.
+	git.set(nil, errors.New("no route to host"))
+	close(hold)
+	cache.idle(t)
+	if codeStudioIgnoredWait = time.Hour; ignoredState(t, h, t.Context(), "a.txt") != codeStudioIgnoredNo {
+		t.Fatal("the held question had an answer")
+	}
+	now = now.Add(codeStudioIgnoredUsable)
+	ask(409, "ai_file_unchecked", "no_answer")
+	ask(409, "ai_file_unchecked", "no_answer")
+	if n := len(model.seen()); n != 0 {
+		t.Fatalf("%d requests went out without an answer", n)
+	}
+	// The host is back: the suggestions come by themselves.
+	cache.idle(t)
+	git.set(nil, nil)
+	now = now.Add(codeStudioIgnoredPause)
+	ask(409, "ai_file_unchecked", "no_answer")
+	cache.idle(t)
+	ask(200, "", "")
+
+	// Git refuses to say something: that is no answer, but no repository is one.
+	config, err := os.ReadFile(filepath.Join(dir, ".git", "config"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(codeStudioIgnoredUsable)
+	studioGitWrite(t, dir, ".git/config", "[broken\n")
+	ask(409, "ai_file_unchecked", "no_answer")
+	studioGitWrite(t, dir, ".git/config", string(config))
+
+	// Only a related file is unknown: it stays out, and the suggestion comes.
+	now = now.Add(codeStudioIgnoredPause)
+	ask(409, "ai_file_unchecked", "no_answer")
+	cache.idle(t)
+	git.set(nil, errors.New("no route to host"))
+	reply := studioAICall(t, h.handleAIComplete, studioBody{"path": "a.txt", "prefix": "a = ", "related": []studioBody{{"path": "c.txt", "text": "hunter2"}}}, 200, "")
+	if got := studioJSON(t, reply["skipped"]); got != `[{"path":"c.txt","reason":"unchecked"}]` || strings.Contains(studioAILastPrompt(t, model), "hunter2") {
+		t.Errorf("skipped: %s", got)
+	}
+
+	// A workspace that does not exist says so.
+	request := studioAIRequest(t, studioBody{"path": "a.txt", "prefix": "a"})
+	request.Header.Set(codeStudioWorkspaceHeader, "ws_unknown1")
+	rec := httptest.NewRecorder()
+	if h.handleAIComplete(rec, request); !strings.Contains(rec.Body.String(), `"workspace_not_found"`) {
+		t.Errorf("unknown workspace: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A slow question about another file holds up nobody who has the answer for the own one.
+func TestCodeStudioIgnoredFilesHardlyWaitsForRelatedFiles(t *testing.T) {
+	h, _, _, git := ignoredHandlers(t)
+	if got := ignoredState(t, h, t.Context(), "a.txt"); got != codeStudioIgnoredNo {
+		t.Fatal(got)
+	}
+	hold := make(chan struct{})
+	git.set(hold, nil)
+	defer close(hold)
+	codeStudioIgnoredWait = time.Second
+	start := time.Now()
+	states, err := h.ignoredFiles(t.Context(), studioAIRequest(t, nil), "a.txt", []string{"a.txt", "b.txt"})
+	if err != nil || states["a.txt"] != codeStudioIgnoredNo || states["b.txt"] != codeStudioIgnoredWaiting || time.Since(start) > 900*time.Millisecond {
+		t.Errorf("%v, %v after %v", states, err, time.Since(start))
 	}
 }
 
@@ -282,8 +377,8 @@ func TestCodeStudioIgnoredFilesEndWithTheServer(t *testing.T) {
 		}
 		stop()
 	}()
-	if got := h.ignoredFiles(t.Context(), studioAIRequest(t, nil), []string{"a.txt"}); got["a.txt"] {
-		t.Errorf("ignored: %v", got)
+	if got := ignoredState(t, h, t.Context(), "a.txt"); got != codeStudioIgnoredSilent {
+		t.Errorf("state: %s", got)
 	}
 }
 

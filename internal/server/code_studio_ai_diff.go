@@ -24,7 +24,8 @@ const (
 	codeStudioSkipBinary    = "binary" // also links and nested repositories: no text to read
 	codeStudioSkipGenerated = "generated"
 	codeStudioSkipConflict  = "conflict"
-	codeStudioSkipIgnored   = "ignored" // by Git; only ghost text leaves it out
+	codeStudioSkipIgnored   = "ignored"   // by Git; only ghost text leaves it out
+	codeStudioSkipUnchecked = "unchecked" // Git has not said whether it ignores the file
 )
 
 const (

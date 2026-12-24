@@ -223,7 +223,9 @@ type codeStudioAICompleteAnswer struct {
 func (h codeStudioHandlers) handleAIComplete(w http.ResponseWriter, r *http.Request) {
 	body := &codeStudioAICompleteRequest{}
 	h.serveAI(w, r, codeStudioAIComplete, desktopWrite, body, func(run *codeStudioAIRun) (any, error) {
-		if err := body.leaveOutIgnored(func(paths []string) map[string]bool { return h.ignoredFiles(run.ctx, r, paths) }); err != nil {
+		if err := body.leaveOutIgnored(func(file string, paths []string) (map[string]codeStudioIgnoredState, error) {
+			return h.ignoredFiles(run.ctx, r, file, paths)
+		}); err != nil {
 			return nil, err
 		}
 		at := codeStudioCursor{Language: body.Language}

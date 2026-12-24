@@ -105,9 +105,19 @@ func useStudioAIModel(t *testing.T, s *Server, answers ...string) (*studioAIMode
 	return model, log
 }
 
+// studioAIWithoutGit is a workspace whose files Git does not ignore, because there is none.
+type studioAIWithoutGit struct{ fakeCodeStudioDockerAPI }
+
+func (studioAIWithoutGit) ExecWithStdin(_ context.Context, _ string, argv []string, _ []byte, _ time.Duration) (codeStudioExecResult, error) {
+	if !slices.Contains(argv, codeStudioIgnoredScript) {
+		return codeStudioExecResult{}, errors.New("not in this fixture")
+	}
+	return codeStudioExecResult{Output: strings.Repeat("0", len(argv)-slices.Index(argv, "/workspace")-1)}, nil
+}
+
 func studioAIHandlers(t *testing.T, answers ...string) (codeStudioHandlers, *studioAIModel, *bytes.Buffer) {
 	t.Helper()
-	h := codeStudioHandlers{server: testCodeStudioServerWithFakeCodeContainer(t, 1), docker: fakeCodeStudioDockerAPI{}}
+	h := codeStudioHandlers{server: testCodeStudioServerWithFakeCodeContainer(t, 1), docker: studioAIWithoutGit{}}
 	model, log := useStudioAIModel(t, h.server, answers...)
 	return h, model, log
 }

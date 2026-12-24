@@ -16,12 +16,14 @@ import (
 //
 // The question costs a round trip into the workspace, and ghost text comes with nearly
 // every key. Therefore the answer is remembered, and an old one still counts while Git is
-// asked again.
+// asked again. Without any answer the file is not sent, and the page is told why: a host
+// that is silent for good must not look like a model without ideas.
 
 const (
 	codeStudioIgnoredFresh  = time.Minute
 	codeStudioIgnoredUsable = 10 * time.Minute
-	codeStudioIgnoredKept   = 4000 // files
+	codeStudioIgnoredPause  = 3 * time.Second // between two questions without an answer
+	codeStudioIgnoredKept   = 4000            // files
 )
 
 // Variables only for the tests that run a real Git on a busy machine.
@@ -30,26 +32,57 @@ var (
 	codeStudioIgnoredTimeout = 15 * time.Second // of the question itself
 )
 
+// codeStudioIgnoredState is what is known about a file.
+type codeStudioIgnoredState string
+
+const (
+	codeStudioIgnoredNo      codeStudioIgnoredState = "no"
+	codeStudioIgnoredYes     codeStudioIgnoredState = "yes"
+	codeStudioIgnoredWaiting codeStudioIgnoredState = "waiting"   // for the first answer
+	codeStudioIgnoredSilent  codeStudioIgnoredState = "no_answer" // the last question ended without one
+)
+
+func (state codeStudioIgnoredState) unknown() bool {
+	return state != codeStudioIgnoredNo && state != codeStudioIgnoredYes
+}
+
 var errCodeStudioAIIgnored = codeStudioAIError(http.StatusUnprocessableEntity, "ai_ignored_file", "Git ignores this file. It is not sent to a model for suggestions.")
 
-// codeStudioIgnoredScript prints 1 for every file that Git ignores and 0 for the others.
+func codeStudioAIUnchecked(state codeStudioIgnoredState) *codeStudioRemoteError {
+	failure := codeStudioAIError(http.StatusConflict, "ai_file_unchecked", "Git has not said yet whether it ignores this file. Until then the file is not sent to a model.")
+	if failure.Reason = string(state); state == codeStudioIgnoredSilent {
+		failure.Message = "The workspace does not say whether Git ignores this file. Until it does, the file is not sent to a model."
+	}
+	return failure
+}
+
+// codeStudioIgnoredScript prints 1 for every file that Git ignores, 0 for the others and ?
+// where Git refuses to say. That there is no Git or no repository is an answer: 0.
 // "$1" is the root of the workspace, the rest are paths below it. Every file is asked about
 // from its own folder, so that Git takes the repository that holds it. A new file can lie in
 // a folder that is not there yet. A link that leads out of the workspace is not followed.
 const codeStudioIgnoredScript = `cd -P "$1" 2>/dev/null || exit 1
 root=${PWD%/}
 shift
+git=
+command -v git >/dev/null 2>&1 || git=missing
 for file do
+  if [ "$git" ]; then printf 0; continue; fi
   dir=$root/$file
   dir=${dir%/*}
   while [ ! -d "$dir/" ]; do dir=${dir%/*}; done
   name=$root/$file
   name=./${name#"$dir/"}
-  if (
-    cd -P "$dir/" || exit 1
-    case $PWD/ in "$root"/*) ;; *) exit 1 ;; esac
-    exec git -c core.fsmonitor=false check-ignore -q -- "$name"
-  ) >/dev/null 2>&1 </dev/null; then printf 1; else printf 0; fi
+  said=$(
+    cd -P "$dir/" 2>/dev/null || exit 2
+    case $PWD/ in "$root"/*) ;; *) exit 2 ;; esac
+    exec git -c core.fsmonitor=false check-ignore -q -- "$name" 2>&1 </dev/null
+  )
+  case $?:$said in
+    0:*) printf 1 ;;
+    1:* | *'not a git repository'* | *'must be run in a work tree'*) printf 0 ;;
+    *) printf '?' ;;
+  esac
 done`
 
 // codeStudioIgnoredKey names a file by its path in the workspace. That covers the
@@ -59,8 +92,21 @@ type codeStudioIgnoredKey struct{ workspace, path string }
 type codeStudioIgnoredFile struct {
 	ignored bool
 	at      time.Time     // of the last answer, zero if there is none
+	silent  bool          // the last question ended without an answer
 	asking  chan struct{} // closed when the running question is over, nil without one
-	asked   time.Time     // when that question began
+	asked   time.Time     // when the last question began
+}
+
+func (file *codeStudioIgnoredFile) state(now time.Time) codeStudioIgnoredState {
+	switch {
+	case now.Sub(file.at) < codeStudioIgnoredUsable && file.ignored:
+		return codeStudioIgnoredYes
+	case now.Sub(file.at) < codeStudioIgnoredUsable:
+		return codeStudioIgnoredNo
+	case file.silent:
+		return codeStudioIgnoredSilent
+	}
+	return codeStudioIgnoredWaiting
 }
 
 type codeStudioIgnoredFiles struct {
@@ -77,13 +123,12 @@ func codeStudioIgnoredOf(s *Server) *codeStudioIgnoredFiles {
 	return cache.(*codeStudioIgnoredFiles)
 }
 
-// ignoredFiles returns which of the paths Git ignores. Without a repository, without Git or
-// when the check fails, a file counts as not ignored.
-func (h codeStudioHandlers) ignoredFiles(ctx context.Context, r *http.Request, paths []string) map[string]bool {
-	ignored := map[string]bool{}
-	workspace, err := codeStudioWorkspaceID(r)
-	if err != nil || workspace != codeStudioLocalWorkspaceID && !codeStudioRemoteCallerAllowed(h.server, r) {
-		return ignored
+// ignoredFiles returns for every path whether Git ignores it. It waits for file, the one
+// somebody works on, and hardly for the others.
+func (h codeStudioHandlers) ignoredFiles(ctx context.Context, r *http.Request, file string, paths []string) (map[string]codeStudioIgnoredState, error) {
+	workspace, err := h.previewWorkspaceID(r)
+	if err != nil {
+		return nil, err
 	}
 	cache := codeStudioIgnoredOf(h.server)
 	ask, wait := cache.lookUp(workspace, paths)
@@ -92,25 +137,33 @@ func (h codeStudioHandlers) ignoredFiles(ctx context.Context, r *http.Request, p
 		// answer would never arrive.
 		go cache.refresh(h, workspace, ask)
 	}
-	patience := time.NewTimer(codeStudioIgnoredWait)
-	defer patience.Stop()
 	for _, answered := range wait {
+		patience := codeStudioIgnoredWait
+		if state, asked := cache.states(workspace, paths)[file]; !asked || !state.unknown() {
+			patience /= 10
+		}
 		select {
 		case <-answered:
 			continue
-		case <-patience.C:
+		case <-time.After(patience):
 		case <-ctx.Done():
 		}
 		break
 	}
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
+	return cache.states(workspace, paths), nil
+}
+
+func (c *codeStudioIgnoredFiles) states(workspace string, paths []string) map[string]codeStudioIgnoredState {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	states := map[string]codeStudioIgnoredState{}
 	for _, path := range paths {
-		if file := cache.files[codeStudioIgnoredKey{workspace, path}]; file != nil {
-			ignored[path] = file.ignored
+		states[path] = codeStudioIgnoredWaiting
+		if file := c.files[codeStudioIgnoredKey{workspace, path}]; file != nil {
+			states[path] = file.state(c.now())
 		}
 	}
-	return ignored
+	return states
 }
 
 // lookUp returns the files to ask Git about and the questions to wait for. The caller asks
@@ -126,16 +179,13 @@ func (c *codeStudioIgnoredFiles) lookUp(workspace string, paths []string) (ask [
 			file = &codeStudioIgnoredFile{}
 			c.files[key] = file
 		}
-		age := c.now().Sub(file.at)
-		if age >= codeStudioIgnoredUsable {
-			file.ignored = false
-		}
-		if age >= codeStudioIgnoredFresh && file.asking == nil {
-			file.asking, file.asked = make(chan struct{}), c.now()
+		now := c.now()
+		if now.Sub(file.at) >= codeStudioIgnoredFresh && file.asking == nil && (!file.silent || now.Sub(file.asked) >= codeStudioIgnoredPause) {
+			file.asking, file.asked = make(chan struct{}), now
 			ask = append(ask, path)
 		}
 		// Only the first requests for a file pay for a slow host.
-		if age >= codeStudioIgnoredUsable && c.now().Sub(file.asked) < codeStudioIgnoredWait {
+		if file.state(now) == codeStudioIgnoredWaiting && now.Sub(file.asked) < codeStudioIgnoredWait {
 			wait = append(wait, file.asking)
 		}
 	}
@@ -164,50 +214,43 @@ func (c *codeStudioIgnoredFiles) refresh(h codeStudioHandlers, workspace string,
 	ctx, cancel := context.WithTimeout(parent, codeStudioIgnoredTimeout)
 	defer cancel()
 	answers, err := h.askIgnored(ctx, workspace, paths)
-	if err != nil && ctx.Err() == nil {
-		h.codeStudioLogger().Debug("Code Studio could not ask Git about ignored files", "workspace", workspace, "error", err)
-	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	now := c.now()
+	news := false
 	for i, path := range paths {
 		file := c.files[codeStudioIgnoredKey{workspace, path}] // marked as asked, so nobody forgot it
-		switch {
-		case err == nil:
-			file.ignored, file.at = answers[i], now
-		case now.Sub(file.at) >= codeStudioIgnoredUsable:
-			// No answer: the file counts as not ignored. The next request does not wait
-			// for another failure, but Git is asked again.
-			file.ignored, file.at = false, now.Add(-codeStudioIgnoredFresh)
+		if err == nil && answers[i] != '?' {
+			file.ignored, file.at, file.silent = answers[i] == '1', c.now(), false
+		} else {
+			news, file.silent = news || !file.silent, true
 		}
 		close(file.asking)
 		file.asking = nil
 	}
+	if news && parent.Err() == nil { // once, not with every key
+		h.codeStudioLogger().Warn("Git did not say which files it ignores, there are no suggestions in them", "workspace", workspace, "files", len(paths), "error", err)
+	}
 }
 
-// askIgnored asks about all files in one round trip.
-func (h codeStudioHandlers) askIgnored(ctx context.Context, workspace string, paths []string) ([]bool, error) {
+// askIgnored asks about all files in one round trip. The answer has one character for each.
+func (h codeStudioHandlers) askIgnored(ctx context.Context, workspace string, paths []string) (string, error) {
 	b, err := h.codeStudioBackendByID(ctx, workspace)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	result, err := codeStudioGitShell(ctx, b, codeStudioIgnoredScript, nil, codeStudioIgnoredTimeout, append([]string{b.Info().Root}, paths...)...)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	if result.ExitCode != 0 || len(result.Output) != len(paths) || strings.Trim(result.Output, "01") != "" {
-		return nil, errors.New("unexpected answer")
+	if result.ExitCode != 0 || len(result.Output) != len(paths) || strings.Trim(result.Output, "01?") != "" {
+		return "", errors.New("unexpected answer")
 	}
-	answers := make([]bool, len(paths))
-	for i := range paths {
-		answers[i] = result.Output[i] == '1'
-	}
-	return answers, nil
+	return result.Output, nil
 }
 
-// leaveOutIgnored removes what Git ignores from the request. It fails when that is the file
-// the suggestion is for.
-func (q *codeStudioAICompleteRequest) leaveOutIgnored(ask func(paths []string) map[string]bool) error {
+// leaveOutIgnored removes what Git ignores from the request, and what it says nothing
+// about. It fails when that is the file the suggestion is for.
+func (q *codeStudioAICompleteRequest) leaveOutIgnored(ask func(file string, paths []string) (map[string]codeStudioIgnoredState, error)) error {
 	paths := []string{}
 	for _, excerpt := range append([]codeStudioAIExcerpt{{Path: q.Path}}, q.Related...) {
 		if excerpt.Path != "" && !slices.Contains(paths, excerpt.Path) {
@@ -217,15 +260,26 @@ func (q *codeStudioAICompleteRequest) leaveOutIgnored(ask func(paths []string) m
 	if len(paths) == 0 {
 		return nil
 	}
-	ignored := ask(paths)
-	if ignored[q.Path] {
+	states, err := ask(q.Path, paths)
+	switch {
+	case err != nil:
+		return err
+	case q.Path == "": // a new file, nobody can ignore it yet
+	case states[q.Path] == codeStudioIgnoredYes:
 		return errCodeStudioAIIgnored
+	case states[q.Path].unknown():
+		return codeStudioAIUnchecked(states[q.Path])
 	}
 	q.Related = slices.DeleteFunc(q.Related, func(excerpt codeStudioAIExcerpt) bool {
-		if ignored[excerpt.Path] {
+		switch state := states[excerpt.Path]; {
+		case state == codeStudioIgnoredYes:
 			q.skipped = append(q.skipped, codeStudioAISkipped{Path: excerpt.Path, Reason: codeStudioSkipIgnored})
+		case state.unknown():
+			q.skipped = append(q.skipped, codeStudioAISkipped{Path: excerpt.Path, Reason: codeStudioSkipUnchecked})
+		default:
+			return false
 		}
-		return ignored[excerpt.Path]
+		return true
 	})
 	return nil
 }
