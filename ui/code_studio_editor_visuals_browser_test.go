@@ -66,9 +66,9 @@ const codeStudioVisualsKit = `
 			return wrong.slice(0,3).join('; ');
 		},
 		// All of one tone are one element with the shape of its bars: { x, top, bottom } on the screen.
-		guides:(editor=view())=>[...editor.dom.querySelectorAll('.cs-indent-guides > i')].flatMap(shape=>{
-			const box=shape.getBoundingClientRect(),scale=box.width/shape.offsetWidth||1;
-			return [...shape.style.clipPath.matchAll(/M ?([\d.]+) ([\d.]+) ?h ?[\d.]+ ?v ?([\d.]+)/g)].map(([,x,y,height])=>({x:box.left+x*scale,top:box.top+y*scale,bottom:box.top+(+y + +height)*scale,active:shape.className==='is-active'}));
+		guides:(editor=view())=>[...editor.dom.querySelectorAll('.cs-indent-guides > svg')].flatMap(shape=>{
+			const box=shape.getBoundingClientRect(),scale=box.width/parseFloat(shape.style.width)||1;
+			return [...shape.firstChild.getAttribute('d').matchAll(/M ?([\d.]+) ([\d.]+) ?h ?[\d.]+ ?v ?([\d.]+)/g)].map(([,x,y,height])=>({x:box.left+x*scale,top:box.top+y*scale,bottom:box.top+(+y + +height)*scale,active:shape.classList.contains('is-active')}));
 		}),
 		map:(editor=view())=>editor.dom.querySelector('.cs-minimap'),
 		press:(key,more={})=>{const event=new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true,...more});view().contentDOM.dispatchEvent(event);},

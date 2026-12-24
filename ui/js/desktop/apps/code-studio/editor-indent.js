@@ -49,8 +49,10 @@
 
         const caretLine = ({ doc, selection }) => doc.lineAt(selection.main.head).number;
 
-        // All guides of one tone in one element that shows only their shape. One element for each would be dozens of new ones
-        // with every step of the wheel, and the style sheets of the desktop make each of them dear.
+        // All guides of one tone are one path. One element for each would be dozens of new ones with every step of the wheel,
+        // and the style sheets of the desktop make each of them dear.
+        const SVG = 'http://www.w3.org/2000/svg';
+
         class Guides {
             constructor(bars, thick, active) {
                 Object.assign(this, INDENT_MODEL.guideShape(bars, thick), { active });
@@ -61,8 +63,9 @@
             }
 
             draw() {
-                const element = document.createElement('i');
-                if (this.active) element.className = 'is-active';
+                const element = document.createElementNS(SVG, 'svg');
+                if (this.active) element.setAttribute('class', 'is-active');
+                element.append(document.createElementNS(SVG, 'path'));
                 this.adjust(element);
                 return element;
             }
@@ -75,7 +78,8 @@
 
             adjust(element) {
                 const { left, top, width, height, path } = this;
-                element.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;clip-path:path("${path}")`;
+                element.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
+                element.firstChild.setAttribute('d', path);
             }
         }
 
