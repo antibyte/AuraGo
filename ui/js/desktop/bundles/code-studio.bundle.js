@@ -9539,241 +9539,1468 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/agent.js */
-    registerView({
-        id: 'aura', dock: 'right', order: 10, icon: 'spark', tabIcon: true, shortcut: 'Ctrl+Shift+A',
-        title: () => tr('codeStudio.auraView', 'Aura'),
-        mount(host) {
-            host.classList.add('cs-agent');
-            host.dataset.agentPanel = '';
-            renderAgentPanel();
-            return {
-                update: renderAgentPanel,
-                focus: focusAgentInput,
-                actions: () => [{ id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: state.agentBusy || !state.agentMessages.length, run: clearAgentChat }]
-            };
+/* ui/js/desktop/apps/code-studio/aura-model.js */
+/* Code Studio, Aura: what a turn of the chat is, without DOM access - the events of the stream folded into parts (text, steps,
+   questions, notes), the wording of the steps, the split of an answer into finished blocks and its growing end, and where a
+   link of the answer may lead. Runs in the code-studio bundle (window.CodeStudioAuraModel) and under node
+   (aura-model.test.cjs). Labels are { key, text, vars } for tr(). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioAuraModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MAX_SUBJECT = 160;
+    const RUNNING_STATES = ['proposed', 'accepted', 'started'];
+    const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
+    const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
+    const SHELL_TOOLS = ['execute_shell', 'execute_remote_shell', 'execute_python', 'execute_sandbox'];
+
+    /* ---- A turn ---- */
+
+    // status: running, done, stopped, failed. parts: { id, kind: 'text' | 'steps' | 'question' | 'note', ... } in their order.
+    function newTurn() {
+        return { status: 'running', parts: [], error: null, preparing: '', subjects: [], nextId: 1 };
+    }
+
+    function lastPart(turn) { return turn.parts[turn.parts.length - 1] || null; }
+
+    function addPart(turn, part) {
+        turn.parts.push(Object.assign({ id: turn.nextId++ }, part));
+        return lastPart(turn);
+    }
+
+    function payloadOf(event) {
+        const payload = event.payload || event;
+        if (typeof payload !== 'string') return payload;
+        try { return JSON.parse(payload) || {}; } catch (_) { return {}; }
+    }
+
+    function detailOf(event) {
+        const detail = event.detail === undefined ? event.message : event.detail;
+        return typeof detail === 'string' ? detail : '';
+    }
+
+    // One event of the stream changes the turn. Returns the part it changed, null when there is nothing new to see.
+    function reduceTurn(turn, event) {
+        switch (event && (event.event || event.type)) {
+            case 'llm_stream_delta': return addText(turn, event);
+            case 'llm_stream_done': return closeText(turn, event);
+            case 'tool_call': return nameStep(turn, detailOf(event));
+            case 'agent_action': return addStep(turn, payloadOf(event));
+            case 'question_user': return addQuestion(turn, event);
+            case 'budget_warning':
+            case 'budget_blocked': return addNote(turn, detailOf(event));
+            case 'final_response': return finalText(turn, detailOf(event));
+            default: return null;
         }
-    });
+    }
+
+    function addText(turn, event) {
+        if (event.tool_name) turn.preparing = String(event.tool_name);
+        const content = typeof event.content === 'string' ? event.content : '';
+        if (!content) return null;
+        let part = lastPart(turn);
+        if (!part || part.kind !== 'text' || part.closed) {
+            if (!content.trim()) return null;
+            part = addPart(turn, { kind: 'text', text: '', closed: false });
+        }
+        turn.preparing = '';
+        part.text += content;
+        return part;
+    }
+
+    function closeText(turn, event) {
+        const part = lastPart(turn);
+        if (part && part.kind === 'text') part.closed = true;
+        if (event.finish_reason === 'error') turn.error = { code: String(event.code || ''), text: String(event.error || '') };
+        return part;
+    }
+
+    function addNote(turn, text) {
+        if (!text || turn.parts.some(part => part.kind === 'note' && part.text === text)) return null;
+        return addPart(turn, { kind: 'note', text });
+    }
+
+    // The stored answer of the turn: it is complete and clean, the streamed text may lack its end or hold a discarded attempt.
+    function finalText(turn, text) {
+        const answer = visibleText(text);
+        if (!answer) return null;
+        const same = value => visibleText(value).replace(/\s+/g, ' ') === answer.replace(/\s+/g, ' ');
+        const known = turn.parts.find(part => part.kind === 'text' && same(part.text));
+        if (known) return known;
+        const part = lastPart(turn);
+        if (!part || part.kind !== 'text') return addPart(turn, { kind: 'text', text: answer, closed: true });
+        part.text = answer;
+        part.closed = true;
+        return part;
+    }
+
+    // The end of the stream. complete says whether the server finished it; without that the connection broke.
+    function endTurn(turn, { complete = true, stopped = false, error = null } = {}) {
+        turn.preparing = '';
+        if (error) turn.error = error;
+        if (!turn.error && !stopped && !complete) turn.error = { code: 'connection_lost', text: '' };
+        turn.status = stopped ? 'stopped' : turn.error ? 'failed' : 'done';
+        turn.parts.forEach(part => {
+            if (part.kind === 'text') part.closed = true;
+            if (part.kind === 'steps') part.steps.forEach(step => { if (step.state === 'running' || step.state === 'waiting') step.state = 'cancelled'; });
+            if (part.kind === 'question' && part.state === 'open') part.state = 'closed';
+        });
+        return turn;
+    }
+
+    // The words of the turn, without steps: for copying and for what comes after the turn.
+    function turnText(turn) {
+        return turn.parts.filter(part => part.kind === 'text').map(part => visibleText(part.text)).filter(Boolean).join('\n\n');
+    }
+
+    /* ---- Text of the model ---- */
+
+    // Models without native tool calls write them into the text, and some leave marks behind. Neither is an answer. Code that
+    // the user asked for stays: a call in a code block goes only when the turn ran it (see addStep).
+    function visibleText(text) {
+        return String(text || '')
+            .replace(/<(think|thinking)>[\s\S]*?(<\/\1>|$)/gi, '')
+            .replace(/<((?:minimax:)?tool_call|invoke)\b[^>]*>[\s\S]*?(<\/\1>|$)/gi, '')
+            .replace(/<\/?(?:minimax:)?tool_call[^>]*>/gi, '')
+            .replace(/<\/?external_data\b[^>]*>/gi, '')
+            .replace(/<done\s*\/?>/gi, '')
+            .replace(/^\s*\{\s*"(?:action|tool|tool_call|tool_name)"\s*:[\s\S]*$/, '')
+            .trim();
+    }
+
+    function withoutCall(text) {
+        return text.replace(/(?:^|\n)(?:```(?:json)?\s*)?\{\s*"(?:action|tool|tool_call|tool_name)"\s*:[\s\S]*$/, '').trimEnd();
+    }
+
+    // Finished blocks never change again, so each is drawn once; only the end is drawn anew while it grows. A block ends at an
+    // empty line outside of a code block, unless the next line continues a list.
+    function splitMarkdown(source) {
+        const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n');
+        const closed = [];
+        let block = [];
+        let fence = '';
+        let gap = false;
+        let list = false;
+        for (const [index, line] of lines.entries()) {
+            const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+            if (!fence && !line.trim()) {
+                gap = block.length > 0;
+                if (gap) block.push(line);
+                continue;
+            }
+            if (!fence && gap) {
+                // The last line may still be on its way: a mark without its text can become an item.
+                const item = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line) || (index === lines.length - 1 && /^\s*(?:[-*+]|\d{1,9}[.)]?)?$/.test(line));
+                if (!(list && (item || /^\s{2,}\S/.test(line)))) {
+                    closed.push(block.join('\n').trimEnd());
+                    block = [];
+                    list = false;
+                }
+            }
+            gap = false;
+            if (!block.length) list = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line);
+            block.push(line);
+            if (mark && !fence) fence = mark[1];
+            else if (mark && fence && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) fence = '';
+        }
+        return { closed, tail: block.join('\n').trimEnd() };
+    }
+
+    // The growing end without half a mark: a word becomes bold with its first letter, not with the closing stars.
+    function healTail(tail) {
+        if (/^\s*(`{3,}|~{3,})/.test(tail) || /\n\s*(`{3,}|~{3,})/.test(tail)) return tail;
+        const at = tail.lastIndexOf('\n') + 1;
+        let line = tail.slice(at).replace(/!?\[([^\]\n]*)\]\([^)\n]*$/, '$1').replace(/(^|\s)!?\[([^\]\n]*)$/, '$1$2');
+        if ((line.match(/`/g) || []).length % 2) line = /`$/.test(line) ? line.slice(0, -1) : line + '`';
+        const words = line.replace(/`[^`]*`/g, '');
+        if ((words.match(/\*\*/g) || []).length % 2) line = /\*\*$/.test(line) ? line.slice(0, -2) : line.replace(/\*$/, '').trimEnd() + '**';
+        else if (/(^|\s)\*$/.test(line) && line.trim() !== '*') line = line.slice(0, -1);
+        return tail.slice(0, at) + line;
+    }
+
+    // The code blocks of an answer that are complete.
+    function codeBlocks(text) {
+        const found = [];
+        let fence = '';
+        let body = null;
+        String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(line => {
+            const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+            if (body && mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) {
+                found.push(body.join('\n').trimEnd());
+                body = null;
+            } else if (body) body.push(line);
+            else if (mark) { fence = mark[1]; body = []; }
+        });
+        return found;
+    }
+
+    // What stands behind the opening marks of a code block: the language as a file ending, and a file name when there is one.
+    const LANGUAGE_ENDINGS = {
+        javascript: 'js', typescript: 'ts', python: 'py', python3: 'py', golang: 'go', rust: 'rs', bash: 'sh', shell: 'sh', zsh: 'sh', console: 'sh', 'shell-session': 'sh',
+        powershell: 'ps1', yaml: 'yml', markdown: 'md', 'c++': 'cpp', jsonc: 'json', json5: 'json', svg: 'xml', patch: 'diff', text: 'txt', plaintext: 'txt', plain: 'txt', wasbas: 'bas'
+    };
+
+    const LANGUAGE_FILES = { dockerfile: 'Dockerfile', docker: 'Dockerfile', makefile: 'Makefile', make: 'Makefile' };
+
+    function codeInfo(info) {
+        const text = String(info || '').trim();
+        const path = (/(?:^|[\s:="'])((?:[\w@.-]+\/)*[\w@.-]*\w\.\w{1,8})(?=$|[\s"'])/.exec(text) || [])[1] || '';
+        const word = path && text === path ? '' : ((/^[\w+#-]+/.exec(text) || [])[0] || '').toLowerCase();
+        const known = map => (Object.hasOwn(map, word) ? map[word] : '');
+        return { word, path, name: path || known(LANGUAGE_FILES) || (word ? 'x.' + (known(LANGUAGE_ENDINGS) || word) : '') };
+    }
+
+    /* ---- Links ---- */
+
+    // Where a link of an answer leads: { kind: 'web' | 'mail', url }, { kind: 'file', path, line }, or null for nowhere.
+    function linkTarget(href) {
+        const value = String(href || '').trim();
+        if (!value || value.startsWith('#') || value.startsWith('//') || /[\u0000-\u001f]/.test(value)) return null;
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value);
+        if (scheme && !/^[^/]+\.\w+:\d+$/.test(value)) {
+            const name = scheme[1].toLowerCase();
+            if (name !== 'http' && name !== 'https' && name !== 'mailto') return null;
+            try { return { kind: name === 'mailto' ? 'mail' : 'web', url: new URL(value).href }; } catch (_) { return null; }
+        }
+        let path = value;
+        try { path = decodeURIComponent(value); } catch (_) { /* a stray percent sign belongs to the name */ }
+        const place = /^(.*?)(?:#L(\d+)(?:-L?\d+)?|:(\d+)(?::\d+)?)?$/.exec(path);
+        path = place[1].replace(/[?#].*$/, '');
+        if (!path || /\\|\u0000/.test(path) || path.split('/').includes('..')) return null;
+        if (path.startsWith('/') && !path.startsWith('/workspace/')) return null;
+        return { kind: 'file', path, line: Number(place[2] || place[3]) || 0 };
+    }
+
+    /* ---- Steps ---- */
+
+    function addQuestion(turn, event) {
+        let question = payloadOf(event);
+        if (question === event && event.detail) question = payloadOf({ payload: event.detail });
+        if (!question || !question.question) return null;
+        const id = String(question.question_id || '');
+        if (turn.parts.some(part => part.kind === 'question' && part.questionId === id)) return null;
+        const options = (Array.isArray(question.options) ? question.options : []).map(option => ({
+            value: String(option.value || option.label || ''), label: String(option.label || option.value || ''), description: String(option.description || '')
+        })).filter(option => option.value);
+        return addPart(turn, {
+            kind: 'question', state: 'open', questionId: id, sessionId: String(question.session_id || ''), text: String(question.question), options,
+            freeText: !!question.allow_free_text || !options.length, seconds: Number(question.timeout_seconds) || 120, answer: ''
+        });
+    }
+
+    // The event with the arguments names what the step works on; the step itself arrives in an event of its own.
+    function nameStep(turn, detail) {
+        const call = subjectOfCall(detail);
+        if (!call) return null;
+        for (let index = turn.parts.length - 1; index >= 0; index -= 1) {
+            const part = turn.parts[index];
+            if (part.kind !== 'steps') continue;
+            const step = part.steps.find(item => item.tool === call.tool && !item.named && item.state === 'running');
+            if (step) {
+                Object.assign(step, { named: true, subject: step.subject || call.subject, operation: step.operation || call.operation });
+                return part;
+            }
+        }
+        turn.subjects.push(call);
+        return null;
+    }
+
+    function subjectOfCall(detail) {
+        const text = String(detail || '').trim();
+        if (!text.startsWith('{')) return null;
+        let call;
+        try { call = JSON.parse(text); } catch (_) { return null; }
+        const args = Object.assign({}, call, typeof call.params === 'object' ? call.params : null, typeof call.parameters === 'object' ? call.parameters : null);
+        const first = names => names.map(name => args[name]).find(value => typeof value === 'string' && value.trim()) || '';
+        const tool = first(['action', 'tool', 'tool_name']);
+        if (!tool) return null;
+        const names = SHELL_TOOLS.includes(tool) || args.operation === 'run_command' ? ['command', 'code'] : ['path', 'file_path', 'query', 'pattern', 'url', 'name'];
+        return { tool, operation: first(['operation']), subject: first(names).trim().slice(0, MAX_SUBJECT) };
+    }
+
+    function addStep(turn, action) {
+        const id = String(action.id || '');
+        if (!id) return null;
+        const state = RUNNING_STATES.includes(action.state) ? 'running' : action.state === 'needs_human_approval' ? 'waiting'
+            : FAILED_STATES.includes(action.state) ? 'failed' : action.state === 'cancelled' || action.state === 'deferred' ? 'cancelled' : 'done';
+        let part = turn.parts.find(item => item.kind === 'steps' && item.steps.some(step => step.id === id));
+        if (!part) {
+            const last = lastPart(turn);
+            if (last && last.kind === 'text') {
+                last.closed = true;
+                last.text = withoutCall(last.text);
+                if (!visibleText(last.text)) turn.parts.pop();
+            }
+            part = lastPart(turn);
+            if (!part || part.kind !== 'steps') part = addPart(turn, { kind: 'steps', steps: [] });
+            const tool = String(action.tool_name || '');
+            const waiting = turn.subjects.findIndex(call => call.tool === tool);
+            const call = waiting >= 0 ? turn.subjects.splice(waiting, 1)[0] : null;
+            part.steps.push({ id, tool, operation: String(action.operation || (call && call.operation) || ''), subject: String(action.subject || (call && call.subject) || ''), named: !!call, state, error: '', ms: 0 });
+        }
+        turn.preparing = '';
+        const step = part.steps.find(item => item.id === id);
+        step.state = state;
+        if (action.operation) step.operation = String(action.operation);
+        if (action.duration_ms) step.ms = Number(action.duration_ms) || 0;
+        if (state === 'failed') step.error = firstLine(action.error || action.result);
+        return part;
+    }
+
+    function firstLine(text) {
+        const line = String(text || '').replace(/^Tool Output:\s*/i, '').split('\n').map(value => value.trim()).find(Boolean) || '';
+        try {
+            const body = JSON.parse(line);
+            return String(body.error || body.message || body.status || '').slice(0, MAX_SUBJECT);
+        } catch (_) { return line.slice(0, MAX_SUBJECT); }
+    }
+
+    // What a step does, as one word for the wording and for what belongs together.
+    function stepVerb(step) {
+        const operation = step.operation;
+        if (SHELL_TOOLS.includes(step.tool) || operation === 'run_command') return 'run';
+        if (FILE_TOOLS.includes(step.tool)) {
+            if (/^(read|get|head|tail|excerpt)/.test(operation) || step.tool === 'file_reader_advanced') return 'read';
+            if (/search|grep|find/.test(operation)) return 'search';
+            if (/^(list|status|tree)/.test(operation)) return 'list';
+            if (/delete|remove/.test(operation)) return 'delete';
+            if (operation) return 'write';
+        }
+        if (step.tool === 'activate_agent_skill') return 'skill';
+        if (/search|scrape|web/.test(step.tool)) return 'web';
+        if (/memory|remember/.test(step.tool)) return 'memory';
+        return 'other';
+    }
+
+    function fileName(path) { return String(path || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop(); }
+
+    // Neighbours that did the same with files become one line: "store.go und router.go gelesen".
+    function stepLines(steps) {
+        const lines = [];
+        steps.forEach(step => {
+            const verb = stepVerb(step);
+            const last = lines[lines.length - 1];
+            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && step.state !== 'failed' && step.state !== 'waiting';
+            if (last && joins && last.verb === verb && last.joins) {
+                if (step.state === 'running' || last.state === 'running') last.state = 'running';
+                last.steps.push(step);
+                last.ms += step.ms;
+                return;
+            }
+            lines.push({ id: step.id, verb, joins, state: step.state, steps: [step], ms: step.ms, error: step.error });
+        });
+        return lines.map(line => Object.assign(line, { label: lineLabel(line) }));
+    }
+
+    function lineLabel({ verb, steps, state }) {
+        const now = state === 'running' || state === 'waiting';
+        const subject = steps[0].subject;
+        const names = [...new Set(steps.map(step => fileName(step.subject)).filter(Boolean))];
+        const files = (id, one, two, many, bare) => {
+            if (!names.length) return { key: `codeStudio.auraStep${id}`, text: bare };
+            if (names.length === 1) return { key: `codeStudio.auraStep${id}One`, text: one, vars: { file: names[0] } };
+            if (names.length === 2) return { key: `codeStudio.auraStep${id}Two`, text: two, vars: { file: names[0], other: names[1] } };
+            return { key: `codeStudio.auraStep${id}Many`, text: many, vars: { count: names.length } };
+        };
+        switch (verb) {
+            case 'read': return now ? files('Reading', 'Reading {{file}}', 'Reading {{file}} and {{other}}', 'Reading {{count}} files', 'Reading files')
+                : files('Read', '{{file}} read', '{{file}} and {{other}} read', '{{count}} files read', 'Files read');
+            case 'write': return now ? files('Writing', 'Changing {{file}}', 'Changing {{file}} and {{other}}', 'Changing {{count}} files', 'Changing files')
+                : files('Written', '{{file}} changed', '{{file}} and {{other}} changed', '{{count}} files changed', 'Files changed');
+            case 'delete': return now ? files('Deleting', 'Deleting {{file}}', 'Deleting {{file}} and {{other}}', 'Deleting {{count}} files', 'Deleting files')
+                : files('Deleted', '{{file}} deleted', '{{file}} and {{other}} deleted', '{{count}} files deleted', 'Files deleted');
+            case 'list': return now ? { key: 'codeStudio.auraStepListing', text: 'Looking through the folders' } : { key: 'codeStudio.auraStepListed', text: 'Looked through the folders' };
+            case 'run': return subject ? { key: '', text: '', code: subject.split('\n')[0] } : { key: 'codeStudio.auraStepRun', text: 'Command run' };
+            case 'search': return subject ? { key: 'codeStudio.auraStepSearch', text: 'Searched for “{{query}}”', vars: { query: subject } } : { key: 'codeStudio.auraStepSearchBare', text: 'Searched the files' };
+            case 'web': return { key: 'codeStudio.auraStepWeb', text: 'Looked it up on the web' };
+            case 'memory': return { key: 'codeStudio.auraStepMemory', text: 'Looked into the memory' };
+            case 'skill': return { key: 'codeStudio.auraStepSkill', text: 'Skill {{name}} loaded', vars: { name: subject || '' } };
+            default: return { key: 'codeStudio.auraStepTool', text: 'Tool {{name}} used', vars: { name: steps[0].tool.replace(/_/g, ' ') } };
+        }
+    }
+
+    // What the turn does right now, for the line at its end: '' when a step, the text or a question shows it already.
+    function turnActivity(turn) {
+        if (turn.status !== 'running') return '';
+        const part = lastPart(turn);
+        if (part && part.kind === 'question' && part.state === 'open') return '';
+        if (part && part.kind === 'steps' && part.steps.some(step => step.state === 'running' || step.state === 'waiting')) return '';
+        if (part && part.kind === 'text' && !part.closed && !turn.preparing) return '';
+        return turn.preparing ? 'preparing' : 'thinking';
+    }
+
+    return {
+        newTurn, reduceTurn, endTurn, turnText, visibleText, splitMarkdown, healTail, codeBlocks, codeInfo, linkTarget, subjectOfCall, stepLines, turnActivity
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/aura-stream.js */
+    // Aura: the connection of one turn. Everything about its transport and its end is here; what the events mean is in aura-model.js.
+
+    const AURA_MODEL = window.CodeStudioAuraModel;
+    const AURA_SESSION = 'virtual-desktop';
+
+    // Sends a message and hands every event of the answer to onEvent. complete says whether the server finished the answer:
+    // a connection that breaks ends the stream just the same.
+    async function runAuraTurn({ message, context, signal, onEvent }) {
+        const response = await fetch('/api/desktop/chat/stream', {
+            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, context }), signal
+        });
+        if (!response.ok) throw await auraResponseError(response);
+        const reader = response.body.getReader();
+        let complete = false;
+        let failure = null;
+        // The parser cancels its reader at the mark that ends the answer, and only there.
+        const watched = { read: () => reader.read(), cancel: () => { complete = true; return reader.cancel(); } };
+        await window.AuraChatStreamParser.readFetchEventStream({ body: { getReader: () => watched } }, { onEvent, onError: err => { failure = err; } });
+        if (failure && (failure.name === 'AbortError' || signal.aborted)) throw failure;
+        return { complete };
+    }
+
+    async function auraResponseError(response) {
+        const body = await response.json().catch(() => null) || {};
+        const error = new Error(body.message || body.error || '');
+        error.status = response.status;
+        error.code = body.code || '';
+        return error;
+    }
+
+    // What went wrong with a turn: { text, retry } in words, for the line below what Aura did until then.
+    function auraFailure(error) {
+        const { code, status, text } = error;
+        if (code === 'desktop_readonly' || status === 403) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), retry: false };
+        if (status === 401) return { text: tr('codeStudio.auraSignedOut', 'You are signed out. Reload the page and sign in again.'), retry: false };
+        if (code === 'connection_lost') return { text: tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'), retry: true };
+        if (code === 'network') return { text: tr('codeStudio.auraOffline', 'No connection to AuraGo.'), retry: true };
+        return { text: text || tr('codeStudio.auraFailed', 'That did not work.'), retry: true };
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-markdown.js */
+    // Aura: the text of the model on the page. It is untrusted. markdown-it only cuts it into tokens; every element is built here
+    // from a fixed list and every text goes in as text, so no HTML of the model can come to life. Pictures are never loaded.
+
+    const AURA_ELEMENTS = {
+        paragraph: 'p', bullet_list: 'ul', ordered_list: 'ol', list_item: 'li', blockquote: 'blockquote', strong: 'strong', em: 'em', s: 's',
+        table: 'table', thead: 'thead', tbody: 'tbody', tr: 'tr', th: 'th', td: 'td'
+    };
+    const AURA_COLOUR_LIMIT = 60000; // characters of a code block that still get their colours
+
+    let auraMarkdownParser = null;
+
+    function auraParser() {
+        if (!auraMarkdownParser && typeof window.markdownit === 'function') {
+            auraMarkdownParser = window.markdownit({ html: false, linkify: true });
+            auraMarkdownParser.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+        }
+        return auraMarkdownParser;
+    }
+
+    // Draws the text into host. Finished blocks stay untouched, so a selection in them and the place on the page hold while the
+    // rest streams in. live says that the text still grows.
+    function renderAuraMarkdown(host, source, live) {
+        const parser = auraParser();
+        if (!parser) {
+            host.classList.add('is-plain');
+            setText(host, source);
+            return;
+        }
+        const { closed, tail } = AURA_MODEL.splitMarkdown(source);
+        const blocks = tail ? [...closed, tail] : closed;
+        const drawn = host.auraBlocks || (host.auraBlocks = []);
+        blocks.forEach((text, index) => {
+            const growing = live && index === blocks.length - 1;
+            const old = drawn[index];
+            if (old && old.text === text && old.growing === growing) return;
+            const element = old ? old.element : document.createElement('div');
+            const tokens = parser.parse(growing ? AURA_MODEL.healTail(text) : text, {});
+            const figure = old && element.firstElementChild;
+            if (tokens.length === 1 && tokens[0].type === 'fence' && figure && figure.matches('.cs-code')) fillAuraCode(figure, tokens[0], growing);
+            else {
+                const fragment = document.createDocumentFragment();
+                buildAuraNodes(tokens, fragment, growing);
+                element.replaceChildren(fragment);
+            }
+            if (!old) {
+                element.className = 'cs-md-block';
+                host.append(element);
+            }
+            drawn[index] = { text, growing, element };
+        });
+        drawn.splice(blocks.length).forEach(item => item.element.remove());
+    }
+
+    function buildAuraNodes(tokens, root, growing) {
+        const stack = [root];
+        for (const token of tokens) {
+            const parent = stack[stack.length - 1];
+            if (token.nesting === -1) {
+                stack.pop();
+                continue;
+            }
+            if (token.nesting === 1) {
+                const element = token.hidden ? parent : openAuraElement(token, parent);
+                stack.push(element);
+                continue;
+            }
+            switch (token.type) {
+                case 'inline': buildAuraNodes(token.children || [], parent, growing); break;
+                case 'softbreak': parent.append('\n'); break;
+                case 'hardbreak': parent.append(document.createElement('br')); break;
+                case 'hr': parent.append(document.createElement('hr')); break;
+                case 'code_inline': parent.append(auraInlineCode(token.content)); break;
+                case 'fence':
+                case 'code_block': parent.append(fillAuraCode(createAuraCode(), token, growing)); break;
+                case 'image': parent.append([token.content, token.attrGet('src')].filter(Boolean).join(' ')); break;
+                default: parent.append(token.content || '');
+            }
+        }
+    }
+
+    // Returns the element that takes the content; for a table that is not the one that was appended.
+    function openAuraElement(token, parent) {
+        const type = token.type.replace(/_open$/, '');
+        if (type === 'link') {
+            const link = auraLink(AURA_MODEL.linkTarget(token.attrGet('href')));
+            parent.append(link);
+            return link;
+        }
+        const level = type === 'heading' ? Number(token.tag.slice(1)) : 0;
+        // The window has headings of its own, so those of an answer start at the third level.
+        const element = document.createElement(level ? 'h' + Math.min(6, level + 2) : AURA_ELEMENTS[type] || 'span');
+        const align = /^text-align:(left|right|center)$/.exec(token.attrGet('style') || '');
+        if (align) element.style.textAlign = align[1];
+        if (type === 'ordered_list' && token.attrGet('start')) element.start = Number(token.attrGet('start')) || 1;
+        if (type === 'table') {
+            const frame = document.createElement('div');
+            frame.className = 'cs-md-table';
+            frame.append(element);
+            parent.append(frame);
+        } else parent.append(element);
+        return element;
+    }
+
+    function auraLink(target) {
+        if (!target) return document.createElement('span');
+        const link = document.createElement('a');
+        if (target.kind === 'file') {
+            link.href = '#';
+            link.title = target.path;
+            link.addEventListener('click', bind(event => {
+                event.preventDefault();
+                openAuraFile(target);
+            }));
+            return link;
+        }
+        link.href = target.url;
+        link.title = target.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        return link;
+    }
+
+    function openAuraFile({ path, line }) {
+        const target = state;
+        runAsyncStep(target, () => openFile(path, true, () => { if (line) jumpToLine(line, 1, true); })).catch(err => {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+        });
+    }
+
+    // A file name in the text opens the file when Code Studio knows it.
+    function auraInlineCode(text) {
+        const code = document.createElement('code');
+        code.textContent = text;
+        const target = /^[\w@./-]+\.\w{1,8}(?::\d+)?$/.test(text) ? AURA_MODEL.linkTarget(text) : null;
+        const path = target && target.kind === 'file' ? auraKnownFile(target.path) : '';
+        if (!path) return code;
+        const link = auraLink({ kind: 'file', path, line: target.line });
+        link.className = 'cs-md-file';
+        link.append(code);
+        return link;
+    }
+
+    function auraKnownFile(path) {
+        const known = new Set(state.openTabs.filter(isSourceTab).map(tab => tab.path).concat(state.recentFiles));
+        Object.values(state.treeCache).forEach(entries => (entries || []).forEach(entry => { if (entry.type !== 'directory') known.add(entry.path); }));
+        const full = normalizeCodeStudioPath(path);
+        if (known.has(full)) return full;
+        const ending = '/' + path.replace(/^\/+/, '');
+        const matches = [...known].filter(item => item.endsWith(ending));
+        return matches.length === 1 ? matches[0] : '';
+    }
+
+    /* ---- Code blocks ---- */
+
+    function createAuraCode() {
+        const figure = document.createElement('div');
+        figure.className = 'cs-code';
+        const head = document.createElement('div');
+        head.className = 'cs-code-head';
+        const badge = document.createElement('span');
+        badge.className = 'cs-code-badge';
+        const name = document.createElement('span');
+        name.className = 'cs-row-label';
+        const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(figure.auraSource));
+        copy.dataset.agentCopy = '';
+        setIcon(copy, 'copy', 14);
+        setAttribute(copy, 'title', tr('desktop.copy'));
+        setAttribute(copy, 'aria-label', tr('desktop.copy'));
+        const insert = studioButton('cs-iconbtn is-small', () => insertAuraCode(figure.auraSource));
+        insert.dataset.codeInsert = '';
+        setIcon(insert, 'enter', 14);
+        head.append(badge, name, insert, copy);
+        const pre = document.createElement('pre');
+        pre.className = 'cs-scroll';
+        pre.tabIndex = 0;
+        pre.append(document.createElement('code'));
+        figure.append(head, pre);
+        return figure;
+    }
+
+    function fillAuraCode(figure, token, growing) {
+        const info = AURA_MODEL.codeInfo(token.info);
+        const source = String(token.content || '').replace(/\n$/, '');
+        const language = languageForPath(info.name);
+        const code = figure.querySelector('code');
+        if (figure.dataset.name !== info.name) {
+            figure.dataset.name = info.name;
+            figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
+            const label = info.path || (language ? languageName(language) : info.word);
+            setText(figure.querySelector('.cs-row-label'), label);
+            setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
+            setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
+        }
+        figure.auraSource = source;
+        figure.classList.toggle('is-growing', !!growing);
+        figure.querySelectorAll('button').forEach(button => { button.disabled = !!growing; });
+        if (!growing) updateAuraInsert(figure.querySelector('[data-code-insert]'));
+        if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
+        else colourAuraCode(code, source, language);
+        return figure;
+    }
+
+    // The colours of the editor, from the same highlighter and the same variables.
+    function colourAuraCode(code, source, language) {
+        const cm = state.cmModule;
+        const support = cm && cm.highlightTree && source.length <= AURA_COLOUR_LIMIT ? languageExtension(cm, language)[0] : null;
+        if (!support) {
+            setText(code, source);
+            return;
+        }
+        const fragment = document.createDocumentFragment();
+        let at = 0;
+        try {
+            const style = studioHighlight(cm);
+            mountAuraColours(style);
+            cm.highlightTree((support.language || support).parser.parse(source), style, (from, to, classes) => {
+                if (from > at) fragment.append(source.slice(at, from));
+                const part = document.createElement('span');
+                part.className = classes;
+                part.textContent = source.slice(from, to);
+                fragment.append(part);
+                at = to;
+            });
+        } catch (err) {
+            console.warn('Code Studio: colours of a code block failed', err);
+            fragment.replaceChildren();
+            at = 0;
+        }
+        fragment.append(source.slice(at));
+        code.replaceChildren(fragment);
+    }
+
+    // An editor brings the rules of these classes with it. The chat also has code when no file was opened yet.
+    function mountAuraColours(style) {
+        if (!style.module || document.head.querySelector('style[data-cs-aura-colours]')) return;
+        const sheet = document.createElement('style');
+        sheet.dataset.csAuraColours = '';
+        sheet.textContent = style.module.getRules();
+        document.head.append(sheet);
+    }
+
+    function colourAuraDiff(code, source) {
+        code.replaceChildren(...source.split('\n').map((line, index, all) => {
+            const row = document.createElement('span');
+            row.className = /^\+(?!\+\+)/.test(line) ? 'is-added' : /^-(?!--)/.test(line) ? 'is-removed' : line.startsWith('@@') ? 'is-place' : '';
+            row.textContent = line + (index < all.length - 1 ? '\n' : '');
+            return row;
+        }));
+    }
+
+    function auraInsertReason() {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return isSourceTab(activeTab()) && focusedEditorView(activeTab()) ? '' : tr('codeStudio.noFileOpen', 'No file open');
+    }
+
+    function updateAuraInsert(button) {
+        const reason = auraInsertReason();
+        const title = tr('codeStudio.auraInsert', 'Insert at the cursor');
+        button.disabled = !!reason;
+        setAttribute(button, 'title', reason ? `${title}\n${reason}` : title);
+        setAttribute(button, 'aria-label', title);
+    }
+
+    // Goes in where the cursor stands, or takes the place of the selection, as one step for undo.
+    function insertAuraCode(source) {
+        if (auraInsertReason()) return;
+        const view = focusedEditorView(activeTab());
+        if (view.state && view.state.doc) {
+            view.dispatch(view.state.replaceSelection(source), { scrollIntoView: true, userEvent: 'input.paste' });
+        } else if (view.textarea) {
+            const { selectionStart, selectionEnd, value } = view.textarea;
+            view.setValue(value.slice(0, selectionStart) + source + value.slice(selectionEnd));
+        }
+        view.focus();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-questions.js */
+    // Aura: a question in the middle of a task. The task waits on the server until it is answered, runs out of time or is stopped.
+
+    function fillAuraQuestion(card, part) {
+        const id = `cs-aura-question-${studioDomId()}-${part.id}`;
+        setAttribute(card, 'role', 'group');
+        setAttribute(card, 'aria-labelledby', id);
+        const question = document.createElement('p');
+        question.id = id;
+        question.className = 'cs-aura-question-text';
+        question.textContent = part.text;
+        card.append(question);
+        part.options.forEach(option => {
+            const button = studioButton('cs-row', () => answerAuraQuestion(card, part, option.value, '', option.label));
+            button.dataset.questionOption = option.value;
+            const label = document.createElement('span');
+            label.className = 'cs-row-label';
+            label.textContent = option.label;
+            if (option.description) label.append(Object.assign(document.createElement('small'), { textContent: option.description }));
+            button.append(label);
+            card.append(button);
+        });
+        if (part.freeText) {
+            const form = document.createElement('form');
+            form.className = 'cs-aura-question-form';
+            const input = document.createElement('input');
+            input.className = 'cs-field';
+            input.name = 'answer';
+            input.autocomplete = 'off';
+            setAttribute(input, 'aria-label', tr('codeStudio.auraOwnAnswer', 'Your answer'));
+            input.placeholder = tr('codeStudio.auraOwnAnswer', 'Your answer');
+            const send = document.createElement('button');
+            send.className = 'cs-btn is-ai';
+            send.textContent = tr('codeStudio.auraReply', 'Reply');
+            send.disabled = true;
+            input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
+            form.append(input, send);
+            form.addEventListener('submit', bind(event => {
+                event.preventDefault();
+                const text = input.value.trim();
+                if (text) answerAuraQuestion(card, part, '', text, text);
+            }));
+            card.append(form);
+        }
+        const note = document.createElement('p');
+        note.className = 'cs-aura-question-note';
+        setAttribute(note, 'role', 'status');
+        card.append(note);
+        part.until = Date.now() + part.seconds * 1000;
+        const timer = setTimeout(bind(() => {
+            if (part.state !== 'open') return;
+            part.state = 'expired';
+            renderAuraLog();
+        }), part.seconds * 1000);
+        registerDisposer(() => clearTimeout(timer));
+    }
+
+    function updateAuraQuestion(card, part) {
+        card.dataset.state = part.state;
+        const open = part.state === 'open';
+        card.querySelectorAll('button, input').forEach(control => {
+            if (!open || part.sending) control.disabled = true;
+            else if (control.type !== 'submit') control.disabled = false;
+        });
+        // What was not chosen has done its work; the question and the answer stay.
+        card.querySelectorAll('[data-question-option], form').forEach(control => { control.hidden = !open; });
+        const note = card.querySelector('.cs-aura-question-note');
+        note.classList.toggle('is-error', !!part.failed && open);
+        setText(note, part.state === 'answered' ? tr('codeStudio.auraAnswered', 'Your answer: {{answer}}', { answer: part.answer })
+            : part.state === 'expired' ? tr('codeStudio.auraQuestionExpired', 'No answer in time. Aura goes on without it.')
+                : open && part.failed ? tr('codeStudio.auraAnswerFailed', 'Your answer did not arrive. Try again.') : '');
+    }
+
+    async function answerAuraQuestion(card, part, value, text, words) {
+        const target = state;
+        if (part.state !== 'open' || part.sending) return;
+        part.sending = true;
+        part.failed = false;
+        updateAuraQuestion(card, part);
+        try {
+            await api('/api/desktop/integrations/agent/question-response', {
+                method: 'POST', body: JSON.stringify({ session_id: part.sessionId || AURA_SESSION, question_id: part.questionId, selected_value: value, free_text: text })
+            });
+            if (part.state === 'open') Object.assign(part, { state: 'answered', value, answer: words });
+        } catch (_) {
+            part.failed = true;
+        }
+        part.sending = false;
+        if (!isLiveInstance(target)) return;
+        runWithInstance(target, () => {
+            updateAuraQuestion(card, part);
+            if (part.state === 'answered') focusAgentInput();
+            else (card.querySelector('input:not(:disabled), button:not(:disabled)') || card).focus();
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-log.js */
+    // Aura: the conversation on the page. Messages keep their elements for as long as they exist; only what changed is drawn.
+    // The log follows the end while the reader is there and stays where it is as soon as the reader scrolls up.
+
+    const AURA_FOLLOW_RANGE = 32; // px above the end that still count as being at the end
+    const AURA_DRAW_MS = 60;
+    const AURA_STEPS_SHOWN = 5;
+
+    function createAuraLog(host) {
+        const frame = document.createElement('div');
+        frame.className = 'cs-aura-frame';
+        const log = document.createElement('div');
+        log.className = 'cs-agent-log cs-scroll';
+        log.tabIndex = 0;
+        // The stream would be read out piece by piece. The line below it says when an answer is there.
+        setAttribute(log, 'role', 'log');
+        setAttribute(log, 'aria-live', 'off');
+        setAttribute(log, 'aria-label', tr('codeStudio.auraConversation', 'Conversation'));
+        const list = document.createElement('div');
+        list.className = 'cs-aura-list';
+        log.append(list);
+        const jump = studioButton('cs-iconbtn cs-aura-jump', () => {
+            followAura();
+            focusAgentInput();
+        });
+        jump.hidden = true;
+        setIcon(jump, 'down', 15);
+        setAttribute(jump, 'title', tr('codeStudio.auraToEnd', 'To the end'));
+        setAttribute(jump, 'aria-label', tr('codeStudio.auraToEnd', 'To the end'));
+        const status = document.createElement('div');
+        status.className = 'cs-sr';
+        status.dataset.agentStatus = '';
+        setAttribute(status, 'role', 'status');
+        frame.append(log, jump);
+        host.append(frame, status);
+        Object.assign(state.aura, { log, list, jump, status, follow: true, top: 0, drawTimer: 0 });
+        watchAuraScroll(state.aura);
+    }
+
+    function watchAuraScroll(aura) {
+        const { log, list, jump } = aura;
+        const atEnd = () => log.scrollHeight - log.clientHeight - log.scrollTop <= AURA_FOLLOW_RANGE;
+        const showJump = () => { jump.hidden = aura.follow || atEnd(); };
+        log.addEventListener('scroll', () => {
+            if (!log.clientHeight) return; // hidden: the browser reports 0
+            if (atEnd()) aura.follow = true;
+            else if (log.scrollTop < aura.top - 1) aura.follow = false; // only a reader scrolls up
+            aura.top = log.scrollTop;
+            showJump();
+        }, { passive: true });
+        // The answer grows, the field below gets a second line, the dock gets wider: the end stays the end.
+        const observer = new ResizeObserver(() => {
+            if (!log.clientHeight) return;
+            if (aura.follow) log.scrollTop = log.scrollHeight;
+            else if (Math.abs(log.scrollTop - aura.top) > 1 && aura.top <= log.scrollHeight - log.clientHeight) log.scrollTop = aura.top;
+            aura.top = log.scrollTop;
+            showJump();
+        });
+        observer.observe(log);
+        observer.observe(list);
+        registerDisposer(() => {
+            observer.disconnect();
+            clearTimeout(aura.drawTimer);
+        });
+    }
+
+    function followAura() {
+        const { log, jump } = state.aura;
+        state.aura.follow = true;
+        log.scrollTop = log.scrollHeight;
+        jump.hidden = true;
+    }
+
+    function sayAura(text) {
+        if (state.aura) state.aura.status.textContent = text;
+    }
+
+    /* ---- Drawing ---- */
+
+    // During a stream events come faster than anybody reads.
+    function scheduleAuraDraw() {
+        const aura = state.aura;
+        if (!aura || aura.drawTimer) return;
+        aura.drawTimer = setTimeout(bind(() => {
+            aura.drawTimer = 0;
+            renderAuraLog();
+        }), AURA_DRAW_MS);
+    }
+
+    function renderAuraLog() {
+        const aura = state.aura;
+        if (!aura) return;
+        const messages = state.agentMessages;
+        const items = messages.map(message => ({ key: 'm' + message.id, message }));
+        if (!messages.length) items.push({ key: 'welcome' });
+        const activity = messages.length && state.agentBusy ? AURA_MODEL.turnActivity(messages.at(-1).turn) : '';
+        if (activity) items.push({ key: 'activity', activity });
+        syncChildren(aura.list, items, createAuraItem, updateAuraItem);
+    }
+
+    function createAuraItem(item) {
+        if (item.key === 'welcome') return createAuraWelcome();
+        const element = document.createElement('div');
+        if (item.key === 'activity') {
+            element.className = 'cs-aura-activity';
+            element.innerHTML = '<span class="cs-loader" aria-hidden="true"></span><span data-activity-text></span><span class="cs-aura-time"></span>';
+            return element;
+        }
+        element.className = 'cs-agent-message ' + (item.message.role === 'user' ? 'user' : 'agent');
+        if (item.message.role === 'user') {
+            element.tabIndex = -1;
+            element.textContent = item.message.text;
+        }
+        return element;
+    }
+
+    function updateAuraItem(element, item) {
+        if (item.key === 'activity') {
+            setText(element.querySelector('[data-activity-text]'), item.activity === 'preparing'
+                ? tr('codeStudio.auraPreparing', 'Preparing the next step') : tr('codeStudio.auraThinking', 'Thinking'));
+            const seconds = Math.floor((Date.now() - state.aura.started) / 1000);
+            setText(element.querySelector('.cs-aura-time'), seconds >= 10 ? auraDuration(seconds * 1000) : '');
+            return;
+        }
+        if (item.message && item.message.role !== 'user') updateAuraTurn(element, item.message);
+    }
+
+    function auraDuration(ms) {
+        const seconds = Math.round(ms / 1000);
+        return seconds < 60 ? tr('codeStudio.auraSeconds', '{{count}} s', { count: seconds })
+            : tr('codeStudio.auraMinutes', '{{minutes}} min {{seconds}} s', { minutes: Math.floor(seconds / 60), seconds: seconds % 60 });
+    }
+
+    function updateAuraTurn(element, message) {
+        const { turn } = message;
+        const last = state.agentMessages.at(-1) === message;
+        const items = turn.parts.map(part => ({ key: 'p' + part.id, part })).filter(({ part }) => part.kind !== 'text' || AURA_MODEL.visibleText(part.text));
+        const suggestion = state.pendingSuggestion;
+        if (suggestion && suggestion.messageId === message.id && suggestion.canReplace) items.push({ key: 'suggestion', suggestion });
+        if (turn.status === 'stopped' || turn.status === 'failed') items.push({ key: 'end' });
+        else if (turn.status === 'done' && last && message.text) items.push({ key: 'foot' });
+        syncChildren(element, items, item => createAuraPart(item, message), (part, item) => updateAuraPart(part, item, turn));
+    }
+
+    function createAuraPart(item, message) {
+        if (item.key === 'suggestion') return createAuraSuggestion();
+        const element = document.createElement(item.part && item.part.kind === 'steps' ? 'ul' : 'div');
+        if (item.key === 'end') {
+            element.className = 'cs-aura-end';
+            const again = studioButton('cs-btn is-small', () => sendAgentMessage(message.request.message, message.request.intent));
+            again.textContent = tr('codeStudio.auraAgain', 'Send again');
+            again.dataset.agentAgain = '';
+            const icon = document.createElement('span');
+            icon.className = 'cs-aura-icon';
+            const text = document.createElement('p');
+            element.append(icon, text, again);
+            return element;
+        }
+        if (item.key === 'foot') {
+            element.className = 'cs-aura-foot';
+            const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(message.text));
+            setIcon(copy, 'copy', 14);
+            setAttribute(copy, 'title', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
+            setAttribute(copy, 'aria-label', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
+            element.append(copy);
+            return element;
+        }
+        element.className = { text: 'cs-md', steps: 'cs-steps', question: 'cs-aura-question cs-card', note: 'cs-aura-note' }[item.part.kind];
+        if (item.part.kind === 'question') fillAuraQuestion(element, item.part);
+        if (item.part.kind === 'note') {
+            element.innerHTML = `<span class="cs-aura-icon">${csIcon('warning', 14)}</span>`;
+            element.append(Object.assign(document.createElement('p'), { textContent: item.part.text }));
+        }
+        return element;
+    }
+
+    function updateAuraPart(element, item, turn) {
+        if (item.key === 'suggestion') return updateAuraSuggestion(element, item.suggestion);
+        if (item.key === 'end') return updateAuraEnd(element, turn);
+        if (!item.part) return undefined;
+        if (item.part.kind === 'text') renderAuraMarkdown(element, AURA_MODEL.visibleText(item.part.text), !item.part.closed);
+        if (item.part.kind === 'steps') renderAuraSteps(element, item.part);
+        if (item.part.kind === 'question') updateAuraQuestion(element, item.part);
+        return undefined;
+    }
+
+    function updateAuraEnd(element, turn) {
+        const stopped = turn.status === 'stopped';
+        const failure = stopped ? { text: tr('codeStudio.auraStopped', 'Stopped'), retry: true } : auraFailure(turn.error);
+        element.dataset.csTone = stopped ? 'muted' : 'danger';
+        setIcon(element.querySelector('.cs-aura-icon'), stopped ? 'stop' : 'error', 14);
+        setText(element.querySelector('p'), failure.text);
+        const again = element.querySelector('[data-agent-again]');
+        again.hidden = !failure.retry;
+        again.disabled = state.agentBusy || !canWrite();
+    }
+
+    /* ---- Steps ---- */
+
+    // A long run shows its last steps; the ones before wait behind one line.
+    function renderAuraSteps(element, part) {
+        const lines = AURA_MODEL.stepLines(part.steps);
+        const hidden = part.open || lines.length <= AURA_STEPS_SHOWN ? 0 : lines.length - AURA_STEPS_SHOWN + 1;
+        const items = lines.slice(hidden).map(line => ({ key: line.id, line }));
+        if (hidden) items.unshift({ key: 'more', count: hidden });
+        syncChildren(element, items, item => createAuraStep(item, part), updateAuraStep);
+    }
+
+    function createAuraStep(item, part) {
+        const row = document.createElement('li');
+        if (item.key === 'more') {
+            const button = studioButton('cs-btn is-ghost is-small', () => {
+                part.open = true;
+                renderAuraLog();
+                focusAuraLog();
+            });
+            row.append(button);
+            return row;
+        }
+        row.className = 'cs-step';
+        row.innerHTML = '<span class="cs-aura-icon"></span><span class="cs-step-text"></span><span class="cs-aura-time"></span>';
+        return row;
+    }
+
+    function updateAuraStep(row, { line, count }) {
+        if (!line) {
+            setText(row.firstElementChild, count === 1 ? tr('codeStudio.auraEarlierStep', '1 earlier step') : tr('codeStudio.auraEarlierSteps', '{{count}} earlier steps', { count }));
+            return;
+        }
+        const states = { running: tr('codeStudio.auraStateRunning', 'Running'), waiting: tr('codeStudio.auraStateWaiting', 'Waits for your approval'),
+            failed: tr('codeStudio.auraStateFailed', 'Failed'), cancelled: tr('codeStudio.auraStateCancelled', 'Not finished'), done: tr('codeStudio.auraStateDone', 'Done') };
+        const icon = row.querySelector('.cs-aura-icon');
+        row.dataset.state = line.state;
+        icon.classList.toggle('is-running', line.state === 'running');
+        setIcon(icon, { running: '', waiting: 'lock', failed: 'error', cancelled: 'skipped', done: 'check' }[line.state], 14);
+        setAttribute(icon, 'role', 'img');
+        setAttribute(icon, 'aria-label', states[line.state]);
+        const text = row.querySelector('.cs-step-text');
+        const { key, code } = line.label;
+        const words = key ? tr(key, line.label.text, line.label.vars) : '';
+        const note = line.state === 'failed' ? line.error : line.state === 'waiting' ? states.waiting : '';
+        const signature = words + '|' + (code || '') + '|' + note;
+        if (text.dataset.signature !== signature) {
+            text.dataset.signature = signature;
+            text.replaceChildren();
+            if (code) text.append(Object.assign(document.createElement('code'), { textContent: code }));
+            else text.append(words);
+            if (note) text.append(Object.assign(document.createElement('small'), { textContent: note }));
+            setAttribute(text, 'title', line.steps.map(step => step.subject).filter(Boolean).join('\n') || null);
+        }
+        setText(row.querySelector('.cs-aura-time'), line.ms >= 3000 ? auraDuration(line.ms) : '');
+    }
+
+    function focusAuraLog() {
+        state.aura.log.focus({ preventScroll: true });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-context.js */
+    // Aura: what goes along with a message. The chips above the field show it, and the first one takes the open file out again.
+
+    // 'local' or the id of a saved folder on another computer.
+    function agentWorkspaceId() {
+        const id = state && state.workspaceId;
+        return typeof id === 'string' && id ? id : 'local';
+    }
+
+    function auraFileLeftOut(tab) {
+        return !!tab && state.agentLeftOut === tab.path;
+    }
+
+    function codeStudioAgentContext() {
+        const open = activeTab();
+        const tab = auraFileLeftOut(open) ? null : open;
+        const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
+        const selection = tab ? codeStudioSelection() : { text: '' };
+        const content = tab ? editorValue(tab) : '';
+        return {
+            source: 'code-studio',
+            workspace_id: agentWorkspaceId(),
+            current_file: tab && !isVirtualTab(tab) ? tab.path : '',
+            current_language: tab ? tab.language : '',
+            current_content: selection.text ? '' : content,
+            cursor_line: cursor.line,
+            cursor_column: cursor.column,
+            selected_text: selection.text,
+            open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path)
+        };
+    }
+
+    function auraContextItems() {
+        const tab = activeTab();
+        if (!isSourceTab(tab)) return [];
+        const out = auraFileLeftOut(tab);
+        const items = [{ key: 'file', badge: tab.path, text: baseName(tab.path), pressed: !out, run: toggleAuraFile,
+            title: out ? tr('codeStudio.auraFileOut', '{{file}} stays out. Press to send it along.', { file: tab.path }) : tr('codeStudio.auraFileIn', '{{file}} goes along. Press to leave it out.', { file: tab.path }) }];
+        if (out) return items;
+        const selection = codeStudioSelection();
+        const view = focusedEditorView(tab);
+        if (selection.text && view && view.state && view.state.doc) {
+            const from = view.state.doc.lineAt(selection.from).number;
+            const last = view.state.doc.lineAt(selection.to);
+            // A selection that ends at the start of a line does not hold that line.
+            const to = last.from === selection.to && last.number > from ? last.number - 1 : last.number;
+            const text = from === to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
+            items.push({ key: 'lines', text, title: tr('codeStudio.auraOnlySelection', 'Only the selected lines go along.') });
+        }
+        const problems = (state.problems || []).filter(problem => problem.file === tab.path && (problem.severity === 'error' || problem.severity === 'warning'));
+        if (problems.length) {
+            const errors = problems.filter(problem => problem.severity === 'error').length;
+            const count = errors || problems.length;
+            const text = errors ? (count === 1 ? tr('codeStudio.auraOneError', '1 error') : tr('codeStudio.auraErrors', '{{count}} errors', { count }))
+                : count === 1 ? tr('codeStudio.auraOneWarning', '1 warning') : tr('codeStudio.auraWarnings', '{{count}} warnings', { count });
+            items.push({ key: 'problems', tone: errors ? 'danger' : '', text, title: tr('codeStudio.auraTakeProblems', 'Write them into the task'), run: () => takeAuraProblems(problems) });
+        }
+        return items;
+    }
+
+    function toggleAuraFile() {
+        const tab = activeTab();
+        state.agentLeftOut = auraFileLeftOut(tab) ? '' : tab.path;
+        renderAgentContext();
+    }
+
+    // The messages of a compiler are text from outside, so they go into the field where the user reads them before sending.
+    function takeAuraProblems(problems) {
+        const lines = problems.slice(0, 10).map(problem => tr('codeStudio.auraProblemLine', 'Line {{line}}: {{message}}', { line: problem.line, message: problem.message }));
+        const task = tr('codeStudio.auraFixTask', 'Fix this in {{file}}:', { file: baseName(problems[0].file) }) + '\n' + lines.join('\n');
+        addAuraTask(task);
+    }
+
+    function renderAgentContext() {
+        const aura = state && state.aura;
+        if (!aura) return;
+        const items = auraContextItems();
+        aura.chips.hidden = !items.length;
+        syncChildren(aura.chips, items, item => {
+            const chip = item.run ? studioButton('cs-chip', () => chip.auraRun()) : Object.assign(document.createElement('span'), { className: 'cs-chip' });
+            chip.dataset.chip = item.key;
+            chip.innerHTML = '<span class="cs-chip-badge"></span><span class="cs-row-label"></span>';
+            return chip;
+        }, (chip, item) => {
+            chip.auraRun = item.run;
+            const badge = chip.firstElementChild;
+            if (badge.dataset.path !== (item.badge || '')) {
+                badge.dataset.path = item.badge || '';
+                badge.innerHTML = item.badge ? fileBadge(item.badge) : '';
+            }
+            setText(chip.lastElementChild, item.text);
+            setAttribute(chip, 'title', item.title);
+            setAttribute(chip, 'data-cs-tone', item.tone || null);
+            if (item.pressed !== undefined) setAttribute(chip, 'aria-pressed', String(item.pressed));
+        });
+        aura.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
+        updateQuickActions();
+    }
+
+    ['selection', 'editor-focus', 'layout', 'problems'].forEach(event => on(event, renderAgentContext)); // and renderTabs()
+
+;
+/* ui/js/desktop/apps/code-studio/aura-composer.js */
+    // Aura: the field for the next message with its chips, the ready-made tasks, dictation, send and stop. It is built once, so
+    // typed and dictated text, the cursor and the undo steps of the field outlive everything that happens around it.
+
+    const AURA_DRAFT_KEY = 'aurago.codeStudio.auraDraft.v1';
+    const AURA_DRAFT_LIMIT = 20000;
+    const AURA_FIELD_HEIGHT = 200;
+    const AURA_TASKS = ['explain', 'tests', 'comments', 'refactor'];
+
+    function createAuraComposer(host) {
+        const form = document.createElement('form');
+        form.className = 'cs-agent-form';
+        form.dataset.agentForm = '';
+        const chips = document.createElement('div');
+        chips.className = 'cs-agent-context';
+        chips.dataset.agentContext = '';
+        setAttribute(chips, 'role', 'group');
+        setAttribute(chips, 'aria-label', tr('codeStudio.auraGoesAlong', 'Goes along with the message'));
+        const box = document.createElement('textarea');
+        Object.assign(box, { name: 'message', rows: 1, autocomplete: 'off', spellcheck: false, enterKeyHint: 'send', placeholder: tr('codeStudio.agentPlaceholder', 'Task or question') });
+        setAttribute(box, 'aria-label', box.placeholder);
+        const note = document.createElement('p');
+        note.className = 'cs-agent-note';
+        note.hidden = true;
+        const tools = document.createElement('div');
+        tools.className = 'cs-agent-tools';
+        const tasks = studioButton('cs-btn is-ghost is-small', () => openMenu(tasks, () => commandMenu(AURA_TASKS), { label: tr('codeStudio.auraTasks', 'Tasks') }));
+        tasks.dataset.auraTasks = '';
+        tasks.innerHTML = `<span>${esc(tr('codeStudio.auraTasks', 'Tasks'))}</span>${csIcon('chevron-down', 11)}`;
+        setAttribute(tasks, 'aria-haspopup', 'menu');
+        const space = document.createElement('span');
+        space.className = 'cs-agent-space';
+        const send = document.createElement('button');
+        send.className = 'cs-iconbtn is-ai cs-agent-send';
+        setIcon(send, 'send', 15);
+        const stop = studioButton('cs-iconbtn cs-agent-stop', () => {
+            stopAura();
+            box.focus();
+        });
+        stop.dataset.agentStop = '';
+        setIcon(stop, 'stop', 14);
+        setAttribute(stop, 'title', tr('codeStudio.stop', 'Stop'));
+        setAttribute(stop, 'aria-label', tr('codeStudio.stop', 'Stop'));
+        tools.append(tasks, space);
+        if (window.AuraDictation) tools.append(window.AuraDictation.createButton({ target: '[name="message"]', scope: '[data-agent-form]' }));
+        tools.append(send, stop);
+        form.append(chips, box, note, tools);
+        host.append(form);
+        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop });
+        wireAuraComposer(state.aura);
+        setAuraDraft(state.agentDraft || takeStoredDraft());
+    }
+
+    function wireAuraComposer({ form, box }) {
+        box.addEventListener('input', bind(() => {
+            state.agentDraft = box.value;
+            growAuraField();
+            updateAuraComposer();
+        }));
+        box.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                form.requestSubmit();
+            } else if (event.key === 'ArrowUp' && !box.value) {
+                const last = state.agentMessages.filter(message => message.role === 'user').at(-1);
+                if (!last) return;
+                event.preventDefault();
+                setAuraDraft(last.text);
+            }
+        }));
+        form.addEventListener('submit', bind(event => {
+            event.preventDefault();
+            const message = box.value.trim();
+            if (!message || !canWrite()) return;
+            if (state.agentBusy) {
+                flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+                return;
+            }
+            setAuraDraft('');
+            sendAgentMessage(message);
+        }));
+        // A page that reloads and a window that closes leave the unsent text for the next window of the same workspace.
+        const keep = bind(storeAuraDraft);
+        window.addEventListener('pagehide', keep);
+        registerDisposer(() => {
+            window.removeEventListener('pagehide', keep);
+            keep();
+        });
+    }
+
+    function setAuraDraft(text) {
+        state.agentDraft = text;
+        state.aura.box.value = text;
+        growAuraField();
+        updateAuraComposer();
+    }
+
+    // A task from another part of the studio goes below what is already in the field, where it can be read before it is sent.
+    function addAuraTask(task) {
+        const { box } = state.aura;
+        setAuraDraft((box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + task);
+        box.focus({ preventScroll: true });
+        box.setSelectionRange(box.value.length, box.value.length);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function storeAuraDraft() {
+        const text = state && state.agentDraft;
+        if (!text || !text.trim()) return;
+        try { sessionStorage.setItem(AURA_DRAFT_KEY, JSON.stringify({ workspace: agentWorkspaceId(), text: text.slice(0, AURA_DRAFT_LIMIT) })); } catch (_) { /* storage is full or off */ }
+    }
+
+    function takeStoredDraft() {
+        try {
+            const stored = JSON.parse(sessionStorage.getItem(AURA_DRAFT_KEY) || 'null');
+            if (!stored || stored.workspace !== agentWorkspaceId() || typeof stored.text !== 'string') return '';
+            sessionStorage.removeItem(AURA_DRAFT_KEY);
+            return stored.text;
+        } catch (_) { return ''; }
+    }
+
+    function growAuraField() {
+        const { box } = state.aura;
+        if (!box.offsetParent) return; // hidden: update() of the view does it when the field shows again
+        box.style.height = 'auto';
+        box.style.height = Math.min(AURA_FIELD_HEIGHT, box.scrollHeight) + 'px';
+    }
+
+    function updateAuraComposer() {
+        const { box, note, send, stop, tasks } = state.aura;
+        const reason = canWrite() ? '' : tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.');
+        const label = tr('desktop.send', 'Send');
+        const focused = document.activeElement === stop;
+        send.hidden = state.agentBusy;
+        stop.hidden = !state.agentBusy;
+        if (focused && stop.hidden) box.focus();
+        send.disabled = !!reason || !box.value.trim();
+        setAttribute(send, 'title', reason ? `${label}\n${reason}` : label);
+        setAttribute(send, 'aria-label', label);
+        note.hidden = !reason;
+        setText(note, reason);
+        tasks.disabled = state.agentBusy;
+    }
 
     function focusAgentInput() {
-        const input = shellPart('[data-agent-panel] [name="message"]');
-        if (input) input.focus();
+        if (state.aura) state.aura.box.focus({ preventScroll: true });
     }
+
+    /* ---- The ready-made tasks ---- */
+
+    function auraTaskLabel(id) {
+        return {
+            explain: () => tr('codeStudio.explain', 'Explain'), tests: () => tr('codeStudio.generateTests', 'Generate Tests'),
+            comments: () => tr('codeStudio.generateComments', 'Generate Comments'), refactor: () => tr('codeStudio.refactor', 'Refactor')
+        }[id]();
+    }
+
+    AURA_TASKS.forEach(id => registerCommand({
+        id, category: 'aura', writes: true, label: () => auraTaskLabel(id), icon: { explain: 'ai-explain', tests: 'ai-test', comments: 'ai-document', refactor: 'ai-edit' }[id],
+        when: () => !state.agentBusy && isSourceTab(activeTab()), run: () => runCodeAction(id)
+    }));
+
+    // An empty conversation offers the tasks with their names.
+    function createAuraWelcome() {
+        const welcome = document.createElement('div');
+        welcome.className = 'cs-agent-welcome';
+        const text = document.createElement('p');
+        text.textContent = tr('codeStudio.agentWelcome', 'Ask about this project or give a task. Aura sees the open file and your selection.');
+        welcome.append(text);
+        AURA_TASKS.forEach(id => {
+            const button = studioButton('cs-quick-action cs-row', () => runCodeAction(id));
+            button.dataset.codeAction = id;
+            button.innerHTML = `${csIcon(commandTable.get(id).icon, 15)}<span class="cs-row-label">${esc(auraTaskLabel(id))}</span>`;
+            welcome.append(button);
+        });
+        return welcome;
+    }
+
+    function updateQuickActions() {
+        const aura = state && state.aura;
+        if (!aura) return;
+        aura.list.querySelectorAll('[data-code-action]').forEach(button => {
+            const reason = unavailableReason(button.dataset.codeAction);
+            button.disabled = !!reason || state.agentBusy;
+            setAttribute(button, 'title', reason || null);
+        });
+        updateAuraComposer();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-suggestion.js */
+    // Aura: taking over the code of an answer. Only Refactor and Comments answer with a replacement for the text they were given,
+    // and only as long as that text was not changed since. Every other code is copied or inserted by hand.
+
+    function auraSuggestion(message, answer, source) {
+        const blocks = AURA_MODEL.codeBlocks(answer);
+        if (!blocks.length || !blocks[0]) return null;
+        return { ...source, messageId: message.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
+    }
+
+    function suggestionCanApply(suggestion) {
+        return canWrite() && !isVirtualTab(activeTab()) && suggestion && suggestion.canReplace && suggestion.tab && !isVirtualTab(suggestion.tab) && suggestion.windowId === state.windowId &&
+            state.openTabs.includes(suggestion.tab) && suggestion.tab.path === suggestion.path &&
+            !suggestion.tab.pathMutation && (suggestion.tab.revision || 0) === suggestion.revision;
+    }
+
+    function suggestionNote(suggestion) {
+        if (suggestion.applied) return tr('codeStudio.auraApplied', 'Taken over into {{file}}. Undo takes it back.', { file: baseName(suggestion.path) });
+        if (suggestionCanApply(suggestion)) return tr('codeStudio.auraReplaces', 'Replaces the text in {{file}}.', { file: baseName(suggestion.path) });
+        return canWrite() ? tr('codeStudio.suggestionStale') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+    }
+
+    function createAuraSuggestion() {
+        const card = document.createElement('div');
+        card.className = 'cs-agent-suggestion';
+        const apply = studioButton('cs-btn is-ai', applyAgentSuggestion);
+        apply.dataset.agentApply = '';
+        apply.textContent = tr('codeStudio.auraApply', 'Take over');
+        const discard = studioButton('cs-btn is-ghost', () => {
+            state.pendingSuggestion = null;
+            renderAuraLog();
+            focusAgentInput();
+        });
+        discard.dataset.agentDiscard = '';
+        discard.textContent = tr('codeStudio.discardChanges', 'Discard Changes');
+        const note = document.createElement('p');
+        note.dataset.agentSuggestionNote = '';
+        setAttribute(note, 'role', 'status');
+        card.append(note, apply, discard);
+        return card;
+    }
+
+    function updateAuraSuggestion(card, suggestion) {
+        const apply = card.querySelector('[data-agent-apply]');
+        apply.disabled = !suggestionCanApply(suggestion);
+        apply.hidden = card.querySelector('[data-agent-discard]').hidden = !!suggestion.applied;
+        setText(card.querySelector('[data-agent-suggestion-note]'), suggestionNote(suggestion));
+    }
+
+    function updateSuggestionStatus() {
+        const card = state.pendingSuggestion && state.aura && state.aura.list.querySelector('.cs-agent-suggestion');
+        if (card) updateAuraSuggestion(card, state.pendingSuggestion);
+    }
+
+    function applyAgentSuggestion() {
+        const suggestion = state.pendingSuggestion;
+        if (!suggestion || suggestion.applied) return;
+        if (!suggestionCanApply(suggestion)) {
+            updateSuggestionStatus();
+            return;
+        }
+        const tab = suggestion.tab;
+        if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
+        if (tab.view && tab.view.state && tab.view.state.doc) {
+            tab.view.dispatch({ changes: { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, userEvent: 'input' });
+        } else if (tab.view && tab.view.textarea) {
+            tab.view.setValue(tab.content.slice(0, suggestion.from) + suggestion.text + tab.content.slice(suggestion.to));
+        }
+        suggestion.applied = true;
+        renderTabs();
+        renderStatus();
+        renderAuraLog();
+        focusAgentInput();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-session.js */
+    // Aura: the conversation of a window. Sending, stopping and starting over, the ready-made tasks, and following the files
+    // that Aura writes. state.agentMessages holds { id, role: 'user', text } and { id, role: 'agent', turn, request, text }.
+
+    let auraMessageIds = 0;
 
     function clearAgentChat() {
         state.agentMessages = [];
         state.pendingSuggestion = null;
-        renderAgentPanel();
+        renderAuraLog();
+        updateQuickActions();
         refreshHeads();
         focusAgentInput();
     }
 
-    function renderAgentPanel() {
-        const panel = viewHost('aura');
-        if (!panel) return;
-        const active = document.activeElement;
-        const typing = active && panel.contains(active) && active.name === 'message' ? [active.selectionStart, active.selectionEnd] : null;
-        const messages = state.agentMessages.map(message => {
-            const roleClass = message.role === 'user' ? 'user' : 'agent';
-            const content = message.role === 'user' ? esc(message.text) : renderMarkdown(message.text);
-            return `<div class="cs-agent-message ${roleClass}"><div class="cs-md-content">${content}</div></div>`;
-        }).join('');
-        const tasks = [['explain', 'ai-explain', tr('codeStudio.explain', 'Explain')], ['tests', 'ai-test', tr('codeStudio.generateTests', 'Tests')],
-            ['comments', 'ai-document', tr('codeStudio.generateComments', 'Comments')], ['refactor', 'ai-edit', tr('codeStudio.refactor', 'Refactor')]];
-        // An empty chat offers the four tasks with their names. Once there is a conversation they stay at hand in the field below.
-        const quickActions = messages ? '' : `<div class="cs-quick-actions">${tasks.map(([id, icon, label]) =>
-            `<button type="button" class="cs-quick-action cs-row" data-code-action="${id}">${csIcon(icon, 15)}<span class="cs-row-label">${esc(label)}</span></button>`).join('')}</div>`;
-        const taskButtons = !messages ? '' : tasks.map(([id, icon, label]) =>
-            `<button type="button" class="cs-iconbtn" data-code-action="${id}" aria-label="${esc(label)}">${csIcon(icon, 15)}</button>`).join('');
-        const welcome = `<div class="cs-agent-welcome"><p>${esc(tr('codeStudio.agentWelcome', 'Ask about this project or give a task. Aura sees the open file and your selection.'))}</p>${quickActions}</div>`;
-
-        const pending = state.pendingSuggestion;
-        const suggestion = pending ? `<div class="cs-agent-suggestion cs-card">
-            <div class="cs-card-head">
-                <strong class="cs-row-label">${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}</strong>
-                <button type="button" class="cs-iconbtn is-small is-ai" data-agent-apply${suggestionCanApply(pending) ? '' : ' disabled'} title="${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}" aria-label="${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}">${csIcon('check', 15)}</button>
-                <button type="button" class="cs-iconbtn is-small" data-agent-copy title="${esc(tr('desktop.copy'))}" aria-label="${esc(tr('desktop.copy'))}">${csIcon('copy', 15)}</button>
-                <button type="button" class="cs-iconbtn is-small" data-agent-discard title="${esc(tr('codeStudio.discardChanges', 'Discard Changes'))}" aria-label="${esc(tr('codeStudio.discardChanges', 'Discard Changes'))}">${csIcon('x', 15)}</button>
-            </div>
-            <p data-agent-suggestion-note>${esc(suggestionNote(pending))}</p>
-            <pre>${esc(pending.text)}</pre>
-        </div>` : '';
-
-        const typingIndicator = state.agentBusy ? `<div class="cs-agent-typing"><span class="cs-typing-dot"></span><span class="cs-typing-dot"></span><span class="cs-typing-dot"></span></div>` : '';
-
-        const placeholder = tr('codeStudio.agentPlaceholder', 'Task or question');
-        const send = state.agentBusy
-            ? `<button type="button" class="cs-iconbtn cs-agent-stop" data-agent-stop title="${esc(tr('codeStudio.stop', 'Stop'))}" aria-label="${esc(tr('codeStudio.stop', 'Stop'))}">${csIcon('stop', 14)}</button>`
-            : `<button type="submit" class="cs-iconbtn is-ai cs-agent-send" title="${esc(tr('desktop.send', 'Send'))}" aria-label="${esc(tr('desktop.send', 'Send'))}"${(state.agentDraft || '').trim() ? '' : ' disabled'}>${csIcon('send', 15)}</button>`;
-        panel.innerHTML = `<div class="cs-agent-log cs-scroll" role="log" aria-live="polite">${messages || welcome}${typingIndicator}${suggestion}</div>
-        <form class="cs-agent-form" data-agent-form>
-            <div class="cs-agent-context" data-agent-context></div>
-            <textarea name="message" rows="1" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">${esc(state.agentDraft || '')}</textarea>
-            <div class="cs-agent-tools">${taskButtons}<span class="cs-agent-space"></span>
-                ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[name="message"]', scope: '[data-agent-form]' }) : ''}
-                ${send}
-            </div>
-        </form>`;
-        renderAgentContext();
-        updatePolicyControls();
-        panel.querySelectorAll('[data-code-action]').forEach(btn => {
-            btn.addEventListener('click', bind(() => runCodeAction(btn.dataset.codeAction)));
-        });
-        // The panel is rebuilt on every message; keep typed and dictated text across re-renders.
-        const box = panel.querySelector('[name="message"]');
-        const grow = () => {
-            box.style.height = 'auto';
-            box.style.height = Math.min(180, box.scrollHeight) + 'px';
-        };
-        box.addEventListener('input', bind(() => {
-            state.agentDraft = box.value;
-            const button = panel.querySelector('.cs-agent-send');
-            if (button) button.disabled = !box.value.trim();
-            grow();
-        }));
-        box.addEventListener('keydown', event => {
-            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-            event.preventDefault();
-            box.form.requestSubmit();
-        });
-        if (box.value) grow();
-        panel.querySelector('[data-agent-form]').addEventListener('submit', bind(event => {
-            event.preventDefault();
-            const input = event.currentTarget.elements.message;
-            const message = input.value.trim();
-            if (!message || state.agentBusy) return;
-            input.value = '';
-            state.agentDraft = '';
-            sendAgentMessage(message);
-        }));
-        const stopBtn = panel.querySelector('[data-agent-stop]');
-        if (stopBtn) stopBtn.addEventListener('click', bind(() => {
-            if (state.agentAbortController) {
-                state.agentAbortController.abort();
-                state.agentAbortController = null;
-            }
-            const last = state.agentMessages.at(-1);
-            if (last && last.role === 'agent') last.text = tr('codeStudio.stopped', 'Stopped');
-            state.agentBusy = false;
-            renderAgentPanel();
-        }));
-        const apply = panel.querySelector('[data-agent-apply]');
-        if (apply) apply.addEventListener('click', bind(applyAgentSuggestion));
-        const copy = panel.querySelector('[data-agent-copy]');
-        if (copy) copy.addEventListener('click', bind(() => copyTextToClipboard(pending.text)));
-        const discard = panel.querySelector('[data-agent-discard]');
-        if (discard) discard.addEventListener('click', bind(() => {
-            state.pendingSuggestion = null;
-            renderAgentPanel();
-        }));
-        panel.querySelectorAll('.cs-md-code-copy').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const code = btn.closest('pre')?.querySelector('code');
-                if (code) {
-                    copyTextToClipboard(code.textContent);
-                }
-            }));
-        });
-        const log = panel.querySelector('.cs-agent-log');
-        if (log) log.scrollTop = log.scrollHeight;
-        if (typing) {
-            box.focus({ preventScroll: true });
-            box.setSelectionRange(Math.min(typing[0], box.value.length), Math.min(typing[1], box.value.length));
-        }
-    }
-
-    // What goes along with the next message: the open file and the selected lines.
-    function renderAgentContext() {
-        const host = shellPart('[data-agent-panel] [data-agent-context]');
-        if (!host) return;
-        const tab = activeTab();
-        const selection = isSourceTab(tab) ? codeStudioSelection() : { text: '' };
-        const view = focusedEditorView(tab);
-        let lines = '';
-        if (selection.text && view && view.state) {
-            const from = view.state.doc.lineAt(selection.from).number;
-            const to = view.state.doc.lineAt(selection.to).number;
-            lines = from === to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
-        }
-        const signature = isSourceTab(tab) ? tab.path + '|' + lines : '';
-        updateQuickActions();
-        if (host.dataset.signature === signature) return;
-        host.dataset.signature = signature;
-        host.hidden = !signature;
-        host.innerHTML = signature ? `<span class="cs-chip" title="${esc(tab.path)}">${fileBadge(tab.path)}<span class="cs-row-label">${esc(baseName(tab.path))}</span></span>${lines ? `<span class="cs-chip">${esc(lines)}</span>` : ''}` : '';
-    }
-
-    function updateQuickActions() {
-        const panel = viewHost('aura');
-        if (!panel) return;
-        panel.querySelectorAll('[data-code-action]').forEach(button => {
-            const id = button.dataset.codeAction;
-            const label = button.getAttribute('aria-label'); // only the buttons without a written name have one
-            const reason = unavailableReason(id);
-            button.disabled = !!reason || state.agentBusy;
-            setAttribute(button, 'title', label ? titleWithReason(label, id) : reason || null);
-        });
-    }
-
-    ['selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext)); // and renderTabs()
-
-    function renderMarkdown(text) {
-        if (!text) return '';
-        const blocks = [];
-        const inline = [];
-        const marker = '\u0000';
-        let source = String(text).replace(/\r\n?/g, '\n');
-        source = source.replace(/```([\w+#.-]*)[ \t]*\n([\s\S]*?)```/g, (_, lang, code) => {
-            const language = String(lang || '').toLowerCase();
-            const index = blocks.length;
-            blocks.push(`<pre${language ? ` data-lang="${esc(language)}"` : ''}><code class="language-${esc(language || 'text')}">${esc(code.replace(/\n$/, ''))}</code><button type="button" class="cs-md-code-copy">${esc(tr('desktop.copy'))}</button></pre>`);
-            return `\n${marker}BLOCK${index}${marker}\n`;
-        });
-        source = source.replace(/`([^`\n]+)`/g, (_, code) => {
-            inline.push(`<code>${esc(code)}</code>`);
-            return `${marker}INLINE${inline.length - 1}${marker}`;
-        });
-        let html = esc(source);
-        html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-        html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-        html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-        html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-        html = html.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>');
-        html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
-        html = html.replace(/^---$/gm, '<hr>');
-        html = html.replace(/^[\-\*] (.+)$/gm, '<li data-list="ul">$1</li>');
-        html = html.replace(/^\d+\. (.+)$/gm, '<li data-list="ol">$1</li>');
-        html = html.replace(/((?:<li data-list="ul">.*<\/li>\n?)+)/g, '<ul>$1</ul>');
-        html = html.replace(/((?:<li data-list="ol">.*<\/li>\n?)+)/g, '<ol>$1</ol>');
-        html = html.replace(/ data-list="(?:ul|ol)"/g, '');
-        html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => `<a href="${sanitizeMarkdownHref(href)}" target="_blank" rel="noopener">${label}</a>`);
-        html = html.replace(/^(?!<[a-z/]|\u0000)((?!<).+)$/gm, '<p>$1</p>');
-        html = html.replace(/<p>\s*<\/p>/g, '');
-        html = html.replace(/\u0000BLOCK(\d+)\u0000/g, (_, index) => blocks[Number(index)] || '');
-        html = html.replace(/\u0000INLINE(\d+)\u0000/g, (_, index) => inline[Number(index)] || '');
-        return html;
-    }
-
-    function sanitizeMarkdownHref(rawHref) {
-        const href = String(rawHref || '').trim();
-        try {
-            const parsed = new URL(href, window.location.origin);
-            const protocol = parsed.protocol;
-            if (protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:') {
-                return href;
-            }
-        } catch (_) {}
-        return '#';
-    }
-
-    function toggleAgentPanel() {
-        toggleView('aura');
-    }
-
     async function sendAgentMessage(message, intent) {
         const target = state;
-        if (!isLiveInstance(target)) return;
-        if (state.agentBusy) return;
+        if (!isLiveInstance(target) || state.agentBusy || !canWrite()) return;
         const tab = activeTab();
         const selection = codeStudioSelection();
         const source = {
@@ -9783,58 +11010,79 @@
             to: selection.text ? selection.to : editorValue(tab).length
         };
         const controller = new AbortController();
-        const reply = { role: 'agent', text: tr('desktop.thinking', 'Working...') };
-        let context;
-        runWithInstance(target, () => {
-            state.agentMessages.push({ role: 'user', text: message });
-            state.agentMessages.push(reply);
-            state.agentBusy = true;
-            state.agentAbortController = controller;
-            state.pendingSuggestion = null;
-            context = codeStudioAgentContext();
-            showView('aura');
-            renderAgentPanel();
-            refreshHeads();
-            emit('agent-turn', { phase: 'start', message, intent: intent || '' });
-        });
+        const reply = { id: ++auraMessageIds, role: 'agent', turn: AURA_MODEL.newTurn(), request: { message, intent }, get text() { return AURA_MODEL.turnText(this.turn); } };
+        const context = codeStudioAgentContext();
+        if (!showView('aura') || !state.aura) return;
+        state.agentMessages.push({ id: ++auraMessageIds, role: 'user', text: message }, reply);
+        state.agentBusy = true;
+        state.agentAbortController = controller;
+        state.pendingSuggestion = null;
+        state.aura.started = Date.now();
+        renderAuraLog();
+        updateQuickActions();
+        followAura();
+        refreshHeads();
+        sayAura(tr('codeStudio.auraWorking', 'Aura is working'));
+        emit('agent-turn', { phase: 'start', message, intent: intent || '' });
+        const current = () => isLiveInstance(target) && target.agentAbortController === controller && !controller.signal.aborted;
+        const clock = setInterval(() => { if (current()) runWithInstance(target, scheduleAuraDraw); }, 1000);
+        const end = {};
         try {
-            const response = await api('/api/desktop/chat', {
-                method: 'POST',
-                body: JSON.stringify({ message, context }),
-                signal: controller.signal
+            const { complete } = await runAuraTurn({
+                message, context, signal: controller.signal,
+                onEvent: event => { if (current()) runWithInstance(target, () => receiveAuraEvent(reply.turn, event)); }
             });
-            if (!isLiveInstance(target) || target.agentAbortController !== controller || controller.signal.aborted) return;
-            const answer = response.answer || tr('desktop.done', 'Done');
-            runWithInstance(target, () => {
-                reply.text = answer;
-                const suggestion = extractFirstCodeBlock(answer);
-                if (suggestion) state.pendingSuggestion = {
-                    ...source, text: suggestion,
-                    canReplace: ['refactor', 'comments'].includes(intent) && (answer.match(/```/g) || []).length === 2
-                };
-            });
+            end.complete = complete;
         } catch (err) {
-            if (isLiveInstance(target) && target.agentAbortController === controller && err.name !== 'AbortError') {
-                runWithInstance(target, () => {
-                    reply.text = err.message || String(err);
-                });
-            }
+            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? err.message : '' };
         } finally {
-            if (isLiveInstance(target) && target.agentAbortController === controller) {
-                runWithInstance(target, () => {
-                    state.agentBusy = false;
-                    state.agentAbortController = null;
-                    renderAgentPanel();
-                    refreshHeads();
-                    emit('agent-turn', { phase: 'end', message, intent: intent || '', reply: reply.text });
-                });
-            }
+            clearInterval(clock);
         }
+        if (current()) runWithInstance(target, () => finishAuraTurn(reply, end, source));
+    }
+
+    function receiveAuraEvent(turn, event) {
+        if ((event.event || event.type) === 'action_approval') {
+            if (window.AuraActionPolicy) window.AuraActionPolicy.show(event);
+            return;
+        }
+        AURA_MODEL.reduceTurn(turn, event);
+        const part = turn.parts.at(-1);
+        if (part && part.kind === 'question' && !part.told) {
+            part.told = true;
+            sayAura(tr('codeStudio.auraAsks', 'Aura has a question: {{question}}', { question: part.text }));
+        }
+        scheduleAuraDraw();
+    }
+
+    function finishAuraTurn(reply, end, source) {
+        AURA_MODEL.endTurn(reply.turn, end);
+        if (!reply.turn.parts.length && reply.turn.status === 'done') reply.turn.parts.push({ id: 0, kind: 'text', text: tr('desktop.done', 'Done'), closed: true });
+        state.agentBusy = false;
+        state.agentAbortController = null;
+        if (reply.turn.status === 'done') state.pendingSuggestion = auraSuggestion(reply, reply.text, source);
+        renderAuraLog();
+        updateQuickActions();
+        refreshHeads();
+        sayAura(reply.turn.status === 'done' ? tr('codeStudio.auraAnswerThere', 'The answer is there') : reply.turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(reply.turn.error).text);
+        emit('agent-turn', { phase: 'end', message: reply.request.message, intent: reply.request.intent || '', reply: reply.text });
+    }
+
+    // Ending the request ends the task on the server. What Aura wrote and did until then stays.
+    function stopAura() {
+        const controller = state.agentAbortController;
+        if (!controller) return;
+        controller.abort();
+        finishAuraTurn(state.agentMessages.at(-1), { stopped: true }, {});
+    }
+
+    function toggleAgentPanel() {
+        toggleView('aura');
     }
 
     function runCodeAction(action) {
         const tab = activeTab();
-        if (!tab || isVirtualTab(tab) || action !== 'explain' && !canWrite()) return;
+        if (!isSourceTab(tab) || !canWrite()) return;
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
         const vars = { target, path: tab.path };
@@ -9844,13 +11092,8 @@
             tests: tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
             refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
         };
+        state.agentLeftOut = ''; // the task is about this file
         sendAgentMessage(prompts[action] || prompts.explain, action);
-    }
-
-    // 'local' or the id of a saved folder on another computer.
-    function agentWorkspaceId() {
-        const id = state && state.workspaceId;
-        return typeof id === 'string' && id ? id : 'local';
     }
 
     // code_studio_file_changed {workspace_id, path} follows code_studio_workspace writes (path '' after run_command).
@@ -9875,72 +11118,9 @@
         registerDisposer(() => { if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent); });
     }
 
-    function codeStudioAgentContext() {
-        const tab = activeTab();
-        const cursor = codeStudioCursor();
-        const selection = codeStudioSelection();
-        const content = tab ? editorValue(tab) : '';
-        return {
-            source: 'code-studio',
-            workspace_id: agentWorkspaceId(),
-            current_file: tab && !isVirtualTab(tab) ? tab.path : '',
-            current_language: tab ? tab.language : '',
-            current_content: selection.text ? '' : content,
-            cursor_line: cursor.line,
-            cursor_column: cursor.column,
-            selected_text: selection.text,
-            open_files: state.openTabs.filter(item => !isVirtualTab(item)).map(item => item.path)
-        };
-    }
-
-    function extractFirstCodeBlock(text) {
-        const match = String(text || '').match(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/);
-        return match ? match[1].trimEnd() : '';
-    }
-
-    function suggestionCanApply(suggestion) {
-        return canWrite() && !isVirtualTab(activeTab()) && suggestion && suggestion.canReplace && suggestion.tab && !isVirtualTab(suggestion.tab) && suggestion.windowId === state.windowId &&
-            state.openTabs.includes(suggestion.tab) && suggestion.tab.path === suggestion.path &&
-            !suggestion.tab.pathMutation && (suggestion.tab.revision || 0) === suggestion.revision;
-    }
-
-    function suggestionNote(suggestion) {
-        if (!suggestion.canReplace) return tr('codeStudio.suggestionCopyOnly');
-        return suggestionCanApply(suggestion) ? suggestion.path : tr('codeStudio.suggestionStale');
-    }
-
-    function updateSuggestionStatus() {
-        const suggestion = state.pendingSuggestion;
-        if (!suggestion) return;
-        const apply = state.root.querySelector('[data-agent-apply]');
-        const note = state.root.querySelector('[data-agent-suggestion-note]');
-        if (apply) apply.disabled = !suggestionCanApply(suggestion);
-        if (note) note.textContent = suggestionNote(suggestion);
-    }
-
-    function applyAgentSuggestion() {
-        const suggestion = state.pendingSuggestion;
-        if (!suggestion) return;
-        if (!suggestionCanApply(suggestion)) {
-            updateSuggestionStatus();
-            return;
-        }
-        const tab = suggestion.tab;
-        if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
-        if (tab.view && tab.view.state && tab.view.state.doc) {
-            tab.view.dispatch({ changes: { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, userEvent: 'input' });
-        } else if (tab.view && tab.view.textarea) {
-            tab.view.setValue(tab.content.slice(0, suggestion.from) + suggestion.text + tab.content.slice(suggestion.to));
-        }
-        state.pendingSuggestion = null;
-        renderTabs();
-        renderStatus();
-        renderAgentPanel();
-    }
-
+    // The menu on the text of the editor.
     function showCodeActionMenu(event) {
         const tab = activeTab();
-        const hasSelection = !!codeStudioSelection().text;
         const items = [];
         if (tab) {
             items.push({ id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !tab.modified, action: bind(() => saveCurrentFile()) });
@@ -9948,16 +11128,42 @@
             items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(tab.path)) });
             items.push({ separator: true });
         }
-        items.push({ id: 'explain', label: tr('codeStudio.explain', 'Explain'), icon: 'ai-explain', disabled: !tab, action: bind(() => runCodeAction('explain')) });
-        items.push({ id: 'comments', label: tr('codeStudio.generateComments', 'Generate Comments'), icon: 'ai-document', disabled: !tab, action: bind(() => runCodeAction('comments')) });
-        items.push({ id: 'tests', label: tr('codeStudio.generateTests', 'Generate Tests'), icon: 'ai-test', disabled: !tab, action: bind(() => runCodeAction('tests')) });
-        items.push({ id: 'refactor', label: tr('codeStudio.refactor', 'Refactor'), icon: 'ai-edit', disabled: !tab, action: bind(() => runCodeAction('refactor')) });
-        if (hasSelection) {
+        AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
+        if (codeStudioSelection().text) {
             items.push({ separator: true });
             items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => showView('aura', { focus: true })) });
         }
         showStudioContextMenu(event, items);
     }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-view.js */
+    // Aura: the view of the right dock. state.aura holds its elements from the first showing on.
+
+    registerView({
+        id: 'aura', dock: 'right', order: 10, icon: 'spark', tabIcon: true, shortcut: 'Ctrl+Shift+A',
+        title: () => tr('codeStudio.auraView', 'Aura'),
+        mount(host) {
+            host.classList.add('cs-agent');
+            host.dataset.agentPanel = '';
+            state.aura = { started: Date.now() };
+            createAuraLog(host);
+            createAuraComposer(host);
+            renderAuraLog();
+            renderAgentContext();
+            return {
+                update() {
+                    renderAuraLog();
+                    renderAgentContext();
+                    growAuraField();
+                },
+                focus: focusAgentInput,
+                actions: () => [{
+                    id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: state.agentBusy || !state.agentMessages.length, run: clearAgentChat
+                }]
+            };
+        }
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/terminal.js */
@@ -11277,6 +12483,46 @@
         return BACKOFF_MS[Math.min(index, BACKOFF_MS.length - 1)];
     }
 
+    // An address as people paste it: user@host, host:port or both. An IPv6 address keeps its colons.
+    function splitAddress(text) {
+        let host = String(text || '').trim().replace(/^ssh:\/\//i, '').replace(/\/+$/, '');
+        const at = host.lastIndexOf('@');
+        const user = at > 0 ? host.slice(0, at) : '';
+        if (at >= 0) host = host.slice(at + 1);
+        const port = /^(\[[^\]]+\]|[^:]+):(\d{1,5})$/.exec(host);
+        return { host: port ? port[1] : host, user, port: port ? port[2] : '' };
+    }
+
+    // The fingerprint of a host key in pieces that an eye can follow. Joined they are the text the server shows.
+    function fingerprintParts(fingerprint) {
+        const value = String(fingerprint || '');
+        const cut = value.indexOf(':') + 1;
+        return { algorithm: value.slice(0, cut), groups: value.slice(cut).match(/.{1,4}/g) || [] };
+    }
+    // Compares pasted text (a fingerprint or the whole line of ssh-keygen) with the fingerprint: '', 'same', 'different' or
+    // 'unreadable' when there is no whole fingerprint in it.
+    function compareFingerprint(pasted, fingerprint) {
+        const text = String(pasted || '').trim();
+        if (!text) return '';
+        const bare = value => value.replace(/=+$/, '');
+        const known = bare(String(fingerprint || ''));
+        const found = /SHA256:[A-Za-z0-9+/]+=*/.exec(text) || /^[A-Za-z0-9+/]{43}=?$/.exec(text);
+        if (!found) return 'unreadable';
+        const other = bare(found[0].startsWith('SHA256:') ? found[0] : 'SHA256:' + found[0]);
+        if (other === known) return 'same';
+        return other.length < known.length ? 'unreadable' : 'different';
+    }
+    // What to type on the other computer to see its fingerprint, and on the AuraGo server to forget an old key.
+    function showKeyCommand(keyType) {
+        const type = /ed25519/.test(keyType) ? 'ed25519' : /ecdsa/.test(keyType) ? 'ecdsa' : 'rsa';
+        return 'ssh-keygen -lf /etc/ssh/ssh_host_' + type + '_key.pub';
+    }
+    function forgetKeyCommand(device) {
+        const host = String(device && device.host || '');
+        const port = Number(device && device.port) || 22;
+        return HOST_PATTERN.test(host) && host[0] !== '-' ? 'ssh-keygen -R ' + (port === 22 ? host : '"[' + host + ']:' + port + '"') : '';
+    }
+
     // Error values are keys of the form messages: required, host, port, key.
     function validateHostForm(values) {
         const v = values || {};
@@ -11327,12 +12573,14 @@
         if (!q) return (devices || []).slice();
         return (devices || []).filter(device => [device.name, device.host, device.user, deviceAddress(device)].some(value => String(value || '').toLowerCase().includes(q)));
     }
-    function recentRoots(workspaces, deviceId) {
-        const roots = [];
-        (workspaces || []).filter(ws => ws.kind === 'ssh' && ws.deviceId === deviceId)
-            .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
-            .forEach(ws => { if (!roots.includes(ws.root)) roots.push(ws.root); });
-        return roots.slice(0, 5);
+    // Saved folders are found by their name, their place and the computer.
+    function filterSaved(workspaces, query) {
+        const q = String(query || '').trim().toLowerCase();
+        return (workspaces || []).filter(ws => ws.kind === 'ssh' && (!q || [ws.label, ws.deviceName, ws.host, ws.root].some(value => String(value || '').toLowerCase().includes(q))));
+    }
+    // The short name of a folder: its label or the last part of its path.
+    function folderName(ws) {
+        return ws.label || String(ws.root || '').split('/').filter(Boolean).pop() || '/';
     }
     // {value, unit} for Intl.RelativeTimeFormat; null when never used.
     function relativeTime(ts, now) {
@@ -11352,8 +12600,9 @@
         displayRoot, tildePath, userAtHost, workspaceLabel,
         normalizeRemotePath, expandHome, remoteParent, remoteBreadcrumbs, normalizeBrowse,
         readSessions, writeSession, forgetSession, readActive, writeActive,
-        classifyError, backoffDelay, validateHostForm,
-        normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, recentRoots, relativeTime
+        classifyError, backoffDelay, validateHostForm, splitAddress,
+        fingerprintParts, compareFingerprint, showKeyCommand, forgetKeyCommand,
+        normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, filterSaved, folderName, relativeTime
     };
 });
 
@@ -11361,12 +12610,12 @@
 /* ui/js/desktop/apps/code-studio/workspace.js */
     // Workspaces: the container or a folder on an SSH server. The menu and the state in the status bar, the connection with
     // its banner and its retries, the sessions of each workspace, and the switch from one to the other. The calculations
-    // are in workspace-model.js, the dialog that connects is in workspace-connect.js.
+    // are in workspace-model.js, the reasons of a failure in workspace-errors.js, the dialog that connects is in
+    // workspace-connect.js.
     // For the other parts: state.workspaceId, activeWorkspace(), workspaceIsRemote(), workspaceHostLabel(),
     // workspaceHas(name), workspaceURL(url), workspaceSocketURL(path, instance), workspaceShellCommand(command).
 
     const WS_MODEL = window.CodeStudioWorkspaceModel;
-    const WS_KEY_FILE_LIMIT = 64 * 1024;
 
     function workspaceIsRemote(instance = state) { return !!instance && WS_MODEL.isRemote(instance.workspaceId); }
     function activeWorkspace(instance = state) { return (instance && instance.workspace) || WS_MODEL.localWorkspace(); }
@@ -11396,7 +12645,7 @@
             case 'connected': return tr('codeStudio.workspaceStatusConnected', 'Connected');
             case 'connecting': return tr('codeStudio.workspaceStatusConnecting', 'Connecting…');
             case 'lost': return tr('codeStudio.workspaceStatusLost', 'Connection lost');
-            case 'hostkey': return tr('codeStudio.workspaceTrustTitle', 'Unknown host key');
+            case 'hostkey': return tr('codeStudio.workspaceCheckKey', 'Compare the key');
             case 'error': return tr('codeStudio.workspaceStatusError', 'Connection failed');
             case 'disconnected': return tr('codeStudio.workspaceStatusDisconnected', 'Not connected');
             default: return tr('codeStudio.workspaceLocal', 'Local workspace');
@@ -11406,27 +12655,10 @@
         if (state && ws.id === state.workspaceId) return workspaceChipState();
         return ws.connected ? 'connected' : 'disconnected';
     }
-    function workspaceErrorText(kind, details) {
-        const vars = Object.assign({ host: workspaceHostLabel(), path: '', error: '' }, details || {});
-        switch (kind) {
-            case 'host_key_mismatch': return tr('codeStudio.workspaceErrorHostKeyMismatch', 'The host key of {{host}} has changed. Code Studio does not connect until known_hosts is fixed.', vars);
-            case 'auth': return tr('codeStudio.workspaceErrorAuth', 'Sign-in to {{host}} failed. Check the user name and the password or key.', vars);
-            case 'unreachable': return tr('codeStudio.workspaceErrorUnreachable', '{{host}} cannot be reached.', vars);
-            case 'not_directory': return tr('codeStudio.workspaceErrorNotDirectory', '{{path}} is not a folder.', vars);
-            case 'not_found': return tr('codeStudio.workspaceErrorNotFound', '{{path}} does not exist.', vars);
-            case 'workspace_not_found': return tr('codeStudio.workspaceMissing', 'This SSH workspace no longer exists. Code Studio switched to the local workspace.', vars);
-            default: return tr('codeStudio.workspaceErrorOther', 'Something went wrong: {{error}}', vars);
-        }
-    }
-    function workspaceFormErrorText(code) {
-        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter a host name or IP address, without user or scheme');
-        if (code === 'port') return tr('codeStudio.workspaceFormBadPort', 'Port 1–65535');
-        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN');
-        return tr('codeStudio.workspaceFormRequired', 'Required');
-    }
+    // Empty for something that was never used.
     function workspaceLastUsedText(ts) {
         const rel = WS_MODEL.relativeTime(ts, Date.now());
-        if (!rel) return tr('codeStudio.workspaceNeverUsed', 'Never used');
+        if (!rel) return '';
         try {
             return new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: 'auto' }).format(rel.value, rel.unit);
         } catch (_) {
@@ -11498,8 +12730,7 @@
     // A failed save keeps the tab dirty (saveTab never clears modified on error); remote workspaces also get a toast.
     function workspaceSaveFailed(tab, err) {
         if (!workspaceIsRemote() || !tab) return;
-        const kind = WS_MODEL.classifyError(err);
-        const error = kind === 'unreachable' ? workspaceErrorText('unreachable') : (err && err.message || String(err || ''));
+        const error = workspaceErrorText(workspaceErrorKind(err), { path: tab.path });
         workspaceToast(tr('codeStudio.workspaceSaveFailedToast', '{{file}} was not saved. {{error}} Your changes stay in the tab.', { file: baseName(tab.path), error }));
     }
 
@@ -11523,6 +12754,7 @@
         const host = workspaceHostLabel();
         const error = state.workspaceError || {};
         let text;
+        let detail = '';
         let actions;
         if (status === 'connecting') {
             text = tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host;
@@ -11531,14 +12763,18 @@
             text = tr('codeStudio.workspaceLost', 'Connection to {{host}} lost', { host });
             actions = ['reconnect', 'local'];
         } else if (status === 'hostkey') {
-            text = tr('codeStudio.workspaceTrustTitle', 'Unknown host key') + ': ' + host;
+            const trouble = workspaceTrouble('unknown_host_key', { host });
+            text = trouble.title;
+            detail = trouble.text;
             actions = ['review', 'local'];
         } else {
-            text = workspaceErrorText(error.kind, { host, path: activeWorkspace().root, error: error.message || '' });
-            actions = error.kind === 'host_key_mismatch' ? ['local'] : ['reconnect', 'local'];
+            const trouble = workspaceTrouble(error.kind, { host, path: activeWorkspace().root });
+            text = trouble.title;
+            detail = trouble.text;
+            actions = error.kind === 'host_key_mismatch' ? ['review', 'local'] : ['reconnect', 'local'];
         }
         const seconds = status === 'lost' && state.workspaceRetryAt ? Math.max(0, Math.ceil((state.workspaceRetryAt - Date.now()) / 1000)) : -1;
-        const detail = seconds >= 0 ? tr('codeStudio.workspaceRetryIn', 'Retrying in {{seconds}} s', { seconds }) : '';
+        if (seconds >= 0) detail = tr('codeStudio.workspaceRetryIn', 'Retrying in {{seconds}} s', { seconds });
         const signature = [status, text, actions.join(',')].join('|');
         banner.hidden = false;
         banner.dataset.wsBannerState = status;
@@ -11556,7 +12792,7 @@
             review: tr('codeStudio.workspaceReviewHostKey', 'Review host key…')
         };
         banner.innerHTML = `<span class="cs-ws-banner-icon">${status === 'connecting' ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon('warning', 16)}</span>
-            <span class="cs-ws-banner-text"><strong>${esc(text)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail aria-hidden="true">${esc(detail)}</span></span>
+            <span class="cs-ws-banner-text"><strong>${esc(text)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${seconds >= 0 ? ' aria-hidden="true"' : ''}>${esc(detail)}</span></span>
             <span class="cs-ws-banner-actions">${actions.map(action => `<button type="button" class="cs-btn is-small${action === 'local' ? '' : ' is-primary'}" data-ws-banner-action="${action}">${esc(labels[action])}</button>`).join('')}</span>`;
         banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => workspaceBannerAction(button.dataset.wsBannerAction))));
     }
@@ -11576,6 +12812,7 @@
         renderStatus();
         workspaceRenderBanner();
         workspaceUpdateWindowTitle();
+        if (state.workspaceMenu && state.workspaceMenu.open) state.workspaceMenu.update();
     }
 
     // --- List -----------------------------------------------------------------------------------
@@ -11608,7 +12845,7 @@
         } catch (err) {
             if (!isLiveInstance(target)) return;
             if (err.status !== 404) {
-                runWithInstance(target, () => workspaceToast(workspaceErrorText('other', { error: err.message })));
+                runWithInstance(target, () => workspaceToast(workspaceErrorText(workspaceErrorKind(err))));
                 return;
             }
         }
@@ -11666,12 +12903,13 @@
 
     function workspaceConnectFailed(err) {
         const instance = state;
-        const kind = WS_MODEL.classifyError(err);
+        const kind = workspaceErrorKind(err);
         if (kind === 'workspace_not_found') {
             workspaceForgetMissing();
             return;
         }
-        instance.workspaceError = { kind, message: err && err.message ? err.message : String(err || '') };
+        logWorkspaceError('connection', err);
+        instance.workspaceError = { kind };
         instance.workspaceWasLost = true;
         if (kind === 'unknown_host_key') {
             instance.workspaceStatus = 'hostkey';
@@ -11861,11 +13099,17 @@
                     next = WS_MODEL.mergeWorkspace(next, await apiClient.connectWorkspace(next.id, options.trust || ''));
                 } catch (err) {
                     if (!isLiveInstance(target)) return false;
-                    const kind = WS_MODEL.classifyError(err);
+                    const kind = workspaceErrorKind(err);
                     const failed = next;
                     runWithInstance(target, () => {
-                        if (kind === 'unknown_host_key') openConnectDialog({ deviceId: failed.deviceId, path: failed.root });
-                        else workspaceToast(tr('codeStudio.workspaceSwitchFailed', 'Could not open {{workspace}}: {{error}}', { workspace: workspaceDisplayLabel(failed), error: workspaceErrorText(kind, { host: workspaceHostLabel(failed), path: failed.root, error: err.message || String(err) }) }));
+                        logWorkspaceError('switch', err);
+                        if (kind === 'workspace_not_found') {
+                            target.workspaces = target.workspaces.filter(ws => ws.id !== failed.id);
+                            workspaceToast(workspaceErrorText(kind));
+                            return;
+                        }
+                        // The dialog has the room for the cause, the remedy and another try.
+                        openConnectDialog({ deviceId: failed.deviceId, path: failed.root });
                     });
                     return false;
                 } finally {
@@ -11892,7 +13136,7 @@
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}...', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
-        if (instance.agentAbortController) instance.agentAbortController.abort();
+        stopAura();
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();
@@ -11963,7 +13207,8 @@
     function openWorkspaceMenu(anchor) {
         const instance = state;
         const label = tr('codeStudio.workspaceMenu', 'Workspaces');
-        const menu = openMenu(anchor || workspaceMenuAnchor(), workspaceMenuItems, { className: 'cs-ws-menu', label, title: label, minWidth: 260 });
+        const menu = openMenu(anchor || workspaceMenuAnchor(), workspaceMenuItems, { className: 'cs-ws-menu', label, title: label, minWidth: 320 });
+        instance.workspaceMenu = menu;
         if (menu) workspaceLoadList(instance).then(bindInstance(instance, () => { if (menu.open) menu.update(); }));
         return menu;
     }
@@ -11975,32 +13220,94 @@
 
     function workspaceMenuItems() {
         const remotes = state.workspaces.filter(ws => ws.kind === 'ssh');
-        const item = ws => ({
-            type: 'radio', icon: ws.kind === 'ssh' ? 'server' : 'container', checked: ws.id === state.workspaceId, label: workspaceDisplayLabel(ws),
-            hint: ws.kind === 'ssh' ? `${workspaceHostLabel(ws)}:${WS_MODEL.displayRoot(ws)}` : tr('codeStudio.workspaceLocalSub', 'Container \u00b7 /workspace'),
-            detail: ws.kind === 'ssh' ? workspaceStatusText(workspaceDotState(ws)) : '', run: () => switchWorkspace(ws.id)
-        });
+        const address = ws => `${workspaceHostLabel(ws)}:${WS_MODEL.displayRoot(ws)}`;
+        const item = ws => {
+            const remote = ws.kind === 'ssh';
+            const status = remote ? workspaceDotState(ws) : '';
+            return {
+                type: 'radio', icon: remote ? 'server' : 'container', checked: ws.id === state.workspaceId, label: workspaceDisplayLabel(ws),
+                hint: remote ? address(ws) : tr('codeStudio.workspaceLocalSub', 'Container \u00b7 /workspace'),
+                detail: remote ? workspaceStatusText(status) : '', tone: status, run: () => switchWorkspace(ws.id)
+            };
+        };
         return [
             item(WS_MODEL.localWorkspace()),
-            { header: tr('codeStudio.workspaceRecent', 'Recent SSH folders') }, ...remotes.map(item), { type: 'separator' },
+            ...(remotes.length ? [{ header: tr('codeStudio.workspaceRecent', 'Recent SSH folders') }, ...remotes.map(item)] : []), { type: 'separator' },
             ...commandMenu(['workspace-connect', '?workspace-reconnect', '?workspace-disconnect']),
             {
                 label: tr('codeStudio.workspaceForget', 'Remove from the list'), icon: 'trash', hidden: !remotes.length,
-                items: remotes.map(ws => ({ label: workspaceDisplayLabel(ws), hint: `${workspaceHostLabel(ws)}:${WS_MODEL.displayRoot(ws)}`, icon: 'server', tone: 'danger', run: () => workspaceRemove(ws.id) }))
+                items: remotes.map(ws => ({ label: workspaceDisplayLabel(ws), hint: address(ws), icon: 'server', tone: 'danger', run: () => workspaceRemove(ws.id) }))
             }
         ];
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/workspace-connect.js */
-    // Folders on other computers: the "Connect to SSH Folder" dialog with its host list and the form for a new host.
-    // The folder browser, the host key cards and the final step are in workspace-connect-folders.js.
+/* ui/js/desktop/apps/code-studio/workspace-errors.js */
+    // What went wrong with a folder on another computer: the cause as a title, and what helps against it. The text of the
+    // server stays out of the window; the console gets its status and code.
 
-    const WSD_FOCUS_ATTRS = ['data-wsd-trust', 'data-wsd-trust-cancel', 'data-wsd-retry', 'data-wsd-other-host'];
-
-    function wsdSkeleton(count) {
-        return Array.from({ length: count }, () => '<div class="cs-wsd-skeleton" aria-hidden="true"></div>').join('');
+    // classifyError() knows the kinds that change what the studio does. A few codes of the server need words of their own.
+    function workspaceErrorKind(err) {
+        const code = String(err && err.code || '');
+        if (['sftp_unavailable', 'inventory_unavailable', 'ssh_access_invalid', 'invalid_root', 'invalid_workspace'].includes(code)) return code;
+        return WS_MODEL.classifyError(err);
     }
+
+    function workspaceTrouble(kind, details) {
+        const vars = Object.assign({ host: workspaceHostLabel(), path: '' }, details || {});
+        const say = (title, text) => ({ kind, title, text });
+        switch (kind) {
+            case 'unreachable':
+                return say(tr('codeStudio.workspaceNoAnswerTitle', '{{host}} does not answer', vars), tr('codeStudio.workspaceNoAnswer', 'Is the computer switched on and in the network? Check the address and the port as well.'));
+            case 'auth':
+                return say(tr('codeStudio.workspaceAuthTitle', '{{host}} refuses the sign-in', vars), tr('codeStudio.workspaceAuth', 'User name, password or key are wrong. Correct them in Quick Connect, then try again.'));
+            case 'sftp_unavailable':
+                return say(tr('codeStudio.workspaceSftpTitle', '{{host}} hands out no files', vars), tr('codeStudio.workspaceSftp', 'The sign-in works, but SFTP is off. Switch it on in the SSH server of that computer (Subsystem sftp).'));
+            case 'unknown_host_key':
+                return say(tr('codeStudio.workspaceNewKeyTitle', 'First connection to {{host}}', vars), tr('codeStudio.workspaceNewKey', 'Compare the key of the computer before you connect.'));
+            case 'host_key_mismatch':
+                return say(tr('codeStudio.workspaceKeyChangedTitle', '{{host}} shows another key than before', vars), tr('codeStudio.workspaceKeyChanged', 'That happens after a new installation. It can also mean that another computer pretends to be this one, so Code Studio does not connect.'));
+            case 'ssh_access_invalid':
+                return say(tr('codeStudio.workspaceAccessTitle', 'The sign-in for {{host}} is incomplete', vars), tr('codeStudio.workspaceAccess', 'Add the user name and the password or key in Quick Connect, then try again.'));
+            case 'device_not_found':
+                return say(tr('codeStudio.workspaceDeviceGoneTitle', 'This computer is no longer saved'), tr('codeStudio.workspaceDeviceGone', 'It was removed from the list. Choose another one or add it again.'));
+            case 'remote_scope_required':
+                return say(tr('codeStudio.workspaceScopeTitle', 'No permission for other computers'), tr('codeStudio.workspaceScope', 'This access may not open SSH connections. Sign in to AuraGo in the browser instead.'));
+            case 'inventory_unavailable':
+                return say(tr('codeStudio.workspaceInventoryTitle', 'The list of computers is not available'), tr('codeStudio.workspaceInventory', 'AuraGo cannot open its device database. Restart AuraGo; if that does not help, the log names the reason.'));
+            case 'vault':
+                return say(tr('codeStudio.workspaceVaultTitle', 'AuraGo cannot keep a password yet'), tr('codeStudio.workspaceVault', 'The vault is not set up. Set the master key for AuraGo, then add the computer again.'));
+            case 'passphrase_required':
+                return say(tr('codeStudio.workspacePassphraseTitle', 'The key has a passphrase'), tr('codeStudio.workspacePassphrase', 'Enter the passphrase of this key.'));
+            case 'invalid_private_key':
+                return say(tr('codeStudio.workspaceBadKeyTitle', 'The key cannot be read'), tr('codeStudio.workspaceBadKey', 'Check the passphrase, and that this is the private key, not the one that ends in .pub.'));
+            case 'not_directory':
+                return say(tr('codeStudio.workspaceNoFolderTitle', '{{path}} is not a folder', vars), tr('codeStudio.workspaceNoFolderText', 'Choose the folder around it.'));
+            case 'not_found':
+            case 'invalid_root':
+                return say(tr('codeStudio.workspaceFolderGoneTitle', '{{path}} does not exist', vars), tr('codeStudio.workspaceFolderGone', 'The folder was moved, renamed or deleted. Choose another one.'));
+            case 'workspace_not_found':
+                return say(tr('codeStudio.workspaceGoneTitle', 'This SSH folder is no longer saved'), tr('codeStudio.workspaceGone', 'Open it again through the dialog for SSH folders.'));
+            default:
+                return say(tr('codeStudio.auraFailed', 'That did not work.'), tr('codeStudio.workspaceTryAgain', 'Try again. If it stays like this, the log of AuraGo names the reason.'));
+        }
+    }
+
+    // Cause and remedy in one line, for messages that pass by.
+    function workspaceErrorText(kind, details) {
+        const { title, text } = workspaceTrouble(kind, details);
+        return (/[.!?]$/.test(title) ? title : title + '.') + ' ' + text;
+    }
+
+    function logWorkspaceError(what, err) {
+        console.warn('[code-studio] ' + what + ':', err && err.status || 0, err && err.code || err && err.name || '');
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/workspace-connect.js */
+    // Folders on other computers: the dialog "Connect to SSH folder". On the left the saved folders and the computers, on the
+    // right the folders of the chosen computer (workspace-connect-folders.js) or, on the left, the form for a new one
+    // (workspace-connect-form.js).
 
     function openConnectDialog(options = {}) {
         const instance = state;
@@ -12011,30 +13318,48 @@
         }
         closeOverlays(instance.windowId);
         const dialog = {
-            instance, devices: [], devicesLoading: true, devicesError: '', query: '', deviceId: '', form: null,
-            home: {}, trusted: {}, browse: null, embed: null, target: '', opening: false, openError: '',
+            instance, devices: [], devicesLoading: true, devicesError: null, query: '', deviceId: '', savedId: '', formOpen: false,
+            home: {}, trusted: {}, browse: null, embed: null, target: '', openWhenListed: false, opening: false, openError: '', check: null,
             initial: { deviceId: String(options.deviceId || ''), path: String(options.path || '') }
         };
+        const text = (key, fallback) => esc(tr(key, fallback));
         const overlay = document.createElement('div');
         overlay.className = 'cs-modal-backdrop cs-wsd-backdrop';
-        overlay.innerHTML = `<div class="cs-modal cs-wsd" role="dialog" aria-modal="true" aria-labelledby="cs-wsd-title">
+        overlay.innerHTML = `<div class="cs-modal cs-wsd" role="dialog" aria-modal="true" aria-labelledby="cs-wsd-title" tabindex="-1" data-step="list">
             <header class="cs-wsd-head">
-                <h2 class="cs-ws-dialog-title" id="cs-wsd-title">${esc(tr('codeStudio.workspaceDialogTitle', 'Connect to SSH Folder'))}</h2>
-                <button type="button" class="cs-iconbtn is-small" data-wsd-close aria-label="${esc(tr('desktop.close', 'Close'))}" title="${esc(tr('desktop.close', 'Close'))}">${csIcon('x', 14)}</button>
+                <h2 class="cs-ws-dialog-title" id="cs-wsd-title">${text('codeStudio.workspaceDialogTitle', 'Connect to SSH Folder')}</h2>
+                <button type="button" class="cs-iconbtn is-small" data-wsd-close aria-label="${text('desktop.close', 'Close')}" title="${text('desktop.close', 'Close')}">${csIcon('x', 14)}</button>
             </header>
             <div class="cs-wsd-body">
-                <section class="cs-wsd-hosts" aria-labelledby="cs-wsd-hosts-title">
-                    <div class="cs-wsd-pane-title" id="cs-wsd-hosts-title" data-wsd-hosts-title>${esc(tr('codeStudio.workspaceHosts', 'Hosts'))}</div>
+                <section class="cs-wsd-hosts" aria-label="${text('codeStudio.workspaceComputers', 'Computers')}">
                     <div class="cs-wsd-hosts-main" data-wsd-hosts-main>
-                        <input type="search" class="cs-wsd-search" data-wsd-search placeholder="${esc(tr('codeStudio.workspaceSearchHosts', 'Search hosts'))}" aria-label="${esc(tr('codeStudio.workspaceSearchHosts', 'Search hosts'))}" aria-controls="cs-wsd-hostlist" autocomplete="off" spellcheck="false">
-                        <div class="cs-wsd-hostlist" id="cs-wsd-hostlist" role="listbox" aria-labelledby="cs-wsd-hosts-title" data-wsd-hostlist></div>
-                        <button type="button" class="cs-btn cs-wsd-new-host" data-wsd-new-host>${csIcon('plus', 14)}<span>${esc(tr('codeStudio.workspaceNewHost', 'New SSH Host'))}</span></button>
+                        <div class="cs-field">${csIcon('search', 14)}<input type="search" data-wsd-search placeholder="${text('codeStudio.workspaceSearch', 'Find a folder or computer')}" aria-label="${text('codeStudio.workspaceSearch', 'Find a folder or computer')}" aria-controls="cs-wsd-hostlist" autocomplete="off" spellcheck="false"></div>
+                        <div class="cs-wsd-hostlist cs-scroll" id="cs-wsd-hostlist" role="listbox" aria-label="${text('codeStudio.workspaceComputers', 'Computers')}" data-wsd-hostlist>
+                            <div role="group" aria-label="${text('codeStudio.workspaceSaved', 'Saved folders')}" data-wsd-saved-group hidden><div class="cs-wsd-group" aria-hidden="true">${text('codeStudio.workspaceSaved', 'Saved folders')}</div><div data-wsd-saved-list></div></div>
+                            <div role="group" aria-label="${text('codeStudio.workspaceComputers', 'Computers')}" data-wsd-device-group hidden><div class="cs-wsd-group" aria-hidden="true">${text('codeStudio.workspaceComputers', 'Computers')}</div><div data-wsd-device-list></div></div>
+                            <div class="cs-wsd-list-note" data-wsd-list-note hidden></div>
+                        </div>
+                        <button type="button" class="cs-btn" data-wsd-new-host>${csIcon('plus', 14)}<span>${text('codeStudio.workspaceNewComputer', 'New computer')}</span></button>
                     </div>
                     <div class="cs-wsd-form-slot" data-wsd-form-slot hidden></div>
                 </section>
-                <section class="cs-wsd-browser" aria-label="${esc(tr('codeStudio.workspacePathLabel', 'Folder path'))}" data-wsd-browser><div class="cs-wsd-status" data-wsd-status></div><div class="cs-wsd-embed" data-wsd-embed hidden></div></section>
+                <section class="cs-wsd-browser" aria-label="${text('codeStudio.workspacePathLabel', 'Folder path')}" data-wsd-browser>
+                    <div class="cs-wsd-where" data-wsd-where hidden>
+                        <button type="button" class="cs-iconbtn cs-wsd-back" data-wsd-back aria-label="${text('codeStudio.workspaceBackToList', 'Back to the list')}" title="${text('codeStudio.workspaceBackToList', 'Back to the list')}">${csIcon('back', 15)}</button>
+                        <span class="cs-wsd-host-text"><strong data-wsd-where-name></strong><span class="cs-wsd-host-addr" data-wsd-where-address></span></span>
+                        <span class="cs-wsd-check" role="status" data-wsd-check></span>
+                        <button type="button" class="cs-btn is-small" data-wsd-test>${text('codeStudio.workspaceTest', 'Test connection')}</button>
+                    </div>
+                    <div class="cs-wsd-status cs-scroll" data-wsd-status></div>
+                    <div class="cs-wsd-embed" data-wsd-embed hidden></div>
+                </section>
             </div>
-            <footer class="cs-wsd-footer" data-wsd-footer></footer>
+            <footer class="cs-wsd-footer" data-wsd-footer>
+                <span class="cs-wsd-target" data-wsd-target></span>
+                <button type="button" class="cs-btn is-ghost" data-wsd-cancel>${text('desktop.cancel', 'Cancel')}</button>
+                <button type="button" class="cs-btn is-primary" data-wsd-open>${text('codeStudio.workspaceOpenFolder', 'Open Folder')}</button>
+                <p class="cs-wsd-open-error" role="alert" data-wsd-open-error hidden></p>
+            </footer>
         </div>`;
         document.body.appendChild(overlay);
         const release = trapDialogFocus(overlay);
@@ -12043,21 +13368,21 @@
         let resolvePromise = () => {};
         dialog.promise = new Promise(resolve => { resolvePromise = resolve; });
         dialog.overlay = overlay;
+        dialog.part = selector => overlay.querySelector(selector);
         dialog.close = result => {
             if (settled) return;
             settled = true;
             unregister();
-            dialog.form = null; // drops any typed secret
             dialogDestroyEmbed(dialog);
-            overlay.remove();
+            overlay.remove(); // and with it whatever was typed into the form
             release();
             if (instance.workspaceDialog === dialog) instance.workspaceDialog = null;
             resolvePromise(result);
         };
         dialog.isOpen = () => !settled && isLiveInstance(instance);
         dialog.focusFirst = () => {
-            const search = overlay.querySelector('[data-wsd-search]');
-            if (search && !search.closest('[hidden]')) search.focus();
+            const search = dialog.part('[data-wsd-search]');
+            if (!search.closest('[hidden]')) search.focus();
         };
         instance.workspaceDialog = dialog;
         unregister = registerDisposer(() => dialog.close(false));
@@ -12070,40 +13395,62 @@
         return dialog.promise;
     }
 
+    const WSD_ACTIONS = {
+        'data-wsd-close': dialog => dialog.close(false),
+        'data-wsd-cancel': dialog => dialog.close(false),
+        'data-wsd-new-host': dialog => dialogOpenForm(dialog),
+        'data-wsd-form-cancel': dialog => dialogCloseForm(dialog),
+        'data-wsd-key-file': dialog => dialog.part('[data-wsd-key-input]').click(),
+        'data-wsd-host': (dialog, element) => dialogSelectDevice(dialog, element.dataset.wsdHost, {}),
+        'data-wsd-saved': (dialog, element) => dialogSelectSaved(dialog, element.dataset.wsdSaved, false),
+        'data-wsd-back': dialog => dialogClearDevice(dialog),
+        'data-wsd-other-host': dialog => dialogClearDevice(dialog),
+        'data-wsd-test': dialog => dialogTest(dialog),
+        'data-wsd-trust': dialog => dialogTrust(dialog),
+        'data-wsd-trust-cancel': dialog => dialogClearDevice(dialog),
+        'data-wsd-retry': dialog => dialogRetry(dialog),
+        'data-wsd-open': dialog => dialogOpen(dialog, {}),
+        'data-wsd-copy': (dialog, element) => copyTextToClipboard(element.dataset.wsdCopy)
+    };
+
+    // A control that is hidden or switched off takes the keyboard with it. The dialog itself takes it back, so that Escape and
+    // Tab work in every step.
+    function keepDialogFocus(dialog) {
+        const active = document.activeElement;
+        const lost = !active || active === document.body || (dialog.overlay.contains(active) && (active.disabled || !active.getClientRects().length));
+        if (lost) dialog.part('.cs-wsd').focus({ preventScroll: true });
+    }
+
     function wireConnectDialog(dialog) {
         const overlay = dialog.overlay;
         const on = (type, handler) => overlay.addEventListener(type, bindInstance(dialog.instance, handler));
+        const selector = Object.keys(WSD_ACTIONS).map(name => `[${name}]`).join(',');
         on('mousedown', event => { dialog.backdropDown = event.target === overlay; });
         on('click', event => {
             if (event.target === overlay) {
                 if (dialog.backdropDown) dialog.close(false);
                 return;
             }
-            const el = event.target.closest('[data-wsd-close],[data-wsd-cancel],[data-wsd-new-host],[data-wsd-host],[data-wsd-trust],[data-wsd-trust-cancel],[data-wsd-retry],[data-wsd-other-host],[data-wsd-open],[data-wsd-form-cancel],[data-wsd-key-file],[data-wsd-copy]');
-            if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
-            const d = el.dataset;
-            if ('wsdClose' in d || 'wsdCancel' in d) dialog.close(false);
-            else if ('wsdNewHost' in d) dialogOpenForm(dialog);
-            else if ('wsdHost' in d) dialogSelectDevice(dialog, d.wsdHost, {});
-            else if ('wsdTrust' in d) dialogTrust(dialog);
-            else if ('wsdTrustCancel' in d || 'wsdOtherHost' in d) dialogClearDevice(dialog);
-            else if ('wsdRetry' in d) dialogRetry(dialog);
-            else if ('wsdOpen' in d) dialogOpen(dialog, {});
-            else if ('wsdFormCancel' in d) dialogCloseForm(dialog);
-            else if ('wsdKeyFile' in d) { const input = overlay.querySelector('[data-wsd-key-input]'); if (input) input.click(); }
-            else if ('wsdCopy' in d) copyTextToClipboard(d.wsdCopy);
+            const element = event.target.closest(selector);
+            if (!element || element.disabled) return;
+            const name = Object.keys(WSD_ACTIONS).find(attribute => element.hasAttribute(attribute));
+            WSD_ACTIONS[name](dialog, element);
+        });
+        on('dblclick', event => {
+            const saved = event.target.closest('[data-wsd-saved]');
+            if (saved) dialogSelectSaved(dialog, saved.dataset.wsdSaved, true);
         });
         on('input', event => {
             if (event.target.matches('[data-wsd-search]')) {
                 dialog.query = event.target.value;
                 renderDialogHosts(dialog);
-            } else if (event.target.closest('[data-wsd-form]')) {
-                dialogFormInput(dialog, event.target);
-            }
+            } else if (event.target.matches('[data-wsd-compare]')) renderDialogComparison(dialog);
+            else if (event.target.closest('[data-wsd-form]')) dialogFormInput(dialog, event.target);
         });
         on('change', event => {
             if (event.target.matches('[data-wsd-auth]')) dialogFormAuth(dialog);
             else if (event.target.matches('[data-wsd-key-input]')) dialogLoadKeyFile(dialog, event.target);
+            else if (event.target.matches('[name="host"]')) dialogFormAddress(dialog);
         });
         on('submit', event => {
             event.preventDefault();
@@ -12117,11 +13464,11 @@
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            if (dialog.form) dialogCloseForm(dialog);
+            if (dialog.formOpen) dialogCloseForm(dialog);
             else dialog.close(false);
             return;
         }
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !dialog.form) {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !dialog.formOpen) {
             event.preventDefault();
             dialogOpen(dialog, {});
             return;
@@ -12129,56 +13476,67 @@
         if (target.closest('[data-wsd-hostlist]')) { dialogHostKeydown(dialog, event); return; }
         if (target.closest('[data-wsd-embed]')) return; // the picker owns its keys; its onActivate opens the folder
         if (target.matches('[data-wsd-search]')) {
-            const first = dialog.overlay.querySelector('[data-wsd-host]');
+            const first = dialog.part('[role="option"]');
             if (event.key === 'ArrowDown' && first) { event.preventDefault(); first.focus(); }
             else if (event.key === 'Enter' && !event.isComposing) {
                 event.preventDefault();
-                if (first) dialogSelectDevice(dialog, first.dataset.wsdHost, { focus: 'list' });
+                if (first) dialogChooseOption(dialog, first);
             }
             return;
         }
         if (event.key !== 'Enter' || event.isComposing) return;
-        if (target.closest('form, textarea, button, a, input, [role="option"]')) return;
+        // A pasted fingerprint that matches is an answer. Enter alone never trusts a key that nobody has compared.
+        if (target.matches('[data-wsd-compare]')) {
+            event.preventDefault();
+            if (dialogComparison(dialog) === 'same') dialogTrust(dialog);
+            return;
+        }
+        if (dialog.browse || target.closest('form, textarea, button, a, input, [role="option"]')) return;
         event.preventDefault();
         dialogOpen(dialog, {}); // Enter anywhere else opens the folder
     }
 
     function dialogHostKeydown(dialog, event) {
-        const options = Array.from(dialog.overlay.querySelectorAll('[data-wsd-host]'));
+        const options = Array.from(dialog.overlay.querySelectorAll('[role="option"]'));
         const index = options.indexOf(document.activeElement);
-        let next = null;
-        if (event.key === 'ArrowDown') next = options[Math.min(options.length - 1, index + 1)];
-        else if (event.key === 'ArrowUp') {
-            if (index <= 0) {
-                event.preventDefault();
-                dialog.overlay.querySelector('[data-wsd-search]').focus();
+        const next = {
+            ArrowDown: options[Math.min(options.length - 1, index + 1)], ArrowUp: options[index - 1],
+            Home: options[0], End: options[options.length - 1]
+        };
+        if (['Enter', ' ', 'ArrowRight'].includes(event.key) && index >= 0) {
+            event.preventDefault();
+            dialogChooseOption(dialog, options[index]);
+        } else if (event.key in next) {
+            event.preventDefault();
+            if (!next[event.key]) {
+                if (event.key === 'ArrowUp') dialog.focusFirst();
                 return;
             }
-            next = options[index - 1];
-        } else if (event.key === 'Home') next = options[0];
-        else if (event.key === 'End') next = options[options.length - 1];
-        else if (['Enter', ' ', 'ArrowRight'].includes(event.key)) {
-            if (index >= 0) {
-                event.preventDefault();
-                dialogSelectDevice(dialog, options[index].dataset.wsdHost, { focus: 'list' });
-            }
-            return;
-        } else return;
-        event.preventDefault();
-        if (next) {
             options.forEach(option => { option.tabIndex = -1; });
-            next.tabIndex = 0;
-            next.focus();
+            next[event.key].tabIndex = 0;
+            next[event.key].focus();
         }
     }
+
+    // Enter on a saved folder means "take me there", on a computer "show me its folders".
+    function dialogChooseOption(dialog, option) {
+        if (option.dataset.wsdSaved) dialogSelectSaved(dialog, option.dataset.wsdSaved, true);
+        else dialogSelectDevice(dialog, option.dataset.wsdHost, { focus: 'list' });
+    }
+
+    /* ---- The list ---- */
 
     function dialogDevice(dialog) {
         return dialog.devices.find(device => device.id === dialog.deviceId) || null;
     }
 
+    function dialogSaved(dialog) {
+        return (dialog.instance.workspaces || []).filter(ws => ws.kind === 'ssh');
+    }
+
     async function dialogLoadDevices(dialog) {
         dialog.devicesLoading = true;
-        dialog.devicesError = '';
+        dialog.devicesError = null;
         renderDialogHosts(dialog);
         try {
             const [payload] = await Promise.all([apiClient.remoteDevices(), workspaceLoadList(dialog.instance)]);
@@ -12186,82 +13544,126 @@
             dialog.devices = WS_MODEL.sortDevices(WS_MODEL.normalizeDeviceList(payload), dialog.instance.workspaces || []);
         } catch (err) {
             if (!dialog.isOpen()) return;
-            dialog.devicesError = workspaceErrorText('other', { error: err.message || String(err) });
+            logWorkspaceError('computers', err);
+            const kind = workspaceErrorKind(err);
+            // Without a remote computer in play "unreachable" can only mean AuraGo itself.
+            dialog.devicesError = kind === 'unreachable' ? { title: tr('codeStudio.auraOffline', 'No connection to AuraGo.'), text: '' } : runWithInstance(dialog.instance, () => workspaceTrouble(kind));
         }
         dialog.devicesLoading = false;
         runWithInstance(dialog.instance, () => {
             renderDialogHosts(dialog);
-            const initial = dialog.initial.deviceId;
-            if (initial && dialog.devices.some(device => device.id === initial)) dialogSelectDevice(dialog, initial, { path: dialog.initial.path });
+            const { deviceId, path } = dialog.initial;
+            if (deviceId && !dialog.devicesError) dialogShowDevice(dialog, deviceId, path, false, true);
         });
     }
 
     function renderDialogHosts(dialog) {
-        const overlay = dialog.overlay;
-        const list = overlay.querySelector('[data-wsd-hostlist]');
-        overlay.querySelector('[data-wsd-hosts-main]').hidden = !!dialog.form;
-        overlay.querySelector('[data-wsd-hosts-title]').hidden = !!dialog.form;
-        overlay.querySelector('[data-wsd-form-slot]').hidden = !dialog.form;
-        const newHost = overlay.querySelector('[data-wsd-new-host]');
+        const list = dialog.part('[data-wsd-hostlist]');
+        dialog.part('[data-wsd-hosts-main]').hidden = dialog.formOpen;
+        dialog.part('[data-wsd-form-slot]').hidden = !dialog.formOpen;
+        dialog.part('.cs-wsd').dataset.step = dialog.deviceId && !dialog.formOpen ? 'folder' : 'list';
+        const newHost = dialog.part('[data-wsd-new-host]');
         newHost.disabled = !!dialog.instance.readOnly;
-        newHost.title = dialog.instance.readOnly ? tr('codeStudio.workspaceFormReadOnly', 'The desktop is read-only: new hosts cannot be added.') : '';
-        if (dialog.devicesLoading) {
-            list.setAttribute('aria-busy', 'true');
-            list.innerHTML = wsdSkeleton(3);
-            return;
-        }
-        list.removeAttribute('aria-busy');
-        if (dialog.devicesError) {
-            list.innerHTML = `<div class="cs-wsd-empty" role="alert"><span>${esc(dialog.devicesError)}</span><button type="button" class="cs-btn" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button></div>`;
-            return;
-        }
-        if (!dialog.devices.length) {
-            list.innerHTML = `<div class="cs-wsd-empty">${esc(tr('codeStudio.workspaceNoHosts', 'No SSH hosts in the inventory yet.'))}</div>`;
-            return;
-        }
-        const devices = WS_MODEL.filterDevices(dialog.devices, dialog.query);
-        if (!devices.length) {
-            list.innerHTML = `<div class="cs-wsd-empty" data-wsd-no-match>${esc(tr('codeStudio.workspaceNoHostMatch', 'No host matches “{{query}}”', { query: dialog.query.trim() }))}</div>`;
-            return;
-        }
-        const hadFocus = list.contains(document.activeElement) ? document.activeElement.dataset.wsdHost : '';
-        const focusId = devices.some(device => device.id === dialog.deviceId) ? dialog.deviceId : devices[0].id;
-        list.innerHTML = devices.map(device => {
-            const selected = device.id === dialog.deviceId;
-            return `<div class="cs-wsd-host${selected ? ' is-selected' : ''}" role="option" data-wsd-host="${esc(device.id)}" aria-selected="${selected}" tabindex="${device.id === focusId ? 0 : -1}">
-                <span class="cs-wsd-host-icon">${csIcon('server', 16)}</span>
-                <span class="cs-wsd-host-text"><span class="cs-wsd-host-name">${esc(device.name)}</span><span class="cs-wsd-host-addr">${esc(WS_MODEL.deviceAddress(device))}</span></span>
-                <span class="cs-wsd-host-used">${esc(workspaceLastUsedText(WS_MODEL.deviceLastUsed(device, dialog.instance.workspaces || [])))}</span>
-            </div>`;
-        }).join('');
-        if (hadFocus) {
-            const again = Array.from(list.querySelectorAll('[data-wsd-host]')).find(option => option.dataset.wsdHost === hadFocus);
-            if (again) again.focus();
+        setAttribute(newHost, 'title', dialog.instance.readOnly ? tr('codeStudio.workspaceFormReadOnly', 'The desktop is read-only: new hosts cannot be added.') : null);
+        setAttribute(list, 'aria-busy', dialog.devicesLoading ? 'true' : null);
+        const saved = dialog.devicesLoading ? [] : WS_MODEL.filterSaved(dialogSaved(dialog), dialog.query);
+        const devices = dialog.devicesLoading ? [] : WS_MODEL.filterDevices(dialog.devices, dialog.query);
+        dialog.part('[data-wsd-saved-group]').hidden = !saved.length;
+        dialog.part('[data-wsd-device-group]').hidden = !devices.length;
+        syncChildren(dialog.part('[data-wsd-saved-list]'), saved.map(ws => ({ key: ws.id, ws })), createDialogOption, (option, item) => updateDialogSaved(dialog, option, item.ws));
+        syncChildren(dialog.part('[data-wsd-device-list]'), devices.map(device => ({ key: device.id, device })), createDialogOption, (option, item) => updateDialogDevice(dialog, option, item.device));
+        keepOneTabStop(list, '[role="option"]', '[aria-selected="true"]');
+        renderDialogListNote(dialog, saved.length + devices.length);
+        keepDialogFocus(dialog);
+    }
+
+    function renderDialogListNote(dialog, shown) {
+        const note = dialog.part('[data-wsd-list-note]');
+        const query = dialog.query.trim();
+        note.hidden = !dialog.devicesLoading && !dialog.devicesError && !!shown;
+        note.toggleAttribute('data-wsd-no-match', !dialog.devicesLoading && !dialog.devicesError && !shown && !!query);
+        setAttribute(note, 'role', dialog.devicesError ? 'alert' : null);
+        if (note.hidden) note.replaceChildren();
+        else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton" aria-hidden="true"></div>'.repeat(3);
+        else if (dialog.devicesError) {
+            note.innerHTML = `<strong>${esc(dialog.devicesError.title)}</strong><p>${esc(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
+        } else {
+            note.innerHTML = `<p>${esc(query ? tr('codeStudio.workspaceNoMatch', 'Nothing matches “{{query}}”.', { query }) : tr('codeStudio.workspaceNoComputers', 'No computer is saved yet. Add the first one below.'))}</p>`;
         }
     }
 
+    function createDialogOption(item) {
+        const option = document.createElement('div');
+        option.className = 'cs-row cs-wsd-host';
+        option.setAttribute('role', 'option');
+        option.tabIndex = -1;
+        option.dataset[item.ws ? 'wsdSaved' : 'wsdHost'] = item.key;
+        option.innerHTML = `${csIcon(item.ws ? 'folder' : 'server', 16)}<span class="cs-wsd-host-text"><span class="cs-wsd-host-name"></span><span class="cs-wsd-host-addr"></span></span><span class="cs-row-end"></span>`;
+        return option;
+    }
+
+    function updateDialogOption(option, selected, name, address, end) {
+        setAttribute(option, 'aria-selected', String(selected));
+        setText(option.querySelector('.cs-wsd-host-name'), name);
+        setText(option.querySelector('.cs-wsd-host-addr'), address);
+        setAttribute(option, 'title', `${name}\n${address}`);
+        const place = option.querySelector('.cs-row-end');
+        const connected = end === 'connected';
+        setAttribute(place, 'data-cs-tone', connected ? 'success' : null);
+        if (!connected) setText(place, end);
+        else if (!place.querySelector('.cs-dot')) place.innerHTML = `<span class="cs-dot" data-cs-tone="success"></span><span class="cs-sr">${esc(workspaceStatusText('connected'))}</span>`;
+    }
+
+    function updateDialogSaved(dialog, option, ws) {
+        updateDialogOption(option, ws.id === dialog.savedId, WS_MODEL.folderName(ws), `${ws.deviceName || ws.host}:${WS_MODEL.displayRoot(ws)}`,
+            ws.connected ? 'connected' : workspaceLastUsedText(ws.lastUsedAt));
+    }
+
+    function updateDialogDevice(dialog, option, device) {
+        updateDialogOption(option, device.id === dialog.deviceId && !dialog.savedId, device.name, WS_MODEL.deviceAddress(device),
+            workspaceLastUsedText(WS_MODEL.deviceLastUsed(device, dialog.instance.workspaces || [])));
+    }
+
+    /* ---- Choosing ---- */
+
     function dialogSelectDevice(dialog, id, options) {
         if (!dialog.devices.some(device => device.id === id)) return;
-        const changed = dialog.deviceId !== id;
+        const changed = dialog.deviceId !== id || !!dialog.savedId;
+        dialog.savedId = '';
+        dialog.openWhenListed = false;
+        dialogShowDevice(dialog, id, options.path || '', options.focus === 'list', changed);
+    }
+
+    function dialogSelectSaved(dialog, id, open) {
+        const ws = dialogSaved(dialog).find(item => item.id === id);
+        if (!ws || dialog.opening) return;
+        const changed = dialog.savedId !== id;
+        dialog.savedId = id;
+        dialog.openWhenListed = open;
+        if (!changed && open && dialogTargetPath(dialog) === ws.root) dialogOpen(dialog, {});
+        else dialogShowDevice(dialog, ws.deviceId, ws.root, false, changed);
+    }
+
+    // changed: whether the right side shows something else until now.
+    function dialogShowDevice(dialog, id, path, focus, changed) {
         dialog.deviceId = id;
         dialog.openError = '';
         renderDialogHosts(dialog);
         if (!changed && dialog.embed && !dialog.browse) {
-            if (options.focus === 'list') dialogFocusFolders(dialog);
+            if (focus) dialogFocusFolders(dialog);
             return;
         }
-        dialogStartEmbed(dialog, options.path || '', options.focus === 'list');
+        dialogStartEmbed(dialog, path, focus);
     }
 
     function dialogClearDevice(dialog) {
+        const was = dialog.savedId ? `[data-wsd-saved="${CSS.escape(dialog.savedId)}"]` : `[data-wsd-host="${CSS.escape(dialog.deviceId)}"]`;
         dialogDestroyEmbed(dialog);
-        dialog.deviceId = '';
-        dialog.browse = null;
-        dialog.openError = '';
+        Object.assign(dialog, { deviceId: '', savedId: '', browse: null, check: null, openWhenListed: false, openError: '' });
         renderDialogHosts(dialog);
         renderDialogBrowser(dialog);
         renderDialogFooter(dialog);
-        const option = dialog.overlay.querySelector('[data-wsd-host][tabindex="0"]');
+        const option = dialog.part(was);
         if (option) option.focus();
         else dialog.focusFirst();
     }
@@ -12275,167 +13677,204 @@
         if (retry) retry('');
     }
 
+;
+/* ui/js/desktop/apps/code-studio/workspace-connect-form.js */
+    // Folders on other computers: the form for a new computer. It is built once. A password or a key is only ever in its
+    // input: it is read when the form is sent, never kept in the state, and goes away with the form.
+
+    const WS_KEY_FILE_LIMIT = 64 * 1024;
+
     function dialogOpenForm(dialog) {
         if (dialog.instance.readOnly) return;
-        dialog.form = { values: { name: '', host: '', port: '22', username: '', auth: 'password', secret: '', passphrase: '' }, errors: {}, busy: false, error: '' };
+        dialog.formOpen = true;
+        const text = (key, fallback) => esc(tr(key, fallback));
+        const field = (name, label, control) => `<div class="cs-wsd-field" data-wsd-field="${name}"><label for="cs-wsd-f-${name}">${label}</label>${control(`id="cs-wsd-f-${name}" name="${name}" autocomplete="off" spellcheck="false"`)}<p class="cs-wsd-field-error" id="cs-wsd-e-${name}" hidden></p></div>`;
+        const slot = dialog.part('[data-wsd-form-slot]');
+        slot.innerHTML = `<form class="cs-wsd-form" data-wsd-form novalidate aria-labelledby="cs-wsd-form-title">
+            <div class="cs-wsd-form-head">
+                <button type="button" class="cs-iconbtn is-small" data-wsd-form-cancel aria-label="${text('codeStudio.workspaceBackToList', 'Back to the list')}" title="${text('codeStudio.workspaceBackToList', 'Back to the list')}">${csIcon('back', 14)}</button>
+                <h3 class="cs-wsd-form-title" id="cs-wsd-form-title">${text('codeStudio.workspaceNewComputer', 'New computer')}</h3>
+            </div>
+            <div class="cs-wsd-form-fields cs-scroll">
+                <div class="cs-wsd-row">
+                    ${field('host', text('codeStudio.workspaceFormAddress', 'Address'), attrs => `<input class="cs-field" ${attrs} maxlength="255" placeholder="192.168.1.20">`)}
+                    ${field('port', text('codeStudio.workspaceFormPort', 'Port'), attrs => `<input class="cs-field" ${attrs} maxlength="5" inputmode="numeric" value="22">`)}
+                </div>
+                ${field('username', text('codeStudio.workspaceFormUser', 'User'), attrs => `<input class="cs-field" ${attrs} maxlength="64" placeholder="pi">`)}
+                <fieldset class="cs-wsd-auth"><legend>${text('codeStudio.workspaceFormAuth', 'Sign in with')}</legend><div>
+                    <label><input type="radio" name="auth" value="password" data-wsd-auth checked><span>${text('codeStudio.workspaceFormPassword', 'Password')}</span></label>
+                    <label><input type="radio" name="auth" value="key" data-wsd-auth><span>${text('codeStudio.workspaceFormKey', 'Private key')}</span></label>
+                </div></fieldset>
+                <div data-wsd-auth-part="password">${field('password', text('codeStudio.workspaceFormPassword', 'Password'), attrs => `<input class="cs-field" type="password" ${attrs.replace('"off"', '"new-password"')}>`)}</div>
+                <div class="cs-wsd-key" data-wsd-auth-part="key" hidden>
+                    ${field('key', text('codeStudio.workspaceFormKey', 'Private key'), attrs => `<textarea class="cs-field" ${attrs} rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>`)}
+                    <button type="button" class="cs-btn is-small" data-wsd-key-file>${csIcon('file', 14)}<span>${text('codeStudio.workspaceFormKeyFile', 'Load Key File…')}</span></button><input type="file" data-wsd-key-input hidden tabindex="-1">
+                    ${field('passphrase', text('codeStudio.workspaceFormPassphrase', 'Passphrase (optional)'), attrs => `<input class="cs-field" type="password" ${attrs}>`)}
+                </div>
+                ${field('name', text('codeStudio.workspaceFormListName', 'Name in the list (optional)'), attrs => `<input class="cs-field" ${attrs} maxlength="80">`)}
+                <p class="cs-wsd-field-hint">${text('codeStudio.workspaceFormVault', 'AuraGo keeps the password or key in its vault. The browser forgets it.')}</p>
+            </div>
+            <div class="cs-wsd-form-trouble" role="alert" data-wsd-form-trouble hidden><strong></strong><p></p></div>
+            <button type="submit" class="cs-btn is-primary" data-wsd-form-submit>${text('codeStudio.workspaceFormConnect', 'Add and connect')}</button>
+        </form>`;
         renderDialogHosts(dialog);
-        renderDialogForm(dialog);
         renderDialogFooter(dialog);
-        const name = dialog.overlay.querySelector('[data-wsd-form] [name="name"]');
-        if (name) name.focus();
+        slot.querySelector('[name="host"]').focus();
     }
 
     function dialogCloseForm(dialog) {
-        dialog.form = null;
-        dialog.overlay.querySelector('[data-wsd-form-slot]').innerHTML = '';
+        dialogDropForm(dialog);
         renderDialogHosts(dialog);
         renderDialogFooter(dialog);
-        dialog.overlay.querySelector('[data-wsd-new-host]').focus();
+        dialog.part('[data-wsd-new-host]').focus();
     }
 
-    function readDialogForm(formEl) {
-        const data = new FormData(formEl);
-        const get = name => String(data.get(name) || '');
-        return { name: get('name'), host: get('host'), port: get('port'), username: get('username'), auth: get('auth') || 'password', secret: get('secret'), passphrase: get('passphrase') };
+    function dialogDropForm(dialog) {
+        dialog.formOpen = false;
+        dialog.part('[data-wsd-form-slot]').replaceChildren();
     }
 
-    function renderDialogForm(dialog) {
-        const slot = dialog.overlay.querySelector('[data-wsd-form-slot]');
-        const form = dialog.form;
-        if (!slot || !form) return;
-        const v = form.values;
-        const e = form.errors;
-        const attrs = name => `id="cs-wsd-f-${name}" name="${name}" aria-invalid="${e[name] ? 'true' : 'false'}"${e[name] ? ` aria-describedby="cs-wsd-e-${name}"` : ''}`;
-        const msg = name => (e[name] ? `<span class="cs-wsd-field-error" id="cs-wsd-e-${name}">${esc(workspaceFormErrorText(e[name]))}</span>` : '');
-        const key = v.auth === 'key';
-        slot.innerHTML = `<form class="cs-wsd-form" data-wsd-form novalidate aria-labelledby="cs-wsd-form-title">
-            <div class="cs-wsd-form-head">
-                <button type="button" class="cs-iconbtn is-small" data-wsd-form-cancel aria-label="${esc(tr('codeStudio.workspaceBackToHosts', 'Back to hosts'))}" title="${esc(tr('codeStudio.workspaceBackToHosts', 'Back to hosts'))}">${csIcon('back', 14)}</button>
-                <h3 class="cs-wsd-form-title" id="cs-wsd-form-title">${esc(tr('codeStudio.workspaceNewHost', 'New SSH Host'))}</h3>
-            </div>
-            <div class="cs-wsd-form-fields">
-            <div class="cs-wsd-field"><label for="cs-wsd-f-name">${esc(tr('codeStudio.workspaceFormName', 'Name'))}</label><input ${attrs('name')} value="${esc(v.name)}" autocomplete="off" maxlength="80" placeholder="build-box">${msg('name')}</div>
-            <div class="cs-wsd-row">
-                <div class="cs-wsd-field"><label for="cs-wsd-f-host">${esc(tr('codeStudio.workspaceFormHost', 'Host'))}</label><input ${attrs('host')} value="${esc(v.host)}" autocomplete="off" spellcheck="false" placeholder="192.168.1.20">${msg('host')}</div>
-                <div class="cs-wsd-field"><label for="cs-wsd-f-port">${esc(tr('codeStudio.workspaceFormPort', 'Port'))}</label><input ${attrs('port')} value="${esc(v.port)}" inputmode="numeric" autocomplete="off">${msg('port')}</div>
-            </div>
-            <div class="cs-wsd-field"><label for="cs-wsd-f-username">${esc(tr('codeStudio.workspaceFormUser', 'User'))}</label><input ${attrs('username')} value="${esc(v.username)}" autocomplete="off" spellcheck="false" placeholder="pi">${msg('username')}</div>
-            <fieldset class="cs-wsd-auth"><legend>${esc(tr('codeStudio.workspaceFormAuth', 'Sign in with'))}</legend>
-                <label><input type="radio" name="auth" value="password" data-wsd-auth${key ? '' : ' checked'}><span>${esc(tr('codeStudio.workspaceFormPassword', 'Password'))}</span></label>
-                <label><input type="radio" name="auth" value="key" data-wsd-auth${key ? ' checked' : ''}><span>${esc(tr('codeStudio.workspaceFormKey', 'Private key'))}</span></label>
-            </fieldset>
-            ${key ? `<div class="cs-wsd-field"><label for="cs-wsd-f-secret">${esc(tr('codeStudio.workspaceFormKey', 'Private key'))}</label><textarea ${attrs('secret')} rows="4" spellcheck="false" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----">${esc(v.secret)}</textarea>${msg('secret')}
-                    <button type="button" class="cs-btn cs-wsd-keyfile" data-wsd-key-file>${esc(tr('codeStudio.workspaceFormKeyFile', 'Load Key File…'))}</button><input type="file" data-wsd-key-input hidden tabindex="-1"></div>
-                <div class="cs-wsd-field"><label for="cs-wsd-f-passphrase">${esc(tr('codeStudio.workspaceFormPassphrase', 'Passphrase (optional)'))}</label><input type="password" ${attrs('passphrase')} value="${esc(v.passphrase)}" autocomplete="off"></div>`
-            : `<div class="cs-wsd-field"><label for="cs-wsd-f-secret">${esc(tr('codeStudio.workspaceFormPassword', 'Password'))}</label><input type="password" ${attrs('secret')} value="${esc(v.secret)}" autocomplete="new-password">${msg('secret')}</div>`}
-            <p class="cs-wsd-field-hint">${esc(tr('codeStudio.workspaceFormVaultHint', 'The secret is stored in the AuraGo vault and never kept in the browser.'))}</p>
-            ${form.error ? `<div class="cs-wsd-open-error" role="alert">${csIcon('warning', 14)}<span>${esc(form.error)}</span></div>` : ''}
-            </div>
-            <div class="cs-wsd-actions cs-wsd-form-actions">
-                <button type="button" class="cs-btn" data-wsd-form-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                <button type="submit" class="cs-btn is-primary"${form.busy ? ' disabled aria-busy="true"' : ''}>${esc(tr('codeStudio.workspaceFormAdd', 'Add Host'))}</button>
-            </div>
-        </form>`;
+    // The part that the chosen way to sign in does not need is emptied, not only hidden.
+    function dialogFormAuth(dialog) {
+        const form = dialog.part('[data-wsd-form]');
+        const auth = form.elements.auth.value;
+        form.querySelectorAll('[data-wsd-auth-part]').forEach(part => {
+            part.hidden = part.dataset.wsdAuthPart !== auth;
+            if (part.hidden) part.querySelectorAll('input, textarea').forEach(input => {
+                input.value = '';
+                dialogFieldError(form, input.name, '');
+            });
+        });
+        form.elements[auth].focus();
+    }
+
+    // "pi@192.168.1.20:2222" fills three fields.
+    function dialogFormAddress(dialog) {
+        const { host, username, port } = dialog.part('[data-wsd-form]').elements;
+        const address = WS_MODEL.splitAddress(host.value);
+        host.value = address.host;
+        if (address.port) port.value = address.port;
+        if (address.user && !username.value.trim()) username.value = address.user;
     }
 
     function dialogFormInput(dialog, input) {
-        if (!dialog.form || !input.name) return;
-        dialog.form.values[input.name] = input.value;
-        if (!dialog.form.errors[input.name]) return;
-        delete dialog.form.errors[input.name];
-        const field = input.closest('.cs-wsd-field');
-        const error = field && field.querySelector('.cs-wsd-field-error');
-        if (error) error.remove();
-        input.setAttribute('aria-invalid', 'false');
-        input.removeAttribute('aria-describedby');
+        if (input.name) dialogFieldError(dialog.part('[data-wsd-form]'), input.name, '');
+        dialog.part('[data-wsd-form-trouble]').hidden = true;
     }
 
-    function dialogFormAuth(dialog) {
-        const formEl = dialog.overlay.querySelector('[data-wsd-form]');
-        if (!dialog.form || !formEl) return;
-        dialog.form.values = Object.assign(readDialogForm(formEl), { secret: '', passphrase: '' });
-        delete dialog.form.errors.secret;
-        renderDialogForm(dialog);
-        const secret = dialog.overlay.querySelector('[data-wsd-form] [name="secret"]');
-        if (secret) secret.focus();
+    function dialogFieldError(form, name, text) {
+        const field = form.querySelector(`[data-wsd-field="${name}"]`);
+        if (!field) return;
+        const message = field.querySelector('.cs-wsd-field-error');
+        const input = field.querySelector('.cs-field');
+        message.hidden = !text;
+        setText(message, text);
+        setAttribute(input, 'aria-invalid', text ? 'true' : null);
+        setAttribute(input, 'aria-describedby', text ? message.id : null);
     }
 
-    function dialogLoadKeyFile(dialog, input) {
+    function workspaceFormErrorText(code) {
+        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter a host name or IP address, without user or scheme');
+        if (code === 'port') return tr('codeStudio.workspaceFormBadPort', 'Port 1–65535');
+        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN');
+        if (code === 'large') return tr('codeStudio.workspaceFormBigKey', 'This file is too large for a key.');
+        if (code === 'name') return tr('codeStudio.workspaceFormNameTaken', 'This name is taken. Choose another one.');
+        return tr('codeStudio.workspaceFormRequired', 'Required');
+    }
+
+    async function dialogLoadKeyFile(dialog, input) {
         const file = input.files && input.files[0];
-        const formEl = dialog.overlay.querySelector('[data-wsd-form]');
-        if (!file || !dialog.form || !formEl) return;
+        const form = dialog.part('[data-wsd-form]');
+        input.value = '';
+        if (!file) return;
         if (file.size > WS_KEY_FILE_LIMIT) {
-            dialog.form.values = readDialogForm(formEl);
-            dialog.form.errors.secret = 'key';
-            renderDialogForm(dialog);
+            dialogFieldError(form, 'key', workspaceFormErrorText('large'));
             return;
         }
-        file.text().then(bindInstance(dialog.instance, text => {
-            const current = dialog.overlay.querySelector('[data-wsd-form]');
-            if (!dialog.isOpen() || !dialog.form || !current) return;
-            dialog.form.values = Object.assign(readDialogForm(current), { secret: text });
-            delete dialog.form.errors.secret;
-            renderDialogForm(dialog);
-            const passphrase = dialog.overlay.querySelector('[data-wsd-form] [name="passphrase"]');
-            if (passphrase) passphrase.focus();
-        }));
+        const text = await file.text();
+        if (!form.isConnected || form.elements.auth.value !== 'key') return;
+        form.elements.key.value = text;
+        runWithInstance(dialog.instance, () => dialogFieldError(form, 'key', ''));
+        form.elements.passphrase.focus();
     }
 
-    async function dialogSubmitForm(dialog, formEl) {
-        const form = dialog.form;
-        if (!form || form.busy) return;
-        form.values = readDialogForm(formEl);
-        const check = WS_MODEL.validateHostForm(form.values);
-        form.errors = check.errors;
-        form.error = '';
+    function readDialogForm(form) {
+        const { host, port, username, auth, password, key, passphrase, name } = form.elements;
+        return {
+            host: host.value, port: port.value, username: username.value, auth: auth.value, name: name.value.trim() || host.value.trim(),
+            secret: auth.value === 'key' ? key.value : password.value, passphrase: passphrase.value
+        };
+    }
+
+    async function dialogSubmitForm(dialog, form) {
+        const submit = form.querySelector('[data-wsd-form-submit]');
+        if (submit.disabled) return;
+        dialogFormAddress(dialog);
+        const secretField = form.elements.auth.value;
+        const check = WS_MODEL.validateHostForm(readDialogForm(form));
+        ['host', 'port', 'username', 'name'].forEach(name => dialogFieldError(form, name, check.errors[name] ? workspaceFormErrorText(check.errors[name]) : ''));
+        dialogFieldError(form, secretField, check.errors.secret ? workspaceFormErrorText(check.errors.secret) : '');
         if (!check.valid) {
-            renderDialogForm(dialog);
-            const first = dialog.overlay.querySelector('[data-wsd-form] [aria-invalid="true"]');
-            if (first) first.focus();
+            form.querySelector('[aria-invalid="true"]').focus();
             return;
         }
-        form.busy = true;
-        renderDialogForm(dialog);
+        submit.disabled = true;
+        submit.setAttribute('aria-busy', 'true');
+        keepDialogFocus(dialog);
         try {
-            const created = await apiClient.createRemoteDevice(check.value);
-            if (!dialog.isOpen()) return;
-            const device = WS_MODEL.normalizeDevice(created);
+            const device = WS_MODEL.normalizeDevice(await apiClient.createRemoteDevice(check.value));
             if (!device.id) throw new Error('no device id');
+            if (!dialog.isOpen()) return;
             dialog.devices = [device].concat(dialog.devices.filter(item => item.id !== device.id));
-            dialog.form = null; // drops the secret from memory
-            runWithInstance(dialog.instance, () => {
-                dialog.overlay.querySelector('[data-wsd-form-slot]').innerHTML = '';
-                dialog.query = '';
-                dialog.overlay.querySelector('[data-wsd-search]').value = '';
-                dialogSelectDevice(dialog, device.id, { focus: 'list' });
-            });
+            dialog.query = '';
+            dialog.part('[data-wsd-search]').value = '';
+            const shown = form.isConnected;
+            if (shown) dialogDropForm(dialog);
+            runWithInstance(dialog.instance, () => (shown ? dialogSelectDevice(dialog, device.id, { focus: 'list' }) : renderDialogHosts(dialog)));
         } catch (err) {
-            if (!dialog.isOpen() || dialog.form !== form) return;
-            form.busy = false;
-            form.error = tr('codeStudio.workspaceFormSaveFailed', 'Could not add the host: {{error}}', { error: err.message || String(err) });
-            runWithInstance(dialog.instance, () => renderDialogForm(dialog));
+            logWorkspaceError('new computer', err);
+            if (!dialog.isOpen() || !form.isConnected) return;
+            submit.disabled = false;
+            submit.removeAttribute('aria-busy');
+            runWithInstance(dialog.instance, () => dialogFormFailed(dialog, form, err));
         }
+    }
+
+    function dialogFormFailed(dialog, form, err) {
+        const kind = err.status === 503 && !err.code ? 'vault' : workspaceErrorKind(err);
+        const trouble = kind === 'unreachable' ? { title: tr('codeStudio.auraOffline', 'No connection to AuraGo.'), text: '' } : workspaceTrouble(kind);
+        const field = { passphrase_required: 'passphrase', invalid_private_key: 'key' }[kind] || (err.status === 409 ? 'name' : '');
+        if (field) {
+            dialogFieldError(form, field, field === 'name' ? workspaceFormErrorText('name') : trouble.text);
+            form.elements[field].focus();
+            return;
+        }
+        const box = form.querySelector('[data-wsd-form-trouble]');
+        box.hidden = false;
+        setText(box.querySelector('strong'), trouble.title);
+        setText(box.querySelector('p'), trouble.text);
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/workspace-connect-folders.js */
-    // Folders on other computers: the right side of the connect dialog: folder browser, host key cards, opening the folder.
+    // Folders on other computers: the right side of the connect dialog: the connection, the folder browser, the question
+    // about a new key, what went wrong, and opening the folder.
 
     function dialogDestroyEmbed(dialog) {
         const embed = dialog.embed;
         dialog.embed = null;
         dialog.target = '';
         if (embed && embed.handle) { try { embed.handle.destroy(); } catch (_) { /* already gone */ } }
-        const host = dialog.overlay && dialog.overlay.querySelector('[data-wsd-embed]');
+        const host = dialog.part('[data-wsd-embed]');
         if (host) host.replaceChildren();
     }
 
     // The central picker lists through this source; absolute paths, home is the first path the server reports.
     function dialogSource(dialog, deviceId) {
+        const device = dialogDevice(dialog);
         return {
             id: 'ssh-' + deviceId,
-            label: tr('codeStudio.workspacePathLabel', 'Folder path'),
-            icon: '🖥',
+            label: device ? device.name : tr('codeStudio.workspacePathLabel', 'Folder path'),
             rootLabel: '/',
             style: 'absolute',
             get home() { return dialog.home[deviceId] || ''; },
@@ -12456,73 +13895,69 @@
         dialogDestroyEmbed(dialog);
         dialog.browse = null;
         const device = dialogDevice(dialog);
-        const host = dialog.overlay.querySelector('[data-wsd-embed]');
-        renderDialogBrowser(dialog);
-        renderDialogFooter(dialog);
-        if (!device || !host) return;
         const pickers = window.AuraDesktopFileDialogs;
-        if (!pickers || typeof pickers.embed !== 'function') {
-            dialog.browse = { deviceId: device.id, path: '', hostKey: null, error: { kind: 'other', text: workspaceErrorText('other', { error: 'file picker unavailable' }), retry: null } };
+        if (!device || !pickers || typeof pickers.embed !== 'function') {
+            dialog.browse = { path: '', hostKey: null, error: Object.assign(workspaceTrouble(device ? 'other' : 'device_not_found'), { retry: null }) };
             renderDialogBrowser(dialog);
+            renderDialogFooter(dialog);
             return;
         }
-        const home = dialog.home[device.id] || '';
-        const recent = WS_MODEL.recentRoots(dialog.instance.workspaces || [], device.id).map(root => ({ path: root, label: WS_MODEL.tildePath(root, home) }));
-        const entry = { deviceId: device.id, focus, handle: null };
+        setDialogCheck(dialog, 'checking');
+        renderDialogBrowser(dialog);
+        renderDialogFooter(dialog);
+        const entry = { deviceId: device.id, focus, handle: null, listed: false };
+        const inDialog = callback => runWithInstance(dialog.instance, callback);
         dialog.embed = entry;
-        entry.handle = pickers.embed(host, {
+        entry.handle = pickers.embed(dialog.part('[data-wsd-embed]'), {
             mode: 'select-folder',
             source: dialogSource(dialog, device.id),
             initialPath: rawPath,
             compact: true,
-            recent,
             onChange: info => {
                 if (dialog.embed !== entry) return;
                 if (info && info.failed) {
                     dialog.target = '';
-                    runWithInstance(dialog.instance, () => renderDialogFooter(dialog));
+                    inDialog(() => renderDialogFooter(dialog));
                     return;
                 }
                 entry.listed = true;
-                if (dialog.browse) { dialog.browse = null; runWithInstance(dialog.instance, () => renderDialogBrowser(dialog)); }
                 dialog.target = info && info.target ? String(info.target) : '';
                 dialog.openError = '';
-                runWithInstance(dialog.instance, () => {
+                inDialog(() => {
+                    if (dialog.browse) {
+                        dialog.browse = null;
+                        renderDialogBrowser(dialog);
+                    }
+                    if (!dialog.check || dialog.check.state !== 'ok') setDialogCheck(dialog, 'ok');
                     renderDialogFooter(dialog);
-                    if (entry.focus) { entry.focus = false; dialogFocusFolders(dialog); }
+                    if (dialog.openWhenListed) {
+                        dialog.openWhenListed = false;
+                        dialogOpen(dialog, {});
+                    } else if (entry.focus) {
+                        entry.focus = false;
+                        dialogFocusFolders(dialog);
+                    }
                 });
             },
-            onActivate: () => { if (dialog.embed === entry) runWithInstance(dialog.instance, () => dialogOpen(dialog, {})); },
+            onActivate: () => { if (dialog.embed === entry) inDialog(() => dialogOpen(dialog, {})); },
             onError: (err, path) => {
                 if (dialog.embed !== entry) return true;
                 // A folder error after a successful listing keeps the picker (breadcrumbs, Retry); everything else gets the full card.
-                const kind = WS_MODEL.classifyError(err);
-                if (entry.listed && (kind === 'not_found' || kind === 'not_directory' || kind === 'other')) return false;
-                runWithInstance(dialog.instance, () => dialogEmbedFailed(dialog, err, path));
+                if (entry.listed && ['not_found', 'not_directory', 'other'].includes(WS_MODEL.classifyError(err))) return false;
+                inDialog(() => dialogBrowseFailed(dialog, err, path || '', fingerprint => dialogReload(dialog, path || '', fingerprint)));
                 return true;
             }
         });
     }
 
-    function dialogEmbedFailed(dialog, err, path) {
-        const deviceId = dialog.deviceId;
-        if (!deviceId) return;
-        dialog.target = '';
-        dialog.browse = { deviceId, path: path || '', hostKey: null, error: null };
-        dialogBrowseFailed(dialog, err, path || '', fp => dialogReload(dialog, path || '', fp));
-        renderDialogBrowser(dialog);
-        renderDialogFooter(dialog);
-        const trustButton = dialog.overlay.querySelector('[data-wsd-trust]');
-        if (trustButton) trustButton.focus();
-    }
-
-    // Shows the picker again and lists once more (after Retry or after the host key was trusted).
+    // Shows the picker again and lists once more (after "Try again" or after the key was trusted).
     function dialogReload(dialog, path, fingerprint) {
         const embed = dialog.embed;
         if (!dialog.isOpen() || !embed || !embed.handle) return;
         if (fingerprint) dialog.trusted[dialog.deviceId] = fingerprint;
         dialog.browse = null;
         embed.focus = true;
+        setDialogCheck(dialog, 'checking');
         renderDialogBrowser(dialog);
         renderDialogFooter(dialog);
         const handle = embed.handle;
@@ -12530,104 +13965,183 @@
         else handle.refresh();
     }
 
+    // Puts a question about the key or the reason of a failure in the place of the folders.
     function dialogBrowseFailed(dialog, err, path, retry) {
-        const kind = WS_MODEL.classifyError(err);
+        if (!dialog.deviceId) return;
+        const kind = workspaceErrorKind(err);
         const device = dialogDevice(dialog);
-        const browse = dialog.browse;
-        if (path) browse.path = path;
-        if (kind === 'unknown_host_key') {
-            const body = err.body || {};
-            browse.hostKey = { host: String(body.host || (device && device.host) || ''), keyType: String(body.key_type || ''), fingerprint: String(body.fingerprint || ''), retry };
-            return;
+        const body = err && err.body || {};
+        const key = { host: String(body.host || (device && device.host) || ''), keyType: String(body.key_type || ''), fingerprint: String(body.fingerprint || ''), retry };
+        dialog.target = '';
+        dialog.openWhenListed = dialog.openWhenListed && kind === 'unknown_host_key';
+        dialog.browse = { path, hostKey: null, error: null };
+        if (kind === 'unknown_host_key' && key.fingerprint) dialog.browse.hostKey = key;
+        else {
+            logWorkspaceError('connection', err);
+            dialog.browse.error = Object.assign(workspaceTrouble(kind, { host: device ? device.name : '', path }), { retry, fingerprint: key.fingerprint });
         }
-        browse.error = {
-            kind,
-            text: workspaceErrorText(kind, { host: device ? WS_MODEL.deviceAddress(device) : '', path: path || browse.path, error: err.message || String(err) }),
-            retry: kind === 'host_key_mismatch' ? null : retry
-        };
+        setDialogCheck(dialog, dialog.browse.hostKey ? 'question' : 'failed');
+        renderDialogBrowser(dialog);
+        renderDialogFooter(dialog);
+        if (dialog.browse.hostKey) focusDialogQuestion(dialog);
     }
+
+    // Asks the computer for its home folder, on the connection that is there or on a new one.
+    async function dialogTest(dialog) {
+        const deviceId = dialog.deviceId;
+        const path = dialog.embed && dialog.embed.handle ? dialog.embed.handle.path : '';
+        if (!deviceId || dialog.check && dialog.check.state === 'checking') return;
+        const started = performance.now();
+        setDialogCheck(dialog, 'checking');
+        try {
+            await apiClient.remoteBrowse(deviceId, '', dialog.trusted[deviceId] || '');
+            if (dialog.isOpen() && dialog.deviceId === deviceId) runWithInstance(dialog.instance, () => setDialogCheck(dialog, 'ok', Math.max(1, Math.round(performance.now() - started))));
+        } catch (err) {
+            if (dialog.isOpen() && dialog.deviceId === deviceId) runWithInstance(dialog.instance, () => dialogBrowseFailed(dialog, err, path, fingerprint => dialogReload(dialog, path, fingerprint)));
+        }
+    }
+
+    function setDialogCheck(dialog, status, ms) {
+        dialog.check = { state: status };
+        const line = dialog.part('[data-wsd-check]');
+        const text = {
+            checking: tr('codeStudio.workspaceStatusConnecting', 'Connecting…'),
+            ok: ms ? tr('codeStudio.workspaceAnswers', 'Answers in {{ms}} ms', { ms }) : tr('codeStudio.workspaceStatusConnected', 'Connected'),
+            question: tr('codeStudio.workspaceCheckKey', 'Compare the key'),
+            failed: tr('codeStudio.workspaceStatusError', 'Connection failed')
+        }[status];
+        setAttribute(line, 'data-cs-tone', { ok: 'success', question: 'warning', failed: 'danger' }[status] || 'muted');
+        line.innerHTML = (status === 'checking' ? '<span class="cs-loader" aria-hidden="true"></span>' : '<span class="cs-dot" data-cs-tone aria-hidden="true"></span>') + `<span>${esc(text)}</span>`;
+        const test = dialog.part('[data-wsd-test]');
+        setAttribute(test, 'aria-disabled', status === 'checking' ? 'true' : null); // dialogTest() asks once at a time
+        test.hidden = !!dialog.browse;
+    }
+
+    /* ---- The key of a new computer ---- */
 
     // Contract: POST /remote/trust stores the key (and pools the connection); the original call is then repeated.
     async function dialogTrust(dialog) {
-        const key = dialog.browse && dialog.browse.hostKey;
-        if (!key || !key.fingerprint || dialog.trusting) return;
-        const deviceId = dialog.deviceId;
         const browse = dialog.browse;
-        dialog.trusting = true;
-        const button = dialog.overlay.querySelector('[data-wsd-trust]');
-        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+        const key = browse && browse.hostKey;
+        const button = dialog.part('[data-wsd-trust]');
+        if (!key || !button || button.disabled) return;
+        const deviceId = dialog.deviceId;
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        keepDialogFocus(dialog);
         try {
             await apiClient.trustRemoteHost(deviceId, key.fingerprint);
         } catch (err) {
-            dialog.trusting = false;
-            if (!dialog.isOpen() || dialog.browse !== browse) return;
-            const kind = WS_MODEL.classifyError(err);
-            const device = dialogDevice(dialog);
-            browse.hostKey = null;
-            browse.error = {
-                kind,
-                text: workspaceErrorText(kind, { host: device ? WS_MODEL.deviceAddress(device) : '', path: browse.path, error: err.message || String(err) }),
-                retry: kind === 'host_key_mismatch' ? null : (fp => dialogReload(dialog, browse.path, fp))
-            };
-            runWithInstance(dialog.instance, () => { renderDialogBrowser(dialog); renderDialogFooter(dialog); });
+            if (dialog.isOpen() && dialog.browse === browse) runWithInstance(dialog.instance, () => dialogBrowseFailed(dialog, err, browse.path, key.retry));
             return;
         }
-        dialog.trusting = false;
         if (!dialog.isOpen() || dialog.browse !== browse) return;
         dialog.trusted[deviceId] = key.fingerprint;
-        key.retry(key.fingerprint);
+        runWithInstance(dialog.instance, () => key.retry(key.fingerprint));
+    }
+
+    function dialogComparison(dialog) {
+        const field = dialog.part('[data-wsd-compare]');
+        const key = dialog.browse && dialog.browse.hostKey;
+        return field && key ? WS_MODEL.compareFingerprint(field.value, key.fingerprint) : '';
+    }
+
+    function renderDialogComparison(dialog) {
+        const result = dialogComparison(dialog);
+        const line = dialog.part('[data-wsd-compare-result]');
+        const [tone, icon, text] = {
+            same: ['success', 'check', tr('codeStudio.workspaceKeySame', 'Both are the same.')],
+            different: ['danger', 'warning', tr('codeStudio.workspaceKeyDifferent', 'They differ. Do not connect before you know why.')],
+            unreadable: ['muted', 'info', tr('codeStudio.workspaceKeyUnreadable', 'There is no whole fingerprint in this text.')]
+        }[result] || ['muted', '', ''];
+        setAttribute(line, 'data-cs-tone', tone);
+        line.innerHTML = text ? csIcon(icon, 14) + `<span>${esc(text)}</span>` : '';
+        dialog.part('[data-wsd-trust]').disabled = result === 'different';
+    }
+
+    // The field for the comparison, not the button: a quick Enter must not trust a key that nobody has read.
+    function focusDialogQuestion(dialog) {
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        dialog.part(coarse ? '[data-wsd-card-title]' : '[data-wsd-compare]').focus();
+    }
+
+    function dialogCommandHTML(command) {
+        const copy = esc(tr('desktop.copy', 'Copy'));
+        return `<span class="cs-wsd-command"><code>${esc(command)}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(command)}" aria-label="${copy}" title="${copy}">${csIcon('copy', 13)}</button></span>`;
+    }
+
+    function dialogFingerprintHTML(fingerprint) {
+        const { algorithm, groups } = WS_MODEL.fingerprintParts(fingerprint);
+        const copy = esc(tr('desktop.copy', 'Copy'));
+        return `<div class="cs-wsd-fingerprint"><code><span>${esc(algorithm)}</span>${groups.map(group => `<span>${esc(group)}</span>`).join('')}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(fingerprint)}" aria-label="${copy}" title="${copy}">${csIcon('copy', 13)}</button></div>`;
+    }
+
+    function dialogKeyHTML(dialog, key) {
+        const device = dialogDevice(dialog);
+        const text = (id, fallback, vars) => esc(tr(id, fallback, vars));
+        return `<div class="cs-wsd-card cs-wsd-trust" role="group" aria-labelledby="cs-wsd-card-title">
+            <h3 class="cs-wsd-card-title" id="cs-wsd-card-title" tabindex="-1" data-wsd-card-title>${csIcon('key', 18)}<span>${text('codeStudio.workspaceNewKeyTitle', 'First connection to {{host}}', { host: device ? device.name : key.host })}</span></h3>
+            <p>${text('codeStudio.workspaceKeyIntro', 'This is the fingerprint that Code Studio sees. If the computer itself names the same one, you are talking to the right computer.')}</p>
+            ${dialogFingerprintHTML(key.fingerprint)}
+            <div class="cs-wsd-steps">
+                <p>${text('codeStudio.workspaceKeyHow', 'Enter this on the computer to see its fingerprint:')}</p>
+                ${dialogCommandHTML(WS_MODEL.showKeyCommand(key.keyType))}
+                <label for="cs-wsd-compare">${text('codeStudio.workspaceKeyPaste', 'Paste the answer here, and Code Studio compares it (optional):')}</label>
+                <input class="cs-field" id="cs-wsd-compare" type="text" data-wsd-compare autocomplete="off" spellcheck="false" placeholder="SHA256:…">
+                <div class="cs-wsd-compare-result" role="status" data-wsd-compare-result></div>
+            </div>
+            <div class="cs-wsd-card-actions">
+                <button type="button" class="cs-btn is-primary" data-wsd-trust>${text('codeStudio.workspaceTrustConnect', 'Trust and connect')}</button>
+                <button type="button" class="cs-btn is-ghost" data-wsd-trust-cancel>${text('desktop.cancel', 'Cancel')}</button>
+            </div>
+        </div>`;
+    }
+
+    /* ---- Drawing ---- */
+
+    function dialogTroubleHTML(dialog, error) {
+        const text = (id, fallback) => esc(tr(id, fallback));
+        const changed = error.kind === 'host_key_mismatch';
+        const command = changed ? WS_MODEL.forgetKeyCommand(dialogDevice(dialog)) : '';
+        return `<div class="cs-wsd-card" role="alert" data-wsd-trouble="${esc(error.kind)}">
+            <h3 class="cs-wsd-card-title is-danger">${csIcon('warning', 18)}<span>${esc(error.title)}</span></h3>
+            <p>${esc(error.text)}</p>
+            ${changed && error.fingerprint ? `<p>${text('codeStudio.workspaceKeyNow', 'It now shows this fingerprint:')}</p>${dialogFingerprintHTML(error.fingerprint)}` : ''}
+            ${command ? `<p>${text('codeStudio.workspaceKeyForget', 'If you know the reason, forget the old key: enter this on the AuraGo server, then try again.')}</p>${dialogCommandHTML(command)}` : ''}
+            <div class="cs-wsd-card-actions">
+                ${error.retry ? `<button type="button" class="cs-btn${changed ? '' : ' is-primary'}" data-wsd-retry>${text('codeStudio.previewRetry', 'Try again')}</button>` : ''}
+                <button type="button" class="cs-btn is-ghost" data-wsd-other-host>${text('codeStudio.workspaceChooseOther', 'Choose another computer')}</button>
+            </div>
+        </div>`;
     }
 
     function renderDialogBrowser(dialog) {
-        const pane = dialog.overlay.querySelector('[data-wsd-browser]');
-        const status = pane && pane.querySelector('[data-wsd-status]');
-        const host = pane && pane.querySelector('[data-wsd-embed]');
-        if (!status || !host) return;
-        const active = status.contains(document.activeElement) ? document.activeElement : null;
-        const focusAttr = active ? WSD_FOCUS_ATTRS.find(attr => active.hasAttribute(attr)) : '';
+        const status = dialog.part('[data-wsd-status]');
+        const host = dialog.part('[data-wsd-embed]');
+        const where = dialog.part('[data-wsd-where]');
+        const inside = status.contains(document.activeElement) || host.contains(document.activeElement);
         const device = dialogDevice(dialog);
         const browse = dialog.browse;
-        let html = '';
-        if (!device) {
-            html = `<div class="cs-wsd-placeholder">${csIcon('folder', 28)}<p>${esc(tr('codeStudio.workspacePickHost', 'Choose a host to see its folders.'))}</p></div>`;
-        } else if (browse && browse.hostKey) {
-            const key = browse.hostKey;
-            html = `<div class="cs-wsd-card cs-wsd-trust" role="group" aria-labelledby="cs-wsd-trust-title">
-                <span class="cs-wsd-card-icon">${csIcon('key', 20)}</span>
-                <h3 class="cs-wsd-card-title" id="cs-wsd-trust-title">${esc(tr('codeStudio.workspaceTrustTitle', 'Unknown host key'))}</h3>
-                <p>${esc(tr('codeStudio.workspaceTrustText', 'Code Studio has not connected to {{host}} before. Compare the fingerprint with the one the server shows before you trust it.', { host: key.host }))}</p>
-                <dl class="cs-wsd-facts">
-                    <dt>${esc(tr('codeStudio.workspaceFormHost', 'Host'))}</dt><dd><code>${esc(key.host)}</code></dd>
-                    <dt>${esc(tr('codeStudio.workspaceTrustKeyType', 'Key type'))}</dt><dd><code>${esc(key.keyType)}</code></dd>
-                    <dt>${esc(tr('codeStudio.workspaceTrustFingerprint', 'Fingerprint'))}</dt><dd><code>${esc(key.fingerprint)}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(key.fingerprint)}" aria-label="${esc(tr('desktop.copy', 'Copy'))}" title="${esc(tr('desktop.copy', 'Copy'))}">${csIcon('copy', 13)}</button></dd>
-                </dl>
-                <div class="cs-wsd-card-actions">
-                    <button type="button" class="cs-btn" data-wsd-trust-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn is-primary" data-wsd-trust>${esc(tr('codeStudio.workspaceTrustContinue', 'Trust and Continue'))}</button>
-                </div>
-            </div>`;
-        } else if (browse && browse.error && browse.error.kind === 'host_key_mismatch') {
-            html = `<div class="cs-wsd-card cs-wsd-danger" role="alert">
-                <span class="cs-wsd-card-icon">${csIcon('warning', 20)}</span>
-                <h3 class="cs-wsd-card-title">${esc(tr('codeStudio.workspaceMismatchTitle', 'Host key changed'))}</h3>
-                <p>${esc(browse.error.text)}</p>
-                <div class="cs-wsd-card-actions"><button type="button" class="cs-btn" data-wsd-other-host>${esc(tr('codeStudio.workspaceChooseOtherHost', 'Choose Another Host'))}</button></div>
-            </div>`;
-        } else if (browse && browse.error) {
-            html = `<div class="cs-wsd-card cs-wsd-error" role="alert">${csIcon('warning', 18)}<p>${esc(browse.error.text)}</p>${browse.error.retry ? `<button type="button" class="cs-btn" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button>` : ''}</div>`;
+        where.hidden = !device;
+        if (device) {
+            setText(where.querySelector('[data-wsd-where-name]'), device.name);
+            setText(where.querySelector('[data-wsd-where-address]'), WS_MODEL.deviceAddress(device));
         }
+        if (browse && browse.hostKey) status.innerHTML = dialogKeyHTML(dialog, browse.hostKey);
+        else if (browse && browse.error) status.innerHTML = dialogTroubleHTML(dialog, browse.error);
+        else if (!device) status.innerHTML = `<div class="cs-empty">${csIcon('folder', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.workspacePickComputer', 'Choose a computer to see its folders.'))}</div></div>`;
+        else status.replaceChildren();
         // The picker keeps its own state (folder, focus, scroll): it is only hidden while a card is shown.
-        status.innerHTML = html;
-        status.hidden = !html;
+        status.hidden = !status.firstChild;
         host.hidden = !device || !!browse;
-        if (active && !status.contains(document.activeElement)) {
-            const target = (focusAttr && status.querySelector('[' + focusAttr + ']:not([disabled])')) || status.querySelector('[data-wsd-trust], [data-wsd-other-host], [data-wsd-retry]');
-            if (target) target.focus();
-        }
+        dialog.part('[data-wsd-test]').hidden = !!browse;
+        const next = inside && browse && browse.error && status.querySelector('[data-wsd-retry], [data-wsd-other-host]');
+        if (next) next.focus();
+        keepDialogFocus(dialog);
     }
 
     function dialogFocusFolders(dialog) {
-        const host = dialog.overlay.querySelector('[data-wsd-embed]');
+        const host = dialog.part('[data-wsd-embed]');
         if (!host || host.hidden) return;
         const target = host.querySelector('[role="listbox"] [tabindex="0"]') || host.querySelector('[role="listbox"]') || host.querySelector('input, button');
         if (target) target.focus();
@@ -12638,70 +14152,47 @@
     }
 
     function renderDialogFooter(dialog) {
-        const footer = dialog.overlay.querySelector('[data-wsd-footer]');
-        if (!footer) return;
         const device = dialogDevice(dialog);
-        const target = dialogTargetPath(dialog);
-        const ready = !!device && !!target && !dialog.opening && !dialog.form;
-        const preview = device && target ? WS_MODEL.userAtHost(device) + ':' + target : '';
-        const focused = footer.contains(document.activeElement) ? (document.activeElement.hasAttribute('data-wsd-open') ? '[data-wsd-open]' : '[data-wsd-cancel]') : '';
-        footer.innerHTML = `${preview ? `<code class="cs-wsd-target" data-wsd-target title="${esc(preview)}">${esc(preview)}</code>` : `<span class="cs-wsd-target is-empty" data-wsd-target>${esc(tr('codeStudio.workspaceNoFolder', 'No folder selected'))}</span>`}
-            ${dialog.openError ? `<div class="cs-wsd-open-error" role="alert">${csIcon('warning', 14)}<span>${esc(dialog.openError)}</span></div>` : ''}
-            <div class="cs-wsd-actions">
-                <button type="button" class="cs-btn" data-wsd-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                <button type="button" class="cs-btn is-primary" data-wsd-open${ready ? '' : ' disabled aria-disabled="true"'} aria-busy="${dialog.opening}">${dialog.opening ? '<span class="cs-loader" aria-hidden="true"></span>' : ''}<span>${esc(dialog.opening ? tr('codeStudio.workspaceOpening', 'Opening…') : tr('codeStudio.workspaceOpenFolder', 'Open Folder'))}</span></button>
-            </div>`;
-        if (focused) {
-            const el = footer.querySelector(focused);
-            (el && !el.disabled ? el : footer.querySelector('[data-wsd-cancel]')).focus();
-        }
+        const path = dialogTargetPath(dialog);
+        const target = dialog.part('[data-wsd-target]');
+        const text = device && path ? WS_MODEL.userAtHost(device) + ':' + path : '';
+        // A narrow window shows this row only while there are folders to choose from; every other step has its own actions.
+        dialog.part('.cs-wsd').toggleAttribute('data-wsd-folders', !!device && !dialog.browse && !dialog.formOpen);
+        target.classList.toggle('is-empty', !text);
+        setText(target, text || tr('codeStudio.workspaceNoFolder', 'No folder selected'));
+        setAttribute(target, 'title', text || null);
+        const error = dialog.part('[data-wsd-open-error]');
+        error.hidden = !dialog.openError;
+        setText(error, dialog.openError);
+        const open = dialog.part('[data-wsd-open]');
+        open.disabled = !text || dialog.opening || dialog.formOpen;
+        setAttribute(open, 'aria-busy', dialog.opening ? 'true' : null);
+        setText(open, dialog.opening ? tr('codeStudio.workspaceOpening', 'Opening…') : tr('codeStudio.workspaceOpenFolder', 'Open Folder'));
+        keepDialogFocus(dialog);
     }
+
+    /* ---- Opening ---- */
 
     async function dialogOpen(dialog, options) {
         const device = dialogDevice(dialog);
         const root = dialogTargetPath(dialog);
-        if (!device || !root || dialog.opening || dialog.form) return;
+        if (!device || !root || dialog.opening || dialog.formOpen) return;
         const instance = dialog.instance;
         dialog.opening = true;
         dialog.openError = '';
         renderDialogFooter(dialog);
         const trust = options.trust || dialog.trusted[device.id] || '';
+        // A folder that is already in the list keeps its entry with name and tabs.
+        const saved = dialogSaved(dialog).find(ws => ws.deviceId === device.id && ws.root === root);
         let workspace;
         try {
-            const body = { device_id: device.id, root };
-            if (trust) body.trust_host_key = trust;
-            workspace = WS_MODEL.normalizeWorkspace(await apiClient.createWorkspace(body));
+            workspace = saved ? WS_MODEL.mergeWorkspace(saved, await apiClient.connectWorkspace(saved.id, trust))
+                : WS_MODEL.normalizeWorkspace(await apiClient.createWorkspace(Object.assign({ device_id: device.id, root }, trust ? { trust_host_key: trust } : {})));
             if (!WS_MODEL.isRemote(workspace.id)) throw new Error('no workspace id');
         } catch (err) {
             if (!dialog.isOpen()) return;
             dialog.opening = false;
-            const kind = WS_MODEL.classifyError(err);
-            runWithInstance(instance, () => {
-                if (kind === 'unknown_host_key') {
-                    const b = err.body || {};
-                    dialog.browse = {
-                        deviceId: device.id, path: root, error: null,
-                        hostKey: {
-                            host: String(b.host || device.host), keyType: String(b.key_type || ''), fingerprint: String(b.fingerprint || ''),
-                            retry: fp => {
-                                dialog.browse = null;
-                                dialog.trusted[device.id] = fp;
-                                renderDialogBrowser(dialog);
-                                dialogOpen(dialog, { trust: fp });
-                            }
-                        }
-                    };
-                    renderDialogBrowser(dialog);
-                    const trustButton = dialog.overlay.querySelector('[data-wsd-trust]');
-                    if (trustButton) trustButton.focus();
-                } else if (kind === 'host_key_mismatch') {
-                    dialog.browse = { deviceId: device.id, path: root, hostKey: null, error: { kind, text: workspaceErrorText(kind, { host: device.host }), retry: null } };
-                    renderDialogBrowser(dialog);
-                } else {
-                    dialog.openError = workspaceErrorText(kind, { host: WS_MODEL.deviceAddress(device), path: root, error: err.message || String(err) });
-                }
-                renderDialogFooter(dialog);
-            });
+            runWithInstance(instance, () => dialogOpenFailed(dialog, device, root, err));
             return;
         }
         if (!dialog.isOpen()) return;
@@ -12714,6 +14205,27 @@
         dialog.opening = false;
         if (switched) dialog.close(true);
         else runWithInstance(instance, () => renderDialogFooter(dialog));
+    }
+
+    function dialogOpenFailed(dialog, device, root, err) {
+        const kind = workspaceErrorKind(err);
+        if (['not_found', 'not_directory', 'invalid_root', 'other'].includes(kind)) {
+            logWorkspaceError('open folder', err);
+            dialog.openError = workspaceErrorText(kind, { host: device.name, path: root });
+            renderDialogFooter(dialog);
+            return;
+        }
+        dialogBrowseFailed(dialog, err, root, fingerprint => {
+            if (kind !== 'unknown_host_key') {
+                dialogReload(dialog, root, fingerprint);
+                return;
+            }
+            dialog.browse = null;
+            dialog.target = root;
+            setDialogCheck(dialog, 'ok');
+            renderDialogBrowser(dialog);
+            dialogOpen(dialog, { trust: fingerprint });
+        });
     }
 
 ;
@@ -15418,8 +16930,8 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/preview-model.js */
-/* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, the
-   pane width, device scaling and the message shape of the sandboxed preview. Pure functions without DOM access.
+/* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, device sizes,
+   reasons of a failed load and the message shape of the sandboxed preview. Pure functions without DOM access.
    The same file runs inside the code-studio bundle (window.CodeStudioPreviewModel) and under node
    (preview-model.test.cjs). */
 (function (root, factory) {
@@ -15432,11 +16944,12 @@
 
     var WORKSPACE_ROOT = '/workspace';
     var PREVIEWABLE = { html: true, htm: true, svg: true };
-    var VIEWPORTS = { tablet: { width: 768, height: 1024 }, mobile: { width: 375, height: 812 } };
-    var MIN_WIDTH = 280;
-    var MIN_EDITOR_WIDTH = 320;
-    var DEFAULT_WIDTH = 480;
-    var NO_CONTAINER_MAX = 1600;
+    // A large screen fills the stage from edge to edge, the others stand in it with a rim.
+    var VIEWPORTS = {
+        mobile: { width: 375, height: 812, minScale: 0.25 },
+        tablet: { width: 768, height: 1024, minScale: 0.25 },
+        desktop: { width: 1280, height: 800, minScale: 0.15, fill: true }
+    };
     var MESSAGE_KINDS = { console: true, error: true, rejection: true, resource: true, location: true, reloaded: true, expired: true };
     var ERROR_KINDS = { console: true, error: true, rejection: true, resource: true };
     var MAX_TEXT = 4000;
@@ -15505,21 +17018,32 @@
         return String(base || '') + encodePath(rel) + (directory && rel ? '/' : '') + String(suffix || '');
     }
 
-    // The pane may grow until the editor keeps MIN_EDITOR_WIDTH of the space both share (available).
-    function clampWidth(width, available) {
-        var numeric = Number(width);
-        if (!Number.isFinite(numeric)) numeric = DEFAULT_WIDTH;
-        var max = available > 0 ? Math.max(MIN_WIDTH, available - MIN_EDITOR_WIDTH) : NO_CONTAINER_MAX;
-        return Math.round(Math.min(max, Math.max(MIN_WIDTH, numeric)));
-    }
-
     function deviceScale(viewport, stageWidth, stageHeight, inset) {
         var size = own(VIEWPORTS, viewport) ? VIEWPORTS[viewport] : null;
         if (!size) return 1;
+        if (size.fill) return Math.min(1, Math.max(size.minScale, stageWidth / size.width)) || 1;
         var pad = inset == null ? 24 : inset;
         var scale = Math.min(1, (stageWidth - 2 * pad) / size.width, (stageHeight - 2 * pad) / size.height);
         if (!Number.isFinite(scale)) return 1;
-        return Math.max(0.25, Math.round(scale * 100) / 100);
+        return Math.max(size.minScale, Math.round(scale * 100) / 100);
+    }
+
+    // The size of the page in its own pixels, and how much smaller it is shown. Null: the page is as large as the stage.
+    function deviceSize(viewport, stageWidth, stageHeight, inset) {
+        var size = own(VIEWPORTS, viewport) ? VIEWPORTS[viewport] : null;
+        if (!size) return null;
+        var scale = deviceScale(viewport, stageWidth, stageHeight, inset);
+        var height = size.fill ? Math.max(1, Math.round(stageHeight / scale)) : size.height;
+        return { width: size.width, height: height, scale: scale, fill: !!size.fill };
+    }
+
+    // Why a page is not there: from the status of the page (or of the request for its address) and the code of the server.
+    function failureKind(status, code) {
+        if (status === 401 || status === 403) return 'signed-out';
+        if (status === 404) return code === 'workspace_not_found' ? 'workspace' : 'missing';
+        if (status === 413) return 'too-large';
+        if (/^(ssh_|sftp_|unknown_host_key|host_key_mismatch)/.test(String(code || ''))) return 'disconnected';
+        return status ? 'unreadable' : 'offline';
     }
 
     function normalizeMessage(data) {
@@ -15533,8 +17057,14 @@
         return own(ERROR_KINDS, String(kind));
     }
 
+    // The same message again, for example from every frame of an animation, only counts up.
     function pushEntry(list, entry, max) {
         var next = Array.isArray(list) ? list.slice() : [];
+        var last = next[next.length - 1];
+        if (last && last.kind === entry.kind && last.text === entry.text) {
+            next[next.length - 1] = Object.assign({}, last, { at: entry.at, count: (last.count || 1) + 1 });
+            return next;
+        }
         next.push(entry);
         var limit = max || MAX_ENTRIES;
         return next.length > limit ? next.slice(next.length - limit) : next;
@@ -15553,7 +17083,8 @@
         parseAddress: parseAddress,
         addressText: addressText,
         buildUrl: buildUrl,
-        clampWidth: clampWidth,
+        deviceSize: deviceSize,
+        failureKind: failureKind,
         deviceScale: deviceScale,
         normalizeMessage: normalizeMessage,
         isErrorKind: isErrorKind,
@@ -15564,35 +17095,17 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/preview.js */
-    // The preview of HTML pages.
+    // The preview of HTML pages: which page is shown, its address and token, and what it reports. preview-view.js draws it.
     // The view of the right dock shows the saved file through /code-studio-preview/<token>/. The page
     // runs sandboxed without allow-same-origin (the server sends the same flags as a CSP sandbox), so it has an opaque
     // origin and can never read AuraGo cookies, storage or API responses. It reaches Code Studio only via postMessage;
     // a message counts only when its source is this pane's iframe, its origin is opaque and its shape matches.
 
     const PREVIEW_SANDBOX = 'allow-scripts allow-forms allow-modals allow-popups allow-downloads';
-    const PREVIEW_VIEWPORTS = ['responsive', 'tablet', 'mobile'];
-    const PREVIEW_DEVICE_INSET = 34; // stage padding 24 px + device bezel 10 px
-    const PREVIEW_GLYPHS = {
-        eye: '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
-        reload: '<path d="M13.25 8A5.25 5.25 0 1 1 11.7 4.3"/><path d="M13.25 2.25v3.5h-3.5"/>',
-        globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.8 1.7 2.7 3.7 2.7 6S9.8 12.3 8 14C6.2 12.3 5.3 10.3 5.3 8S6.2 3.7 8 2z"/>',
-        responsive: '<rect x="1.5" y="2.75" width="13" height="8.5" rx="1.25"/><path d="M5.5 13.75h5M8 11.25v2.5"/>',
-        tablet: '<rect x="3" y="1.5" width="10" height="13" rx="1.5"/><path d="M7.25 12.25h1.5"/>',
-        mobile: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/><path d="M7.25 12.25h1.5"/>',
-        alert: '<circle cx="8" cy="8" r="6"/><path d="M8 4.75v3.75M8 11.1v.15"/>',
-        pin: '<path d="M9.75 1.75l4.5 4.5-1.9.6-2.6 2.6.3 3-1.3 1.3-6.5-6.5 1.3-1.3 3 .3 2.6-2.6z"/><path d="M5.2 10.8 1.75 14.25"/>',
-        external: '<path d="M9.25 2.25h4.5v4.5M13.75 2.25 7.5 8.5"/><path d="M12 9.5v3.25a1 1 0 0 1-1 1H3.25a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H6.5"/>',
-        close: '<path d="M4 4l8 8M12 4l-8 8"/>'
-    };
+    const PREVIEW_VIEWPORTS = ['responsive', 'mobile', 'tablet', 'desktop'];
 
     function previewModel() {
         return window.CodeStudioPreviewModel || null;
-    }
-
-    function previewGlyph(name, size) {
-        const pixels = Number(size) || 14;
-        return `<svg class="cs-hp-glyph" viewBox="0 0 16 16" width="${pixels}" height="${pixels}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${PREVIEW_GLYPHS[name] || ''}</svg>`;
     }
 
     // The stored object also holds the width an older build uses for its own column; it stays as it is.
@@ -15611,6 +17124,8 @@
         } catch (_) {}
     }
 
+    // status: empty, loading, ready or error. arriving: the frame was sent to the page and has not reported yet.
+    // painted: the frame shows a page, so a reload can leave it there until the new one comes.
     function previewState() {
         if (!state.htmlPreview) {
             const viewport = previewPrefs().viewport;
@@ -15618,7 +17133,7 @@
                 opening: false, pinned: false, followedPath: '',
                 path: '', directory: false, suffix: '',
                 base: '', expiresAt: '', tokenRequest: null,
-                status: 'empty', errorTitle: '', errorDetail: '',
+                status: 'empty', arriving: false, painted: false, failure: '', errorTitle: '', errorDetail: '',
                 viewport: PREVIEW_VIEWPORTS.includes(viewport) ? viewport : 'responsive',
                 console: [], consoleOpen: false,
                 navigation: 0, pane: null, observer: null, messageWired: false
@@ -15636,145 +17151,13 @@
         return !!model && model.isPreviewablePath(path);
     }
 
-    // The view is built once. Its frame stays in place while docks, tabs and layouts change, because moving it would load
-    // the page again.
-    function mountPreviewView(host) {
-        const preview = previewState();
-        host.dataset.htmlPreview = '';
-        host.classList.add('cs-preview');
-        buildPreviewPane(host);
-        updatePreviewChrome();
-        if (preview.path) navigatePreview();
-        else setPreviewStatus('empty');
-        if (!preview.opening) previewFollowActiveTab();
-        return {
-            update() {
-                updatePreviewChrome();
-                if (!preview.opening) previewFollowActiveTab();
-            },
-            focus: () => host.querySelector('[data-hp-address]').focus(),
-            dispose() {
-                preview.navigation += 1;
-                preview.pane = null;
-                if (preview.observer) preview.observer.disconnect();
-            }
-        };
+    // The file of the active tab when the preview can show it.
+    function previewableActivePath() {
+        const tab = activeTab();
+        return isSourceTab(tab) && isPreviewablePath(tab.path) ? tab.path : '';
     }
 
-    function buildPreviewPane(pane) {
-        const preview = previewState();
-        const consoleId = 'cs-hp-console-' + String(state.windowId).replace(/[^A-Za-z0-9_-]/g, '');
-        const trEsc = (key, fallback) => esc(tr(key, fallback));
-        const viewportLabels = {
-            responsive: tr('codeStudio.previewResponsive', 'Responsive'),
-            tablet: tr('codeStudio.previewTablet', 'Tablet (768 px)'),
-            mobile: tr('codeStudio.previewMobile', 'Mobile (375 px)')
-        };
-        pane.innerHTML = `
-            <div class="cs-hp-toolbar" role="toolbar" aria-label="${trEsc('codeStudio.previewTitle', 'Preview')}">
-                <button type="button" class="cs-hp-button" data-hp-action="reload" aria-label="${trEsc('codeStudio.previewReload', 'Reload preview')}" title="${trEsc('codeStudio.previewReload', 'Reload preview')}">${previewGlyph('reload')}</button>
-                <form class="cs-hp-address" data-hp-address-form>
-                    <span class="cs-hp-address-icon" aria-hidden="true">${previewGlyph('globe', 13)}</span>
-                    <input type="text" class="cs-hp-address-input" data-hp-address spellcheck="false" autocomplete="off" placeholder="index.html" aria-label="${trEsc('codeStudio.previewAddress', 'Preview address (path inside the workspace)')}">
-                </form>
-                <div class="cs-hp-segmented" role="radiogroup" data-hp-viewports aria-label="${trEsc('codeStudio.previewViewport', 'Viewport')}">
-                    ${PREVIEW_VIEWPORTS.map(id => `<button type="button" role="radio" class="cs-hp-segment" data-hp-viewport="${id}" aria-checked="false" tabindex="-1" aria-label="${esc(viewportLabels[id])}" title="${esc(viewportLabels[id])}">${previewGlyph(id)}</button>`).join('')}
-                </div>
-                <button type="button" class="cs-hp-button cs-hp-console-button" data-hp-action="console" aria-expanded="false" aria-controls="${consoleId}" title="${trEsc('codeStudio.previewConsole', 'Console')}">${previewGlyph('alert')}<span class="cs-hp-badge" data-hp-console-count hidden>0</span></button>
-                <button type="button" class="cs-hp-button" data-hp-action="pin" aria-pressed="false" aria-label="${trEsc('codeStudio.previewPin', 'Keep showing this file')}">${previewGlyph('pin')}</button>
-                <button type="button" class="cs-hp-button" data-hp-action="external" aria-label="${trEsc('codeStudio.previewOpenExternal', 'Open in new browser tab')}" title="${trEsc('codeStudio.previewOpenExternal', 'Open in new browser tab')}">${previewGlyph('external')}</button>
-            </div>
-            <div class="cs-hp-hint" data-hp-dirty role="status" hidden><span class="cs-hp-hint-dot" aria-hidden="true"></span><span>${trEsc('codeStudio.previewDirty', 'Showing saved version. Save to update the preview.')}</span></div>
-            <section class="cs-hp-console" id="${consoleId}" data-hp-console hidden aria-label="${trEsc('codeStudio.previewConsole', 'Console')}">
-                <header class="cs-hp-console-head"><span>${trEsc('codeStudio.previewConsole', 'Console')}</span><button type="button" class="cs-hp-text-button" data-hp-action="clear-console">${trEsc('codeStudio.previewConsoleClear', 'Clear console')}</button></header>
-                <ol class="cs-hp-console-list" data-hp-console-list></ol>
-            </section>
-            <div class="cs-hp-stage" data-hp-stage data-viewport="${esc(preview.viewport)}" aria-busy="false">
-                <div class="cs-hp-device" data-hp-device>
-                    <iframe class="cs-hp-frame" data-hp-frame sandbox="${PREVIEW_SANDBOX}" referrerpolicy="no-referrer" title="${trEsc('codeStudio.previewTitle', 'Preview')}"></iframe>
-                </div>
-                <div class="cs-hp-device-label" data-hp-device-label hidden></div>
-                <div class="cs-hp-loading" data-hp-loading hidden>
-                    <span class="cs-hp-shimmer"></span><span class="cs-hp-shimmer short"></span><span class="cs-hp-shimmer"></span><span class="cs-hp-shimmer short"></span>
-                    <span class="cs-sr">${trEsc('codeStudio.previewLoading', 'Loading preview...')}</span>
-                </div>
-                <div class="cs-hp-card" data-hp-empty hidden>
-                    <span class="cs-hp-card-icon" aria-hidden="true">${previewGlyph('eye', 26)}</span>
-                    <strong>${trEsc('codeStudio.previewEmptyTitle', 'Open an HTML file to preview it')}</strong>
-                    <p>${trEsc('codeStudio.previewEmptyHint', 'HTML, HTM and SVG files open here and reload when you save.')}</p>
-                    <div class="cs-hp-card-actions"><button type="button" class="cs-btn is-primary" data-hp-action="preview-active">${trEsc('codeStudio.previewEmptyAction', 'Preview active file')}</button></div>
-                </div>
-                <div class="cs-hp-card cs-hp-error" data-hp-error role="alert" hidden>
-                    <span class="cs-hp-card-icon" aria-hidden="true">${previewGlyph('alert', 24)}</span>
-                    <strong data-hp-error-title></strong>
-                    <p data-hp-error-detail></p>
-                    <div class="cs-hp-card-actions">
-                        <button type="button" class="cs-btn is-primary" data-hp-action="retry">${trEsc('codeStudio.previewRetry', 'Try again')}</button>
-                    </div>
-                </div>
-            </div>`;
-        preview.pane = pane;
-        wirePreviewPane(pane);
-    }
-
-    function wirePreviewPane(pane) {
-        const preview = previewState();
-        pane.addEventListener('click', bind(event => {
-            const control = event.target.closest('[data-hp-action],[data-hp-viewport]');
-            if (!control || !pane.contains(control) || control.disabled) return;
-            if (control.dataset.hpViewport) setPreviewViewport(control.dataset.hpViewport);
-            else runPreviewAction(control.dataset.hpAction);
-        }));
-        const viewports = pane.querySelector('[data-hp-viewports]');
-        viewports.addEventListener('keydown', bind(event => {
-            const index = PREVIEW_VIEWPORTS.indexOf(previewState().viewport);
-            let next = -1;
-            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % PREVIEW_VIEWPORTS.length;
-            else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index + PREVIEW_VIEWPORTS.length - 1) % PREVIEW_VIEWPORTS.length;
-            else if (event.key === 'Home') next = 0;
-            else if (event.key === 'End') next = PREVIEW_VIEWPORTS.length - 1;
-            if (next < 0) return;
-            event.preventDefault();
-            setPreviewViewport(PREVIEW_VIEWPORTS[next]);
-            const button = viewports.querySelector(`[data-hp-viewport="${PREVIEW_VIEWPORTS[next]}"]`);
-            if (button) button.focus();
-        }));
-        const input = pane.querySelector('[data-hp-address]');
-        pane.querySelector('[data-hp-address-form]').addEventListener('submit', bind(event => {
-            event.preventDefault();
-            navigatePreviewAddress(input.value);
-        }));
-        input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
-        input.addEventListener('keydown', bind(event => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            input.value = previewAddressText();
-            input.removeAttribute('aria-invalid');
-            input.blur();
-        }));
-        pane.querySelector('[data-hp-console]').addEventListener('keydown', bind(event => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            togglePreviewConsole(false, true);
-        }));
-        const frame = pane.querySelector('[data-hp-frame]');
-        frame.addEventListener('load', bind(() => onPreviewFrameLoad(frame)));
-        if (preview.observer) preview.observer.disconnect();
-        if (typeof ResizeObserver === 'function') {
-            const observer = new ResizeObserver(bind(() => applyPreviewViewport()));
-            observer.observe(pane.querySelector('[data-hp-stage]'));
-            preview.observer = observer;
-            registerDisposer(() => observer.disconnect());
-        }
-        if (!preview.messageWired) {
-            preview.messageWired = true;
-            const onMessage = bind(event => handlePreviewMessage(event));
-            window.addEventListener('message', onMessage);
-            registerDisposer(() => window.removeEventListener('message', onMessage));
-        }
-    }
+    /* ---- Which page ---- */
 
     function openPreview(path, options) {
         const preview = previewState();
@@ -15792,14 +17175,31 @@
     }
 
     function openPreviewForActive() {
-        const tab = activeTab();
-        if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreview(tab.path);
+        const path = previewableActivePath();
+        if (path) openPreview(path);
         else showView('preview');
     }
 
     function togglePreviewPane() {
         if (previewIsOpen()) hideDock('right');
         else openPreviewForActive();
+    }
+
+    function previewFollowActiveTab() {
+        const preview = state && state.htmlPreview;
+        if (!preview || !previewIsOpen() || preview.pinned) return;
+        const path = previewableActivePath();
+        if (path && path !== preview.followedPath) openPreview(path);
+    }
+
+    function togglePreviewPin() {
+        const preview = previewState();
+        preview.pinned = !preview.pinned;
+        if (!preview.pinned) {
+            preview.followedPath = '';
+            previewFollowActiveTab();
+        }
+        updatePreviewChrome();
     }
 
     // The workspace switch (workspaceActivate) calls this: a token names exactly one workspace, so the page goes away, the
@@ -15809,10 +17209,34 @@
         preview.navigation += 1;
         Object.assign(preview, { path: '', directory: false, suffix: '', base: '', expiresAt: '', tokenRequest: null, console: [], consoleOpen: false, followedPath: '', pinned: false });
         if (!preview.pane) return;
-        preview.pane.querySelector('[data-hp-frame]').src = 'about:blank';
+        clearPreviewFrame();
         setPreviewStatus('empty');
         updatePreviewChrome();
     }
+
+    function previewAddressText() {
+        const preview = previewState();
+        const model = previewModel();
+        return model ? model.addressText(preview.path, preview.directory, preview.suffix) : '';
+    }
+
+    function takePreviewAddress(parsed) {
+        Object.assign(previewState(), { path: parsed.path, directory: parsed.directory, suffix: parsed.suffix });
+    }
+
+    function navigatePreviewAddress(text) {
+        const model = previewModel();
+        const parsed = model && model.parseAddress(text);
+        markPreviewAddress(!parsed);
+        if (!parsed) {
+            flashStatus(tr('codeStudio.previewAddressInvalid', 'Enter a path inside the workspace.'));
+            return;
+        }
+        takePreviewAddress(parsed);
+        navigatePreview();
+    }
+
+    /* ---- Loading ---- */
 
     function ensurePreviewToken(target, force, path) {
         const preview = target.htmlPreview;
@@ -15849,280 +17273,110 @@
             return;
         }
         const navigation = ++preview.navigation;
+        preview.arriving = false;
         setPreviewStatus('loading');
         updatePreviewChrome();
+        const current = () => isLiveInstance(target) && preview.navigation === navigation;
         let status = 0;
-        let failure = '';
+        let code = '';
         let url = '';
         for (let attempt = 0; attempt < 2; attempt += 1) {
-            failure = '';
+            code = '';
             try {
                 const base = await ensurePreviewToken(target, attempt > 0, preview.path);
-                if (!isLiveInstance(target) || preview.navigation !== navigation) return;
+                if (!current()) return;
                 url = model.buildUrl(base, preview.path, preview.directory, preview.suffix);
-                const response = await fetch(url, { method: 'HEAD', credentials: 'omit', cache: 'no-store' });
-                status = response.status;
+                status = (await fetch(url, { method: 'HEAD', credentials: 'omit', cache: 'no-store' })).status;
             } catch (err) {
-                status = 0;
-                failure = err && err.message ? err.message : String(err);
+                status = err && err.status || 0;
+                code = err && err.code || '';
+                console.warn('[code-studio] preview failed:', status, code);
             }
-            if (!isLiveInstance(target) || preview.navigation !== navigation) return;
+            if (!current()) return;
             if (status !== 401) break;
             preview.base = '';
         }
         runWithInstance(target, () => {
-            const frame = preview.pane && preview.pane.querySelector('[data-hp-frame]');
+            const frame = previewPart('[data-hp-frame]');
             if (!frame) return;
-            if (status >= 200 && status < 300) {
-                frame.title = tr('codeStudio.previewFrameTitle', 'Preview of {{path}}', { path: previewAddressText() || '/' });
-                frame.src = url; // assigning the same URL navigates again, so this also reloads
+            if (status < 200 || status >= 300) {
+                showPreviewError(model.failureKind(status, code));
                 return;
             }
-            showPreviewError(status, failure);
+            frame.title = tr('codeStudio.previewFrameTitle', 'Preview of {{path}}', { path: previewAddressText() || '/' });
+            preview.arriving = true;
+            frame.src = url; // assigning the same URL navigates again, so this also reloads
         });
     }
 
-    function onPreviewFrameLoad(frame) {
+    // The page is there: its first message (it comes before a slow image) or the end of loading, whichever is first.
+    function previewArrived() {
         const preview = previewState();
-        if (preview.status !== 'loading') return;
-        const src = frame.getAttribute('src') || '';
-        if (!src.startsWith('/code-studio-preview/')) return;
-        setPreviewStatus('ready');
+        if (!preview.arriving) return;
+        preview.arriving = false;
+        preview.painted = true;
+        if (preview.status === 'loading') setPreviewStatus('ready');
     }
 
-    function showPreviewError(status, failure) {
+    function clearPreviewFrame() {
+        const preview = previewState();
+        preview.arriving = false;
+        preview.painted = false;
+        const frame = previewPart('[data-hp-frame]');
+        if (frame) frame.src = 'about:blank';
+    }
+
+    function showPreviewError(kind) {
         const preview = previewState();
         const path = previewAddressText() || '/';
-        if (status === 404) {
-            preview.errorTitle = tr('codeStudio.previewNotFoundTitle', 'File not found');
-            preview.errorDetail = tr('codeStudio.previewNotFound', '{{path}} does not exist in this workspace.', { path });
-        } else if (status === 413) {
-            preview.errorTitle = tr('codeStudio.previewTooLargeTitle', 'File too large');
-            preview.errorDetail = tr('codeStudio.previewTooLarge', '{{path}} is larger than 25 MB and cannot be previewed.', { path });
-        } else {
-            preview.errorTitle = tr('codeStudio.previewFailedTitle', 'Preview unavailable');
-            if (failure) console.warn('[code-studio] preview failed:', failure);
-            preview.errorDetail = status ? tr('codeStudio.previewFailed', 'The preview could not be loaded: {{error}}', { error: 'HTTP ' + status })
-                : tr('codeStudio.previewNoAnswer', 'The preview cannot be loaded right now. Try again in a moment.');
-        }
-        const frame = preview.pane && preview.pane.querySelector('[data-hp-frame]');
-        if (frame) frame.src = 'about:blank';
+        const texts = {
+            missing: [tr('codeStudio.previewNotFoundTitle', 'File not found'), tr('codeStudio.previewNotFound', '{{path}} does not exist in this workspace.', { path })],
+            workspace: [tr('codeStudio.previewNoWorkspaceTitle', 'Workspace not found'), tr('codeStudio.previewNoWorkspace', 'This workspace is no longer in the list. Choose another one.')],
+            'too-large': [tr('codeStudio.previewTooLargeTitle', 'File too large'), tr('codeStudio.previewTooLarge', '{{path}} is larger than 25 MB and cannot be previewed.', { path })],
+            'signed-out': [tr('codeStudio.previewSignedOutTitle', 'Signed out'), tr('codeStudio.auraSignedOut', 'You are signed out. Reload the page and sign in again.')],
+            disconnected: [tr('codeStudio.previewDisconnectedTitle', 'Not connected'), tr('codeStudio.previewDisconnected', 'The page is on {{host}}, and there is no connection to it.', { host: workspaceHostLabel() })],
+            offline: [tr('codeStudio.previewFailedTitle', 'Preview unavailable'), tr('codeStudio.auraOffline', 'No connection to AuraGo.')]
+        };
+        const text = texts[kind] || [tr('codeStudio.previewFailedTitle', 'Preview unavailable'), tr('codeStudio.previewNoAnswer', 'The preview cannot be loaded right now. Try again in a moment.')];
+        Object.assign(preview, { failure: kind, errorTitle: text[0], errorDetail: text[1] });
+        clearPreviewFrame();
         setPreviewStatus('error');
     }
 
-    function setPreviewStatus(status) {
-        const preview = previewState();
-        preview.status = status;
-        const pane = preview.pane;
-        if (!pane || !pane.isConnected) return;
-        pane.querySelector('[data-hp-loading]').hidden = status !== 'loading';
-        pane.querySelector('[data-hp-empty]').hidden = status !== 'empty';
-        const error = pane.querySelector('[data-hp-error]');
-        error.hidden = status !== 'error';
-        if (status === 'error') {
-            error.querySelector('[data-hp-error-title]').textContent = preview.errorTitle;
-            error.querySelector('[data-hp-error-detail]').textContent = preview.errorDetail;
-        }
-        pane.querySelector('[data-hp-device]').hidden = status === 'empty' || status === 'error';
-        pane.querySelector('[data-hp-stage]').setAttribute('aria-busy', String(status === 'loading'));
-        const emptyAction = pane.querySelector('[data-hp-action="preview-active"]');
-        if (emptyAction) {
-            const tab = activeTab();
-            emptyAction.disabled = !(isSourceTab(tab) && isPreviewablePath(tab.path));
-        }
-        applyPreviewViewport();
-    }
-
-    function previewAddressText() {
-        const preview = previewState();
-        const model = previewModel();
-        return model ? model.addressText(preview.path, preview.directory, preview.suffix) : '';
-    }
-
-    function navigatePreviewAddress(text) {
-        const preview = previewState();
-        const model = previewModel();
-        const input = preview.pane && preview.pane.querySelector('[data-hp-address]');
-        const parsed = model && model.parseAddress(text);
-        if (!parsed) {
-            if (input) input.setAttribute('aria-invalid', 'true');
-            flashStatus(tr('codeStudio.previewAddressInvalid', 'Enter a path inside the workspace.'));
-            return;
-        }
-        if (input) input.removeAttribute('aria-invalid');
-        preview.path = parsed.path;
-        preview.directory = parsed.directory;
-        preview.suffix = parsed.suffix;
-        navigatePreview();
-    }
-
-    // live.js reports every page load (also link clicks inside the preview): the address follows, the console clears.
-    function applyPreviewLocation(text) {
-        const preview = previewState();
-        const parsed = previewModel().parseAddress(text || '/');
-        if (parsed) {
-            preview.path = parsed.path;
-            preview.directory = parsed.directory;
-            preview.suffix = parsed.suffix;
-        }
-        preview.console = [];
-        updatePreviewChrome();
-    }
-
-    function updatePreviewChrome() {
-        const preview = previewState();
-        const pane = preview.pane;
-        if (!pane || !pane.isConnected) return;
-        const hasPath = !!preview.path;
-        const input = pane.querySelector('[data-hp-address]');
-        if (input && document.activeElement !== input) input.value = previewAddressText();
-        const pin = pane.querySelector('[data-hp-action="pin"]');
-        if (pin) {
-            pin.setAttribute('aria-pressed', String(preview.pinned));
-            pin.title = preview.pinned ? tr('codeStudio.previewUnpin', 'Follow the active file') : tr('codeStudio.previewPin', 'Keep showing this file');
-            pin.disabled = !hasPath;
-        }
-        ['reload', 'external'].forEach(action => {
-            const button = pane.querySelector(`[data-hp-action="${action}"]`);
-            if (button) button.disabled = !hasPath;
-        });
-        pane.querySelectorAll('[data-hp-viewport]').forEach(button => {
-            const active = button.dataset.hpViewport === preview.viewport;
-            button.setAttribute('aria-checked', String(active));
-            button.tabIndex = active ? 0 : -1;
-            button.classList.toggle('active', active);
-        });
-        renderPreviewConsole();
-        syncPreviewDirtyHint();
-        applyPreviewViewport();
-        syncPreviewEyeButton();
-    }
-
-    function runPreviewAction(action) {
-        const preview = previewState();
-        switch (action) {
-            case 'reload':
-            case 'retry':
-                navigatePreview();
-                break;
-            case 'console':
-                togglePreviewConsole();
-                break;
-            case 'clear-console':
-                preview.console = [];
-                renderPreviewConsole();
-                break;
-            case 'pin':
-                preview.pinned = !preview.pinned;
-                if (!preview.pinned) {
-                    preview.followedPath = '';
-                    previewFollowActiveTab();
-                }
-                updatePreviewChrome();
-                break;
-            case 'external':
-                openPreviewInBrowserTab();
-                break;
-            case 'preview-active': {
-                const tab = activeTab();
-                if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreview(tab.path);
-                break;
-            }
-            default:
-                break;
-        }
-    }
+    /* ---- What the page reports ---- */
 
     function handlePreviewMessage(event) {
         const preview = state.htmlPreview;
-        const frame = preview && preview.pane && preview.pane.querySelector('[data-hp-frame]');
+        const frame = preview && previewPart('[data-hp-frame]');
         // Only our own sandboxed frame counts: same WindowProxy, opaque origin, exact shape.
         if (!frame || !frame.contentWindow || event.source !== frame.contentWindow || event.origin !== 'null') return;
         const message = previewModel().normalizeMessage(event.data);
         if (!message) return;
         if (message.kind === 'location') {
-            applyPreviewLocation(message.text);
-            return;
-        }
-        if (message.kind === 'expired') {
+            // Every load reports itself, also after a click on a link in the page: the address follows, the console starts anew.
+            const parsed = previewModel().parseAddress(message.text || '/');
+            if (parsed) takePreviewAddress(parsed);
+            preview.console = [];
+            previewArrived();
+            updatePreviewChrome();
+        } else if (message.kind === 'expired') {
             preview.base = '';
             navigatePreview();
-            return;
-        }
-        if (message.kind === 'reloaded') return;
-        preview.console = previewModel().pushEntry(preview.console, { kind: message.kind, text: message.text, at: Date.now() });
-        renderPreviewConsole();
-    }
-
-    function renderPreviewConsole() {
-        const preview = previewState();
-        const pane = preview.pane;
-        const model = previewModel();
-        if (!pane || !model) return;
-        const count = preview.console.filter(entry => model.isErrorKind(entry.kind)).length;
-        const badge = pane.querySelector('[data-hp-console-count]');
-        const button = pane.querySelector('[data-hp-action="console"]');
-        const box = pane.querySelector('[data-hp-console]');
-        const list = pane.querySelector('[data-hp-console-list]');
-        badge.hidden = count === 0;
-        badge.textContent = count > 99 ? '99+' : String(count);
-        button.classList.toggle('has-errors', count > 0);
-        button.setAttribute('aria-label', tr('codeStudio.previewConsoleCount', 'Console: {{count}} errors', { count }));
-        button.setAttribute('aria-expanded', String(preview.consoleOpen));
-        box.hidden = !preview.consoleOpen;
-        if (!preview.consoleOpen) return;
-        list.innerHTML = preview.console.length
-            ? preview.console.map(entry => `<li class="cs-hp-console-entry" data-kind="${esc(entry.kind)}"><time>${esc(new Date(entry.at).toLocaleTimeString())}</time><pre>${esc(entry.text)}</pre></li>`).join('')
-            : `<li class="cs-hp-console-empty">${esc(tr('codeStudio.previewConsoleEmpty', 'No errors reported by this page.'))}</li>`;
-    }
-
-    function togglePreviewConsole(force, returnFocus) {
-        const preview = previewState();
-        preview.consoleOpen = typeof force === 'boolean' ? force : !preview.consoleOpen;
-        renderPreviewConsole();
-        const pane = preview.pane;
-        if (!pane) return;
-        if (preview.consoleOpen) {
-            const clear = pane.querySelector('[data-hp-action="clear-console"]');
-            if (clear) clear.focus();
-        } else if (returnFocus) {
-            const button = pane.querySelector('[data-hp-action="console"]');
-            if (button) button.focus();
+        } else if (message.kind !== 'reloaded') {
+            preview.console = previewModel().pushEntry(preview.console, { kind: message.kind, text: message.text, at: Date.now() });
+            schedulePreviewConsole();
         }
     }
 
-    function setPreviewViewport(viewport) {
-        const preview = previewState();
-        if (!PREVIEW_VIEWPORTS.includes(viewport) || preview.viewport === viewport) return;
-        preview.viewport = viewport;
-        savePreviewPrefs();
-        updatePreviewChrome();
+    // The task goes into the field, where it can be read and changed before it is sent.
+    function askAuraAboutPreview() {
+        const lines = previewState().console.slice(-5).map(entry => '- ' + entry.text.split('\n')[0].slice(0, 300));
+        if (!lines.length) return;
+        showView('aura');
+        addAuraTask([tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n'));
     }
 
-    function applyPreviewViewport() {
-        if (!previewIsOpen()) return; // A hidden view has no size; it catches up when it is shown.
-        const preview = state && state.htmlPreview;
-        const pane = preview && preview.pane;
-        const model = previewModel();
-        if (!pane || !pane.isConnected || !model) return;
-        const stage = pane.querySelector('[data-hp-stage]');
-        const device = pane.querySelector('[data-hp-device]');
-        const label = pane.querySelector('[data-hp-device-label]');
-        stage.dataset.viewport = preview.viewport;
-        const size = model.VIEWPORTS[preview.viewport];
-        if (!size || preview.status === 'empty' || preview.status === 'error') {
-            label.hidden = true;
-            if (!size) ['--cs-hp-device-w', '--cs-hp-device-h', '--cs-hp-scale'].forEach(name => device.style.removeProperty(name));
-            return;
-        }
-        const rect = stage.getBoundingClientRect();
-        const scale = model.deviceScale(preview.viewport, rect.width, rect.height, PREVIEW_DEVICE_INSET);
-        device.style.setProperty('--cs-hp-device-w', size.width + 'px');
-        device.style.setProperty('--cs-hp-device-h', size.height + 'px');
-        device.style.setProperty('--cs-hp-scale', String(scale));
-        label.hidden = false;
-        label.textContent = tr('codeStudio.previewDeviceLabel', '{{width}} × {{height}} at {{scale}}%', { width: size.width, height: size.height, scale: Math.round(scale * 100) });
-    }
+    /* ---- In the browser ---- */
 
     function openPreviewInBrowserTab(path) {
         const target = state;
@@ -16150,13 +17404,12 @@
         });
     }
 
-    function previewFollowActiveTab() {
-        const preview = state && state.htmlPreview;
-        if (!preview || !previewIsOpen() || preview.pinned) return;
-        const tab = activeTab();
-        if (!isSourceTab(tab) || !isPreviewablePath(tab.path) || tab.path === preview.followedPath) return;
-        openPreview(tab.path);
+    function previewOpenInBrowserTabCommand() {
+        const path = previewableActivePath();
+        if (path) openPreviewInBrowserTab(path);
     }
+
+    /* ---- What the tabs tell ---- */
 
     // Called when the active tab changed: follow mode, the eye button in the tab strip and the hint about unsaved text.
     function previewAfterTabChange() {
@@ -16165,39 +17418,385 @@
         syncPreviewDirtyHint();
     }
 
-    // The eye in the tab strip shows the active file, or closes the preview when it shows this file already.
-    function togglePreviewOfActiveTab() {
-        const tab = activeTab();
-        const shown = previewIsOpen() && (!isSourceTab(tab) || !isPreviewablePath(tab.path) || previewState().path === tab.path);
-        if (shown) hideDock('right');
-        else openPreviewForActive();
-    }
-
     // Hook at the end of renderTabs: a tab turned dirty or clean.
     function previewAfterTabs() {
         syncPreviewDirtyHint();
         syncPreviewEyeButton();
     }
 
-    function syncPreviewDirtyHint() {
-        const preview = state && state.htmlPreview;
-        const hint = preview && preview.pane && preview.pane.querySelector('[data-hp-dirty]');
-        if (!hint) return;
-        const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === preview.path);
-        hint.hidden = !(tab && tab.modified);
+    // The eye in the tab strip shows the active file, or closes the preview when it shows this file already.
+    function previewShowsActiveFile() {
+        const path = previewableActivePath();
+        return previewIsOpen() && (!path || previewState().path === path);
+    }
+
+    function togglePreviewOfActiveTab() {
+        if (previewShowsActiveFile()) hideDock('right');
+        else openPreviewForActive();
     }
 
     function syncPreviewEyeButton() {
         const eye = shellPart('[data-hp-eye]');
-        if (!eye) return;
-        const tab = activeTab();
-        const file = isSourceTab(tab) && isPreviewablePath(tab.path);
-        setAttribute(eye, 'aria-pressed', String(previewIsOpen() && (!file || previewState().path === tab.path)));
+        if (eye) setAttribute(eye, 'aria-pressed', String(previewShowsActiveFile()));
     }
 
-    function previewOpenInBrowserTabCommand() {
-        const tab = activeTab();
-        if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreviewInBrowserTab(tab.path);
+    function previewUnsavedTab() {
+        const preview = state && state.htmlPreview;
+        return preview && preview.path ? state.openTabs.find(tab => !isVirtualTab(tab) && tab.path === preview.path && tab.modified) || null : null;
+    }
+
+    registerCommand({
+        id: 'preview-reload', category: 'view', icon: 'refresh', label: () => tr('codeStudio.previewReload', 'Reload preview'),
+        when: () => previewIsOpen() && !!previewState().path, run: () => { navigatePreview(); }
+    });
+    on('layout', syncPreviewEyeButton);
+
+;
+/* ui/js/desktop/apps/code-studio/preview-view.js */
+    // The preview in the right dock: address row, stage with the frame, console. The frame is created once and stays in
+    // place while docks, tabs and layouts change, because moving it would load the page again.
+
+    const PREVIEW_DEVICE_INSET = 34; // stage padding 24 px + device rim 10 px
+    const PREVIEW_CONSOLE_DRAW_MS = 100;
+    const PREVIEW_DEVICES = {
+        responsive: { icon: 'fit', label: () => tr('codeStudio.previewFit', 'As wide as the panel') },
+        mobile: { icon: 'phone', label: () => tr('codeStudio.previewPhone', 'Phone') },
+        tablet: { icon: 'tablet', label: () => tr('codeStudio.previewTabletDevice', 'Tablet') },
+        desktop: { icon: 'desktop', label: () => tr('codeStudio.previewDesktop', 'Large screen') }
+    };
+
+    function previewPart(selector) {
+        const preview = state && state.htmlPreview;
+        return preview && preview.pane ? preview.pane.querySelector(selector) : null;
+    }
+
+    function mountPreviewView(host) {
+        const preview = previewState();
+        host.dataset.htmlPreview = '';
+        buildPreviewPane(host);
+        updatePreviewChrome();
+        if (preview.path) navigatePreview();
+        else setPreviewStatus('empty');
+        if (!preview.opening) previewFollowActiveTab();
+        return {
+            update() {
+                updatePreviewChrome();
+                if (!preview.opening) previewFollowActiveTab();
+            },
+            focus: () => host.querySelector('[data-hp-address]').focus(),
+            actions: () => [{
+                id: 'external', icon: 'external', title: tr('codeStudio.previewOpenExternal', 'Open in new browser tab'),
+                disabled: !previewState().path, run: () => openPreviewInBrowserTab()
+            }],
+            dispose() {
+                preview.navigation += 1;
+                preview.pane = null;
+                clearTimeout(preview.consoleTimer);
+                if (preview.observer) preview.observer.disconnect();
+            }
+        };
+    }
+
+    function buildPreviewPane(pane) {
+        const preview = previewState();
+        const consoleId = 'cs-hp-console-' + String(state.windowId).replace(/[^A-Za-z0-9_-]/g, '');
+        const text = (key, fallback) => esc(tr(key, fallback));
+        pane.innerHTML = `
+            <div class="cs-hp-bar">
+                <button type="button" class="cs-iconbtn" data-hp-action="reload" aria-label="${text('codeStudio.previewReload', 'Reload preview')}" title="${text('codeStudio.previewReload', 'Reload preview')}">${csIcon('refresh', 15)}</button>
+                <form class="cs-field cs-hp-address" data-hp-address-form>
+                    <input type="text" data-hp-address spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="index.html" aria-label="${text('codeStudio.previewAddress', 'Preview address (path inside the workspace)')}">
+                    <button type="button" class="cs-iconbtn is-small" data-hp-action="pin" aria-pressed="false" aria-label="${text('codeStudio.previewPin', 'Keep showing this file')}">${csIcon('pin', 13)}</button>
+                </form>
+                <button type="button" class="cs-iconbtn" data-hp-action="device" aria-haspopup="menu"></button>
+                <button type="button" class="cs-iconbtn cs-hp-console-button" data-hp-action="console" aria-expanded="false" aria-controls="${consoleId}" title="${text('codeStudio.previewConsole', 'Console')}"><span class="cs-hp-console-icon"></span><span class="cs-count" data-hp-console-count hidden>0</span></button>
+            </div>
+            <div class="cs-hp-stage" data-hp-stage data-viewport="${esc(preview.viewport)}" data-status="empty" aria-busy="false">
+                <div class="cs-hp-device" data-hp-device>
+                    <iframe class="cs-hp-frame" data-hp-frame sandbox="${PREVIEW_SANDBOX}" referrerpolicy="no-referrer" title="${text('codeStudio.previewTitle', 'Preview')}"></iframe>
+                </div>
+                <div class="cs-hp-loading" role="status"><span class="cs-loader" aria-hidden="true"></span><span class="cs-sr" data-hp-loading-text></span></div>
+                <div class="cs-empty cs-hp-card" data-hp-card hidden></div>
+                <div class="cs-hp-float">
+                    <div class="cs-hp-hint" data-hp-dirty role="status" hidden>
+                        <span>${text('codeStudio.previewSaved', 'Shows the saved version')}</span><button type="button" class="cs-btn is-small" data-hp-action="save">${text('codeStudio.save', 'Save')}</button>
+                    </div>
+                    <div class="cs-hp-size" data-hp-device-label hidden></div>
+                </div>
+            </div>
+            <section class="cs-hp-console" id="${consoleId}" data-hp-console hidden aria-label="${text('codeStudio.previewConsole', 'Console')}">
+                <div class="cs-hp-console-head">
+                    <span class="cs-row-label">${text('codeStudio.previewConsole', 'Console')}</span>
+                    <button type="button" class="cs-btn is-ghost is-small" data-hp-action="ask">${csIcon('spark', 14)}${text('codeStudio.previewAsk', 'Ask Aura')}</button>
+                    <button type="button" class="cs-btn is-ghost is-small" data-hp-action="clear-console">${text('codeStudio.previewClear', 'Clear')}</button>
+                    <button type="button" class="cs-iconbtn is-small" data-hp-action="close-console" aria-label="${text('desktop.close', 'Close')}" title="${text('desktop.close', 'Close')}">${csIcon('x', 14)}</button>
+                </div>
+                <ol class="cs-hp-console-list cs-scroll" data-hp-console-list></ol>
+                <p class="cs-hp-console-empty" data-hp-console-empty>${text('codeStudio.previewConsoleEmpty', 'No errors reported by this page.')}</p>
+            </section>`;
+        preview.pane = pane;
+        wirePreviewPane(pane);
+    }
+
+    function wirePreviewPane(pane) {
+        const preview = previewState();
+        pane.addEventListener('click', bind(event => {
+            const control = event.target.closest('[data-hp-action]');
+            if (control && !control.disabled) runPreviewAction(control.dataset.hpAction, control);
+        }));
+        const input = pane.querySelector('[data-hp-address]');
+        pane.querySelector('[data-hp-address-form]').addEventListener('submit', bind(event => {
+            event.preventDefault();
+            navigatePreviewAddress(input.value);
+        }));
+        input.addEventListener('input', () => markPreviewAddress(false));
+        input.addEventListener('focus', () => input.select());
+        input.addEventListener('blur', bind(() => requestAnimationFrame(bind(showPreviewAddress))));
+        input.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape' || input.value === previewAddressText()) return;
+            event.preventDefault();
+            event.stopPropagation();
+            input.value = previewAddressText();
+            markPreviewAddress(false);
+            input.select();
+        }));
+        pane.querySelector('[data-hp-console]').addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            togglePreviewConsole(false);
+        }));
+        pane.querySelector('[data-hp-frame]').addEventListener('load', bind(previewArrived));
+        if (preview.observer) preview.observer.disconnect();
+        const observer = new ResizeObserver(bind(() => {
+            applyPreviewViewport();
+            showPreviewAddress();
+        }));
+        observer.observe(pane.querySelector('[data-hp-stage]'));
+        preview.observer = observer;
+        registerDisposer(() => observer.disconnect());
+        if (!preview.messageWired) {
+            preview.messageWired = true;
+            const onMessage = bind(event => handlePreviewMessage(event));
+            window.addEventListener('message', onMessage);
+            registerDisposer(() => window.removeEventListener('message', onMessage));
+        }
+    }
+
+    function runPreviewAction(action, control) {
+        const preview = previewState();
+        const run = {
+            reload: navigatePreview,
+            pin: togglePreviewPin,
+            device: () => openPreviewDeviceMenu(control),
+            console: () => togglePreviewConsole(!preview.consoleOpen),
+            'close-console': () => togglePreviewConsole(false),
+            'clear-console': () => {
+                preview.console = [];
+                renderPreviewConsole();
+            },
+            ask: askAuraAboutPreview,
+            save: () => {
+                const tab = previewUnsavedTab();
+                if (tab) saveTabWithActions(state, tab);
+            }
+        }[action];
+        if (run) run();
+    }
+
+    /* ---- Address row ---- */
+
+    function updatePreviewChrome() {
+        const preview = previewState();
+        if (!preview.pane || !preview.pane.isConnected) return;
+        const input = previewPart('[data-hp-address]');
+        if (document.activeElement !== input) {
+            input.value = previewAddressText();
+            markPreviewAddress(false);
+            showPreviewAddress();
+        }
+        const pin = previewPart('[data-hp-action="pin"]');
+        setAttribute(pin, 'aria-pressed', String(preview.pinned));
+        setAttribute(pin, 'title', preview.pinned ? tr('codeStudio.previewUnpin', 'Follow the active file') : tr('codeStudio.previewPin', 'Keep showing this file'));
+        pin.classList.toggle('is-active', preview.pinned);
+        pin.disabled = !preview.path;
+        previewPart('[data-hp-action="reload"]').disabled = !preview.path;
+        const device = PREVIEW_DEVICES[preview.viewport];
+        const button = previewPart('[data-hp-action="device"]');
+        setIcon(button, device.icon, 15);
+        setAttribute(button, 'title', tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() }));
+        setAttribute(button, 'aria-label', tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() }));
+        button.classList.toggle('is-active', preview.viewport !== 'responsive');
+        renderPreviewConsole();
+        syncPreviewDirtyHint();
+        applyPreviewViewport();
+        syncPreviewEyeButton();
+        refreshHeads();
+    }
+
+    function markPreviewAddress(invalid) {
+        const input = previewPart('[data-hp-address]');
+        if (input) setAttribute(input, 'aria-invalid', invalid ? 'true' : null);
+    }
+
+    // The name of the file is at the end of a long path, so that end is what a narrow field shows.
+    function showPreviewAddress() {
+        const input = previewPart('[data-hp-address]');
+        if (!input || document.activeElement === input) return;
+        const cut = input.scrollWidth > input.clientWidth + 1;
+        input.scrollLeft = cut ? input.scrollWidth : 0;
+        input.toggleAttribute('data-cut', cut);
+        setAttribute(input, 'title', cut ? input.value : null);
+    }
+
+    function openPreviewDeviceMenu(button) {
+        const preview = previewState();
+        const { VIEWPORTS } = previewModel();
+        openMenu(button, () => PREVIEW_VIEWPORTS.map(id => ({
+            type: 'radio', icon: PREVIEW_DEVICES[id].icon, label: PREVIEW_DEVICES[id].label(), checked: preview.viewport === id,
+            detail: !VIEWPORTS[id] ? '' : VIEWPORTS[id].fill ? tr('codeStudio.previewPixels', '{{width}} px', { width: VIEWPORTS[id].width }) : `${VIEWPORTS[id].width} × ${VIEWPORTS[id].height}`,
+            run: () => setPreviewViewport(id)
+        })), { label: tr('codeStudio.previewViewport', 'Viewport') });
+    }
+
+    function setPreviewViewport(viewport) {
+        const preview = previewState();
+        if (!PREVIEW_VIEWPORTS.includes(viewport) || preview.viewport === viewport) return;
+        preview.viewport = viewport;
+        savePreviewPrefs();
+        updatePreviewChrome();
+    }
+
+    /* ---- Stage ---- */
+
+    function setPreviewStatus(status) {
+        const preview = previewState();
+        preview.status = status;
+        const stage = previewPart('[data-hp-stage]');
+        if (!stage || !stage.isConnected) return;
+        // A reload leaves the page where it is; the arrow in the row turns until the new one is there.
+        stage.dataset.status = status === 'loading' && preview.painted ? 'reloading' : status;
+        setAttribute(stage, 'aria-busy', String(status === 'loading'));
+        previewPart('[data-hp-action="reload"]').classList.toggle('is-busy', status === 'loading');
+        setText(previewPart('[data-hp-loading-text]'), status === 'loading' ? tr('codeStudio.previewLoading', 'Loading preview...') : '');
+        renderPreviewCard();
+        applyPreviewViewport();
+    }
+
+    // Nothing to show yet, or no page: what is missing and the way on.
+    function renderPreviewCard() {
+        const preview = previewState();
+        const card = previewPart('[data-hp-card]');
+        const failed = preview.status === 'error';
+        card.hidden = !failed && preview.status !== 'empty';
+        setAttribute(card, 'role', failed ? 'alert' : null);
+        if (card.hidden) {
+            card.replaceChildren();
+            return;
+        }
+        card.innerHTML = `${csIcon(failed ? 'warning' : 'preview', 28)}<div class="cs-empty-title" data-hp-card-title></div><div class="cs-empty-hint" data-hp-card-text></div><div class="cs-empty-actions"></div>`;
+        setText(card.querySelector('[data-hp-card-title]'), failed ? preview.errorTitle : tr('codeStudio.previewEmptyTitle', 'Open an HTML file to preview it'));
+        setText(card.querySelector('[data-hp-card-text]'), failed ? preview.errorDetail : tr('codeStudio.previewEmptyHint', 'HTML, HTM and SVG files open here and reload when you save.'));
+        const actions = card.querySelector('.cs-empty-actions');
+        const add = (label, run, primary) => {
+            const button = studioButton('cs-btn' + (primary ? ' is-primary' : ''), run);
+            button.textContent = label;
+            actions.append(button);
+        };
+        const active = previewableActivePath();
+        if (failed && preview.failure === 'disconnected') add(tr('codeStudio.workspaceReconnect', 'Reconnect'), () => workspaceReconnect(), true);
+        else if (failed && preview.failure === 'workspace') add(tr('codeStudio.switchWorkspace', 'Switch Workspace…'), () => runCommand('workspace-switch'), true);
+        else if (failed) add(tr('codeStudio.previewRetry', 'Try again'), () => navigatePreview(), true);
+        if (active && active !== preview.path) add(tr('codeStudio.previewEmptyAction', 'Preview active file'), () => openPreview(active), !failed);
+        else if (!failed) add(tr('codeStudio.previewFindFile', 'Find a file'), () => runCommand('go-to-file'), true);
+    }
+
+    function applyPreviewViewport() {
+        if (!previewIsOpen()) return; // A hidden view has no size; it catches up when it is shown.
+        const preview = state && state.htmlPreview;
+        const stage = previewPart('[data-hp-stage]');
+        if (!stage || !stage.isConnected) return;
+        const device = previewPart('[data-hp-device]');
+        const label = previewPart('[data-hp-device-label]');
+        const size = previewModel().deviceSize(preview.viewport, stage.clientWidth, stage.clientHeight, PREVIEW_DEVICE_INSET);
+        stage.dataset.viewport = preview.viewport;
+        const measures = size ? { '--cs-hp-device-w': size.width + 'px', '--cs-hp-device-h': size.height + 'px', '--cs-hp-scale': String(size.scale) } : {};
+        ['--cs-hp-device-w', '--cs-hp-device-h', '--cs-hp-scale'].forEach(name => {
+            if (measures[name]) device.style.setProperty(name, measures[name]);
+            else device.style.removeProperty(name);
+        });
+        label.hidden = !size || preview.status === 'empty' || preview.status === 'error';
+        if (!label.hidden) {
+            setText(label, tr('codeStudio.previewDeviceLabel', '{{width}} × {{height}} at {{scale}}%', { width: size.width, height: size.height, scale: Math.round(size.scale * 100) }));
+        }
+    }
+
+    function syncPreviewDirtyHint() {
+        const hint = previewPart('[data-hp-dirty]');
+        if (hint) hint.hidden = !previewUnsavedTab();
+    }
+
+    /* ---- Console ---- */
+
+    // A page can report an error with every frame it draws.
+    function schedulePreviewConsole() {
+        const preview = previewState();
+        if (preview.consoleTimer) return;
+        preview.consoleTimer = setTimeout(bind(() => {
+            preview.consoleTimer = 0;
+            renderPreviewConsole();
+        }), PREVIEW_CONSOLE_DRAW_MS);
+    }
+
+    function renderPreviewConsole() {
+        const preview = previewState();
+        const model = previewModel();
+        const box = previewPart('[data-hp-console]');
+        if (!box || !model) return;
+        const count = preview.console.reduce((sum, entry) => sum + (model.isErrorKind(entry.kind) ? entry.count || 1 : 0), 0);
+        const badge = previewPart('[data-hp-console-count]');
+        const button = previewPart('[data-hp-action="console"]');
+        badge.hidden = count === 0;
+        setText(badge, count > 99 ? '99+' : String(count));
+        button.classList.toggle('has-errors', count > 0);
+        setIcon(button.firstElementChild, count ? 'error' : 'terminal', 15);
+        button.classList.toggle('is-active', preview.consoleOpen);
+        setAttribute(button, 'aria-label', count === 1 ? tr('codeStudio.previewConsoleOne', 'Console: 1 error') : tr('codeStudio.previewConsoleCount', 'Console: {{count}} errors', { count }));
+        setAttribute(button, 'aria-expanded', String(preview.consoleOpen));
+        box.hidden = !preview.consoleOpen;
+        if (!preview.consoleOpen) return;
+        const empty = !preview.console.length;
+        previewPart('[data-hp-console-empty]').hidden = !empty;
+        previewPart('[data-hp-action="clear-console"]').disabled = empty;
+        const ask = previewPart('[data-hp-action="ask"]');
+        ask.disabled = empty || !canWrite();
+        setAttribute(ask, 'title', canWrite() ? null : tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'));
+        const list = previewPart('[data-hp-console-list]');
+        const atEnd = list.scrollHeight - list.clientHeight - list.scrollTop < 24;
+        syncChildren(list, preview.console.map((entry, index) => ({ key: `${entry.kind}/${index}`, entry })), createPreviewMessage, updatePreviewMessage);
+        if (atEnd) list.scrollTop = list.scrollHeight;
+    }
+
+    function createPreviewMessage({ entry }) {
+        const row = document.createElement('li');
+        row.className = 'cs-hp-console-entry';
+        row.dataset.kind = entry.kind;
+        row.innerHTML = '<pre></pre><span class="cs-count" hidden></span><time></time>';
+        return row;
+    }
+
+    function updatePreviewMessage(row, { entry }) {
+        const count = row.querySelector('.cs-count');
+        setText(row.querySelector('pre'), entry.text);
+        count.hidden = !(entry.count > 1);
+        setText(count, entry.count > 999 ? '999+' : String(entry.count || 1));
+        setText(row.querySelector('time'), new Date(entry.at).toLocaleTimeString());
+    }
+
+    function togglePreviewConsole(open) {
+        previewState().consoleOpen = open;
+        renderPreviewConsole();
+        previewPart(open ? '[data-hp-action="close-console"]' : '[data-hp-action="console"]').focus();
     }
 
     registerView({
@@ -16205,7 +17804,6 @@
         title: () => tr('codeStudio.previewTitle', 'Preview'),
         mount: mountPreviewView
     });
-    on('layout', syncPreviewEyeButton);
 
 ;
 /* ui/js/desktop/apps/code-studio/run-entries.js */

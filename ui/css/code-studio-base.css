@@ -303,16 +303,17 @@
     transition: background-color var(--cs-transition-fast), color var(--cs-transition-fast), border-color var(--cs-transition-fast);
 }
 
-.cs-btn:focus-visible,
-.cs-iconbtn:focus-visible,
-.cs-seg > button:focus-visible,
-.cs-chip:focus-visible {
+/* The desktop has a ring of its own for every button in a window, so the place in front has to weigh more. */
+.desktop-body .cs-btn:focus-visible,
+.desktop-body .cs-iconbtn:focus-visible,
+.desktop-body .cs-seg > button:focus-visible,
+.desktop-body .cs-chip:focus-visible {
     outline: 2px solid var(--cs-focus);
     outline-offset: 1px;
 }
 
-.cs-row:focus-visible,
-.cs-section-head:focus-visible {
+.desktop-body .cs-row:focus-visible,
+.desktop-body .cs-section-head:focus-visible {
     outline: 2px solid var(--cs-focus);
     outline-offset: -2px;
 }
