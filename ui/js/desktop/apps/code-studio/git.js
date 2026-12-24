@@ -35,7 +35,7 @@
 
     registerStudioCommands('git', [
         ['git-refresh', () => tr('codeStudio.gitRefresh', 'Git: Refresh'), {
-            icon: 'refresh', why: gitWhy(() => tr('codeStudio.gitReading', 'Git is being read')), when: () => state.gitIsRepo !== null || !!state.gitReview.error, run: () => refreshGitView()
+            icon: 'refresh', why: gitWhy(() => tr('codeStudio.gitStillReading', 'Git is still being read')), when: () => state.gitIsRepo !== null || !!state.gitReview.error, run: () => refreshGitView()
         }]
     ]);
 
@@ -159,8 +159,8 @@
             };
         }
         if (state.gitIsRepo) return null;
-        if (review.error) return { icon: 'warning', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
-        if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Git is being read') };
+        if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
+        if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
         return {
             icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),

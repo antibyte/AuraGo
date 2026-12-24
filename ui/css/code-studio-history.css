@@ -41,12 +41,12 @@
 .cs-git-commit-line > span { min-width: 0; overflow: hidden; line-height: 1.45; text-align: left; text-overflow: ellipsis; }
 .cs-git-commit-line > .cs-git-subject { display: flex; align-items: center; gap: 6px; }
 .cs-git-subject-text { flex: 1; min-width: 40px; overflow: hidden; text-align: left; text-overflow: ellipsis; }
-.cs-git-commit-line > :is(.cs-git-author, .cs-git-date) { color: var(--cs-muted); font-size: inherit; }
+.cs-git-commit-line > :is(.cs-git-author, .cs-git-date) { color: var(--cs-soft); font-size: inherit; }
 .cs-git-commit-line > .cs-git-date { font-variant-numeric: tabular-nums; }
-.cs-git-hash { color: var(--cs-muted); font: 400 11px/1.6 var(--cs-mono-font); }
+.cs-git-hash { color: var(--cs-soft); font: 400 11px/1.6 var(--cs-mono-font); }
 .cs-git-commit-line > .cs-git-hash { text-align: right; }
 .cs-git-commit-line[aria-current] > .cs-git-subject > .cs-git-subject-text { color: var(--cs-text); font-weight: 500; }
-.cs-git-commit-line.is-pending { color: var(--cs-muted); font-style: italic; }
+.cs-git-commit-line.is-pending { color: var(--cs-soft); font-style: italic; }
 .cs-git-commit-line mark { border-radius: 2px; background: var(--cs-find); color: inherit; }
 
 /* A row that is on its way: only the scroll bar gets there faster than the answer. */
@@ -107,18 +107,18 @@
 .cs-git-details-subject { margin: 0; color: var(--cs-text); font: 600 13.5px/1.45 var(--cs-ui-font); letter-spacing: normal; overflow-wrap: anywhere; }
 .cs-git-details-body { margin-top: 5px; color: var(--cs-soft); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-git-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 10px 0 0; line-height: 1.5; }
-.cs-git-facts > dt { color: var(--cs-muted); }
+.cs-git-facts > dt { color: var(--cs-soft); }
 .cs-git-facts > dd { margin: 0; color: var(--cs-text); text-align: left; overflow-wrap: anywhere; }
-.cs-git-facts > dd > span { color: var(--cs-muted); }
+.cs-git-facts > dd > span { color: var(--cs-soft); }
 .cs-git-parent { margin: 0 8px 0 0; padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--cs-accent-ink); font: 400 11.5px/1.5 var(--cs-mono-font); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
 .cs-git-parent:hover { text-decoration-color: currentColor; }
 .desktop-body .cs-git-parent:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 2px; }
 .cs-git-details-count { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 6px 4px; border-top: 1px solid var(--cs-line); color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 600; }
 .cs-git-details-count:empty { display: none; }
-.cs-git-details-count > small { color: var(--cs-muted); font-size: inherit; font-weight: 400; }
+.cs-git-details-count > small { color: var(--cs-soft); font-size: inherit; font-weight: 400; }
 .cs-git-details-files { position: relative; box-sizing: border-box; }
 .cs-git-details-files > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
-.cs-git-details-hint { padding: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-git-details-hint { padding: 6px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 
 /* ---- The commit box while a commit is corrected --------------------------------------------------------------------- */
 
@@ -142,15 +142,16 @@
 .cs-git-dialog-row.cs-row { gap: 8px; height: calc(var(--cs-row) + 6px); }
 .cs-git-dialog-row > svg { flex: none; color: var(--cs-muted); }
 .cs-git-dialog-name { flex: 0 1 auto; min-width: 48px; max-width: 45%; overflow: hidden; color: var(--cs-text); font-weight: 500; line-height: 1.45; text-overflow: ellipsis; unicode-bidi: isolate; }
-.cs-git-dialog-about { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-muted); line-height: 1.45; text-align: left; text-overflow: ellipsis; }
+.cs-git-dialog-about { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); line-height: 1.45; text-align: left; text-overflow: ellipsis; }
 .cs-git-dialog-end { display: flex; flex: none; gap: 1px; }
 .cs-git-dialog-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--cs-line); }
 .cs-git-dialog-form > label { flex: 1 1 0; min-width: 0; }
 .cs-git-dialog-form > label + label { flex-grow: 3; }
 .cs-git-dialog-form > .cs-btn { height: 32px; }
-.cs-modal .cs-git-dialog-hint { flex: 1 0 100%; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal .cs-git-dialog-hint { flex: 1 0 100%; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-git-dialog-error { padding: 7px 10px; border-radius: var(--cs-radius-control); background: var(--cs-danger-soft); color: var(--cs-text); line-height: 1.45; overflow-wrap: anywhere; }
-.cs-git-dialog input[readonly] { color: var(--cs-muted); }
+.cs-git-dialog-error.is-done { background: var(--cs-success-soft); }
+.cs-git-dialog input[readonly] { color: var(--cs-soft); }
 
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 

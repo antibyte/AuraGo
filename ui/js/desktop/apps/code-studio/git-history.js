@@ -456,7 +456,7 @@
         if (state.gitIsRepo !== true) {
             if (state.gitReview.missing) return { kind: 'page', title: tr('codeStudio.gitMissing', 'Git is not installed here'), text: tr('codeStudio.gitHistoryMissing', 'With Git, every commit of this project is listed here.') };
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
-            if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Git is being read') };
+            if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
             return {
                 kind: 'page', title: tr('codeStudio.gitNone', 'This folder has no repository yet'), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }

@@ -24,8 +24,10 @@
                 const part = name => box.querySelector(`[data-git-dialog-${name}]`);
                 const view = { box, items: null, list: null, busy: false, close };
                 const note = html => { part('note').innerHTML = html; };
-                view.say = text => {
+                // done: it is good news. The status bar lies behind the dialog.
+                view.say = (text, done) => {
                     part('error').hidden = !text;
+                    part('error').classList.toggle('is-done', !!done);
                     setText(part('error'), text || '');
                 };
                 view.show = items => {

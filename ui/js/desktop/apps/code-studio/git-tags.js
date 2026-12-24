@@ -181,6 +181,9 @@
         const text = tr('codeStudio.gitTagPushAsk', 'Push the tag {{name}} to {{remote}}?', { name, remote });
         if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }) || !gitOwnerLive(target, review)) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagPushing', 'Pushing the tag'), { action: 'push', name, remote }, view));
-        if (done) runWithInstance(target, () => flashStatus(tr('codeStudio.gitTagPushed', 'Tag {{name}} is on {{remote}} now', { name, remote }), 4000));
-        return done;
+        if (!done) return false;
+        const said = tr('codeStudio.gitTagPushed', 'Tag {{name}} is on {{remote}} now', { name, remote });
+        if (view && view.box.isConnected) view.say(said, true);
+        else runWithInstance(target, () => flashStatus(said, 4000));
+        return true;
     }
