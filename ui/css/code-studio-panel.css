@@ -209,7 +209,6 @@
 .cs-reference .cs-search-line { flex: none; min-width: 32px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-mono-font); text-align: right; }
 .cs-reference code { flex: 1; min-width: 0; overflow: hidden; color: inherit; font: 400 12px/1.4 var(--cs-mono-font); text-overflow: ellipsis; white-space: pre; }
 .cs-reference mark { border-radius: 2px; background: var(--cs-selection-strong); color: inherit; }
-.cs-empty.cs-references-error { color: var(--cs-danger); }
 
 :is([data-view="problems"], [data-view="references"], [data-view="output"]) > .cs-empty { flex: 1; }
 

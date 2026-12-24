@@ -41,8 +41,6 @@ func TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget(t *testing.T) {
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-audio.js")):         true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "notes.js")):                      true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "ecalc", "ecalc-codes.js")):       true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "code-studio", "lsp.js")):         true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "code-studio", "lsp-actions.js")): true,
 	}
 	for _, root := range []string{filepath.Join("js", "desktop"), filepath.Join("js", "homedash")} {
 		err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {

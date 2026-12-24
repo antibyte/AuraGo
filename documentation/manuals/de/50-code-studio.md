@@ -139,7 +139,7 @@ Verwerfen oder Ersetzen rückgängig machen**. Die Frage vor dem Löschen sagt d
 ## Editor
 
 - **Sprachhilfe** gibt es für Go, TypeScript und JavaScript, Python, C und C++ und WasBas: Fehler beim Tippen, Vorschläge, Sprung zur
-  Definition mit **Strg+Klick**, Verweise, Umbenennen und Schnellkorrekturen. Die Statusleiste zeigt, ob der Sprachserver läuft. Alle anderen Dateien
+  Definition mit **Strg+Klick**, Verweise, Umbenennen und Schnellkorrekturen (siehe [Code verstehen](#code-verstehen)). Die Statusleiste zeigt, ob der Sprachserver läuft. Alle anderen Dateien
   bekommen Farben und eine Gliederung, soweit Code Studio die Sprache kennt.
 - **Teilen:** **Ansicht → Rechts teilen** oder **Unten teilen** zeigt zwei Dateien oder zwei Stellen derselben Datei nebeneinander.
 - **Finden:** **Strg+F** sucht in der Datei, **Strg+H** ersetzt. Die Treffer sind auch an der Bildlaufleiste markiert.
@@ -151,6 +151,23 @@ Verwerfen oder Ersetzen rückgängig machen**. Die Frage vor dem Löschen sagt d
 Ein Punkt am Tab bedeutet: noch nicht gespeichert. Hat sich eine Datei auf der Festplatte geändert, während du daran schreibst,
 überschreibt Code Studio nichts. Eine Leiste über dem Text lässt dich wählen, ob du den Stand der Festplatte lädst oder ihn
 überschreibst. Ein Fenster mit ungespeicherten Dateien fragt vor dem Schließen.
+
+### Code verstehen
+
+Das alles kommt vom Sprachserver. Ohne ihn bleiben Farben, Gliederung und die Suche nach Symbolen in der Datei. Was ein Server nicht
+kann, ist im Menü **Gehe zu** grau, und der Hinweis nennt den Grund.
+
+- **Verweise zählen:** Über Funktionen und Typen steht, wie oft sie verwendet werden. Ein Klick auf die Zahl zeigt die Stellen. Nach dem
+  Speichern wird neu gezählt.
+- **Hinweise im Code:** Vor einem Wert steht klein der Name des Parameters, zum Beispiel `limit:`. In den Einstellungen kannst du auch
+  Typen anzeigen lassen. Die Hinweise gehören nicht zum Text und werden nicht gespeichert.
+- **Definition, Implementierung, Typ:** **F12** springt zur Definition, **Strg+F12** zur Implementierung, **Gehe zu → Gehe zur Typdefinition**
+  zum Typ. Gibt es mehrere Ziele, wählst du aus einer Liste. **Alt+←** führt zurück.
+- **Aufrufe:** **Umschalt+Alt+H** zeigt unten, wer die Funktion am Cursor aufruft und was sie selbst aufruft. Eine Zeile lässt sich weiter
+  aufklappen, Enter springt zur Stelle.
+- **Symbole im Projekt:** **Alt+T** sucht Funktionen und Typen in allen Dateien.
+
+Hinweise und Zahlen schaltest du unter **Ansicht** oder in den Einstellungen aus.
 
 ## Suchen und Ersetzen
 
@@ -226,7 +243,7 @@ Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere
 | Abschnitt | Was du einstellst |
 |---|---|
 | Darstellung | Farbschema des Codes, Schrift, Größe, Zeilenhöhe und Dichte |
-| Editor | Einrückung, Tabulatorbreite, Zeilenumbruch und Code-Intelligenz |
+| Editor | Einrückung, Tabulatorbreite, Zeilenumbruch, Code-Intelligenz, Hinweise im Code und Zahl der Verweise |
 | Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen |
 | KI | das Sprachmodell von Aura, dazu, was sie zu sehen bekommt |
 | Tastatur | die Übersicht aller Tastenkürzel |
@@ -243,10 +260,13 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Strg+P` | Gehe zu Datei |
 | `Strg+Umschalt+P`, `F1` | Befehlspalette |
 | `Strg+Umschalt+O` | Gehe zu Symbol in der Datei |
+| `Alt+T` | Gehe zu Symbol im Projekt |
 | `Strg+G` | Gehe zu Zeile |
 | `Alt+←`, `Alt+→` | Zurück, Vorwärts |
 | `F8`, `Umschalt+F8` | Nächstes, voriges Problem |
+| `F12`, `Strg+F12` | Zur Definition, zur Implementierung |
 | `Umschalt+F12` | Alle Verweise suchen |
+| `Umschalt+Alt+H` | Aufrufe anzeigen |
 | **Dateien und Tabs** | |
 | `Strg+Alt+N` | Neue Datei |
 | `Strg+O` | Datei öffnen |
@@ -264,7 +284,7 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Strg+#` | Zeilenkommentar umschalten |
 | `Strg+D` | Nächste gleiche Stelle auswählen |
 | `Strg+Klick` | Zur Definition springen, wenn der Sprachserver läuft, sonst einen Cursor hinzufügen |
-| `Alt+Klick` | Cursor hinzufügen, wenn der Sprachserver läuft |
+| `Alt+Klick` | Cursor hinzufügen |
 | `Alt+↑`, `Alt+↓` | Zeile verschieben |
 | `Umschalt+Alt+↑`, `Umschalt+Alt+↓` | Zeile kopieren |
 | `Strg+Umschalt+K` | Zeile löschen |

@@ -10,6 +10,7 @@
     const INDEX_FOLDERS = 400;
     const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
     const SYMBOL_HITS = 400;
+    const SYMBOL_SEARCH_MS = 2000;
     const projectIndexes = new Map(); // The id of the workspace and its list
 
     function projectIndex(instance = state) {
@@ -138,12 +139,10 @@
 
     // The definitions in the open file, also those that are not saved yet.
     function openFileSymbols(tab = activeTab()) {
-        if (!isSourceTab(tab) || !outlineRulesFor(tab.path)) return [];
-        const text = tab.view && tab.view.state && tab.view.state.doc; // The same object until something is typed
-        if (!text || !tab.symbolList || tab.symbolList.text !== text) {
-            tab.symbolList = { text, symbols: INDEX_MODEL.symbolsFromHits(editorValue(tab).split('\n').map((preview, i) => ({ path: tab.path, line: i + 1, preview })), outlineRulesFor) };
-        }
-        return tab.symbolList.symbols;
+        if (!isSourceTab(tab) || tab.problem || !outlineRulesFor(tab.path)) return [];
+        const symbols = symbolsOfTab(tab);
+        if (!tab.symbolList || tab.symbolList.symbols !== symbols) tab.symbolList = { symbols, found: symbols.map(symbol => Object.assign({}, symbol, { path: tab.path })) };
+        return tab.symbolList.found;
     }
 
     // What is known about a name without asking: { symbols, complete }. What was found for "pu" holds everything with "put".
@@ -159,14 +158,20 @@
         return { symbols: openFileSymbols(), complete: word.length < 2 };
     }
 
+    // The language servers that run now and know the symbols of the whole project.
+    function symbolServers() {
+        return LSP_LANGUAGES.filter(language => lspSupports(language, 'workspaceSymbolProvider'));
+    }
+
     // Looks a name up: the language servers that run know it exactly, a search for the lines that define something knows the
-    // other languages. Resolves when knownProjectSymbols() has the answer.
-    async function lookUpProjectSymbols(text) {
+    // other languages. Resolves when knownProjectSymbols() has the whole answer; came() is called for each part before, so that a
+    // slow server holds nothing up. signal takes the questions to the servers back.
+    async function lookUpProjectSymbols(text, { signal, came = () => {} } = {}) {
         const instance = state;
         const id = instance.workspaceId;
         const entry = projectIndex();
         const word = symbolWord(text);
-        const servers = Object.keys((instance.lsp && instance.lsp.connections) || {}).filter(language => lspClientState(language) === 'ready');
+        const servers = symbolServers();
         // A search in a repository leaves out what Git ignores. Without one the list of files tells what belongs to the project.
         const places = entry.repositories.length ? entry.repositories.slice(0, 8).map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
         let truncated = entry.repositories.length > 8;
@@ -176,12 +181,33 @@
             const answers = await Promise.all(places.map(place => runAsyncStep(instance, () => apiClient.search(Object.assign({ q: pattern, regex: 'true', limit: SYMBOL_HITS }, place)))));
             if (answers.some(answer => answer && answer.truncated)) truncated = true;
             const hits = answers.flatMap(answer => (answer && answer.results) || []);
-            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor);
+            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor, { containerOf: SYMBOL_MODEL.receiverOf, signOf: outlineTypeSign });
         };
-        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, 2000))
-            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri), () => []));
-        let found = INDEX_MODEL.mergeSymbols(...await Promise.all(asked.concat(search(false))));
-        if (found.length < 3 && word.length > 2) found = INDEX_MODEL.mergeSymbols(found, await search(true));
-        if (entry.symbols.size > 40) entry.symbols.clear();
-        entry.symbols.set(word, { symbols: found, complete: !truncated });
+        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, { timeoutMs: SYMBOL_SEARCH_MS, signal }))
+            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri, kind => SYMBOL_MODEL.signOfKind(kind, language)), () => []));
+        // The servers come first in the list, whoever answers first.
+        const parts = [];
+        const keep = complete => {
+            if (entry.symbols.size > 40) entry.symbols.clear();
+            entry.symbols.set(word, { symbols: INDEX_MODEL.mergeSymbols(...parts.filter(Boolean)), complete });
+        };
+        const questions = asked.concat(search(false)).map((question, place) => question.then(list => {
+            parts[place] = list;
+            if (!list.length || (signal && signal.aborted) || instance.workspaceId !== id) return;
+            keep(false);
+            came();
+        }));
+        try {
+            await Promise.all(questions);
+        } catch (err) {
+            entry.symbols.delete(word);
+            throw err;
+        }
+        if (INDEX_MODEL.mergeSymbols(...parts).length < 3 && word.length > 2) parts.push(await search(true));
+        // What was taken back halfway is not the whole answer.
+        if (signal && signal.aborted) entry.symbols.delete(word);
+        else keep(!truncated);
     }
+
+    // A server that has just started knows more than the search did.
+    on('lsp', () => projectIndex().symbols.clear());

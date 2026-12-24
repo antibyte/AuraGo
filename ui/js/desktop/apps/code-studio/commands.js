@@ -107,7 +107,7 @@
         ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', mac: 'Ctrl+Alt+[', writes: false })],
         ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', mac: 'Ctrl+Alt+]', writes: false })],
         ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', writes: true, needsFile: true, run: () => lspRenameSymbolCommand() }],
-        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
+        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix…'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
     ]);
 
     registerStudioCommands('view', [
@@ -160,7 +160,9 @@
         }],
         ['go-to-file', () => tr('codeStudio.goToFile', 'Go to File…'), { icon: 'file', shortcut: 'Ctrl+P', run: () => openCommandSearch('') }],
         ['go-to-symbol', () => tr('codeStudio.goToFileSymbol', 'Go to Symbol in File…'), { icon: 'symbol', shortcut: 'Ctrl+Shift+O', needsFile: true, run: () => openGoToSymbol() }],
-        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), { icon: 'symbol', shortcut: 'Ctrl+T', run: () => openCommandSearch('#') }],
+        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), {
+            icon: 'symbol', shortcut: 'Alt+T', moreShortcuts: ['Ctrl+T'], mac: ['Control+Alt+T', 'Ctrl+T'], run: () => openCommandSearch('#')
+        }],
         ['go-to-line', () => tr('codeStudio.goToLineMenu', 'Go to Line…'), { icon: 'goto-line', shortcut: 'Ctrl+G', mac: 'Control+G', needsFile: true, run: () => openGoToLine() }],
         ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', needsFile: true, run: () => lspFindReferencesCommand() }],
         ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(1) }],
@@ -234,8 +236,8 @@
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
-        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'toggle-code-hints', 'toggle-reference-counts', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];

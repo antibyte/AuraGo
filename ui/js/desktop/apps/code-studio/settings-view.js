@@ -19,10 +19,11 @@
         const change = value => updateEditorSettings({ [key]: value });
         const standard = () => normalizeEditorSettings(null)[key];
         const value = () => editorSettings()[key];
+        const control = kind.build({ key, value, change, label: texts.label });
         return Object.assign({
             id: key, isStandard: () => value() === standard(), reset: () => change(standard()),
             standardText: () => kind.textOf(standard())
-        }, texts, kind.build({ key, value, change, label: texts.label }));
+        }, texts, control, { words: [...(texts.words || []), ...(control.words || [])] });
     }
 
     // One of a few values, all visible.
@@ -95,7 +96,8 @@
                     settingRow('insertSpaces', { label: tr('codeStudio.settingsIndentation', 'Indentation'), hint: tr('codeStudio.settingsIndentationHint', 'What the Tab key inserts.') }, choiceSetting([
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
                     settingRow('wordWrap', { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), hint: tr('codeStudio.settingsWordWrapHint', 'Long lines go on below instead of scrolling to the side.') }, switchSetting()),
-                    settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting())
+                    settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
+                    ...languageHintRows()
                 ]
             },
             {

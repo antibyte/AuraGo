@@ -144,30 +144,18 @@
         return { text: output };
     }
 
-    function minimalTextChange(current, next) {
-        let from = 0;
-        const limit = Math.min(current.length, next.length);
-        while (from < limit && current.charCodeAt(from) === next.charCodeAt(from)) from++;
-        let toCurrent = current.length;
-        let toNext = next.length;
-        while (toCurrent > from && toNext > from && current.charCodeAt(toCurrent - 1) === next.charCodeAt(toNext - 1)) {
-            toCurrent--;
-            toNext--;
-        }
-        return { from, to: toCurrent, insert: next.slice(from, toNext) };
-    }
-
-    // Replaces the text of a tab as one transaction with its own undo step. A mounted CodeMirror view gets the
-    // smallest change, the textarea fallback its new value; a tab without a live view updates its text and its saved
-    // editor state. Returns false when the text is already equal.
+    // Replaces the text of a tab as one transaction with its own undo step. A mounted CodeMirror view gets the lines that
+    // differ, so that the caret, the folds and everything drawn at a line stay where they belong; the textarea fallback gets
+    // its new value; a tab without a live view updates its text and its saved editor state. Returns false when the text is
+    // already equal.
     function applyTabText(tab, next) {
         const current = editorValue(tab);
         if (next === current) return false;
-        const change = minimalTextChange(current, next);
+        const changes = textChanges(tab, next);
         const cm = state.cmModule;
         const annotations = cm && cm.isolateHistory ? [cm.isolateHistory.of('full')] : [];
         if (tab.view && tab.view.state && typeof tab.view.dispatch === 'function') {
-            tab.view.dispatch({ changes: change, annotations });
+            tab.view.dispatch({ changes, annotations });
             return true;
         }
         if (tab.view && typeof tab.view.setValue === 'function') {
@@ -176,7 +164,7 @@
         }
         const snapshot = tab.editorSnapshot;
         if (snapshot && snapshot.state && snapshot.state.doc && snapshot.state.doc.toString() === current) {
-            tab.editorSnapshot = Object.assign({}, snapshot, { state: snapshot.state.update({ changes: change, annotations }).state });
+            tab.editorSnapshot = Object.assign({}, snapshot, { state: snapshot.state.update({ changes, annotations }).state });
         } else {
             tab.editorSnapshot = null;
         }

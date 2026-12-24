@@ -1,0 +1,452 @@
+{
+ "path": "/workspace/native/orbit.cpp",
+ "text": "#include \"orbit.h\"\n#include <cmath>\n\nclass Ring : public Shape {\npublic:\n    explicit Ring(double radius) : radius_(radius) {}\n    double area(double scale) const override { return radius_ * radius_ * M_PI * scale; }\n\nprivate:\n    double radius_;\n};\n\ndouble period(const Body &body, int steps) {\n    auto radius = 6371 + body.altitude;\n    return std::sqrt(radius * radius * radius) / steps;\n}\n\nint main() {\n    Body iss{\"ISS\", 418};\n    Ring ring(2.0);\n    auto minutes = period(iss, 60);\n    return ring.area(1.5) > minutes ? 0 : 1;\n}\n",
+ "server": "clangd",
+ "capabilities": {
+  "callHierarchyProvider": true,
+  "clangdInlayHintsProvider": true,
+  "definitionProvider": true,
+  "documentSymbolProvider": true,
+  "hoverProvider": true,
+  "implementationProvider": true,
+  "referencesProvider": true,
+  "renameProvider": {
+   "prepareProvider": true
+  },
+  "textDocumentSync": {
+   "change": 2,
+   "openClose": true,
+   "save": true
+  },
+  "typeDefinitionProvider": true,
+  "workspaceSymbolProvider": true
+ },
+ "hintMethod": "clangd/inlayHints",
+ "asked": [],
+ "documentSymbol": [
+  {
+   "children": [
+    {
+     "detail": "(double)",
+     "kind": 9,
+     "name": "Ring",
+     "range": {
+      "end": {
+       "character": 53,
+       "line": 5
+      },
+      "start": {
+       "character": 4,
+       "line": 5
+      }
+     },
+     "selectionRange": {
+      "end": {
+       "character": 17,
+       "line": 5
+      },
+      "start": {
+       "character": 13,
+       "line": 5
+      }
+     }
+    },
+    {
+     "detail": "double (double) const",
+     "kind": 6,
+     "name": "area",
+     "range": {
+      "end": {
+       "character": 89,
+       "line": 6
+      },
+      "start": {
+       "character": 4,
+       "line": 6
+      }
+     },
+     "selectionRange": {
+      "end": {
+       "character": 15,
+       "line": 6
+      },
+      "start": {
+       "character": 11,
+       "line": 6
+      }
+     }
+    },
+    {
+     "detail": "double",
+     "kind": 8,
+     "name": "radius_",
+     "range": {
+      "end": {
+       "character": 18,
+       "line": 9
+      },
+      "start": {
+       "character": 4,
+       "line": 9
+      }
+     },
+     "selectionRange": {
+      "end": {
+       "character": 18,
+       "line": 9
+      },
+      "start": {
+       "character": 11,
+       "line": 9
+      }
+     }
+    }
+   ],
+   "detail": "class",
+   "kind": 5,
+   "name": "Ring",
+   "range": {
+    "end": {
+     "character": 1,
+     "line": 10
+    },
+    "start": {
+     "character": 0,
+     "line": 3
+    }
+   },
+   "selectionRange": {
+    "end": {
+     "character": 10,
+     "line": 3
+    },
+    "start": {
+     "character": 6,
+     "line": 3
+    }
+   }
+  },
+  {
+   "detail": "double (const Body &, int)",
+   "kind": 12,
+   "name": "period",
+   "range": {
+    "end": {
+     "character": 1,
+     "line": 15
+    },
+    "start": {
+     "character": 0,
+     "line": 12
+    }
+   },
+   "selectionRange": {
+    "end": {
+     "character": 13,
+     "line": 12
+    },
+    "start": {
+     "character": 7,
+     "line": 12
+    }
+   }
+  },
+  {
+   "detail": "int ()",
+   "kind": 12,
+   "name": "main",
+   "range": {
+    "end": {
+     "character": 1,
+     "line": 22
+    },
+    "start": {
+     "character": 0,
+     "line": 17
+    }
+   },
+   "selectionRange": {
+    "end": {
+     "character": 8,
+     "line": 17
+    },
+    "start": {
+     "character": 4,
+     "line": 17
+    }
+   }
+  }
+ ],
+ "workspaceSymbol": [
+  {
+   "containerName": "",
+   "kind": 5,
+   "location": {
+    "range": {
+     "end": {
+      "character": 10,
+      "line": 3
+     },
+     "start": {
+      "character": 6,
+      "line": 3
+     }
+    },
+    "uri": "file:///workspace/native/orbit.cpp"
+   },
+   "name": "Ring",
+   "score": 0.550000011920929
+  },
+  {
+   "containerName": "Ring",
+   "kind": 9,
+   "location": {
+    "range": {
+     "end": {
+      "character": 17,
+      "line": 5
+     },
+     "start": {
+      "character": 13,
+      "line": 5
+     }
+    },
+    "uri": "file:///workspace/native/orbit.cpp"
+   },
+   "name": "Ring",
+   "score": 0.25
+  }
+ ],
+ "inlayHint": [
+  {
+   "kind": "type",
+   "label": ": double",
+   "position": {
+    "character": 15,
+    "line": 13
+   },
+   "range": {
+    "end": {
+     "character": 15,
+     "line": 13
+    },
+    "start": {
+     "character": 9,
+     "line": 13
+    }
+   }
+  },
+  {
+   "kind": "parameter",
+   "label": "radius: ",
+   "position": {
+    "character": 14,
+    "line": 19
+   },
+   "range": {
+    "end": {
+     "character": 17,
+     "line": 19
+    },
+    "start": {
+     "character": 14,
+     "line": 19
+    }
+   }
+  },
+  {
+   "kind": "type",
+   "label": ": double",
+   "position": {
+    "character": 16,
+    "line": 20
+   },
+   "range": {
+    "end": {
+     "character": 16,
+     "line": 20
+    },
+    "start": {
+     "character": 9,
+     "line": 20
+    }
+   }
+  },
+  {
+   "kind": "parameter",
+   "label": "body: ",
+   "position": {
+    "character": 26,
+    "line": 20
+   },
+   "range": {
+    "end": {
+     "character": 29,
+     "line": 20
+    },
+    "start": {
+     "character": 26,
+     "line": 20
+    }
+   }
+  },
+  {
+   "kind": "parameter",
+   "label": "steps: ",
+   "position": {
+    "character": 31,
+    "line": 20
+   },
+   "range": {
+    "end": {
+     "character": 33,
+     "line": 20
+    },
+    "start": {
+     "character": 31,
+     "line": 20
+    }
+   }
+  },
+  {
+   "kind": "parameter",
+   "label": "scale: ",
+   "position": {
+    "character": 21,
+    "line": 21
+   },
+   "range": {
+    "end": {
+     "character": 24,
+     "line": 21
+    },
+    "start": {
+     "character": 21,
+     "line": 21
+    }
+   }
+  }
+ ],
+ "references": [
+  {
+   "range": {
+    "end": {
+     "character": 17,
+     "line": 5
+    },
+    "start": {
+     "character": 13,
+     "line": 5
+    }
+   },
+   "uri": "file:///workspace/native/orbit.cpp"
+  },
+  {
+   "range": {
+    "end": {
+     "character": 8,
+     "line": 19
+    },
+    "start": {
+     "character": 4,
+     "line": 19
+    }
+   },
+   "uri": "file:///workspace/native/orbit.cpp"
+  }
+ ],
+ "implementation": [],
+ "typeDefinition": [
+  {
+   "range": {
+    "end": {
+     "character": 11,
+     "line": 3
+    },
+    "start": {
+     "character": 7,
+     "line": 3
+    }
+   },
+   "uri": "file:///workspace/native/orbit.h"
+  }
+ ],
+ "prepareCallHierarchy": [
+  {
+   "data": "EA1344109A46293C",
+   "kind": 12,
+   "name": "period",
+   "range": {
+    "end": {
+     "character": 1,
+     "line": 15
+    },
+    "start": {
+     "character": 0,
+     "line": 12
+    }
+   },
+   "selectionRange": {
+    "end": {
+     "character": 13,
+     "line": 12
+    },
+    "start": {
+     "character": 7,
+     "line": 12
+    }
+   },
+   "uri": "file:///workspace/native/orbit.cpp"
+  }
+ ],
+ "incomingCalls": [
+  {
+   "from": {
+    "data": "3017D418E3EE7259",
+    "kind": 12,
+    "name": "main",
+    "range": {
+     "end": {
+      "character": 8,
+      "line": 17
+     },
+     "start": {
+      "character": 4,
+      "line": 17
+     }
+    },
+    "selectionRange": {
+     "end": {
+      "character": 8,
+      "line": 17
+     },
+     "start": {
+      "character": 4,
+      "line": 17
+     }
+    },
+    "uri": "file:///workspace/native/orbit.cpp"
+   },
+   "fromRanges": [
+    {
+     "end": {
+      "character": 25,
+      "line": 20
+     },
+     "start": {
+      "character": 19,
+      "line": 20
+     }
+    }
+   ]
+  }
+ ],
+ "outgoingCalls": {
+  "error": {
+   "code": -32601,
+   "message": "method not found"
+  }
+ },
+ "hierarchyNowhere": [],
+ "implementationNowhere": []
+}

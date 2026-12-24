@@ -7,6 +7,8 @@ const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
 const MODEL = pureModel('project-index-model.js');
+const SYMBOLS = pureModel('symbols-model.js');
+const SIGNS = { containerOf: SYMBOLS.receiverOf, signOf: line => (/\bstruct\b/.test(line) ? 'S' : '') };
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('the answer: folders, deleted files, submodules and quoted names', () => {
@@ -83,11 +85,11 @@ test('the pattern finds definitions and no calls, with and without all letters i
 test('a hit becomes a symbol only by the rules of its language', () => {
     const rules = [{ kind: 'function', regex: /^\s*func\s+(?:\([^)]*\)\s*)?([A-Za-z_][\w]*)/ }, { kind: 'type', regex: /^\s*type\s+([A-Za-z_][\w]*)/ }];
     const hits = LINES['a.go'].map((preview, line) => ({ path: '/workspace/a.go', line: line + 1, preview }));
-    assert.deepEqual(plain(MODEL.symbolsFromHits(hits, () => rules)).map(symbol => [symbol.container, symbol.name, symbol.kind, symbol.line, symbol.column]), [
+    assert.deepEqual(plain(MODEL.symbolsFromHits(hits, () => rules, SIGNS)).map(symbol => [symbol.container, symbol.name, symbol.kind, symbol.line, symbol.column]), [
         ['Store', 'Put', 'function', 1, 17], ['', 'PutAll', 'function', 2, 6], ['', 'Output', 'type', 3, 6]
     ]);
-    assert.deepEqual(plain(MODEL.symbolsFromHits(hits, () => null)), []);
-    assert.deepEqual(plain(MODEL.symbolsFromHits(undefined, () => rules)), []);
+    assert.deepEqual(plain(MODEL.symbolsFromHits(hits, () => null, SIGNS)), []);
+    assert.deepEqual(plain(MODEL.symbolsFromHits(undefined, () => rules, SIGNS)), []);
 });
 
 test('the answer of a language server', () => {
@@ -97,11 +99,11 @@ test('the answer of a language server', () => {
         { name: 'putItem(id)', kind: 12, location: { uri: 'file:///workspace/a.ts', range: at(0, 0) } },
         { name: 'outside', kind: 12, location: { uri: 'file:///usr/lib/x.go', range: at(0, 0) } }
     ];
-    const symbols = MODEL.symbolsFromServer(list, uri => (uri.startsWith('file:///workspace/') ? uri.slice(7) : ''));
+    const symbols = MODEL.symbolsFromServer(list, uri => (uri.startsWith('file:///workspace/') ? uri.slice(7) : ''), kind => SYMBOLS.signOfKind(kind, 'go'));
     assert.deepEqual(plain(symbols), [
-        { name: 'Put', kind: 'function', container: 'Store', path: '/workspace/a.go', line: 42, column: 17 },
-        { name: 'putItem', kind: 'function', container: '', path: '/workspace/a.ts', line: 1, column: 1 }
+        { name: 'Put', kind: 'function', sign: '', container: 'Store', path: '/workspace/a.go', line: 42, column: 17 },
+        { name: 'putItem', kind: 'function', sign: '', container: '', path: '/workspace/a.ts', line: 1, column: 1 }
     ]);
-    assert.deepEqual(plain(MODEL.symbolsFromServer(null, () => '')), []);
+    assert.deepEqual(plain(MODEL.symbolsFromServer(null, () => '', () => ['', ''])), []);
     assert.equal(MODEL.mergeSymbols(symbols, symbols).length, 2);
 });

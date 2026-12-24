@@ -135,7 +135,7 @@ question before a deletion tells you in advance what **cannot** come back:
 ## Editor
 
 - **Language help** is there for Go, TypeScript and JavaScript, Python, C and C++, and WasBas: errors while you type, suggestions, going to the
-  definition with **Ctrl+Click**, references, renaming and quick fixes. The status bar shows whether the language server is running. All other files
+  definition with **Ctrl+Click**, references, renaming and quick fixes (see [Understanding Code](#understanding-code)). The status bar shows whether the language server is running. All other files
   get colours and an outline as far as Code Studio knows the language.
 - **Splitting:** **View → Split Right** or **Split Down** shows two files, or two places of the same file, side by side.
 - **Finding:** **Ctrl+F** searches in the file, **Ctrl+H** replaces. The hits are also marked on the scroll bar.
@@ -145,6 +145,22 @@ question before a deletion tells you in advance what **cannot** come back:
 
 A dot on the tab means: not saved yet. When a file has changed on disk while you are writing in it, Code Studio overwrites nothing. A bar above the text
 lets you choose whether to load the version from disk or to overwrite it. A window with unsaved files asks before it closes.
+
+### Understanding Code
+
+All of this comes from the language server. Without it you keep the colours, the outline and the search for symbols in the file. What a server cannot
+do is grey in the **Go** menu, and the hint names the reason.
+
+- **Counted references:** Above functions and types you see how often they are used. A click on the number shows the places. Saving counts again.
+- **Hints in the code:** The name of the parameter stands in small letters in front of a value, for example `limit:`. The settings can show types as
+  well. Hints are not part of the text and are never saved.
+- **Definition, implementation, type:** **F12** goes to the definition, **Ctrl+F12** to the implementation, **Go → Go to Type Definition** to the type.
+  With several targets you choose from a list. **Alt+←** leads back.
+- **Calls:** **Shift+Alt+H** shows at the bottom who calls the function at the cursor and what it calls itself. You can open every row further, and
+  Enter goes to the place.
+- **Symbols in the project:** **Alt+T** searches functions and types in all files.
+
+You switch hints and numbers off under **View** or in the settings.
 
 ## Search and Replace
 
@@ -211,7 +227,7 @@ The page runs isolated: it reaches neither your login nor other windows. A singl
 | Section | What you set |
 |---|---|
 | Appearance | color theme of the code, font, size, line height and density |
-| Editor | indentation, tab size, word wrap and code intelligence |
+| Editor | indentation, tab size, word wrap, code intelligence, hints in the code and the number of references |
 | Files | auto save, format on save, trim whitespace at line ends, finish the last line |
 | AI | the language model of Aura, and what she gets to see |
 | Keyboard | the overview of all keyboard shortcuts |
@@ -228,10 +244,13 @@ The colours around the code come from the theme of the desktop.
 | `Ctrl+P` | Go to File |
 | `Ctrl+Shift+P`, `F1` | Command Palette |
 | `Ctrl+Shift+O` | Go to Symbol in File |
+| `Alt+T` | Go to Symbol in Project |
 | `Ctrl+G` | Go to Line |
 | `Alt+←`, `Alt+→` | Back, forward |
 | `F8`, `Shift+F8` | Next, previous problem |
+| `F12`, `Ctrl+F12` | Go to definition, to implementation |
 | `Shift+F12` | Find All References |
+| `Shift+Alt+H` | Show Calls |
 | **Files and tabs** | |
 | `Ctrl+Alt+N` | New File |
 | `Ctrl+O` | Open File |
@@ -249,7 +268,7 @@ The colours around the code come from the theme of the desktop.
 | `Ctrl+/` | Toggle line comment |
 | `Ctrl+D` | Select the next equal place |
 | `Ctrl+Click` | Go to the definition while the language server is running, otherwise add a cursor |
-| `Alt+Click` | Add a cursor while the language server is running |
+| `Alt+Click` | Add a cursor |
 | `Alt+↑`, `Alt+↓` | Move line |
 | `Shift+Alt+↑`, `Shift+Alt+↓` | Copy line |
 | `Ctrl+Shift+K` | Delete line |

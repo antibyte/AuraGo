@@ -179,7 +179,7 @@
     });
 
     const LANGUAGE_NAMES = {
-        javascript: 'JavaScript', jsx: 'JavaScript JSX', typescript: 'TypeScript', tsx: 'TypeScript JSX', python: 'Python', go: 'Go', wasbas: 'WasBas', c: 'C', rust: 'Rust', json: 'JSON',
+        javascript: 'JavaScript', jsx: 'JavaScript JSX', typescript: 'TypeScript', tsx: 'TypeScript JSX', python: 'Python', go: 'Go', wasbas: 'WasBas', c: 'C', cpp: 'C++', rust: 'Rust', json: 'JSON',
         html: 'HTML', css: 'CSS', markdown: 'Markdown', yaml: 'YAML', sql: 'SQL', java: 'Java', php: 'PHP', xml: 'XML', shell: 'Shell', toml: 'TOML', dockerfile: 'Dockerfile'
     };
 

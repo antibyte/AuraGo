@@ -116,7 +116,8 @@
                 at += line.length + 1;
             });
         }
-        return changes;
+        // The library loses a line break when an empty line comes or goes behind an empty first line.
+        return cm.ChangeSet.of(changes, before.length).apply(before).eq(after) ? changes : [differingPart(before.toString(), after.toString())];
     }
 
     function differingPart(before, after) {

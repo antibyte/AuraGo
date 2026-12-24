@@ -38,7 +38,7 @@
     function lspStateText(stateName, conn) {
         const cause = lspCauseText(conn && conn.cause);
         switch (stateName) {
-            case 'starting': return tr('codeStudio.lspStarting', 'Starting...');
+            case 'starting': return tr('codeStudio.lspStarting', 'Starting…');
             case 'ready': return tr('codeStudio.lspReady', 'Ready');
             case 'disconnected': return cause || tr('codeStudio.lspDisconnected', 'Disconnected');
             case 'stopped': return cause;

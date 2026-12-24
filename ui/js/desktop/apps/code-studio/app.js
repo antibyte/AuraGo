@@ -25,7 +25,7 @@
 
     function documentSymbols() {
         const tab = activeTab();
-        return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
+        return isSourceTab(tab) && !tab.problem ? symbolsOfTab(tab) : [];
     }
 
     // From outside there is no window at hand: each call goes to the last used one.

@@ -153,14 +153,13 @@
         const label = tr('codeStudio.symbols', 'Symbols');
         if (!isSourceTab(activeTab())) return { id: 'file-symbols', label, rows: [], empty: tr('codeStudio.noFileOpen', 'No file open') };
         const all = documentSymbols();
-        const containers = new Map(openFileSymbols().map(symbol => [symbol.line, symbol.container]));
         const found = text ? Array.from(PALETTE_MODEL.findSymbols(all, text, PALETTE_ROWS).rows, row => row.symbol) : all.slice(0, 2000);
         return {
             id: 'file-symbols', label, total: found.length,
             empty: all.length ? tr('codeStudio.noSymbolFound', 'No symbol of this file is called that.') : tr('codeStudio.noOutline', 'No symbols found in this file.'),
             rows: found.map(symbol => ({
                 key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
-                detail: containers.get(symbol.line) || '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
+                detail: symbol.container && (text || !symbol.level) ? symbol.container : '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
             }))
         };
     }
@@ -298,6 +297,9 @@
     function paletteNote(mode, groups) {
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
         if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() }) };
+        if (mode === 'project' && !symbolServers().length) {
+            return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
+        }
         if (mode !== 'files') return {};
         const { error, partial, files } = projectIndex();
         if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };

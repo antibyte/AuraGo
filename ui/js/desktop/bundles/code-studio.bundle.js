@@ -496,7 +496,7 @@
         const name = String(path || '').split('/').pop();
         if (/^dockerfile(\.|$)/i.test(name) || /\.dockerfile$/i.test(name)) return 'dockerfile';
         const ext = String(path || '').split('.').pop().toLowerCase();
-        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', bas: 'wasbas', c: 'c', h: 'c', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
+        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', bas: 'wasbas', c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
     }
 
     function languageExtension(cm, language) {
@@ -510,6 +510,7 @@
             python: () => cm.python && cm.python(),
             go: () => cm.go && cm.go(),
             c: () => cm.cpp && cm.cpp(),
+            cpp: () => cm.cpp && cm.cpp(),
             rust: () => cm.rust && cm.rust(),
             json: () => cm.json && cm.json(),
             html: () => cm.html && cm.html(),
@@ -1206,6 +1207,10 @@
         'go-to-symbol': ['go to symbol in file', 'function', 'method', 'gehe zu symbol', 'funktion', 'methode'],
         'go-to-project-symbol': ['go to symbol in workspace', 'find class', 'find function', 'symbol im projekt', 'klasse suchen', 'funktion suchen'],
         'go-to-line': ['go to line', 'line number', 'gehe zu zeile', 'zeilennummer'],
+        'lsp-definition': ['go to definition', 'jump to definition', 'declaration', 'zur definition', 'definition öffnen', 'deklaration'],
+        'lsp-implementation': ['go to implementation', 'implementations', 'who implements this', 'implementierung', 'umsetzung', 'wer implementiert das'],
+        'lsp-type-definition': ['go to type definition', 'type of variable', 'zum typ', 'typdefinition', 'typ öffnen'],
+        'lsp-call-hierarchy': ['call hierarchy', 'incoming calls', 'outgoing calls', 'callers', 'callees', 'aufrufhierarchie', 'aufrufe', 'aufrufer', 'wer ruft das auf'],
         'lsp-references': ['find references', 'find usages', 'who uses this', 'verweise', 'verwendungen', 'referenzen'],
         'next-problem': ['next error', 'nächstes problem', 'nächster fehler'],
         'previous-problem': ['previous error', 'vorheriges problem', 'vorheriger fehler'],
@@ -1243,7 +1248,7 @@
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
-        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings']);
+        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'lsp', 'symbols']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
     const EDITOR_KIND_FIELDS = new Set(['kind', 'key', 'view', 'views', 'secondaryView', 'kindHandle', 'modified']);
@@ -5745,7 +5750,7 @@
     /* ---- Crumbs ---- */
 
     // The symbols around a line, from the outside in. Every symbol has { name, kind, line, level } and reaches to the next
-    // one that is not deeper.
+    // one that is not deeper, or to its endLine when that is known.
     function symbolPath(symbols, line) {
         const path = [];
         for (const symbol of Array.isArray(symbols) ? symbols : []) {
@@ -5754,7 +5759,7 @@
             while (path.length && (Number(path[path.length - 1].level) || 0) >= level) path.pop();
             path.push(symbol);
         }
-        return path;
+        return path.filter(symbol => !symbol.endLine || symbol.endLine >= line);
     }
 
     // How the lines of a text begin: { tabs: true }, { tabs: false, size: 2 } or null when they do not say. The size is the step
@@ -7820,15 +7825,6 @@
         return DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
     }
 
-    // The scan reads the whole file, so one result serves until the text changes.
-    function symbolsOfTab(tab) {
-        const known = tab.symbolScan;
-        if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
-        const symbols = scanDocumentSymbols(tab);
-        tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
-        return symbols;
-    }
-
     function scheduleBreadcrumbs() {
         const instance = state;
         clearTimeout(instance.crumbTimer);
@@ -7838,6 +7834,7 @@
     on('selection', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
     on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
     on('editor-focus', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
+    on('symbols', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
 
     /* ---- Menus ---- */
 
@@ -7865,7 +7862,7 @@
         let input = null;
         let list = null;
         const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
-                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`;
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span>${symbol.container && (input.value || !symbol.level) ? `<span class="cs-symbol-holder">${esc(symbol.container)}</span>` : ''}<span class="cs-symbol-line">${symbol.line}</span></button>`;
         // Draws the rows around one of them, with room for the others above and below.
         const draw = middle => {
             first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));
@@ -7958,7 +7955,7 @@
                 ? { label: entry.name, icon: 'folder', keepOpen: true, checked: active.startsWith(entry.path + '/'), type: 'radio', run: () => show(entry.path) }
                 : { label: entry.name, badge: entry.path, checked: entry.path === active, type: 'radio', run: () => openFilePreview(entry.path) }));
             if (entries.length > CRUMB_MENU_FILES) {
-                list.push({ label: tr('codeStudio.moreFiles', '{{count}} more files', { count: formatNumber(entries.length - CRUMB_MENU_FILES) }), icon: 'more', run: () => revealFolder(view.path) });
+                list.push({ label: countedText('codeStudio.moreFiles', ['1 more file', '{{count}} more files', '{{count}} more files'], entries.length - CRUMB_MENU_FILES, 0), icon: 'more', run: () => revealFolder(view.path) });
             }
             return list;
         };
@@ -8582,7 +8579,8 @@
                 at += line.length + 1;
             });
         }
-        return changes;
+        // The library loses a line break when an empty line comes or goes behind an empty first line.
+        return cm.ChangeSet.of(changes, before.length).apply(before).eq(after) ? changes : [differingPart(before.toString(), after.toString())];
     }
 
     function differingPart(before, after) {
@@ -10719,6 +10717,7 @@
             formatOnSave: value.formatOnSave === true,
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
+            ...normalizeLanguageHints(value),
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeAppearanceSettings(value)
@@ -11209,10 +11208,11 @@
         const change = value => updateEditorSettings({ [key]: value });
         const standard = () => normalizeEditorSettings(null)[key];
         const value = () => editorSettings()[key];
+        const control = kind.build({ key, value, change, label: texts.label });
         return Object.assign({
             id: key, isStandard: () => value() === standard(), reset: () => change(standard()),
             standardText: () => kind.textOf(standard())
-        }, texts, kind.build({ key, value, change, label: texts.label }));
+        }, texts, control, { words: [...(texts.words || []), ...(control.words || [])] });
     }
 
     // One of a few values, all visible.
@@ -11285,7 +11285,8 @@
                     settingRow('insertSpaces', { label: tr('codeStudio.settingsIndentation', 'Indentation'), hint: tr('codeStudio.settingsIndentationHint', 'What the Tab key inserts.') }, choiceSetting([
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
                     settingRow('wordWrap', { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), hint: tr('codeStudio.settingsWordWrapHint', 'Long lines go on below instead of scrolling to the side.') }, switchSetting()),
-                    settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting())
+                    settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
+                    ...languageHintRows()
                 ]
             },
             {
@@ -11698,30 +11699,18 @@
         return { text: output };
     }
 
-    function minimalTextChange(current, next) {
-        let from = 0;
-        const limit = Math.min(current.length, next.length);
-        while (from < limit && current.charCodeAt(from) === next.charCodeAt(from)) from++;
-        let toCurrent = current.length;
-        let toNext = next.length;
-        while (toCurrent > from && toNext > from && current.charCodeAt(toCurrent - 1) === next.charCodeAt(toNext - 1)) {
-            toCurrent--;
-            toNext--;
-        }
-        return { from, to: toCurrent, insert: next.slice(from, toNext) };
-    }
-
-    // Replaces the text of a tab as one transaction with its own undo step. A mounted CodeMirror view gets the
-    // smallest change, the textarea fallback its new value; a tab without a live view updates its text and its saved
-    // editor state. Returns false when the text is already equal.
+    // Replaces the text of a tab as one transaction with its own undo step. A mounted CodeMirror view gets the lines that
+    // differ, so that the caret, the folds and everything drawn at a line stay where they belong; the textarea fallback gets
+    // its new value; a tab without a live view updates its text and its saved editor state. Returns false when the text is
+    // already equal.
     function applyTabText(tab, next) {
         const current = editorValue(tab);
         if (next === current) return false;
-        const change = minimalTextChange(current, next);
+        const changes = textChanges(tab, next);
         const cm = state.cmModule;
         const annotations = cm && cm.isolateHistory ? [cm.isolateHistory.of('full')] : [];
         if (tab.view && tab.view.state && typeof tab.view.dispatch === 'function') {
-            tab.view.dispatch({ changes: change, annotations });
+            tab.view.dispatch({ changes, annotations });
             return true;
         }
         if (tab.view && typeof tab.view.setValue === 'function') {
@@ -11730,7 +11719,7 @@
         }
         const snapshot = tab.editorSnapshot;
         if (snapshot && snapshot.state && snapshot.state.doc && snapshot.state.doc.toString() === current) {
-            tab.editorSnapshot = Object.assign({}, snapshot, { state: snapshot.state.update({ changes: change, annotations }).state });
+            tab.editorSnapshot = Object.assign({}, snapshot, { state: snapshot.state.update({ changes, annotations }).state });
         } else {
             tab.editorSnapshot = null;
         }
@@ -14624,8 +14613,9 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/outline.js */
-    // The outline of the active file below the tree. The scanner only knows how declarations look in the languages the studio
-    // can edit, so it works at once and without a language server. The breadcrumbs and the palette use its symbols too.
+    // The outline of the active file below the tree, and the scan of a text for its symbols. The scan only knows how declarations
+    // look in the languages the studio can edit, so it works at once and without a language server. Whoever needs the symbols
+    // of a tab asks symbolsOfTab() in symbols.js, which has those of the server as well.
 
     const JAVASCRIPT_RULES = [
         { kind: 'function', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/ },
@@ -14634,16 +14624,20 @@
         { kind: 'variable', regex: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)/ }
     ];
 
+    // A method of a class: its parentheses close before the brace, which tells it from a call with a function in it.
+    const JAVASCRIPT_METHOD = { kind: 'function', regex: /^\s+(?:(?:public|private|protected|static|override|async|get|set)\s+)*\*?\s*(?!(?:if|for|while|switch|catch|with|function|return)\b)(#?[A-Za-z_$][\w$]*)\s*(?:<[^>]*>\s*)?\((?:[^()]|\([^()]*\))*\)\s*(?::[^{};=]+)?\{/ };
+
     const TYPESCRIPT_RULES = [
         ...JAVASCRIPT_RULES,
         { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?interface\s+([A-Za-z_$][\w$]*)/ },
         { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?type\s+([A-Za-z_$][\w$]*)/ },
-        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ }
+        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ },
+        JAVASCRIPT_METHOD
     ];
 
     const OUTLINE_RULES = {
-        javascript: JAVASCRIPT_RULES,
-        jsx: JAVASCRIPT_RULES,
+        javascript: [...JAVASCRIPT_RULES, JAVASCRIPT_METHOD],
+        jsx: [...JAVASCRIPT_RULES, JAVASCRIPT_METHOD],
         typescript: TYPESCRIPT_RULES,
         tsx: TYPESCRIPT_RULES,
         python: [
@@ -14656,7 +14650,10 @@
             { kind: 'variable', regex: /^\s*(?:const|var)\s+([A-Za-z_][\w]*)/ }
         ],
         c: [
-            { kind: 'function', regex: /^\s*(?:static\s+|inline\s+|extern\s+)*[A-Za-z_][\w\s*]*?\b([A-Za-z_][\w]*)\s*\([^;]*\)\s*\{?\s*$/ },
+            { kind: 'class', regex: /^\s*(?:template\s*<[^>]*>\s*)?class\s+([A-Za-z_]\w*)[^;]*$/ },
+            { kind: 'type', regex: /^\s*(?:typedef\s+)?(?:struct|union|enum(?:\s+class)?)\s+([A-Za-z_]\w*)[^;()]*$/ },
+            { kind: 'module', regex: /^\s*namespace\s+([A-Za-z_][\w:]*)/ },
+            { kind: 'function', regex: /^\s*(?!(?:else|return|case|goto|new|delete|throw)\b)(?:[A-Za-z_][\w:<>,*&\s]*?[\s*&])(?!(?:if|for|while|switch|catch|return|sizeof)\b)(?:[A-Za-z_]\w*::)*(~?[A-Za-z_]\w*)\s*\([^;{]*\)\s*(?:(?:const|noexcept|override|final)\s*)*(?:\{.*)?$/ },
             { kind: 'type', regex: /^\s*typedef\s+.*\b([A-Za-z_][\w]*)\s*;/ },
             { kind: 'variable', regex: /^\s*(?:#define\s+)([A-Za-z_][\w]*)/ }
         ],
@@ -14684,6 +14681,8 @@
         ]
     };
 
+    OUTLINE_RULES.cpp = OUTLINE_RULES.c;
+
     function outlineLanguage(tab) {
         if (!tab) return '';
         const language = tab.language || languageForPath(tab.path);
@@ -14709,13 +14708,13 @@
             const level = language === 'python' ? indentLevel(raw) : depth;
             for (const rule of rules) {
                 const match = rule.regex.exec(raw);
-                if (!match) continue;
+                if (!match || match[1] === '_') continue;
                 symbols.push({
                     name: match[1],
                     kind: rule.kind,
                     sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
                     line: index + 1,
-                    column: raw.length - raw.trimStart().length + 1,
+                    column: raw.indexOf(match[1], raw.length - raw.trimStart().length) + 1,
                     level: Math.max(0, level)
                 });
                 break;
@@ -14758,13 +14757,15 @@
     }
 
     function outlineSymbolSign(kind) {
-        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', heading: '#' }[kind] || '·';
+        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', module: '{}', heading: '#' }[kind] || '·';
     }
 
     // struct, interface or enum: the letter tells types apart at a glance.
     function outlineTypeSign(raw) {
-        const word = /\b(struct|interface|trait|enum)\b/i.exec(raw.split('{')[0]);
-        return word ? { s: 'S', i: 'I', t: 'I', e: 'E' }[word[1][0].toLowerCase()] : '';
+        const head = raw.split(/[{=]/)[0];
+        const word = /\b(struct|interface|trait|enum)\b/i.exec(head);
+        // TYPE in WasBas is a struct. In Go and TypeScript "type" is followed by anything, and written small.
+        return word ? { s: 'S', i: 'I', t: 'I', e: 'E' }[word[1][0].toLowerCase()] : (/^\s*(?:\w+\s+)*T(?:YPE|ype)\s+\w+\s*$/.test(head) ? 'S' : '');
     }
 
     // The rows of the list. What is declared inside of functions is no part of an overview; the keys of a JSON file are. A row
@@ -14835,13 +14836,27 @@
         const rows = source ? outlineRows(symbolsOfTab(tab), outlineLanguage(tab)) : [];
         const path = source ? tab.path : '';
         const other = outline.path !== path;
+        const place = other ? null : outlinePlace();
         if (other) outline.scroller.scrollTop = 0;
         Object.assign(outline, { rows, path, current: outlineAtCaret(rows) });
         outline.list.set(rows);
+        const now = place ? rows.findIndex(row => row.key === place.key) : -1;
+        if (now >= 0 && now !== place.index) outline.scroller.scrollTop = place.top + (now - place.index) * place.height;
         const note = outline.scroller.querySelector('.cs-files-note');
         note.hidden = !!rows.length;
         setText(note, rows.length ? '' : source ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
         if (other) showCurrentSymbol();
+    }
+
+    // The first visible row of a list that was scrolled. The answer of a server has rows that the scan did not find, and they
+    // must not push away what somebody is reading.
+    function outlinePlace() {
+        const { rows, scroller } = state.outline;
+        const row = scroller.querySelector('[data-row]');
+        const height = row ? row.offsetHeight : 0;
+        const top = scroller.scrollTop;
+        const index = height && top ? Math.floor(top / height) : -1;
+        return rows[index] ? { key: rows[index].key, index, top, height } : null;
     }
 
     // The row of the symbol the cursor is in: the innermost one that has a row.
@@ -14892,6 +14907,7 @@
     }
 
     on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleOutline(); });
+    on('symbols', ({ tab }) => { if (tab === activeTab()) renderOutline(); });
     ['selection', 'editor-focus'].forEach(event => on(event, ({ tab }) => {
         if (tab !== activeTab()) return;
         clearTimeout(state.outlineCaretTimer);
@@ -14932,6 +14948,304 @@
     function openGoToLine() { window.CodeStudioCommandPalette.open(state.windowId, ':'); }
 
     function openGoToSymbol() { window.CodeStudioCommandPalette.open(state.windowId, '@'); }
+
+;
+/* ui/js/desktop/apps/code-studio/symbols-model.js */
+// The symbols of a file from the answer of a language server, in the shape that the scan of the outline has, so that nobody
+// who shows symbols has to know where they come from:
+//
+//   { name, kind, sign, line, column, level, endLine, container, detail, counted }
+//
+// kind is one of function, class, type, variable, module. line and column begin at 1 and point at the name. endLine is the last
+// line of the symbol, 0 when the server does not say. counted: the symbol has the number of its references above it, see
+// lsp-counts.js.
+//
+// Every server answers in its own way (see lsp-config.js for the versions that were looked at): gopls lists a method beside
+// its type as "(*Store).Put", TypeScript sorts by name and lists callbacks as "sats.map() callback", Pyright lists the local
+// variables of a function, and wasbas-lsp gives the first line as the place of a whole function.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioSymbolsModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const KINDS = {
+        2: ['module', '{}'], 3: ['module', '{}'], 4: ['module', '{}'], 5: ['class', ''], 6: ['function', ''], 9: ['function', ''], 10: ['type', 'E'],
+        11: ['type', 'I'], 12: ['function', ''], 23: ['type', 'S'], 25: ['function', ''], 26: ['type', '']
+    };
+    const COUNTED = ['function', 'class', 'type'];
+    // Called by the system, the test runner or the language itself: nobody refers to them, and that says nothing.
+    const ENTRY_POINTS = {
+        go: /^(?:main|init|(?:Test|Benchmark|Example|Fuzz)(?:[^a-z].*)?)$/, python: /^(?:main|__\w+__|test_\w*|setUp|tearDown)$/, cpp: /^(?:main|WinMain|~.*)$/, wasbas: /^main$/i
+    };
+    const CONSTRUCTOR = 9;
+    const CONSTRUCTORS = ['constructor', '__init__']; // Pyright and the scan only know the name.
+    const isCounted = (kind, name, language) => COUNTED.includes(kind) && !CONSTRUCTORS.includes(name) && !(ENTRY_POINTS[language] || /^$/).test(name);
+    const INTERFACE = 11;
+    // const kindOf = (sat: Satellite) => …   For the server it is a constant, for a reader a function.
+    const FUNCTION_VALUE = /^[^=]*=\s*(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?(?:\([^)]*\)|[\w$]+)\s*(?::[^=]*)?=>)/;
+
+    // [kind, sign] of one symbol. gopls calls a type that is neither a struct nor an interface a class.
+    function kindOf(symbol, language) {
+        const [kind, sign] = KINDS[symbol.kind] || ['variable', ''];
+        return language === 'go' && kind === 'class' ? ['type', ''] : [kind, sign];
+    }
+
+    // The name as people write it, and what it belongs to when the server puts that into the name. '' for a callback that has
+    // no name of its own. A test keeps what it is called: describe("Store").
+    function splitName(name, language) {
+        const text = String(name || '').trim();
+        if (language === 'go') {
+            const method = /^\(\*?([^)[\]]+)(?:\[[^)]*\])?\)\.(.+)$/.exec(text) || /^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$/.exec(text);
+            return method ? { name: method[2], container: method[1] } : { name: text, container: '' };
+        }
+        const callback = /^(.*) callback$/.exec(text);
+        if (callback) return { name: /^[\w$.]+\((["'`]).+\1/.test(callback[1]) ? callback[1] : '', container: '', call: true };
+        return { name: /^[<("'`]/.test(text) ? '' : text, container: '' };
+    }
+
+    // A flat answer (SymbolInformation) becomes a tree again by what contains what.
+    function nested(list) {
+        const flat = list.map(item => ({ name: item.name, kind: item.kind, containerName: item.containerName, range: item.location.range, selectionRange: item.location.range, children: [] }))
+            .sort((a, b) => before(a.range.start, b.range.start) || before(b.range.end, a.range.end));
+        const top = [];
+        const above = [];
+        flat.forEach(item => {
+            while (above.length && before(above[above.length - 1].range.end, item.range.end) < 0) above.pop();
+            (above.length ? above[above.length - 1].children : top).push(item);
+            above.push(item);
+        });
+        return top;
+    }
+
+    const before = (a, b) => a.line - b.line || a.character - b.character;
+    // The bare name as the range of a function says nothing about how far it reaches. wasbas-lsp gives the line of its head.
+    const onlyName = ({ name, range }) => range.start.line === range.end.line && range.end.character - range.start.character <= String(name).length;
+    const isPlace = range => !!(range && range.start && range.end && range.start.line >= 0);
+
+    // answer: DocumentSymbol[] or SymbolInformation[]. lineText(line) returns a line of the text that was asked about.
+    function symbolsFromAnswer(answer, { language, lineText }) {
+        const list = Array.isArray(answer) ? answer : [];
+        const tree = list.length && list.every(item => item && item.location) ? nested(list.filter(item => isPlace(item.location.range))) : list;
+        const symbols = [];
+        // around: { level, container, inFunction, inInterface, inValue } of the symbol that the entries stand in.
+        const walk = (entries, around) => {
+            (Array.isArray(entries) ? entries : []).filter(item => item && isPlace(item.range))
+                .sort((a, b) => before((a.selectionRange || a.range).start, (b.selectionRange || b.range).start))
+                .forEach(item => take(item, around));
+        };
+        const take = (item, around) => {
+            const place = isPlace(item.selectionRange) ? item.selectionRange : item.range;
+            const { name, container, call } = splitName(item.name, language);
+            let [kind, sign] = kindOf(item, language);
+            const line = place.start.line + 1;
+            if (kind === 'variable' && FUNCTION_VALUE.test(String(lineText(line) || '').slice(place.start.character))) kind = 'function';
+            const inside = kind === 'function' || call;
+            // What a function declares for itself is no part of an overview, nor are the fields of a value.
+            const local = kind === 'variable' && (around.inFunction || around.inValue);
+            if (name && !local) {
+                const last = item.range.end.line + 1;
+                symbols.push({
+                    name, kind, sign, line, column: place.start.character + 1, level: around.level,
+                    endLine: kind !== 'variable' && (onlyName(item) || (language === 'wasbas' && last === line)) ? 0 : Math.max(line, item.range.end.character === 0 && last > line ? last - 1 : last),
+                    container: container || item.containerName || around.container, detail: String(item.detail || ''),
+                    counted: !call && isCounted(kind, name, language) && item.kind !== CONSTRUCTOR && !around.inFunction && !around.inInterface && !around.inValue
+                });
+            }
+            walk(item.children, {
+                level: around.level + (name && !local ? 1 : 0), container: name && !local && !call ? name : around.container,
+                inFunction: around.inFunction || inside, inInterface: item.kind === INTERFACE, inValue: around.inValue || (kind === 'variable' && !inside)
+            });
+        };
+        walk(tree, { level: 0, container: '', inFunction: false, inInterface: false, inValue: false });
+        // One line can hold several; what comes first in the text comes first in the list.
+        return symbols.sort((a, b) => a.line - b.line || a.column - b.column);
+    }
+
+    // "func (s *Store) Put(" belongs to Store.
+    function receiverOf(line) {
+        const match = /^\s*func\s+\(\s*(?:[A-Za-z_]\w*\s+)?\*?\s*([A-Za-z_]\w*)/.exec(line);
+        return match ? match[1] : '';
+    }
+
+    // The scan tells names and levels. This adds what the server says about them as well: container and counted. The rows for
+    // the references are there from the first moment then, and stay when the server answers.
+    function completeScan(symbols, { language, lineText }) {
+        const above = [];
+        return symbols.map(symbol => {
+            while (above.length && above[above.length - 1].level >= symbol.level) above.pop();
+            const parent = above[above.length - 1];
+            const holder = above.every(({ kind, sign }) => kind === 'class' || kind === 'module' || (kind === 'type' && sign !== 'I'));
+            above.push(symbol);
+            return Object.assign({
+                container: receiverOf(String(lineText(symbol.line) || '')) || (parent && parent.kind !== 'function' ? parent.name : ''),
+                counted: holder && isCounted(symbol.kind, symbol.name, language) && !(parent && parent.kind === 'class' && parent.name === symbol.name)
+            }, symbol);
+        });
+    }
+
+    // After an edit: line and toLine have moved with the text already (moveMarks of marks-model.js). A symbol whose line was
+    // edited is kept while its name still stands there. null when most of them are gone: that is another text.
+    function afterEdit(before, moved, lineText) {
+        const kept = [];
+        moved.forEach(symbol => {
+            const endLine = symbol.endLine ? symbol.toLine : 0;
+            // "edited" says that one of its lines was, from the name to the end.
+            const at = symbol.edited ? placeOfName(String(lineText(symbol.line) || ''), symbol.name, symbol.column - 1) : symbol.column - 1;
+            if (at < 0) return;
+            kept.push(symbol.edited || endLine !== symbol.endLine ? Object.assign({}, symbol, { column: at + 1, endLine, edited: false }) : symbol);
+        });
+        return before.length && kept.length * 2 < before.length ? null : kept;
+    }
+
+    // Where a name stands in a line, the place nearest to where it was. -1 when it is not there as a whole word.
+    function placeOfName(text, name, near) {
+        let best = -1;
+        for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+            const whole = !/[\w$]/.test(text[at - 1] || '') && !/[\w$]/.test(text[at + name.length] || '');
+            if ((whole || !/^[\w$]+$/.test(name)) && (best < 0 || Math.abs(at - near) < Math.abs(best - near))) best = at;
+        }
+        return best;
+    }
+
+    // [kind, sign] for an entry of workspace/symbol and for one of a call hierarchy.
+    const signOfKind = (kind, language) => kindOf({ kind }, language);
+
+    return { symbolsFromAnswer, completeScan, afterEdit, placeOfName, receiverOf, signOfKind, splitName };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/symbols.js */
+    // The symbols of a tab. Everybody who shows some asks symbolsOfTab(tab): the outline, the breadcrumbs, the palette, the rows
+    // above the functions and what comes later. The answer is there at once:
+    //
+    //   the symbols of the language server as long as they fit the text. An edit moves them with their lines until the server has
+    //   read the text again, which it is asked to do once nobody has typed for SYMBOL_PAUSE_MS;
+    //   otherwise what the scan of the outline finds: without a server, while it starts, when it fails or takes too long.
+    //
+    // The event "symbols" { tab } says that the server has answered, or that the scan has taken over again. The list is kept
+    // while nothing changes, so its entries can be compared. The shape of an entry stands in symbols-model.js.
+
+    const SYMBOL_MODEL = window.CodeStudioSymbolsModel;
+    const SYMBOL_PAUSE_MS = 300;
+    const SYMBOL_TIMEOUT_MS = 6000;
+    // More edits than this between two answers are not followed one by one.
+    const SYMBOL_EDITS = 2000;
+
+    function symbolsOfTab(tab) {
+        return serverSymbols(tab) || scannedSymbols(tab);
+    }
+
+    // The scan reads the whole text, so one result serves until the text changes.
+    function scannedSymbols(tab) {
+        const known = tab.symbolScan;
+        if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
+        const lines = editorValue(tab).split('\n');
+        const symbols = SYMBOL_MODEL.completeScan(scanDocumentSymbols(tab), { language: LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '', lineText: line => lines[line - 1] });
+        tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
+        return symbols;
+    }
+
+    // tab.serverSymbols: { path, client, doc, symbols, edits, changed, failed }. doc is the text that the symbols fit once the
+    // edits have moved them.
+    function serverSymbols(tab) {
+        const known = tab.serverSymbols;
+        const doc = known && known.path === tab.path ? tabDoc(tab) : null;
+        if (!doc) return null;
+        if (known.edits.length) {
+            const moved = known.edits.reduce((marks, edit) => MARKS.moveMarks(marks, MARKS.lineSteps(edit.changes, edit.doc)).marks, known.symbols);
+            const kept = moved === known.symbols ? moved : SYMBOL_MODEL.afterEdit(known.symbols, moved, line => known.doc.line(line).text);
+            Object.assign(known, { symbols: kept || [], edits: [], changed: true, failed: known.failed || !kept });
+        }
+        if (known.doc !== doc) {
+            // An editor that was built again holds the same text in another object.
+            if (!known.doc.eq(doc)) known.failed = known.changed = true;
+            else known.doc = doc;
+        }
+        return known.changed && (known.failed || lspClientState(LSP_PROTOCOL.languageForPath(tab.path)) !== 'ready') ? null : known.symbols;
+    }
+
+    registerEditorExtension('symbols', {
+        create: (tab, cm) => cm.EditorView.updateListener.of(update => {
+            const known = tab.serverSymbols;
+            if (!known || !update.docChanged || update.view !== tab.view) return;
+            const { doc } = update.startState;
+            if (known.doc !== doc || known.edits.length > SYMBOL_EDITS) known.failed = known.changed = true;
+            else known.edits.push({ changes: update.changes, doc });
+            known.doc = update.state.doc;
+        })
+    });
+
+    /* ---- Asking the server ---- */
+
+    function symbolLanguage(tab) {
+        const language = isSourceTab(tab) && !tab.problem && LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : null;
+        return language && lspSupports(language, 'documentSymbolProvider') ? language : '';
+    }
+
+    function cancelSymbols(tab) {
+        clearTimeout(tab.symbolTimer);
+        if (tab.symbolAsk) tab.symbolAsk.abort();
+        tab.symbolAsk = null;
+    }
+
+    // Only for a text that is on screen. Behind the scenes the symbols can wait until somebody looks at them.
+    function wantSymbols(tab, delay = 0) {
+        cancelSymbols(tab);
+        if (!tabIsShown(tab) || !symbolLanguage(tab)) return;
+        if (delay) tab.symbolTimer = setTimeout(bind(() => askSymbols(tab)), delay);
+        else askSymbols(tab);
+    }
+
+    async function askSymbols(tab) {
+        const instance = state;
+        const { path } = tab;
+        const language = symbolLanguage(tab);
+        const doc = tabDoc(tab);
+        const { client } = lspConnectionOf(instance, language) || {};
+        const known = tab.serverSymbols;
+        if (!language || !doc) return;
+        if (known && known.path === path && known.client === client && !known.changed && !known.edits.length && (known.doc === doc || known.doc.eq(doc))) return;
+        const ask = tab.symbolAsk = new AbortController();
+        let answer = null;
+        let failure = null;
+        try {
+            answer = await lspRequest(language, 'textDocument/documentSymbol', { textDocument: { uri: LSP_PROTOCOL.uriForPath(path) } }, { timeoutMs: SYMBOL_TIMEOUT_MS, signal: ask.signal });
+        } catch (err) {
+            failure = err;
+        }
+        // Another question, another text, another file or no tab any more: this answer belongs to nobody.
+        if (tab.symbolAsk !== ask || !isLiveInstance(instance)) return;
+        tab.symbolAsk = null;
+        runWithInstance(instance, () => {
+            if (!state.openTabs.includes(tab) || tab.path !== path) return;
+            if (failure) {
+                // Nobody asked for this, so nobody hears of it. The scan goes on, and the next edit asks again.
+                const old = tab.serverSymbols;
+                if (failure.name === 'AbortError' || !old || !(old.changed || old.edits.length)) return;
+                old.failed = old.changed = true;
+            } else {
+                if (tabDoc(tab) !== doc) return;
+                tab.serverSymbols = {
+                    path, client, doc, edits: [], changed: false, failed: false,
+                    symbols: SYMBOL_MODEL.symbolsFromAnswer(answer, { language, lineText: line => (line <= doc.lines ? doc.line(line).text : '') }).filter(symbol => symbol.line <= doc.lines)
+                        .map(symbol => Object.assign(symbol, { toLine: Math.max(symbol.line, symbol.endLine) }))
+                };
+            }
+            emit('symbols', { tab });
+        });
+    }
+
+    on('editor-mount', ({ tab }) => wantSymbols(tab));
+    on('file-change', ({ tab }) => wantSymbols(tab, SYMBOL_PAUSE_MS));
+    on('lsp', () => state.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab)).forEach(tab => {
+        const known = tab.serverSymbols;
+        if (symbolLanguage(tab)) {
+            if (!tab.symbolAsk) wantSymbols(tab);
+        } else if (known && known.changed && !known.failed) {
+            known.failed = true;
+            emit('symbols', { tab });
+        }
+    }));
 
 ;
 /* ui/js/desktop/apps/code-studio/timeline.js */
@@ -16564,7 +16878,7 @@
     function finishProjectReplace(report) {
         state.projectReplaceReport = report;
         const summary = replaceSummary(report);
-        const unsaved = report.buffers ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers }) : '';
+        const unsaved = report.buffers ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0) : '';
         const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', 'Files left out: {{count}}.', { count: report.skipped.length }) : '';
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
@@ -21581,6 +21895,7 @@
             items.push({ id: 'run', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', action: bind(() => runCurrentFile()), hidden: !isSourceTab(tab) });
             items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(tab.path)) });
             items.push({ separator: true });
+            items.push(...lspContextItems(event));
         }
         AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
         if (codeStudioSelection().text) {
@@ -23644,7 +23959,7 @@
     // What another part runs feeds the list the same way: setProblems([...others, ...parseDiagnosticOutput(text, source, base)]),
     // with a source of its own and the folder it ran in as base.
 
-    const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'rust', 'css'];
+    const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'cpp', 'rust', 'css'];
     const MAX_PROBLEMS = 5000;
     const CHECK_WAIT_MS = 200;
     // Sources of the cheap client side checks. They are replaced whenever the
@@ -26552,6 +26867,105 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/lsp-config.js */
+// What Code Studio tells the language servers: what the page can do, and how they shall work. Pure, tested against the
+// recorded answers of the servers in the runtime image (lsp-config.test.cjs).
+//
+// gopls and TypeScript send no hints unless they are asked to. They are always asked for both kinds, names and types;
+// which of them are shown is decided in the page, so that the switches work at once and the same for every server.
+// Pyright asks for "python" and "pyright" and does the same with an empty answer as with its defaults. clangd and wasbas-lsp
+// ask for nothing.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioLSPConfig = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const SYMBOL_KINDS = Array.from({ length: 26 }, (_, i) => i + 1);
+
+    // Merged into the capabilities of the client library, which knows none of these. applyEdit, documentChanges, prepareRename
+    // and the code action support serve the actions. Servers that can watch files keep doing it themselves (no dynamic
+    // registration); Code Studio's own writes are reported with didChangeWatchedFiles either way.
+    const CLIENT_CAPABILITIES = {
+        workspace: {
+            configuration: true,
+            applyEdit: true,
+            workspaceEdit: { documentChanges: true },
+            didChangeWatchedFiles: { dynamicRegistration: false },
+            symbol: { symbolKind: { valueSet: SYMBOL_KINDS } },
+            inlayHint: { refreshSupport: true }
+        },
+        textDocument: {
+            synchronization: { didSave: true },
+            rename: { prepareSupport: true },
+            documentSymbol: { hierarchicalDocumentSymbolSupport: true, symbolKind: { valueSet: SYMBOL_KINDS } },
+            inlayHint: {},
+            callHierarchy: {},
+            implementation: { linkSupport: true },
+            typeDefinition: { linkSupport: true },
+            codeAction: {
+                codeActionLiteralSupport: {
+                    codeActionKind: {
+                        valueSet: ['', 'quickfix', 'refactor', 'refactor.extract', 'refactor.inline', 'refactor.rewrite', 'source',
+                            'source.organizeImports', 'source.fixAll']
+                    }
+                },
+                isPreferredSupport: true,
+                disabledSupport: true,
+                dataSupport: true,
+                resolveSupport: { properties: ['edit'] }
+            }
+        }
+    };
+
+    // By the section that a server asks for with workspace/configuration.
+    const SECTIONS = {
+        gopls: {
+            hints: { parameterNames: true, compositeLiteralFields: true, assignVariableTypes: true, rangeVariableTypes: true },
+            symbolScope: 'workspace' // Otherwise a search for symbols answers with a hundred of the standard library.
+        }
+    };
+
+    // Sent with the first request. typescript-language-server reads its preferences only there.
+    const INITIALIZATION_OPTIONS = {
+        typescript: {
+            preferences: {
+                includeInlayParameterNameHints: 'all',
+                includeInlayParameterNameHintsWhenArgumentMatchesName: false,
+                includeInlayVariableTypeHints: true,
+                includeInlayVariableTypeHintsWhenTypeMatchesName: false,
+                includeInlayPropertyDeclarationTypeHints: true,
+                includeInlayFunctionParameterTypeHints: true,
+                includeInlayFunctionLikeReturnTypeHints: true
+            }
+        }
+    };
+
+    const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null);
+
+    function initializationOptions(language) {
+        return own(INITIALIZATION_OPTIONS, language) || undefined;
+    }
+
+    // One answer for each item, null where there is nothing to say.
+    function configuration(params) {
+        const items = params && Array.isArray(params.items) ? params.items : [];
+        return items.map(item => own(SECTIONS, String(item && item.section || '')));
+    }
+
+    // The request that brings hints: LSP 3.17, or the older one of clangd before version 15. '' without support.
+    function hintMethod(capabilities) {
+        if (!capabilities) return '';
+        if (capabilities.inlayHintProvider) return 'textDocument/inlayHint';
+        return capabilities.clangdInlayHintsProvider ? 'clangd/inlayHints' : '';
+    }
+
+    return { CLIENT_CAPABILITIES, initializationOptions, configuration, hintMethod };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/lsp.js */
     // The LSP client core of Code Studio.
     //
@@ -26569,14 +26983,16 @@
     // per open tab: split views of one file share it, and tab switches (which rebuild every view) neither close nor
     // reopen documents.
     //
-    // lsp-actions.js builds on lspEnsureClient, lspClientState, lspRequest, lspOnServerRequest, lspNotifyFilesChanged,
-    // lspActionExtensionFactories and lspViewForPath. Names starting with lspAct / LSP_ACT_ belong there;
-    // the only one declared here is the contract array lspActionExtensionFactories.
+    // The parts: lsp.js the connections, sessions and requests; lsp-transport.js the messages and what a server asks the page;
+    // lsp-workspace.js the documents and what changed on disk; lsp-editor.js what an editor gets. lsp-config.js and
+    // lsp-protocol.js are pure. The features ask with lspRequest and never start a server that nobody needed: they look at
+    // lspClientState and lspSupports first.
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
+    const LSP_CONFIG = window.CodeStudioLSPConfig;
     const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
     const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'tsserver', python: 'Pyright', cpp: 'clangd', wasbas: 'wasbas-lsp' };
-    // Default budget of lspRequest (hover- and completion-sized requests of lsp-actions.js).
+    // Default budget of lspRequest (hover- and completion-sized requests).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
     // The LSPClient's own timeout: 15 s, so references and rename survive. It also covers initialize on a
     // cold container. The library's hover, completion, signature and definition requests share it.
@@ -26585,54 +27001,9 @@
     // Five reconnect attempts after an unexpected close, then the state is "error".
     const LSP_BACKOFF_MS = [1000, 2000, 5000, 10000, 10000];
     const LSP_TOO_MANY_RETRY_GAP_MS = 2000;
-    // The exact text 6.3.1 sends after the initialize answer (JSON.stringify keeps the key order).
-    const LSP_INITIALIZED_MESSAGE = JSON.stringify({ jsonrpc: '2.0', method: 'initialized', params: {} });
-    const LSP_INITIALIZE_REQUEST = /^\{"jsonrpc":"2\.0","id":\d+,"method":"initialize",/;
-    const LSP_REQUEST_MESSAGE = /^\{"jsonrpc":"2\.0","id":/;
-    const LSP_QUIET_ERRORS = /^(Request timed out|Client not connected|Language server disconnected)/;
-    // RequestCancelled, ContentModified and ServerCancelled are routine for hover and completion.
-    const LSP_QUIET_ERROR_CODES = [-32800, -32801, -32802];
-    // Merged into the 6.3.1 client capabilities, which declare none of these. applyEdit, documentChanges, prepareRename
-    // and the code action support serve lsp-actions.js. Servers that can watch files keep doing it themselves (no dynamic
-    // registration); Code Studio's own writes are reported with didChangeWatchedFiles either way.
-    const LSP_CLIENT_CAPABILITIES = {
-        workspace: {
-            configuration: true,
-            applyEdit: true,
-            workspaceEdit: { documentChanges: true },
-            didChangeWatchedFiles: { dynamicRegistration: false }
-        },
-        textDocument: {
-            synchronization: { didSave: true },
-            rename: { prepareSupport: true },
-            codeAction: {
-                codeActionLiteralSupport: {
-                    codeActionKind: {
-                        valueSet: ['', 'quickfix', 'refactor', 'refactor.extract', 'refactor.inline', 'refactor.rewrite', 'source',
-                            'source.organizeImports', 'source.fixAll']
-                    }
-                },
-                isPreferredSupport: true,
-                disabledSupport: true,
-                dataSupport: true,
-                resolveSupport: { properties: ['edit'] }
-            }
-        }
-    };
-    // The files a branch switch changed: HEAD@{1} is where HEAD pointed before the switch. It runs in the exec cwd
-    // (WORKSPACE_ROOT), which is the folder of the active workspace, local or SSH.
-    const LSP_BRANCH_DIFF_COMMAND = "git -c core.quotePath=false diff --name-status --no-renames 'HEAD@{1}' HEAD";
-    const LSP_SANITIZE_DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED', 'APPLET', 'SVG', 'MATH',
-        'TEMPLATE', 'IMG', 'PICTURE', 'SOURCE', 'VIDEO', 'AUDIO', 'TRACK', 'CANVAS', 'LINK', 'META', 'BASE', 'FORM', 'INPUT', 'BUTTON',
-        'TEXTAREA', 'SELECT', 'OPTION', 'NOSCRIPT', 'DIALOG']);
-    const LSP_SANITIZE_KEEP = new Set(['P', 'BR', 'HR', 'PRE', 'CODE', 'SPAN', 'DIV', 'EM', 'STRONG', 'B', 'I', 'U', 'S', 'DEL', 'INS',
-        'SUB', 'SUP', 'KBD', 'SMALL', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TABLE', 'THEAD', 'TBODY', 'TR',
-        'TH', 'TD', 'A']);
-    const LSP_SERVER_REQUEST_HANDLERS = new Map();
-    // Plan 2c pushes factories here at load time; see lspEditorExtensions.
-    const lspActionExtensionFactories = [];
+
+    const LSP_OWN_REQUEST = 'cs-'; // The ids of lspRequest; the client library counts numbers.
     let lspRequestSequence = 0;
-    let lspWorkspaceClassCache = null;
 
     // --- Availability and connections ------------------------------------------------------
 
@@ -26697,6 +27068,7 @@
         const client = new cm.LSPClient({
             rootUri: LSP_PROTOCOL.ROOT_URI,
             timeout: LSP_CLIENT_TIMEOUT_MS,
+            initializationOptions: LSP_CONFIG.initializationOptions(conn.language),
             sanitizeHTML: lspSanitizeHTML,
             highlightLanguage: name => lspHighlightLanguage(cm, name),
             workspace: client => new WorkspaceClass(client, conn),
@@ -26718,7 +27090,7 @@
             },
             // serverDiagnostics() brings autoSync (didChange 500 ms after typing) as its editor extension; the plain
             // object merges the capabilities above into the client's initialize request.
-            extensions: [cm.serverDiagnostics(), { clientCapabilities: LSP_CLIENT_CAPABILITIES }]
+            extensions: [cm.serverDiagnostics(), { clientCapabilities: LSP_CONFIG.CLIENT_CAPABILITIES }]
         });
         // Library requests (hover, completion, signature help, definition) go through client.request and would wait on
         // initializing forever after an idle close; touching the connection first reconnects it.
@@ -26886,17 +27258,14 @@
     }
 
     function lspRejectPending(conn, reason) {
-        conn.pending.forEach(entry => {
-            clearTimeout(entry.timer);
-            entry.reject(new Error(reason));
-        });
+        const waiting = Array.from(conn.pending.values());
         conn.pending.clear();
+        waiting.forEach(entry => entry.reject(new Error(reason)));
     }
 
     function lspSettlePending(conn, message) {
         const entry = conn.pending.get(message.id);
         conn.pending.delete(message.id);
-        clearTimeout(entry.timer);
         if (message.error) {
             const error = new Error(String(message.error.message || 'request failed'));
             error.code = message.error.code;
@@ -26911,7 +27280,10 @@
         if (!instance || instance.lspStatusTimer) return;
         instance.lspStatusTimer = setTimeout(() => {
             instance.lspStatusTimer = 0;
-            if (isLiveInstance(instance)) runWithInstance(instance, () => { if (studioRoot()) renderStatus(); });
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => { if (studioRoot()) renderStatus(); });
+            // Whoever shows something of a server looks at lspClientState and starts, goes on or falls back.
+            runWithInstance(instance, () => emit('lsp', {}));
         }, 0);
     }
 
@@ -26987,7 +27359,106 @@
         }), 0);
     }
 
-    // --- Transport --------------------------------------------------------------------------
+    // --- Requests -----------------------------------------------------------------------------
+
+    // timeoutMs (internal, for lspRequest) bounds the wait of a starting or disconnected session: Error('timeout').
+    function lspEnsureClient(language, timeoutMs) {
+        const instance = state;
+        if (!LSP_LANGUAGES.includes(language) || !lspAvailable(instance, instance && instance.cmModule)) return Promise.resolve(null);
+        const conn = lspConnection(instance, language, true);
+        lspTouchConnection(conn);
+        if (conn.state === 'ready' && conn.client) return Promise.resolve(conn.client);
+        if (conn.state !== 'starting' && conn.state !== 'disconnected') return Promise.resolve(null);
+        return new Promise((resolve, reject) => {
+            let timer = 0;
+            const waiter = client => {
+                clearTimeout(timer);
+                resolve(client);
+            };
+            conn.waiters.push(waiter);
+            if (timeoutMs > 0) {
+                timer = setTimeout(() => {
+                    const index = conn.waiters.indexOf(waiter);
+                    if (index >= 0) conn.waiters.splice(index, 1);
+                    reject(new Error('timeout'));
+                }, timeoutMs);
+            }
+        });
+    }
+
+    function lspClientState(language) {
+        const instance = state;
+        const conn = lspConnectionOf(instance, language);
+        if (!conn || !lspAvailable(instance, instance.cmModule)) return 'off';
+        return conn.state;
+    }
+
+    // Does the server offer this, for example 'referencesProvider'? Only a running server can say so.
+    function lspSupports(language, name) {
+        const conn = lspConnectionOf(state, language);
+        const known = conn && conn.state === 'ready' && conn.client && conn.client.serverCapabilities;
+        return !!(known && known[name]);
+    }
+
+    // Own id space and own timer: the default 3 s budget holds even though the LSPClient itself waits up to 15 s.
+    // options is that budget, or { timeoutMs, signal }. An abort takes the request back at the server and rejects with an
+    // AbortError, which nobody shows. The other failures are Error('timeout'), 'disconnected', 'unavailable' and what the server says.
+    async function lspRequest(language, method, params, options) {
+        const { timeoutMs, signal } = options && typeof options === 'object' ? options : { timeoutMs: options };
+        const instance = state;
+        const budget = Math.max(1, Number(timeoutMs) || LSP_REQUEST_TIMEOUT_MS);
+        const startedAt = Date.now();
+        const aborted = () => new DOMException('The request was taken back.', 'AbortError');
+        const client = signal && signal.aborted ? null : await lspEnsureClient(language, budget);
+        if (signal && signal.aborted) throw aborted();
+        const conn = lspConnectionOf(instance, language);
+        if (!client || !conn || conn.client !== client || !isLiveInstance(instance)) throw new Error('unavailable');
+        lspTouchConnection(conn);
+        client.sync();
+        const id = LSP_OWN_REQUEST + (++lspRequestSequence);
+        return new Promise((resolve, reject) => {
+            let sent = false;
+            const takeBack = error => {
+                if (!conn.pending.delete(id)) return;
+                if (sent) lspSendRaw(conn, { jsonrpc: '2.0', method: '$/cancelRequest', params: { id } });
+                entry.reject(error);
+            };
+            const onAbort = () => takeBack(aborted());
+            const settle = done => value => {
+                clearTimeout(entry.timer);
+                if (signal) signal.removeEventListener('abort', onAbort);
+                done(value);
+            };
+            const entry = { resolve: settle(resolve), reject: settle(reject), timer: 0 };
+            entry.timer = setTimeout(() => takeBack(new Error('timeout')), Math.max(1, budget - (Date.now() - startedAt)));
+            conn.pending.set(id, entry);
+            if (signal) signal.addEventListener('abort', onAbort);
+            // The didChange that sync() queued goes out first: both wait on the same resolved promise.
+            client.initializing.then(() => {
+                if (!conn.pending.has(id)) return;
+                sent = lspSendRaw(conn, { jsonrpc: '2.0', id, method, params });
+                if (!sent) takeBack(new Error('disconnected'));
+            }, () => takeBack(new Error('disconnected')));
+        });
+    }
+
+    function lspViewForPath(path) {
+        if (!state) return null;
+        const wanted = normalizeCodeStudioPath(path);
+        const tab = state.openTabs.find(item => isSourceTab(item) && item.path === wanted);
+        const view = tab && (tab.focusedView || tab.view);
+        return view && view.state ? view : null;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-transport.js */
+    // The messages between the page and a language server (see lsp.js), and what a server asks the page.
+
+    // The exact text the client library sends after the initialize answer (JSON.stringify keeps the key order).
+    const LSP_INITIALIZED_MESSAGE = JSON.stringify({ jsonrpc: '2.0', method: 'initialized', params: {} });
+    const LSP_INITIALIZE_REQUEST = /^\{"jsonrpc":"2\.0","id":\d+,"method":"initialize",/;
+    const LSP_REQUEST_MESSAGE = /^\{"jsonrpc":"2\.0","id":/;
+    const LSP_SERVER_REQUEST_HANDLERS = new Map();
 
     // One stable transport per connection; the socket behind it changes with every reconnect.
     function lspCreateTransport(conn) {
@@ -27074,6 +27545,8 @@
             lspSettlePending(conn, message);
             return;
         }
+        // A server answers a request that was taken back as well. Nobody waits for that.
+        if (hasId && String(message.id).startsWith(LSP_OWN_REQUEST)) return;
         conn.transport.deliver(data);
     }
 
@@ -27127,7 +27600,33 @@
         conn.synced = true;
     }
 
-    // --- Workspace ----------------------------------------------------------------------------
+    // --- What a server asks the page ---------------------------------------------------------
+
+    function lspOnServerRequest(method, handler) {
+        if (typeof method === 'string' && method && typeof handler === 'function') LSP_SERVER_REQUEST_HANDLERS.set(method, handler);
+    }
+
+    // The later registration wins: lsp-apply.js and lsp-hints.js bring their own answers.
+    lspOnServerRequest('workspace/applyEdit', () => ({ applied: false, failureReason: 'Not supported yet' }));
+    ['workspace/diagnostic/refresh', 'workspace/semanticTokens/refresh', 'workspace/codeLens/refresh',
+        'workspace/inlayHint/refresh', 'workspace/inlineValue/refresh'].forEach(method => lspOnServerRequest(method, () => null));
+    lspOnServerRequest('workspace/configuration', (_language, params) => LSP_CONFIG.configuration(params));
+    lspOnServerRequest('window/workDoneProgress/create', () => null);
+    lspOnServerRequest('client/registerCapability', () => null);
+    lspOnServerRequest('client/unregisterCapability', () => null);
+    lspOnServerRequest('window/showMessageRequest', (language, params) => {
+        if (params && params.message) flashStatus(LSP_SERVER_NAMES[language] + ': ' + String(params.message), 6000);
+        return null;
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-workspace.js */
+    // The documents that a language server knows, what it finds in them, and what changed on disk (see lsp.js).
+
+    // The files a branch switch changed: HEAD@{1} is where HEAD pointed before the switch. It runs in the exec cwd
+    // (WORKSPACE_ROOT), which is the folder of the active workspace, local or SSH.
+    const LSP_BRANCH_DIFF_COMMAND = "git -c core.quotePath=false diff --name-status --no-renames 'HEAD@{1}' HEAD";
+    let lspWorkspaceClassCache = null;
 
     // One LSP document per open file tab. version and doc are what the server has; views are the live editors of the
     // tab that carry this client's plugin (two in a split of the same file).
@@ -27355,7 +27854,75 @@
         return !!language && lspClientState(language) === 'ready';
     }
 
-    // --- Editor extensions --------------------------------------------------------------------
+    // --- Code Studio writes ---------------------------------------------------------------------
+
+    // After a branch switch: the changed files from git (open tabs as the fallback) go to the ready servers.
+    function lspNotifyBranchSwitch() {
+        const instance = state;
+        if (!instance || !instance.lsp || !LSP_LANGUAGES.some(language => lspClientState(language) === 'ready')) return;
+        const fallback = instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 }));
+        const here = sameWorkspace(instance);
+        Promise.resolve(apiClient.exec(LSP_BRANCH_DIFF_COMMAND, WORKSPACE_ROOT, 30)).then(result => {
+            if (!here()) return;
+            const changes = lspParseNameStatus(result && result.output);
+            runWithInstance(instance, () => lspNotifyFilesChanged(changes.concat(fallback)));
+        }, () => {
+            if (here()) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
+        });
+    }
+
+    function lspParseNameStatus(output) {
+        const types = { A: 1, M: 2, T: 2, D: 3 };
+        return String(output || '').split('\n')
+            .map(line => /^([AMTD])\t([^"].*)$/.exec(line.replace(/\r$/, '')))
+            .filter(Boolean)
+            .map(match => ({ path: match[2], type: types[match[1]] }));
+    }
+
+    function lspNotifyFilesChanged(changes) {
+        const instance = state;
+        if (!instance || !instance.lsp || !LSP_PROTOCOL) return;
+        renewCounts();
+        const ready = LSP_LANGUAGES.map(language => lspConnectionOf(instance, language))
+            .filter(conn => conn && conn.state === 'ready' && conn.synced && conn.client);
+        if (!ready.length) return;
+        const events = [];
+        (Array.isArray(changes) ? changes : []).forEach(change => {
+            const path = change ? normalizeCodeStudioPath(change.path) : WORKSPACE_ROOT;
+            const uri = path !== WORKSPACE_ROOT ? LSP_PROTOCOL.uriForPath(path) : null;
+            if (!uri) return;
+            events.push({ uri, language: LSP_PROTOCOL.languageForPath(path), type: [1, 2, 3].includes(change.type) ? change.type : 2 });
+        });
+        ready.forEach(conn => {
+            // Source files go to their own server; project files (go.mod, package.json, tsconfig.json, ...) to every one.
+            const mine = events.filter(event => !event.language || event.language === conn.language);
+            if (!mine.length) return;
+            lspTouchConnection(conn);
+            conn.client.sync();
+            mine.forEach(event => {
+                if (event.type === 2 && conn.client.workspace.getFile(event.uri)) {
+                    conn.client.notification('textDocument/didSave', { textDocument: { uri: event.uri } });
+                }
+            });
+            conn.client.notification('workspace/didChangeWatchedFiles', { changes: mine.map(event => ({ uri: event.uri, type: event.type })) });
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-editor.js */
+    // What an editor gets from its language server (see lsp.js), and the cleaning of the texts that servers send.
+
+    const LSP_QUIET_ERRORS = /^(Request timed out|Client not connected|Language server disconnected)/;
+    // RequestCancelled, ContentModified and ServerCancelled are routine for hover and completion.
+    const LSP_QUIET_ERROR_CODES = [-32800, -32801, -32802];
+    const LSP_SANITIZE_DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED', 'APPLET', 'SVG', 'MATH',
+        'TEMPLATE', 'IMG', 'PICTURE', 'SOURCE', 'VIDEO', 'AUDIO', 'TRACK', 'CANVAS', 'LINK', 'META', 'BASE', 'FORM', 'INPUT', 'BUTTON',
+        'TEXTAREA', 'SELECT', 'OPTION', 'NOSCRIPT', 'DIALOG']);
+    const LSP_SANITIZE_KEEP = new Set(['P', 'BR', 'HR', 'PRE', 'CODE', 'SPAN', 'DIV', 'EM', 'STRONG', 'B', 'I', 'U', 'S', 'DEL', 'INS',
+        'SUB', 'SUP', 'KBD', 'SMALL', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TABLE', 'THEAD', 'TBODY', 'TR',
+        'TH', 'TD', 'A']);
+    // Factories (cm, { language, path, tab }) -> extension, pushed by the parts below while they load.
+    const lspActionExtensionFactories = [];
 
     // The content of view.csLsp for one tab. Empty while LSP is off, read-only, not a server language, or the
     // session's client never connected; only a focus handler while the server limit is reached.
@@ -27389,9 +27956,7 @@
             cm.hoverTooltips(),
             // Signature help on ( and , plus Ctrl+Shift+Space (Cmd+Shift+Space on macOS).
             cm.signatureHelp(),
-            cm.Prec.high(cm.keymap.of(cm.jumpToDefinitionKeymap)),
             cm.Prec.high(cm.EditorView.domEventHandlers({ mousedown: (event, view) => lspModClick(instance, language, event, view) })),
-            cm.Prec.high(cm.EditorView.clickAddsSelectionRange.of(event => lspAddsCursor(instance, language, event))),
             cm.EditorView.exceptionSink.of(lspExceptionSink),
             extras
         ];
@@ -27411,16 +27976,16 @@
         event.preventDefault();
         view.dispatch({ selection: { anchor: pos } });
         view.focus();
-        instance.cmModule.jumpToDefinition(view);
-        return true;
+        return lspActStart(view, editor => lspActGoToTarget(editor, 'definition'));
     }
 
-    // While the server is ready, extra cursors move to Alt+Click, as in VS Code; otherwise the default stays.
-    function lspAddsCursor(instance, language, event) {
-        const conn = lspConnectionOf(instance, language);
-        if (conn && conn.state === 'ready') return event.altKey;
-        return lspIsMac() ? event.metaKey : event.ctrlKey;
-    }
+    // Alt+Click adds a cursor, as in VS Code. Ctrl+Click does it too as long as no server is there to jump with.
+    registerEditorExtension('add-cursor', {
+        create(tab, cm) {
+            const serverJumps = bind(() => !!LSP_PROTOCOL && lspClientState(LSP_PROTOCOL.languageForPath(tab.path)) === 'ready');
+            return cm.EditorView.clickAddsSelectionRange.of(event => event.altKey || ((lspIsMac() ? event.metaKey : event.ctrlKey) && !serverJumps()));
+        }
+    });
 
     // Timeouts and cancelled requests of hover and completion are routine while a server starts or is busy.
     function lspExceptionSink(error) {
@@ -27470,154 +28035,6 @@
         });
     }
 
-    // --- Code Studio writes ---------------------------------------------------------------------
-
-    // After a branch switch: the changed files from git (open tabs as the fallback) go to the ready servers.
-    function lspNotifyBranchSwitch() {
-        const instance = state;
-        if (!instance || !instance.lsp || !LSP_LANGUAGES.some(language => lspClientState(language) === 'ready')) return;
-        const fallback = instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 }));
-        const here = sameWorkspace(instance);
-        Promise.resolve(apiClient.exec(LSP_BRANCH_DIFF_COMMAND, WORKSPACE_ROOT, 30)).then(result => {
-            if (!here()) return;
-            const changes = lspParseNameStatus(result && result.output);
-            runWithInstance(instance, () => lspNotifyFilesChanged(changes.concat(fallback)));
-        }, () => {
-            if (here()) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
-        });
-    }
-
-    function lspParseNameStatus(output) {
-        const types = { A: 1, M: 2, T: 2, D: 3 };
-        return String(output || '').split('\n')
-            .map(line => /^([AMTD])\t([^"].*)$/.exec(line.replace(/\r$/, '')))
-            .filter(Boolean)
-            .map(match => ({ path: match[2], type: types[match[1]] }));
-    }
-
-    // --- For lsp-actions.js --------------------------------------------------------------------
-
-    // timeoutMs (internal, for lspRequest) bounds the wait of a starting or disconnected session: Error('timeout').
-    function lspEnsureClient(language, timeoutMs) {
-        const instance = state;
-        if (!LSP_LANGUAGES.includes(language) || !lspAvailable(instance, instance && instance.cmModule)) return Promise.resolve(null);
-        const conn = lspConnection(instance, language, true);
-        lspTouchConnection(conn);
-        if (conn.state === 'ready' && conn.client) return Promise.resolve(conn.client);
-        if (conn.state !== 'starting' && conn.state !== 'disconnected') return Promise.resolve(null);
-        return new Promise((resolve, reject) => {
-            let timer = 0;
-            const waiter = client => {
-                clearTimeout(timer);
-                resolve(client);
-            };
-            conn.waiters.push(waiter);
-            if (timeoutMs > 0) {
-                timer = setTimeout(() => {
-                    const index = conn.waiters.indexOf(waiter);
-                    if (index >= 0) conn.waiters.splice(index, 1);
-                    reject(new Error('timeout'));
-                }, timeoutMs);
-            }
-        });
-    }
-
-    function lspClientState(language) {
-        const instance = state;
-        const conn = lspConnectionOf(instance, language);
-        if (!conn || !lspAvailable(instance, instance.cmModule)) return 'off';
-        return conn.state;
-    }
-
-    // Own id space and own timer: the default 3 s budget holds even though the LSPClient itself waits up to 15 s.
-    async function lspRequest(language, method, params, timeoutMs = LSP_REQUEST_TIMEOUT_MS) {
-        const instance = state;
-        const budget = Math.max(1, Number(timeoutMs) || LSP_REQUEST_TIMEOUT_MS);
-        const startedAt = Date.now();
-        const client = await lspEnsureClient(language, budget);
-        timeoutMs = Math.max(1, budget - (Date.now() - startedAt));
-        const conn = lspConnectionOf(instance, language);
-        if (!client || !conn || conn.client !== client || !isLiveInstance(instance)) throw new Error('unavailable');
-        lspTouchConnection(conn);
-        client.sync();
-        const id = 'cs-' + (++lspRequestSequence);
-        return new Promise((resolve, reject) => {
-            const timer = setTimeout(() => {
-                if (!conn.pending.delete(id)) return;
-                lspSendRaw(conn, { jsonrpc: '2.0', method: '$/cancelRequest', params: { id } });
-                reject(new Error('timeout'));
-            }, timeoutMs);
-            conn.pending.set(id, { resolve, reject, timer });
-            // The didChange that sync() queued goes out first: both wait on the same resolved promise.
-            client.initializing.then(() => {
-                if (!conn.pending.has(id)) return;
-                if (!lspSendRaw(conn, { jsonrpc: '2.0', id, method, params })) {
-                    clearTimeout(timer);
-                    conn.pending.delete(id);
-                    reject(new Error('disconnected'));
-                }
-            }, () => {
-                if (!conn.pending.delete(id)) return;
-                clearTimeout(timer);
-                reject(new Error('disconnected'));
-            });
-        });
-    }
-
-    function lspOnServerRequest(method, handler) {
-        if (typeof method === 'string' && method && typeof handler === 'function') LSP_SERVER_REQUEST_HANDLERS.set(method, handler);
-    }
-
-    function lspNotifyFilesChanged(changes) {
-        const instance = state;
-        if (!instance || !instance.lsp || !LSP_PROTOCOL) return;
-        const ready = LSP_LANGUAGES.map(language => lspConnectionOf(instance, language))
-            .filter(conn => conn && conn.state === 'ready' && conn.synced && conn.client);
-        if (!ready.length) return;
-        const events = [];
-        (Array.isArray(changes) ? changes : []).forEach(change => {
-            const path = change ? normalizeCodeStudioPath(change.path) : WORKSPACE_ROOT;
-            const uri = path !== WORKSPACE_ROOT ? LSP_PROTOCOL.uriForPath(path) : null;
-            if (!uri) return;
-            events.push({ uri, language: LSP_PROTOCOL.languageForPath(path), type: [1, 2, 3].includes(change.type) ? change.type : 2 });
-        });
-        ready.forEach(conn => {
-            // Source files go to their own server; project files (go.mod, package.json, tsconfig.json, ...) to every one.
-            const mine = events.filter(event => !event.language || event.language === conn.language);
-            if (!mine.length) return;
-            lspTouchConnection(conn);
-            conn.client.sync();
-            mine.forEach(event => {
-                if (event.type === 2 && conn.client.workspace.getFile(event.uri)) {
-                    conn.client.notification('textDocument/didSave', { textDocument: { uri: event.uri } });
-                }
-            });
-            conn.client.notification('workspace/didChangeWatchedFiles', { changes: mine.map(event => ({ uri: event.uri, type: event.type })) });
-        });
-    }
-
-    function lspViewForPath(path) {
-        if (!state) return null;
-        const wanted = normalizeCodeStudioPath(path);
-        const tab = state.openTabs.find(item => isSourceTab(item) && item.path === wanted);
-        const view = tab && (tab.focusedView || tab.view);
-        return view && view.state ? view : null;
-    }
-
-    // Server-to-client requests the page answers itself. Plan 2c replaces the workspace/applyEdit default through
-    // lspOnServerRequest (the registry is a Map, so the later registration wins).
-    lspOnServerRequest('workspace/applyEdit', () => ({ applied: false, failureReason: 'Not supported yet' }));
-    ['workspace/diagnostic/refresh', 'workspace/semanticTokens/refresh', 'workspace/codeLens/refresh',
-        'workspace/inlayHint/refresh', 'workspace/inlineValue/refresh'].forEach(method => lspOnServerRequest(method, () => null));
-    lspOnServerRequest('workspace/configuration', (_language, params) => (params && Array.isArray(params.items) ? params.items.map(() => null) : []));
-    lspOnServerRequest('window/workDoneProgress/create', () => null);
-    lspOnServerRequest('client/registerCapability', () => null);
-    lspOnServerRequest('client/unregisterCapability', () => null);
-    lspOnServerRequest('window/showMessageRequest', (language, params) => {
-        if (params && params.message) flashStatus(LSP_SERVER_NAMES[language] + ': ' + String(params.message), 6000);
-        return null;
-    });
-
 ;
 /* ui/js/desktop/apps/code-studio/lsp-status.js */
     // What the state of a language server means for the user: the codes the bridge closes with, the item in the status bar and
@@ -27660,7 +28077,7 @@
     function lspStateText(stateName, conn) {
         const cause = lspCauseText(conn && conn.cause);
         switch (stateName) {
-            case 'starting': return tr('codeStudio.lspStarting', 'Starting...');
+            case 'starting': return tr('codeStudio.lspStarting', 'Starting…');
             case 'ready': return tr('codeStudio.lspReady', 'Ready');
             case 'disconnected': return cause || tr('codeStudio.lspDisconnected', 'Disconnected');
             case 'stopped': return cause;
@@ -28008,15 +28425,10 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/lsp-actions.js */
-    // Language server actions in the Code Studio editor.
-    // - Find references (Shift+F12) fills a References tab in the bottom panel, grouped by file with line previews.
-    // - Rename (F2 in the editor) asks for the new name in a small box at the symbol and previews the edit.
-    // - Quick fixes (Ctrl+. or the lightbulb in the gutter) list the server's code actions for the line.
-    // Every edit goes through one applier: open tabs change in their editor buffer as one undoable step and stay
-    // unsaved; closed files are read and written through the file API. The pure helpers are in lsp-edits.js
-    // (CodeStudioLSPEdits). The connection, the requests and the editor hook come from lsp.js. Every top-level name here
-    // starts with lspAct or LSP_ACT_, so nothing clashes with lsp.js in the shared bundle closure; the view of the
-    // references and the three commands are the only exceptions.
+    // What the user asks a language server for: the helpers that all of it shares, the light bulb, the keys and the commands.
+    // The parts: lsp-references.js, lsp-rename.js, lsp-fixes.js, lsp-targets.js, lsp-hierarchy.js, and lsp-apply.js for the
+    // changes that a rename or a quick fix brings. The requests come from lsp.js. Names start with lspAct or LSP_ACT_; the
+    // views and the commands are the exceptions.
 
     const LSP_ACT_TIMEOUT_MS = 15000;
     // Problems published by a language server carry the server's name as their source (lsp.js, spec section 3).
@@ -28111,10 +28523,14 @@
         return line.from + Math.min(Math.max(0, Math.floor(Number(position && position.character) || 0)), line.length);
     }
 
+    // What a language server says is shown as it is, a failure of AuraGo gets its sentence.
     function lspActErrorText(err) {
-        if (!err) return '';
-        if (typeof err === 'string') return err;
-        return String(err.message || err.code || err);
+        return !err || typeof err === 'string' ? err || '' : errorText(err);
+    }
+
+    // The page of a view that waits for a language server.
+    function lspActWaitingPage(text) {
+        return `<div class="cs-empty" role="status"><span class="cs-loader" aria-hidden="true"></span><div class="cs-empty-hint">${esc(text)}</div></div>`;
     }
 
     // lspRequest rejects with Error('timeout'); the client's own timer says "Request timed out".
@@ -28142,9 +28558,11 @@
     // The window's client for a language, or null with a notice when its server is not ready.
     async function lspActClient(target, language) {
         let client = null;
-        if (runWithInstance(target, () => lspClientState(language)) === 'ready') {
+        // After ten idle minutes the server sleeps; it wakes up for a request.
+        const conn = lspConnectionOf(target, language);
+        if (conn && (conn.state === 'ready' || (conn.state === 'off' && conn.client))) {
             try {
-                client = await runWithInstance(target, () => lspEnsureClient(language));
+                client = await runWithInstance(target, () => lspEnsureClient(language, LSP_ACT_TIMEOUT_MS));
             } catch (_) {
                 client = null;
             }
@@ -28191,7 +28609,146 @@
         return label + ': ' + lspActErrorText(err);
     }
 
-    // --- Preview and result dialog ---
+    // --- Floating boxes at the cursor (rename box and quick-fix menu) ---
+
+    // A place in the text as the anchor of an overlay. It follows the line when the editor scrolls.
+    function lspActAnchor(view, pos) {
+        const coords = view.coordsAtPos(pos) || view.contentDOM.getBoundingClientRect();
+        return { x: coords.left, y: coords.bottom, source: view.domAtPos(pos).node.parentElement || view.contentDOM };
+    }
+
+    // --- Lightbulb gutter and the editor hook ---
+
+    let lspActBulbType = null;
+    let lspActBulbBase = null;
+
+    // GutterMarker comes from the dynamically imported CodeMirror bundle, so the subclass is built on first use.
+    function lspActBulbClass(cm) {
+        if (lspActBulbType && lspActBulbBase === cm.GutterMarker) return lspActBulbType;
+        lspActBulbBase = cm.GutterMarker;
+        lspActBulbType = class LspActBulbMarker extends cm.GutterMarker {
+            constructor(severity) {
+                super();
+                this.severity = severity;
+            }
+
+            eq(other) {
+                return other instanceof LspActBulbMarker && other.severity === this.severity;
+            }
+
+            toDOM() {
+                const element = document.createElement('span');
+                element.className = 'cs-lsp-bulb';
+                element.dataset.severity = this.severity;
+                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix…') + ' (' + shortcutText('Ctrl+.') + ')';
+                element.innerHTML = csIcon('quick-fix', 12);
+                return element;
+            }
+        };
+        return lspActBulbType;
+    }
+
+    // Lines with language server problems in the file a view shows and how bad they are, cached per problem list. A view that is not
+    // attached to its tab yet (the gutter runs while the editor is built) asks for a few more updates.
+    function lspActBulbLines(view, cache) {
+        if (!cache.instance || !isLiveInstance(cache.instance)) cache.instance = lspActInstanceForView(view);
+        if (!cache.instance) {
+            if (!cache.retry && cache.retries < 3) {
+                cache.retry = true;
+                cache.retries += 1;
+                setTimeout(() => {
+                    cache.retry = false;
+                    if (view.dom.isConnected) {
+                        try { view.dispatch({}); } catch (_) {}
+                    }
+                }, 0);
+            }
+            return null;
+        }
+        return runWithInstance(cache.instance, () => {
+            const tab = state.openTabs.find(item => isSourceTab(item) && lspActTabShows(item, view));
+            if (!tab) return null;
+            if (cache.problems !== state.problems || cache.path !== tab.path) {
+                cache.problems = state.problems;
+                cache.path = tab.path;
+                cache.lines = new Map();
+                for (const { source, line, severity } of problemsForFile(tab.path)) {
+                    if (LSP_ACT_SOURCES.has(source) && cache.lines.get(line) !== 'error') cache.lines.set(line, severity);
+                }
+            }
+            return cache.lines;
+        });
+    }
+
+    function lspActBulbGutter(cm) {
+        if (typeof cm.gutter !== 'function' || typeof cm.GutterMarker !== 'function') return [];
+        const Marker = lspActBulbClass(cm);
+        const cache = { instance: null, problems: null, path: '', lines: null, retry: false, retries: 0 };
+        const severityAt = (view, from) => {
+            const lines = lspActBulbLines(view, cache);
+            return lines ? lines.get(view.state.doc.lineAt(from).number) || '' : '';
+        };
+        return [cm.gutter({
+            class: 'cs-lsp-bulb-gutter',
+            lineMarker: (view, line) => {
+                const severity = severityAt(view, line.from);
+                return severity ? new Marker(severity) : null;
+            },
+            lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
+            domEventHandlers: {
+                mousedown: (view, line, event) => {
+                    if (!severityAt(view, line.from)) return false;
+                    event.preventDefault();
+                    return lspActStart(view, editor => lspActQuickFixes(editor, line.from, true));
+                }
+            }
+        })];
+    }
+
+    // lsp.js appends these extensions to every editor whose file has a language server (contract: lspActionExtensionFactories).
+    function lspActEditorExtensions(cm) {
+        if (!cm || !cm.keymap) return [];
+        const keys = cm.keymap.of([
+            { key: 'F12', preventDefault: true, run: view => lspActStart(view, editor => lspActGoToTarget(editor, 'definition')) },
+            { key: 'Shift-F12', preventDefault: true, run: view => lspActStart(view, lspActFindReferences) },
+            { key: 'F2', preventDefault: true, run: view => lspActStart(view, lspActRename) },
+            { key: 'Mod-.', preventDefault: true, run: view => lspActStart(view, editor => lspActQuickFixes(editor, editor.state.selection.main.head, false)) }
+        ]);
+        return [cm.Prec && typeof cm.Prec.high === 'function' ? cm.Prec.high(keys) : keys, lspActBulbGutter(cm)];
+    }
+
+    lspActionExtensionFactories.push(lspActEditorExtensions);
+
+    // --- Command palette entries (studioCommandTable in shortcuts.js) ---
+
+    function lspActPaletteAction(action) {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        if (!view || !lspActContext(view)) {
+            flashStatus(tr('codeStudio.lspNotReady', 'No language server is ready for this file.'));
+            return;
+        }
+        view.focus();
+        lspActStart(view, action);
+    }
+
+    function lspFindReferencesCommand() {
+        lspActPaletteAction(lspActFindReferences);
+    }
+
+    function lspRenameSymbolCommand() {
+        lspActPaletteAction(lspActRename);
+    }
+
+    function lspQuickFixCommand() {
+        lspActPaletteAction(editor => lspActQuickFixes(editor, editor.state.selection.main.head, false));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-apply.js */
+    // Changes that a language server sends, for a rename or a quick fix: first a dialog that lists the files, then one applier.
+    // Open tabs change in their editor as one step that can be undone and stay unsaved; closed files are read and written
+    // through the file API. The pure helpers are in lsp-edits.js.
 
     // Lists the files of an edit with their change counts before anything is applied, and after Apply the files that
     // failed. Mounted on the body like the other Code Studio dialogs; Escape and the backdrop cancel the preview.
@@ -28305,7 +28862,7 @@
             return { applied: false, reason: 'Code Studio is read-only.' };
         }
         if (target.lspActBusy) {
-            runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...')));
+            runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
         const here = sameWorkspace(target);
@@ -28475,7 +29032,7 @@
         const summary = !report.count ? tr('codeStudio.lspResultNone', 'Nothing was changed.')
             : countedText('codeStudio.lspResultSummary', ['Applied 1 change in 1 file.', 'Applied {{count}} changes in 1 file.', 'Applied {{count}} changes in {{files}} files.'], report.count, report.files);
         const note = report.buffers && report.files > 1
-            ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers })
+            ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0)
             : '';
         if (report.failures.length) {
             const result = { summary, note, failures: report.failures };
@@ -28525,33 +29082,30 @@
 
     lspOnServerRequest('workspace/applyEdit', lspActServerApplyEdit);
 
-    // --- Floating boxes at the cursor (rename box and quick-fix menu) ---
+;
+/* ui/js/desktop/apps/code-studio/lsp-references.js */
+    // Find references (Shift+F12): a view of the bottom dock, grouped by file, with the line of each place.
 
-    // A place in the text as the anchor of an overlay. It follows the line when the editor scrolls.
-    function lspActAnchor(view, pos) {
-        const coords = view.coordsAtPos(pos) || view.contentDOM.getBoundingClientRect();
-        return { x: coords.left, y: coords.bottom, source: view.domAtPos(pos).node.parentElement || view.contentDOM };
-    }
-
-    // --- Find references (Shift+F12) and the References tab of the bottom panel ---
-
-    async function lspActFindReferences(view) {
+    // place: the symbol { name, line, column } instead of the one at the cursor, as the counts above the functions ask. They
+    // count who uses it, so its own declaration is not in the list then.
+    async function lspActFindReferences(view, place) {
         const target = state;
         const ctx = lspActContext(view);
         if (!ctx) return;
-        const head = view.state.selection.main.head;
+        const { doc } = view.state;
+        const head = place ? lspActOffset(doc, { line: place.line - 1, character: place.column - 1 }) : view.state.selection.main.head;
         const word = view.state.wordAt(head);
-        if (!word) {
+        if (!word && !place) {
             flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.'));
             return;
         }
-        const symbol = view.state.doc.sliceString(word.from, word.to);
-        const position = CodeStudioLSPProtocol.offsetToPosition(view.state.doc, head);
+        const symbol = place ? place.name : doc.sliceString(word.from, word.to);
+        const position = CodeStudioLSPProtocol.offsetToPosition(doc, head);
         const client = await lspActClient(target, ctx.language);
         if (!client) return;
         const request = Symbol('references');
         runWithInstance(target, () => {
-            target.lspActReferences = { request, status: 'loading', symbol, groups: [], total: 0, outside: 0, message: '' };
+            target.lspActReferences = { request, workspaceId: target.workspaceId, status: 'loading', symbol, groups: [], total: 0, outside: 0, message: '' };
             showView('references');
         });
         let result;
@@ -28559,7 +29113,7 @@
             result = await lspActRequest(target, ctx.language, 'textDocument/references', {
                 textDocument: { uri: ctx.uri },
                 position,
-                context: { includeDeclaration: true }
+                context: { includeDeclaration: !place }
             });
         } catch (err) {
             lspActUpdateReferences(target, request, {
@@ -28631,24 +29185,23 @@
         const data = state.lspActReferences || null;
         if (!force && pane.lspActShown === data) return;
         pane.lspActShown = data;
-        const message = (text, extraClass) => `<div class="cs-empty${extraClass ? ' ' + extraClass : ''}">${esc(text)}</div>`;
         if (!data) {
-            pane.innerHTML = message(tr('codeStudio.lspReferencesEmpty', 'Place the cursor on a symbol and press Shift+F12 to list its references.'));
+            pane.innerHTML = emptyPage('references', '', tr('codeStudio.lspReferencesEmpty', 'Place the cursor on a symbol and press Shift+F12 to list its references.'));
             return;
         }
         if (data.status === 'loading') {
-            pane.innerHTML = message(tr('codeStudio.lspReferencesLoading', 'Finding references to {{symbol}}...', { symbol: data.symbol }));
+            pane.innerHTML = lspActWaitingPage(tr('codeStudio.lspReferencesLoading', 'Finding references to {{symbol}}…', { symbol: data.symbol }));
             return;
         }
         if (data.status === 'error') {
-            pane.innerHTML = message(data.message, 'cs-references-error');
+            pane.innerHTML = emptyPage('error', '', data.message, { role: 'alert' });
             return;
         }
         const outside = data.outside
-            ? `<span class="cs-references-outside">${esc(tr('codeStudio.lspReferencesOutside', '{{count}} more results are outside the workspace and not listed.', { count: data.outside }))}</span>`
+            ? `<span class="cs-references-outside">${esc(countedText('codeStudio.lspReferencesOutside', ['1 more result is outside the workspace and not listed.', '{{count}} more results are outside the workspace and not listed.', '{{count}} more results are outside the workspace and not listed.'], data.outside, 0))}</span>`
             : '';
         if (!data.total) {
-            pane.innerHTML = message(tr('codeStudio.lspReferencesNone', 'No references found for {{symbol}}.', { symbol: data.symbol }))
+            pane.innerHTML = emptyPage('references', '', tr('codeStudio.lspReferencesNone', 'No references found for {{symbol}}.', { symbol: data.symbol }))
                 + (outside ? `<div class="cs-references-summary">${outside}</div>` : '');
             return;
         }
@@ -28702,6 +29255,9 @@
         renderLayout();
     }
 
+    // The files of another workspace have the same names.
+    on('workspace', () => { if (state.lspActReferences && state.lspActReferences.workspaceId !== state.workspaceId) clearReferences(); });
+
     registerView({
         id: 'references', dock: 'bottom', order: 25, icon: 'references', shortcut: 'Shift+F12',
         title: () => tr('codeStudio.panelReferences', 'References'),
@@ -28721,6 +29277,7 @@
     async function lspActOpenLocation(path, line, character) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const stays = !!activeTab() && activeTab().path === normalizeCodeStudioPath(path);
         try {
             await runAsyncStep(target, () => openFile(path));
         } catch (err) {
@@ -28733,13 +29290,17 @@
             const view = tab && tab.path === normalizeCodeStudioPath(path) ? focusedEditorView(tab) : null;
             if (!view || !view.state || !view.state.doc || !state.cmModule || !state.cmModule.EditorView) return;
             const pos = lspActOffset(view.state.doc, { line, character });
+            if (stays && pos !== view.state.selection.main.head) rememberTabLocation(); // Another file is remembered when it opens.
             view.dispatch({ selection: { anchor: pos }, effects: state.cmModule.EditorView.scrollIntoView(pos, { y: 'center' }) });
             view.focus();
             renderStatus();
         });
     }
 
-    // --- Rename symbol (F2 in the editor; F2 in the file tree still renames files) ---
+;
+/* ui/js/desktop/apps/code-studio/lsp-rename.js */
+    // Rename a symbol (F2 in the editor; F2 in the file tree still renames files): a small box at the symbol, then the preview
+    // of lsp-apply.js.
 
     async function lspActRename(view) {
         const target = state;
@@ -28790,7 +29351,7 @@
         const newName = await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
         if (!newName || newName === current || !isLiveInstance(target) || !view.dom.isConnected || view.state.doc !== doc) return;
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
-        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...'), LSP_ACT_TIMEOUT_MS));
+        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
         let edit;
         try {
             edit = await lspActRequest(target, ctx.language, 'textDocument/rename', { textDocument: { uri: ctx.uri }, position, newName });
@@ -28834,7 +29395,9 @@
         });
     }
 
-    // --- Quick fixes (Ctrl+. and the lightbulb): the server's code actions for the line ---
+;
+/* ui/js/desktop/apps/code-studio/lsp-fixes.js */
+    // Quick fixes (Ctrl+. and the light bulb of the gutter): what the server offers for the line.
 
     // LSP diagnostics of one line for the codeAction context. A problem that kept the server's own diagnostic
     // (problem.lsp, see the contract notes) sends it unchanged; otherwise the diagnostic is rebuilt from the problem.
@@ -28908,7 +29471,7 @@
         const range = { start: CodeStudioLSPProtocol.offsetToPosition(doc, from), end: CodeStudioLSPProtocol.offsetToPosition(doc, to) };
         const diagnostics = runWithInstance(target, () => lspActLineDiagnostics(ctx.path, doc, line.number));
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
-        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...'), LSP_ACT_TIMEOUT_MS));
+        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
         let result;
         try {
             result = await lspActRequest(target, ctx.language, 'textDocument/codeAction', {
@@ -28951,7 +29514,7 @@
         const others = shown.filter(action => !isFix(action));
         const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
-        openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), gap: 2, enter: true, returnFocus: view.contentDOM });
+        openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix…'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
 
     // A code action applies its edit first and then runs its command, as the protocol orders it. A plain command goes
@@ -29027,131 +29590,1175 @@
         }
     }
 
-    // --- Lightbulb gutter and the editor hook ---
+;
+/* ui/js/desktop/apps/code-studio/lsp-hints-model.js */
+// The hints between the letters, without a browser: what the servers answer in one shape, which of them are wanted, and
+// which stay when somebody types beside them. Tested against the recorded answers (lsp-hints-model.test.cjs).
+//
+//   { line, character, kind: 'type' | 'parameter', text, title }      line begins at 1, character at 0, as in the answer
+//
+// gopls sends a list of parts and says whether there is a gap in front of it, TypeScript and clangd write a colon in front of
+// a type, and clangd 14 has words for the kinds. Here a type has no colon, and the style sheet draws the gaps.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioHintsModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const TYPE = 1;
+    const LONGEST_TEXT = 32;
+    const LONGEST_LINE = 2000; // Longer lines are data, not code.
+    const MARGIN_LINES = 50;
+    // A number, a text, a truth value or nothing at all: what does not say itself what it is.
+    const PLAIN_VALUE = /^(?:[-+]?\.?\d|[A-Za-z]{0,2}["'`]|(?:true|false|null|nil|undefined|None|True|False|nullptr|NaN)\b)/;
 
-    let lspActBulbType = null;
-    let lspActBulbBase = null;
+    const FUNCTION_VALUE = /^\s*=\s*(?:async\b\s*)?(?:function\b|<|\(|[\w$]+\s*=>)/;
 
-    // GutterMarker comes from the dynamically imported CodeMirror bundle, so the subclass is built on first use.
-    function lspActBulbClass(cm) {
-        if (lspActBulbType && lspActBulbBase === cm.GutterMarker) return lspActBulbType;
-        lspActBulbBase = cm.GutterMarker;
-        lspActBulbType = class LspActBulbMarker extends cm.GutterMarker {
-            constructor(severity) {
-                super();
-                this.severity = severity;
-            }
-
-            eq(other) {
-                return other instanceof LspActBulbMarker && other.severity === this.severity;
-            }
-
-            toDOM() {
-                const element = document.createElement('span');
-                element.className = 'cs-lsp-bulb';
-                element.dataset.severity = this.severity;
-                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
-                element.innerHTML = csIcon('quick-fix', 12);
-                return element;
-            }
-        };
-        return lspActBulbType;
+    function hintsFromAnswer(answer, { lines, lineText }) {
+        return (Array.isArray(answer) ? answer : []).map(hint => {
+            const place = hint && hint.position;
+            const label = hint && (Array.isArray(hint.label) ? hint.label.map(part => String(part && part.value || '')).join('') : String(hint.label || ''));
+            const kind = hint && (hint.kind === TYPE || hint.kind === 'type') ? 'type' : 'parameter';
+            const full = (label || '').replace(/\s+/g, ' ').trim().replace(kind === 'type' ? /^: ?/ : /^:$/, '');
+            const line = place ? place.line + 1 : 0;
+            if (!full || !(line >= 1 && line <= lines)) return null;
+            const row = lineText(line);
+            if (row.length > LONGEST_LINE || !(place.character >= 0 && place.character <= row.length)) return null;
+            const letters = Array.from(full);
+            const cut = letters.length > LONGEST_TEXT;
+            return { line, character: place.character, kind, text: cut ? letters.slice(0, LONGEST_TEXT - 1).join('').trimEnd() + '…' + (full.endsWith(':') ? ':' : '') : full, title: cut ? full : '' };
+        }).filter(Boolean).sort((a, b) => a.line - b.line || a.character - b.character || (a.kind === b.kind ? 0 : a.kind === 'type' ? -1 : 1));
     }
 
-    // Lines with language server problems in the file a view shows and how bad they are, cached per problem list. A view that is not
-    // attached to its tab yet (the gutter runs while the editor is built) asks for a few more updates.
-    function lspActBulbLines(view, cache) {
-        if (!cache.instance || !isLiveInstance(cache.instance)) cache.instance = lspActInstanceForView(view);
-        if (!cache.instance) {
-            if (!cache.retry && cache.retries < 3) {
-                cache.retry = true;
-                cache.retries += 1;
-                setTimeout(() => {
-                    cache.retry = false;
-                    if (view.dom.isConnected) {
-                        try { view.dispatch({}); } catch (_) {}
-                    }
-                }, 0);
-            }
-            return null;
-        }
-        return runWithInstance(cache.instance, () => {
-            const tab = state.openTabs.find(item => isSourceTab(item) && lspActTabShows(item, view));
-            if (!tab) return null;
-            if (cache.problems !== state.problems || cache.path !== tab.path) {
-                cache.problems = state.problems;
-                cache.path = tab.path;
-                cache.lines = new Map();
-                for (const { source, line, severity } of problemsForFile(tab.path)) {
-                    if (LSP_ACT_SOURCES.has(source) && cache.lines.get(line) !== 'error') cache.lines.set(line, severity);
-                }
-            }
-            return cache.lines;
+    // settings: { parameterHints: 'all' | 'values' | 'off', typeHints: bool }. The type of a constant that is a function would
+    // only say the line once more.
+    function wantedHints(hints, { parameterHints, typeHints }, lineText) {
+        return hints.filter(hint => {
+            const rest = () => lineText(hint.line).slice(hint.character);
+            if (hint.kind === 'type') return typeHints && !((hint.title || hint.text).includes('=>') && FUNCTION_VALUE.test(rest()));
+            return parameterHints === 'all' || (parameterHints === 'values' && PLAIN_VALUE.test(rest()));
         });
     }
 
-    function lspActBulbGutter(cm) {
-        if (typeof cm.gutter !== 'function' || typeof cm.GutterMarker !== 'function') return [];
-        const Marker = lspActBulbClass(cm);
-        const cache = { instance: null, problems: null, path: '', lines: null, retry: false, retries: 0 };
-        const severityAt = (view, from) => {
-            const lines = lspActBulbLines(view, cache);
-            return lines ? lines.get(view.state.doc.lineAt(from).number) || '' : '';
-        };
-        return [cm.gutter({
-            class: 'cs-lsp-bulb-gutter',
-            lineMarker: (view, line) => {
-                const severity = severityAt(view, line.from);
-                return severity ? new Marker(severity) : null;
-            },
-            lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
-            domEventHandlers: {
-                mousedown: (view, line, event) => {
-                    if (!severityAt(view, line.from)) return false;
-                    event.preventDefault();
-                    return lspActStart(view, editor => lspActQuickFixes(editor, line.from, true));
-                }
+    // Does a hint stay while something is typed right beside it? removed and inserted are the texts, end says whether the change
+    // ends at the hint or begins there. A type follows its name while the name is typed; the name of a parameter stays in
+    // front of its value. Anything else, a comma or the end of the line, makes another sentence of it.
+    function keepsHint(kind, { removed, inserted, end }) {
+        const word = text => /^[\p{L}\p{N}_$]*$/u.test(text);
+        if (kind === 'type') return end && word(removed) && word(inserted);
+        return end ? !removed && !inserted : !removed && /^[\p{L}\p{N}_$"'`.&*[{-]/u.test(inserted);
+    }
+
+    // The lines to ask about: those on screen with some above and below, without what is known already. known is a list of
+    // [first, last]. null when there is nothing to ask.
+    function rangeToAsk(first, last, lines, known) {
+        let from = Math.max(1, first - MARGIN_LINES);
+        let to = Math.min(lines, last + MARGIN_LINES);
+        const covers = (a, b) => known.some(([start, end]) => start <= a && end >= b);
+        // While what is on screen is known, a little scrolling asks for nothing.
+        if (covers(Math.max(1, first - MARGIN_LINES / 5), Math.min(lines, last + MARGIN_LINES / 5))) return null;
+        known.forEach(([start, end]) => {
+            if (start <= from && end >= from) from = end + 1;
+            if (start <= to && end >= to) to = start - 1;
+        });
+        return from <= to ? [from, to] : null;
+    }
+
+    // Puts a range to those that are known, neighbours become one.
+    function addRange(known, range) {
+        const all = known.concat([range]).sort((a, b) => a[0] - b[0]);
+        return all.reduce((list, [start, end]) => {
+            const last = list[list.length - 1];
+            if (last && start <= last[1] + 1) last[1] = Math.max(last[1], end);
+            else list.push([start, end]);
+            return list;
+        }, []);
+    }
+
+    return { hintsFromAnswer, wantedHints, keepsHint, rangeToAsk, addRange };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-hints.js */
+    // The hints of the language servers between the letters: the name of a parameter in front of a value, the type behind a name.
+    // Only the lines on screen and some around them are asked about, HINT_PAUSE_MS after the last key or the last scrolling. An
+    // edit moves the hints, and what stood at the place of the edit goes at once. A server that cannot answer costs nobody
+    // anything: hints that may be wrong go, and no message comes. Settings: parameterHints and typeHints.
+
+    const HINT_MODEL = window.CodeStudioHintsModel;
+    const HINT_PAUSE_MS = 250;
+    const HINT_TIMEOUT_MS = 5000;
+    const HINT_WATCH = Symbol('hints'); // The HintWatch of an editor.
+
+    const hintParts = onceForEditor(cm => {
+        const { Decoration, StateEffect, StateField, WidgetType } = cm;
+        const put = StateEffect.define(); // { from, to, hints: [{ at, kind, text, title }] }, instead of what is there
+        class HintText extends WidgetType {
+            constructor(hint) {
+                super();
+                this.hint = hint;
             }
-        })];
+
+            eq({ hint }) {
+                return hint.text === this.hint.text && hint.kind === this.hint.kind && hint.title === this.hint.title;
+            }
+
+            // The text of the file is what a screen reader reads, so it does not hear the hints.
+            toDOM() {
+                const element = document.createElement('span');
+                element.className = 'cs-hint';
+                element.dataset.hintKind = this.hint.kind;
+                element.setAttribute('aria-hidden', 'true');
+                if (this.hint.title) element.title = this.hint.title;
+                element.textContent = this.hint.text;
+                return element;
+            }
+        }
+        // A type stands behind its name and moves on while the name is typed, a parameter name stays in front of its value.
+        const draw = hint => Decoration.widget({ widget: new HintText(hint), side: hint.kind === 'type' ? 1 : -1 }).range(hint.at);
+        const move = (drawn, { changes, startState, state: next }) => {
+            const edits = [];
+            changes.iterChanges((from, to, fromB, toB) => edits.push({ from, to, removed: to - from > 200 ? '\n' : startState.sliceDoc(from, to), inserted: toB - fromB > 200 ? '\n' : next.sliceDoc(fromB, toB) }));
+            return drawn.update({
+                filter: (at, _, { spec }) => edits.every(({ from, to, removed, inserted }) => at < from || at > to
+                    || ((at === from || at === to) && HINT_MODEL.keepsHint(spec.widget.hint.kind, { removed, inserted, end: spec.widget.hint.kind === 'type' ? at === to : at === to && from < to })))
+            }).map(changes);
+        };
+        const field = StateField.define({
+            create: () => Decoration.none,
+            update(drawn, transaction) {
+                let next = transaction.docChanged && drawn.size ? move(drawn, transaction) : drawn;
+                for (const effect of transaction.effects) {
+                    if (!effect.is(put)) continue;
+                    const { from, to, hints } = effect.value;
+                    next = next.update({ filterFrom: from, filterTo: to, filter: at => at < from || at > to, add: hints.map(draw), sort: true });
+                }
+                return next;
+            },
+            provide: own => cm.EditorView.decorations.from(own)
+        });
+        return { put, field };
+    });
+
+    // One for every editor, also for the second view of a file, which shows other lines.
+    class HintWatch {
+        constructor(view, tab, instance) {
+            Object.assign(this, { view, tab, instance, known: [], stale: true, timer: 0, ask: null }); // stale: an edit, or something before this editor, has made the hints doubtful.
+            this.plan();
+        }
+
+        update(update) {
+            if (update.docChanged) {
+                this.forget();
+                this.stale = true;
+            }
+            if (update.docChanged || update.viewportChanged) this.plan();
+        }
+
+        destroy() {
+            this.forget();
+        }
+
+        // What was known is not true any more, or somebody wants other hints.
+        forget() {
+            clearTimeout(this.timer);
+            if (this.ask) this.ask.abort();
+            Object.assign(this, { known: [], timer: 0, ask: null });
+        }
+
+        plan(delay = HINT_PAUSE_MS) {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(bindInstance(this.instance, () => this.look()), delay);
+        }
+
+        clear() {
+            const { put, field } = hintParts();
+            const { state: now } = this.view;
+            if (now.field(field, false) && now.field(field).size) this.view.dispatch({ effects: put.of({ from: 0, to: now.doc.length, hints: [] }) });
+            this.stale = false;
+        }
+
+        look() {
+            const { tab, view } = this;
+            const { doc } = view.state;
+            const settings = editorSettings();
+            const language = !isSourceTab(tab) || tab.problem || isHugeText(doc) || !LSP_PROTOCOL ? '' : LSP_PROTOCOL.languageForPath(tab.path);
+            const wanted = !!language && (settings.typeHints || settings.parameterHints !== 'off');
+            const method = wanted && hintMethodOf(language);
+            if (!method) {
+                // Away for a moment or idle: hints that no edit has made doubtful are still right.
+                const { client, state: now } = lspConnectionOf(this.instance, language) || {};
+                if (!wanted || this.stale || !client || now === 'ready') this.clear();
+                return;
+            }
+            if (!tabIsShown(tab) || !view.dom.isConnected) return;
+            const { visibleRanges, viewport } = view;
+            const shown = visibleRanges.length ? visibleRanges : [viewport];
+            const range = HINT_MODEL.rangeToAsk(doc.lineAt(shown[0].from).number, doc.lineAt(shown[shown.length - 1].to).number, doc.lines, this.known);
+            if (range) this.request(language, method, range, settings);
+        }
+
+        async request(language, method, [first, last], settings) {
+            const { tab, view, instance } = this;
+            const { doc } = view.state;
+            const { path } = tab;
+            const from = doc.line(first).from;
+            const end = doc.line(last);
+            if (this.ask) this.ask.abort();
+            const ask = this.ask = new AbortController();
+            let answer = null;
+            try {
+                answer = await lspRequest(language, method, {
+                    textDocument: { uri: LSP_PROTOCOL.uriForPath(path) },
+                    range: { start: { line: first - 1, character: 0 }, end: { line: last - 1, character: end.length } }
+                }, { timeoutMs: HINT_TIMEOUT_MS, signal: ask.signal });
+            } catch (err) {
+                // Nobody asked for hints. Those that an edit has made doubtful go.
+                if (this.ask === ask && err.name !== 'AbortError' && isLiveInstance(instance)) {
+                    this.ask = null;
+                    if (this.stale) this.clear();
+                }
+                return;
+            }
+            if (this.ask !== ask || !isLiveInstance(instance)) return;
+            this.ask = null;
+            if (view.state.doc !== doc || tab.path !== path) return;
+            const lineText = line => doc.line(line).text;
+            const hints = HINT_MODEL.wantedHints(HINT_MODEL.hintsFromAnswer(answer, { lines: doc.lines, lineText }), settings, lineText)
+                .filter(hint => hint.line >= first && hint.line <= last).map(hint => Object.assign(hint, { at: doc.line(hint.line).from + hint.character }));
+            // The first answer after an edit replaces all of them: a hint far away can be wrong as well.
+            const all = this.stale || !this.known.length;
+            this.known = HINT_MODEL.addRange(this.known, [first, last]);
+            this.stale = false;
+            view.dispatch({ effects: hintParts().put.of({ from: all ? 0 : from, to: all ? doc.length : end.to, hints }) });
+            // The reader may have moved on meanwhile.
+            runWithInstance(instance, () => this.look());
+        }
     }
 
-    // lsp.js appends these extensions to every editor whose file has a language server (contract: lspActionExtensionFactories).
-    function lspActEditorExtensions(cm) {
-        if (!cm || !cm.keymap) return [];
-        const keys = cm.keymap.of([
-            { key: 'Shift-F12', preventDefault: true, run: view => lspActStart(view, lspActFindReferences) },
-            { key: 'F2', preventDefault: true, run: view => lspActStart(view, lspActRename) },
-            { key: 'Mod-.', preventDefault: true, run: view => lspActStart(view, editor => lspActQuickFixes(editor, editor.state.selection.main.head, false)) }
-        ]);
-        return [cm.Prec && typeof cm.Prec.high === 'function' ? cm.Prec.high(keys) : keys, lspActBulbGutter(cm)];
+    registerEditorExtension('hints', {
+        create(tab, cm) {
+            const instance = state;
+            const plugin = cm.ViewPlugin.define(view => (view[HINT_WATCH] = new HintWatch(view, tab, instance)));
+            return [hintParts(cm).field, plugin];
+        }
+    });
+
+    function hintMethodOf(language) {
+        const conn = lspConnectionOf(state, language);
+        return conn && conn.state === 'ready' && conn.client ? LSP_CONFIG.hintMethod(conn.client.serverCapabilities) : '';
     }
 
-    lspActionExtensionFactories.push(lspActEditorExtensions);
+    // Looks again whether something is to be asked. forget: also what is known already; it stays on screen until the answer comes.
+    function reloadHints({ language, forget }) {
+        state.openTabs.forEach(tab => editorViewsOf(tab).forEach(view => {
+            const watch = view[HINT_WATCH];
+            if (!watch || (language && LSP_PROTOCOL.languageForPath(tab.path) !== language)) return;
+            if (forget) watch.forget();
+            watch.plan(0);
+        }));
+    }
 
-    // --- Command palette entries (studioCommandTable in shortcuts.js) ---
+    on('lsp', () => reloadHints({}));
+    on('settings', ({ source }) => { if (source === 'editor') reloadHints({ forget: true }); });
+    // The server has read more of the project and knows better now.
+    lspOnServerRequest('workspace/inlayHint/refresh', language => {
+        reloadHints({ language, forget: true });
+        return null;
+    });
 
-    function lspActPaletteAction(action) {
-        const tab = activeTab();
-        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
-        if (!view || !lspActContext(view)) {
-            flashStatus(tr('codeStudio.lspNotReady', 'No language server is ready for this file.'));
+;
+/* ui/js/desktop/apps/code-studio/lsp-counts-model.js */
+// The numbers of references above the functions, without a browser: under which name a number is kept, what is asked next
+// and what the row says. Tested with lsp-counts-model.test.cjs.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioCountsModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    // Two at the same time leave room in the server for what the user does. MOST: no screen shows more functions.
+    const SLOTS = 2;
+    const MOST = 40;
+    const TIMEOUTS = 2;
+
+    // The symbols with a number: [{ key, symbol }]. The name and not the line is the key, so a number follows its function
+    // through every edit, and a new name is a new question.
+    function countedSymbols(symbols) {
+        const seen = new Map();
+        return symbols.filter(symbol => symbol.counted).map(symbol => {
+            const id = [symbol.container || '', symbol.kind, symbol.name].join('/');
+            seen.set(id, (seen.get(id) || 0) + 1);
+            return { key: `${id}/${seen.get(id)}`, symbol };
+        });
+    }
+
+    // Those on screen, from the top. screens: [[first, last]] line of every editor of the file.
+    function onScreen(entries, screens) {
+        return entries.filter(({ symbol }) => screens.some(([first, last]) => symbol.line >= first && symbol.line <= last)).slice(0, MOST);
+    }
+
+    // How many people use it: places outside of the workspace are not in the list that a click opens, so they do not count.
+    function countPlaces(answer, isInside) {
+        const places = (Array.isArray(answer) ? answer : []).filter(place => place && place.uri && place.range && isInside(place.uri));
+        return new Set(places.map(({ uri, range }) => `${uri}:${range.start.line}:${range.start.character}`)).size;
+    }
+
+    // Two timeouts in a row: the server has other things to do. Returns the new number of timeouts; from TIMEOUTS on nothing
+    // is asked until something is saved.
+    const afterAnswer = (timeouts, late) => (late ? timeouts + 1 : 0);
+    const isPaused = timeouts => timeouts >= TIMEOUTS;
+
+    return { SLOTS, countedSymbols, onScreen, countPlaces, afterAnswer, isPaused };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-counts.js */
+    // "3 references" above a function or a type; a click opens them. Only what is on screen is asked, at most two at the same
+    // time in all windows together, and what leaves the screen or is edited is taken back.
+    //
+    // The rows are there as soon as the symbols are known and a server is on its way, also while the number is not known
+    // yet, so that the code never moves when an answer comes. They stay until the file is opened again, also when the server
+    // fails later; only a desktop that becomes read-only takes them away, because it has no servers at all. A number belongs to the name of its symbol and is asked again after something was saved: here, in another
+    // file or on the disk. After two timeouts in a row nothing is asked until then. Setting: referenceCounts.
+
+    const COUNTS_MODEL = window.CodeStudioCountsModel;
+    const COUNT_PAUSE_MS = 250;
+    const COUNT_TIMEOUT_MS = 10000;
+    // A server that is refused right after a file was opened takes its empty rows with it: nobody has read far yet.
+    const COUNT_REFUSED_MS = 1500;
+    const countJobs = new Set(); // { instance, tab, path, key, doc, ask } in all windows
+
+    // tab.counts: { path, reserved, since, off, known: Map(key => { count, old }) }. off: there were no servers at all.
+    function tabCounts(tab) {
+        if (!tab.counts || tab.counts.path !== tab.path) tab.counts = { path: tab.path, reserved: false, since: 0, off: false, known: new Map() };
+        return tab.counts;
+    }
+
+    function countLanguage(tab) {
+        return isSourceTab(tab) && !tab.problem && LSP_PROTOCOL && editorSettings().referenceCounts ? LSP_PROTOCOL.languageForPath(tab.path) || '' : '';
+    }
+
+    function countsPossible(language) {
+        return ['starting', 'disconnected'].includes(lspClientState(language)) || lspSupports(language, 'referencesProvider');
+    }
+
+    // By language, per window: { timeouts }.
+    function countTrouble(instance, language) {
+        const table = instance.countTrouble || (instance.countTrouble = {});
+        return table[language] || (table[language] = { timeouts: 0 });
+    }
+
+    registerLensProvider('references', {
+        order: 10,
+        provide(tab, symbols) {
+            const counts = tabCounts(tab);
+            if (!counts.reserved || !countLanguage(tab)) return [];
+            return COUNTS_MODEL.countedSymbols(symbols).map(({ key, symbol }) => {
+                const { count } = counts.known.get(key) || {};
+                return { line: symbol.line, items: typeof count === 'number' ? [countItem(tab, symbol.name, count)] : [] };
+            });
+        }
+    });
+
+    function countItem(tab, name, count) {
+        if (!count) return { text: tr('codeStudio.lensNoReferences', 'No references'), title: tr('codeStudio.lensNoReferencesTitle', 'Nothing in the project uses {{name}}', { name }) };
+        return {
+            text: countedText('codeStudio.lensReferences', ['1 reference', '{{count}} references', '{{count}} references'], count, 0),
+            title: tr('codeStudio.lensReferencesTitle', 'Show who uses {{name}}', { name }),
+            run: ({ view, line }) => showCountedReferences(tab, view, line, name)
+        };
+    }
+
+    // The line comes from the click: the row has moved with the text since it was drawn.
+    function showCountedReferences(tab, view, line, name) {
+        const symbol = symbolsOfTab(tab).find(entry => entry.line === line && entry.name === name);
+        const column = symbol ? symbol.column : Math.max(1, view.state.doc.line(line).text.indexOf(name) + 1);
+        return lspActFindReferences(view, { name, line, column });
+    }
+
+    /* ---- When ---- */
+
+    function planCounts(delay = COUNT_PAUSE_MS) {
+        clearTimeout(state.countTimer);
+        state.countTimer = setTimeout(bind(askCounts), delay);
+    }
+
+    // The lines that somebody can see, without the ones that are only drawn.
+    function screenOf(view) {
+        const { top, bottom } = view.scrollDOM.getBoundingClientRect();
+        if (bottom <= top) return null;
+        const lineAt = y => view.state.doc.lineAt(view.lineBlockAtHeight(y - view.documentTop).from).number;
+        return [lineAt(top + 1), lineAt(bottom - 1)];
+    }
+
+    // Everything that is missing on screen: [{ tab, language, key, symbol, doc }]
+    function wantedCounts() {
+        return state.openTabs.filter(tab => tabCounts(tab).reserved && tabIsShown(tab)).flatMap(tab => {
+            const language = countLanguage(tab);
+            if (!language || !lspSupports(language, 'referencesProvider') || COUNTS_MODEL.isPaused(countTrouble(state, language).timeouts)) return [];
+            const { known } = tabCounts(tab);
+            const screens = editorViewsOf(tab).map(screenOf).filter(Boolean);
+            return COUNTS_MODEL.onScreen(COUNTS_MODEL.countedSymbols(symbolsOfTab(tab)), screens).filter(({ key }) => !known.has(key) || known.get(key).old).map(entry => ({ ...entry, tab, language, doc: tabDoc(tab) }));
+        });
+    }
+
+    function askCounts() {
+        const instance = state;
+        const wanted = wantedCounts();
+        const same = (job, entry) => job.tab === entry.tab && job.path === entry.tab.path && job.key === entry.key && job.doc === entry.doc;
+        countJobs.forEach(job => { if (job.instance === instance && !wanted.some(entry => same(job, entry))) endCountJob(job, true); });
+        wanted.filter(entry => ![...countJobs].some(job => same(job, entry))).slice(0, Math.max(0, COUNTS_MODEL.SLOTS - countJobs.size)).forEach(entry => askCount(instance, entry));
+    }
+
+    function endCountJob(job, abort) {
+        countJobs.delete(job);
+        if (abort) job.ask.abort();
+    }
+
+    async function askCount(instance, { tab, language, key, symbol, doc }) {
+        const { path } = tab;
+        const job = { instance, tab, path, key, doc, ask: new AbortController() };
+        countJobs.add(job);
+        let answer = null;
+        let failure = null;
+        try {
+            answer = await lspRequest(language, 'textDocument/references', {
+                textDocument: { uri: LSP_PROTOCOL.uriForPath(path) }, position: { line: symbol.line - 1, character: symbol.column - 1 }, context: { includeDeclaration: false }
+            }, { timeoutMs: COUNT_TIMEOUT_MS, signal: job.ask.signal });
+        } catch (err) {
+            failure = err;
+        }
+        const mine = countJobs.has(job);
+        endCountJob(job);
+        if (mine && isLiveInstance(instance)) runWithInstance(instance, () => takeCount(job, language, answer, failure));
+        // The next one, in this window or in another that has waited for the place.
+        instances.forEach(other => runWithInstance(other, askCounts));
+    }
+
+    function takeCount({ instance, tab, path, key, doc }, language, answer, failure) {
+        if (!state.openTabs.includes(tab) || tab.path !== path || tabDoc(tab) !== doc) return;
+        const late = !!failure && failure.message === 'timeout';
+        if (late || !failure) countTrouble(instance, language).timeouts = COUNTS_MODEL.afterAnswer(countTrouble(instance, language).timeouts, late);
+        const { known } = tabCounts(tab);
+        if (failure) {
+            // A number that is there stays; one that is not there is not asked for again before something was saved.
+            if (!late && !['disconnected', 'unavailable'].includes(failure.message)) known.set(key, { ...(known.get(key) || { count: null }), old: false });
             return;
         }
-        view.focus();
-        lspActStart(view, action);
+        known.set(key, { count: COUNTS_MODEL.countPlaces(answer, uri => LSP_PROTOCOL.pathForUri(uri)), old: false });
+        drawCounts(tab);
     }
 
-    function lspFindReferencesCommand() {
-        lspActPaletteAction(lspActFindReferences);
+    // Several answers come close together.
+    function drawCounts(tab) {
+        if (tab.countDraw) return;
+        tab.countDraw = setTimeout(bind(() => {
+            tab.countDraw = 0;
+            refreshLenses(tab);
+        }), 40);
     }
 
-    function lspRenameSymbolCommand() {
-        lspActPaletteAction(lspActRename);
+    // Something was saved: every number may be another one now, also those of the other files. They stay until the answer comes.
+    function renewCounts() {
+        state.countTrouble = {};
+        state.openTabs.forEach(tab => { if (tab.counts) tab.counts.known.forEach(entry => { entry.old = true; }); });
+        planCounts();
     }
 
-    function lspQuickFixCommand() {
-        lspActPaletteAction(editor => lspActQuickFixes(editor, editor.state.selection.main.head, false));
+    /* ---- Events ---- */
+
+    // Rows come and go only here. The lenses are drawn after this.
+    function reserveCounts(tab) {
+        const counts = tabCounts(tab);
+        const language = countLanguage(tab);
+        const before = counts.reserved;
+        Object.assign(counts, { reserved: !!language && countsPossible(language), since: Date.now(), off: !lspAvailable(state, state.cmModule) });
+        return before !== counts.reserved;
     }
+
+    registerEditorExtension('counts', {
+        create: (tab, cm) => cm.ViewPlugin.define(view => {
+            const plan = bind(() => { if (tabCounts(tab).reserved) planCounts(); });
+            const redraw = bind(() => { if (tabCounts(tab).reserved && view.dom.isConnected) refreshLenses(tab); });
+            view.scrollDOM.addEventListener('scroll', plan, { passive: true });
+            return {
+                update(update) {
+                    if (update.geometryChanged) plan();
+                    // Other lines stand in the place of the old ones, after a paste or a change on the disk: a row may stand
+                    // above the wrong one. This comes before the browser paints. A letter in a name does not count.
+                    if (update.docChanged && view === tab.view && MARKS.lineSteps(update.changes, update.startState.doc).some(step => step.added && step.last > step.first)) requestAnimationFrame(redraw);
+                },
+                destroy: () => view.scrollDOM.removeEventListener('scroll', plan)
+            };
+        })
+    });
+
+    on('editor-mount', ({ tab }) => {
+        if (reserveCounts(tab)) refreshLenses(tab);
+        planCounts();
+    });
+    on('symbols', ({ tab }) => {
+        refreshLenses(tab);
+        planCounts();
+    });
+    on('file-change', ({ tab }) => { if (tabCounts(tab).reserved) planCounts(400); });
+    on('file-save', renewCounts);
+    on('lsp', () => {
+        state.openTabs.filter(tab => editorViewsOf(tab).length).forEach(tab => {
+            const counts = tabCounts(tab);
+            const language = countLanguage(tab);
+            if (!language || counts.reserved === countsPossible(language)) return;
+            const refused = counts.reserved && Date.now() - counts.since < COUNT_REFUSED_MS;
+            if ((refused || counts.off || !lspAvailable(state, state.cmModule)) && reserveCounts(tab)) refreshLenses(tab);
+        });
+        planCounts();
+    });
+    on('settings', ({ source }) => {
+        if (source !== 'editor') return;
+        state.openTabs.filter(tab => editorViewsOf(tab).length && reserveCounts(tab)).forEach(tab => refreshLenses(tab));
+        planCounts();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-settings.js */
+    // What the language servers show inside the code, each with a switch: the names of the parameters, the types and the
+    // numbers of references. The switches are in the settings under "Editor" and in the menu "View"; the parts themselves are
+    // in lsp-hints.js and lsp-counts.js.
+
+    const PARAMETER_HINTS = ['all', 'values', 'off'];
+
+    // For normalizeEditorSettings(). hintsBefore is what the command in the menu brings back; it has no row of its own.
+    function normalizeLanguageHints(value) {
+        const kinds = (source, standard) => ({
+            parameterHints: PARAMETER_HINTS.includes(source.parameterHints) ? source.parameterHints : standard, typeHints: source.typeHints === true
+        });
+        return { ...kinds(value, 'values'), hintsBefore: kinds(value.hintsBefore || {}, 'values'), referenceCounts: value.referenceCounts !== false };
+    }
+
+    const codeHintsShown = () => editorSettings().parameterHints !== 'off' || editorSettings().typeHints;
+
+    // Both kinds together. Back come the kinds that were on, or the standard when somebody has switched off one after the other.
+    function toggleCodeHints() {
+        const { parameterHints, typeHints, hintsBefore } = editorSettings();
+        if (codeHintsShown()) updateEditorSettings({ parameterHints: 'off', typeHints: false, hintsBefore: { parameterHints, typeHints } });
+        else updateEditorSettings(hintsBefore.parameterHints === 'off' && !hintsBefore.typeHints ? { parameterHints: 'values' } : hintsBefore);
+    }
+
+    const languageServersOff = () => (editorSettings().codeIntelligence ? '' : tr('codeStudio.lspSwitchedOff', 'Code intelligence is switched off in the settings'));
+
+    registerStudioCommands('view', [
+        ['toggle-code-hints', () => tr('codeStudio.codeHints', 'Hints in the code'), {
+            icon: 'inlay-hints', words: ['inlay hints', 'parameter names', 'type hints', 'hinweise im code', 'parameternamen', 'typhinweise'],
+            checked: () => codeHintsShown(), when: () => !languageServersOff(), why: () => languageServersOff(), run: () => toggleCodeHints()
+        }],
+        ['toggle-reference-counts', () => tr('codeStudio.referenceCounts', 'Number of references'), {
+            icon: 'lens', words: ['code lens', 'codelens', 'reference count', 'usages', 'anzahl der verweise', 'verweiszähler', 'verwendungen'],
+            checked: () => editorSettings().referenceCounts, when: () => !languageServersOff(), why: () => languageServersOff(), run: () => updateEditorSettings({ referenceCounts: !editorSettings().referenceCounts })
+        }]
+    ]);
+
+    // The rows for settingsSections(). They need the switch above them, which starts the language servers at all.
+    function languageHintRows() {
+        const words = command => commandTable.get(command).words;
+        return [
+            settingRow('parameterHints', {
+                label: tr('codeStudio.parameterHints', 'Names of parameters'), hint: tr('codeStudio.parameterHintsHint', 'Small names inside a call say what a value stands for.'), words: words('toggle-code-hints')
+            }, choiceSetting([
+                { value: 'all', label: tr('codeStudio.parameterHintsAll', 'Always') }, { value: 'values', label: tr('codeStudio.parameterHintsValues', 'At fixed values') },
+                { value: 'off', label: tr('desktop.off', 'Off') }])),
+            settingRow('typeHints', {
+                label: tr('codeStudio.typeHints', 'Types of variables'), hint: tr('codeStudio.typeHintsHint', 'Shows the type behind a variable where the code does not name it.'), words: words('toggle-code-hints')
+            }, switchSetting()),
+            settingRow('referenceCounts', {
+                label: commandLabel('toggle-reference-counts'), hint: tr('codeStudio.referenceCountsHint', 'How often a function or type is used stands above it. A click lists the places.'), words: words('toggle-reference-counts')
+            }, switchSetting())
+        ].map(row => {
+            let buttons = [];
+            return {
+                ...row,
+                control() {
+                    const element = row.control();
+                    buttons = element.matches('button') ? [element] : Array.from(element.children);
+                    return element;
+                },
+                update() {
+                    const reason = languageServersOff();
+                    row.update();
+                    buttons.forEach(button => {
+                        button.disabled = !!reason;
+                        setAttribute(button, 'title', reason || null);
+                    });
+                }
+            };
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-places-model.js */
+// Where a language server points to, without a browser: the targets of "go to the implementation" and the tree of the calls.
+// Tested against the recorded answers of the servers (lsp-places-model.test.cjs).
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioPlacesModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const MOST_CALLS = 200;
+    const CALLABLE = [6, 9, 12]; // method, constructor, function; "shapes.ts" is the name of a module
+
+    const isRange = range => !!(range && range.start && Number(range.start.line) >= 0);
+    const placeOf = ({ start }) => ({ line: start.line, character: Math.max(0, Number(start.character) || 0) });
+    const byPlace = (a, b) => a.line - b.line || a.character - b.character;
+
+    /* ---- Targets ---- */
+
+    // answer: Location, Location[] or LocationLink[]. pathForUri(uri) answers '' for a file outside of the workspace.
+    // Returns { targets: [{ path, line, character }], outside: number }, each place once, sorted by file and line.
+    function targetsFromAnswer(answer, pathForUri) {
+        const seen = new Set();
+        const targets = [];
+        let outside = 0;
+        (Array.isArray(answer) ? answer : [answer]).forEach(item => {
+            const uri = item && (item.targetUri || item.uri);
+            const range = item && (item.targetSelectionRange || item.targetRange || item.range);
+            if (!uri || !isRange(range)) return;
+            const place = placeOf(range);
+            const key = `${uri}:${place.line}:${place.character}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            const path = pathForUri(uri);
+            if (path) targets.push({ path, ...place });
+            else outside += 1;
+        });
+        targets.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : byPlace(a, b)));
+        return { targets, outside };
+    }
+
+    /* ---- The tree of the calls ----
+       node: { key, item, name, kind, container, path, library, line, character, places, state, children, loops, more }
+       item is what the server wants back for the next question. path is '' outside of the workspace, library then names the file
+       there. places are the calls: in the file of the node while the tree
+       shows who calls, in the file of its parent while it shows what is called. state: '' not asked yet, 'loading', 'open',
+       'closed', 'none' or 'error'. loops: the same function stands above, so the tree would never end. */
+
+    // file:///usr/local/go/src/sync/rwmutex.go: sync/rwmutex.go
+    function libraryName(uri) {
+        const tail = uri.split('/').slice(-2).join('/');
+        try {
+            return decodeURIComponent(tail);
+        } catch (_) {
+            return tail;
+        }
+    }
+
+    // gopls names the package and the file, TypeScript the folder, Pyright "(module) seed.py" for the code of a file itself.
+    function nodeFromItem(item, pathForUri, parent) {
+        if (!item || !item.uri || !isRange(item.selectionRange || item.range)) return null;
+        const place = placeOf(item.selectionRange || item.range);
+        const path = pathForUri(item.uri);
+        // Pyright names every overload of a library function on its own.
+        const id = path ? `${item.uri}:${place.line}:${place.character}:${item.name}` : `${item.uri}:${item.name}`;
+        const above = [];
+        for (let node = parent; node; node = node.parent) above.push(node.id);
+        const name = String(item.name || '').replace(/^\((?:module|file)\) /, '');
+        const method = CALLABLE.includes(Number(item.kind)) && /^\(?\*?([\w$]+)\)?\.([\w$]+)$/.exec(name);
+        return {
+            id, key: parent ? `${parent.key} > ${id}` : id, parent: parent || null, item, kind: Number(item.kind) || 12,
+            name: method ? method[2] : name, container: method ? method[1] : '', path, library: path ? '' : libraryName(item.uri), ...place,
+            places: [], state: '', children: [], loops: above.includes(id), more: 0
+        };
+    }
+
+    // answer of callHierarchy/incomingCalls or outgoingCalls. The callers are sorted by file and line, what is called by the
+    // place of the call, as one reads it.
+    function childrenFromCalls(answer, direction, parent, pathForUri) {
+        const nodes = new Map();
+        (Array.isArray(answer) ? answer : []).forEach(call => {
+            const node = nodeFromItem(call && (direction === 'incoming' ? call.from : call.to), pathForUri, parent);
+            if (!node) return;
+            const known = nodes.get(node.id) || nodes.set(node.id, node).get(node.id);
+            (call.fromRanges || []).filter(isRange).map(placeOf).forEach(place => {
+                if (!known.places.some(other => !byPlace(other, place))) known.places.push(place);
+            });
+        });
+        const list = Array.from(nodes.values());
+        list.forEach(node => node.places.sort(byPlace));
+        const first = node => node.places[0] || node;
+        list.sort((a, b) => (direction === 'incoming' && a.path !== b.path ? (a.path < b.path ? -1 : 1) : byPlace(first(a), first(b))));
+        const children = list.slice(0, MOST_CALLS);
+        if (children.length) children[children.length - 1].more = list.length - children.length;
+        return children;
+    }
+
+    // The visible rows from the top: { key, depth, node } or { key, depth, node, note } for a line of text below a node.
+    function treeRows(root) {
+        const rows = [];
+        const add = (node, depth) => {
+            rows.push({ key: node.key, depth, node });
+            if (node.state === 'open') node.children.forEach(child => add(child, depth + 1));
+            if (['none', 'error'].includes(node.state)) rows.push({ key: node.key + ' > note', depth: depth + 1, node, note: node.state });
+            if (node.more) rows.push({ key: node.key + ' > more', depth, node, note: 'more' });
+        };
+        if (root) add(root, 0);
+        return rows;
+    }
+
+    return { targetsFromAnswer, nodeFromItem, childrenFromCalls, treeRows };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-targets.js */
+    // From a name to what stands behind it: its definition (F12, Ctrl+Click), the code that implements it and its type. One
+    // target jumps, several open a list at the cursor.
+
+    const PLACES_MODEL = window.CodeStudioPlacesModel;
+
+    const LSP_TARGETS = {
+        definition: {
+            method: 'textDocument/definition', command: 'lsp-definition',
+            none: name => tr('codeStudio.lspDefinitionNone', 'No definition of {{name}} found', { name }),
+            outside: name => tr('codeStudio.lspDefinitionOutside', '{{name}} comes from a library outside the workspace', { name })
+        },
+        implementation: {
+            method: 'textDocument/implementation', command: 'lsp-implementation',
+            none: name => tr('codeStudio.lspImplementationNone', 'Nothing implements {{name}}', { name }),
+            outside: name => tr('codeStudio.lspImplementationOutside', 'Only a library outside the workspace implements {{name}}', { name })
+        },
+        type: {
+            method: 'textDocument/typeDefinition', command: 'lsp-type-definition',
+            none: name => tr('codeStudio.lspTypeDefinitionNone', 'No type of {{name}} found', { name }),
+            outside: name => tr('codeStudio.lspTypeDefinitionOutside', 'The type of {{name}} comes from a library outside the workspace', { name })
+        }
+    };
+
+    // The word at the cursor: { name, position }, or null with a notice.
+    function lspActSymbolAt(view, offset) {
+        const { doc } = view.state;
+        const at = offset === undefined ? view.state.selection.main.head : offset;
+        const word = view.state.wordAt(at);
+        if (!word) {
+            flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.'));
+            return null;
+        }
+        return { name: doc.sliceString(word.from, word.to), position: CodeStudioLSPProtocol.offsetToPosition(doc, at) };
+    }
+
+    // gopls answers with an error where nothing stands that it knows, the others with an empty list.
+    function lspActNothingThere(err) {
+        return !!err && (err.code === 0 || /no (?:identifier|package|object)|not found/i.test(lspActErrorText(err)));
+    }
+
+    // The word follows the text while the server thinks: an answer for an older text would lead to a wrong line.
+    async function lspActGoToTarget(view, kind) {
+        const target = state;
+        const ctx = lspActContext(view);
+        const symbol = ctx && lspActSymbolAt(view);
+        if (!symbol) return;
+        const { method, none, outside: text } = LSP_TARGETS[kind];
+        const client = await lspActClient(target, ctx.language);
+        if (!client) return;
+        const { doc } = view.state;
+        let answer = null;
+        try {
+            answer = await lspActRequest(target, ctx.language, method, { textDocument: { uri: ctx.uri }, position: symbol.position });
+        } catch (err) {
+            if (!lspActNothingThere(err)) throw err;
+        }
+        if (!isLiveInstance(target) || view.state.doc !== doc || !view.dom.isConnected) return;
+        const { targets, outside } = PLACES_MODEL.targetsFromAnswer(answer, uri => CodeStudioLSPProtocol.pathForUri(uri));
+        const here = ({ path, line }) => path === ctx.path && line === symbol.position.line;
+        const others = targets.length > 1 ? targets.filter(place => !here(place)) : targets;
+        if (!others.length) {
+            runWithInstance(target, () => flashStatus((outside ? text : none)(symbol.name), 4000));
+            return;
+        }
+        if (others.length > 1) return runWithInstance(target, () => lspActChoosePlace(view, others, commandLabel(LSP_TARGETS[kind].command)));
+        if (here(others[0])) {
+            runWithInstance(target, () => flashStatus(tr('codeStudio.lspTargetHere', 'The cursor is already there.')));
+            return;
+        }
+        return runWithInstance(target, () => lspActOpenLocation(others[0].path, others[0].line, others[0].character));
+    }
+
+    // A list of places at the cursor, each with its line of code. places: [{ path, line, character }]
+    async function lspActChoosePlace(view, places, label, anchor) {
+        const target = state;
+        const shown = places.slice(0, LSP_ACT_MAX_MENU);
+        const groups = Array.from(new Set(shown.map(place => place.path)), path => ({
+            path, items: shown.filter(place => place.path === path).map(place => ({ ...place, endLine: place.line, endCharacter: place.character, preview: null }))
+        }));
+        const { doc } = view ? view.state : {};
+        await lspActFillPreviews(target, groups);
+        if (!isLiveInstance(target) || (view && (!view.dom.isConnected || view.state.doc !== doc))) return;
+        runWithInstance(target, () => {
+            const items = groups.flatMap(({ path, items: rows }) => rows.map(({ line, character, preview }) => ({
+                label: preview ? (preview.before + preview.match + preview.after).trim() : searchResultLabel(path), hint: `${searchResultLabel(path)}:${line + 1}`, badge: path,
+                run: () => lspActOpenLocation(path, line, character)
+            })));
+            if (places.length > shown.length) items.push({ type: 'separator' }, { label: lspActMoreText(places.length - shown.length), disabled: true });
+            openMenu(anchor || lspActAnchor(view, view.state.selection.main.head), items, { className: 'cs-lsp-places', label, enter: true, returnFocus: view ? view.contentDOM : undefined });
+        });
+    }
+
+    /* ---- Commands ---- */
+
+    // Why the language server of the open file cannot do something now, '' when it can. One that sleeps wakes up for it.
+    function lspWhyNot(provider) {
+        const tab = activeTab();
+        const language = isSourceTab(tab) && !tab.problem && LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '';
+        if (!language) return tr('codeStudio.lspNoneForFile', 'There is no language server for this kind of file');
+        if (!editorSettings().codeIntelligence) return tr('codeStudio.lspSwitchedOff', 'Code intelligence is switched off in the settings');
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const conn = lspConnectionOf(state, language);
+        const now = lspClientState(language);
+        if (now === 'ready') return lspSupports(language, provider) ? '' : tr('codeStudio.lspCannot', '{{server}} cannot do this', { server: LSP_SERVER_NAMES[language] });
+        if (now === 'off' && conn && conn.client) return '';
+        return tr('codeStudio.lspStatus', '{{server}}: {{state}}', { server: LSP_SERVER_NAMES[language], state: lspStateText(now, conn) });
+    }
+
+    const lspGoCommand = kind => lspActPaletteAction(view => lspActGoToTarget(view, kind));
+
+    registerStudioCommands('go', [
+        ['lsp-definition', () => tr('codeStudio.lspDefinition', 'Go to Definition'), {
+            icon: 'definition', shortcut: 'F12', scope: 'editor', needsFile: true, when: () => !lspWhyNot('definitionProvider'), why: () => lspWhyNot('definitionProvider'), run: () => lspGoCommand('definition')
+        }],
+        ['lsp-implementation', () => tr('codeStudio.lspImplementation', 'Go to Implementation'), {
+            icon: 'implementation', shortcut: 'Ctrl+F12', scope: 'text', needsFile: true, when: () => !lspWhyNot('implementationProvider'), why: () => lspWhyNot('implementationProvider'), run: () => lspGoCommand('implementation')
+        }],
+        ['lsp-type-definition', () => tr('codeStudio.lspTypeDefinition', 'Go to Type Definition'), {
+            icon: 'type-definition', needsFile: true, when: () => !lspWhyNot('typeDefinitionProvider'), why: () => lspWhyNot('typeDefinitionProvider'), run: () => lspGoCommand('type')
+        }]
+    ]);
+
+    // For the menu of the code. A click beside the selection means the word below the mouse.
+    function lspContextItems(event) {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? editorViewsOf(tab).find(item => item.dom.contains(event.target)) : null;
+        const ids = ['lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy'].filter(id => (id === 'lsp-references' ? !lspWhyNot('referencesProvider') : commandAvailable(id)));
+        if (!view || !ids.length) return [];
+        const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        if (at !== null && !view.state.selection.ranges.some(({ from, to }) => from <= at && to >= at)) view.dispatch({ selection: { anchor: at } });
+        tab.focusedView = view;
+        return [...ids.map(id => ({ id, label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: commandTable.get(id).shortcut, action: bind(() => runCommand(id)) })), { separator: true }];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-hierarchy.js */
+    // Who calls a function, and what it calls (Shift+Alt+H): a view of the bottom dock with a tree. A row asks the server when
+    // it is opened, so a tree of any size costs only what somebody looks at. A click goes to the call, or, while the tree shows
+    // what is called, to the function itself. Where one function calls another several times, a button lists the places.
+
+    const HIERARCHY_DIRECTIONS = {
+        incoming: {
+            method: 'callHierarchy/incomingCalls', icon: 'incoming', label: () => tr('codeStudio.callsIncoming', 'Called by'),
+            none: () => tr('codeStudio.callsIncomingNone', 'Nobody calls this')
+        },
+        outgoing: {
+            method: 'callHierarchy/outgoingCalls', icon: 'outgoing', label: () => tr('codeStudio.callsOutgoing', 'Calls'),
+            none: () => tr('codeStudio.callsOutgoingNone', 'This calls nothing')
+        }
+    };
+    const METHOD_NOT_FOUND = -32601;
+
+    // state.callHierarchy: { language, name, path, workspaceId, direction, status: 'loading' | 'ready' | 'error', message, roots: { incoming, outgoing }, ask }
+    async function lspActShowHierarchy(view) {
+        const target = state;
+        const ctx = lspActContext(view);
+        const symbol = ctx && lspActSymbolAt(view);
+        if (!symbol || !await lspActClient(target, ctx.language)) return;
+        const { doc } = view.state;
+        await runAsyncStep(target, () => startHierarchy({ language: ctx.language, path: ctx.path, name: symbol.name, position: symbol.position }));
+        // The keyboard goes on in the tree, but not away from somebody who types already.
+        if (isLiveInstance(target) && view.hasFocus && view.state.doc === doc) runWithInstance(target, () => focusView('call-hierarchy'));
+    }
+
+    async function startHierarchy({ language, path, name, position }) {
+        const target = state;
+        const before = target.callHierarchy;
+        if (before) before.ask.abort();
+        const data = target.callHierarchy = {
+            language, path, name, workspaceId: target.workspaceId, direction: before ? before.direction : 'incoming', status: 'loading', message: '', roots: {}, ask: new AbortController()
+        };
+        showView('call-hierarchy');
+        drawHierarchy();
+        let items = null;
+        let failure = null;
+        try {
+            items = await askHierarchy(target, data, 'textDocument/prepareCallHierarchy', { textDocument: { uri: CodeStudioLSPProtocol.uriForPath(path) }, position });
+        } catch (err) {
+            failure = err;
+        }
+        if (!hierarchyIsCurrent(target, data)) return;
+        runWithInstance(target, () => {
+            const [incoming, outgoing] = [0, 1].map(() => PLACES_MODEL.nodeFromItem(Array.isArray(items) ? items[0] : null, uri => CodeStudioLSPProtocol.pathForUri(uri)));
+            if (incoming) Object.assign(data, { status: 'ready', name: incoming.name, roots: { incoming, outgoing } });
+            else {
+                Object.assign(data, {
+                    status: 'error', failed: !!failure && !lspActNothingThere(failure), message: failure && !lspActNothingThere(failure) ? hierarchyErrorText(failure) : tr('codeStudio.callsNoFunction', '{{name}} is not a function that the language server knows.', { name })
+                });
+            }
+            openHierarchyNode(data.roots[data.direction]);
+            drawHierarchy();
+        });
+    }
+
+    const hierarchyIsCurrent = (instance, data) => isLiveInstance(instance) && instance.callHierarchy === data && instance.workspaceId === data.workspaceId;
+    const askHierarchy = (instance, data, method, params) => runWithInstance(instance, () => lspRequest(data.language, method, params, { timeoutMs: LSP_ACT_TIMEOUT_MS, signal: data.ask.signal }));
+
+    function hierarchyErrorText(err) {
+        if (lspActIsTimeout(err)) return tr('codeStudio.lspTimeout', 'The language server did not answer in time. Try again.');
+        if (['disconnected', 'unavailable'].includes(err.message)) return tr('codeStudio.lspNotReady', 'No language server is ready for this file.');
+        return tr('codeStudio.lspRequestFailed', 'Language server error: {{message}}', { message: lspActErrorText(err) });
+    }
+
+    // Opens a row and asks for its calls the first time, or again after an error.
+    async function openHierarchyNode(node) {
+        const instance = state;
+        const data = instance.callHierarchy;
+        if (!node || !data || node.loops || !node.path || node.state === 'loading') return;
+        if (node.state === 'closed') {
+            node.state = 'open';
+            drawHierarchy();
+            return;
+        }
+        if (node.state && node.state !== 'error') return;
+        const direction = Object.keys(data.roots).find(name => data.roots[name] === hierarchyRootOf(node));
+        node.state = 'loading';
+        drawHierarchy();
+        try {
+            const answer = await askHierarchy(instance, data, HIERARCHY_DIRECTIONS[direction].method, { item: node.item });
+            node.children = PLACES_MODEL.childrenFromCalls(answer, direction, node, uri => CodeStudioLSPProtocol.pathForUri(uri));
+            node.state = node.children.length ? 'open' : 'none';
+        } catch (err) {
+            if (err.name === 'AbortError') return;
+            node.state = 'error';
+            node.message = err.code === METHOD_NOT_FOUND ? tr('codeStudio.callsNotOffered', '{{server}} does not offer this direction', { server: LSP_SERVER_NAMES[data.language] }) : hierarchyErrorText(err);
+            node.final = err.code === METHOD_NOT_FOUND;
+        }
+        if (hierarchyIsCurrent(instance, data)) runWithInstance(instance, drawHierarchy);
+    }
+
+    function hierarchyRootOf(node) {
+        let root = node;
+        while (root.parent) root = root.parent;
+        return root;
+    }
+
+    function toggleHierarchyNode(node) {
+        if (node.state !== 'open') return openHierarchyNode(node);
+        node.state = 'closed';
+        drawHierarchy();
+    }
+
+    // Where a row leads: the first call of a caller, or the function that is called.
+    function followHierarchyNode(node) {
+        const { direction } = state.callHierarchy;
+        if (!node.path) {
+            flashStatus(LSP_TARGETS.definition.outside(node.name), 4000);
+            return;
+        }
+        const place = direction === 'incoming' && node.places[0] ? node.places[0] : node;
+        return lspActOpenLocation(node.path, place.line, place.character);
+    }
+
+    function hierarchyPlaces(node) {
+        const path = state.callHierarchy.direction === 'incoming' ? node.path : node.parent && node.parent.path;
+        return path ? node.places.map(place => ({ path, ...place })) : [];
+    }
+
+    /* ---- The view ---- */
+
+    function mountHierarchy(host) {
+        host.dataset.hierarchy = '';
+        host.innerHTML = `<div class="cs-calls-head"><span class="cs-calls-title"></span><div class="cs-seg" role="radiogroup" aria-label="${esc(tr('codeStudio.callsDirection', 'Direction'))}">${Object.entries(HIERARCHY_DIRECTIONS).map(([id, { icon, label }]) => `<button type="button" role="radio" data-calls-direction="${id}">${csIcon(icon, 14)}<span>${esc(label())}</span></button>`).join('')}</div></div>
+            <div class="cs-calls-scroll cs-scroll"><div class="cs-calls-rows" role="tree"></div></div><div class="cs-calls-page" hidden></div>`;
+        const scroller = host.querySelector('.cs-calls-scroll');
+        const list = createRowList(scroller.firstElementChild, {
+            scroller, create: createHierarchyRow, update: drawHierarchyRow,
+            activate: ({ node, note }) => (note ? note === 'error' && !node.final && openHierarchyNode(node) : followHierarchyNode(node)),
+            key: hierarchyKey
+        });
+        const group = host.querySelector('.cs-seg');
+        group.addEventListener('click', bind(event => {
+            const button = event.target.closest('[data-calls-direction]');
+            if (button) turnHierarchy(button.dataset.callsDirection);
+        }));
+        group.addEventListener('keydown', bind(event => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            turnHierarchy(state.callHierarchy.direction === 'incoming' ? 'outgoing' : 'incoming');
+            group.querySelector('[aria-checked="true"]').focus();
+        }));
+        scroller.addEventListener('click', bind(onHierarchyButton));
+        host.callsList = list;
+        drawHierarchy();
+        return {
+            update: drawHierarchy,
+            focus: () => { if (!list.focus(list.active)) group.querySelector('[aria-checked="true"]').focus(); },
+            actions: () => [
+                { id: 'refresh', icon: 'refresh', title: tr('codeStudio.refresh', 'Refresh'), run: renewHierarchy },
+                { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), run: clearHierarchy }
+            ],
+            dispose: () => list.dispose()
+        };
+    }
+
+    function turnHierarchy(direction) {
+        const data = state.callHierarchy;
+        if (!data || data.direction === direction) return;
+        data.direction = direction;
+        const root = data.roots[direction];
+        if (root && !root.state) openHierarchyNode(root);
+        drawHierarchy();
+    }
+
+    function createHierarchyRow() {
+        const row = document.createElement('div');
+        row.className = 'cs-calls-row cs-row';
+        row.setAttribute('role', 'treeitem');
+        row.innerHTML = '<button type="button" class="cs-calls-turn" tabindex="-1" aria-hidden="true" data-calls-turn></button><span class="cs-outline-sign" aria-hidden="true"></span><span class="cs-row-label"></span><span class="cs-symbol-holder"></span>'
+            + '<span class="cs-calls-loop" hidden></span><button type="button" class="cs-calls-count" data-calls-places hidden></button><span class="cs-calls-place"></span>';
+        return row;
+    }
+
+    function drawHierarchyRow(row, { node, depth, note }) {
+        const [turn, sign, name, holder, loop, count, place] = row.children;
+        const { language } = state.callHierarchy;
+        const [kind, letter] = SYMBOL_MODEL.signOfKind(node.kind, language);
+        const opens = !note && !node.loops && !!node.path && node.state !== 'none';
+        const open = ['open', 'loading'].includes(node.state);
+        row.style.setProperty('--cs-depth', Math.min(depth, 12));
+        setAttribute(row, 'aria-level', depth + 1);
+        setAttribute(row, 'aria-expanded', opens && node.state !== 'error' ? String(open) : null);
+        setAttribute(row, 'aria-busy', !note && node.state === 'loading' ? 'true' : null);
+        setAttribute(row, 'data-note', note);
+        setAttribute(row, 'data-outside-workspace', !note && !node.path ? '' : null);
+        turn.classList.toggle('is-none', !opens);
+        turn.disabled = !opens;
+        const look = node.state === 'loading' ? 'loading' : open ? 'open' : 'closed';
+        if (turn.dataset.look !== look) {
+            turn.dataset.look = look;
+            turn.innerHTML = look === 'loading' ? csIcon('loading', 12) : look === 'open' ? csIcon('chevron-down', 12) : csIcon('chevron-right', 12);
+        }
+        setAttribute(sign, 'data-kind', kind);
+        setText(sign, note ? '' : letter || outlineSymbolSign(kind));
+        setText(name, note ? hierarchyNote(node, note) : node.name);
+        setText(holder, note ? '' : node.container);
+        loop.hidden = !!note || !node.loops;
+        setText(loop, loop.hidden ? '' : tr('codeStudio.callsLoop', 'calls itself again'));
+        count.hidden = !!note || node.places.length < 2;
+        if (!count.hidden) {
+            setText(count, '×' + node.places.length);
+            const title = tr('codeStudio.callsPlaces', 'Show all {{count}} calls', { count: node.places.length });
+            setAttribute(count, 'title', title);
+            setAttribute(count, 'aria-label', title);
+        }
+        const at = state.callHierarchy.direction === 'incoming' && node.places[0] ? node.places[0] : node;
+        setText(place, note ? '' : node.path ? `${searchResultLabel(node.path)}:${at.line + 1}` : tr('codeStudio.callsLibrary', 'Library: {{file}}', { file: node.library }));
+        setAttribute(row, 'title', note ? null : node.item.detail || node.name);
+    }
+
+    function hierarchyNote(node, note) {
+        if (note === 'none') return HIERARCHY_DIRECTIONS[state.callHierarchy.direction].none();
+        if (note === 'more') return lspActMoreText(node.more);
+        return node.final ? node.message : tr('codeStudio.callsRetry', '{{message}} · Click to try again', { message: node.message.replace(/\.$/, '') });
+    }
+
+    // Right opens and goes in, Left closes and goes out, as in the tree of the files. Escape goes back to the code.
+    function hierarchyKey(event, { node, note }, index) {
+        const { list } = state.callHierarchy;
+        const { items } = list;
+        if (event.key === 'Escape') {
+            focusEditor();
+            return true;
+        }
+        if (event.key === ' ') {
+            if (!note) followHierarchyNode(node);
+            return true;
+        }
+        if (event.key === 'ArrowRight') {
+            if (note || node.loops || !node.path || node.state === 'none') return false;
+            if (node.state === 'open') list.focus(index + 1);
+            else openHierarchyNode(node);
+            return true;
+        }
+        if (event.key !== 'ArrowLeft') return false;
+        if (!note && node.state === 'open') toggleHierarchyNode(node);
+        else {
+            const parent = note ? node : node.parent;
+            const at = parent ? items.findIndex(item => item.key === parent.key) : -1;
+            if (at >= 0) list.focus(at);
+        }
+        return true;
+    }
+
+    function onHierarchyButton(event) {
+        const row = event.target.closest('[data-row]');
+        const item = row && state.callHierarchy.list.items.find(entry => entry.key === row.dataset.key);
+        if (!item) return;
+        if (event.target.closest('[data-calls-turn]')) toggleHierarchyNode(item.node);
+        const places = event.target.closest('[data-calls-places]');
+        if (places) lspActChoosePlace(null, hierarchyPlaces(item.node), item.node.name, places);
+    }
+
+    // What stands there instead of the tree. A word that is no function is an answer and not a failure.
+    function hierarchyPage(data) {
+        if (!data) return emptyPage('call-hierarchy', '', tr('codeStudio.callsEmpty', 'Place the cursor on a function and press {{key}} to see who calls it.', { key: shortcutText('Shift+Alt+H') }));
+        if (data.status === 'loading') return lspActWaitingPage(tr('codeStudio.callsLoading', 'Looking for the calls of {{name}}…', { name: data.name }));
+        return emptyPage(data.failed ? 'error' : 'call-hierarchy', '', data.message, { role: data.failed ? 'alert' : 'status' });
+    }
+
+    function drawHierarchy() {
+        const host = viewHost('call-hierarchy');
+        const data = state.callHierarchy;
+        const list = host && host.callsList;
+        if (!list) return;
+        const ready = !!data && data.status === 'ready';
+        if (data) data.list = list;
+        setText(host.querySelector('.cs-calls-title'), data ? data.name : '');
+        host.querySelector('.cs-calls-head').hidden = !data;
+        host.querySelectorAll('[data-calls-direction]').forEach(button => {
+            const chosen = !!data && button.dataset.callsDirection === data.direction;
+            setAttribute(button, 'aria-checked', String(chosen));
+            button.tabIndex = chosen ? 0 : -1;
+            button.disabled = !ready;
+        });
+        host.querySelector('.cs-calls-scroll').hidden = !ready;
+        const page = host.querySelector('.cs-calls-page');
+        const html = ready ? '' : hierarchyPage(data);
+        page.hidden = ready;
+        if (page.callsShown !== html) page.innerHTML = page.callsShown = html;
+        if (ready) list.set(PLACES_MODEL.treeRows(data.roots[data.direction]));
+    }
+
+    // The code has changed since: the same function is asked again, where it stands now.
+    function renewHierarchy() {
+        const data = state.callHierarchy;
+        const root = data && data.roots[data.direction];
+        if (!root || !root.path) return;
+        const tab = lspActOpenTab(root.path);
+        const same = tab ? symbolsOfTab(tab).filter(symbol => symbol.name === root.name && symbol.kind === 'function') : [];
+        const symbol = same.find(entry => entry.container === root.container) || same[0];
+        const position = symbol ? { line: symbol.line - 1, character: symbol.column - 1 } : { line: root.line, character: root.character };
+        return startHierarchy({ language: data.language, path: root.path, name: root.name, position });
+    }
+
+    function clearHierarchy() {
+        if (!state.callHierarchy) return;
+        state.callHierarchy.ask.abort();
+        state.callHierarchy = null;
+        renderLayout();
+    }
+
+    on('workspace', () => { if (state.callHierarchy && state.callHierarchy.workspaceId !== state.workspaceId) clearHierarchy(); });
+
+    registerView({
+        id: 'call-hierarchy', dock: 'bottom', order: 26, icon: 'call-hierarchy', shortcut: 'Shift+Alt+H', title: () => tr('codeStudio.callsView', 'Calls'), when: () => !!state.callHierarchy, mount: mountHierarchy
+    });
+
+    registerStudioCommands('go', [
+        ['lsp-call-hierarchy', () => tr('codeStudio.lspCallHierarchy', 'Show Call Hierarchy'), {
+            icon: 'call-hierarchy', shortcut: 'Shift+Alt+H', mac: 'Control+Alt+H', scope: 'text', needsFile: true, why: () => lspWhyNot('callHierarchyProvider'), when: () => !lspWhyNot('callHierarchyProvider'), run: () => lspActPaletteAction(lspActShowHierarchy)
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/preview-model.js */
@@ -31196,7 +32803,7 @@
     });
 
     const LANGUAGE_NAMES = {
-        javascript: 'JavaScript', jsx: 'JavaScript JSX', typescript: 'TypeScript', tsx: 'TypeScript JSX', python: 'Python', go: 'Go', wasbas: 'WasBas', c: 'C', rust: 'Rust', json: 'JSON',
+        javascript: 'JavaScript', jsx: 'JavaScript JSX', typescript: 'TypeScript', tsx: 'TypeScript JSX', python: 'Python', go: 'Go', wasbas: 'WasBas', c: 'C', cpp: 'C++', rust: 'Rust', json: 'JSON',
         html: 'HTML', css: 'CSS', markdown: 'Markdown', yaml: 'YAML', sql: 'SQL', java: 'Java', php: 'PHP', xml: 'XML', shell: 'Shell', toml: 'TOML', dockerfile: 'Dockerfile'
     };
 
@@ -31680,7 +33287,7 @@
         ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', mac: 'Ctrl+Alt+[', writes: false })],
         ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', mac: 'Ctrl+Alt+]', writes: false })],
         ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', writes: true, needsFile: true, run: () => lspRenameSymbolCommand() }],
-        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
+        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix…'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
     ]);
 
     registerStudioCommands('view', [
@@ -31733,7 +33340,9 @@
         }],
         ['go-to-file', () => tr('codeStudio.goToFile', 'Go to File…'), { icon: 'file', shortcut: 'Ctrl+P', run: () => openCommandSearch('') }],
         ['go-to-symbol', () => tr('codeStudio.goToFileSymbol', 'Go to Symbol in File…'), { icon: 'symbol', shortcut: 'Ctrl+Shift+O', needsFile: true, run: () => openGoToSymbol() }],
-        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), { icon: 'symbol', shortcut: 'Ctrl+T', run: () => openCommandSearch('#') }],
+        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), {
+            icon: 'symbol', shortcut: 'Alt+T', moreShortcuts: ['Ctrl+T'], mac: ['Control+Alt+T', 'Ctrl+T'], run: () => openCommandSearch('#')
+        }],
         ['go-to-line', () => tr('codeStudio.goToLineMenu', 'Go to Line…'), { icon: 'goto-line', shortcut: 'Ctrl+G', mac: 'Control+G', needsFile: true, run: () => openGoToLine() }],
         ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', needsFile: true, run: () => lspFindReferencesCommand() }],
         ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(1) }],
@@ -31807,8 +33416,8 @@
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
-        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'toggle-code-hints', 'toggle-reference-counts', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
@@ -32633,38 +34242,33 @@ END
         return `(^|[^A-Za-z0-9_$])(${DEFINES.join('|')})[*]?[[:space:]]+([(][^)]*[)][[:space:]]*)?${name}|^[A-Za-z_][A-Za-z0-9_ *]*[ *]${name}[[:space:]]*[(]`;
     }
 
-    // "func (s *Store) Put(" belongs to Store.
-    function receiverOf(line) {
-        const match = /^\s*func\s+\(\s*(?:[A-Za-z_]\w*\s+)?\*?\s*([A-Za-z_]\w*)/.exec(line);
-        return match ? match[1] : '';
-    }
-
-    // hits: the answer of the search. rulesFor(path) returns the rules of the outline: [{ kind, regex }].
-    function symbolsFromHits(hits, rulesFor) {
+    // hits: the answer of the search. rulesFor(path) returns the rules of the outline: [{ kind, regex }]. containerOf(line) and
+    // signOf(line) say what a line belongs to and which letter a type has.
+    function symbolsFromHits(hits, rulesFor, { containerOf, signOf }) {
         const symbols = [];
         (hits || []).forEach(hit => {
             const line = String(hit.preview || '');
             for (const rule of rulesFor(hit.path) || []) {
                 const match = rule.regex.exec(line);
                 if (!match) continue;
-                symbols.push({ name: match[1], kind: rule.kind, container: receiverOf(line), path: hit.path, line: hit.line, column: Math.max(1, line.indexOf(match[1]) + 1) });
+                symbols.push({ name: match[1], kind: rule.kind, sign: rule.kind === 'type' ? signOf(line) : '', container: containerOf(line), path: hit.path, line: hit.line, column: Math.max(1, line.indexOf(match[1]) + 1) });
                 break;
             }
         });
         return symbols;
     }
 
-    const LSP_KINDS = { 5: 'class', 6: 'function', 9: 'function', 12: 'function', 10: 'type', 11: 'type', 23: 'type', 26: 'type' };
-
-    // The answer of workspace/symbol. gopls writes "Store.Put" into the name and the package into the container.
-    function symbolsFromServer(list, pathForUri) {
+    // The answer of workspace/symbol. gopls writes "Store.Put" into the name and the package into the container. kindOf(kind)
+    // returns [kind, sign] as in symbols-model.js.
+    function symbolsFromServer(list, pathForUri, kindOf) {
         return (Array.isArray(list) ? list : []).map(item => {
             const path = item && item.location && pathForUri(item.location.uri);
             const start = path && item.location.range && item.location.range.start;
             if (!start || !item.name) return null;
             const parts = String(item.name).replace(/\(.*$/, '').split('.');
             const name = parts.pop();
-            return { name, kind: LSP_KINDS[item.kind] || 'variable', container: parts.pop() || '', path, line: start.line + 1, column: start.character + 1 };
+            const [kind, sign] = kindOf(item.kind);
+            return { name, kind, sign, container: parts.pop() || '', path, line: start.line + 1, column: start.character + 1 };
         }).filter(Boolean);
     }
 
@@ -32696,6 +34300,7 @@ END
     const INDEX_FOLDERS = 400;
     const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
     const SYMBOL_HITS = 400;
+    const SYMBOL_SEARCH_MS = 2000;
     const projectIndexes = new Map(); // The id of the workspace and its list
 
     function projectIndex(instance = state) {
@@ -32824,12 +34429,10 @@ END
 
     // The definitions in the open file, also those that are not saved yet.
     function openFileSymbols(tab = activeTab()) {
-        if (!isSourceTab(tab) || !outlineRulesFor(tab.path)) return [];
-        const text = tab.view && tab.view.state && tab.view.state.doc; // The same object until something is typed
-        if (!text || !tab.symbolList || tab.symbolList.text !== text) {
-            tab.symbolList = { text, symbols: INDEX_MODEL.symbolsFromHits(editorValue(tab).split('\n').map((preview, i) => ({ path: tab.path, line: i + 1, preview })), outlineRulesFor) };
-        }
-        return tab.symbolList.symbols;
+        if (!isSourceTab(tab) || tab.problem || !outlineRulesFor(tab.path)) return [];
+        const symbols = symbolsOfTab(tab);
+        if (!tab.symbolList || tab.symbolList.symbols !== symbols) tab.symbolList = { symbols, found: symbols.map(symbol => Object.assign({}, symbol, { path: tab.path })) };
+        return tab.symbolList.found;
     }
 
     // What is known about a name without asking: { symbols, complete }. What was found for "pu" holds everything with "put".
@@ -32845,14 +34448,20 @@ END
         return { symbols: openFileSymbols(), complete: word.length < 2 };
     }
 
+    // The language servers that run now and know the symbols of the whole project.
+    function symbolServers() {
+        return LSP_LANGUAGES.filter(language => lspSupports(language, 'workspaceSymbolProvider'));
+    }
+
     // Looks a name up: the language servers that run know it exactly, a search for the lines that define something knows the
-    // other languages. Resolves when knownProjectSymbols() has the answer.
-    async function lookUpProjectSymbols(text) {
+    // other languages. Resolves when knownProjectSymbols() has the whole answer; came() is called for each part before, so that a
+    // slow server holds nothing up. signal takes the questions to the servers back.
+    async function lookUpProjectSymbols(text, { signal, came = () => {} } = {}) {
         const instance = state;
         const id = instance.workspaceId;
         const entry = projectIndex();
         const word = symbolWord(text);
-        const servers = Object.keys((instance.lsp && instance.lsp.connections) || {}).filter(language => lspClientState(language) === 'ready');
+        const servers = symbolServers();
         // A search in a repository leaves out what Git ignores. Without one the list of files tells what belongs to the project.
         const places = entry.repositories.length ? entry.repositories.slice(0, 8).map(repo => ({ source: 'git', repo })) : [{ exclude: 'node_modules' }];
         let truncated = entry.repositories.length > 8;
@@ -32862,15 +34471,36 @@ END
             const answers = await Promise.all(places.map(place => runAsyncStep(instance, () => apiClient.search(Object.assign({ q: pattern, regex: 'true', limit: SYMBOL_HITS }, place)))));
             if (answers.some(answer => answer && answer.truncated)) truncated = true;
             const hits = answers.flatMap(answer => (answer && answer.results) || []);
-            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor);
+            return INDEX_MODEL.symbolsFromHits(hits.filter(hit => entry.repositories.length || !entry.files || entry.names.has(codeStudioDesktopPath(hit.path))), outlineRulesFor, { containerOf: SYMBOL_MODEL.receiverOf, signOf: outlineTypeSign });
         };
-        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, 2000))
-            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri), () => []));
-        let found = INDEX_MODEL.mergeSymbols(...await Promise.all(asked.concat(search(false))));
-        if (found.length < 3 && word.length > 2) found = INDEX_MODEL.mergeSymbols(found, await search(true));
-        if (entry.symbols.size > 40) entry.symbols.clear();
-        entry.symbols.set(word, { symbols: found, complete: !truncated });
+        const asked = servers.map(language => runWithInstance(instance, () => lspRequest(language, 'workspace/symbol', { query: word }, { timeoutMs: SYMBOL_SEARCH_MS, signal }))
+            .then(list => INDEX_MODEL.symbolsFromServer(list, LSP_PROTOCOL.pathForUri, kind => SYMBOL_MODEL.signOfKind(kind, language)), () => []));
+        // The servers come first in the list, whoever answers first.
+        const parts = [];
+        const keep = complete => {
+            if (entry.symbols.size > 40) entry.symbols.clear();
+            entry.symbols.set(word, { symbols: INDEX_MODEL.mergeSymbols(...parts.filter(Boolean)), complete });
+        };
+        const questions = asked.concat(search(false)).map((question, place) => question.then(list => {
+            parts[place] = list;
+            if (!list.length || (signal && signal.aborted) || instance.workspaceId !== id) return;
+            keep(false);
+            came();
+        }));
+        try {
+            await Promise.all(questions);
+        } catch (err) {
+            entry.symbols.delete(word);
+            throw err;
+        }
+        if (INDEX_MODEL.mergeSymbols(...parts).length < 3 && word.length > 2) parts.push(await search(true));
+        // What was taken back halfway is not the whole answer.
+        if (signal && signal.aborted) entry.symbols.delete(word);
+        else keep(!truncated);
     }
+
+    // A server that has just started knows more than the search did.
+    on('lsp', () => projectIndex().symbols.clear());
 
 ;
 /* ui/js/desktop/apps/code-studio/command-palette-sources.js */
@@ -33029,14 +34659,13 @@ END
         const label = tr('codeStudio.symbols', 'Symbols');
         if (!isSourceTab(activeTab())) return { id: 'file-symbols', label, rows: [], empty: tr('codeStudio.noFileOpen', 'No file open') };
         const all = documentSymbols();
-        const containers = new Map(openFileSymbols().map(symbol => [symbol.line, symbol.container]));
         const found = text ? Array.from(PALETTE_MODEL.findSymbols(all, text, PALETTE_ROWS).rows, row => row.symbol) : all.slice(0, 2000);
         return {
             id: 'file-symbols', label, total: found.length,
             empty: all.length ? tr('codeStudio.noSymbolFound', 'No symbol of this file is called that.') : tr('codeStudio.noOutline', 'No symbols found in this file.'),
             rows: found.map(symbol => ({
                 key: `line:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, text), line: symbol.line, indent: text ? 0 : symbol.level,
-                detail: containers.get(symbol.line) || '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
+                detail: symbol.container && (text || !symbol.level) ? symbol.container : '', end: tr('codeStudio.lineNumber', 'Line {{line}}', { line: symbol.line }), run: () => jumpToLine(symbol.line, symbol.column)
             }))
         };
     }
@@ -33174,6 +34803,9 @@ END
     function paletteNote(mode, groups) {
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
         if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() }) };
+        if (mode === 'project' && !symbolServers().length) {
+            return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
+        }
         if (mode !== 'files') return {};
         const { error, partial, files } = projectIndex();
         if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };
@@ -33229,7 +34861,7 @@ END
         const rows = [];
         const html = groups.map(group => {
             const shown = group.rows.slice();
-            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: tr('codeStudio.moreFiles', '{{count}} more files', { count: (group.total - shown.length).toLocaleString() }), more: true });
+            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: countedText('codeStudio.moreFiles', ['1 more file', '{{count}} more files', '{{count}} more files'], group.total - shown.length, 0), more: true });
             const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
             const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
             const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';
@@ -33356,13 +34988,16 @@ END
         session.symbolError = '';
         session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
         clearTimeout(session.symbolTimer);
+        if (session.symbolAsk) session.symbolAsk.abort();
         if (!session.symbolsPending) return;
         session.symbolTimer = setTimeout(bind(async () => {
             if (palette !== session || session.symbolsRunning) return;
             session.symbolsRunning = true;
             while (palette === session && session.symbolsPending) {
                 const asked = session.query.text;
-                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
+                const ask = session.symbolAsk = new AbortController();
+                const came = bindInstance(session.owner, () => { if (palette === session && session.query.text === asked) updatePalette(false); });
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked, { signal: ask.signal, came })).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
                 if (session.query.text !== asked) continue;
                 session.symbolsPending = false;
@@ -33739,8 +35374,9 @@ END
     // Keys that belong to no command: they act inside of a list or together with the mouse.
     function shortcutExtras() {
         return {
-            edit: [{ label: tr('codeStudio.addCursor', 'Add Cursor'), keys: ['Ctrl+Click'] }],
+            edit: [{ label: tr('codeStudio.addCursor', 'Add Cursor'), keys: ['Alt+Click'] }],
             go: [
+                { label: tr('codeStudio.clickDefinition', 'Go to the definition while the language server is running, otherwise add a cursor'), keys: ['Ctrl+Click'] },
                 { label: tr('codeStudio.openToSide', 'Open to the Side'), keys: ['Ctrl+Enter'] },
                 { label: tr('codeStudio.askFromSearch', 'Ask Aura from the command palette'), keys: ['Shift+Enter'] }
             ],
@@ -33887,7 +35523,7 @@ END
 
     function documentSymbols() {
         const tab = activeTab();
-        return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
+        return isSourceTab(tab) && !tab.problem ? symbolsOfTab(tab) : [];
     }
 
     // From outside there is no window at hand: each call goes to the last used one.

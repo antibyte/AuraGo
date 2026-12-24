@@ -44,7 +44,7 @@
         const rows = [];
         const html = groups.map(group => {
             const shown = group.rows.slice();
-            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: tr('codeStudio.moreFiles', '{{count}} more files', { count: (group.total - shown.length).toLocaleString() }), more: true });
+            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: countedText('codeStudio.moreFiles', ['1 more file', '{{count}} more files', '{{count}} more files'], group.total - shown.length, 0), more: true });
             const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
             const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
             const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';
@@ -171,13 +171,16 @@
         session.symbolError = '';
         session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
         clearTimeout(session.symbolTimer);
+        if (session.symbolAsk) session.symbolAsk.abort();
         if (!session.symbolsPending) return;
         session.symbolTimer = setTimeout(bind(async () => {
             if (palette !== session || session.symbolsRunning) return;
             session.symbolsRunning = true;
             while (palette === session && session.symbolsPending) {
                 const asked = session.query.text;
-                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
+                const ask = session.symbolAsk = new AbortController();
+                const came = bindInstance(session.owner, () => { if (palette === session && session.query.text === asked) updatePalette(false); });
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked, { signal: ask.signal, came })).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: errorText(err) }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
                 if (session.query.text !== asked) continue;
                 session.symbolsPending = false;

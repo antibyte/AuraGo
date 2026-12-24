@@ -28,6 +28,8 @@ type codeStudioFixtureBackend struct {
 	// lspHandler serves /api/code-studio/lsp after the upgrade (IDE package 2b). Nil closes with 4404 like an image
 	// without language servers. Set it under mu.
 	lspHandler func(conn *websocket.Conn, lang string)
+	// lspSocket replaces lspHandler for tests that need to know the workspace of the request. Set it under mu.
+	lspSocket func(conn *websocket.Conn, r *http.Request)
 	// previewVersion counts workspace writes for the preview long-poll (HTML preview smoke). Guarded by mu.
 	previewVersion int
 
@@ -252,13 +254,17 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 	// IDE package 2b: the language server bridge, one JSON-RPC message per text frame.
 	mux.HandleFunc("/api/code-studio/lsp", func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
-		handler := b.lspHandler
+		handler, socket := b.lspHandler, b.lspSocket
 		b.mu.Unlock()
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
 		}
 		defer conn.Close()
+		if socket != nil {
+			socket(conn, r)
+			return
+		}
 		if handler != nil {
 			handler(conn, r.URL.Query().Get("lang"))
 			return
