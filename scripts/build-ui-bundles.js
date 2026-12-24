@@ -280,6 +280,8 @@ const jsBundles = [
       // The *-model.js, run-entries.js, lsp-protocol.js and lsp-edits.js parts are pure and tested on their own.
       'ui/js/desktop/apps/code-studio/core.js',
       'ui/js/desktop/apps/code-studio/api.js',
+      'ui/js/desktop/apps/code-studio/shortcut-keys.js',
+      'ui/js/desktop/apps/code-studio/command-words.js',
       'ui/js/desktop/apps/code-studio/extensions.js',
       'ui/js/desktop/apps/code-studio/icons.js',
       'ui/js/desktop/apps/code-studio/dom.js',
@@ -334,8 +336,13 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/status.js',
       'ui/js/desktop/apps/code-studio/deck.js',
       'ui/js/desktop/apps/code-studio/commands.js',
+      'ui/js/desktop/apps/code-studio/palette-model.js',
+      'ui/js/desktop/apps/code-studio/project-index-model.js',
+      'ui/js/desktop/apps/code-studio/project-index.js',
+      'ui/js/desktop/apps/code-studio/command-palette-sources.js',
       'ui/js/desktop/apps/code-studio/command-palette.js',
       'ui/js/desktop/apps/code-studio/shortcuts.js',
+      'ui/js/desktop/apps/code-studio/shortcut-sheet.js',
       'ui/js/desktop/apps/code-studio/app.js'
     ]
   },

@@ -1,4 +1,4 @@
-/* Code Studio: command palette and the list of shortcuts. Both lie on document.body; the tokens are there too. */
+/* Code Studio: command search and the overview of the shortcuts. Both lie on document.body; the tokens are there too. */
 
 .cs-command-palette-backdrop,
 .cs-shortcut-overlay {
@@ -11,6 +11,8 @@
     animation: cs-fade-in 100ms ease-out;
 }
 
+/* What changes in here with every letter must not lay out the desktop behind it. */
+.cs-command-palette-backdrop { contain: strict; }
 .cs-shortcut-overlay { z-index: calc(var(--vd-z-modal) + 5); display: grid; place-items: center; }
 :is(.cs-command-palette-backdrop, .cs-shortcut-overlay) * { box-sizing: border-box; }
 
@@ -25,23 +27,27 @@
     box-shadow: var(--cs-shadow);
 }
 
-.cs-command-palette {
-    position: absolute;
-    top: 7px;
-    left: 8px;
-    width: min(640px, calc(100% - 16px));
-    max-height: min(520px, calc(100% - 24px));
-    animation: cs-palette-in 120ms cubic-bezier(0.2, 0.7, 0.3, 1);
+/* The script sets place and size. */
+.cs-command-palette { position: absolute; top: 7px; left: 12px; width: min(640px, calc(100% - 24px)); animation: cs-slide-down 120ms ease-out; }
+
+/* It opens out of the field in the deck: the frame of that field becomes the frame of the search. */
+.cs-command-palette.is-unfolding { animation: cs-palette-unfold 150ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+
+@keyframes cs-palette-unfold {
+    from { clip-path: inset(0 var(--cs-cp-right) calc(100% - var(--cs-cp-field)) var(--cs-cp-left) round var(--cs-radius-control)); }
+    99% { clip-path: inset(0 round min(14px, var(--cs-corner))); }
 }
 
-@keyframes cs-palette-in { from { opacity: 0; transform: translateY(-6px); } }
+/* ---- Field and prefixes --------------------------------------------------------------------------------------------- */
 
-.cs-command-palette-input { display: flex; flex: none; align-items: center; gap: 10px; height: 46px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--cs-line); color: var(--cs-muted); }
+.cs-command-palette-input { display: flex; flex: none; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; color: var(--cs-muted); }
 
+/* The field has the keyboard as long as the search is open. A dashed ring in it, as Amiga draws one, would be cut off. */
 .cs-command-palette-input input {
+    --vd-theme-amiga-ring: transparent;
     flex: 1;
     min-width: 0;
-    height: 100%;
+    height: 46px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -53,40 +59,97 @@
 }
 
 .cs-command-palette-input input::placeholder { color: var(--cs-muted); opacity: 1; }
-.cs-command-palette-results { position: relative; flex: 0 1 auto; padding: 4px 0 6px; }
+.cs-cp-modes { display: flex; flex: none; gap: 8px; }
+.cs-cp-mode { cursor: pointer; }
+.cs-cp-mode:hover { color: var(--cs-text); }
+.cs-cp-mode[aria-pressed="true"] { background: var(--cs-line-2); color: var(--cs-text); }
+.cs-cp-mode:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+
+.is-narrow > .cs-command-palette-input { flex-wrap: wrap; row-gap: 0; padding-bottom: 6px; }
+.is-narrow .cs-cp-modes { width: 100%; gap: 6px; }
+
+/* ---- Results -------------------------------------------------------------------------------------------------------- */
+
+.cs-command-palette-results { position: relative; flex: 0 1 auto; padding-bottom: 6px; }
 .cs-cp-section-label { padding: 8px 18px 4px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
 .cs-cp-item { display: flex; align-items: center; gap: 10px; min-height: 33px; margin: 0 6px; padding: 0 12px; border-radius: min(8px, var(--cs-corner)); color: var(--cs-soft); cursor: pointer; }
+.cs-cp-item[style] > .cs-cp-item-icon { margin-left: calc(var(--cs-depth, 0) * 14px); }
 .cs-cp-item:hover { background: var(--cs-hover); }
 .cs-cp-item.selected { background: var(--cs-active); color: var(--cs-text); }
+.cs-cp-item.is-ai { color: var(--cs-ai); }
+.cs-cp-item[aria-disabled="true"] { color: var(--cs-muted); cursor: default; }
 .cs-cp-item-icon { display: grid; flex: none; place-items: center; width: 16px; color: var(--cs-muted); }
+.is-ai:not([aria-disabled="true"]) > .cs-cp-item-icon { color: inherit; }
 .cs-cp-item-icon > .cs-outline-sign { width: auto; }
+.cs-cp-item-icon:empty { display: none; }
 .cs-cp-item-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-cp-item-label mark { background: none; color: var(--cs-text); font-weight: 600; }
-.cs-cp-item-path { flex: 1; min-width: 0; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+
+/* A long folder gives way before the name does. */
+.cs-cp-item-path { flex: 1 100 0; min-width: 0; overflow: hidden; margin-left: -4px; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
+.cs-cp-item mark { background: none; color: var(--cs-accent-ink); font: inherit; }
+.desktop-body[data-scheme="light"] .cs-cp-item mark { font-weight: 600; } /* The accent as text is nearly black there. */
+.cs-cp-item[aria-disabled="true"] mark { color: inherit; }
+.cs-cp-item-end { flex: none; margin-left: auto; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-cp-item > .cs-kbd { margin-left: auto; }
-.cs-cp-item.selected > .cs-kbd { background: var(--cs-line-2); }
-.cs-cp-item.cs-cp-hint { background: none; color: var(--cs-muted); cursor: default; }
-.cs-cp-empty { padding: 22px; color: var(--cs-muted); text-align: center; }
+.cs-cp-item > .cs-kbd + .cs-cp-item-end { margin-left: 0; }
 
-.cs-command-palette-foot { display: flex; flex: none; align-items: center; gap: 16px; height: 34px; padding: 0 16px; border-top: 1px solid var(--cs-line); color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-command-palette-foot > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.cs-command-palette-foot > .cs-palette-side { margin-left: auto; }
+/* Enter is drawn on the chosen row only, but it always has its place, so that a name does not become shorter by choosing it. */
+.cs-cp-enter { visibility: hidden; }
+.selected > .cs-cp-enter { visibility: visible; }
 
-/* ---- Shortcuts ------------------------------------------------------------------------------------------------------ */
+.cs-cp-empty { padding: 26px 24px 20px; color: var(--cs-muted); text-align: center; }
+.cs-cp-empty.is-inline { padding: 4px 18px 10px; text-align: left; }
 
-.cs-shortcut-modal { width: min(760px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 64px)); animation: cs-rise 140ms ease-out; }
-.cs-shortcut-modal-head { display: flex; flex: none; align-items: center; justify-content: space-between; height: 46px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--cs-line); }
-.cs-shortcut-modal-head h3 { margin: 0; font: 600 14px/1.4 var(--cs-ui-font); }
-.cs-shortcut-modal-body { flex: 1; columns: 2 280px; column-gap: 32px; padding: 14px 18px 18px; }
-.cs-shortcut-section { margin-bottom: 16px; break-inside: avoid; }
-.cs-shortcut-section h4 { margin: 0 0 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
-.cs-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; }
+/* ---- Foot ------------------------------------------------------------------------------------------------------------ */
 
-@media (max-width: 640px) {
-    .cs-command-palette-foot { display: none; }
+.cs-command-palette-foot { display: flex; flex: none; align-items: center; gap: 16px; min-height: 34px; padding: 0 18px; border-top: 1px solid var(--cs-line); color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-command-palette-foot > span { flex: none; white-space: nowrap; }
+.cs-command-palette-foot > .cs-cp-note { flex: 1; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+
+/* ---- Overview of the shortcuts ---------------------------------------------------------------------------------------- */
+
+.cs-shortcut-modal { width: min(820px, calc(100vw - 32px)); height: min(680px, calc(100vh - 64px)); height: min(680px, calc(100dvh - 64px)); animation: cs-rise 140ms ease-out; }
+.cs-shortcut-modal-head { display: flex; flex: none; align-items: center; gap: 12px; min-height: 52px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--cs-line); }
+.cs-shortcut-modal-head h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
+.cs-shortcut-modal-head > .cs-field { flex: 0 1 280px; }
+.cs-shortcut-modal-head svg { flex: none; }
+.cs-shortcut-modal-body { flex: 1; min-height: 0; padding: 14px 18px 4px; columns: 2 300px; column-gap: 36px; outline: 0; }
+.cs-shortcut-modal-body:focus-visible { box-shadow: inset 0 0 0 2px var(--cs-focus); }
+.cs-shortcut-section { margin-bottom: 16px; }
+.cs-shortcut-section h4 { margin: 0 0 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); break-after: avoid; }
+.cs-shortcut-section dl { margin: 0; }
+.cs-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; break-inside: avoid; }
+.cs-shortcut-row dt { min-width: 0; overflow-wrap: anywhere; }
+.cs-shortcut-row dd { display: flex; flex: none; gap: 6px; margin: 0; }
+.cs-shortcut-row mark { background: none; color: var(--cs-accent-ink); }
+.desktop-body[data-scheme="light"] .cs-shortcut-row mark { font-weight: 600; }
+.cs-shortcut-row .is-hit > .cs-kbd { color: var(--cs-accent-ink); }
+.cs-shortcut-empty { margin: 24px 0; color: var(--cs-muted); text-align: center; column-span: all; }
+.cs-shortcut-note { flex: none; margin: 0; padding: 9px 18px 10px; border-top: 1px solid var(--cs-line); color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+/* ---- Phones and touch ------------------------------------------------------------------------------------------------- */
+
+@media (hover: none) and (pointer: coarse) {
+    .cs-cp-item { min-height: 44px; }
+    .cs-cp-mode { padding: 7px 10px; }
+    .is-narrow .cs-cp-modes { justify-content: space-between; }
+    .cs-cp-keys { display: none; }
+    .cs-command-palette-backdrop:not(.has-note) .cs-command-palette-foot { display: none; }
 }
 
-@media (pointer: coarse) {
-    .cs-cp-item { min-height: 44px; }
+@media (max-width: 640px) {
+    .cs-shortcut-modal-head { flex-wrap: wrap; padding: 8px 10px 10px 18px; }
+    .cs-shortcut-modal-head > .cs-field { flex: 1 0 calc(100% - 8px); order: 3; }
+}
+
+@media (forced-colors: active) {
+    .cs-cp-item.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+.desktop-body[data-animations="false"] :is(.cs-command-palette-backdrop, .cs-command-palette, .cs-shortcut-overlay, .cs-shortcut-modal) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-command-palette-backdrop,
+    .cs-shortcut-overlay { animation: none; }
 }
