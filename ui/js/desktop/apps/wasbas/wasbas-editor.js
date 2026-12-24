@@ -429,11 +429,24 @@
             appendPreview,
             insertLines(code) {
                 if (destroyed || readonly) return;
-                const cursor = view.state.selection.main.head;
-                const line = view.state.doc.lineAt(cursor);
+                const { doc, selection } = view.state;
+                let cursor = selection.main.head;
+                // Keep the designer checksum intact and initialize the
+                // handle before the form enters its generated event loop.
+                const form = IDE.formSource?.parse(doc.toString());
+                if (form && !form.fresh && cursor >= form.before.length && cursor <= doc.length - form.after.length) {
+                    cursor = form.before.length;
+                }
+                let line = doc.lineAt(cursor);
+                let after = cursor === line.to && !!line.text.trim();
+                const wanted = line.number - (after ? 0 : 1);
+                const boundary = IDE.lang.statementBoundary(doc, wanted);
+                if (boundary !== wanted) {
+                    after = boundary === doc.lines;
+                    line = doc.line(after ? boundary : boundary + 1);
+                }
                 const indent = line.text.match(/^\s*/)[0];
                 const block = code.split('\n').map(s => indent + s).join('\n');
-                const after = cursor === line.to && line.text.trim();
                 const blank = !line.text.trim();
                 const from = after ? line.to : line.from;
                 const insert = after ? '\n' + block : block + (blank ? '' : '\n');

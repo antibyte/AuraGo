@@ -146,6 +146,20 @@ func TestWasBasLibraryBrowser(t *testing.T) {
 	wbnbWait(t, page, "project name", `()=>!!document.querySelector('.vd-modal-input')`)
 	page.MustEval(`()=>{document.querySelector('.vd-modal-input').value='Space';document.querySelector('.vd-modal [type=submit]').click()}`)
 	wbnbWait(t, page, "saved project", `()=>document.querySelector('.wb-app').dataset.project==='WasBas/Space'`)
+	// Simulate a delayed event on a discarded audio result. No playback
+	// is needed to verify that the new selection remains empty.
+	click("[data-wb=insert-asset]")
+	click(".wb-catalog button[data-kind=sound]")
+	wbnbWait(t, page, "audio preview", `()=>!!document.querySelector('.wb-catalog audio')`)
+	if !page.MustEval(`()=>{
+		const old=document.querySelector('.wb-catalog audio');
+		document.querySelector('.wb-catalog button[data-kind="3d"]').click();
+		old.dispatchEvent(new Event('play'));
+		return !old.hasAttribute('src') && document.querySelector('.wb-catalog [data-insert]').disabled;
+	}`).Bool() {
+		t.Fatal("old sound reselected after switching catalog")
+	}
+	click(".wb-catalog [data-close]")
 	sound := insert("sound", "forest-day", "LoadSound")
 	insert("2d", "explosion", "LoadImage")
 	if !page.MustEval(`()=>{const code=document.querySelector('.wb-app .cm-content').textContent;return /SetFrames gmExplosion2/i.test(code)&&code.includes('LoadMesh')&&code.includes('LoadSound')}`).Bool() {
@@ -153,10 +167,55 @@ func TestWasBasLibraryBrowser(t *testing.T) {
 	}
 	clip := insert("2d", "animals-boar-hit-up-right", "LoadImage")
 	download(sprite, mesh, sound, clip)
+	// Export looks for actual BASIC string literals. Comments and quoted
+	// examples must not make an otherwise complete project unexportable.
+	wbnbSetText(t, page, "inactive references", `' LoadImage("assets/gm-000000000000-missing.png")
+Rem LoadMesh("assets/gm-000000000000-missing.glb")
+/'
+LoadSound("assets/gm-000000000000-missing.wav")
+'/
+Print "Example ""assets/gm-000000000000-missing.png"""`)
+	click(".wb-toolbar [data-wb=export]")
+	wbnbWait(t, page, "check comments", `()=>!!document.querySelector('.wb-export [data-wb=download]:enabled,.wb-export [role=status][data-error=true]')`)
+	if !page.MustEval(`()=>!!document.querySelector('.wb-export [data-wb=download]:enabled')`).Bool() {
+		t.Error("comments or quoted examples blocked export")
+	}
+	click(".wb-export [data-wb=cancel-export]")
 	wbnbSetText(t, page, "missing imported asset", `Dim missingID As Integer = LoadImage("assets/gm-000000000000-missing.png")`)
 	click(".wb-toolbar [data-wb=export]")
 	wbnbWait(t, page, "missing asset warning", `()=>!!document.querySelector('.wb-export [role=status][data-error=true]')`)
 	if !page.MustEval(`()=>document.querySelector('.wb-export [data-wb=download]').disabled && document.querySelector('.wb-export [role=status]').textContent.includes('missing.png')`).Bool() {
 		t.Fatal("export must block a missing asset")
+	}
+	click(".wb-export [data-wb=cancel-export]")
+	page.MustEval(`async()=>{
+		const {EditorView}=await import('/js/vendor/codemirror-bundle.esm.js');
+		window.wbView=EditorView.findFromDOM(document.querySelector('.wb-app .cm-editor'));
+		window.wbPlace=(source,pos)=>wbView.dispatch({changes:{from:0,to:wbView.state.doc.length,insert:source},selection:{anchor:pos}});
+		wbPlace("Option Explicit On\nImport Math\nPrint 42\n",0);
+	}`)
+	insert("2d", "explosion", "LoadImage")
+	if !page.MustEval(`()=>wbView.state.doc.toString().startsWith("Option Explicit On\nImport Math\nDim ")`).Bool() {
+		t.Error("loader precedes a mandatory directive")
+	}
+	page.MustEval(`()=>wbPlace("Print 1 + _\n  2\n",14)`)
+	insert("2d", "explosion", "LoadImage")
+	if !page.MustEval(`()=>wbView.state.doc.toString().endsWith("Print 1 + _\n  2\n")`).Bool() {
+		t.Error("insertion split a continued statement")
+	}
+	page.MustEval(`()=>{
+		const form=WasBasIDE.formSource;
+		const src=form.generate(form.parse(''));
+		wbPlace(src,src.indexOf('GuiAdd')+3);
+	}`)
+	insert("2d", "explosion", "LoadImage")
+	if !page.MustEval(`()=>WasBasIDE.formSource.parse(wbView.state.doc.toString())?.before.includes('LoadImage')`).Bool() {
+		t.Error("insertion damaged the designer block")
+	}
+	click(".wb-toolbar [data-wb=server]")
+	click(".wb-services [data-service=source]")
+	wbnbWait(t, page, "server module", `()=>!!document.querySelector('.wb-tab[aria-selected=true][data-path="server/api.bas"]')`)
+	if !page.MustEval(`()=>document.querySelector('[data-wb=insert-asset]').disabled`).Bool() {
+		t.Error("client loader available in server code")
 	}
 }

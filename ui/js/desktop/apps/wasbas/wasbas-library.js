@@ -123,11 +123,17 @@
             return code + "  ' " + note + (item.frames > 1 ? '\nSetFrames ' + handle + ', ' + item.width + ', ' + item.height : '');
         }
 
+        function canInsertAsset() {
+            const project = state.project, target = assetRoot();
+            if (readonly || !getEditor() || !state.current || !(project?.preview || target)) return false;
+            const path = project.single ? util.normalize(project.root.slice(target.length) + '/' + state.current) : state.current;
+            return /\.bas$/i.test(path) && !/^server\//i.test(path);
+        }
+
         function insertAsset() {
-            if (readonly || !state.current || !getEditor() || state.disposed || busy) return;
+            if (!canInsertAsset() || state.disposed || busy) return;
             const project = state.project, path = state.current, token = state.token;
             const target = assetRoot();
-            if (!project || (!project.preview && !target)) return;
             const dialog = document.createElement('dialog');
             const local = key => t('wasbas.assets.' + key);
             dialog.className = 'wb-agent wb-catalog';
@@ -152,11 +158,24 @@
                 { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
             const active = () => !signal.aborted && !state.disposed && state.project === project && state.token === token && state.current === path;
 
+            // The browser can deliver a queued play event after a search
+            // changes. A detached card must never select the old result.
+            function clearResults() {
+                for (const audio of grid.querySelectorAll('audio')) {
+                    audio.onplay = null;
+                    audio.pause();
+                    audio.removeAttribute('src');
+                    audio.load();
+                }
+                grid.replaceChildren();
+            }
+
             function finish() {
                 if (signal.aborted) return;
                 session.abort();
                 search?.abort();
                 clearTimeout(timer);
+                clearResults();
                 controller.signal.removeEventListener('abort', finish);
                 dialog.close();
                 dialog.remove();
@@ -190,7 +209,7 @@
                 button.append(title, pack);
                 button.setAttribute('aria-pressed', 'false');
                 button.onclick = () => {
-                    if (copying) return;
+                    if (copying || !grid.contains(button)) return;
                     grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
                     button.setAttribute('aria-pressed', 'true');
                     selected = item;
@@ -208,7 +227,7 @@
                 offset = start;
                 selected = null;
                 code.textContent = '';
-                grid.replaceChildren();
+                clearResults();
                 grid.dataset.kind = kind;
                 prev.disabled = next.disabled = insert.disabled = true;
                 result.textContent = t('wasbas.run.loading');
@@ -246,7 +265,7 @@
                         const combined = new Map([...(project.assets || []), ...files]);
                         let total = 0;
                         for (const bytes of combined.values()) total += bytes.byteLength;
-                        if (total > 64 * 1024 * 1024) throw new Error('asset limit');
+                        if (total > 64 * 1024 * 1024) throw Object.assign(new Error(), { code: 'asset_limit' });
                         project.assets = combined;
                     }
                     if (!active()) return finish();
@@ -257,7 +276,8 @@
                     flash(t('wasbas.assets.added', { path: selected.path }));
                 } catch (err) {
                     if (signal.aborted) return;
-                    result.textContent = err.code === 'exists' ? projectErrorText(err) : local('failed');
+                    result.textContent = err.code === 'asset_limit' ? t('wasbas.export.limit')
+                        : err.code === 'file_exists' ? projectErrorText(err) : local('failed');
                     copying = insert.disabled = input.disabled = false;
                 }
             };
@@ -345,6 +365,6 @@
             }
         }, options);
         root.addEventListener('pointerdown', event => { if (!list.contains(event.target)) close(); }, options);
-        return { refresh, mark, keep, insertAsset, dispose: () => controller.abort() };
+        return { refresh, mark, keep, canInsertAsset, insertAsset, dispose: () => controller.abort() };
     };
 })();

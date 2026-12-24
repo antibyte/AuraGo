@@ -42,19 +42,24 @@ func handleWasBasGenerationOptions(s *Server) http.HandlerFunc {
 			out.DefaultProvider = cfg.LLM.Provider
 			out.DefaultModel = cfg.LLM.Model
 		}
-		snapshot, _ := catalog.Load()
+		// The catalog controls suggestions only. A configured chat profile
+		// and a custom model ID work without the optional bundled metadata.
+		var snapshot *catalog.Snapshot
+		if cfg.ModelCatalog.Enabled {
+			snapshot, _ = catalog.Load()
+		}
+		disabled := disabledCatalogProviders(cfg)
 		for i := range cfg.Providers {
 			p := &cfg.Providers[i]
-			if !flowChatProvider(p) {
+			if !wasbasChatProvider(p) {
 				continue
 			}
 			row := wasbasProvider{ID: p.ID, Name: p.Name, Model: p.Model, Models: []string{p.Model}}
-			if snapshot != nil {
-				if provider, ok := snapshot.FindProvider(p.Type); ok {
-					for _, m := range snapshot.Models {
-						if m.Provider == provider.AuraProviderType && m.ID != p.Model && validWasBasModel(m.ID) {
-							row.Models = append(row.Models, m.ID)
-						}
+			if provider, ok := snapshot.FindProvider(p.Type); ok && !provider.CatalogOnly &&
+				!disabled[strings.ToLower(provider.ID)] && !disabled[provider.AuraProviderType] {
+				for _, m := range snapshot.ModelsForProvider(provider.AuraProviderType) {
+					if m.ID != p.Model && wasbasChatModel(*p, m.ID) {
+						row.Models = append(row.Models, m.ID)
 					}
 				}
 			}
@@ -72,6 +77,18 @@ func validWasBasModel(name string) bool {
 	return wasbasModelID.MatchString(name) && !strings.Contains(name, "..") && !strings.Contains(name, "://")
 }
 
+func wasbasChatProvider(p *config.ProviderEntry) bool {
+	return flowChatProvider(p) && !p.HasMaskedCredentials() &&
+		(p.AuthType != "oauth2" || strings.TrimSpace(p.RuntimeAPIKey()) != "")
+}
+
+// Some providers support both chat and media. Apply the same restrictions
+// to the actual selection without changing the configured profile or limits.
+func wasbasChatModel(p config.ProviderEntry, model string) bool {
+	p.Model = model
+	return validWasBasModel(model) && flowChatProvider(&p)
+}
+
 // A blank selection keeps the configured route and failover. Pin explicit
 // selections for this request, including asset searches and compiler repair.
 func wasbasModelRoute(s *Server, cfg *config.Config, id, model string) (*config.Config, llm.ChatClient) {
@@ -83,7 +100,7 @@ func wasbasModelRoute(s *Server, cfg *config.Config, id, model string) (*config.
 		id = cfg.LLM.Provider
 	}
 	provider := cfg.FindProvider(id)
-	if !flowChatProvider(provider) || model != "" && !validWasBasModel(model) {
+	if !wasbasChatProvider(provider) || model != "" && !wasbasChatModel(*provider, model) {
 		return nil, nil
 	}
 	view := llm.TaskProviderConfig(cfg, *provider)

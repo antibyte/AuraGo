@@ -120,7 +120,7 @@
 
     // Catalog files use the project and export budgets. The tighter gallery
     // limits above continue to apply to every example received from the server.
-    const catalogPath = /^assets\/gm-([a-f0-9]{12})-[a-z0-9_-]+\.(png|glb|wav|txt)$/;
+    const catalogPath = /^assets\/gm-([a-f0-9]{12})-(?:[a-z0-9_-]+\.(?:png|glb|wav)|license\.txt)$/;
     const licensePath = key => 'assets/gm-' + key + '-license.txt';
 
     function catalogAssets(encoded) {
@@ -342,23 +342,36 @@
         // Reusing the same pack must never replace a file edited by the user.
         async function importAssets(root, files, signal) {
             guardWrite();
-            const existing = new Set((await listAssets(root)).map(item => item.path));
+            // Mandatory catalog files must still fit in a future offline export.
+            // Other project assets can be deselected in the export dialog.
+            const locked = (await listAssets(root)).filter(item => catalogPath.test(item.path));
+            const existing = new Set(locked.map(item => item.path));
+            let total = locked.reduce((sum, item) => sum + item.size, 0);
             const uploads = [];
             for (const asset of projectAssets(files)) {
                 const path = 'assets/' + asset.name;
                 if (!catalogPath.test(path)) throw codeError('bad_path', { path });
-                if (!existing.has(path)) { uploads.push(asset); continue; }
+                if (!existing.has(path)) {
+                    total += asset.bytes.byteLength;
+                    uploads.push(asset);
+                    continue;
+                }
                 const res = await fetch('/api/wasbas/asset?path=' + encodeURIComponent(root + '/' + path),
                     { signal, credentials: 'same-origin', cache: 'no-store' });
                 const bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
                 if (!bytes || bytes.length !== asset.bytes.length || !bytes.every((b, i) => b === asset.bytes[i])) {
-                    throw codeError('exists', { name: path });
+                    throw codeError('file_exists', { path });
                 }
             }
+            if (total > 64 * 1024 * 1024) throw codeError('asset_limit');
+            // If interrupted, a reusable notice is harmless. A media file
+            // without its required notice would prevent subsequent exports.
+            uploads.sort((a, b) => Number(b.name.endsWith('.txt')) - Number(a.name.endsWith('.txt')));
             for (const asset of uploads) {
                 signal.throwIfAborted();
-                if (await uploadAsset(root + '/assets', asset, signal) !== root + '/assets/' + asset.name) {
-                    throw codeError('exists', { name: asset.name });
+                const path = 'assets/' + asset.name;
+                if (await uploadAsset(root + '/assets', asset, signal) !== root + '/' + path) {
+                    throw codeError('file_exists', { path });
                 }
             }
         }

@@ -460,7 +460,7 @@
             root.querySelector('[data-wb="keep"]').hidden = readonly || !p?.preview;
             nodes.save.disabled = readonly || !p || (!p.preview && !dirtyBuffers().length);
             nodes['insert-asset'].hidden = readonly;
-            nodes['insert-asset'].disabled = !editor || !state.current || !(p?.preview || assetRoot());
+            nodes['insert-asset'].disabled = !library.canInsertAsset();
             nodes['new-file'].disabled = readonly || !p || !!p.single || !!p.preview;
             nodes['new-project'].disabled = readonly;
         }

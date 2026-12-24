@@ -220,9 +220,10 @@
             const token = state.token;
             const request = { prompt: prompt.value.trim() };
             if (provider.value) request.provider_id = provider.value;
-            if (routes.library && !part('assets').checked) request.use_assets = false;
+            if (!routes.library || !part('assets').checked) request.use_assets = false;
             const selectedModel = model.value.trim();
-            if (selectedModel && (provider.value || selectedModel !== routes.default_model)) request.model = selectedModel;
+            const configured = provider.value ? routes.providers.find(p => p.id === provider.value)?.model : routes.default_model;
+            if (selectedModel && selectedModel !== configured) request.model = selectedModel;
             const find = showFile();
             try {
                 const preview = await window.WasBasIDE.createEditor(find('source'), { t, readonly: true, preview: true });

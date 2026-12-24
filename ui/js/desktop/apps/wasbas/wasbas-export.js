@@ -497,9 +497,10 @@
                 const paths = new Set(assets.map(asset => asset.path));
                 const { catalogPath, licensePath } = IDE.projectUtil;
                 for (const file of files) {
-                    for (const [, path] of file.text.matchAll(/"(assets\/gm-[^"\r\n]+)"/gi)) {
+                    if (!/\.bas$/i.test(file.path) || /^server\//i.test(file.path) || !file.text.includes('assets/gm-')) continue;
+                    IDE.lang.eachString(file.text, path => {
                         if (catalogPath.test(path) && !paths.has(path)) throw new Error(t('wasbas.assets.missing', { path }));
-                    }
+                    });
                 }
                 find('fieldset').hidden = !assets.length;
                 for (const asset of assets) {

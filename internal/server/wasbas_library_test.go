@@ -166,6 +166,48 @@ func TestWasBasGenerateModelSelection(t *testing.T) {
 	}
 }
 
+func TestWasBasGenerateModelPolicy(t *testing.T) {
+	s := wasbasGeneratorServer(t, nil)
+	s.Cfg.Providers = []config.ProviderEntry{
+		{ID: "chat", Type: "openai", Model: "my-deployment"},
+		{ID: "masked", Type: "openai", Model: "unusable", APIKey: strings.Repeat("•", 8)},
+		{ID: "offline", Type: "openai", Model: "unusable", AuthType: "oauth2"},
+		{ID: "mixed", Type: "agnes", Model: "agnes-chat"},
+	}
+	for _, tc := range []struct {
+		name        string
+		enabled     bool
+		disabled    []string
+		suggestions bool
+	}{
+		{"enabled", true, nil, true},
+		{"disabled", false, nil, false},
+		{"excluded", true, []string{"OpenAI"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s.Cfg.ModelCatalog.Enabled = tc.enabled
+			s.Cfg.ModelCatalog.DisabledProviders = tc.disabled
+			rr := wasbasLibraryPost(s, "generate/options", "{}")
+			var out wasbasGenerationOptions
+			decodeWasBasBody(t, rr, &out)
+			if len(out.Providers) != 2 || out.Providers[0].ID != "chat" || out.Providers[1].ID != "mixed" {
+				t.Fatal("wrong provider list")
+			}
+			if row := out.Providers[0]; row.Model != "my-deployment" || (len(row.Models) > 1) != tc.suggestions {
+				t.Fatalf("unexpected model suggestions for %s: %d", tc.name, len(row.Models))
+			}
+		})
+	}
+	for _, id := range []string{"agnes-image-1", "agnes/agnes-video-test"} {
+		if view, _ := wasbasModelRoute(s, s.Cfg, "mixed", id); view != nil {
+			t.Fatalf("accepted media override %s", id)
+		}
+	}
+	if view, _ := wasbasModelRoute(s, s.Cfg, "chat", "custom-id"); view == nil || view.LLM.Model != "custom-id" || s.Cfg.Providers[0].Model != "my-deployment" {
+		t.Fatal("catalog settings affected custom model routing")
+	}
+}
+
 func TestWasBasGenerateAssetTool(t *testing.T) {
 	var calls int
 	var image, mesh, sound string
@@ -234,6 +276,17 @@ func TestWasBasGenerateAssetScope(t *testing.T) {
 	}
 	if _, err := tool.collect(`Dim meshID As Integer = LoadMesh("assets/gm-not-a-result.glb")`); err == nil {
 		t.Fatal("accepted guessed catalog path")
+	}
+	// Examples in comments or inside an escaped string are not file requests.
+	for _, example := range []string{
+		`' LoadImage("assets/gm-not-a-result.png")`,
+		`Rem LoadMesh("assets/gm-not-a-result.glb")`,
+		"/'\nLoadSound(\"assets/gm-not-a-result.wav\")\n'/",
+		`Print "Example: ""assets/gm-not-a-result.png"""`,
+	} {
+		if files, err := tool.collect(example); err != nil || len(files) != 0 {
+			t.Errorf("treated inert text as a catalog file: %q", example)
+		}
 	}
 	if files, err := tool.collect("Print 42"); err != nil || len(files) != 0 {
 		t.Fatal("unused results leaked into draft")

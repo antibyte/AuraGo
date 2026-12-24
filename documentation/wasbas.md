@@ -6,7 +6,7 @@ WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (Was
 
 In the AuraGo IDE, choose **Create with agent** on the welcome screen, in the project sidebar or through the command palette (Ctrl+Shift+P). This requires administrator access, a writable desktop and a configured model. Describe what the program should do, including its inputs and expected results. For example, try “Make a multiplication quiz with five questions, a running score and a restart button.”
 
-Leave the provider on **Default** to use the configured route. To pin a provider for this program, select a configured chat provider. Choose a suggested model or enter a model ID supported by that provider. The selection applies to the whole request, including any correction. It leaves the global configuration unchanged.
+Leave the provider on **Default** to use the configured route. To pin a provider for this program, select a configured chat provider. Choose a suggested chat model or enter a model ID supported by that provider. Turning off catalog suggestions leaves configured profiles and custom model IDs available. The selection applies to the whole request, including any correction. It leaves the global configuration unchanged.
 
 Select **Generate program**. The dialog closes and `src/main.bas` opens in a read-only editor. The activity indicator stays visible while the agent writes and the compiler checks the result. Lines appear as the model returns source. Scroll up to read earlier lines. Cancel to return to the previous project.
 
@@ -20,11 +20,11 @@ The IDE asks before discarding unsaved changes. The new program opens as an edit
 
 ## Insert a Game Maker asset
 
-Open a project or a preview and choose **Insert asset** beside the editor tabs. Pick 2D, 3D or sound, then search by name or tag. Try `explosion`, `airliner` or `forest`. Add an action and direction to find a particular animation, for example `boar hit up-right`. Select a result to see its loading code. You can listen to a sound before inserting it.
+Open a client BASIC file in a project or preview and choose **Insert asset** beside the editor tabs. Server modules cannot use these loaders. Pick 2D, 3D or sound, then search by name or tag. Try `explosion`, `airliner` or `forest`. Add an action and direction to find a particular animation, for example `boar hit up-right`. Select a result to see its loading code. You can listen to a sound before inserting it.
 
-WasBas copies the PNG, GLB or WAV and its pack license into `assets/`. The editor inserts a working `LoadImage`, `LoadMesh` or `LoadSound` assignment with a comment naming the asset and pack. Multi-frame images also get `SetFrames`. Repeated insertions reuse identical files and give each handle a distinct name. Changed files are protected. Undo removes the inserted code and leaves the files available to other code.
+WasBas copies the PNG, GLB or WAV and its pack license into `assets/`. The editor inserts a working `LoadImage`, `LoadMesh` or `LoadSound` assignment with a comment naming the asset and pack. Multi-frame images also get `SetFrames`. WasBas keeps `Option` and `Import` lines first. With the cursor inside a generated form, the loader goes above the form so the designer can still edit it. Repeated insertions reuse identical files and give each handle a distinct name. Changed files are protected. Undo removes the inserted code and leaves the files available to other code.
 
-Generated programs bring along the assets they reference from the search. An unsaved preview keeps these files and any manual additions in memory. Save the preview to write them to the new project. Export or install directly from either a preview or a saved project. Imported assets and license notices stay selected automatically. A missing referenced catalog file or pack license blocks export. The player reads the packaged files offline without Game Maker. The export limits are 16 MiB per file and 64 MiB total.
+Generated programs bring along the assets they reference from the search. An unsaved preview keeps these files and any manual additions in memory. Save the preview to write them to the new project. Export or install directly from either a preview or a saved project. Imported assets and license notices stay selected automatically. A missing referenced catalog file or pack license blocks export. Commented examples do not require assets. If an import is interrupted after the license is saved, repeat the import to reuse it. The player reads the packaged files offline without Game Maker. The export limits are 16 MiB per file and 64 MiB total.
 
 ## Install on the virtual desktop
 

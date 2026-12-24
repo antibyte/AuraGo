@@ -3,11 +3,12 @@ package server
 import (
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
 	"aurago/internal/security"
+	"aurago/internal/wasbas/lexer"
+	"aurago/internal/wasbas/source"
 )
 
 // A WasBas-only structured reply keeps the catalog available on text-only
@@ -52,12 +53,19 @@ func (tool *wasbasAssetTool) search(response string) (string, error) {
 		"\nSearch is complete. Use only the exact quoted paths from these results. For a sprite strip (frames > 1), call SetFrames handle, width, height after LoadImage. Return only the full BASIC source now.", nil
 }
 
-var wasbasAssetReference = regexp.MustCompile(`(?i)"(assets/gm-[^"\r\n]*)"`)
-
-func (tool *wasbasAssetTool) collect(source string) (map[string][]byte, error) {
+func (tool *wasbasAssetTool) collect(program string) (map[string][]byte, error) {
+	if !strings.Contains(strings.ToLower(program), "assets/gm-") {
+		return nil, nil
+	}
+	// The compiler already distinguishes real literals from documentation,
+	// block comments, and quoted examples within another string.
+	tokens, _ := lexer.Tokenize(source.NewFileSet().Add("src/main.bas", program))
 	var used []*wasbasAsset
-	for _, match := range wasbasAssetReference.FindAllStringSubmatch(source, -1) {
-		item := tool.available[match[1]]
+	for _, token := range tokens {
+		if token.Kind != lexer.STRING || !strings.HasPrefix(strings.ToLower(token.Text), "assets/gm-") {
+			continue
+		}
+		item := tool.available[token.Text]
 		if item == nil {
 			return nil, fmt.Errorf("unknown Game Maker asset")
 		}
