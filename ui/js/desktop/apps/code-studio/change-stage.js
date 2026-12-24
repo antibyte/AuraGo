@@ -79,6 +79,7 @@
         }, answer => {
             if (!answer || whole || tab.gitBase !== base) return;
             // The bar changes at once; the look at Git that follows says the same.
+            tab.gitBaseRead = null; // What is on its way may still have the index of before.
             const index = answer.blob === base.head.blob ? base.head : { ...gitBaseSide({ content: text, blob: answer.blob }) };
             takeGitBase(tab, { ...base, index });
         });

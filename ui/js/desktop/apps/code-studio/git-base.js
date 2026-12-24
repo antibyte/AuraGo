@@ -13,6 +13,7 @@
 
     const CHANGES = window.CodeStudioChangeModel;
     const GIT_BASE_RETRY_MS = 4000;
+    const GIT_BASE_PATIENCE_MS = 15000; // a request without an answer for so long holds up nobody
 
     // The repository a file belongs to, null for a file outside of all of them.
     function gitBaseRepository(path) {
@@ -45,14 +46,22 @@
         if (!isSourceTab(tab) || tab.problem || !target.cmModule || target.editorType !== 'codemirror' || !workspaceHas('git', target)) return;
         const { path } = tab;
         const turn = target.gitBaseTurn || 0;
-        if (tab.gitBaseRead && tab.gitBaseRead.turn === turn && tab.gitBaseRead.path === path) return;
+        const running = tab.gitBaseRead && tab.gitBaseRead.path === path ? tab.gitBaseRead : null;
+        if (running && running.turn === turn) return;
         const repository = gitBaseRepository(path);
         const file = repository === null ? '' : gitFileIn(repository, path);
         // Before the first answer nobody knows whether there is a repository.
         if (repository === null && !target.gitReview.found.loaded) return;
-        const read = tab.gitBaseRead = { turn, path };
+        // What is on its way is waited for and then asked again. Thrown away, it would never arrive on a slow computer where
+        // Git is looked at more often than it answers.
+        if (running && !running.done && running.repository === repository && performance.now() - running.since < GIT_BASE_PATIENCE_MS) {
+            running.again = true;
+            return;
+        }
+        const read = tab.gitBaseRead = { turn, path, repository, since: performance.now(), done: false, again: false };
         const none = { repository, file, commit: '', state: 'none', head: null, index: null, conflicted: false, renamedFrom: '' };
         if (repository === null || !file || /(^|\/)\.git(\/|$)/.test(file)) {
+            read.done = true;
             takeGitBase(tab, none);
             return;
         }
@@ -64,7 +73,9 @@
             if (!current()) throw new DOMException('Another answer counts', 'AbortError');
             return answer;
         };
-        const usable = answer => !answer.binary && !answer.truncated && !answer.submodule && !/^(12|16)/.test(answer.mode || '');
+        // An answer that does not say what the text is counts as no answer, never as an empty file.
+        const usable = answer => !answer.binary && !answer.truncated && !answer.submodule && !/^(12|16)/.test(answer.mode || '')
+            && (typeof answer.content === 'string' || !!answer.unchanged || !!answer.missing);
         const take = (answer, side) => (answer.unchanged ? side : runWithInstance(target, () => gitBaseSide(answer)));
         try {
             let answer = await get('HEAD', file, old && old.head);
@@ -100,14 +111,18 @@
                     }
                 }
             }
-            runWithInstance(target, () => takeGitBase(tab, base));
+            read.done = true;
+            runWithInstance(target, () => {
+                takeGitBase(tab, base);
+                if (read.again) loadGitBase(tab);
+            });
         } catch (_) {
             if (tab.gitBaseRead !== read) return;
             // The next look at Git asks again. When nothing happens there, once more after a while.
             tab.gitBaseRead = null;
-            if (tab.gitBaseFailed === turn) return;
+            if (tab.gitBaseFailed === turn && !read.again) return;
             tab.gitBaseFailed = turn;
-            setTimeout(bindInstance(target, () => { if (isLiveInstance(target) && target.openTabs.includes(tab) && editorViewsOf(tab).length) loadGitBase(tab); }), GIT_BASE_RETRY_MS);
+            setTimeout(bindInstance(target, () => { if (isLiveInstance(target) && target.openTabs.includes(tab) && editorViewsOf(tab).length) loadGitBase(tab); }), read.again ? 0 : GIT_BASE_RETRY_MS);
         }
     }
 

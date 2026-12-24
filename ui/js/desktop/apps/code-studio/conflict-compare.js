@@ -43,9 +43,10 @@
         const alive = () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab);
         let merge = null;
         let sizes = null;
-        const tell = (icon, title, again) => {
-            page.innerHTML = `<div class="cs-empty">${csIcon(icon, 28)}<div class="cs-empty-title">${esc(title)}</div>${again ? `<div class="cs-empty-actions"><button type="button" class="cs-btn">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button></div>` : ''}</div>`;
-            if (again) page.querySelector('button').addEventListener('click', bind(() => load()));
+        const tell = (icon, title, reason = '') => {
+            const again = `<button type="button" class="cs-btn">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button>`;
+            page.innerHTML = emptyPage(icon, title, reason, reason ? { actions: again, role: 'alert' } : {});
+            if (reason) page.querySelector('button').addEventListener('click', bind(() => load()));
         };
         const extensions = () => [
             cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(),
@@ -97,7 +98,7 @@
                     sizes.observe(page);
                 });
             } catch (err) {
-                if (alive() && err.name !== 'AbortError') runWithInstance(target, () => tell('error', gitErrorMessage(err) || String(err), true));
+                if (alive() && err.name !== 'AbortError') runWithInstance(target, () => tell('error', tr('codeStudio.conflictCompareFailed', 'The two versions could not be loaded'), errorText(err)));
             }
         };
         load();
