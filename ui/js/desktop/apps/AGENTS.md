@@ -6392,9 +6392,11 @@ registration lives in `internal/desktop/types.go`.
   `node --test ui/js/desktop/apps/code-studio/document-model.test.cjs`.
 - `askChoice()` in `code-studio/dialogs.js` is the question with several buttons: Cancel is always there, Escape and closing
   the window mean cancel, a destructive choice never has the first focus. `askUnsaved(tabs)` offers save, discard and cancel; when a
-  save fails, nothing closes.
+  save fails, nothing closes. `trapDialogFocus()` counts only controls that are visible. Verify
+  `TestCodeStudioEditorDialogsKeepTheFocusBrowser`.
 - Editor strip and crumbs: `openFilePreview()` shows a file in the one preview tab (italic), which typing, a double click,
-  pinning or `openFile()` keeps. Tab elements are persistent. The last crumbs are the symbols at the caret (`crumb-model.js`).
+  pinning or `openFile()` keeps. Tab elements are persistent. The last crumbs are the symbols at the caret (`crumb-model.js`);
+  their list keeps only the rows around the visible part in the page.
   Verify `TestCodeStudioEditorTabsAndCrumbsBrowser`.
 - The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
   `find-marks.js` marks the text, `scroll-marks.js` the scroll bar (`setScrollMarks(view, name, places)`, also for problems and

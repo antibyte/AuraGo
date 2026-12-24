@@ -39,8 +39,9 @@
 .code-studio .cs-editor .cm-lineNumbers .cm-gutterElement { min-width: 20px; padding: 0; font-size: 0.923em; font-variant-numeric: tabular-nums; }
 .code-studio .cs-editor .cm-activeLine { background: var(--cs-current-line); }
 /* The mark of the line is opaque and lies over the selection, so it steps back while something is selected. */
-.code-studio .cs-editor .cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-activeLine { background: none; }
 .code-studio .cs-editor .cm-activeLineGutter { background: var(--cs-current-line); color: var(--cs-text); }
+.code-studio .cs-editor .cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) :is(.cm-activeLine, .cm-activeLineGutter) { background: none; }
+.code-studio .cs-editor .cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-activeLineGutter:has(.cs-lsp-bulb) { background: var(--cs-isle); }
 .code-studio .cs-editor .cm-lineNumbers .cm-activeLineGutter { font-weight: 600; }
 .code-studio .cs-editor .cm-cursor { margin-left: -1px; border-left: 2px solid var(--cs-cursor); }
 .code-studio .cs-editor :is(.cm-selectionBackground, .cm-focused .cm-selectionBackground) { border-radius: 2px; background: var(--cs-selection) !important; }
