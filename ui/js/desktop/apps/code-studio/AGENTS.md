@@ -247,13 +247,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   are not answers. The first focus is never on a button that destroys.
   Verify `TestCodeStudioCommandSearchBrowser`, `TestCodeStudioProjectIndexBrowser` and `node --test` for
   `palette-model`, `project-index-model`, `shortcut-keys` and `commands.test.cjs`.
-- One live `readOnly` policy (`policy.js`) comes from status and
-  `aurago:desktop-policy` events for both editor panes, actions, menus, uploads,
-  terminal and Git. Revocation closes terminal sessions and retains editor and
-  commit drafts. Re-enabling restores controls; Plus opens a new shell. UI guards
-  complement server authorization. Late status replies cannot overwrite a newer
-  policy event; verify `TestDesktopCodeStudioLateStatusKeepsCurrentPolicy`.
-  Insights is disabled without its shared UI;
+- One live `readOnly` policy (`policy.js`) comes from status and `aurago:desktop-policy` events for both editor panes, actions,
+  menus, uploads, terminal and Git. Revocation closes terminal sessions and retains editor and commit drafts. Re-enabling
+  restores controls; Plus opens a new shell. UI guards complement server authorization. Late status replies cannot overwrite a
+  newer policy event; verify `TestDesktopCodeStudioLateStatusKeepsCurrentPolicy`. Insights is disabled without its shared UI;
   source links normalize both workspace-prefixed and relative paths.
 - What a control that is locked says is the short reason of its command (`unavailableReason`), never only grey.
 
@@ -313,14 +310,11 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   at once, can be searched and can be reset alone. A theme preview (`applyColorTheme(id, { preview: true })`) is never stored, and every way
   out calls `restoreAppearance()`. The AI section takes models from the providers of AuraGo; no field for a key belongs
   there, and a setting the server cannot do is not shown. Verify `TestCodeStudioSettingsTabBrowser`.
-- Startup shows the container `state` and `error` in the loading view, and the
-  error view when startup reports an error. The status bar shows
-  `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff`
-  when `network` is `none`, and `codeStudio.idleUntil` once a running container
-  has `last_activity`, `auto_stop_minutes` above zero and no active terminal
-  sessions. Search shows
-  `codeStudio.searchLimit` when the response sets `truncated`; the number of hits
-  stands in the view only, never in the status bar.
+- Startup shows the container `state` and `error` in the loading view, and the error view when startup reports an error. The
+  status bar shows `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff` when `network` is `none`, and
+  `codeStudio.idleUntil` once a running container has `last_activity`, `auto_stop_minutes` above zero and no active terminal
+  sessions. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
+  only, never in the status bar.
 - Initial and reused launches use `openPath`, resolving directories
   before reading files. `openFile` remains the file-specific API. Launch errors
   use the existing status and error surface.
@@ -476,18 +470,13 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `TestCodeStudioGitHistoryBrowser` (its repository is `ui/testdata/code-studio-history-lab.js`).
 - Amend and undo are locked with their reason as soon as a remote branch contains the commit (`gitHeadFacts`); the server checks again
   through `head`. An amend that waits in the commit box ends when the last commit is another one, and the typed text stays.
-- Only explicit actions contact a remote. Show tracking counts from local
-  refs. Confirm branch and destination before the first push to it in a window and
-  before every publication; the request names the tip the user saw. Pull is
-  fast-forward only; when both sides have commits, one question names both numbers
-  before they are merged. Saving a stash (including new files) and applying one
-  (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after
-  workspace writes.
-  A diff stays read-only and submits only the path, source, revision and hunk
-  number for staging. Up to 640 px, give the list and diff the full pane
-  in turn and provide a way back from the review tab.
-  Verify `TestDesktopCodeStudioGit*Browser`, the diff,
-  live policy and workspace tests and all 16 desktop locale files.
+- Only explicit actions contact a remote. Show tracking counts from local refs. Confirm branch and destination before the first
+  push to it in a window and before every publication; the request names the tip the user saw. Pull is fast-forward only; when
+  both sides have commits, one question names both numbers before they are merged. Saving a stash (including new files) and
+  applying one (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after workspace writes. A diff stays
+  read-only and submits only the path, source, revision and hunk number for staging. Up to 640 px, give the list and diff the
+  full pane in turn and provide a way back from the review tab. Verify `TestDesktopCodeStudioGit*Browser`, the diff, live policy
+  and workspace tests and all 16 desktop locale files.
 
 ### Running, terminal and problems
 
@@ -543,36 +532,23 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   without a launch path, opens the available `hello.go`, `hello.py`,
   `hello.c`, `hello.js` and `hello.ts` samples as tabs.
   Verify `TestDesktopCodeStudioC` and the CodeContainer sample/runtime tests.
-- The JavaScript family is a first-class language. `languageForPath`
-  returns `javascript` for `.js`, `.mjs` and `.cjs`, `jsx` for `.jsx`, `typescript`
-  for `.ts` and `tsx` for `.tsx`; the editor picks the CodeMirror dialect from
-  that id and the textarea fallback maps `jsx` to `javascript` and `tsx` to
-  `typescript` for highlight.js. Run executes `.js`, `.mjs` and `.cjs` with
-  `node` and `.jsx`, `.ts` and `.tsx` with `tsx`. The problems panel checks
-  JavaScript with `node --check` and TypeScript with the project compiler when
-  the project has one, otherwise the runtime compiler; `npx --no-install` never
-  resolves a global binary and must not be used for it. The outline shares the
-  JavaScript rules with JSX and adds the TypeScript `interface`, `type` and
-  `enum` declarations for TypeScript and TSX.
-  Verify `TestDesktopCodeStudioNode`.
-- WasBas is a first-class language. `languageForPath` returns
-  `wasbas` for `.bas` (no CodeMirror mode) and Run writes `wasbas-dev run
-  '<workspace>'` when the workspace has an entry file (`wasbas.json`,
-  `src/main.bas` or `main.bas`), so that the modules of the entry resolve, and
-  `wasbas-dev run '<path>'` otherwise. The project check runs `wasbas-dev check
-  .` (source `wasbas-dev`; its `path:line:col: severity CODE: message` and
-  location-less `severity CODE: message` lines become problems). The outline
-  reads `Function`, `Sub`, `Property`, `Operator`, `Class`, `Interface`,
-  `Enum`, `Type`, `Const`, `Dim` and `Static` declarations behind any modifier
-  words, `Dim Shared`, an operator named by its token and a field written
-  without `Dim`. Format Document asks the language server
-  (`textDocument/formatting`) because the image ships no WasBas formatter
-  binary. `lsp-protocol.js` lists five servers (source `wasbas`, binary
-  `wasbas-lsp`), `lsp.js` starts them and `lsp-fixes.js` takes the quick
-  fixes a finding carries in `data`. Verify `node --test
-  ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
-  ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs
-  ui/js/desktop/apps/code-studio/run-command.test.cjs`.
+- The JavaScript family is a first-class language. `languageForPath` returns `javascript` for `.js`, `.mjs` and `.cjs`, `jsx`
+  for `.jsx`, `typescript` for `.ts` and `tsx` for `.tsx`; the editor picks the CodeMirror dialect from that id and the textarea
+  fallback maps `jsx` to `javascript` and `tsx` to `typescript` for highlight.js. Run executes `.js`, `.mjs` and `.cjs` with
+  `node` and `.jsx`, `.ts` and `.tsx` with `tsx`. The problems panel checks JavaScript with `node --check` and TypeScript with
+  the project compiler when the project has one, otherwise the runtime compiler; `npx --no-install` never resolves a global
+  binary and must not be used for it. The outline shares the JavaScript rules with JSX and adds the TypeScript `interface`,
+  `type` and `enum` declarations for TypeScript and TSX. Verify `TestDesktopCodeStudioNode`.
+- WasBas is a first-class language. `languageForPath` returns `wasbas` for `.bas` (no CodeMirror mode) and Run writes
+  `wasbas-dev run '<workspace>'` when the workspace has an entry file (`wasbas.json`, `src/main.bas` or `main.bas`), so that the
+  modules of the entry resolve, and `wasbas-dev run '<path>'` otherwise. The project check runs `wasbas-dev check .` (source
+  `wasbas-dev`; its `path:line:col: severity CODE: message` and location-less `severity CODE: message` lines become problems).
+  The outline reads `Function`, `Sub`, `Property`, `Operator`, `Class`, `Interface`, `Enum`, `Type`, `Const`, `Dim` and `Static`
+  declarations behind any modifier words, `Dim Shared`, an operator named by its token and a field written without `Dim`. Format
+  Document asks the language server (`textDocument/formatting`) because the image ships no WasBas formatter binary.
+  `lsp-protocol.js` lists five servers (source `wasbas`, binary `wasbas-lsp`), `lsp.js` starts them and `lsp-fixes.js` takes the
+  quick fixes a finding carries in `data`. Verify `node --test ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
+  ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs ui/js/desktop/apps/code-studio/run-command.test.cjs`.
 
 ### Aura and the preview
 

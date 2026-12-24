@@ -194,7 +194,7 @@
         instances.forEach(instance => {
             instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path), instance, tab); });
             const { messageDraft } = instance.gitReview;
-            if (messageDraft && instance.gitCommitMessage) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
+            if (messageDraft && hasCommitText(instance)) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
         });
         return owners;
     }
@@ -421,10 +421,13 @@
 
     /* ---- The message of a commit ---- */
 
-    // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft.
+    // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft. While the last
+    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction.
+    function hasCommitText(instance) { return !!(instance.gitCommitMessage || (instance.gitReview.amend && instance.gitReview.amend.draft)); }
+
     function followCommitDraft() {
         const owner = state.gitReview.messageDraft = state.gitReview.messageDraft || {};
-        if (!state.gitCommitMessage) dropDraft(owner);
+        if (!hasCommitText(state)) dropDraft(owner);
         else if (draftsWanted()) scheduleDraft(owner, writeCommitDraft);
     }
 
@@ -432,8 +435,8 @@
         const owner = state.gitReview.messageDraft;
         clearTimeout(owner.draftTimer);
         owner.draftSince = 0;
-        const message = state.gitCommitMessage;
-        if (message && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, message, {});
+        const { amend } = state.gitReview;
+        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', amend ? { amend: { ...amend } } : {});
     }
 
     // Before the window shows another repository or workspace: the copy stays and waits there.
@@ -451,6 +454,7 @@
             // The message Git prepared for a merge is no text of the user.
             if (state.gitCommitMessage && state.gitCommitMessage !== state.gitReview.prepared) return;
             state.gitCommitMessage = found.text;
+            state.gitReview.amend = found.draft.amend || null;
             state.gitReview.messageDraft = { draft: { key: found.draft.key, id: found.draft.id } };
             renderGitCommit();
         });

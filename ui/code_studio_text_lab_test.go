@@ -218,7 +218,12 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 			answer(200, map[string]any{"status": "ok", "truncated": false, "repositories": []any{map[string]any{"path": "", "branch": "main", "head": strings.Repeat("1", 40)}}})
 		case route == "git/status":
 			answer(200, map[string]any{"status": "ok", "is_repo": true, "branch": "main", "tracking": map[string]any{"remotes": []any{}, "upstream": "", "ahead": 0, "behind": 0},
-				"changes": []any{map[string]string{"path": "go.mod", "index": "M", "worktree": " "}}, "log": []any{}})
+				"changes": []any{map[string]string{"path": "go.mod", "index": "M", "worktree": " "}}, "log": []any{map[string]string{"hash": strings.Repeat("1", 40), "message": "First"}}})
+		case route == "git/graph":
+			answer(200, map[string]any{"status": "ok", "head": strings.Repeat("1", 40), "branch": "main", "refs": []any{}, "more": false, "commits": []any{
+				map[string]any{"hash": strings.Repeat("1", 40), "parents": []any{}, "author": "Ada", "date": "2026-12-20T10:00:00Z", "subject": "First", "refs": []any{}}}})
+		case route == "git/show":
+			answer(200, map[string]any{"status": "ok", "hash": strings.Repeat("1", 40), "subject": "First", "body": "", "files": []any{}})
 		case route == "git/commit":
 			answer(200, map[string]any{"status": "ok", "hash": strings.Repeat("2", 40)})
 		default:

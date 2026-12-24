@@ -184,6 +184,19 @@ func TestCodeStudioCommitMessageIsKeptBrowser(t *testing.T) {
 	lab.do(`const id=ks.windows()[0].windowId;await codeStudioTest.closeWindow(id);await csWait(()=>!ks.windows().length);codeStudioTest.openApp('code-studio');await csWait(()=>ks.windows().length===1&&ks.windows()[0].booted)`)
 	show()
 	lab.until("the message in a new window", message+`.value==='Explain why'`)
+
+	// Correcting the last commit puts another text into the field. Both survive.
+	lab.do(`ks.command(0,'git-amend')`)
+	lab.until("the message of the last commit", message+`.value==='First'`)
+	lab.click(message)
+	lab.press(input.ControlLeft, input.End)
+	lab.keys(" and better")
+	time.Sleep(2500 * time.Millisecond)
+	lab.crash()
+	show()
+	lab.until("the correction after a crash", message+`.value==='First and better'`)
+	lab.do(`ks.root(0).querySelector('[data-git-amend-cancel]').click()`)
+	lab.until("the message that was typed before it", message+`.value==='Explain why'`)
 }
 
 func TestCodeStudioSaveDuringRenameBrowser(t *testing.T) {
