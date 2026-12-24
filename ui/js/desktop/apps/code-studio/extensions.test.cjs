@@ -324,15 +324,18 @@ test('events stay in their window, a listener of the bundle hears all, closing a
 
 test('a shortcut is written in one form everywhere', () => {
     const source = read('shortcuts.js');
-    const from = source.indexOf('    function shortcutText(');
-    const make = isMacKeyboard => vm.runInNewContext(`(() => { const isMacKeyboard = ${isMacKeyboard}; const tr = (key, text) => (key === 'codeStudio.keyCtrl' ? 'Strg' : text); ${source.slice(from, source.indexOf('/* ---- The overview', from))} return shortcutText; })()`);
+    const labels = source.slice(source.indexOf('/* ---- What is written on the keys ---- */'));
+    const model = { exports: {} };
+    vm.runInNewContext(read('shortcut-keys.js'), { module: model, window: {} });
+    const make = mac => vm.runInNewContext(`(() => { const tr = (key, text) => (key === 'codeStudio.keyCtrl' ? 'Strg' : text); ${labels} return shortcutText; })()`,
+        { SHORTCUTS: model.exports, studioKeyboard: () => ({ mac, layout: model.exports.US }) });
     const pc = make(false);
     assert.equal(pc('Ctrl+P'), 'Strg P');
     assert.equal(pc('Ctrl+Shift+U'), 'Strg \u21e7 U');
     assert.equal(pc('Ctrl+Enter'), 'Strg \u21b5');
     assert.equal(pc('Alt+Up'), 'Alt \u2191');
     assert.equal(pc(''), '');
-    assert.equal(make(true)('Ctrl+Shift+U'), '\u2318\u21e7U');
+    assert.equal(make(true)('Ctrl+Shift+U'), '\u21e7\u2318U');
     // No part asks for another form or writes the keys by hand.
     fs.readdirSync(__dirname).filter(name => name.endsWith('.js')).forEach(name => {
         const text = read(name).replace(/^\s*\/\/.*$/gm, '');

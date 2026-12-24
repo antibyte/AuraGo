@@ -143,7 +143,7 @@ func TestCodeStudioStylesFollowTheLayoutModel(t *testing.T) {
 	query := regexp.MustCompile(`@container code-studio \(width < (\d+)px\)`)
 	css, used := "", map[int]bool{}
 	for _, sheet := range sheets {
-		source := readDesktopAssetText(t, sheet)
+		source := strings.ReplaceAll(readDesktopAssetText(t, sheet), "\r\n", "\n") // As Git checks them out on Windows
 		css += source
 		if opened, understood := strings.Count(source, "@container code-studio"), len(query.FindAllString(source, -1)); opened != understood {
 			t.Errorf("%s: %d container queries, only %d of them have the form (width < N px)", sheet, opened, understood)

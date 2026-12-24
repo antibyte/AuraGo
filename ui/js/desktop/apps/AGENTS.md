@@ -6278,11 +6278,34 @@ registration lives in `internal/desktop/types.go`.
   the active, visible window takes it, unless a dialog is open. Verify `TestCodeStudioSurfaceTwoWindowsBrowser`.
 - Code Studio writes no keyboard shortcuts on `(hover: none) and (pointer: coarse)`, apart from
   the overview that lists them. Verify `TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser`.
+- Every Code Studio menu entry, palette entry and shortcut is one command of `registerCommand`; `STUDIO_MENUS` in
+  `commands.js` only names ids. A command missing from the menus belongs in the exceptions of `commands.test.cjs`
+  with a reason. Other words people use for a command, German and English, stand in `command-words.js`.
+  A command with `when` also gets `why: () => text`, a short sentence that menus, the search and the shortcut show while
+  it cannot run (`commandReason`). `commands.test.cjs` fails for a command that turns grey without a reason.
+- `shortcut-keys.js` (pure) decides what a key press means: letters by what is written on the key, signs by the key of
+  the actual keyboard (`navigator.keyboard`, otherwise the English or German layout). AltGr never runs a command. A
+  shortcut the browser keeps for itself is not shown there; give the command a second one that works
+  (`moreShortcuts`), and list the kept ones in `BROWSER_KEYS`. In an installed app window the usual keys work too.
+- In the terminal the keys belong to the shell. `worksInTerminal` lets through only `Ctrl+J`, `Ctrl+P`, `F5`, the zoom
+  keys, the key of the terminal itself and what has Ctrl+Shift or Ctrl+Alt (not copy and paste). A key the shell gets
+  must not reach the desktop either. Verify `TestCodeStudioShortcutsBrowser`.
+- The command search has one field with prefixes: `>` commands, `@` symbols of the file, `#` symbols of the project,
+  `:` line, none for everything. The prefix is part of the text; chips and shortcuts only set it. Late results never move
+  the chosen row or a row above it (`mergeGroups`); a new letter sorts anew. An empty result names the next step.
+- Ranking lives in `palette-model.js` (pure). Before changing a weight add the input and the expected first hit to
+  `palette-model.test.cjs`; 20,000 files stay below 50 ms per key.
+- `project-index.js` keeps one list of files per workspace, shared by its windows: one script through
+  `POST /api/code-studio/exec` (`indexScript`, POSIX sh, works without Git), or the folders through `GET /files` where
+  no command may run. `projectFiles()` hands it out. A cut-off list says so in the palette. Test fixtures recognise the
+  script by `codeStudioIndexMarker` and do not count it as a command somebody ran.
 - The command palette captures its originating window and uses
-  `CodeStudioApp.command(name, args, windowId)` and `knownFiles(windowId)`;
+  `CodeStudioApp.command(name, args, windowId)`;
   never dispatch synthetic keys or click hidden buttons from the palette.
   Palette and shortcut overlays close with their owner; closing another window
   must leave them intact. Dialogs trap keyboard focus and restore it on close.
+  Verify `TestCodeStudioCommandSearchBrowser`, `TestCodeStudioProjectIndexBrowser` and `node --test` for
+  `palette-model`, `project-index-model`, `shortcut-keys` and `commands.test.cjs`.
 - Code Studio uses one live `readOnly` policy from status and
   `aurago:desktop-policy` events for both editor panes, actions, menus, uploads,
   terminal and Git. Revocation closes terminal sessions and retains editor and
@@ -8038,9 +8061,14 @@ Verification (System World):
   the status bar and the path above the editor.
 - `code-studio/overlay-model.js`, `overlays.js` - Popovers, menus and bottom
   sheets with one stack per window.
-- `code-studio/commands.js`, `shortcuts.js`, `command-palette.js`, `app.js` -
-  Command registry and menus, keys and their overview, the palette, and
-  `window.CodeStudioApp`, which closes the shared IIFE.
+- `code-studio/commands.js`, `command-words.js`, `shortcut-keys.js`, `shortcuts.js`,
+  `shortcut-sheet.js` - Command registry and menus, other words for commands, key
+  model, key handling and the overview of all shortcuts with its search.
+- `code-studio/palette-model.js`, `command-palette-sources.js`,
+  `command-palette.js` - Ranking and prefixes without DOM, what the command search
+  finds, and its window. `project-index-model.js` and `project-index.js` own the
+  list of files and the search for symbols in the project.
+- `code-studio/app.js` - `window.CodeStudioApp`; closes the shared IIFE.
 - `code-studio/project.js`, `run-entries.js` - Project name and what can be run
   in it.
 - `code-studio/tabs.js` - Window-local navigation, pins, tab picker,

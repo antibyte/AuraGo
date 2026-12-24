@@ -1,235 +1,395 @@
-    // The palette: files and commands in one list, ":" goes to a line and "@" to a symbol of the open file. The commands
-    // come from the registry. There is one palette for all windows; it belongs to the window that opened it.
+    // The command search: one field for files, commands, symbols, lines and questions. The first character says what is searched,
+    // see PALETTE_MODES. What it finds comes from command-palette-sources.js. There is one search for all windows; it belongs to
+    // the window that opened it.
+    //
+    // Files and symbols can arrive late. The chosen row stays chosen then, and nothing above it moves (mergeGroups).
 
-    const palette = { owner: null, element: null, items: [], selected: 0, query: '', release: null };
+    let palette = null;
+    const PALETTE_STEPS = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
 
-    // How well a text fits: at the start of a word is better than inside of one, letters in order are the last resort.
-    function paletteScore(query, text) {
-        const wanted = query.toLowerCase();
-        const value = String(text || '').toLowerCase();
-        const at = value.indexOf(wanted);
-        if (at === 0) return 4;
-        if (at > 0) return /[a-z0-9]/.test(value[at - 1]) ? 2 : 3;
-        let index = 0;
-        for (const letter of value) if (letter === wanted[index]) index += 1;
-        return index === wanted.length ? 1 : 0;
+    /* ---- Drawing ---- */
+
+    function markedText(text, marks) {
+        let at = 0;
+        const html = (marks || []).map(([from, to]) => {
+            const part = `${esc(text.slice(at, from))}<mark>${esc(text.slice(from, to))}</mark>`;
+            at = to;
+            return part;
+        });
+        return html.join('') + esc(text.slice(at));
     }
 
-    function paletteHighlight(text, query) {
-        const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-        if (at >= 0) return `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + query.length))}</mark>${esc(text.slice(at + query.length))}`;
-        let index = 0;
-        return Array.from(text, letter => {
-            if (index >= query.length || letter.toLowerCase() !== query[index].toLowerCase()) return esc(letter);
-            index += 1;
-            return `<mark>${esc(letter)}</mark>`;
+    // A long name or folder is cut in the middle, because its ending says most. ending: how many characters always stay.
+    function cutText(text, marks, ending) {
+        if (!ending) return markedText(text, marks);
+        const at = text.length - ending;
+        const part = (from, to) => markedText(text.slice(from, to), (marks || []).map(([a, b]) => [Math.max(a, from) - from, Math.min(b, to) - from]).filter(([a, b]) => a < b));
+        return `<span class="cs-cp-start">${part(0, at)}</span><span class="cs-cp-ending">${part(at, text.length)}</span>`;
+    }
+
+    // Of a file name the last letters with the type, of a folder the last one.
+    const nameEnding = (row, text) => (row.cut && text.length > 36 ? 14 : 0);
+    const folderEnding = (row, text) => (row.cut && text.length > 36 ? Math.min(26, text.length - Math.max(0, text.lastIndexOf('/'))) : 0);
+
+    function paletteRowHtml(row, index) {
+        const end = row.off || row.end;
+        return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(row.title)}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
+            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row.label, row.marks, nameEnding(row, row.label))}</span>
+            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row.detail, row.detailMarks, folderEnding(row, row.detail))}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${esc(end)}</span>` : ''}
+        </div>`;
+    }
+
+    function drawPalette() {
+        const { list, input, groups } = palette;
+        const rows = [];
+        const html = groups.map(group => {
+            const shown = group.rows.slice();
+            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: tr('codeStudio.moreFiles', '{{count}} more files', { count: (group.total - shown.length).toLocaleString() }), more: true });
+            const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
+            const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
+            const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';
+            return `<div role="group"${group.label ? ` aria-label="${esc(group.label)}"` : ''}>${head}${text ? `<div class="cs-cp-empty${group.label ? ' is-inline' : ''}">${esc(text)}</div>` : ''}${items}</div>`;
         }).join('');
+        palette.rows = rows;
+        if (palette.html !== html) list.innerHTML = palette.html = html;
+        input.setAttribute('aria-expanded', String(rows.length > 0));
+        const { mode } = palette.query;
+        palette.element.querySelectorAll('[data-cp-mode]').forEach(chip => setAttribute(chip, 'aria-pressed', String(chip.dataset.cpMode === mode)));
+        setText(palette.element.querySelector('[data-cp-enter]'), mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
+        palette.element.querySelector('.cs-palette-side').hidden = mode === 'commands' || mode === 'symbols' || mode === 'line';
+        const note = paletteNote(mode, groups);
+        const noteElement = palette.element.querySelector('[data-cp-note]');
+        setText(noteElement, note.text);
+        setAttribute(noteElement, 'title', note.title || note.text || null);
+        palette.element.classList.toggle('has-note', !!note.text);
+        choosePaletteRow(rows.findIndex(row => row.key === palette.chosen));
+        announcePalette();
     }
 
-    function paletteFiles() {
-        const seen = new Set();
-        const files = [];
-        const add = (path, group) => {
-            if (!path || seen.has(path)) return;
-            seen.add(path);
-            files.push({ type: 'file', group, path, label: baseName(path), detail: codeStudioDesktopPath(parentPath(path)) });
-        };
-        state.openTabs.filter(isSourceTab).forEach(tab => add(tab.path, 'recent'));
-        state.recentFiles.slice(0, 8).forEach(path => add(path, 'recent'));
-        knownFiles().forEach(file => add(file.path, 'files'));
-        return files;
+    // What a screen reader hears once the typing rests: the count, or the sentence when nothing was found. The rows below
+    // that sentence are ways on, not results.
+    function announcePalette() {
+        const session = palette;
+        clearTimeout(session.announce);
+        session.announce = setTimeout(bind(() => {
+            if (palette !== session) return;
+            const hint = session.groups.find(group => group.empty && (group.id === 'none' || !session.rows.length));
+            setText(session.element.querySelector('[data-cp-status]'), hint ? hint.empty : session.rows.length ? tr('codeStudio.resultCount', 'Results: {{count}}', { count: session.rows.length }) : '');
+        }), 500);
     }
 
-    function paletteCommands() {
-        return availableCommands().filter(command => command.id !== 'command-palette' && command.id !== 'go-to-file')
-            .map(command => Object.assign({ type: 'command', group: 'commands' }, command));
-    }
+    /* ---- What is chosen ---- */
 
-    function paletteHint(label, icon) {
-        return [{ type: 'hint', group: 'target', icon, label }];
-    }
-
-    function paletteLine(rest) {
-        const tab = activeTab();
-        if (!isSourceTab(tab)) return paletteHint(tr('codeStudio.noFileOpen', 'No file open'), 'goto-line');
-        const view = focusedEditorView(tab);
-        const count = view && view.state && view.state.doc ? view.state.doc.lines : String(tab.content || '').split('\n').length;
-        const match = /^\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(rest);
-        if (!match) return paletteHint(tr('codeStudio.goToLineHint', 'Type a line number between 1 and {{count}}. Add :column to jump to a column.', { count }), 'goto-line');
-        const line = Math.min(Math.max(1, Number(match[1])), count);
-        const column = match[2] ? Math.max(1, Number(match[2])) : 0;
-        return [{
-            type: 'line', group: 'target', icon: 'goto-line', line, column: column || 1,
-            label: column ? tr('codeStudio.goToLineColumnItem', 'Go to line {{line}}, column {{column}}', { line, column }) : tr('codeStudio.goToLineItem', 'Go to line {{line}}', { line })
-        }];
-    }
-
-    function paletteSymbols(query) {
-        if (!isSourceTab(activeTab())) return paletteHint(tr('codeStudio.noFileOpen', 'No file open'), 'symbol');
-        const symbols = documentSymbols().map(symbol => ({
-            type: 'line', group: 'target', icon: 'symbol', label: symbol.name, line: symbol.line, column: symbol.column,
-            detail: symbol.kind + ' · ' + tr('codeStudio.cursorPosition', 'Ln {{line}}, Col {{column}}', { line: symbol.line, column: symbol.column }),
-            score: query ? paletteScore(query, symbol.name) : 1
-        })).filter(symbol => symbol.score);
-        if (query) symbols.sort((a, b) => b.score - a.score);
-        return symbols.length ? symbols : paletteHint(tr('codeStudio.noOutline', 'No symbols found in this file.'), 'symbol');
-    }
-
-    function paletteItems(query) {
-        if (query[0] === ':') return paletteLine(query.slice(1));
-        if (query[0] === '@') return paletteSymbols(query.slice(1).trim());
-        const files = paletteFiles();
-        if (!query) return [...files.filter(file => file.group === 'recent'), ...paletteCommands()];
-        const rank = item => Object.assign(item, { score: Math.max(paletteScore(query, item.label) * 2, item.path ? paletteScore(query, codeStudioDesktopPath(item.path)) : 0) });
-        const found = list => list.map(rank).filter(item => item.score).sort((a, b) => b.score - a.score);
-        const hits = [found(files).slice(0, 60).map(item => Object.assign(item, { group: 'files' })), found(paletteCommands())];
-        // The group with the best match stands first.
-        return (hits[1][0]?.score || 0) > (hits[0][0]?.score || 0) ? hits.reverse().flat() : hits.flat();
-    }
-
-    function renderPaletteItems() {
-        const { element, query } = palette;
-        const list = element.querySelector('[data-cp-results]');
-        const input = element.querySelector('input');
-        const names = {
-            recent: tr('codeStudio.paletteRecent', 'Recently opened'), files: tr('codeStudio.files', 'Files'), commands: tr('codeStudio.commands', 'Commands'),
-            target: query[0] === '@' ? tr('codeStudio.symbols', 'Symbols') : tr('codeStudio.goToLine', 'Go to Line...')
-        };
-        const marked = query[0] === '@' ? query.slice(1).trim() : query[0] === ':' ? '' : query;
-        let group = '';
-        list.innerHTML = palette.items.map((item, index) => {
-            const head = item.group === group ? '' : `<div class="cs-cp-section-label" role="presentation">${esc(names[item.group])}</div>`;
-            group = item.group;
-            const sign = item.type === 'file' ? fileBadge(item.path) : csIcon(item.icon || 'command', 16);
-            return `${head}<div class="cs-cp-item${item.type === 'hint' ? ' cs-cp-hint' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false">
-                <span class="cs-cp-item-icon">${sign}</span><span class="cs-cp-item-label">${paletteHighlight(item.label, marked)}</span>
-                ${item.detail ? `<span class="cs-cp-item-path">${esc(item.detail)}</span>` : ''}${item.shortcut ? `<kbd class="cs-kbd">${esc(shortcutText(item.shortcut))}</kbd>` : ''}
-            </div>`;
-        }).join('') || `<div class="cs-cp-empty" role="status">${esc(tr('codeStudio.noResults', 'No results found'))}</div>`;
-        input.setAttribute('aria-expanded', String(palette.items.length > 0));
-        list.scrollTop = 0;
-        selectPaletteItem(0);
-    }
-
-    function selectPaletteItem(index, scroll) {
-        const { element } = palette;
-        palette.selected = Math.max(0, Math.min(index, palette.items.length - 1));
-        element.querySelectorAll('.cs-cp-item').forEach(row => {
-            const selected = Number(row.dataset.index) === palette.selected;
-            row.classList.toggle('selected', selected);
-            row.setAttribute('aria-selected', String(selected));
-            if (selected && scroll) row.scrollIntoView({ block: 'nearest' });
+    function choosePaletteRow(index, options) {
+        const { list, input, rows } = palette;
+        const row = rows[index];
+        palette.chosen = row ? row.key : '';
+        list.querySelectorAll('.cs-cp-item').forEach(element => {
+            const selected = Number(element.dataset.index) === index;
+            element.classList.toggle('selected', selected);
+            setAttribute(element, 'aria-selected', String(selected));
+            if (selected && options && options.scroll) {
+                element.scrollIntoView({ block: 'nearest' });
+                if (index === 0) list.scrollTop = 0; // With the heading above it.
+            }
         });
-        setAttribute(element.querySelector('input'), 'aria-activedescendant', palette.items.length ? 'cs-cp-' + palette.selected : null);
+        setAttribute(input, 'aria-activedescendant', row ? 'cs-cp-' + index : null);
+        if (row && row.line && (palette.query.text || options)) peekAtLine(row.line);
     }
 
-    function runPaletteItem(index, side) {
-        const item = palette.items[index];
-        const instance = palette.owner;
-        if (!item || item.type === 'hint') return;
-        closePalette();
-        if (!isLiveInstance(instance)) return;
-        runWithInstance(instance, () => {
-            if (item.type === 'line') jumpToLine(item.line, item.column);
-            else if (item.type === 'file') (side ? openToSide(item.path) : openFile(item.path).then(bind(focusEditor)).catch(bind(showOperationError)));
-            else runCommand(item.id);
-        });
+    const chosenPaletteIndex = () => palette.rows.findIndex(row => row.key === palette.chosen);
+
+    // Single steps go round, larger ones stop at the end.
+    function stepPalette(step) {
+        const last = palette.rows.length - 1;
+        if (last < 0) return;
+        const next = chosenPaletteIndex() + step;
+        const index = Math.abs(step) > 1 ? Math.max(0, Math.min(next, last)) : next < 0 ? last : next > last ? 0 : next;
+        choosePaletteRow(index, { scroll: true });
     }
+
+    // The editor behind the search shows the line of the chosen row. Leaving without a choice leads back to where it was.
+    function peekAtLine(line) {
+        const view = focusedEditorView(activeTab());
+        const cm = state.cmModule;
+        if (!view || !view.scrollDOM || !cm || !cm.EditorView) return;
+        if (!palette.scroll) palette.scroll = { view, effect: view.scrollSnapshot ? view.scrollSnapshot() : null };
+        const { doc } = view.state;
+        view.dispatch({ effects: cm.EditorView.scrollIntoView(doc.line(Math.min(line, doc.lines)).from, { y: 'center' }) });
+    }
+
+    // What fits best is chosen, a sentence goes to Aura. Nothing is chosen while the best row can still be missing: as long as
+    // the list of files is being read, and when only weak hits stand there and the symbols of the project are on their way. A
+    // list that takes long does not keep a name that fits exactly waiting.
+    function firstChoice(groups, query) {
+        const rows = groups.flatMap(group => group.rows);
+        const aura = rows.find(row => row.key === 'aura');
+        if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
+        const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
+        if (!certain && groups.some(group => group.pending && (group.id === 'files' || !group.rows.length))) return '';
+        if (palette.symbolsPending && query.mode === 'files' && groups[0].best < 780) return '';
+        if (query.mode === 'symbols' && !query.text) {
+            const view = focusedEditorView(activeTab());
+            const line = view && view.state && view.state.doc ? view.state.doc.lineAt(view.state.selection.main.head).number : 0;
+            const before = rows.filter(row => row.line <= line);
+            if (before.length) return before[before.length - 1].key;
+        }
+        const first = rows.find(row => !row.off) || rows[0];
+        return !first || (first.key === 'aura' && palette.symbolsPending) ? '' : first.key;
+    }
+
+    /* ---- Searching ---- */
+
+    // typed: the input has changed, so everything is sorted anew. Otherwise results came late.
+    function updatePalette(typed) {
+        if (typed) {
+            palette.query = PALETTE_MODEL.parseQuery(palette.input.value);
+            palette.more = false;
+            palette.enter = null;
+            wantProjectSymbols();
+        }
+        const { query } = palette;
+        const fresh = paletteGroups(query, palette);
+        palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
+        const waited = !palette.chosen;
+        if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
+        drawPalette();
+        if (typed) {
+            // Setting it lays out the page, so only when it is needed.
+            if (palette.scrolled) palette.list.scrollTop = 0;
+            palette.scrolled = false;
+            if (query.mode === 'symbols' && !query.text) choosePaletteRow(chosenPaletteIndex(), { scroll: true });
+        }
+        if (palette.enter && palette.chosen) runPaletteRow(chosenPaletteIndex(), palette.enter.side);
+    }
+
+    // The symbols of the project are asked for once the typing rests, one question after the other. The last one counts.
+    function wantProjectSymbols() {
+        const session = palette;
+        const { mode, text, line } = session.query;
+        const wanted = mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
+        session.symbolError = '';
+        session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
+        clearTimeout(session.symbolTimer);
+        if (!session.symbolsPending) return;
+        session.symbolTimer = setTimeout(bind(async () => {
+            if (palette !== session || session.symbolsRunning) return;
+            session.symbolsRunning = true;
+            while (palette === session && session.symbolsPending) {
+                const asked = session.query.text;
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: err.message }));
+                if (palette !== session || !isLiveInstance(session.owner)) return;
+                if (session.query.text !== asked) continue;
+                session.symbolsPending = false;
+                session.symbolError = error;
+                runWithInstance(session.owner, () => updatePalette(false));
+            }
+            session.symbolsRunning = false;
+        }), 120);
+    }
+
+    // Reads the list of files in the background when it is missing or out of date.
+    function readPaletteFiles() {
+        const session = palette;
+        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+    }
+
+    // Changes the field, for example with the button of a prefix.
+    function setPaletteText(text) {
+        palette.input.value = text;
+        palette.input.focus();
+        palette.input.setSelectionRange(text.length, text.length);
+        updatePalette(true);
+    }
+
+    function runPaletteRow(index, side) {
+        const row = palette.rows[index];
+        // Nothing to choose yet: Enter counts for what arrives.
+        if (!row) palette.enter = { side };
+        else if (row.more) {
+            palette.more = true;
+            const first = palette.rows[index - 1];
+            palette.groups = paletteGroups(palette.query, palette);
+            palette.chosen = first ? first.key : '';
+            drawPalette();
+            stepPalette(1);
+        } else if (row.go !== undefined) setPaletteText(row.go);
+        else if (row.again) {
+            readPaletteFiles();
+            updatePalette(true);
+        }
+        else if (row.run && !row.off) {
+            const { owner } = palette;
+            closePalette(owner.windowId, true);
+            runWithInstance(owner, () => row.run(side));
+        }
+    }
+
+    /* ---- Keys ---- */
+
+    // The shortcuts of the studio work here too. Those that open the search change what is searched, the same one again goes to
+    // the next row. All others close the search first.
+    function runStudioKeyInPalette(event) {
+        const command = canBeShortcut(event) && commandForKey(event, { typing: true });
+        if (!command) return false;
+        const prefix = { 'go-to-file': '', 'command-palette': '>', 'go-to-symbol': '@', 'go-to-project-symbol': '#', 'go-to-line': ':' }[command.id];
+        if (prefix === undefined) {
+            closePalette();
+            runShortcut(command, event);
+        } else if (prefix === palette.query.prefix) stepPalette(1);
+        else setPaletteText(prefix + palette.query.text);
+        return true;
+    }
+
+    function onPaletteKey(event) {
+        if (event.isComposing || event.keyCode === 229) return; // The keys belong to the input method.
+        const inField = event.target === palette.input;
+        const bare = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+        if (PALETTE_STEPS[event.key] && bare) {
+            palette.input.focus();
+            stepPalette(PALETTE_STEPS[event.key]);
+        } else if (event.key === 'Enter' && inField) {
+            const aura = palette.rows.findIndex(row => row.key === 'aura');
+            if (event.shiftKey && aura >= 0) runPaletteRow(aura);
+            else if (!event.repeat) runPaletteRow(chosenPaletteIndex(), event.ctrlKey || event.metaKey);
+        } else if (event.key === 'Escape') closePalette();
+        else if (!runStudioKeyInPalette(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    /* ---- Opening and closing ---- */
 
     function openPalette(windowId, query) {
         closePalette();
         const instance = windowId ? instances.get(windowId) : currentInstance();
         if (!isLiveInstance(instance)) return;
         closeOverlays();
-        const placeholder = tr('codeStudio.cpPlaceholder', 'Search files, commands, tabs...');
+        runWithInstance(instance, () => buildPalette(typeof query === 'string' ? query : ''));
+    }
+
+    function buildPalette(query) {
+        const session = {
+            owner: state, groups: [], rows: [], chosen: '', query: PALETTE_MODEL.parseQuery(query), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
+        };
+        const placeholder = tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
+        const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;
         const element = document.createElement('div');
         element.className = 'cs-command-palette-backdrop';
         element.innerHTML = `<div class="cs-command-palette" role="dialog" aria-modal="true" aria-label="${esc(tr('codeStudio.commandPalette', 'Command Palette'))}">
             <div class="cs-command-palette-input">${csIcon('search', 16)}
                 <input type="text" role="combobox" aria-expanded="true" aria-controls="cs-cp-list" aria-autocomplete="list" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="go" autocapitalize="off">
+                <div class="cs-cp-modes" role="group" aria-label="${esc(tr('codeStudio.paletteModes', 'Search only'))}">
+                    ${PALETTE_MODES.map(([id, prefix, label]) => `<button type="button" class="cs-kbd cs-cp-mode" data-cp-mode="${id}" data-prefix="${esc(prefix)}" aria-pressed="false"><span aria-hidden="true">${esc(prefix)}</span> ${esc(label())}</button>`).join('')}
+                </div>
             </div>
-            <div class="cs-command-palette-results cs-scroll" id="cs-cp-list" data-cp-results role="listbox"></div>
-            <div class="cs-command-palette-foot" aria-hidden="true">
-                <span><kbd class="cs-kbd">:</kbd>${esc(tr('codeStudio.paletteLine', 'Line'))}</span><span><kbd class="cs-kbd">@</kbd>${esc(tr('codeStudio.symbols', 'Symbols'))}</span>
-                <span class="cs-palette-side"><kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter'))}</kbd>${esc(tr('codeStudio.openToSide', 'Open to the Side'))}</span>
-            </div>
+            <div class="cs-command-palette-results cs-scroll" id="cs-cp-list" data-cp-results role="listbox" aria-label="${esc(tr('codeStudio.results', 'Results'))}"></div>
+            <div class="cs-command-palette-foot"><span class="cs-cp-keys" aria-hidden="true">${esc(shortcutText('Up') + shortcutText('Down'))} ${esc(tr('codeStudio.paletteChoose', 'choose'))}</span>
+                <span class="cs-cp-keys" aria-hidden="true">${esc(shortcutText('Enter'))} <span data-cp-enter></span></span><span class="cs-palette-side cs-cp-keys" aria-hidden="true">${esc(shortcutText('Ctrl+Enter'))} ${esc(tr('codeStudio.paletteOpenSide', 'open beside'))}</span>
+                <span class="cs-cp-note" data-cp-note></span></div>
+            <div class="cs-sr" role="status" data-cp-status></div>
         </div>`;
         document.body.append(element);
-        Object.assign(palette, { owner: instance, element, query: typeof query === 'string' ? query : '', release: trapDialogFocus(element) });
-        runWithInstance(instance, placePalette);
-        const input = element.querySelector('input');
-        const list = element.querySelector('[data-cp-results]');
-        const row = event => event.target.closest('.cs-cp-item');
-        const inside = fn => bindInstance(instance, fn);
-        input.value = palette.query;
-        input.addEventListener('input', inside(() => {
-            palette.query = input.value.trim();
-            palette.items = paletteItems(palette.query);
-            renderPaletteItems();
-        }));
-        input.addEventListener('keydown', inside(event => {
-            const steps = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 };
-            if (event.isComposing) return;
-            if (steps[event.key]) {
-                const last = palette.items.length - 1;
-                const next = palette.selected + steps[event.key];
-                selectPaletteItem(Math.abs(steps[event.key]) > 1 ? next : next < 0 ? last : next > last ? 0 : next, true);
-            } else if (event.key === 'Enter') runPaletteItem(palette.selected, event.ctrlKey || event.metaKey);
-            else if (event.key === 'Escape') closePalette();
-            else return;
-            event.preventDefault();
-            event.stopPropagation();
-        }));
-        element.addEventListener('mousedown', event => {
-            if (event.target === element) closePalette();
-            else if (event.target !== input) event.preventDefault(); // The keyboard stays in the field.
-        });
-        list.addEventListener('click', inside(event => { if (row(event)) runPaletteItem(Number(row(event).dataset.index), event.ctrlKey || event.metaKey); }));
-        list.addEventListener('mousemove', inside(event => {
-            const target = row(event);
-            if (target && Number(target.dataset.index) !== palette.selected) selectPaletteItem(Number(target.dataset.index));
-        }));
-        runWithInstance(instance, () => {
-            palette.items = paletteItems(palette.query);
-            renderPaletteItems();
-        });
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        palette = Object.assign(session, { element, input: element.querySelector('input'), list: element.querySelector('[data-cp-results]'), release: trapDialogFocus(element) });
+        placePalette();
+        unfoldPalette();
+        wirePalette(session);
+        session.input.value = query;
+        updatePalette(true);
+        session.input.focus();
+        session.input.setSelectionRange(query.length, query.length);
+        readPaletteFiles();
+        // What comes quickly comes without a notice.
+        session.slowTimer = setTimeout(bind(() => { if (palette === session) { session.slow = true; updatePalette(false); } }), 200);
     }
 
-    // Unfolds out of the command center, over the window it belongs to.
+    function wirePalette(session) {
+        const { element, input, list } = session;
+        const inside = fn => bindInstance(session.owner, event => (palette === session ? fn(event) : undefined));
+        const rowOf = event => { const row = event.target.closest('.cs-cp-item'); return row ? Number(row.dataset.index) : -1; };
+        const place = inside(placePalette);
+        input.addEventListener('input', inside(() => updatePalette(true)));
+        element.addEventListener('keydown', inside(onPaletteKey));
+        element.addEventListener('mousedown', inside(event => {
+            if (event.target === element) closePalette();
+            else if (event.target !== input) event.preventDefault(); // The keyboard stays in the field.
+        }));
+        element.addEventListener('focusout', inside(event => { if (event.relatedTarget && !element.contains(event.relatedTarget)) closePalette(); }));
+        element.querySelector('.cs-cp-modes').addEventListener('click', inside(event => {
+            const chip = event.target.closest('[data-cp-mode]');
+            if (chip) setPaletteText((chip.dataset.cpMode === session.query.mode ? '' : chip.dataset.prefix) + session.query.text);
+        }));
+        list.addEventListener('click', inside(event => { if (rowOf(event) >= 0) runPaletteRow(rowOf(event), event.ctrlKey || event.metaKey); }));
+        // New rows under a pointer that rests do not count as a movement.
+        list.addEventListener('mousemove', inside(event => {
+            const at = `${event.clientX},${event.clientY}`;
+            const moved = session.pointer && session.pointer !== at;
+            session.pointer = at;
+            if (moved && rowOf(event) >= 0 && rowOf(event) !== chosenPaletteIndex()) choosePaletteRow(rowOf(event), {});
+        }));
+        list.addEventListener('scroll', () => { session.scrolled = true; }, { passive: true });
+        window.addEventListener('resize', place);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', place);
+        session.unwire = () => {
+            window.removeEventListener('resize', place);
+            if (window.visualViewport) window.visualViewport.removeEventListener('resize', place);
+        };
+    }
+
+    // In the middle of the window it belongs to, on the line of the field in the deck. A screen keyboard makes it smaller.
     function placePalette() {
         const frame = (state.root.closest('.vd-window') || state.root).getBoundingClientRect();
+        const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const box = palette.element.querySelector('.cs-command-palette');
         const width = Math.min(640, frame.width - 24, window.innerWidth - 24);
         const top = Math.max(8, frame.top + 7);
+        box.classList.toggle('is-narrow', width < 560);
         box.style.width = width + 'px';
         box.style.left = Math.round(Math.max(12, Math.min(frame.left + (frame.width - width) / 2, window.innerWidth - width - 12))) + 'px';
         box.style.top = Math.round(top) + 'px';
-        box.style.maxHeight = Math.round(Math.max(220, Math.min(560, window.innerHeight - top - 16))) + 'px';
+        box.style.maxHeight = Math.round(Math.max(200, Math.min(580, height - top - 16))) + 'px';
     }
 
-    function closePalette(windowId) {
-        if (!palette.element || (windowId && palette.owner.windowId !== windowId)) return;
-        const { element, release } = palette;
-        Object.assign(palette, { owner: null, element: null, items: [], release: null });
-        element.remove();
-        release();
+    // It grows out of the field in the deck. Where that is not on the screen it only fades in.
+    function unfoldPalette() {
+        const box = palette.element.querySelector('.cs-command-palette');
+        const field = state.deck && state.deck.element.querySelector('[data-deck-center]');
+        const from = field && field.getBoundingClientRect();
+        if (!from || !from.width) return;
+        const to = box.getBoundingClientRect();
+        box.classList.add('is-unfolding');
+        box.style.setProperty('--cs-cp-left', Math.max(0, Math.round(from.left - to.left)) + 'px');
+        box.style.setProperty('--cs-cp-right', Math.max(0, Math.round(to.right - from.right)) + 'px');
+        box.style.setProperty('--cs-cp-field', Math.round(from.height) + 'px');
     }
+
+    // done: a row was chosen, so the editor stays where it is.
+    function closePalette(windowId, done) {
+        if (!palette || (windowId && palette.owner.windowId !== windowId)) return;
+        const session = palette;
+        palette = null;
+        [session.announce, session.symbolTimer, session.slowTimer].forEach(clearTimeout);
+        session.unwire();
+        session.element.remove();
+        const { scroll } = session;
+        if (scroll && scroll.effect && !done && scroll.view.dom.isConnected) scroll.view.dispatch({ effects: scroll.effect });
+        session.release();
+    }
+
+    function openCommandSearch(query) { openPalette(state.windowId, query); }
 
     window.CodeStudioCommandPalette = {
         open: openPalette,
-        close: closePalette,
-        toggle(windowId) {
-            if (palette.element && (!windowId || palette.owner.windowId === windowId)) closePalette();
-            else openPalette(windowId);
-        },
+        close: windowId => closePalette(windowId),
         // What is possible has changed, for example the desktop is read-only now.
         refresh(windowId) {
-            if (!palette.element || palette.owner.windowId !== windowId) return;
+            if (!palette || palette.owner.windowId !== windowId) return;
             runWithInstance(palette.owner, () => {
-                palette.items = paletteItems(palette.query);
-                renderPaletteItems();
+                palette.commands = paletteCommands();
+                palette.groups = paletteGroups(palette.query, palette);
+                if (!palette.groups.some(group => group.rows.some(row => row.key === palette.chosen))) palette.chosen = firstChoice(palette.groups, palette.query);
+                drawPalette();
             });
         }
     };
