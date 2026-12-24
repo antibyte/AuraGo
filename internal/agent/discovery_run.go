@@ -214,7 +214,9 @@ func scopedCatalogSchemas(schemas []openai.Tool, dc *DispatchContext) []openai.T
 	if dc == nil {
 		return schemas
 	}
-	catalog := BuildToolCatalog(schemas, schemas, "")
+	// This view only filters supplied schemas. Discovery still needs disabled
+	// entries to distinguish unavailable tools from unknown names.
+	catalog := newToolCatalog(schemas, schemas, "", false)
 	applyCatalogEntryPolicies(catalog, dc)
 	result := make([]openai.Tool, 0, len(schemas))
 	for _, schema := range schemas {

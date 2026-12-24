@@ -9,25 +9,20 @@ import (
 // Hash-based keys should be significantly shorter than full-text keys.
 func TestCacheHashKeyProducesCompactKeys(t *testing.T) {
 	longText := strings.Repeat("This is a long text that would bloat memory as a map key. ", 1000)
-	key := cacheHashKey(longText, "test-model")
+	key := cacheHashKey(longText)
 
-	// Hash key should be very short (base36 of uint64, max ~13 chars)
+	// A fixed-size key must not retain the text.
 	if len(key) > 20 {
 		t.Errorf("cacheHashKey produced unexpectedly long key: %d chars", len(key))
 	}
-	if key == "" {
+	if key == [16]byte{} {
 		t.Error("cacheHashKey should not return empty string")
 	}
 }
 
 func TestCacheHashKeyDifferentInputs(t *testing.T) {
-	key1 := cacheHashKey("hello", "model-a")
-	key2 := cacheHashKey("hello", "model-b")
-	key3 := cacheHashKey("world", "model-a")
-
-	if key1 == key2 {
-		t.Error("different models should produce different keys for same text")
-	}
+	key1 := cacheHashKey("hello")
+	key3 := cacheHashKey("world")
 	if key1 == key3 {
 		t.Error("different texts should produce different keys for same model")
 	}
