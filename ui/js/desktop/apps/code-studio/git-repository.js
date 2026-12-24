@@ -23,6 +23,22 @@
         return isLiveInstance(target) && target.gitReview === review;
     }
 
+    // For an action of several requests: const ask = gitSteps(); await ask(() => apiClient.gitStash(...)). Each of them only
+    // goes to the workspace and the repository the action began in; otherwise it ends with the error workspace_changed.
+    function gitSteps() {
+        const target = state;
+        const review = target.gitReview;
+        return async request => {
+            if (!gitOwnerLive(target, review)) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
+            return runWithInstance(target, request);
+        };
+    }
+
+    // The window went to another workspace in the middle of an action.
+    function showGitStopped(action, detail) {
+        showNotice({ tone: 'warning', stays: true, text: tr('codeStudio.gitStopped', 'The workspace was changed before this was finished: {{action}}', { action }), detail });
+    }
+
     function gitChangeGroups() { return GIT_MODEL.changeGroups(state.gitChanges); }
 
     // Why nothing can be changed now; '' when it can.
@@ -52,8 +68,9 @@
     async function refreshGitStatus(owner) {
         const target = state;
         if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
+        const { workspaceId } = target;
         const request = target.gitRequest = Symbol();
-        const current = () => isLiveInstance(target) && target.gitRequest === request;
+        const current = () => isLiveInstance(target) && target.workspaceId === workspaceId && target.gitRequest === request;
         const available = workspaceHas('git', target);
         let result = null;
         let error = null;
@@ -61,6 +78,7 @@
         if (available) {
             try {
                 if (!target.gitReview.found.loaded) await loadGitRepositories(target);
+                if (!current()) return;
                 result = await runAsyncStep(target, () => apiClient.gitStatus(target.gitRepository));
                 if (current()) operation = await runAsyncStep(target, () => readGitOperation(target, result));
             } catch (err) {
@@ -248,6 +266,7 @@
             return true;
         } catch (err) {
             if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging

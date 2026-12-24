@@ -88,6 +88,7 @@
         const review = target.gitReview;
         const start = gitSyncPlan();
         const live = () => gitOwnerLive(target, review);
+        const ask = gitSteps();
         const inside = fn => runWithInstance(target, fn);
         if (gitBlockedReason() || start.kind === 'none') return false;
         if (start.blocked) {
@@ -100,13 +101,15 @@
         const asked = pushes && start.push && !start.behind;
         if (asked && (!await confirmGitPush(start) || !live())) return false;
         const before = { ahead: start.ahead, behind: 0 };
+        let finished = false;
+        review.aside = '';
         // Every step is a change of its own: afterwards the status is fresh, and the next step goes by it.
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
             return inside(() => gitMutation(label, execute, null, { ...options, step: true }));
         };
-        const request = (action, plan) => () => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream });
+        const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
             // A push alone needs no fetch: the server says when it has something newer.
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
@@ -114,6 +117,7 @@
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New on {{target}}: {{count}} commits', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
+                finished = true;
                 return true;
             }
             if (plan.behind && only !== 'push') {
@@ -129,10 +133,13 @@
                 if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan)) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
+            finished = true;
             return true;
         } finally {
             review.syncing = '';
             if (isLiveInstance(target)) inside(() => {
+                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), review.aside
+                    ? tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: review.aside }) : '');
                 updateGitControls();
                 renderGitLists();
             });
@@ -160,17 +167,20 @@
         const agreed = await inside(() => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }));
         if (!agreed || !gitOwnerLive(target, review)) return false;
         let stash = null;
+        const ask = inside(gitSteps);
         if (!await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            await apiClient.gitStash({ action: 'save', message: GIT_SYNC_STASH });
-            stash = await runAsyncStep(target, newestGitStash);
+            await ask(() => apiClient.gitStash({ action: 'save', message: GIT_SYNC_STASH }));
+            review.aside = GIT_SYNC_STASH; // until they are back
+            stash = await ask(newestGitStash);
         }, { files: true })) return false;
         const pulled = await step(pulling, pull, { files: true });
         const failure = review.note;
         if (!stash || !gitOwnerLive(target, review)) return pulled;
         // The changes come back whether pulling worked or not. The stash goes only after they are there.
         const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
-            await apiClient.gitStash({ action: 'apply', hash: stash.hash });
-            await runAsyncStep(target, () => dropGitStash(stash));
+            await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
+            review.aside = '';
+            await ask(() => dropGitStash(stash));
         }, { files: true });
         if (!gitOwnerLive(target, review)) return false;
         if (!back) {

@@ -126,10 +126,12 @@
         if (gitBlockedReason() || !gitCanStash() || gitNeedsSave(null, () => saveGitStash(name))) return false;
         const files = state.gitChanges.length;
         const root = state.gitRepository;
+        const ask = gitSteps();
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            await apiClient.gitStash({ action: 'save', message: name });
-            saved = await runAsyncStep(target, newestGitStash);
+            await ask(() => apiClient.gitStash({ action: 'save', message: name }));
+            // Only Undo needs it. The changes are put aside either way.
+            saved = await ask(newestGitStash).catch(() => null);
         }, null, { files: true });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
@@ -149,9 +151,10 @@
             showGitNote({ tone: 'warning', text: tr('codeStudio.gitStashNeedsClean', 'Commit or stash your open changes first.') });
             return false;
         }
+        const ask = gitSteps();
         const done = await gitMutation(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
-            await apiClient.gitStash({ action: 'apply', hash: entry.hash });
-            if (drop) await runAsyncStep(target, () => dropGitStash(entry));
+            await ask(() => apiClient.gitStash({ action: 'apply', hash: entry.hash }));
+            if (drop) await ask(() => dropGitStash(entry));
         }, null, { files: true });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
@@ -161,13 +164,14 @@
         return done;
     }
 
-    // Git numbers stashes, and another program may have added one: the number is only used after its hash was checked.
+    // Git numbers stashes, and another program may have added one: the number is only used after its hash was checked, and only
+    // in the repository it was read from.
     async function dropGitStash(entry) {
-        const target = state;
+        const ask = gitSteps();
         const data = await apiClient.gitStashes();
         const index = (data && data.stashes || []).findIndex(item => item.hash === entry.hash);
         if (index < 0) throw Object.assign(new Error('git_target_changed'), { code: 'git_target_changed' });
-        await runAsyncStep(target, () => gitCommand(['stash', 'drop', `stash@{${index}}`]));
+        await ask(() => gitCommand(['stash', 'drop', `stash@{${index}}`]));
     }
 
     async function deleteGitStash(entry) {

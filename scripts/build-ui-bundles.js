@@ -311,6 +311,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/search.js',
       'ui/js/desktop/apps/code-studio/search-results.js',
       'ui/js/desktop/apps/code-studio/replace.js',
+      'ui/js/desktop/apps/code-studio/replace-result.js',
       'ui/js/desktop/apps/code-studio/git-model.js',
       'ui/js/desktop/apps/code-studio/git-repository.js',
       'ui/js/desktop/apps/code-studio/git.js',

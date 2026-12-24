@@ -7,11 +7,12 @@
         if (!result || result.is_repo === false || result.status_failed) return null;
         if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
         const folder = GIT_MODEL.workspacePath(target.gitRepository, '.git');
+        const ask = gitSteps();
         try {
             const listing = await apiClient.files(folder);
             const kind = GIT_MODEL.runningOperation((listing.files || []).map(file => file.name));
             if (!kind || kind === 'rebase' || kind === review.operation) return { kind, message: '' };
-            const prepared = await runAsyncStep(target, () => apiClient.file(folder + '/MERGE_MSG')).catch(() => null);
+            const prepared = await ask(() => apiClient.file(folder + '/MERGE_MSG')).catch(() => null);
             return { kind, message: GIT_MODEL.preparedMessage(prepared && prepared.content) };
         } catch (_) {
             // In a work tree .git is a file. Then Git has the last word when it commits.

@@ -423,11 +423,14 @@
         await runProjectReplace(target, job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
     }
 
-    // Files one after the other; a failing file is reported and the loop goes on.
+    // Files one after the other; a failing file is reported and the loop goes on. It ends when the window shows another
+    // workspace: the same path may be another file there.
     async function runProjectReplace(target, job, files, noMatchGroups, mode) {
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
-        const report = { mode, count: 0, files: 0, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
+        const { workspaceId } = target;
+        const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
+        const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
@@ -435,13 +438,15 @@
         });
         try {
             for (const file of files) {
-                if (!isLiveInstance(target)) return null;
+                if (!here()) break;
                 let outcome;
                 try {
-                    outcome = await projectReplaceInFile(target, file, job);
+                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err);
                 }
+                if (!outcome) break;
+                report.left -= 1;
                 if (outcome.status === 'written' || outcome.status === 'buffer') {
                     report.count += outcome.count;
                     report.files += 1;
@@ -457,12 +462,17 @@
             target.projectReplaceBusy = false;
         }
         if (!isLiveInstance(target)) return null;
+        if (!here()) {
+            runWithInstance(target, () => stopProjectReplace(report, files.length, workspaceId));
+            return report;
+        }
         runWithInstance(target, () => finishProjectReplace(report));
         await runAsyncStep(target, rerunProjectSearch);
         return report;
     }
 
-    async function projectReplaceInFile(target, file, job) {
+    // Resolves with undefined when the window left the workspace before anything was written.
+    async function projectReplaceInFile(target, file, job, here) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
@@ -474,7 +484,7 @@
         } catch (err) {
             return projectReplaceFailure(file, err);
         }
-        if (!isLiveInstance(target)) return projectReplaceFailure(file, null);
+        if (!here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => projectReplaceTab(file.path));
         if (opened) return runWithInstance(target, () => projectReplaceInTab(opened, file, job));
@@ -487,13 +497,13 @@
         let saved;
         try {
             // The server refuses when somebody has written the file since it was read here.
-            saved = await apiClient.writeFile(file.path, plan.content, false, sha);
+            saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
         } catch (err) {
             return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err);
         }
         // The language servers re-read the closed file the replace just wrote.
-        if (isLiveInstance(target)) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
-        const late = isLiveInstance(target) ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
+        if (here()) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
+        const late = here() ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
@@ -552,45 +562,4 @@
             return projectReplaceSkip('error', 'codeStudio.replaceSkippedTooLarge', '{{path}}: larger than the file size limit, skipped', file.label);
         }
         return { status: 'error', message: file.label + ': ' + (err && err.message ? err.message : String(err || '')) };
-    }
-
-    // Takes a replace back: a closed file while nobody has written it since, an open one while its text is the same.
-    async function undoProjectReplace(records) {
-        const target = state;
-        const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
-        return window.CodeStudioUndoModel.bringBack(records, record => {
-            if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
-            return runWithInstance(target, () => {
-                if (!state.openTabs.includes(record.tab) || projectReplaceTabText(record.tab) !== record.after) throw changed();
-                applyProjectReplaceToTab(record.tab, { changes: record.changes, content: record.before }, projectReplaceSnapshot(record.tab));
-            });
-        });
-    }
-
-    function finishProjectReplace(report) {
-        state.projectReplaceReport = report;
-        const summary = report.files === 1
-            ? tr('codeStudio.replaceDoneFile', 'Replaced {{count}} in {{name}}', { count: report.count, name: baseName(report.names[0]) })
-            : tr('codeStudio.replaceSummary', 'Replaced {{count}} occurrences in {{files}} files.', { count: report.count, files: report.files });
-        const unsaved = report.buffers ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers }) : '';
-        const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', '{{count}} files were left out.', { count: report.skipped.length }) : '';
-        if (report.mode !== 'one' || report.skipped.length) {
-            appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
-        }
-        if (report.files > report.buffers) scheduleGitRefresh();
-        renderTabs();
-        renderWindowMenus();
-        renderStatus();
-        updateProjectReplaceControls();
-        if (!report.files && report.stale) {
-            showNotice({ text: tr('codeStudio.replaceStale', 'The file changed since the search. Searching again.'), tone: 'warning' });
-            return;
-        }
-        const records = report.undo;
-        offerUndo({
-            text: report.files ? summary : tr('codeStudio.undoNothingReplaced', 'Nothing was replaced'),
-            detail: [report.mode === 'one' ? '' : unsaved, skipped].filter(Boolean).join(' '), tone: report.skipped.length ? 'warning' : '',
-            count: records.length, bringBack: () => undoProjectReplace(records), restored: () => rerunProjectSearch(),
-            actions: report.skipped.length ? [{ id: 'output', label: tr('codeStudio.showDetails', 'Details'), run: () => showView('output') }] : []
-        });
     }

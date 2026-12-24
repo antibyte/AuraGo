@@ -62,8 +62,9 @@
 
     // Brings the files back, a few at a time. restore(item) writes one and throws the error of the server.
     //   restored, changed (somebody has written the file since), failed: lists of { path, error? }
+    //   left: the items that were not touched because the window shows another workspace now
     async function bringBack(kept, restore) {
-        const result = { restored: [], changed: [], failed: [] };
+        const result = { restored: [], changed: [], failed: [], left: [] };
         const waiting = [...kept];
         const work = async () => {
             for (let item = waiting.shift(); item; item = waiting.shift()) {
@@ -72,6 +73,10 @@
                     result.restored.push({ path: item.path });
                 } catch (error) {
                     const code = error && error.code;
+                    if (code === 'workspace_changed') {
+                        result.left.push(item, ...waiting.splice(0));
+                        return;
+                    }
                     result[code === 'history_file_changed' || code === 'file_changed' ? 'changed' : 'failed'].push({ path: item.path, error });
                 }
             }

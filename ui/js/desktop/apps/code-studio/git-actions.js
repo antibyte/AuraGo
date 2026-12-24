@@ -1,11 +1,13 @@
     // What the rows of the Git view do: stage, unstage, discard, resolve a conflict.
 
-    // One request takes a limited number of paths. Resolves with the answers.
-    async function gitPathRequests(paths, request) {
-        const target = state;
-        const answers = [];
-        for (const part of GIT_MODEL.inChunks([...new Set(paths.filter(Boolean))])) answers.push(await runAsyncStep(target, () => request(part)));
-        return answers.filter(Boolean);
+    // One request takes a limited number of paths. done gets the answers and the number of paths they are for, also when a
+    // later request fails.
+    async function gitPathRequests(paths, request, done = { answers: [], count: 0 }) {
+        const ask = gitSteps();
+        for (const part of GIT_MODEL.inChunks([...new Set(paths.filter(Boolean))])) {
+            done.answers.push(await ask(() => request(part)));
+            done.count += part.length;
+        }
     }
 
     function stageGitPaths(paths) {
@@ -38,13 +40,14 @@
     }
 
     async function sendGitMoves(target, review) {
+        const ask = gitSteps();
         const request = async () => {
             try {
                 while (review.moves.length) {
                     const { stage } = review.moves[0];
                     const other = review.moves.findIndex(move => move.stage !== stage);
                     const sent = review.moves.slice(0, other < 0 ? undefined : other);
-                    await runAsyncStep(target, () => gitPathRequests(sent.flatMap(move => move.paths), stage ? apiClient.gitStage : apiClient.gitUnstage));
+                    await ask(() => gitPathRequests(sent.flatMap(move => move.paths), stage ? apiClient.gitStage : apiClient.gitUnstage));
                     review.moves.splice(0, sent.length);
                 }
             } catch (err) {
@@ -100,12 +103,23 @@
             ? { confirmLabel: only ? tr('desktop.delete', 'Delete') : tr('codeStudio.discard', 'Discard'), confirmIcon: only ? 'trash' : 'discard' }
             : { confirmLabel: tr('codeStudio.gitBringBack', 'Bring back'), confirmIcon: 'check' }));
         if (!confirmed || !gitOwnerLive(target, review)) return false;
-        return runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard), answers => {
+        const { workspaceId } = target;
+        const names = fileNames(changes);
+        const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
+        const sent = { answers: [], count: 0 };
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
             gitFilesChanged(changes.map(change => ({ path: change.path, type: GIT_MODEL.isUntracked(change) ? 3 : change.worktree === 'D' ? 1 : 2 })));
-            const names = fileNames(changes);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
-            else offerUndo({ text: only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names }), answers });
+            else offerUndo({ text: finished, answers: sent.answers });
         }));
+        // An error or another workspace in the middle: what was discarded until then can come back all the same.
+        if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
+            if (gitOwnerLive(target, review)) refreshGitWorkspaceView();
+            keepUndo(workspaceId, {
+                answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
+            });
+        });
+        return done;
     }
 
     // Files of the active repository changed on disk: the language servers hear of it, tree and clean tabs are read again.
@@ -168,15 +182,20 @@
             const confirmed = await runWithInstance(target, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
             if (!confirmed || !gitOwnerLive(target, review)) return false;
         }
-        return runWithInstance(target, () => gitMutation(tr('codeStudio.gitResolving', 'Resolving'), () => apiClient.gitResolve(path, action), answer => {
+        const { workspaceId } = target;
+        const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) });
+        let answer = null;
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitResolving', 'Resolving'), async () => { answer = await apiClient.gitResolve(path, action); }, () => {
             if (action === 'mark') {
-                flashStatus(tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) }), 4000);
+                flashStatus(text, 4000);
                 return;
             }
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
             gitFilesChanged([{ path, type: action === 'delete' ? 3 : 2 }]);
-            offerUndo({ text: tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) }), answers: [answer] });
+            offerUndo({ text, answers: [answer] });
         }));
+        if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
+        return done;
     }

@@ -48,3 +48,19 @@ test('one file that cannot come back does not stop the others', async () => {
     assert.deepEqual(json(result.failed.map(item => item.path)), ['f7']);
     assert.ok(most <= 4, 'not all at once');
 });
+
+test('another workspace ends it, and what was not reached is named', async () => {
+    const kept = Array.from({ length: 12 }, (_, i) => ({ path: 'f' + i, id: 'v' + i, sha: '' }));
+    let sent = 0;
+    const result = await U.bringBack(kept, async item => {
+        if (sent === 5) throw Object.assign(new Error('elsewhere'), { code: 'workspace_changed' });
+        sent += 1;
+        await new Promise(resolve => setTimeout(resolve, 2));
+        return item;
+    });
+    assert.equal(sent, 5);
+    assert.equal(result.restored.length, 5);
+    assert.deepEqual(json(result.failed), []);
+    assert.deepEqual(json([...result.restored.map(item => item.path), ...result.left.map(item => item.path)]).sort(), kept.map(item => item.path).sort());
+    assert.ok(result.left.every(item => item.id), 'the rest can go on later');
+});
