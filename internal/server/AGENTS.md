@@ -982,6 +982,11 @@ Server-owned HTTP and cross-component integration contracts.
   `AURAGO_JS_DEBUG`, and after a change of the image or an adapter
   `TestCodeStudioDAPRealImage` (`AURAGO_STUDIO_IMAGE`), which also tries the ports of
   a session as another user.
+- The front end is tested with recorded conversations of the real adapters in
+  `ui/testdata/code-studio-debug`. Never edit one by hand: `TestCodeStudioDAPRecord`
+  makes them, also after a change of the image or an adapter. Its `README.md` has the
+  call, the values that are replaced (`dapRecordRules`) and what the adapters do that is
+  easy to get wrong. Verify `TestCodeStudioDAPRecordings`.
 - New projects and clones share `code_studio_new_folder.sh` for the container and
   SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
   and moves it up at the end. It only creates: a folder with content is refused,

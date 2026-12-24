@@ -1,0 +1,9 @@
+{
+  "name": "orbit-web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/main.js",
+    "chain": "node src/quick.js && node src/main.js"
+  }
+}
