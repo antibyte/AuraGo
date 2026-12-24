@@ -121,6 +121,7 @@ func TestDesktopChatAttachmentsRefused(t *testing.T) {
 // and the model is told so.
 func TestDesktopChatWithholdsSecrets(t *testing.T) {
 	key := "x = 1\n-----BEGIN OPENSSH " + "PRIVATE KEY-----\nhunter2"
+	keyLine := "hunter2/" + strings.Repeat("Ab3/xY9+", 7) + "\n"
 	const note = "The content of the current file was withheld because it can hold secrets."
 	const attachmentNote = "The content of this attachment was withheld because it can hold secrets."
 	type chatCase struct {
@@ -134,9 +135,14 @@ func TestDesktopChatWithholdsSecrets(t *testing.T) {
 		"key in the selection":         {desktopChatContext{CurrentFile: "/workspace/a.txt", SelectedText: key}, note},
 		"key around the selection":     {desktopChatContext{CurrentFile: "/workspace/a.txt", CurrentContent: key, SelectedText: "hunter2"}, note},
 		"key in a file without a name": {desktopChatContext{CurrentContent: key}, note},
-		"attached secret file":         {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "file", Path: "/workspace/prod.env", Text: "KEY=hunter2"}}}, attachmentNote},
-		"key in an attachment":         {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "output", Text: key}}}, attachmentNote},
-		"key in a label":               {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "problem", Label: strings.ReplaceAll(key, "\n", " ")}}}, attachmentNote},
+		"end of a key":                 {desktopChatContext{SelectedText: "hunter2\n-----END " + "PRIVATE KEY-----\n"}, note},
+		"middle of a key":              {desktopChatContext{CurrentFile: "/workspace/a.txt", SelectedText: strings.Repeat(keyLine, 3)}, note},
+		"attached middle of a key":     {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "range", Path: "/workspace/a.txt", From: 3, To: 5, Text: strings.Repeat(keyLine, 3)}}}, attachmentNote},
+		"diff in the middle of a key": {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "diff",
+			Text: "--- a/a.txt\n+++ b/a.txt\n@@ -5,2 +5,2 @@\n " + keyLine + "-" + keyLine + "+" + keyLine}}}, attachmentNote},
+		"attached secret file": {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "file", Path: "/workspace/prod.env", Text: "KEY=hunter2"}}}, attachmentNote},
+		"key in an attachment": {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "output", Text: key}}}, attachmentNote},
+		"key in a label":       {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "problem", Label: strings.ReplaceAll(key, "\n", " ")}}}, attachmentNote},
 		"attached diff of a secret file": {desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "diff",
 			Text: "--- a/a.go\n+++ b/a.go\n@@ -1 +1 @@\n-a\n+b\n--- \"a/gr\\303\\274n/.env\"\n+++ /dev/null\n@@ -1 +0,0 @@\n-KEY=hunter2"}}}, attachmentNote},
 	}

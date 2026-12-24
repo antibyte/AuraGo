@@ -153,12 +153,13 @@ func TestCodeStudioAICompleteRequest(t *testing.T) {
 		"prefix": strings.Repeat("// far away\n", 700) + "func add(a, b int) int {\n\tret", "suffix": "\n}\n" + strings.Repeat("// below\n", 400),
 		"related": []studioBody{{"path": "src/sub.go", "text": "func sub() {}"}, {"path": "src/.env", "text": "KEY=hunter2"},
 			{"path": "src/long.go", "text": strings.Repeat("// line\n", 300)}, {"path": "src/k.go", "text": "-----BEGIN " + "PRIVATE KEY-----"},
+			{"path": "src/end.go", "text": "abc\n-----END " + "PRIVATE KEY-----"},
 			{"path": "src/three.go", "text": "x"}, {"path": "src/four.go", "text": "x"}}}, 200, "")
 	if reply["text"] != "urn a + b" || reply["slow"] != nil {
 		t.Fatalf("reply = %v", reply)
 	}
 	want := []any{studioBody{"path": "src/.env", "reason": "secret"}, studioBody{"path": "src/long.go", "reason": "too_large", "partial": true},
-		studioBody{"path": "src/k.go", "reason": "secret"}, studioBody{"path": "src/four.go", "reason": "too_large"}}
+		studioBody{"path": "src/k.go", "reason": "secret"}, studioBody{"path": "src/end.go", "reason": "secret"}, studioBody{"path": "src/four.go", "reason": "too_large"}}
 	if got, _ := json.Marshal(reply["skipped"]); string(got) != studioJSON(t, want) {
 		t.Fatalf("skipped = %s, want %s", got, studioJSON(t, want))
 	}
@@ -234,6 +235,7 @@ func TestCodeStudioAIDataKeepsOrdersInside(t *testing.T) {
 func TestCodeStudioAIChecksBeforeTheModel(t *testing.T) {
 	h, model, _ := studioAIHandlers(t)
 	key := "-----BEGIN OPENSSH " + "PRIVATE KEY-----\nabc"
+	keyLines := strings.Repeat(strings.Repeat("Ab3/xY9+", 8)+"\n", 3)
 	long := strings.Repeat("a", codeStudioAISelectionMax+1)
 	for name, test := range map[string]struct {
 		handler http.HandlerFunc
@@ -241,20 +243,23 @@ func TestCodeStudioAIChecksBeforeTheModel(t *testing.T) {
 		status  int
 		code    string
 	}{
-		"secret path":        {h.handleAIComplete, studioBody{"path": "app/.env"}, 422, "ai_secret_file"},
-		"secret folder":      {h.handleAIEdit, studioBody{"path": "/workspace/.ssh/config", "instruction": "x"}, 422, "ai_secret_file"},
-		"key before cursor":  {h.handleAIComplete, studioBody{"path": "a.txt", "prefix": key}, 422, "ai_secret_file"},
-		"key in selection":   {h.handleAIEdit, studioBody{"path": "a.txt", "selection": key, "instruction": "x"}, 422, "ai_secret_file"},
-		"key around it":      {h.handleAIEdit, studioBody{"path": "a.txt", "after": key, "instruction": "x"}, 422, "ai_secret_file"},
-		"way out":            {h.handleAIComplete, studioBody{"path": "../etc/passwd"}, 400, "invalid_path"},
-		"no instruction":     {h.handleAIEdit, studioBody{"path": "a.txt", "selection": "a", "instruction": " "}, 400, "invalid_request"},
-		"long selection":     {h.handleAIEdit, studioBody{"selection": long, "instruction": "x"}, 413, "ai_too_large"},
-		"long instruction":   {h.handleAIEdit, studioBody{"instruction": long[:codeStudioAIInstructionMax+1]}, 413, "ai_too_large"},
-		"too long to answer": {h.handleAIEdit, studioBody{"selection": strings.Repeat("x=1;", 9000), "instruction": "x"}, 413, "ai_too_large"},
-		"no JSON":            {h.handleAIComplete, "text", 400, "invalid_request"},
-		"unknown scope":      {h.handleAIReview, studioBody{"scope": "all"}, 400, "invalid_request"},
-		"unknown host":       {h.handleAIPullRequest, studioBody{"provider": "sourceforge"}, 400, "invalid_request"},
-		"unknown provider":   {h.handleAIComplete, studioBody{"prefix": "a", "provider_id": "nope"}, 409, "ai_provider_unavailable"},
+		"secret path":               {h.handleAIComplete, studioBody{"path": "app/.env"}, 422, "ai_secret_file"},
+		"secret folder":             {h.handleAIEdit, studioBody{"path": "/workspace/.ssh/config", "instruction": "x"}, 422, "ai_secret_file"},
+		"key before cursor":         {h.handleAIComplete, studioBody{"path": "a.txt", "prefix": key}, 422, "ai_secret_file"},
+		"key in selection":          {h.handleAIEdit, studioBody{"path": "a.txt", "selection": key, "instruction": "x"}, 422, "ai_secret_file"},
+		"key without its beginning": {h.handleAIComplete, studioBody{"path": "a.txt", "prefix": "abc\n-----END " + "PRIVATE KEY-----\n"}, 422, "ai_secret_file"},
+		"middle of a key":           {h.handleAIComplete, studioBody{"path": "a.txt", "prefix": keyLines[:80], "suffix": keyLines[80:]}, 422, "ai_secret_file"},
+		"middle, selected":          {h.handleAIEdit, studioBody{"path": "a.txt", "selection": keyLines, "instruction": "x"}, 422, "ai_secret_file"},
+		"key around it":             {h.handleAIEdit, studioBody{"path": "a.txt", "after": key, "instruction": "x"}, 422, "ai_secret_file"},
+		"way out":                   {h.handleAIComplete, studioBody{"path": "../etc/passwd"}, 400, "invalid_path"},
+		"no instruction":            {h.handleAIEdit, studioBody{"path": "a.txt", "selection": "a", "instruction": " "}, 400, "invalid_request"},
+		"long selection":            {h.handleAIEdit, studioBody{"selection": long, "instruction": "x"}, 413, "ai_too_large"},
+		"long instruction":          {h.handleAIEdit, studioBody{"instruction": long[:codeStudioAIInstructionMax+1]}, 413, "ai_too_large"},
+		"too long to answer":        {h.handleAIEdit, studioBody{"selection": strings.Repeat("x=1;", 9000), "instruction": "x"}, 413, "ai_too_large"},
+		"no JSON":                   {h.handleAIComplete, "text", 400, "invalid_request"},
+		"unknown scope":             {h.handleAIReview, studioBody{"scope": "all"}, 400, "invalid_request"},
+		"unknown host":              {h.handleAIPullRequest, studioBody{"provider": "sourceforge"}, 400, "invalid_request"},
+		"unknown provider":          {h.handleAIComplete, studioBody{"prefix": "a", "provider_id": "nope"}, 409, "ai_provider_unavailable"},
 	} {
 		t.Run(name, func(t *testing.T) { studioAICall(t, test.handler, test.body, test.status, test.code) })
 	}

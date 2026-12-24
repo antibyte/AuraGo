@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -187,7 +186,7 @@ func (q *codeStudioAICompleteRequest) check() (err error) {
 	if q.Path, err = codeStudioAIFilePath(q.Path); err != nil {
 		return err
 	}
-	if codehistory.HasPrivateKey(q.Prefix) || codehistory.HasPrivateKey(q.Suffix) {
+	if codehistory.ShowsPrivateKey(q.Prefix + q.Suffix) {
 		return errCodeStudioAISecret
 	}
 	q.Language = codeStudioOneLine(q.Language, 40)
@@ -195,7 +194,7 @@ func (q *codeStudioAICompleteRequest) check() (err error) {
 	for _, excerpt := range q.Related {
 		path, err := codeStudioAIFilePath(excerpt.Path)
 		switch {
-		case errors.Is(err, errCodeStudioAISecret), err == nil && codehistory.HasPrivateKey(excerpt.Text):
+		case errors.Is(err, errCodeStudioAISecret), err == nil && codehistory.ShowsPrivateKey(excerpt.Text):
 			q.skipped = append(q.skipped, codeStudioAISkipped{Path: path, Reason: codeStudioSkipSecret})
 		case err != nil || path == "":
 			return errCodeStudioGitInvalidPath
@@ -266,7 +265,7 @@ func (q *codeStudioAIEditRequest) check() (err error) {
 	}
 	q.Language = codeStudioOneLine(q.Language, 40)
 	q.Diagnostics = q.Diagnostics[:min(len(q.Diagnostics), codeStudioAIProblemsMax)]
-	if slices.ContainsFunc([]string{q.Before, q.Selection, q.After, q.Instruction}, codehistory.HasPrivateKey) {
+	if codehistory.ShowsPrivateKey(q.Before+q.Selection+q.After) || codehistory.ShowsPrivateKey(q.Selection) || codehistory.ShowsPrivateKey(q.Instruction) {
 		return errCodeStudioAISecret
 	}
 	return nil

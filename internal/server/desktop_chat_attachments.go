@@ -87,7 +87,7 @@ func (chat desktopChatContext) withoutSecrets() desktopChatContext {
 		if desktopSecretText(a.Path, a.Text) || a.Kind == "diff" && desktopDiffShowsSecrets(a.Text) {
 			a.Text, a.withheld = "", true
 		}
-		if codehistory.HasPrivateKey(a.Label) {
+		if codehistory.ShowsPrivateKey(a.Label) {
 			a.Label, a.withheld = "", true
 		}
 	}
@@ -95,16 +95,22 @@ func (chat desktopChatContext) withoutSecrets() desktopChatContext {
 }
 
 func desktopSecretText(path, text string) bool {
-	return strings.TrimSpace(text) != "" && (codehistory.IsSensitivePath(strings.TrimSpace(path)) || codehistory.HasPrivateKey(text))
+	return strings.TrimSpace(text) != "" && (codehistory.IsSensitivePath(strings.TrimSpace(path)) || codehistory.ShowsPrivateKey(text))
 }
 
 var desktopDiffName = regexp.MustCompile(`(?m)^(?:\+\+\+|---|rename from|rename to|copy from|copy to) (.+?)[\t\r]*$`)
 
-// desktopDiffShowsSecrets looks at the names in a diff: one of several files has no path
-// in the attachment.
+// desktopDiffShowsSecrets looks at the names in a diff, because one of several files has no
+// path in the attachment, and at every place of it: a sign stands before each line there.
 func desktopDiffShowsSecrets(text string) bool {
 	for _, match := range desktopDiffName.FindAllStringSubmatch(text, -1) {
 		if codehistory.IsSensitivePath(codeStudioGitUnquotePath(match[1])) {
+			return true
+		}
+	}
+	for _, hunks := range parseCodeStudioAIPatch(text, false) {
+		file := codeStudioAIFile{Hunks: hunks}
+		if file.skipByContent(); file.Skip == codeStudioSkipSecret {
 			return true
 		}
 	}

@@ -141,8 +141,11 @@ func codeStudioGeneratedPath(path string) bool {
 // skipByContent leaves a file out because of what it holds.
 func (f *codeStudioAIFile) skipByContent() {
 	for i, hunk := range f.Hunks {
-		text := strings.Join(hunk.Lines, "\n")
-		if codehistory.HasPrivateKey(text) {
+		var text strings.Builder
+		for _, line := range hunk.Lines {
+			text.WriteString(line[1:] + "\n") // a sign in front looks like a part of a key
+		}
+		if codehistory.ShowsPrivateKey(text.String()) {
 			f.Skip = codeStudioSkipSecret
 			return
 		}

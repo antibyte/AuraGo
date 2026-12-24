@@ -786,6 +786,13 @@ Server-owned HTTP and cross-component integration contracts.
   while a turn runs and keeps the checkpoints: they are the only way back for the
   files. Its ID is never used again; a turn in it answers `invalid_conversation`. Verify
   `TestCodeStudioConversation*`.
+- `context.attachments` of any Desktop chat (`desktop_chat_attachments.go`) belong to
+  one turn and never reach the history. They are checked before anything runs, and each
+  goes through `desktopExternalData`. No chat context carries a secret to a model:
+  `current_content`, `selected_text` and every attachment are dropped for a sensitive
+  path or a private key, and the model is told that they were withheld. A new field with
+  user content needs the same. Verify `TestDesktopChatAttachments*` and
+  `TestDesktopChatWithholdsSecrets*`.
 - A broken Desktop turn has a `code` in `llm_stream_done` (`desktop_chat_errors.go`)
   beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
   only after the router has chosen, and lets an incomplete provider and a fallback
