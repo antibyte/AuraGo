@@ -147,7 +147,7 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 				}
 			}
 			if !known {
-				answer(404, map[string]any{"error": "no such folder", "code": "not_found"})
+				answer(404, map[string]any{"error": "no such folder", "code": "file_not_found"})
 				return
 			}
 			for folder := range folders {
@@ -160,7 +160,7 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 		case route == "file" && r.Method == http.MethodGet:
 			text, there := files[path]
 			if !there {
-				answer(404, map[string]any{"error": "no such file", "code": "not_found"})
+				answer(404, map[string]any{"error": "no such file", "code": "file_not_found"})
 				return
 			}
 			answer(200, map[string]any{"status": "ok", "path": path, "content": text, "sha": labSha(text), "size": len(text), "entry": entry(path)})
@@ -296,6 +296,12 @@ func (lab *codeStudioTextLab) write(workspace, path, text string) {
 	lab.files[workspace][path] = text
 }
 
+func (lab *codeStudioTextLab) remove(workspace, path string) {
+	lab.mu.Lock()
+	defer lab.mu.Unlock()
+	delete(lab.files[workspace], path)
+}
+
 func (lab *codeStudioTextLab) requests(prefix string) (found []string) {
 	lab.mu.Lock()
 	defer lab.mu.Unlock()
@@ -348,7 +354,8 @@ func (lab *codeStudioTextLab) ready(windows int) {
 		lab.t.Fatal(err)
 	}
 	lab.page.MustEval(`source=>{(0,eval)(source);}`, string(source))
-	lab.until("the windows to be ready", fmt.Sprintf(`ks.windows().length===%d&&ks.windows().every(w=>w.booted)`, windows))
+	// The computer may have much else to do.
+	lab.do(fmt.Sprintf(`await ks.until(()=>ks.windows().length===%d&&ks.windows().every(w=>w.booted),45000)`, windows))
 }
 
 func (lab *codeStudioTextLab) load(page *rod.Page, url string) {
@@ -397,7 +404,7 @@ func (lab *codeStudioTextLab) is(name, js string) {
 
 func (lab *codeStudioTextLab) until(what, js string) {
 	lab.t.Helper()
-	if _, err := lab.page.Eval(`async()=>{await csWait(()=>(` + js + `),12000);}`); err != nil {
+	if _, err := lab.page.Eval(`async()=>{await ks.until(async()=>(` + js + `),12000);}`); err != nil {
 		lab.fatal("waited in vain for %s: %v", what, err)
 	}
 }

@@ -54,8 +54,6 @@
                 <p class="cs-wsd-open-error" role="alert" data-wsd-open-error hidden></p>
             </footer>
         </div>`;
-        document.body.appendChild(overlay);
-        const release = trapDialogFocus(overlay);
         let settled = false;
         let unregister = () => {};
         let resolvePromise = () => {};
@@ -67,8 +65,7 @@
             settled = true;
             unregister();
             dialogDestroyEmbed(dialog);
-            overlay.remove(); // and with it whatever was typed into the form
-            release();
+            layer.release(); // and with it whatever was typed into the form
             if (instance.workspaceDialog === dialog) instance.workspaceDialog = null;
             resolvePromise(result);
         };
@@ -83,7 +80,7 @@
         renderDialogHosts(dialog);
         renderDialogBrowser(dialog);
         renderDialogFooter(dialog);
-        dialog.focusFirst();
+        const layer = mountDialogLayer(overlay, () => dialog.part('[data-wsd-search]'));
         dialogLoadDevices(dialog);
         return dialog.promise;
     }
@@ -111,7 +108,7 @@
     function keepDialogFocus(dialog) {
         const active = document.activeElement;
         const lost = !active || active === document.body || (dialog.overlay.contains(active) && (active.disabled || !active.getClientRects().length));
-        if (lost) dialog.part('.cs-wsd').focus({ preventScroll: true });
+        if (lost && windowIsActive(dialog.instance)) dialog.part('.cs-wsd').focus({ preventScroll: true });
     }
 
     function wireConnectDialog(dialog) {

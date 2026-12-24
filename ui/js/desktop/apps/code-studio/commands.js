@@ -122,7 +122,7 @@
         ['bottom-dock', () => tr('codeStudio.dockBottom', 'Bottom panel'), { icon: 'panel-bottom', shortcut: 'Ctrl+J', checked: () => dockIsVisible('bottom'), run: () => toggleBottomDock() }],
         ['right-dock', () => tr('codeStudio.dockRight', 'Right sidebar'), { icon: 'panel-right', shortcut: 'Ctrl+Alt+B', checked: () => dockIsVisible('right'), run: () => toggleDock('right') }],
         ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
-        ['git-panel', () => tr('codeStudio.gitPanel', 'Source Control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
+        ['git-panel', () => tr('codeStudio.gitPanel', 'Source control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
         ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
         ['html-preview', () => tr('codeStudio.previewToggle', 'Toggle HTML Preview'), {
             icon: 'preview', shortcut: 'Ctrl+Shift+V', scope: 'text', checked: () => viewIsVisible('preview'), run: () => togglePreviewPane()

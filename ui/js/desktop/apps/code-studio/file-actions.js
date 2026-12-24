@@ -43,8 +43,8 @@
     }
 
     // mutatePath() answers false when an earlier action on the same file has not ended.
-    async function changePath(target, entry, request) {
-        if (await mutatePath(target, entry, request)) return;
+    async function changePath(target, entry, request, options) {
+        if (await mutatePath(target, entry, request, options)) return;
         if (!canWrite(target)) throw new Error(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
         throw new Error(tr('codeStudio.fileBusy', '{{name}} is being changed right now. Try again in a moment.', { name: entry.name }));
     }
@@ -102,14 +102,12 @@
                 const to = joinPath(folder, name);
                 await throwWhenTaken(ask, to);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)));
+                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => pathHasMoved(workspaceId, entry, to) });
                 } catch (err) {
-                    if (err.code === 'workspace_changed' && err.sent) pathHasMoved(workspaceId, entry, to);
                     sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
                     throw err;
                 }
                 edit.saved = true;
-                pathHasMoved(workspaceId, entry, to);
                 await runAsyncStep(target, () => reloadTreeFolders([folder, parentPath(to)]));
                 return { path: to };
             }
@@ -124,10 +122,13 @@
         const moved = path => FILE_MOVES.movedPath(path, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
-            const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
+            const inside = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
+            makeRoomForTabs(inside.map(tab => ({ tab, path: moved(tab.path) })));
+            const tabs = inside.filter(tab => state.openTabs.includes(tab));
             tabs.forEach(tab => {
                 tab.path = moved(tab.path);
                 tab.language = languageForPath(tab.path);
+                followDraft(tab);
             });
             moveTimeline(from, to);
             Object.keys(state.treeCache).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
@@ -159,19 +160,26 @@
         if (!entries.length || !mayChangeFiles()) return;
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        const unsaved = target.openTabs.filter(tab => isSourceTab(tab) && tab.modified && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
-        let outlook;
+        let outlook, unsaved;
         try {
             outlook = await ask(() => removalOutlook(entries.map(entry => ({ path: entry.path, size: entry.size, folder: entry.type === 'directory' }))));
+            unsaved = await ask(() => unsavedTexts(target, entries));
         } catch (_) {
             return; // The window shows another workspace, and with it other files.
         }
         const one = entries.length === 1 ? entries[0] : null;
+        // What is named here goes. Text of other windows stays there, and so does what is typed after the question.
+        const given = new Map(unsaved.tabs.map(tab => [tab, tab.text]));
         const answer = await runWithInstance(target, () => askChoice({
             title: !one ? tr('codeStudio.deleteManyTitle', 'Delete these {{count}} items?', { count: formatNumber(entries.length) })
                 : one.type === 'directory' ? tr('codeStudio.deleteFolderTitle', 'Delete the folder {{name}} and everything in it?', { name: one.name })
                 : tr('codeStudio.deleteFileTitle', 'Delete {{name}}?', { name: one.name }),
-            message: [unsaved.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved) }) : '', outlook].filter(Boolean).join(' '),
+            message: [
+                unsaved.tabs.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved.tabs) }) : '',
+                !unsaved.windows ? '' : unsaved.windows === 1 ? tr('codeStudio.deleteUnsavedWindow', 'The other window has unsaved text of {{names}}. It stays there in its tab.', { names: fileNames(unsaved.names) })
+                    : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) }),
+                outlook
+            ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
@@ -192,7 +200,7 @@
         for (const entry of entries) {
             if (job.stopped || !ask.here() || !canWrite(target)) break;
             try {
-                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })));
+                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })), { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
                 gone.push(entry);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
@@ -215,7 +223,6 @@
                 });
                 return;
             }
-            closeTabsOf(gone);
             const left = entries.length - count - failed.length;
             const detail = [
                 failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
@@ -237,26 +244,16 @@
         };
     }
 
-    // The tabs of deleted files go with everything that remembers them.
-    function closeTabsOf(entries) {
-        const removed = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+    // The tabs of deleted files go with everything that remembers them, except those in kept.
+    function closeTabsOf(entries, kept) {
+        const removed = state.openTabs.filter(tab => !isVirtualTab(tab) && !kept.includes(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
         forgetTabLocations(removed);
         entries.forEach(entry => {
             updateTabPaths(entry.path);
             if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
         });
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
-        if (removed.length) {
-            const keep = activeTab();
-            removed.forEach(tab => destroyTabView(tab, true));
-            state.openTabs = state.openTabs.filter(tab => !removed.includes(tab));
-            if (state.openTabs.includes(keep)) state.activeTabIndex = state.openTabs.indexOf(keep);
-            else state.activeTabIndex = Math.min(state.activeTabIndex, state.openTabs.length - 1);
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-        }
+        if (removed.length) takeTabsOut(removed);
         saveState();
     }
 

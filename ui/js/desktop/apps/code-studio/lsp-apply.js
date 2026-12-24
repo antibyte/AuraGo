@@ -3,7 +3,7 @@
     // through the file API. The pure helpers are in lsp-edits.js.
 
     // Lists the files of an edit with their change counts before anything is applied, and after Apply the files that
-    // failed. Mounted on the body like the other Code Studio dialogs; Escape and the backdrop cancel the preview.
+    // failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
     // options: { title, files, skipped } for the preview, or { title, result: { summary, note, failures } }.
     // Returns { decision, showResult, close }; decision resolves to true on Apply.
     function lspActDialog(target, options) {
@@ -13,8 +13,8 @@
             : tr('codeStudio.lspPreviewTitle', 'Apply these changes?');
         const overlay = document.createElement('div');
         overlay.className = 'cs-modal-backdrop';
-        document.body.appendChild(overlay);
-        const releaseFocus = trapDialogFocus(overlay);
+        // Cancel is the default: a dialog that appears while the user types must not apply on a stray Enter.
+        const layer = runWithInstance(target, () => mountDialogLayer(overlay, () => overlay.querySelector('[data-lsp-cancel], [data-lsp-close]')));
         let mode = 'preview';
         let closed = false;
         let unregister = () => {};
@@ -32,8 +32,7 @@
             resolveDecision(false);
             unregister();
             overlay.removeEventListener('keydown', onKey);
-            overlay.remove();
-            releaseFocus();
+            layer.release();
         }
         const list = (items, className, max) => {
             if (!items.length) return '';
@@ -73,8 +72,7 @@
                 overlay.querySelectorAll('button').forEach(button => { button.disabled = true; });
                 resolveDecision(true);
             });
-            // Cancel is the default: a dialog that appears while the user types must not apply on a stray Enter.
-            overlay.querySelector('[data-lsp-cancel]').focus();
+            layer.focus();
         }
         function showResult(result) {
             if (closed) return;
@@ -87,9 +85,8 @@
                 `<p class="cs-lsp-dialog-summary">${esc(result.summary || '')}</p>${result.note ? `<p class="cs-lsp-dialog-note">${esc(result.note)}</p>` : ''}${failedPart}`,
                 `<button type="button" class="cs-btn is-primary" data-lsp-close><span>${esc(tr('desktop.close', 'Close'))}</span></button>`
             );
-            const button = overlay.querySelector('[data-lsp-close]');
-            button.addEventListener('click', close);
-            button.focus();
+            overlay.querySelector('[data-lsp-close]').addEventListener('click', close);
+            layer.focus();
         }
         runWithInstance(target, () => { unregister = registerDisposer(close); });
         overlay.addEventListener('keydown', onKey);
@@ -228,50 +225,33 @@
         return { ok: true, buffer: false };
     }
 
-    // Open files change in their buffer and stay unsaved.
-    // - A live editor gets one transaction: one undo step that never joins typing. A split of the same file follows
-    //   through its linked view, so the change is dispatched once, on tab.view.
-    // - The textarea fallback takes the new text.
-    // - A tab without a live editor changes its saved editor state, which the next render restores together with the
-    //   undo history. With unsaved changes it is refused: the server may have computed the edit on the saved file.
+    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save. A tab that is not
+    // on screen is refused while it has unsaved changes: the server may have computed the edit on the saved file.
     function lspActApplyToTab(tab, file, label, settings) {
         if (!canWrite()) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
         if (tab.pathMutation) return stale;
         if (settings.docsBefore && settings.docsBefore.has(tab) && !lspActSameDoc(settings.docsBefore.get(tab), lspActDocKey(tab))) return stale;
         try {
-            const view = lspActLiveView(tab);
-            if (view && view.state && view.state.doc) {
-                const plan = CodeStudioLSPEdits.planTextEdits(view.state.doc.toString(), file.batches);
-                if (plan.steps.length) view.dispatch(...lspActSpecs(plan.steps));
-                return { ok: true, buffer: true };
-            }
-            if (view && typeof view.setValue === 'function') {
-                view.setValue(CodeStudioLSPEdits.planTextEdits(view.getValue(), file.batches).text);
-                return { ok: true, buffer: true };
-            }
-            if (tab.modified) {
+            if (tab.modified && !lspActLiveView(tab)) {
                 return { ok: false, message: tr('codeStudio.lspFailHiddenUnsaved', '{{path}}: unsaved changes in a hidden tab; save it and try again', { path: label }) };
             }
-            const snapshot = tab.editorSnapshot && tab.editorSnapshot.state && tab.editorSnapshot.state.doc ? tab.editorSnapshot : null;
-            const plan = CodeStudioLSPEdits.planTextEdits(snapshot ? snapshot.state.doc.toString() : String(tab.content || ''), file.batches);
-            if (snapshot && plan.steps.length) snapshot.state = snapshot.state.update(...lspActSpecs(plan.steps)).state;
-            updateTabContent(tab, plan.text);
+            const plan = CodeStudioLSPEdits.planTextEdits(editorValue(tab), file.batches);
+            if (plan.steps.length) applyTabChanges(tab, lspActChanges(tab, plan), 'input.lsp');
             return { ok: true, buffer: true };
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
     }
 
-    // Transaction specs for the steps of planTextEdits: later steps refer to the text the earlier ones produced.
-    function lspActSpecs(steps) {
+    // The steps of planTextEdits as one change: later steps refer to the text the earlier ones produced.
+    function lspActChanges(tab, { steps, text }) {
         const cm = state.cmModule;
-        return steps.map((changes, index) => {
-            const spec = { changes, userEvent: 'input.lsp' };
-            if (index > 0) spec.sequential = true;
-            else if (cm && cm.isolateHistory) spec.annotations = cm.isolateHistory.of('full');
-            return spec;
-        });
+        if (!cm) return textChanges(tab, text);
+        return steps.reduce((all, changes) => {
+            const next = cm.ChangeSet.of(changes, all ? all.newLength : editorValue(tab).length);
+            return all ? all.compose(next) : next;
+        }, null);
     }
 
     function lspActFinish(target, report, settings, dialog) {

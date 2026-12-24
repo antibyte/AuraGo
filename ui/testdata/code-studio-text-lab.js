@@ -24,6 +24,27 @@
         choice: id => { const dialog = ks.dialog(); return dialog && dialog.querySelector('[data-choice="' + id + '"]'); },
         notice: index => ks.root(index).querySelector('.cs-notice'),
         docNotice: index => [...ks.root(index).querySelectorAll('.cs-doc-notice')].find(shown),
+        // What the browser keeps: the paths and texts of the drafts.
+        drafts: () => new Promise((resolve, reject) => {
+            const request = indexedDB.open('aurago.codeStudio.drafts');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+                const db = request.result;
+                if (!db.objectStoreNames.contains('drafts')) { db.close(); resolve([]); return; }
+                const work = db.transaction(['drafts', 'texts']);
+                const [drafts, keys, texts] = [work.objectStore('drafts').getAll(), work.objectStore('texts').getAllKeys(), work.objectStore('texts').getAll()];
+                work.oncomplete = () => { db.close(); resolve(drafts.result.map(draft => [draft.path, texts.result[keys.result.indexOf(draft.key)]])); };
+            };
+        }),
+        async until(fn, ms) {
+            for (const end = Date.now() + ms; ;) {
+                let done = false;
+                try { done = await fn(); } catch (_) { /* not there yet */ }
+                if (done) return;
+                if (Date.now() > end) throw new Error('timeout waiting');
+                await new Promise(resolve => setTimeout(resolve, 40));
+            }
+        },
         // The window that has the keyboard, -1 for a question or the page.
         focus: () => ks.windows().findIndex((_window, index) => ks.root(index).contains(document.activeElement) && !document.activeElement.closest('.cs-modal')),
         beside() {

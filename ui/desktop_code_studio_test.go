@@ -49,23 +49,7 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 			t.Fatalf("Code Studio per-window lifecycle missing marker %q", marker)
 		}
 	}
-	// runWithInstance lives in core.js; extensions.js may look at the result of a registered command.
-	core := readDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
-	if strings.Contains(core, "result && typeof result.then === 'function'") {
-		t.Fatalf("Code Studio runWithInstance must not hold state until promises settle")
-	}
-	if strings.Contains(source, "return await fn(instance)") {
-		t.Fatal("Code Studio must release global state before awaiting instance work")
-	}
-	if strings.Contains(source, "return runWithInstance(instance, async () => {") {
-		t.Fatalf("Code Studio render must not hold global state across awaited operations")
-	}
-	if strings.Contains(source, "if (!instances.has(windowId)) return;") {
-		t.Fatalf("Code Studio render must ignore stale instances, not just reused window IDs")
-	}
-	if strings.Contains(source, "if (instances.has(windowId)) runWithInstance(instance") {
-		t.Fatalf("Code Studio render catch path must ignore stale instances")
-	}
+	// Which window a step belongs to, and that nobody has it while the step waits: window-steps.test.cjs.
 	if !strings.Contains(source, "window.CodeStudio = window.CodeStudioApp") {
 		t.Fatalf("Code Studio compatibility export missing")
 	}

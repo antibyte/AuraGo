@@ -20,7 +20,7 @@
         if (!target) return;
         const navigation = target.tabNavigation;
         const here = () => isLiveInstance(target) && target.tabNavigation === navigation;
-        if (target.firstVisit && !target.openTabs.length && !(target.context && target.context.path) && !workspaceIsRemote(target)) {
+        if (target.firstVisit && !target.openTabs.length && !target.launchPaths.length && !workspaceIsRemote(target)) {
             const examples = START_EXAMPLES.map(name => WORKSPACE_ROOT + '/' + name).filter(path => target.files.some(file => file.path === path && file.type !== 'directory'));
             target.openTabs = examples.map(newUnreadTab);
             target.activeTabIndex = examples.length ? 0 : -1;
@@ -29,7 +29,15 @@
         restoreSplitTabs();
         target.tabsGone = [];
         const gone = [];
-        let shown = target.openTabs.filter(tab => tabIsUnread(tab) && tabIsShown(tab));
+        // Unsaved text of last time comes first: it is there also when the file is gone or cannot be read now.
+        const drafts = await draftsFor(target, 'file', target.openTabs.map(tab => tab.path));
+        if (!here()) return;
+        const back = runWithInstance(target, () => state.openTabs.filter(tab => tabIsUnread(tab) && drafts.has(tab.path)));
+        runWithInstance(target, () => back.forEach(tab => takeDraft(tab, drafts.get(tab.path))));
+        const compared = back.map(tab => ({ tab, done: reloadCleanTabFromDisk(target, tab) }));
+        await Promise.all(compared.filter(({ tab }) => runWithInstance(target, () => tabIsShown(tab))).map(({ done }) => done));
+        if (!here()) return;
+        let shown = runWithInstance(target, () => state.openTabs.filter(tab => tabIsUnread(tab) && tabIsShown(tab)));
         // A file that does not exist any more loses its tab, and the next one takes its place. Every other trouble stays visible.
         while (shown.length) {
             const reads = await Promise.all(shown.map(tab => readTabFile(target, tab.path)));
@@ -83,16 +91,22 @@
 
     async function readTabNow(target, tab) {
         const here = sameWorkspace(target);
-        let read, path;
+        let read, path, drafts;
         do {
             path = tab.path;
-            read = await runWithInstance(target, () => readTabFile(target, path));
+            [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path)), draftsFor(target, 'file', [path])]);
             if (tab.pathMutation) await new Promise(resolve => setTimeout(resolve, 80));
         } while (here() && (tab.pathMutation || tab.path !== path)); // It gets another name just now.
         if (!read || !here() || !target.openTabs.includes(tab) || !tabIsUnread(tab)) return;
         runWithInstance(target, () => {
             const focused = !!tab.waitPage && tab.waitPage === document.activeElement;
-            takeDiskState(tab, read);
+            if (drafts.has(path)) {
+                takeDraft(tab, drafts.get(path));
+                takeDiskState(tab, read);
+                showReplacedTab(tab);
+            } else {
+                takeDiskState(tab, read);
+            }
             if (focused && tab === activeTab()) focusEditor();
         });
     }

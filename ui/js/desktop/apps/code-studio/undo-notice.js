@@ -176,6 +176,7 @@
         runWithInstance(target, () => {
             if (paths.length && here()) {
                 lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
+                filesWereReplaced(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
                 if (entry.restored) entry.restored(paths);
                 refreshGitWorkspaceView();
                 scheduleGitRefresh();

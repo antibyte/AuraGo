@@ -1570,6 +1570,8 @@
             const requestedPath = normalizeDesktopPath(context.path);
             return win.context && normalizeDesktopPath(win.context.path) === requestedPath;
         }
+        // A file of the desktop belongs to this computer, so a window that shows another one over SSH does not take it.
+        if (appId === 'code-studio' && context && context.path != null) return window.CodeStudio?.showsThisComputer?.(win.id) !== false;
         if (appId === 'homedash') {
             const want = context && context.dashboard_id;
             if (!want) return true;

@@ -24,23 +24,24 @@
     // How long the next write waits. since: the time of the first change that is in no draft yet.
     function delay(since, now) { return Math.max(0, Math.min(REST_MS, since + BUSY_MS - now)); }
 
-    // The keys that go: what is too old, then the oldest ones until the rest fits. wanted: room for one that comes.
-    function leaving(drafts, now, wanted = 0, limit = MAX_TOTAL) {
+    // The keys that go: what is too old, then the oldest ones until the rest fits. held: what others take of the room.
+    function leaving(drafts, now, held = 0, limit = MAX_TOTAL) {
         const old = drafts.filter(draft => !(now - draft.at < MAX_AGE_MS));
         const rest = drafts.filter(draft => !old.includes(draft)).sort((a, b) => b.at - a.at);
-        let sum = wanted;
+        let sum = held;
         return [...old, ...rest.filter(draft => (sum += draft.size) > limit)].map(draft => draft.key);
     }
 
     // Which draft is the text of which path, when nobody has them on screen any more: { chosen, older }. The one of this page
-    // comes first, because this page showed it before it was loaded again. Among the others the text typed last wins.
+    // comes first, because this page showed it before it was loaded again. Among the others the text typed last wins. older are
+    // those that it replaces; one that was typed after the chosen one stays for later.
     function choose(drafts, page) {
         const byPath = new Map();
         for (const draft of [...drafts].sort((a, b) => (b.page === page) - (a.page === page) || b.at - a.at)) {
             if (!byPath.has(draft.path)) byPath.set(draft.path, draft);
         }
         const chosen = [...byPath.values()];
-        return { chosen, older: drafts.filter(draft => !chosen.includes(draft)) };
+        return { chosen, older: drafts.filter(draft => draft.at < byPath.get(draft.path).at) };
     }
 
     return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose };

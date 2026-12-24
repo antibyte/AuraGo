@@ -2,10 +2,13 @@
     //
     //   tabDoc(tab)                                               the document (Text of CodeMirror), null without one
     //   applyTabChanges(tab, changes, 'input.ai')                 one step of undo; false when nothing changed
-    //   applyTabChanges(tab, textChanges(tab, next), 'input.sync')   takes over another text, the caret and the marks stay
+    //   applyTabText(tab, next)                                   takes over another text, the caret and the marks stay
     //   undoTab(tab), redoTab(tab)                                also for a tab in the background
     //   updateEditorStates(tab, editorState => spec or null)      effects for every editor of the tab, shown or resting
     //
+    // applyTabChanges() is the only way a part of the studio changes the text of a tab: formatting, replacing in files, language
+    // servers, conflicts, Aura and the version on disk all go through it. So everything that follows from a change happens for
+    // each of them, whether the tab is on screen or not: the marks move, the tab is unsaved, its draft is written, auto save runs.
     // changes are those of CodeMirror: { from, to, insert }, an array of them, or a ChangeSet. Nothing here asks whether the
     // desktop is read-only: whoever changes a text in the name of the user asks canWrite() first. The tab counts as modified
     // afterwards; who knows that the text is the one on disk sets tab.saved = tab.text and calls updateTabModified(tab).
@@ -32,6 +35,11 @@
         if (!transaction.docChanged) return false;
         dispatchTab(tab, transaction);
         return true;
+    }
+
+    // Only the lines that differ change, so the folds and everything drawn at a line stay where they belong.
+    function applyTabText(tab, next, userEvent = 'input.sync') {
+        return next !== editorValue(tab) && applyTabChanges(tab, textChanges(tab, next), userEvent);
     }
 
     function undoTab(tab) {

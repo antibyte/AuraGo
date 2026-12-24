@@ -1,5 +1,6 @@
-    // The files in the tabs: opening, closing and renaming them. What a tab holds and how it is saved is in document-files.js,
-    // the tabs of last time come back in tab-restore.js, how a tab looks is in tabs.js, how its text is edited in editor.js.
+    // The files in the tabs: opening them, and what happens to them when their file gets another name or goes. What a tab holds
+    // and how it is saved is in document-files.js, closing in closing.js, the tabs of last time come back in tab-restore.js,
+    // unsaved text of last time from drafts.js. How a tab looks is in tabs.js, how its text is edited in editor.js.
     //
     //   openFile(path, persist, onReady, options)  opens a file for good, or brings its tab to the front
     //   openFilePreview(path, onReady)             opens it in the preview tab, which the next preview replaces
@@ -37,20 +38,22 @@
             renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(path) }));
             showOpening(true);
         }), OPEN_NOTE_DELAY_MS);
-        const read = await readTabFile(target, path);
+        const [read, drafts] = await Promise.all([readTabFile(target, path), draftsFor(target, 'file', [path])]);
         clearTimeout(note);
         if (isLiveInstance(target) && target.openRequest === request) runWithInstance(target, () => showOpening(false));
         if (!read || !isLiveInstance(target) || target.openRequest !== request) return null;
         return runWithInstance(target, () => {
-            if (read.gone || (read.problem && read.problem.kind === 'no-file')) {
+            const draft = drafts.get(path);
+            if (!draft && (read.gone || (read.problem && read.problem.kind === 'no-file'))) {
                 state.openRequest = null;
+                const kind = !read.gone ? 'no-file' : knownPath(path) ? 'gone' : 'not-here';
                 if (read.gone) updateTabPaths(path); // Neither "recently used" nor "recently closed" offers it again.
-                flashStatus(readProblemLine({ path }, read.gone ? { kind: 'gone' } : read.problem), 8000);
+                flashStatus(readProblemLine({ path }, { kind }), 8000);
                 return null;
             }
-            const tab = tabFromRead(path, read);
-            tab.preview = preview;
-            if (preview) takePreviewPlace(tab);
+            const tab = draft ? tabFromDraft(path, read, draft) : tabFromRead(path, read);
+            tab.preview = preview && !tab.modified;
+            if (tab.preview) takePreviewPlace(tab);
             else state.openTabs.push(tab);
             state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
             if (!tab.problem) rememberRecentFile(path);
@@ -60,6 +63,12 @@
             if (persist !== false) runAsyncStep(target, () => revealInTree(path));
             return tab;
         });
+    }
+
+    // Whether this window has seen the file. Nobody is told that a file was deleted that was never there.
+    function knownPath(path) {
+        const listed = [state.files, state.treeCache[parentPath(path)] || []].some(list => list.some(entry => entry.path === path));
+        return listed || state.recentFiles.includes(path) || state.tabNavigation.closed.some(item => item.path === path);
     }
 
     // The line above the text that runs while a file is on its way. Another tab takes it away, see renderEditor.
@@ -124,111 +133,6 @@
         if (persist !== false) saveState();
     }
 
-    /* ---- Closing: nothing goes away with unsaved text before the user has answered ---- */
-
-    // Resolves true when the tabs may close: they have no unsaved text, it is saved now, or the user gives it up. A save that
-    // fails closes nothing and shows the tab with the reason.
-    async function mayCloseTabs(target, tabs, question) {
-        await Promise.all(tabs.map(settleSave));
-        let dirty = tabs.filter(tab => tab.modified && target.openTabs.includes(tab));
-        if (!dirty.length || !isLiveInstance(target)) return isLiveInstance(target);
-        if (editorSettings().autoSave === 'afterDelay' && canWrite(target)) {
-            // With auto save on, the text would have been written a moment later anyway.
-            await Promise.all(dirty.filter(tab => !tab.conflict && !tab.saveError).map(tab => saveTab(target, tab)));
-            dirty = dirty.filter(tab => tab.modified && target.openTabs.includes(tab));
-            if (!dirty.length || !isLiveInstance(target)) return isLiveInstance(target);
-        }
-        const choice = await runWithInstance(target, () => askUnsaved(dirty, question));
-        if (choice === 'cancel' || !isLiveInstance(target)) return false;
-        if (choice === 'discard') return true;
-        await Promise.all(dirty.map(tab => runWithInstance(target, () => saveForGood(target, tab))));
-        if (!isLiveInstance(target)) return false;
-        const left = dirty.filter(tab => tab.modified && target.openTabs.includes(tab));
-        if (left.length) runWithInstance(target, () => showUnsavedTabs(left));
-        return !left.length;
-    }
-
-    // A save the user asked for. A deleted file is written again, which auto save never does.
-    function saveForGood(target, tab) {
-        if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
-        return saveTabWithActions(target, tab);
-    }
-
-    // Brings the first of the tabs that could not be saved to the front, where its notice says why, and names them all.
-    function showUnsavedTabs(tabs) {
-        if (!tabs.includes(activeTab())) activateTab(state.openTabs.indexOf(tabs[0]));
-        pointAtNotice(activeTab());
-        flashStatus(tabs.length === 1 ? saveFailureLine(tabs[0])
-            : tr('codeStudio.notSavedMany', 'Not saved: {{names}}', { names: tabs.map(tab => baseName(tab.path)).join(', ') }), 8000);
-    }
-
-    async function confirmWindowClose(instance) {
-        if (!isLiveInstance(instance)) return true;
-        const dirty = instance.openTabs.filter(tab => tab.modified);
-        if (!dirty.length) return true;
-        return runWithInstance(instance, () => mayCloseTabs(instance, instance.openTabs.filter(isSourceTab), {
-            message: canWrite(instance) ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : ''
-        }));
-    }
-
-    async function closeTab(index, force) {
-        const target = state;
-        if (!isLiveInstance(target)) return false;
-        const tab = target.openTabs[index];
-        if (!tab) return false;
-        if (tab.modified && !force) {
-            if (!await mayCloseTabs(target, [tab])) return false;
-            index = target.openTabs.indexOf(tab);
-            if (index < 0) return false;
-        }
-        runWithInstance(target, () => {
-            const wasActive = state.activeTabIndex === index;
-            const restoreFocus = shellPart('[data-tabs]')?.contains(document.activeElement)
-                || shellPart('[data-editor]')?.contains(document.activeElement);
-            rememberClosedTabs([tab]);
-            // Closing the secondary pane's tab closes the split; the primary pane's tab stays active.
-            const splitKeep = closeSplitForTab(tab);
-            destroyTabView(tab, true);
-            state.openTabs.splice(index, 1);
-            if (splitKeep) state.activeTabIndex = state.openTabs.indexOf(splitKeep);
-            else if (wasActive) state.activeTabIndex = Math.min(index, state.openTabs.length - 1);
-            else if (state.activeTabIndex > index) state.activeTabIndex -= 1;
-            if (state.activeTabIndex >= state.openTabs.length) state.activeTabIndex = state.openTabs.length - 1;
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-            saveState();
-            if (restoreFocus) focusAfterTabClose();
-        });
-        return true;
-    }
-
-    async function closeTabs(predicate) {
-        const target = state;
-        if (!isLiveInstance(target)) return false;
-        const victims = target.openTabs.filter(predicate);
-        if (!victims.length) return false;
-        if (victims.some(tab => tab.modified)) {
-            if (!await mayCloseTabs(target, victims)) return false;
-            if (victims.some(tab => !target.openTabs.includes(tab) || !predicate(tab))) return false;
-        }
-        runWithInstance(target, () => {
-            const keep = activeTab();
-            rememberClosedTabs(victims);
-            victims.forEach(tab => destroyTabView(tab, true));
-            state.openTabs = state.openTabs.filter(tab => !victims.includes(tab));
-            const keepIndex = state.openTabs.indexOf(keep);
-            state.activeTabIndex = keepIndex >= 0 ? keepIndex : Math.min(Math.max(state.activeTabIndex, 0), state.openTabs.length - 1);
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-            saveState();
-        });
-        return true;
-    }
-
     /* ---- Saving on request ---- */
 
     async function saveCurrentFile() {
@@ -258,41 +162,37 @@
         return results.every(Boolean);
     }
 
-    async function mutatePath(target, file, operation) {
+    // The one way to give a file or folder another name, or to delete it. In every window that shows the workspace, saves of
+    // the files in it end first and later ones wait until it is over. replaces: a path whose file goes by this.
+    // follow() brings the tabs up to date. It runs as soon as the server has done it, before a save that waits, and also
+    // when the window has another workspace by then: the files have moved all the same. False when an earlier action on the
+    // same file has not ended.
+    async function mutatePath(target, file, operation, { follow = () => {}, replaces = '' } = {}) {
         if (!canWrite(target) || isVirtualTab(file)) return false;
-        const tabs = target.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
+        const { workspaceId } = target;
+        const windows = windowsOnWorkspace(workspaceId);
+        const tabs = windows.flatMap(instance => instance.openTabs.filter(tab => isSourceTab(tab) && (tab.path === replaces || FILE_MOVES.isWithin(tab.path, file.path))));
         if (tabs.some(tab => tab.pathMutation)) return false;
         const here = sameWorkspace(target);
         let end;
         const running = new Promise(resolve => { end = resolve; }); // Whoever has to wait for it can.
         tabs.forEach(tab => { tab.pathMutation = running; });
-        target.openRequest = null;
+        windows.forEach(instance => { instance.openRequest = null; });
         try {
             await Promise.all(tabs.map(tab => tab.pendingSave));
             if (!canWrite(target)) return false;
             if (!here()) throw workspaceChangedError(false); // The user waits for this one; they have to know it was not done.
-            await runAsyncStep(target, operation);
+            try {
+                await runAsyncStep(target, operation);
+            } catch (err) {
+                if (err.code === 'workspace_changed' && err.sent) follow();
+                throw err;
+            }
+            follow();
             if (here()) runWithInstance(target, scheduleGitRefresh);
             return here();
         } finally {
             tabs.forEach(tab => { tab.pathMutation = null; });
             end();
         }
-    }
-
-    async function openFileFromDialog() {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        const ctx = target.context || {};
-        if (typeof ctx.openFileDialog !== 'function') return;
-        const result = await ctx.openFileDialog({
-            title: tr('desktop.file_dialog_open', 'Open'),
-            initialPath: codeStudioDesktopPath(target.currentPath),
-            filters: [{
-                label: tr('codeStudio.files', 'Files'),
-                extensions: ['.c', '.h', '.go', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.rs', '.json', '.html', '.css', '.md', '.txt', '.yaml', '.yml']
-            }]
-        });
-        if (!result || result.canceled || !result.path || !isLiveInstance(target)) return;
-        await runAsyncStep(target, () => openFile(desktopToCodeStudioPath(result.path)));
     }

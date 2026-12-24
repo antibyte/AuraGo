@@ -306,7 +306,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* ---- Questions with several answers ---------------------------------------------------------------------------------- */
 
-.cs-modal.cs-ask { display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+.cs-modal.cs-ask { display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100cqw - 32px)); max-height: calc(100cqh - 16px); }
 .cs-ask-title { flex: none; margin: 0; color: var(--cs-text); font: 600 15px/1.4 var(--cs-ui-font); overflow-wrap: anywhere; }
 .cs-modal.cs-ask p { flex: none; color: var(--cs-soft); }
 

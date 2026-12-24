@@ -41,7 +41,7 @@ test('the text typed last wins, but a page that was loaded again gets its own on
     const file = (key, path, page, at) => ({ key, path, page, at });
     const drafts = [file('mine', 'a', 'p1', 1), file('theirs', 'a', 'p2', 5), file('old', 'b', 'p2', 2), file('new', 'b', 'p3', 3)];
     const keys = page => { const { chosen, older } = D.choose(drafts, page); return json([chosen.map(item => item.key).sort(), older.map(item => item.key).sort()]); };
-    assert.deepEqual(keys('p1'), [['mine', 'new'], ['old', 'theirs']]);
+    assert.deepEqual(keys('p1'), [['mine', 'new'], ['old']]);
     assert.deepEqual(keys('p9'), [['new', 'theirs'], ['mine', 'old']]);
     assert.deepEqual(json(D.choose([], 'p1')), { chosen: [], older: [] });
 });

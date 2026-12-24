@@ -26,7 +26,10 @@
         const typed = (state.gitCommitMessage || '').trim();
         // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
         if (kind && operation.message && !typed) state.gitCommitMessage = review.prepared = operation.message;
-        else if (!kind && review.operation && typed === review.prepared) state.gitCommitMessage = '';
+        else if (!kind && review.operation && typed === review.prepared) {
+            state.gitCommitMessage = '';
+            followCommitDraft();
+        }
         review.operation = kind;
         review.loaded = true;
     }

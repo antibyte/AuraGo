@@ -216,29 +216,6 @@
         return state.openTabs.find(tab => tab && tab.path === wanted && !projectReplaceIsVirtual(tab) && !tab.problem) || null; // Without a text the file on disk counts.
     }
 
-    function projectReplaceViews(tab) {
-        const views = [tab.view, tab.secondaryView, ...(Array.isArray(tab.views) ? tab.views : [])].filter(Boolean);
-        return views.filter((view, index) => views.indexOf(view) === index);
-    }
-
-    function projectReplaceView(tab) {
-        const views = projectReplaceViews(tab);
-        return views.find(view => view.state && view.state.doc) || views.find(view => typeof view.setValue === 'function') || null;
-    }
-
-    // A tab without a live view keeps its CodeMirror state (with the undo history) in the snapshot
-    // that renderEditor restores when the tab is shown again.
-    function projectReplaceSnapshot(tab) {
-        if (projectReplaceView(tab)) return null;
-        const snapshot = tab.editorSnapshot;
-        return snapshot && snapshot.state && snapshot.state.doc ? snapshot : null;
-    }
-
-    function projectReplaceTabText(tab) {
-        const snapshot = projectReplaceSnapshot(tab);
-        return snapshot ? snapshot.state.doc.toString() : editorValue(tab);
-    }
-
     // Results for open files come from their buffers: the server only sees the files on disk, and a replace needs the line
     // numbers of the buffer it changes. covers(path) says whether an unsaved file the server did not list belongs to the
     // search too.
@@ -253,7 +230,7 @@
         const done = new Set();
         const listBuffer = tab => {
             done.add(tab.path);
-            out.push(...bufferSearchResults(tab.path, projectReplaceTabText(tab), regex, SEARCH_LIMIT));
+            out.push(...bufferSearchResults(tab.path, editorValue(tab), regex, SEARCH_LIMIT));
         };
         results.forEach(result => {
             const path = normalizeCodeStudioPath(result.path);
@@ -511,38 +488,11 @@
     function projectReplaceInTab(tab, file, job) {
         if (!canWrite()) return { status: 'error', message: file.label + ': ' + tr('codeStudio.readOnlyReason', 'The desktop is read-only.') };
         if (tab.pathMutation) return projectReplacePlanSkip({ status: 'stale' }, file);
-        const snapshot = projectReplaceSnapshot(tab);
-        const before = projectReplaceTabText(tab);
+        const before = editorValue(tab);
         const plan = planFileReplace(before, file.targets, job);
         if (plan.status !== 'ok') return projectReplacePlanSkip(plan, file);
-        applyProjectReplaceToTab(tab, plan, snapshot);
+        applyTabChanges(tab, plan.changes, 'input.replace');
         return { status: 'buffer', count: plan.count, undo: { path: file.path, tab, before, after: plan.content, changes: invertReplace(before, plan.changes) } };
-    }
-
-    // One transaction is one undo step; the editor's update listener marks the tab modified. In a split
-    // the two views of one file are linked (syncLinkedView), so one dispatch reaches both; any view that
-    // still differs afterwards gets the same changes, so every live view ends with the new text.
-    function applyProjectReplaceToTab(tab, plan, snapshot) {
-        const view = projectReplaceView(tab);
-        if (view && view.state && view.state.doc) {
-            view.dispatch({ changes: plan.changes, userEvent: 'input.replace' });
-            projectReplaceViews(tab).forEach(other => {
-                if (other === view) return;
-                if (other.state && other.state.doc && other.state.doc.toString() !== plan.content) {
-                    other.dispatch({ changes: plan.changes, userEvent: 'input.replace' });
-                } else if (!other.state && typeof other.setValue === 'function') {
-                    other.setValue(plan.content);
-                }
-            });
-            return;
-        }
-        if (view && typeof view.setValue === 'function') {
-            view.setValue(plan.content);
-            return;
-        }
-        if (snapshot) snapshot.state = snapshot.state.update({ changes: plan.changes, userEvent: 'input.replace' }).state;
-        tab.secondaryEditorSnapshot = null;
-        updateTabContent(tab, plan.content);
     }
 
     function projectReplaceSkip(status, key, fallback, label) {

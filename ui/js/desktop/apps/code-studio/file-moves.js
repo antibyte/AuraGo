@@ -17,8 +17,10 @@
         for (const [index, conflict] of conflicts.entries()) {
             if (!ask.here()) return false;
             const replaceable = files.includes(conflict);
+            const unsaved = replaceable ? unsavedSentence(await unsavedTexts(target, [conflict.old])) : '';
+            if (!ask.here()) return false;
             if (!rule || (rule === 'replace' && !replaceable)) {
-                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', replaceable, left: conflicts.length - index - 1 }));
+                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', unsaved, replaceable, left: conflicts.length - index - 1 }));
                 if (id === 'cancel') return false;
                 conflict.answer = id;
                 if (all) rule = id;
@@ -29,15 +31,14 @@
         return true;
     }
 
-    function askTakenName({ item, old }, { outlook, replaceable, left }) {
+    function askTakenName({ item, old }, { outlook, unsaved, replaceable, left }) {
         const folder = parentPath(old.path);
         const vars = { name: old.name, folder: folder === WORKSPACE_ROOT ? projectName() : baseName(folder) };
         const facts = entry => [entry.type === 'directory' ? tr('codeStudio.folder', 'Folder') : Number.isFinite(entry.size) ? formatBytes(entry.size) : '',
             entry.modified ? gitRelativeDate(entry.modified) : ''].filter(Boolean).join(', ');
-        const unsaved = replaceable && state.openTabs.some(tab => tab.path === old.path && tab.modified);
         const text = [
             !replaceable && item.type === 'directory' ? tr('codeStudio.takenFolder', 'Folders are not merged.') : '',
-            unsaved ? tr('codeStudio.takenUnsaved', 'It is open and has changes that are not saved.') : '',
+            unsaved,
             outlook ? tr('codeStudio.takenOutlook', 'If you replace it: {{outlook}}', { outlook }) : ''
         ].filter(Boolean).join(' ');
         const button = (id, tone, label) => `<button type="button" class="cs-btn${tone}" data-choice="${id}"><span>${esc(label)}</span></button>`;
@@ -51,7 +52,7 @@
             wire(box, close) {
                 const all = box.querySelector('input');
                 box.querySelectorAll('[data-choice]').forEach(element => element.addEventListener('click', () => close({ id: element.dataset.choice, all: !!all && all.checked })));
-                box.querySelector('[data-choice="keep"]').focus(); // Enter on a dialog nobody has read does no harm.
+                return box.querySelector('[data-choice="keep"]'); // Enter on a dialog nobody has read does no harm.
             }
         });
     }
@@ -127,22 +128,17 @@
             const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
             try {
                 const version = replaces ? await replacedVersion(ask, replaces) : '';
-                await changePath(target, item, () => ask(() => apiClient.renamePath(item.path, path)));
+                await changePath(target, item, () => ask(() => apiClient.renamePath(item.path, path)), { replaces: replaces ? path : '', follow: () => pathHasMoved(workspaceId, item, path) });
                 done.push(move);
                 if (replaces) {
                     const answer = await replacedAnswer(ask, path, version, '');
                     if (answer.kept) move.replaced = answer.kept[0].id;
                     else lost.push(answer);
-                    dropReplacedTabs(workspaceId, item.path, path);
+                    filesWereReplaced(workspaceId, [path]);
                 }
-                pathHasMoved(workspaceId, item, path);
-                if (replaces) filesWereReplaced(workspaceId, [path]);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
-                    if (err.sent) {
-                        done.push(move);
-                        pathHasMoved(workspaceId, item, path);
-                    }
+                    if (err.sent) done.push(move);
                     break;
                 }
                 failed.push({ path: item.path, error: err });
@@ -180,13 +176,6 @@
         });
     }
 
-    // Two tabs cannot show the same file. When the moved one is open, the tab of the one it replaced goes.
-    function dropReplacedTabs(workspaceId, from, to) {
-        windowsOnWorkspace(workspaceId).forEach(instance => {
-            if (instance.openTabs.some(tab => tab.path === from)) runWithInstance(instance, () => closeTabsOf([{ path: to, type: 'file' }]));
-        });
-    }
-
     // The way back: the file returns to its old place, and what it had replaced to its own. A place that is taken by now stays.
     async function bringMovedBack(ask, items) {
         const target = state;
@@ -195,8 +184,8 @@
         for (const [index, item] of items.entries()) {
             try {
                 await throwWhenTaken(ask, item.from);
-                await changePath(target, { path: item.to, name: item.name, type: item.type }, () => ask(() => apiClient.renamePath(item.to, item.from)));
-                pathHasMoved(workspaceId, { path: item.to, type: item.type }, item.from);
+                const entry = { path: item.to, name: item.name, type: item.type };
+                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.to, item.from)), { follow: () => pathHasMoved(workspaceId, entry, item.from) });
                 result.restored.push({ path: item.from });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));

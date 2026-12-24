@@ -18,7 +18,7 @@ const part = (name, from, to) => {
 // Two windows: the work runs in "a", "b" was used last. Every request notes the window it is sent for.
 function load(answer) {
     const a = { windowId: 'a', workspaceId: 'local', openTabs: [] };
-    const b = { windowId: 'b', workspaceId: 'ws-1' };
+    const b = { windowId: 'b', workspaceId: 'ws-1', openTabs: [] };
     const context = { a, b, answer, sent: [], instances: new Map([['a', a], ['b', b]]) };
     const work = vm.runInNewContext(`(() => {
         let state = null;
@@ -39,15 +39,18 @@ function load(answer) {
         const lspActFailure = (label, err) => label + ': ' + err.message, lspActReadOnlyText = () => 'read-only';
         const searchResultLabel = path => path, canWrite = () => true, tr = key => key, reloadCleanTabFromDisk = async () => {};
         ${part('document-files.js', '    // Paths are the same in every workspace.', '    /* ---- Reading ---- */')}
-        ${part('lsp-apply.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer and stay unsaved.')}
+        ${part('lsp-apply.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer as one step')}
+        const FILE_MOVES = { isWithin: (path, folder) => path === folder || path.startsWith(folder + '/') };
+        const isSourceTab = () => true, windowsOnWorkspace = id => [...instances.values()].filter(item => item.workspaceId === id);
         const isVirtualTab = () => false, scheduleGitRefresh = () => sent.push('git ' + state.windowId);
-        ${part('documents.js', '    async function mutatePath(', '    async function openFileFromDialog(')}
+        ${part('documents.js', '    async function mutatePath(', '\n    }\n')}
+    }
         return {
             run: files => lspActApplyFiles(a, files.map(path => ({ path, count: 1, batches: [] })), {}, sameWorkspace(a)),
-            mutate: path => mutatePath(a, { path }, () => send('delete', path))
+            mutate: (path, options) => mutatePath(a, { path }, () => send('delete', path), options)
         };
     })()`, context);
-    return { ...work, a, sent: context.sent };
+    return { ...work, a, b, sent: context.sent };
 }
 
 const file = { content: 'text', sha: '1' };
@@ -83,6 +86,20 @@ test('a file is removed for the window that asked for it', async () => {
     const { mutate, sent } = load(() => null);
     assert.equal(await mutate('one'), true);
     assert.deepEqual(sent, ['delete one a:local', 'git a']);
+});
+
+test('the other windows wait too, and the tabs follow before anything that waits goes on', async () => {
+    const steps = [];
+    const { mutate, a, b } = load(() => ({}));
+    b.workspaceId = a.workspaceId;
+    const tab = { path: 'one', pendingSave: Promise.resolve().then(() => { steps.push('saved'); }) };
+    b.openTabs.push(tab);
+    const done = mutate('one', { follow: () => { steps.push('moved'); } });
+    tab.pathMutation.then(() => { steps.push('free'); });
+    assert.equal(await mutate('one'), false); // Not twice at the same time.
+    assert.equal(await done, true);
+    await tab.pathMutation;
+    assert.deepEqual([steps, tab.pathMutation], [['saved', 'moved', 'free'], null]);
 });
 
 test('no file is removed when the workspace changes while a save is on its way', async () => {
