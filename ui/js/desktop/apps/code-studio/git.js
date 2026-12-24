@@ -172,7 +172,7 @@
 
     /* ---- Messages above the lists ---- */
 
-    // note: { tone, text, detail, output, actions: [{ id, label, icon, primary, write, run }] }. One at a time; the next change
+    // note: { tone, text, detail, output, actions: [{ id, label, icon, write, run }] }. One at a time; the next change
     // or the close button takes it away. While the view is out of sight the same words come as a notice.
     function showGitNote(note) {
         state.gitReview.note = note;
@@ -275,7 +275,7 @@
         } else if (code === 'git_diverged') {
             note.text = tr('codeStudio.gitNewer', 'The server has newer commits');
             note.detail = tr('codeStudio.gitNewerHint', 'Sync brings both sides together.');
-            note.actions = [{ id: 'sync', icon: 'sync', label: tr('codeStudio.gitSync', 'Sync'), write: true, primary: true, run: () => synchronizeGit() }];
+            note.actions = [{ id: 'sync', icon: 'sync', label: tr('codeStudio.gitSync', 'Sync'), write: true, run: () => synchronizeGit() }];
         }
         showGitNote(note);
     }

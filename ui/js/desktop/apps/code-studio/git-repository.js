@@ -307,7 +307,7 @@
             tone: 'warning', text: tr('codeStudio.gitUnsaved', 'Not saved yet: {{names}}', { names: fileNames(dirty) }),
             detail: tr('codeStudio.gitUnsavedHint', 'Git only sees what is saved.'),
             actions: [{
-                id: 'save', label: again ? tr('codeStudio.gitSaveAndGo', 'Save and continue') : tr('codeStudio.saveAll', 'Save All'), primary: true,
+                id: 'save', label: again ? tr('codeStudio.gitSaveAndGo', 'Save and continue') : tr('codeStudio.saveAll', 'Save All'),
                 run: async () => { if (await saveAllFiles() && again && gitOwnerLive(target, review)) runWithInstance(target, again); }
             }]
         });

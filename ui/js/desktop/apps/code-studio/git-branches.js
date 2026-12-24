@@ -79,7 +79,7 @@
         if (refused && gitOwnerLive(target, review)) {
             runWithInstance(target, () => showGitNote({
                 tone: 'warning', text: tr('codeStudio.gitSwitchBlocked', 'Your open changes do not fit {{name}}', { name }), detail: tr('codeStudio.gitSwitchBlockedHint', 'Put them aside, then switch. You find them under Stashes.'),
-                actions: [{ id: 'stash-switch', icon: 'stash', label: tr('codeStudio.gitStashSwitch', 'Stash and switch'), write: true, primary: true, run: () => stashAndSwitch(name) }]
+                actions: [{ id: 'stash-switch', icon: 'stash', label: tr('codeStudio.gitStashSwitch', 'Stash and switch'), write: true, run: () => stashAndSwitch(name) }]
             }));
         }
         return done && !refused;
