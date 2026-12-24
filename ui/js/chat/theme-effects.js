@@ -20,7 +20,17 @@
             ]
         },
         'lollipop': {
-            scripts: ['/js/chat/lollipop-petals.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/lollipop-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/vendor/GLTFLoader.min.js',
+                '/js/vendor/DRACOLoader.min.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/lollipop-world.js',
+                '/js/chat/lollipop-folk.js',
+                '/js/chat/lollipop-scene.js'
+            ]
         },
         'dark-sun': {
             scripts: ['/js/chat/dark-sun-shader.js']
@@ -33,6 +43,7 @@
         },
         'galaxy': {
             scripts: [
+                '/js/chat/rail-interface.js',
                 '/js/chat/galaxy-interface.js',
                 '/js/vendor/three.min.js',
                 '/js/vendor/GLTFLoader.min.js',

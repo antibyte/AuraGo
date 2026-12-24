@@ -196,9 +196,10 @@ function chatSetHidden(el, hidden) {
 }
 
 /* ── Desktop detection for inline footer buttons ── */
+/* Galaxy and Lollipop keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && document.documentElement.dataset.theme !== 'galaxy';
+    return _desktopMQ.matches && !['galaxy', 'lollipop'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
