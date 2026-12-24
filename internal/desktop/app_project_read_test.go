@@ -250,21 +250,52 @@ func TestIntegrityOfHugeFiles(t *testing.T) {
 	if _, err := svc.PublishAppProject(ctx, "list", nil, SourceUser); err != nil {
 		t.Fatal(err)
 	}
-	verify := func(want string) {
+	verify := func(file, want string) {
 		t.Helper()
 		var reason string
 		var err error
-		memory := allocated(func() { _, reason, err = svc.VerifyGeneratedAssetIntegrity(ctx, "Apps/list/index.html") })
+		memory := allocated(func() { _, reason, err = svc.VerifyGeneratedAssetIntegrity(ctx, "Apps/list/"+file) })
 		if err != nil || reason != want || memory > 8<<20 {
-			t.Errorf("%q, %v with %d MB of memory, want %q", reason, err, memory>>20, want)
+			t.Errorf("%s: %q, %v with %d MB of memory, want %q", file, reason, err, memory>>20, want)
 		}
 	}
-	verify("")
+	verify("app.js", "")
 	for _, size := range []int64{32 << 20, appProjectMax.bytes + 1} {
 		if err := os.Truncate(filepath.Join(folder, "app.js"), size); err != nil {
 			t.Fatal(err)
 		}
-		verify("integrity_hash_mismatch")
+		verify("app.js", "integrity_hash_mismatch")
+		verify("index.html", "") // only the requested file counts
+	}
+}
+
+// A file too big to be read at once is served whole while it is the signed one, and not after a change.
+func TestSignedBigFile(t *testing.T) {
+	dir := t.TempDir()
+	svc := testServiceWithConfig(t, Config{Enabled: true, AllowGeneratedApps: true, MaxFileSizeMB: 50,
+		WorkspaceDir: filepath.Join(dir, "desktop"), DBPath: filepath.Join(dir, "desktop.db")})
+	ctx := context.Background()
+	folder := filepath.Join(svc.Config().WorkspaceDir, "Apps", "films")
+	film := strings.Repeat("film", integrityReadAtOnce/4+1)
+	writeAppFiles(t, folder, map[string]string{"index.html": "page", "film.bin": film, appProjectManifest: `{"id":"films","name":"Films","entry":"index.html"}`})
+	if _, err := svc.PublishAppProject(ctx, "films", nil, SourceUser); err != nil {
+		t.Fatal(err)
+	}
+	read := func() ([]byte, string) {
+		t.Helper()
+		signed, err := svc.OpenSignedApp(ctx, "Apps/films/film.bin")
+		if err != nil || signed == nil {
+			t.Fatalf("the file does not belong to a signed app: %v", err)
+		}
+		data, _, reason := signed.Read()
+		return data, reason
+	}
+	if data, reason := read(); reason != "" || string(data) != film {
+		t.Fatalf("the signed file has %d bytes, %q", len(data), reason)
+	}
+	writeAppFiles(t, folder, map[string]string{"film.bin": strings.Replace(film, "film", "fake", 1)})
+	if data, reason := read(); reason != "integrity_hash_mismatch" || data != nil {
+		t.Fatalf("the changed file has %d bytes, %q", len(data), reason)
 	}
 }
 

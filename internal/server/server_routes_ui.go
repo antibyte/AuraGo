@@ -421,7 +421,7 @@ func serveDesktopWidgetAutoResizeHTML(w http.ResponseWriter, r *http.Request, de
 		http.NotFound(w, r)
 		return true
 	}
-	content, info, err := readRootBoundFile(desktopDir, relPath)
+	content, info, err := desktopFileReader(r, desktopDir)(relPath)
 	if err != nil {
 		// The root-bound file handler answers for an unreadable or escaping
 		// path with the same rules (404, or 403 for a permission error).
@@ -533,12 +533,13 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 	if err != nil || (!strings.EqualFold(filepath.Base(relPath), "index.html") && !appHTML) {
 		return false
 	}
-	content, info, err := readRootBoundFile(desktopDir, relPath)
+	read := desktopFileReader(r, desktopDir)
+	content, info, err := read(relPath)
 	if err != nil {
 		http.NotFound(w, r)
 		return true
 	}
-	content = inlineDesktopAppSiblingScripts(content, desktopDir, relPath, desktopAppFilesFrom(r))
+	content = inlineDesktopAppSiblingScripts(content, desktopDir, relPath, read, desktopAppFilesFrom(r))
 	embedToken := desktopTicketFromRequest(r)
 	content = prepareDesktopHTMLContentForEmbed(content, cfg, embedToken)
 	content = injectDesktopSDKChannelHTML(content)
@@ -557,9 +558,10 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 // slash-separated indexRelPath inside desktopDir. Module, defer, async and
 // nomodule tags stay external when files reports that the frame can load their
 // file; without the cookie nothing unpublished is inlined. A sibling must name a
-// path inside the index's folder; it is read root-bound to desktopDir, so links
-// that stay inside the desktop directory keep working.
-func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath string, files desktopAppFiles) []byte {
+// path inside the index's folder; it is read through read, which is the checked
+// reader for signed apps and otherwise root-bound to desktopDir, so links that
+// stay inside the desktop directory keep working.
+func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath string, read desktopFileReadFunc, files desktopAppFiles) []byte {
 	if len(content) == 0 || !bytes.Contains(content, []byte(`<script`)) {
 		return content
 	}
@@ -589,7 +591,7 @@ func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath str
 		if external && published || files.only && !published {
 			return match
 		}
-		data, _, err := readRootBoundFile(desktopDir, sibling)
+		data, _, err := read(sibling)
 		if err != nil || len(data) == 0 {
 			return match
 		}
@@ -1226,16 +1228,14 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, shutdownCh chan struct{}) 
 			http.NotFound(w, r)
 			return
 		}
-		if svc, _, svcErr := s.getDesktopService(r.Context()); svcErr != nil {
+		svc, _, svcErr := s.getDesktopService(r.Context())
+		if svcErr != nil {
 			s.Logger.Warn("desktop service unavailable for file integrity check", "path", r.URL.Path, "error", svcErr)
 			http.NotFound(w, r)
 			return
-		} else if ok, reason, verifyErr := svc.VerifyGeneratedAssetIntegrity(r.Context(), relPath); verifyErr != nil {
-			s.Logger.Warn("desktop file integrity check failed", "path", r.URL.Path, "error", verifyErr)
-			http.NotFound(w, r)
-			return
-		} else if !ok {
-			http.Error(w, fmt.Sprintf("desktop asset integrity check failed: %s", reason), http.StatusConflict)
+		}
+		r, signed, ok := s.checkDesktopFile(w, r, svc, desktopDir, relPath)
+		if !ok {
 			return
 		}
 		setDesktopFileResponseHeaders(w, r)
@@ -1243,6 +1243,10 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, shutdownCh chan struct{}) 
 			return
 		}
 		if serveDesktopExactIndexFile(w, r, desktopDir, s.Cfg) {
+			return
+		}
+		if signed != nil {
+			signed.serve(w, r)
 			return
 		}
 		desktopFileHandler.ServeHTTP(w, r)
