@@ -3,7 +3,7 @@
 // run in a fresh vm context each, without CodeMirror and without a DOM.
 // Run: node scripts/wasbas/test-editor-unit.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -684,6 +684,39 @@ check('designer: components preserve configuration and emit explicit operations'
   assert.ok(!main.includes('LlmStartLoad('));
 });
 
+check('designer: gallery and application forms keep valid theme icons through source edits', () => {
+  const { WasBasForms: F, WasBasIDE: { formSource: S } } = loadDesigner();
+  for (const [dir, expected] of [['internal/wasbas/examples', 9], ['internal/server/wasbas_apps', 10]]) {
+    let forms = 0;
+    for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = path.join(ROOT, dir, entry.name, 'main.bas');
+      const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+      if (!source.includes('<WasBas-Form')) continue;
+      const model = S.parse(source);
+      assert.ok(model, file);
+      forms++;
+      const form = model.controls[0];
+      assert.ok(form.props.Icon, entry.name);
+      assert.ok(model.controls.slice(1).some(c => c.props.Icon || c.props.Icons), entry.name);
+      for (const { props, name, kind } of model.controls) {
+        if (props.Icons) {
+          assert.ok(F.entryKinds.includes(kind));
+          assert.equal(props.Icons.split('|').length, props.Items.split('|').length, name);
+        }
+        if (props.Icon) assert.ok(F.iconKinds.includes(kind));
+        for (const id of (props.Icons || props.Icon || '').split('|').filter(Boolean)) {
+          assert.ok(F.iconURL(id, form.props.Theme), entry.name + '/' + name + '/' + id);
+        }
+      }
+      const reopened = S.parse(S.generate(model));
+      assert.deepEqual(reopened.controls, model.controls, entry.name);
+      assert.equal(reopened.after, model.after, entry.name);
+    }
+    assert.equal(forms, expected, dir);
+  }
+});
+
 check('designer: both editable projects preserve generated bindings and user procedures on reopen', () => {
   const ctx = vm.createContext({ WasBasIDE: {} });
   ctx.window = ctx;
@@ -696,6 +729,7 @@ check('designer: both editable projects preserve generated bindings and user pro
     const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const model = S.parse(source);
     assert.ok(model, name);
+    assert.ok(model.controls[0].props.Icon && model.controls.some(c => c.kind === 'CommandButton' && c.props.Icon), name);
     assert.equal(S.generate(model), source, name);
     const handler = 'Sub Command1_Click()';
     assert.equal(model.after.split(handler).length, 2, name);
@@ -886,6 +920,7 @@ check('designer templates: each one is a complete program that survives reopenin
     assert.ok(reopened, id);
     assert.equal(S.generate(reopened), source, id);
     assert.equal(reopened.controls[0].props.Theme, 'Glass', id);
+    assert.ok(ctx.WasBasForms.iconURL(reopened.controls[0].props.Icon, 'Glass'), id);
     assert.equal(reopened.controls.length, model.controls.length, id);
     assert.equal(ctx.WasBasIDE.designerTemplate(id, word, 'VB6').controls[0].props.Theme, undefined, id);
   }

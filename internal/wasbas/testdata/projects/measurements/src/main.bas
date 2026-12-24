@@ -1,10 +1,11 @@
-' <WasBas-Form dac653a5>
+' <WasBas-Form 3664db06>
 Event wbEvent3_Click()
 Event wbEvent4_Click()
 Event wbEvent6_Loaded()
 Event wbEvent6_Error()
 Event wbEvent7_Loaded()
 GuiAdd "Form", "Form1", "Messwerte", 0, 0, 640, 400
+GuiSet "Form1", "Icon", "chart"
 GuiAdd "Chart", "Chart1", "", 16, 16, 360, 208
 GuiSet "Chart1", "Series", "20|45|30|65"
 GuiSet "Chart1", "ChartType", "Line"
@@ -12,7 +13,9 @@ GuiAdd "DataGrid", "Grid1", "", 392, 16, 232, 208
 GuiSet "Grid1", "Items", "Sample,Value|1,20|2,45|3,30|4,65"
 GuiSet "Grid1", "Value", "0"
 GuiAdd "CommandButton", "Command1", "Reload", 16, 248, 152, 32
+GuiSet "Command1", "Icon", "refresh"
 GuiAdd "CommandButton", "Command2", "Line / Bar", 184, 248, 192, 32
+GuiSet "Command2", "Icon", "chart"
 GuiAdd "Label", "Label1", "Ready", 16, 300, 600, 32
 ' @component {"kind":"DataSource","name":"Data1","props":{"Source":"[20,45,30,65]","Mode":"JSON","Target":"Chart1","GridTarget":"Grid1","Database":"","Table":""}}
 Dim wbData1Handle As Integer

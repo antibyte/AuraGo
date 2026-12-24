@@ -1,9 +1,10 @@
 ' Report Studio / WasBas
 Import jobs
 
-' <WasBas-Form 65af046f>
+' <WasBas-Form 521d5733>
 GuiAdd "Form", "Main", "Report Studio", 0, 0, 544, 337
 GuiSet "Main", "Theme", "AuraGoLight"
+GuiSet "Main", "Icon", "chart"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#197660"
@@ -28,8 +29,11 @@ GuiSet "Progress", "Max", "100"
 GuiSet "Progress", "Value", "0"
 GuiAdd "Label", "Detail", "", 18, 203, 508, 25
 GuiAdd "CommandButton", "Doc", "Create DOCX", 18, 248, 160, 34
+GuiSet "Doc", "Icon", "document"
 GuiAdd "CommandButton", "Sheet", "Create XLSX", 192, 248, 160, 34
+GuiSet "Sheet", "Icon", "table"
 GuiAdd "CommandButton", "Report", "Create PDF", 366, 248, 160, 34
+GuiSet "Report", "Icon", "print"
 GuiAdd "Label", "Status", "", 18, 296, 508, 29
 GuiSet "Status", "Bold", "1"
 Main_Load

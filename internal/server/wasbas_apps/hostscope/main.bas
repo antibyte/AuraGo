@@ -1,9 +1,10 @@
 ' Host Scope / WasBas
 Dim available As Integer
 
-' <WasBas-Form 69899109>
+' <WasBas-Form 58bbaad1>
 GuiAdd "Form", "Main", "Host Scope", 0, 0, 544, 378
 GuiSet "Main", "Theme", "Futuristic"
+GuiSet "Main", "Icon", "server"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#70f9d9"
@@ -16,6 +17,7 @@ GuiAdd "Label", "Notice", "Inspect permissions without starting any request.", 1
 GuiAdd "Label", "Identity", "", 18, 79, 508, 30
 GuiSet "Identity", "Bold", "1"
 GuiSet "Identity", "FontSize", "14"
+GuiSet "Identity", "Icon", "desktop"
 GuiAdd "TextArea", "List", "", 18, 121, 247, 168
 GuiSet "List", "ReadOnly", "1"
 GuiAdd "TextArea", "Tools", "", 279, 121, 247, 168
@@ -25,6 +27,7 @@ GuiSet "Meter", "Max", "100"
 GuiSet "Meter", "Value", "0"
 GuiAdd "Label", "Status", "", 18, 337, 508, 29
 GuiSet "Status", "Bold", "1"
+GuiSet "Status", "Icon", "info"
 Main_Load
 Do
     Select Case GuiEvent()

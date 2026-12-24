@@ -1,6 +1,6 @@
 Dim workStage As Integer, lastAction As Integer, photo As Integer, audio As Integer
 Dim description As String, transcriptText As String, noteText As String
-' <WasBas-Form 2ed5cc>
+' <WasBas-Form 550b72e9>
 Event wbEvent2_Click()
 Event wbEvent3_Click()
 Event wbEvent5_Click()
@@ -24,23 +24,34 @@ Event wbEvent21_Ready()
 Event wbEvent21_Completed()
 Event wbEvent21_Error()
 GuiAdd "Form", "Form1", "Mediennotiz", 0, 0, 640, 552
+GuiSet "Form1", "Icon", "edit"
 GuiAdd "PictureBox", "Picture1", "", 16, 16, 208, 144
 GuiSet "Picture1", "Picture", "0"
+GuiSet "Picture1", "Icon", "image"
 GuiAdd "CommandButton", "Command1", "Camera and describe", 240, 16, 176, 32
+GuiSet "Command1", "Icon", "camera"
 GuiAdd "CommandButton", "Command2", "Describe image file", 424, 16, 192, 32
+GuiSet "Command2", "Icon", "image"
 GuiAdd "TextBox", "Text1", "assets/photo-1.jpg", 240, 52, 376, 28
 GuiSet "Text1", "Password", "0"
 GuiSet "Text1", "ReadOnly", "0"
 GuiAdd "CommandButton", "Command3", "Record", 240, 88, 176, 32
+GuiSet "Command3", "Icon", "play"
 GuiAdd "CommandButton", "Command4", "Stop and transcribe", 424, 88, 192, 32
+GuiSet "Command4", "Icon", "stop"
 GuiAdd "CommandButton", "Command5", "Transcribe audio file", 240, 124, 176, 32
+GuiSet "Command5", "Icon", "music"
 GuiAdd "TextBox", "Text2", "assets/clip-de.wav", 424, 124, 192, 28
 GuiSet "Text2", "Password", "0"
 GuiSet "Text2", "ReadOnly", "0"
 GuiAdd "CommandButton", "Command6", "Load text model", 240, 164, 176, 32
+GuiSet "Command6", "Icon", "open"
 GuiAdd "CommandButton", "Command7", "Generate note", 424, 164, 192, 32
+GuiSet "Command7", "Icon", "edit"
 GuiAdd "CommandButton", "Command8", "Cancel", 240, 204, 176, 32
+GuiSet "Command8", "Icon", "close"
 GuiAdd "CommandButton", "Command9", "Retry last action", 424, 204, 192, 32
+GuiSet "Command9", "Icon", "refresh"
 GuiAdd "TextArea", "Memo1", "", 16, 252, 600, 212
 GuiSet "Memo1", "ReadOnly", "0"
 GuiAdd "Label", "Label1", "Choose an action", 16, 472, 600, 28

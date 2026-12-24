@@ -3,9 +3,10 @@ Import jobs
 Dim joined As Boolean
 Dim pending As Integer
 
-' <WasBas-Form 6cfd3646>
+' <WasBas-Form f5d2091d>
 GuiAdd "Form", "Main", "Live Chat", 0, 0, 544, 376
 GuiSet "Main", "Theme", "AuraGoDark"
+GuiSet "Main", "Icon", "chat"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#c0a3ff"
@@ -20,8 +21,11 @@ GuiSet "Log", "ReadOnly", "1"
 GuiAdd "TextBox", "Message", "Hello from WasBas!", 18, 239, 374, 34
 GuiSet "Message", "ToolTip", "Message to the lobby"
 GuiAdd "CommandButton", "SendText", "Send locally", 404, 239, 122, 34
+GuiSet "SendText", "Icon", "send"
 GuiAdd "CommandButton", "Join", "Join lobby", 18, 286, 134, 34
+GuiSet "Join", "Icon", "users"
 GuiAdd "CommandButton", "Leave", "Leave", 164, 286, 110, 34
+GuiSet "Leave", "Icon", "close"
 GuiAdd "Label", "Identity", "", 292, 287, 234, 32
 GuiAdd "Timer", "Inbox", "", 500, 4, 32, 32
 GuiSet "Inbox", "Interval", "800"
