@@ -3,7 +3,7 @@
     //
     // The rows are there as soon as the symbols are known and a server is on its way, also while the number is not known
     // yet, so that the code never moves when an answer comes. They stay until the file is opened again, also when the server
-    // fails later. A number belongs to the name of its symbol and is asked again after something was saved: here, in another
+    // fails later; only a desktop that becomes read-only takes them away, because it has no servers at all. A number belongs to the name of its symbol and is asked again after something was saved: here, in another
     // file or on the disk. After two timeouts in a row nothing is asked until then. Setting: referenceCounts.
 
     const COUNTS_MODEL = window.CodeStudioCountsModel;
@@ -13,9 +13,9 @@
     const COUNT_REFUSED_MS = 1500;
     const countJobs = new Set(); // { instance, tab, path, key, doc, ask } in all windows
 
-    // tab.counts: { path, reserved, since, known: Map(key => { count, old }) }
+    // tab.counts: { path, reserved, since, off, known: Map(key => { count, old }) }. off: there were no servers at all.
     function tabCounts(tab) {
-        if (!tab.counts || tab.counts.path !== tab.path) tab.counts = { path: tab.path, reserved: false, since: 0, known: new Map() };
+        if (!tab.counts || tab.counts.path !== tab.path) tab.counts = { path: tab.path, reserved: false, since: 0, off: false, known: new Map() };
         return tab.counts;
     }
 
@@ -152,12 +152,12 @@
 
     /* ---- Events ---- */
 
-    // Rows come and go only here, when an editor is new. The lenses are drawn after this.
+    // Rows come and go only here. The lenses are drawn after this.
     function reserveCounts(tab) {
         const counts = tabCounts(tab);
         const language = countLanguage(tab);
         const before = counts.reserved;
-        Object.assign(counts, { reserved: !!language && countsPossible(language), since: Date.now() });
+        Object.assign(counts, { reserved: !!language && countsPossible(language), since: Date.now(), off: !lspAvailable(state, state.cmModule) });
         return before !== counts.reserved;
     }
 
@@ -192,7 +192,9 @@
         state.openTabs.filter(tab => editorViewsOf(tab).length).forEach(tab => {
             const counts = tabCounts(tab);
             const language = countLanguage(tab);
-            if (counts.reserved && language && !countsPossible(language) && Date.now() - counts.since < COUNT_REFUSED_MS && reserveCounts(tab)) refreshLenses(tab);
+            if (!language || counts.reserved === countsPossible(language)) return;
+            const refused = counts.reserved && Date.now() - counts.since < COUNT_REFUSED_MS;
+            if ((refused || counts.off || !lspAvailable(state, state.cmModule)) && reserveCounts(tab)) refreshLenses(tab);
         });
         planCounts();
     });
