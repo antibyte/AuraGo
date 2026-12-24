@@ -253,6 +253,56 @@ func TestCheckpointKeepsTheLastCopy(t *testing.T) {
 	}
 }
 
+// A store from before the line counts keeps everything, and its checkpoints have none.
+func TestCheckpointFilesOfTheThirdVersion(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTestStore(t, dir)
+	id := newTestCheckpoint(t, s)
+	before(t, s, id, BeforeFile{Path: "/workspace/a", Existed: true, Content: []byte("one\n")})
+	after(t, s, id, "/workspace/a", AfterFile{Exists: true, Content: []byte("two\n"), Modified: 7})
+	version := record(t, s, "/workspace/b", "saved", SourceSave)
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", filepath.Join(dir, historyDBName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []string{`ALTER TABLE checkpoint_files DROP COLUMN added`, `ALTER TABLE checkpoint_files DROP COLUMN deleted`,
+		`UPDATE checkpoints SET state = 'sealed'`} {
+		if _, err := db.Exec(change); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := errors.Join(dbutil.SetUserVersion(db, 3), db.Close()); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second time there is nothing left to do
+		s, _ = openTestStore(t, dir)
+		c, files := checkpointFiles(t, s, id)
+		f := files["/workspace/a"]
+		if c.State != CheckpointSealed || len(files) != 1 || !f.Restorable || !f.AfterKept || f.ModifiedAfter != 7 || f.Added != nil || f.Deleted != nil {
+			t.Fatalf("%+v", c)
+		}
+		if data, err := s.GetBlob(t.Context(), version.SHA); err != nil || string(data) != "saved" {
+			t.Fatalf("%q, %v", data, err)
+		}
+		if n, err := dbutil.GetUserVersion(s.db); err != nil || n != schemaVersion {
+			t.Fatalf("version %d, %v", n, err)
+		}
+		// A checkpoint of the new version works beside it.
+		id := newTestCheckpoint(t, s)
+		before(t, s, id, BeforeFile{Path: "/workspace/new"})
+		c, err := s.Seal(t.Context(), testWS, id, disk(map[string]string{"/workspace/new": "1\n2\n"}))
+		if err != nil || c.Files[0].Added == nil || *c.Files[0].Added != 2 {
+			t.Fatalf("%+v, %v", c, err)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // A store of the first version keeps its checkpoints.
 func TestCheckpointFilesOfTheFirstVersion(t *testing.T) {
 	dir := t.TempDir()
@@ -267,7 +317,7 @@ func TestCheckpointFilesOfTheFirstVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, column := range []string{"type_before", "type_after", "mode_after", "modified_after", "mixed", "carried"} {
+	for _, column := range []string{"type_before", "type_after", "mode_after", "modified_after", "mixed", "carried", "added", "deleted"} {
 		if _, err := db.Exec(`ALTER TABLE checkpoint_files DROP COLUMN ` + column); err != nil {
 			t.Fatal(err)
 		}

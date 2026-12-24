@@ -812,6 +812,10 @@ Server-owned HTTP and cross-component integration contracts.
   take equal size and time for equal content: when an undo could not tell two
   such files apart, `codehistory.Checkpoint` reports them as not restorable.
   Verify `TestCodeStudioUndoOfLookalikes`.
+- `Seal` counts `added` and `deleted` lines once, so that a list of checkpoints reads no
+  contents. They are null for a file that is binary, sensitive or over 1 MiB, and for the
+  rest of a turn after one second. Verify `TestSealCountsLines*` and
+  `TestCountingLinesHasALimit`.
 - `internal/codehistory` keeps contents up to 256 KiB (compressed) in `history.db`,
   because one sync brings many of them to the disk; larger ones are files, each
   synced before its row. Rows survive a crash at once, a power failure after a

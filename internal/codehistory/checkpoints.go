@@ -144,14 +144,21 @@ func (s *Store) checkpointState(ctx context.Context, q queryer, ws, id string) (
 // the disk with all contents. Pass a context that outlives an aborted turn.
 func (s *Store) Seal(ctx context.Context, ws, id string, after func(ctx context.Context, path string) (AfterFile, error)) (Checkpoint, error) {
 	// Interrupted until the last file is done, so that a crash in between is not hidden.
-	_, err := s.durably(ctx, `UPDATE checkpoints SET state = 'sealed', interrupted = 1, sealed_at = ? WHERE ws = ? AND id = ? AND state = 'open'`,
+	ended, err := s.durably(ctx, `UPDATE checkpoints SET state = 'sealed', interrupted = 1, sealed_at = ? WHERE ws = ? AND id = ? AND state = 'open'`,
 		millis(s.now()), ws, id)
 	if err != nil {
 		return Checkpoint{}, fmt.Errorf("seal checkpoint: %w", err)
 	}
 	c, err := s.Checkpoint(ctx, ws, id)
-	if err != nil || !c.Interrupted || after == nil {
+	if err != nil || !c.Interrupted {
 		return c, err
+	}
+	if after == nil {
+		if n, _ := ended.RowsAffected(); n == 0 {
+			return c, nil
+		}
+		s.countLines(ctx, c, countingTime)
+		return s.Checkpoint(ctx, ws, id)
 	}
 	for _, f := range c.Files {
 		if f.AfterKnown {
@@ -168,6 +175,10 @@ func (s *Store) Seal(ctx context.Context, ws, id string, after func(ctx context.
 			return Checkpoint{}, err
 		}
 	}
+	if c, err = s.Checkpoint(ctx, ws, id); err != nil {
+		return Checkpoint{}, err
+	}
+	s.countLines(ctx, c, countingTime)
 	if _, err := s.durably(ctx, `UPDATE checkpoints SET interrupted = 0 WHERE ws = ? AND id = ?`, ws, id); err != nil {
 		return Checkpoint{}, fmt.Errorf("seal checkpoint: %w", err)
 	}
@@ -208,8 +219,8 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 		return Checkpoint{}, fmt.Errorf("find checkpoint: %w", err)
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT path, from_path, existed, COALESCE(before_sha, ''), size_before, mode, after_known, exists_after,
-		after_sha, after_blob IS NOT NULL, size_after, sensitive, is_binary, restored, type_before, type_after, mode_after, modified_after, mixed, carried
-		FROM checkpoint_files WHERE checkpoint_id = ? ORDER BY path`, id)
+		after_sha, after_blob IS NOT NULL, size_after, sensitive, is_binary, restored, type_before, type_after, mode_after, modified_after, mixed, carried,
+		added, deleted FROM checkpoint_files WHERE checkpoint_id = ? ORDER BY path`, id)
 	if err != nil {
 		return Checkpoint{}, fmt.Errorf("list files of checkpoint: %w", err)
 	}
@@ -221,7 +232,7 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 		var mode, modeAfter uint32
 		if err := rows.Scan(&f.Path, &f.From, &f.Existed, &f.BeforeSHA, &f.SizeBefore, &mode, &f.AfterKnown, &f.Exists, &f.AfterSHA,
 			&f.AfterKept, &f.SizeAfter, &f.Sensitive, &f.Binary, &f.Restored, &f.TypeBefore, &f.TypeAfter, &modeAfter, &f.ModifiedAfter,
-			&f.Mixed, &f.Carried); err != nil {
+			&f.Mixed, &f.Carried, &f.Added, &f.Deleted); err != nil {
 			return Checkpoint{}, fmt.Errorf("read file of checkpoint: %w", err)
 		}
 		f.Mode, f.ModeAfter = fs.FileMode(mode), fs.FileMode(modeAfter)

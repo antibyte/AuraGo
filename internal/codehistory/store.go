@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	schemaVersion = 3
+	schemaVersion = 4
 	historyDBName = "history.db"
 	blobDirName   = "blobs"
 	// inlineBytes is the largest compressed content that is kept in the database. Its log
@@ -174,6 +174,8 @@ CREATE TABLE IF NOT EXISTS checkpoint_files (
 	modified_after INTEGER NOT NULL DEFAULT 0,
 	mixed INTEGER NOT NULL DEFAULT 0,
 	carried INTEGER NOT NULL DEFAULT 0,
+	added INTEGER,
+	deleted INTEGER,
 	PRIMARY KEY (checkpoint_id, path)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS checkpoint_files_before ON checkpoint_files(before_sha);
@@ -243,13 +245,18 @@ func (s *Store) initSchema() error {
 	if _, err := s.db.Exec(schema); err != nil {
 		return fmt.Errorf("create code history tables: %w", err)
 	}
+	missing := map[string]string{}
 	if version == 1 {
-		for column, definition := range map[string]string{"type_before": "TEXT NOT NULL DEFAULT ''", "type_after": "TEXT NOT NULL DEFAULT ''",
+		missing = map[string]string{"type_before": "TEXT NOT NULL DEFAULT ''", "type_after": "TEXT NOT NULL DEFAULT ''",
 			"mode_after": "INTEGER NOT NULL DEFAULT 0", "modified_after": "INTEGER NOT NULL DEFAULT 0", "mixed": "INTEGER NOT NULL DEFAULT 0",
-			"carried": "INTEGER NOT NULL DEFAULT 0"} {
-			if err := dbutil.MigrateAddColumnChecked(s.db, "checkpoint_files", column, definition, s.logger); err != nil {
-				return fmt.Errorf("extend code history tables: %w", err)
-			}
+			"carried": "INTEGER NOT NULL DEFAULT 0"}
+	}
+	if version > 0 && version < 4 {
+		missing["added"], missing["deleted"] = "INTEGER", "INTEGER" // unknown for older checkpoints
+	}
+	for column, definition := range missing {
+		if err := dbutil.MigrateAddColumnChecked(s.db, "checkpoint_files", column, definition, s.logger); err != nil {
+			return fmt.Errorf("extend code history tables: %w", err)
 		}
 	}
 	if version < schemaVersion {

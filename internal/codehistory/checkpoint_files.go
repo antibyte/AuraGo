@@ -35,6 +35,10 @@ type CheckpointFile struct {
 	Sensitive  bool // the content must not be shown
 	Binary     bool
 	Restored   bool
+	// Added and Deleted count the lines that the turn changed, for a moved file against the
+	// content it had at From. They are nil until the checkpoint is sealed and where the
+	// contents cannot be compared, see countFile.
+	Added, Deleted *int
 }
 
 // BeforeFile is the state of a file that an agent turn is about to change.

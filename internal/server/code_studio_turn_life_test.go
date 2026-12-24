@@ -89,7 +89,7 @@ func TestCodeStudioTurnWithCheckpoint(t *testing.T) {
 		event, at := studioTurnCheckpoint(t, events)
 		done := slices.IndexFunc(events, func(e studioEvent) bool { return e.Done })
 		if event["id"] != id || event["state"] != "sealed" || event["file_count"] != 2.0 || event["truncated"] != false || event["commands"] != false ||
-			event["interrupted"] != false || event["unlisted"] != 0.0 || event["label"] != "Change a.txt and add b.txt" || at > done {
+			event["interrupted"] != false || event["unlisted"] != 0.0 || event["conversation_id"] != "conversation1" || event["label"] != "Change a.txt and add b.txt" || at > done {
 			t.Fatalf("event %d of %d: %v", at, done, event)
 		}
 		if got := test.read("Documents/a.txt") + test.read("Documents/new/b.txt"); got != "afternew" {
@@ -97,7 +97,13 @@ func TestCodeStudioTurnWithCheckpoint(t *testing.T) {
 		}
 		c := test.undo.show(id)
 		test.undo.expectKinds(c, "modified Documents/a.txt", "created Documents/new/b.txt", "created Documents/new/")
-		if list := test.undo.checkpoint(http.StatusOK, http.MethodGet, "checkpoints?path=/workspace/Documents/a.txt&limit=5", nil).Checkpoints; len(list) != 1 || list[0].ID != id || list[0].Files != nil || list[0].FileCount != 2 {
+		for _, f := range c.Files {
+			if want := map[string]int{"modified": 1, "created": 0}[string(f.Kind)]; f.Added == nil || f.Deleted == nil || *f.Added != 1 || *f.Deleted != want {
+				t.Errorf("lines of %s: %v %v", f.Path, f.Added, f.Deleted)
+			}
+		}
+		if list := test.undo.checkpoint(http.StatusOK, http.MethodGet, "checkpoints?path=/workspace/Documents/a.txt&limit=5", nil).Checkpoints; len(list) != 1 || list[0].ID != id ||
+			list[0].ConversationID != "conversation1" || list[0].Files != nil || list[0].FileCount != 2 {
 			t.Errorf("list = %+v", list)
 		}
 		if got := test.undo.versions("Documents/a.txt"); !slices.Equal(got, []codehistory.Source{"agent", "baseline"}) {

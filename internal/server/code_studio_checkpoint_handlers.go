@@ -109,8 +109,12 @@ func (h codeStudioHandlers) settleCheckpoint(ctx context.Context, store *codehis
 // codeStudioCheckpointSummary is a checkpoint without its files, as in the list, in the
 // event at the end of a turn and at the top of GET /checkpoints/{id}.
 func codeStudioCheckpointSummary(c codehistory.Checkpoint) map[string]any {
-	summary := map[string]any{"id": c.ID, "state": c.State, "label": c.Label, "created_at": c.CreatedAt, "commands": c.Commands,
-		"truncated": c.Truncated, "interrupted": c.Interrupted, "unlisted": c.Unlisted, "file_count": c.FileCount}
+	conversation, own := strings.CutPrefix(c.Turn, codeStudioSessionPrefix+c.Workspace+":")
+	if !own {
+		conversation = "" // no turn has used it yet
+	}
+	summary := map[string]any{"id": c.ID, "state": c.State, "conversation_id": conversation, "label": c.Label, "created_at": c.CreatedAt,
+		"commands": c.Commands, "truncated": c.Truncated, "interrupted": c.Interrupted, "unlisted": c.Unlisted, "file_count": c.FileCount}
 	if !c.SealedAt.IsZero() {
 		summary["sealed_at"] = c.SealedAt
 	}
@@ -175,6 +179,9 @@ type codeStudioCheckpointEntry struct {
 	Binary     bool                 `json:"binary"`
 	SizeBefore int64                `json:"size_before"`
 	SizeAfter  int64                `json:"size_after"`
+	// Added and Deleted count changed lines; null where the contents cannot be compared.
+	Added   *int `json:"added"`
+	Deleted *int `json:"deleted"`
 	// Stale says that the file is not as the turn left it, or that somebody else changed it
 	// during the turn (Mixed). An undo would take that change away.
 	Stale bool `json:"stale"`
@@ -211,7 +218,7 @@ func (h codeStudioHandlers) showCheckpoint(w http.ResponseWriter, r *http.Reques
 			continue
 		}
 		entry := codeStudioCheckpointEntry{Path: f.Path, Kind: f.Kind, Restorable: f.Restorable, Restored: f.Restored, Sensitive: f.Sensitive,
-			Binary: f.Binary, SizeBefore: f.SizeBefore, SizeAfter: f.SizeAfter, Mixed: f.Mixed}
+			Binary: f.Binary, SizeBefore: f.SizeBefore, SizeAfter: f.SizeAfter, Added: f.Added, Deleted: f.Deleted, Mixed: f.Mixed}
 		conflicts := undo.conflicts([]string{f.Path})
 		if f.Kind == codehistory.FileMoved {
 			source := undo.rows[f.From]

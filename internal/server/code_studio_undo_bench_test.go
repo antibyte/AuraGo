@@ -92,7 +92,8 @@ type studioCheckpoint struct {
 	Code, Error, ID, State, Label, Kind, Before, After string
 	Commands, Truncated, Interrupted, Compared         bool
 	Unlisted                                           int
-	FileCount                                          int `json:"file_count"`
+	FileCount                                          int    `json:"file_count"`
+	ConversationID                                     string `json:"conversation_id"`
 	Files                                              []codeStudioCheckpointEntry
 	Folders                                            []codeStudioCheckpointFolder
 	Checkpoints                                        []studioCheckpoint
