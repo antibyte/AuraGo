@@ -24,7 +24,7 @@ const ManifestName = "manifest.json"
 // GitHub requires each release asset to be strictly smaller than 2 GiB.
 const MaxArchiveBytes int64 = (2 << 30) - 1
 const MaxExpandedBytes int64 = 3 << 30
-const MaxFiles = 25000
+const MaxFiles = 40_000
 
 var ErrUnavailable = errors.New("web resources unavailable; install the matching asset set and restart AuraGo")
 
