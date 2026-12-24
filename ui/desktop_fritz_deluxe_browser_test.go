@@ -20,12 +20,14 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<!doctype html><meta charset="UTF-8"><link rel="stylesheet" href="/css/desktop-app-fritz-deluxe.css">
+		fmt.Fprint(w, `<!doctype html><html lang="de"><meta charset="UTF-8"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/css/desktop-app-fritz-deluxe.css">
  <style>body{margin:0}#app{height:100vh}</style><div id="app"></div>
  <script src="/js/desktop/apps/fritz-tv.js"></script><script src="/js/desktop/apps/fritz-deluxe.js"></script>
  <script>
  const tMap=`+readDesktopAssetText(t, "lang/desktop/de.json")+`;
- let connected=false, guest=false, dialed='',changes=0,boxCalls=0;
+ let copied='';
+ Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{copied=text}}});
+ let connected=false, guest=false, internetUp=true, dialed='',changes=0,boxCalls=0;
  const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  window.AuraTeeVeeCatalog={fetchCatalog:async()=>({entries:[{name:'Web TV',id:'local',country:'DE',url:'/fixture.mp4',favoriteKey:'web:1'}]})};
  const reply=(obj)=>new Response(JSON.stringify({revision:'test',...obj}),{status:200});
@@ -38,15 +40,18 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
  return reply({
  status:{connected,host:'fritz.box',web:'http://fritz.box',authenticated:true,reuse:true,provider:'Test ASR'},
  capabilities:{model:'FRITZ!Box 6591 Cable',version:'8.20',web:'http://fritz.box',services:{'X_AVM-DE_TAM':{MarkMessage:true},'X_AVM-DE_Media':{GetInfo:true},'X_VoIP':{'X_AVM-DE_DialNumber':true}}},
- internet:{status:{connected:true},link:{access_type:'Cable',max_downstream_bps:1000000000,max_upstream_bps:50000000},monitor:{downstream_bytes_per_s:[1,3,7,6,9,13,9,6,11,8,7,9,10].map(n=>n*1e6),upstream_bytes_per_s:[3,2,1,2,3,5,4,2,3,2,1,4,3].map(n=>n*2e5)}},
+ internet:{status:{connected:internetUp,uptime:87572,external_ipv4:'192.0.2.3',external_ipv6:'2001:db8::23'},link:{access_type:'Cable',max_downstream_bps:1000000000,max_upstream_bps:50000000,total_bytes_received:17300000000,total_bytes_sent:287000000},monitor:{interval_seconds:5,downstream_bytes_per_s:[1,3,7,6,9,13,9,6,11,8,7,9,10].map(n=>n*1e6),upstream_bytes_per_s:[3,2,1,2,3,5,4,2,3,2,1,4,3].map(n=>n*2e5)}},
  wlan:{radios:[
-   {ID:'1',Name:'Heimnetz',Kind:'normal',Band:'2400',Channel:1,Encryption:'11iandWPA3',Enabled:true,Switchable:true},
-   {ID:'2',Name:'Heimnetz 5',Kind:'normal',Band:'5000',Channel:112,Encryption:'11iandWPA3',Enabled:true,Switchable:true},
+   {ID:'1',Name:'Heimnetz',Kind:'normal',Band:'2400',Channel:1,Encryption:'11iandWPA3',Enabled:true,Switchable:true,Channels:['1','6','11'],Editable:true},
+   {ID:'2',Name:'Heimnetz 5',Kind:'normal',Band:'5000',Channel:112,Encryption:'11iandWPA3',Enabled:true,Switchable:true,Channels:['36','112'],Editable:true},
    {ID:'3',Name:'Gäste',Kind:'guest',Channel:1,Encryption:'11i',Enabled:guest,Switchable:true}]},
- network:{hosts:[{name:'Test',active:true}],mesh:[
+ network:{hosts:[
+   {name:'Studio',active:true,ip_address:'192.0.2.21',interface:'Ethernet',mac_address:'02:00:00:00:00:21'},
+   {name:'Tablet',active:true,ip_address:'192.0.2.34',interface:'802.11',mac_address:'02:00:00:00:00:34'},
+   {name:'Notebook <img>',active:false,ip_address:'192.0.2.18',interface:'802.11',mac_address:'02:00:00:00:00:18'}],mesh:[
    {device_name:'Box',mesh_role:'master',node_interfaces:[{uid:'one',node_links:[{node_interface_1_uid:'one',node_interface_2_uid:'two'}]}]},
    {device_name:'Repeater',node_interfaces:[{uid:'two'}]}]},
- calls:{device:'DECT 1',calls:[{type:'3',called:'012345',number:'999'}]},
+ calls:{device:'DECT 1',calls:[{type:'3',called:'012345',number:'999',date:'23.12.26 16:40',duration:'00:03'},{type:'2',number:'23456',date:'23.12.26 14:25'}]},
  contacts:{books:{0:[{name:'Ada <img onerror=alert()>',numbers:['012345']}]}},
  mailboxes:{boxes:[{Index:2,Name:'Büro',Active:true,Messages:[{ID:'test',Name:'Lea Müller',Date:'23.12.26 14:32',Duration:'00:28',Number:'012345',Text:'Der Termin passt. Rufst Du mich noch kurz zurück?'}]}]},
  channels:{channels:[{id:'one',name:'Kabel <b>HD</b>'}]}
@@ -75,7 +80,38 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	shoot("setup")
 	page.MustElement("[data-login] button").MustClick()
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-monitor]') && !!document.querySelector('main [data-do=callback]')`)
+	page.MustEval(`()=>document.fonts.ready.then(()=>true)`)
 	shoot("overview")
+	page.MustEval(`()=>{document.body.dataset.scheme='dark'}`)
+	shoot("overview-dark")
+	page.MustEval(`()=>{delete document.body.dataset.scheme}`)
+	if !page.MustEval(`()=>{const el=document.querySelector('[data-plot]');
+	    const text=()=>document.querySelector('.fdx-rates').textContent;
+	    if(!text().includes('80 Mbit/s') || !document.querySelector('[data-router]').textContent.includes('1.000 / 50'))return false;
+	    el.focus();el.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+	    const ok=text().includes('8 Mbit/s') && el.getAttribute('aria-valuenow')==='0';
+	    el.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+	    return ok && text().includes('80 Mbit/s') && el.getAttribute('aria-valuenow')==='12';
+	}`).Bool() {
+		t.Fatal("chart inspection did not use the reported sample order and units")
+	}
+	page.MustEval(`()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true}))`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('dialog[open] [data-find]')`)
+	shoot("search")
+	page.MustElement("[data-find]").MustInput("VPN")
+	if !page.MustEval(`()=>document.querySelector('[data-do=jump-to]:not([hidden])')?.dataset.value==='internet'`).Bool() {
+		t.Fatal("related FRITZ!OS setting was not found")
+	}
+	page.MustEval(`()=>document.querySelector('[data-find]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`)
+	waitForJSBool(t, page, `()=>document.querySelector('[data-usage]')?.textContent.includes('17,3 GB') && !!document.querySelector('[data-do=copy][data-value="192.0.2.3"]')`)
+	if !page.MustEval(`()=>{const rates=[...document.querySelectorAll('[data-utilization] progress')].map(el=>el.value);return rates.length===2 && rates[0]===.08 && rates[1]===.096}`).Bool() {
+		t.Fatal("utilization should use bits per second and direction-specific capacities")
+	}
+	shoot("internet")
+	page.MustElement("[data-do=copy]").MustClick()
+	waitForJSBool(t, page, `()=>copied==='192.0.2.3'`)
+	page.MustElement(".fdx-heading [data-do=go]").MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('main [data-do=callback]')`)
 	page.MustElement("[data-do=callback]").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelector('dialog').open`)
 	if !page.MustEval(`()=>dialed==='' && !document.querySelector('input[value=box]').disabled`).Bool() {
@@ -90,6 +126,23 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 		waitForJSBool(t, page, `()=>!!document.querySelector('main .fdx-tools [data-value=calls]')`)
 		page.MustEval(`area=>document.querySelector('main .fdx-tools [data-value='+area+']').click()`, area)
 		waitForJSBool(t, page, fmt.Sprintf(`()=>!!document.querySelector('main .fdx-tools [data-value=%s].fdx-primary')`, area))
+		if area == "calls" || area == "mail" {
+			key := "missed"
+			if area == "mail" {
+				key = "heard"
+			}
+			page.MustElement("[data-do=filter][data-value=" + key + "]").MustClick()
+			if !page.MustEval(`()=>!document.querySelector('main [data-do=callback]').getClientRects().length`).Bool() {
+				t.Fatal("non-matching messages or calls stayed visible")
+			}
+			page.MustElement("[data-do=filter][data-value='']").MustClick()
+			page.MustEval(`()=>{document.querySelector('.fdx-notice').hidden=true}`)
+			shoot(area)
+			if area == "mail" {
+				page.MustElement("[data-do=transcript]").MustClick()
+				waitForJSBool(t, page, `()=>copied==='Der Termin passt. Rufst Du mich noch kurz zurück?'`)
+			}
+		}
 		page.MustElement("main [data-do=callback]").MustClick()
 		waitForJSBool(t, page, `()=>document.querySelector('dialog').open`)
 		if !page.MustEval(`()=>!document.querySelector('main article img') && document.querySelector('dialog h2').textContent==='012345'`).Bool() {
@@ -109,6 +162,21 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	}
 	page.MustElement("nav [data-value=network]").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelector('.fdx-map ul li')?.textContent.includes('Repeater')`)
+	page.MustEval(`()=>{document.querySelector('.fdx-notice').hidden=true}`)
+	shoot("network")
+	page.MustElement("[data-do=filter][data-value=offline]").MustClick()
+	if !page.MustEval(`()=>[...document.querySelectorAll('.fdx-host')].filter(el=>el.getClientRects().length).length===1 &&
+	    document.querySelector('.fdx-host:not([hidden])').textContent.includes('Notebook <img>') && !document.querySelector('.fdx-host img')`).Bool() {
+		t.Fatal("host filter or escaping failed")
+	}
+	page.MustElement("[data-search]").MustInput("00:34")
+	if !page.MustEval(`()=>document.querySelector('[data-none]').getClientRects().length===1`).Bool() {
+		t.Fatal("missing empty result feedback")
+	}
+	page.MustElement("[data-do=filter][data-value=online]").MustClick()
+	if !page.MustEval(`()=>document.querySelector('.fdx-host:not([hidden])').textContent.includes('Tablet') && !document.querySelector('[data-none]').getClientRects().length`).Bool() {
+		t.Fatal("search must combine MAC addresses with filters")
+	}
 	page.MustElement("nav [data-value=wlan]").MustClick()
 	waitForJSBool(t, page, `()=>{
 	    const labels=[...document.querySelectorAll('main .fdx-line b')].map(el=>el.textContent);
@@ -123,15 +191,48 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	page.MustSetViewport(1090, 710, 1, false)
 	page.MustElement("nav [data-value=overview]").MustClick()
 	page.MustElement("main [data-value=guest]").MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('main .fdx-toggle')`)
+	shoot("guest")
+	if !page.MustEval(`()=>document.querySelector('.fdx-toggle').getAttribute('aria-pressed')==='false'`).Bool() {
+		t.Fatal("guest switch should expose its current state")
+	}
 	page.MustElement(".fdx-toggle").MustClick()
+	if !page.MustEval(`()=>document.querySelector("dialog").open && changes===0`).Bool() {
+		t.Fatal("guest change requires confirmation")
+	}
 	page.MustElement("dialog .fdx-primary").MustClick()
 	waitForJSBool(t, page, `()=>changes===1 && !!document.querySelector('.fdx-toggle.is-on')`)
 	page.MustElement("[data-do=layout]").MustClick()
 	waitForJSBool(t, page, `()=>!!document.querySelector('.fdx-classic main .fdx-grid')`)
+	page.MustEval(`()=>{document.querySelector('.fdx-notice').hidden=true}`)
+	if !page.MustEval(`()=>document.querySelector('[data-layout=classic]').getAttribute('aria-pressed')==='true' && document.querySelector('.fdx main').scrollHeight<=document.querySelector('.fdx main').clientHeight+1`).Bool() {
+		t.Fatal("classic index should fit the normal desktop viewport")
+	}
 	shoot("classic")
+	page.MustEval(`()=>{document.body.dataset.scheme='dark'}`)
+	shoot("classic-dark")
+	page.MustSetViewport(360, 780, 1, false)
+	shoot("classic-narrow")
+	if !page.MustEval(`()=>document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth+1`).Bool() {
+		t.Fatal("classic layout overflows")
+	}
+	page.MustElement(".fdx-menu").MustClick()
+	if !page.MustEval(`()=>{const nav=document.querySelector('nav');const el=document.querySelector('.fdx-menu');
+	    if(el.getAttribute('aria-expanded')!=='true'||!nav.contains(document.activeElement))return false;
+	    document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+	    return el.getAttribute('aria-expanded')==='false' && document.activeElement===el}`).Bool() {
+		t.Fatal("mobile keyboard navigation failed")
+	}
+	page.MustSetViewport(1090, 710, 1, false)
+	page.MustEval(`()=>{delete document.body.dataset.scheme;internetUp=false}`)
+	page.MustElement("header [data-do=refresh]").MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('[data-state=offline]')?.textContent==='Offline'`)
+	page.MustEval(`()=>{internetUp=true}`)
+	page.MustElement("header [data-do=refresh]").MustClick()
+	waitForJSBool(t, page, `()=>!!document.querySelector('[data-state=online]')`)
 	page.MustElement("[data-do=layout]").MustClick()
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-monitor]')`)
-	for _, width := range []int{990, 690, 360} {
+	for _, width := range []int{990, 690, 320, 360} {
 		page.MustSetViewport(width, 780, 1, false)
 		if !page.MustEval(`()=>['.fdx header','.fdx main'].every(s=>{const el=document.querySelector(s);return el.scrollWidth<=el.clientWidth+1})`).Bool() {
 			t.Fatalf("overflow at %d", width)
@@ -140,6 +241,9 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	}
 	page.MustEval(`()=>document.querySelector('main [data-value=tv]').click()`)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-do=watch]')?.textContent.includes('<b>HD</b>')`)
+	if !page.MustEval(`()=>document.querySelector('[data-total]').textContent==='1' && document.querySelector('[data-do=stop]').disabled`).Bool() {
+		t.Fatal("bad idle TV state")
+	}
 	page.MustElement("[data-do=watch]").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelector('.fdx-notice')?.textContent===tMap['desktop.fdx_cable_error']`)
 	page.MustElement("[data-do=favorite]").MustClick()
@@ -178,8 +282,8 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	window.fetch=async (url,options)=>{
 	    const path=String(url).split('?')[0];
 	    if(path.includes('iptv-org.github.io')){
-	        const catalog={'streams.json':[{channel:'Local.de',url:'https://tv.example.invalid/hls/master.m3u8'}],
-	            'channels.json':[{id:'Local.de',name:'Test Web TV',country:'DE',languages:['deu']}]};
+	        const catalog={'streams.json':['Local.de','Local2.de'].map(channel=>({channel,url:channel==='Local.de'?'https://tv.example.invalid/hls/master.m3u8':'https://tv.example.invalid/hls/second.m3u8'})),
+	            'channels.json':[{id:'Local.de',name:'Test Web TV',country:'DE',languages:['deu']},{id:'Local2.de',name:'Test Web TV 2',country:'DE',languages:['deu']}]};
 	        return new Response(JSON.stringify(catalog[path.split('/').pop()]||[]));
 	    }
 	    if(path.startsWith('/api/desktop/fritz-deluxe/')){
@@ -231,7 +335,7 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("/api/desktop/teevee/stream", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Query().Get("url") {
-		case "https://tv.example.invalid/hls/master.m3u8":
+		case "https://tv.example.invalid/hls/master.m3u8", "https://tv.example.invalid/hls/second.m3u8":
 			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 			fmt.Fprint(w, "#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXTINF:3.0,\n/api/desktop/teevee/stream?url=https%3A%2F%2Fcdn.example.invalid%2Fsegment.ts\n#EXT-X-ENDLIST\n")
 		case "https://cdn.example.invalid/segment.ts":
@@ -303,6 +407,14 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	if !p.MustEval(`()=>!loadErrors.length`).Bool() {
 		t.Fatal("Internet TV must use the same-origin proxy on its first HLS request")
 	}
+	p.MustElement(".fdx [data-do=step][data-value='1']").MustClick()
+	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-playing]').textContent==='Test Web TV 2' && document.querySelector('.fdx [data-do=watch][aria-current=true]').dataset.value==='1'`)
+	p.MustElement(".fdx [data-do=layout]").MustClick()
+	if !p.MustEval(`()=>document.querySelector('.fdx video').currentTime>0 && opened===0`).Bool() {
+		t.Fatal("layout change interrupted playback")
+	}
+	p.MustElement(".fdx [data-do=step][data-value='-1']").MustClick()
+	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-playing]').textContent==='Test Web TV'`)
 	p.MustElement(".fdx [data-do=stop]").MustClick()
 	p.MustElement(".fdx [data-value=cable]").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-do=watch]')?.textContent.includes('Test HD')`)

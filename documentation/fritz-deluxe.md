@@ -1,8 +1,14 @@
 # Fritz Deluxe
 
-Open **Fritz Deluxe** from the AuraGo Desktop start menu. **Direct access** shows the online monitor, network shortcuts, the latest voicemail and TV. Switch to **Classic** in the header for a compact list. On narrow windows the menu button opens the navigation. This is an independent AuraGo application with original artwork.
+Open **Fritz Deluxe** from the AuraGo Desktop start menu. **Direct access** shows the latest voicemail, network shortcuts and TV. Choose **Classic** in the header for a compact index. Both layouts include a traffic monitor. The app remembers your choice in this browser. On narrow windows the menu button opens navigation. This is an independent AuraGo application with original artwork.
 
 With an existing connection, you can use the start page while the router responds. An ellipsis marks a pending value. Each card updates independently, and changing the layout keeps requests in progress. Refresh requests fresh readings. The TV player loads when you open Television.
+
+## Find and inspect
+
+- Search from the header or press **Ctrl+K** (**⌘K** on Mac) while the app has focus. Type a section name or a related setting such as WPS, choose a result with the arrow keys and press Enter. Escape closes the search or the narrow navigation menu. Results open the relevant section, where advanced controls may require FRITZ!OS.
+- Point at the traffic graph or focus it and use Left and Right to inspect samples. Home selects the oldest reading. End returns to the latest. The time beside the connection status is the last Internet reading received by the app. Connection duration and router uptime measure different things. **Internet** includes address copy buttons, total traffic counters, peaks for the graph window and utilization relative to the reported capacity in each direction.
+- In **Home network**, filter online or offline hosts and search by name, interface, IP or MAC address. Expand Mesh or DHCP information when available. The call list and mailboxes also combine search with filters. These filters operate locally in the current section.
 
 ## Connect
 
@@ -39,10 +45,11 @@ Select a number in the address book, call list or a message. The AuraGo SIP phon
 
 The first successful listing of **each** mailbox establishes its history. Subsequent new recordings are transcribed automatically using the configured AuraGo speech provider, even if the total message count stays the same. A cloud provider receives the audio and may charge for it. No separate confirmation appears for each message. Local Nano uses the existing local speech setup. A missing provider or exhausted budget pauses work. Processing runs approximately every 45 seconds when allowed.
 
-Playback and WAV download use an authenticated, bounded recording request. Audio is handled in memory. Read status and deletion are explicit. A deleted message is removed from the local transcript list after reconciliation. Unavailable mailboxes keep their existing state. An interrupted or inconclusive submission requires a deliberate retry because the provider may have processed it already. Retrying can incur another charge. A new connection starts a new baseline.
+Playback and WAV download use an authenticated, bounded recording request. Audio is handled in memory. Starting another recording or hiding the playing message with a filter pauses playback. The copy button places only the selected transcript on the system clipboard. Read status and deletion are explicit. A deleted message is removed from the local transcript list after reconciliation. Unavailable mailboxes keep their existing state. An interrupted or inconclusive submission requires a deliberate retry because the provider may have processed it already. Retrying can incur another charge. A new connection starts a new baseline.
 
 ## Television
 
+- The arrows below the player step through the filtered channel list and skip unsupported entries. The current station is highlighted in the list. Switching the start layout while watching leaves the player and tuner running.
 - For cable, the AuraGo host needs access to a compatible tuner and FFmpeg. Use the channel list from the box or import its M3U file under DVB-C settings. Only supported DVB-C tuning fields are read. The stream target is the connected router. Refresh the list after a scan.
 - Existing FRITZ!Box lists with alphabetically sorted tuning fields are corrected when playback starts. Keep your saved list and favorites. If a station fails to start, check for a free tuner and try an unencrypted channel.
 - The AuraGo host needs an IPv4 route to the box, RTSP and returning RTP/UDP traffic on the LAN. The server resolves the configured router name automatically. Container networking can affect reception.
