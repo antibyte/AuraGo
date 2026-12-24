@@ -12,15 +12,37 @@
     //     leave(-1 | 1)                   the arrow keys went beyond the first or the last row
     //     emptied()                       the last row went while the keyboard was in the list
     //     end()                           the last rows are drawn: time to load more
+    //     drawn(from, to)                 the rows that exist now, for a list that is read in pieces
     //     sticky(item)                    true for the head of a group, which stays visible above its rows (position: sticky)
     //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
+    //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
+    //                                     it is scrolled and only their texts change: a new element is slow in the desktop
     //   })
     //   list.set(items)   items: { key, ... }     list.focus(index)     list.reveal(key)     list.refresh()     list.active     list.selection(item)
+    //   list.set(items, { keep: true })   the row at the top edge stays where it is, whatever came or went above it
+    //
+    // Instead of an array, items can be something that never has all of its rows at once: { length, at(index), indexOf(key) }.
     //
     // Keys inside a row: Right goes to its buttons, Left and Escape back.
 
     const ROWS_IN_FLOW = 200;
     const ROW_BUTTONS = 'button:not(:disabled, [hidden])';
+
+    function rowSource(items) {
+        if (!Array.isArray(items)) return items;
+        let places = null;
+        return {
+            length: items.length,
+            at: index => items[index],
+            indexOf(key) {
+                if (!places) {
+                    places = new Map();
+                    items.forEach((item, index) => { if (!places.has(item.key)) places.set(item.key, index); });
+                }
+                return places.has(key) ? places.get(key) : -1;
+            }
+        };
+    }
 
     function createRowList(host, options) {
         const instance = state;
@@ -28,17 +50,27 @@
         const scroller = options.scroller || host;
         const selected = new Set();
         let items = [];
+        let source = rowSource(items);
         let activeKey = null;
         let anchorKey = null;
         let rowHeight = 0;
         let frame = 0;
 
-        const indexOf = key => items.findIndex(item => item.key === key);
-        const rowAt = index => Array.from(host.children).find(row => row.dataset.key === (items[index] && items[index].key)) || null;
+        const newRow = item => {
+            const row = options.create(item);
+            row.dataset.row = '';
+            return row;
+        };
+        const indexOf = key => source.indexOf(key);
+        const rowAt = index => {
+            const item = source.at(index);
+            return item && Array.from(host.children).find(row => row.dataset.key === item.key) || null;
+        };
         const activeIndex = () => Math.max(0, indexOf(activeKey));
         const itemOf = target => {
             const row = target.closest && target.closest('[data-row]');
-            return row && host.contains(row) ? items[indexOf(row.dataset.key)] : null;
+            const at = row && host.contains(row) ? indexOf(row.dataset.key) : -1;
+            return at < 0 ? null : source.at(at);
         };
 
         // Where the list begins, measured from the top of the visible area, and how high that area is.
@@ -50,27 +82,59 @@
         // The rows to draw. In a long list they stand in the flow below a padding; head and focus are the two rows that are
         // drawn although they lie outside: the head of the group that is scrolled through, and the row with the focus.
         function drawnRows() {
-            const all = items.map((item, index) => ({ key: item.key, item, index }));
-            const windowed = items.length > ROWS_IN_FLOW;
+            const entry = (index, outside) => {
+                const item = source.at(index);
+                return { key: item.key, item, index, outside };
+            };
+            const between = (from, to) => Array.from({ length: to - from }, (_, step) => entry(from + step));
+            const windowed = source.length > ROWS_IN_FLOW;
             host.classList.toggle('is-windowed', windowed);
             if (!windowed) {
                 host.style.height = host.style.paddingTop = '';
-                return all;
+                return between(0, source.length);
             }
             const height = rowHeight || 24;
-            const { from, to } = model.visibleRows({ count: items.length, rowHeight: height, ...viewport() });
-            const rows = all.slice(from, to);
-            host.style.height = items.length * height + 'px';
+            const place = viewport();
+            const inWindow = offset => model.visibleRows({ count: source.length, rowHeight: height, height: place.height, offset });
+            let { from, to } = inWindow(place.offset);
+            if (options.reuse) {
+                // As many as in the middle, so that none have to be made when the list leaves its end.
+                const middle = inWindow(-source.length * height / 2);
+                const most = middle.to - middle.from;
+                to = Math.min(source.length, Math.max(to, from + most));
+                from = Math.max(0, Math.min(from, to - most));
+            }
+            const rows = between(from, to);
+            host.style.height = source.length * height + 'px';
             host.style.paddingTop = from * height + 'px';
             const active = activeIndex();
-            if (host.contains(document.activeElement) && (active < from || active >= to)) rows.unshift({ ...all[active], outside: 'focus' });
-            if (options.sticky && rows.length && !options.sticky(items[from])) {
+            if (host.contains(document.activeElement) && (active < from || active >= to)) rows.unshift(entry(active, 'focus'));
+            if (options.sticky && rows.length && !options.sticky(source.at(from))) {
                 let head = from - 1;
-                while (head >= 0 && !options.sticky(items[head])) head -= 1;
+                while (head >= 0 && !options.sticky(source.at(head))) head -= 1;
                 if (head === active && rows[0].outside) rows[0].outside = 'head';
-                else if (head >= 0) rows.unshift({ ...all[head], outside: 'head' });
+                else if (head >= 0) rows.unshift(entry(head, 'head'));
             }
             return rows;
+        }
+
+        // Puts the items into the elements that are there, one after the other. The element with the focus keeps its item: it
+        // stands outside the flow, and the row below it leaves its place free.
+        function reuseRows(rows, update) {
+            const elements = Array.from(host.children);
+            const focused = elements.find(element => element.contains(document.activeElement));
+            const held = focused && rows.find(row => row.key === focused.dataset.key);
+            if (focused && !held) focused.remove();
+            const free = elements.filter(element => element !== focused);
+            const flow = rows.filter(row => row !== held && !row.outside);
+            if (held) update(focused, { ...held, outside: 'focus' });
+            flow.forEach((row, place) => {
+                const element = free[place] || host.appendChild(newRow(row.item));
+                element.dataset.key = row.key;
+                element.style.marginTop = held && held.index === row.index - 1 && !held.outside ? rowHeight + 'px' : '';
+                update(element, row);
+            });
+            free.slice(flow.length).forEach(element => element.remove());
         }
 
         function draw() {
@@ -79,27 +143,36 @@
                 const rows = drawnRows();
                 const windowed = host.classList.contains('is-windowed');
                 const stop = activeIndex();
-                // Rows that go leave first. Then no other row has to move, and moving would take the focus from it.
-                const wanted = new Set(rows.map(row => row.key));
-                Array.from(host.children).forEach(row => { if (!wanted.has(row.dataset.key)) row.remove(); });
-                syncChildren(host, rows, ({ item }) => {
-                    const row = options.create(item);
-                    row.dataset.row = '';
-                    return row;
-                }, (row, { item, index, outside }) => {
+                const update = (row, { item, index, outside }) => {
                     setTabStop(row, index === stop);
                     row.style.top = outside === 'focus' ? index * rowHeight + 'px' : '';
                     setAttribute(row, 'data-outside', outside);
                     setAttribute(row, 'aria-rowindex', windowed ? index + 1 : null);
                     if (options.select) setAttribute(row, 'aria-selected', selected.has(item.key) ? 'true' : 'false');
                     options.update(row, item, { index });
-                });
-                setAttribute(host, 'aria-rowcount', windowed ? items.length : null);
+                };
+                if (options.reuse && windowed && rowHeight) reuseRows(rows, update);
+                else {
+                    // Rows that go leave first. Then no other row has to move, and moving would take the focus from it.
+                    const wanted = new Set(rows.map(row => row.key));
+                    Array.from(host.children).forEach(row => {
+                        if (options.reuse) row.style.marginTop = '';
+                        if (!wanted.has(row.dataset.key)) row.remove();
+                    });
+                    syncChildren(host, rows, ({ item }) => newRow(item), update);
+                }
+                setAttribute(host, 'aria-rowcount', windowed ? source.length : null);
                 const height = host.firstElementChild ? host.firstElementChild.offsetHeight : 0;
                 if (height && height !== rowHeight) {
                     rowHeight = height;
-                    if (windowed) draw();
-                } else if (rows.length && rows[rows.length - 1].index === items.length - 1 && options.end) options.end();
+                    if (windowed) {
+                        draw();
+                        return;
+                    }
+                }
+                const last = rows.length ? rows[rows.length - 1].index : -1;
+                if (options.drawn) options.drawn(rows.length ? (rows.find(row => !row.outside) || rows[0]).index : 0, last + 1);
+                if (rows.length && last === source.length - 1 && options.end) options.end();
             });
         }
 
@@ -111,27 +184,47 @@
             });
         }
 
-        function set(next) {
+        // The rows in sight with their distance from the top edge. None at the very top: there the newest rows are to be seen.
+        function rowsInSight() {
+            const { offset, height } = viewport();
+            if (!rowHeight || offset >= 0) return [];
+            const first = Math.floor(-offset / rowHeight);
+            const last = Math.min(source.length, Math.ceil((height - offset) / rowHeight));
+            return Array.from({ length: Math.max(0, last - first) }, (_, step) => ({ key: source.at(first + step).key, top: offset + (first + step) * rowHeight }));
+        }
+
+        // Scrolls so that the first of these rows that is still there has the distance it had.
+        function holdRow(rows) {
+            const row = rows.find(({ key }) => indexOf(key) >= 0);
+            const away = row ? viewport().offset + indexOf(row.key) * rowHeight - row.top : 0;
+            if (Math.abs(away) < 1) return;
+            scroller.scrollTop += away;
+            draw();
+        }
+
+        function set(next, { keep = false } = {}) {
             const had = host.contains(document.activeElement);
             const before = activeIndex();
+            const sight = keep ? rowsInSight() : [];
             items = next;
-            if (indexOf(activeKey) < 0) activeKey = items.length ? items[Math.min(before, items.length - 1)].key : null;
-            const keys = new Set(items.map(item => item.key));
-            selected.forEach(key => { if (!keys.has(key)) selected.delete(key); });
+            source = rowSource(next);
+            if (indexOf(activeKey) < 0) activeKey = source.length ? source.at(Math.min(before, source.length - 1)).key : null;
+            selected.forEach(key => { if (indexOf(key) < 0) selected.delete(key); });
             draw();
+            holdRow(sight);
             if (!had || host.contains(document.activeElement)) return;
-            if (items.length) focus(activeIndex());
+            if (source.length) focus(activeIndex());
             else if (options.emptied) runWithInstance(instance, options.emptied);
         }
 
         // Makes the row the one the keyboard starts from and brings it into sight. Returns its element.
         function show(index) {
-            const at = Math.max(0, Math.min(items.length - 1, index));
-            activeKey = items[at].key;
+            const at = Math.max(0, Math.min(source.length - 1, index));
+            activeKey = source.at(at).key;
             if (host.classList.contains('is-windowed') && rowHeight) {
                 const { offset, height } = viewport();
                 const top = offset + at * rowHeight;
-                const above = options.sticky && !options.sticky(items[at]) ? rowHeight : 0;
+                const above = options.sticky && !options.sticky(source.at(at)) ? rowHeight : 0;
                 if (top < above) scroller.scrollTop += top - above;
                 else if (top + rowHeight > height) scroller.scrollTop += top + rowHeight - height;
             }
@@ -143,14 +236,14 @@
         }
 
         function focus(index) {
-            const row = items.length ? show(index) : null;
+            const row = source.length ? show(index) : null;
             if (row) row.focus({ preventScroll: true });
             return !!row;
         }
 
         function choose(from, to) {
             selected.clear();
-            items.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(item => selected.add(item.key));
+            for (let index = Math.min(from, to); index <= Math.max(from, to); index++) selected.add(source.at(index).key);
         }
 
         function onClick(event) {
@@ -199,7 +292,7 @@
             if (event.altKey) return;
             if (options.select && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
                 taken();
-                choose(0, items.length - 1);
+                choose(0, source.length - 1);
                 draw();
                 return;
             }
@@ -215,10 +308,10 @@
                 return;
             }
             const page = Math.max(1, Math.floor(scroller.clientHeight / (rowHeight || 24)) - 1);
-            const next = model.nextRow(event.key, at, items.length, page);
+            const next = model.nextRow(event.key, at, source.length, page);
             if (next === null) return;
             taken();
-            if (next < 0 || next >= items.length) {
+            if (next < 0 || next >= source.length) {
                 if (options.leave) options.leave(next < 0 ? -1 : 1);
                 return;
             }
@@ -247,7 +340,7 @@
                 options.menu(event, item);
             }));
         }
-        const onScroll = () => { if (items.length > ROWS_IN_FLOW || options.end) refresh(); };
+        const onScroll = () => { if (source.length > ROWS_IN_FLOW || options.end) refresh(); };
         const sizes = new ResizeObserver(refresh);
         scroller.addEventListener('scroll', onScroll, { passive: true });
         sizes.observe(scroller);
