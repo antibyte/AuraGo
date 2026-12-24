@@ -43,6 +43,7 @@
         let art,
             raf,
             disposed = false,
+            paused = false,
             previous = 0,
             time = 0,
             stamp = 0,
@@ -87,7 +88,7 @@
         function paint(now) {
             raf = 0;
             if (disposed || !art || !scene || document.hidden) return;
-            const dt = Math.min(65, now - previous || 16);
+            const dt = paused ? 0 : Math.min(65, now - previous || 16);
             previous = now;
             time += dt * speed;
             const t = motion ? time / 1000 : 0;
@@ -95,7 +96,7 @@
             const clock = { t, age, scene, prior, speaking, showInside, mood, motion, since: (time - since) / 1000 };
             const view = BY[kind + 'Stage'];
             const target = follow ? view.camera(clock) : manual;
-            const blend = motion ? 1 - Math.exp(-dt / 225) : 1;
+            const blend = motion && !(paused && !follow) ? 1 - Math.exp(-dt / 225) : 1;
             for (const key of ['zoom', 'x', 'y']) cam[key] += (target[key] - cam[key]) * blend;
             // Keep the entire stage accessible. Paint the gutters with a dim
             // continuation of the setting so no element has to stretch.
@@ -132,7 +133,7 @@
                 }
             });
             ctx.restore();
-            if (motion) raf = requestAnimationFrame(paint);
+            if (motion && !paused) raf = requestAnimationFrame(paint);
         }
         function schedule() {
             if (!raf && !disposed && art && scene) raf = requestAnimationFrame(paint);
@@ -233,6 +234,11 @@
             tempo: function (value) {
                 speed = value;
             },
+            pause(value) {
+                paused = value;
+                previous = performance.now();
+                schedule();
+            },
             zoom,
             focus: function (target) {
                 detach();
@@ -323,5 +329,76 @@
         apply();
         return mix;
     }
-    BY.cinema = { create, control, pressed, controls, mixer };
+    // One foreground line at a time. Leave the WAV at its current position
+    // and suspend the remaining subtitle duration while the stage is paused.
+    function playback() {
+        let paused = false, channel = null;
+        function wait(ms) {
+            return new Promise((resolve) => {
+                let start, timer;
+                const done = () => {
+                    clearTimeout(timer);
+                    channel = null;
+                    resolve();
+                };
+                channel = {
+                    done,
+                    hold() {
+                        clearTimeout(timer);
+                        ms = Math.max(0, ms - (performance.now() - start));
+                    },
+                    play() {
+                        start = performance.now();
+                        timer = setTimeout(done, ms);
+                    }
+                };
+                if (!paused) channel.play();
+            });
+        }
+        function voice(audio, signal) {
+            return new Promise((resolve, reject) => {
+                let attempt = 0;
+                const done = () => {
+                    ++attempt;
+                    signal.removeEventListener('abort', done);
+                    audio.onended = audio.onerror = null;
+                    audio.pause();
+                    channel = null;
+                    resolve();
+                };
+                const failed = () => {
+                    reject(new Error('Voice playback failed'));
+                    done();
+                };
+                channel = {
+                    done,
+                    hold() {
+                        ++attempt;
+                        audio.pause();
+                    },
+                    play() {
+                        const current = ++attempt;
+                        audio.play().catch(() => { if (current === attempt) failed(); });
+                    }
+                };
+                audio.onended = done;
+                audio.onerror = failed;
+                signal.addEventListener('abort', done, { once: true });
+                if (signal.aborted) done();
+                else if (!paused) channel.play();
+            });
+        }
+        return {
+            wait, voice,
+            pause(value) {
+                if (paused === value) return;
+                paused = value;
+                if (paused) channel?.hold();
+                else channel?.play();
+            },
+            clear() { channel?.done(); }
+        };
+    }
+
+    BY.cinema = { create, control, pressed, controls, mixer, playback };
 })(window.Beyond);

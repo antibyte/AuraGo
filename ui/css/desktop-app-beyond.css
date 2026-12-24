@@ -1,9 +1,12 @@
 /* Beyond: programme and four watch-only experiments. */
 .by-app {
+    container: beyond / size;
     display: flex;
     flex-direction: column;
     height: 100%;
     min-height: 0;
+    min-width: 0;
+    overflow: clip;
     background: var(--vd-mat-canvas, var(--vd-bg));
     color: var(--vd-text);
     font-size: 14px;
@@ -15,13 +18,21 @@
 .by-app .by-header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 5px 12px;
+    flex-wrap: wrap;
     flex: 0 0 auto;
     padding: 8px 14px;
     background: var(--vd-mat-bar, var(--vd-surface));
     border-bottom: 1px solid var(--vd-mat-divider, var(--vd-border));
 }
-.by-app .by-title { font-weight: 600; letter-spacing: .02em; }
+.by-app .by-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.by-app .by-connection { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--vd-muted); }
+.by-app .by-connection:empty { display: none; }
+.by-app .by-header .by-pause { font-weight: 600; gap: 8px; }
+.by-app .by-pause::before { content: ""; pointer-events: none; width: 9px; height: 11px; border-inline: 3px solid; }
+.by-app .by-header .by-pause.is-paused { background: #ffe0a2; color: #38281b; border-color: #efc578; }
+.by-app .by-pause.is-paused::before { height: 0; width: 0; border: 6px solid transparent; border-right: 0; border-left: 10px solid; }
+.by-app .by-header .by-pause.is-paused:hover:enabled { background: #ffedc8; }
 .by-app .by-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
 .by-app .by-hint { margin: 6px 0 0; color: var(--vd-muted); font-size: 12.5px; }
 .by-app .by-btn {
@@ -38,6 +49,7 @@
     border-radius: var(--vd-mat-btn-radius, var(--vd-theme-radius-control, 6px));
     box-shadow: var(--vd-mat-btn-shadow, none);
     cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .by-app .by-btn:hover:not(:disabled) { background: var(--vd-mat-btn-hover, var(--vd-surface-strong)); }
 .by-app .by-btn:disabled { opacity: .5; cursor: default; }
@@ -74,20 +86,26 @@
     background: var(--vd-mat-card, var(--vd-surface));
 }
 .by-app .by-banner-warn { border-color: var(--vd-accent); }
+.by-app .by-warning { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.by-app .by-retry { margin-left: auto; }
 
 /* start page */
-.by-app .by-home { display: flex; flex-direction: column; gap: 18px; max-width: 980px; margin: 0 auto; }
-.by-app .by-hero { display: flex; align-items: center; gap: 18px; }
-.by-app .by-hero-logo { width: 96px; height: 96px; object-fit: contain; flex: 0 0 auto; }
-.by-app .by-hero-title { margin: 0; font-size: 26px; line-height: 1.2; }
+.by-app .by-home { display: flex; flex-direction: column; gap: 14px; max-width: 1240px; margin: 0 auto; container: programme / inline-size; }
+.by-app .by-hero { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.by-app .by-hero-logo { width: 56px; height: 56px; object-fit: contain; flex: 0 0 auto; }
+.by-app .by-hero-title { margin: 0; font-size: clamp(20px, 2.2cqw, 28px); letter-spacing: -.025em; line-height: 1.15; }
 .by-app .by-hero-sub { margin: 4px 0 0; color: var(--vd-muted); }
-.by-app .by-status { display: flex; flex-direction: column; gap: 8px; }
-.by-app .by-facts { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.by-app .by-fact { display: inline-flex; gap: 6px; align-items: baseline; }
+.by-app .by-status { display: flex; flex-direction: column; gap: 6px; margin-left: auto; min-width: 0; max-width: 100%; }
+.by-app .by-facts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 18px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.by-app .by-fact { display: inline-flex; gap: 6px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .by-app .by-fact-label { color: var(--vd-muted); }
 .by-app .by-fact-value { font-weight: 600; }
-.by-app .by-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-.by-app .by-card, .by-app .by-model {
+.by-app .by-parked { display: grid; gap: 7px; }
+.by-app .by-parked h2 { font-size: 14px; margin: 0; }
+.by-app .by-parked .by-reopen { justify-content: flex-start; flex-wrap: wrap; gap: 4px 14px; text-align: left; padding: 10px 14px; border-left: 4px solid #e8ad51; }
+.by-app .by-reopen span { font-size: 13px; color: var(--vd-muted); font-variant-numeric: tabular-nums; }
+.by-app .by-reopen b { margin-left: auto; }
+.by-app .by-model {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -98,22 +116,21 @@
     box-shadow: var(--vd-mat-card-shadow, none);
 }
 .by-app .by-card-title { margin: 0; font-size: 18px; }
-.by-app .by-card-text { margin: 0; color: var(--vd-muted); flex: 1 1 auto; }
-.by-app .by-card .by-btn { align-self: flex-start; }
+.by-app .by-card-text { margin: 0; }
 .by-app .by-model-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.by-app .by-model-row .by-input { min-width: 220px; flex: 1 1 220px; }
+.by-app .by-model-row .by-input { min-width: 0; flex: 1 1 220px; }
+.by-app .by-model .by-hint:empty { display: none; }
 
 /* Programme. Keep type and controls outside the art so long titles fit. */
-.by-app .by-home { max-width: 1240px; gap: 12px; container: programme / inline-size; }
-.by-app .by-hero-logo { width: 64px; height: 64px; }
-.by-app .by-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.by-app .by-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .by-app .by-poster {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto;
     grid-template-rows: auto auto 1fr;
     gap: 7px 12px;
     padding: 0 0 15px;
-    overflow: hidden;
+    overflow: clip;
+    cursor: pointer;
     position: relative;
     isolation: isolate;
     border-radius: 17px;
@@ -123,13 +140,13 @@
     box-shadow: 0 7px 21px #100b151f;
 }
 .by-app .by-poster-oracle, .by-app .by-poster-robinson { background: linear-gradient(140deg,#183d3b,#11252c); }
-.by-app .by-poster-art { grid-column: 1 / -1; aspect-ratio: 2.45; overflow:hidden; width:100%; margin-bottom:5px; }
+.by-app .by-poster-art { grid-column: 1 / -1; height: clamp(115px, min(22cqw, 25cqh), 268px); overflow:hidden; width:100%; margin-bottom:5px; }
 .by-app .by-poster-art img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .65s cubic-bezier(.2,.8,.2,1); }
 .by-app .by-poster-incognito img, .by-app .by-poster-oracle img { height:200%; object-position:50% 50%; }
-.by-app .by-poster-oracle img { position:relative; top:-100%; transform-origin:50% 75%; }
-.by-app .by-poster-incognito img { transform-origin:50% 25%; object-position:50% 0; }
+.by-app .by-poster-oracle img { position:relative; top:-100%; transform-origin:50% 75%; object-position:50% 75%; }
+.by-app .by-poster-incognito img { transform-origin:50% 25%; object-position:50% 25%; }
 .by-app .by-poster:is(:hover,:focus-within) img { transform:scale(1.055); }
-.by-app .by-poster .by-card-title { margin-left:18px; font: bold clamp(19px,2.1cqw,29px)/1.15 Georgia,serif; text-wrap:balance; }
+.by-app .by-poster .by-card-title { margin-left:18px; font: bold clamp(19px,2.1cqw,29px)/1.15 Georgia,serif; text-wrap:balance; overflow-wrap:anywhere; }
 .by-app .by-poster .by-card-text { grid-column:1; margin-left:18px; color:#e4dfea; font-size:13px; overflow-wrap:anywhere; }
 .by-app .by-poster .by-btn, .by-app .by-poster .by-btn-primary:hover:enabled {
     margin: 3px 16px 0 0;
@@ -137,10 +154,37 @@
     align-self:center;
     color:#352515; background:#ffdf9f; border:0; border-radius:22px; box-shadow:none; font-weight:650;
 }
-.by-app .by-poster .by-btn::after { content:""; position:absolute; inset:0; }
-.by-app .by-poster .by-btn:focus-visible::after { outline:3px solid #fbd993; outline-offset:-4px; border-radius:16px; }
+.by-app .by-poster:has(:focus-visible) { outline:3px solid #fbd993; outline-offset:2px; }
+.by-app .by-poster:is(:hover,:focus-within) .by-btn { background: #fff1cd; }
+@container programme (min-width: 706px) {
+    .by-app .by-parked + .by-cards .by-poster-art { height: clamp(98px, min(22cqw, 25cqh - 42px), 268px); }
+}
+@container beyond (max-height: 570px) and (min-width: 750px) {
+    .by-app .by-poster-art { height: clamp(98px, 20cqh, 115px); margin: 0; }
+    .by-app .by-poster { padding-bottom: 10px; gap: 5px 8px; }
+    .by-app .by-poster .by-card-title, .by-app .by-poster .by-card-text { margin-left: 12px; }
+    .by-app .by-cards { gap: 10px; }
+    .by-app .by-hero-logo { width: 44px; height: 44px; }
+}
 @container programme (max-width: 705px) {
-    .by-app .by-cards { grid-template-columns: 1fr; }
+    .by-app .by-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .by-app .by-status { margin: 0; width: 100%; }
+    .by-app .by-facts { justify-content: flex-start; }
+    .by-app .by-hero-text { flex: 1; min-width: 0; }
+    .by-app .by-hero-logo { width: 46px; height: 46px; }
+    .by-app .by-poster-art { height: clamp(115px, 38cqw, 232px); }
+}
+@container beyond (max-width: 600px) {
+    .by-app .by-body { padding: 10px; }
+    .by-app .by-header { gap: 5px 8px; padding: 6px 10px; }
+    .by-app .by-header .by-btn { min-height: 40px; padding-inline: 10px; }
+    .by-app .by-connection { order: 2; width: 100%; }
+    .by-app .by-poster { gap: 5px 8px; padding-bottom: 12px; }
+    .by-app .by-poster .by-card-title, .by-app .by-poster .by-card-text { margin-inline: 12px; }
+    .by-app .by-poster .by-card-title { grid-column: 1 / -1; }
+    .by-app .by-poster .by-btn, .by-app .by-poster .by-btn-primary:hover:enabled { grid-row: 3; margin: 0 12px 0 0; min-height: 38px; }
+    .by-app .by-hero-sub { font-size: 13px; }
+    .by-app .by-toolbar .by-btn { min-height: 36px; }
 }
 
 /* shared experiment toolbar */
@@ -245,7 +289,7 @@
     .by-app .by-episode .by-caption { font-size:13px; max-height:48%; overflow:hidden; padding:5px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .by-app .by-poster-art img { transition:none; }
+    .by-app .by-poster-art img, .by-app .by-btn { transition:none; }
     .by-app .by-poster:is(:hover,:focus-within) img { transform:none; }
 }
 

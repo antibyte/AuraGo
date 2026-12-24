@@ -95,6 +95,8 @@ func handleBeyond(s *Server) http.HandlerFunc {
 			handleBeyondRun(s, w, r, parts[1])
 		case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop":
 			handleBeyondRunStop(s, w, r, parts[1])
+		case len(parts) == 3 && parts[0] == "run" && (parts[2] == "pause" || parts[2] == "resume"):
+			handleBeyondPause(s, w, r, parts[1], parts[2] == "pause")
 		case len(parts) == 3 && parts[0] == "run" && parts[2] == "steps":
 			handleBeyondRunSteps(s, w, r, parts[1])
 		case len(parts) == 4 && parts[0] == "run" && parts[2] == "speech":
@@ -442,14 +444,15 @@ func handleBeyondMeta(s *Server, w http.ResponseWriter, r *http.Request) {
 
 // beyondRunAnswer is the document of GET run/{id}.
 type beyondRunAnswer struct {
-	ID       string         `json:"id"`
-	Kind     beyond.Kind    `json:"kind"`
-	Status   beyond.Status  `json:"status"`
-	Reason   string         `json:"reason"`
-	Seq      int64          `json:"seq"`
-	Resync   bool           `json:"resync"`
-	Events   []beyond.Event `json:"events"`
-	Snapshot map[string]any `json:"snapshot,omitempty"`
+	PauseRemainingMS int64          `json:"pause_remaining_ms,omitempty"`
+	ID               string         `json:"id"`
+	Kind             beyond.Kind    `json:"kind"`
+	Status           beyond.Status  `json:"status"`
+	Reason           string         `json:"reason"`
+	Seq              int64          `json:"seq"`
+	Resync           bool           `json:"resync"`
+	Events           []beyond.Event `json:"events"`
+	Snapshot         map[string]any `json:"snapshot,omitempty"`
 }
 
 // handleBeyondRun answers GET run/{id}?since=N with the events after N. A client that fell behind the buffer
@@ -485,9 +488,44 @@ func handleBeyondRun(s *Server, w http.ResponseWriter, r *http.Request, id strin
 		update.Events = []beyond.Event{}
 	}
 	writeBeyondJSON(w, http.StatusOK, beyondRunAnswer{
-		ID: run.ID, Kind: run.Kind, Status: update.Status, Reason: update.Reason, Seq: update.Seq,
+		PauseRemainingMS: update.PauseRemainingMS,
+		ID:               run.ID, Kind: run.Kind, Status: update.Status, Reason: update.Reason, Seq: update.Seq,
 		Resync: update.Resync, Events: update.Events, Snapshot: update.Snapshot,
 	})
+}
+
+// Pausing preserves the original worker and its Desktop grant. Neither route
+// can restart an ended run or mint a fresh grant after revocation.
+func handleBeyondPause(s *Server, w http.ResponseWriter, r *http.Request, id string, pause bool) {
+	if !beyondMethod(w, r, http.MethodPost) {
+		return
+	}
+	cfg, ok := beyondAuthorize(s, w, r, desktopScopeWrite, desktopWrite)
+	if !ok {
+		return
+	}
+	if !pause && !cfg.Beyond.Enabled {
+		writeBeyondError(w, http.StatusForbidden, "disabled", "Beyond is switched off.")
+		return
+	}
+	if !beyondDecodeOptional(w, r, &struct{}{}, beyondCastBody) {
+		return
+	}
+	rt, ok := s.beyondRuntimeOrError(w)
+	if !ok {
+		return
+	}
+	run, found := rt.store.Get(id)
+	if !found {
+		writeBeyondError(w, http.StatusNotFound, "unknown_run", "This run is not known.")
+		return
+	}
+	until, ok := run.SetPaused(pause)
+	if !ok {
+		writeBeyondError(w, http.StatusConflict, "run_ended", "This run is no longer active.")
+		return
+	}
+	writeBeyondJSON(w, http.StatusOK, map[string]any{"paused": pause, "remaining_ms": time.Until(until).Milliseconds()})
 }
 
 // handleBeyondRunStop answers POST run/{id}/stop. It passes desktopStop to requireDesktopOperation, so stopping
@@ -515,7 +553,11 @@ func handleBeyondRunStop(s *Server, w http.ResponseWriter, r *http.Request, id s
 // beginBeyondRun creates the run and the context of its goroutine. It answers and returns false when the
 // desktop refuses the background run or too many runs are active.
 func (s *Server) beginBeyondRun(w http.ResponseWriter, rt *beyondRuntime, kind beyond.Kind, snapshot map[string]any) (*beyond.Run, context.Context, context.CancelFunc, bool) {
-	ctx, cancel, err := s.beginDesktopBackgroundRun(beyondRunTimeout)
+	timeout := beyondRunTimeout
+	if kind == beyond.KindRobinson {
+		timeout = beyondRobinsonTimeout
+	}
+	ctx, cancel, err := s.beginDesktopBackgroundRun(timeout + beyond.PauseLimit)
 	if err != nil {
 		writeBeyondError(w, http.StatusForbidden, "desktop_readonly", "The desktop does not allow this action.")
 		return nil, nil, nil, false
@@ -530,17 +572,18 @@ func (s *Server) beginBeyondRun(w http.ResponseWriter, rt *beyondRuntime, kind b
 		writeBeyondError(w, http.StatusInternalServerError, "run_failed", "The run could not be started.")
 		return nil, nil, nil, false
 	}
+	run.StartClock(ctx, timeout)
 	return run, ctx, cancel, true
 }
 
 // beyondEndReason reports why a run has to stop because its context ended: a stop request, or a revocation by
 // a read-only switch, a configuration change or the server.
 func beyondEndReason(ctx context.Context, run *beyond.Run) (string, bool) {
-	if ctx.Err() == nil {
-		return "", false
-	}
 	if status, _, _ := run.State(); status == beyond.StatusStopping {
 		return beyond.ReasonStopped, true
+	}
+	if ctx.Err() == nil {
+		return "", false
 	}
 	return beyond.ReasonRevoked, true
 }

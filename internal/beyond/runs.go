@@ -23,6 +23,7 @@ type Status string
 const (
 	StatusStarting Status = "starting"
 	StatusRunning  Status = "running"
+	StatusPaused   Status = "paused"
 	StatusStopping Status = "stopping"
 	StatusStopped  Status = "stopped"
 	StatusFinished Status = "finished"
@@ -90,6 +91,8 @@ type Run struct {
 	created  time.Time
 	updated  time.Time
 	now      func() time.Time
+	resume   chan struct{}
+	clock    *runClock
 	// budget is the number of steps the run may take in all; it can grow while the run goes on.
 	budget int
 }
@@ -111,6 +114,9 @@ func NewRun(id string, kind Kind, snapshot map[string]any, cancel context.Cancel
 func (r *Run) Append(typ string, data map[string]any) Event {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !r.readyLocked() {
+		return Event{}
+	}
 	return r.appendLocked(typ, data)
 }
 
@@ -118,6 +124,13 @@ func (r *Run) Append(typ string, data map[string]any) Event {
 func (r *Run) Publish(typ string, data, snapshot map[string]any) Event {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if !r.readyLocked() {
+		return Event{}
+	}
+	if r.Kind == KindRobinson && typ == "action" {
+		// A refill may have landed while the worker prepared this step.
+		data["budget"], snapshot["budget"] = r.budget, r.budget
+	}
 	r.snapshot = snapshot
 	return r.appendLocked(typ, data)
 }
@@ -160,19 +173,23 @@ func (r *Run) eventsLocked(since int64) (events []Event, resync bool) {
 
 // RunUpdate is a consistent view of the state at a polling cursor.
 type RunUpdate struct {
-	Status   Status
-	Reason   string
-	Seq      int64
-	Events   []Event
-	Resync   bool
-	Snapshot map[string]any
+	PauseRemainingMS int64
+	Status           Status
+	Reason           string
+	Seq              int64
+	Events           []Event
+	Resync           bool
+	Snapshot         map[string]any
 }
 
 func (r *Run) Poll(since int64) RunUpdate {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	events, resync := r.eventsLocked(since)
-	update := RunUpdate{Status: r.status, Reason: r.reason, Seq: r.seq, Events: events, Resync: resync}
+	update := RunUpdate{Status: r.statusLocked(), Reason: r.reason, Seq: r.seq, Events: events, Resync: resync}
+	if r.resume != nil {
+		update.PauseRemainingMS = max(0, r.clock.deadline.Sub(r.now()).Milliseconds())
+	}
 	if since == 0 || resync {
 		update.Snapshot = r.snapshot
 	}
@@ -181,12 +198,27 @@ func (r *Run) Poll(since int64) RunUpdate {
 
 // SetStatus records a new lifecycle state and its reason, and appends a status event.
 func (r *Run) SetStatus(status Status, reason string) Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if status == StatusFinished || status == StatusFailed {
+		if !r.readyLocked() {
+			status, reason = StatusStopped, ReasonRevoked
+			if r.status == StatusStopping {
+				reason = ReasonStopped
+			}
+		}
+	}
+	return r.setStatusLocked(status, reason)
+}
+
+func (r *Run) setStatusLocked(status Status, reason string) Event {
+	if status == StatusStopped || status == StatusFailed || status == StatusFinished {
+		r.releaseLocked()
+	}
 	data := map[string]any{"status": string(status)}
 	if reason != "" {
 		data["reason"] = reason
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
 	r.status, r.reason = status, reason
 	return r.appendLocked("status", data)
 }
@@ -195,7 +227,7 @@ func (r *Run) SetStatus(status Status, reason string) Event {
 func (r *Run) State() (Status, string, int64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.status, r.reason, r.seq
+	return r.statusLocked(), r.reason, r.seq
 }
 
 // SetSnapshot replaces the state a resyncing client starts from.
@@ -223,25 +255,6 @@ func (r *Run) StepBudget() int {
 	return r.budget
 }
 
-// AddSteps adds steps to the budget of the run and answers the new total.
-func (r *Run) AddSteps(n int) int {
-	if n < 0 {
-		n = 0
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.budget += n
-	return r.budget
-}
-
-// SetCancel replaces the function that ends the run. A run that goes on after a pause of its own
-// gets a new one, so that stopping it still works.
-func (r *Run) SetCancel(cancel context.CancelFunc) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.cancel = cancel
-}
-
 // Snapshot returns the state a resyncing client starts from. The map must not be modified.
 func (r *Run) Snapshot() map[string]any {
 	r.mu.Lock()
@@ -255,6 +268,7 @@ func (r *Run) Stop() bool {
 	active := r.status == StatusStarting || r.status == StatusRunning || r.status == StatusStopping
 	if active && r.status != StatusStopping {
 		r.status = StatusStopping
+		r.releaseLocked()
 	}
 	cancel := r.cancel
 	r.mu.Unlock()
@@ -317,13 +331,7 @@ func (s *Store) Create(kind Kind, snapshot map[string]any, cancel context.Cancel
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sweepLocked()
-	active := 0
-	for _, r := range s.runs {
-		if r.Active() {
-			active++
-		}
-	}
-	if active >= s.maxParallel {
+	if s.activeLocked(nil) >= s.maxParallel {
 		return nil, ErrBusy
 	}
 	id, err := newRunID()
@@ -375,9 +383,13 @@ func (s *Store) StopAll() int {
 func (s *Store) Active() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+	return s.activeLocked(nil)
+}
+
+func (s *Store) activeLocked(except *Run) int {
 	active := 0
 	for _, r := range s.runs {
-		if r.Active() {
+		if r != except && r.Active() {
 			active++
 		}
 	}
