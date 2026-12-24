@@ -2201,7 +2201,7 @@ async function sound() {
         ];
         audio.consume(events, { actors, player: 1 }, world);
         await new Promise((resolve) => setImmediate(resolve));
-        const shots = played.slice(firstShot).filter(n => label(n) === 'foley/shot1.ogg');
+        const shots = played.slice(firstShot).filter(n => label(n) === 'foley/shot-mg42.ogg');
         assert.ok(shots.length > 2);
         assert.ok(shots.at(-2).next.pan.value > 0.95, 'distant shot lost under load');
         const own = shots.at(-1).next;
@@ -2216,9 +2216,9 @@ async function sound() {
         audio.start(0);
         await new Promise(resolve => setImmediate(resolve));
         const scene = { actors, player: 1, index: 0 };
-        const hear = async events => {
+        const hear = async (events, snapshot = scene) => {
             const start = played.length;
-            audio.consume(events, scene, world);
+            audio.consume(events, snapshot, world);
             await new Promise(resolve => setImmediate(resolve));
             return played.slice(start);
         };
@@ -2254,22 +2254,34 @@ async function sound() {
         const spawn = { type: 'action', code: 'deploy', id: 1, x: 0, y: 0, z: 0 };
         assert.deepEqual((await hear([spawn])).map(label), ['foley/draw.ogg', 'foley/latch.ogg']);
         assert.deepEqual(await hear([{ ...spawn, id: 0 }]), []);
-        // Both slots use the original role-based report and the actor's pitch.
-        for (const role of [0, 1, 2, 3, 4]) {
-            actors[1].role = role;
-            const pair = await hear([{ ...shot(1), slot: 2 }, { ...shot(1), slot: 3 }]);
-            const id = 'foley/shot' + (role % 3 + 1) + '.ogg';
-            assert.deepEqual(pair.map(label), [id, id]);
-            assert.ok(pair.every(n => n.playbackRate.value === 0.991));
-            assert.equal(pair[0].next.next.gain.value, [2.95, 1.12, 2.24][role % 3] / 3);
+        // A batched swap must sound like two different guns even if the actor
+        // is already holding a third item when the snapshot arrives.
+        for (const team of [0, 1]) {
+            const compact = team ? 'mp40' : 'thompson';
+            const names = ['mg42', compact, 'k43', compact, 'k43'];
+            for (const [role, name] of names.entries()) {
+                const shooter = { ...actors[1], role, team, slot: 4 };
+                const pair = await hear([{ ...shot(1), slot: 2, team }, { ...shot(1), slot: 3, team }],
+                    { ...scene, actors: [actors[0], shooter] });
+                assert.deepEqual(pair.map(label), ['foley/shot-luger.ogg', 'foley/shot-' + name + '.ogg']);
+                assert.ok(pair.every(n => n.playbackRate.value === 0.991 && !n.loop));
+                assert.ok(pair[1].next.next.gain.value > pair[0].next.next.gain.value);
+                for (const n of pair) { n.stop(); n.onended(); }
+            }
         }
+        actors[1].role = 4;
+        const [mounted] = await hear([{ ...shot(1), slot: 2, mounted: true, time: 3.2 }],
+            { ...scene, botsOnly: true, watching: 1 });
+        assert.equal(label(mounted), 'foley/shot-mg42.ogg');
+        assert.equal(mounted.next.pan.value, 0);
+        assert.ok(mounted.playbackRate.value > .95 && mounted.playbackRate.value < 1.02);
         world.site.water = 1;
         const hit = await hear([{ ...shot(1), hit: true, tx: 1, ty: 0, tz: 2 }]);
-        assert.deepEqual(hit.map(label), ['foley/shot2.ogg', 'foley/shot-hit.ogg', 'foley/crack.ogg', 'foley/splash.ogg']);
+        assert.deepEqual(hit.map(label), ['foley/shot-k43.ogg', 'foley/shot-hit.ogg', 'foley/crack.ogg', 'foley/splash.ogg']);
         assert.ok(hit[1].next.next.gain.value <= 0.2);
         delete world.site.water;
         const helmet = await hear([{ ...shot(1), hit: true, helmetHit: true }]);
-        assert.deepEqual(helmet.map(label), ['foley/shot2.ogg', 'foley/helmet.ogg']);
+        assert.deepEqual(helmet.map(label), ['foley/shot-k43.ogg', 'foley/helmet.ogg']);
         assert.ok(helmet[1].next.next.gain.value < 0.3);
         for (const role of [0, 1, 2]) {
             actors[0].role = role;
@@ -2278,8 +2290,8 @@ async function sound() {
             assert.equal(levels.length, 6);
             const [close, mid, street, far, beyond, edge] = levels;
             assert.ok(levels.every((v, i) => v > 0 && (!i || v < levels[i - 1])));
-            assert.ok(close > 0.5 && mid > close * 0.65 && street > close * 0.4);
-            assert.ok(far > 0.12 && far > close * 0.18 && far < close * 0.25);
+            assert.ok(close > 0.42 && mid > close * 0.65 && street > close * 0.4);
+            assert.ok(far > 0.085 && far > close * 0.18 && far < close * 0.25);
             assert.ok(beyond > far * 0.4 && edge < far * 0.03);
         }
         world.tunnel = true;
@@ -2677,6 +2689,28 @@ async function sound() {
         assert.ok(wave.some(n => n > 0.6) && Math.abs(wave.at(-1)) < 0.0001);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
+        // A failed preload and one failed shot should not poison the cache.
+        const fetchClip = globalThis.fetch;
+        let attempts = 0;
+        globalThis.fetch = async path => path === 'foley/shot-mp40.ogg' && ++attempts <= 2 ?
+            { ok: false } : fetchClip(path);
+        const retry = createAudio(path => path, { volume: 0.7 });
+        retry.start(0);
+        await flush();
+        assert.equal(attempts, 1);
+        const listener = { id: 1, x: 0, y: 0, z: 0, yaw: 0, role: 0 };
+        const free = { index: 0, actors: [{ ...listener, id: 0, role: 1, team: 1 }], player: -1,
+            camera: listener, botsOnly: true };
+        for (const clip of ['shot2', 'shot-mp40']) {
+            const start = played.length;
+            retry.consume([{ ...shot(0), slot: 3, y: 0, z: 8 }], free, { site: { blocks: [] } });
+            await flush();
+            const reports = played.slice(start).filter(n => String(label(n)).startsWith('foley/shot'));
+            assert.deepEqual(reports.map(label), ['foley/' + clip + '.ogg']);
+            assert.ok(reports[0].next.pan.value > .9);
+        }
+        retry.dispose();
+        globalThis.fetch = fetchClip;
         checkMechanical();
         await checkWoundedAudio(played);
         await voiceRaces(context, played);

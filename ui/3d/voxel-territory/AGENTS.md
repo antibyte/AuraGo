@@ -43,7 +43,8 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   alternative rule sets and the optional class film), credited in `radio/LICENSE.md`.
   Ship the short and full stereo march as `music/briefing.ogg` and `music/training.ogg`
   with a looping mono `foley/projector.ogg`.
-- Ship 476 clips, including ten CC0 effects and 458 mixes from 457 ElevenLabs recordings
+- Ship 481 clips, including five mono OpenAI Sound gunshots, ten CC0 effects
+  and 458 mixes from 457 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,
@@ -67,7 +68,8 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   Keep vehicle wheel and track loops positional, and retain separate contact,
   movement, kit, treatment, tool, smoke, map and projectile effects.
   Keep the mono ratchet, handsaw and hammer loops equal in length and the
-  helmet cue below a quarter second. Keep the three original shots, crack, splash, `shot-hit`,
+  helmet cue below a quarter second. Keep the five `shot-*` firearm reports
+  separate from the three CC0 fallback shots, crack, splash, `shot-hit`,
   `blast-metal` and `blast-stone` separate from footsteps and other effects.
   `foley/static.ogg` and `foley/switch.ogg` accompany radio only.
 - Keep outputs local and lazily loaded. Do not add a per-app size limit.
