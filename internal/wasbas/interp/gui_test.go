@@ -7,6 +7,28 @@ import (
 	"aurago/internal/wasbas/host"
 )
 
+func TestGUIIcons(t *testing.T) {
+	it := mustInterp(t, newModule(), Options{})
+	str := func(s string) *strObj { return it.newStr(host.UTF16(s)) }
+	for _, kind := range []string{"Form", "Icon", "CommandButton", "ToolBar"} {
+		args := []any{str(kind), str(kind), str(""), int64(0), int64(0), int64(40), int64(40)}
+		if it.guiCall(host.IdxGuiAdd, args)[0].(int64) != 0 {
+			t.Fatalf("cannot add %s", kind)
+		}
+	}
+	get := func(name, key string) string {
+		return host.UTF8(argU16(it.guiCall(host.IdxGuiGet, []any{str(name), str(key)}), 0))
+	}
+	if get("Icon", "Icon") != "star" || get("CommandButton", "Icon") != "" {
+		t.Fatal("wrong icon defaults")
+	}
+	for _, tc := range [][3]string{{"Icon", "Icon", "home"}, {"CommandButton", "Icon", "save"}, {"ToolBar", "Icons", "open||save"}} {
+		if it.guiCall(host.IdxGuiSet, []any{str(tc[0]), str(tc[1]), str(tc[2])})[0].(int64) != 0 || get(tc[0], tc[1]) != tc[2] {
+			t.Errorf("failed to round trip %v", tc)
+		}
+	}
+}
+
 func TestGUIWindowOwnership(t *testing.T) {
 	it := mustInterp(t, newModule(), Options{})
 	str := func(s string) *strObj { return it.newStr(host.UTF16(s)) }

@@ -802,6 +802,37 @@ check('designer geometry: resize, align, spread, hit, free spot, action bar and 
   assert.equal(G.zoomAt(zoomed, { x: 0, y: 0 }, 0).zoom, 0.2);
 });
 
+check('designer icons: complete local artwork and editable BASIC properties', () => {
+  const { WasBasForms: F, WasBasIDE: { formSource: S, designerCatalog: C } } = loadDesigner();
+  const names = Object.values(F.iconGroups).flat();
+  assert.equal(names.length, 100);
+  assert.equal(new Set(names).size, 100);
+  const images = new Set();
+  for (const skin of F.themes) for (const name of names) {
+    const src = F.iconURL(name, skin);
+    assert.ok(src.startsWith('data:image/svg+xml,'));
+    assert.ok(decodeURIComponent(src).includes('<path '));
+    images.add(src);
+  }
+  assert.equal(images.size, 900);
+  assert.equal(F.iconURL(' SAVE ', 'amiga'), F.iconURL('save', 'Amiga'));
+  for (const invalid of ['', '__proto__', 'constructor', 'https://example.org/', '<svg/>']) {
+    assert.equal(F.iconURL(invalid, 'Ubuntu'), '');
+  }
+  const model = S.parse('');
+  for (const kind of [...F.iconKinds, ...F.entryKinds]) {
+    const c = kind === 'Form' ? model.controls[0] : S.make(kind, 1, 8, 8);
+    if (kind !== 'Form') model.controls.push(c);
+    const key = F.entryKinds.includes(kind) ? 'Icons' : 'Icon';
+    const property = C.sections(c).find(s => s.id === 'content').fields.find(f => f.key === key);
+    assert.equal(property?.type, 'icon', kind);
+    c.props[key] = key === 'Icons' ? 'open||save' : 'home';
+  }
+  const source = S.generate(model);
+  assert.ok(source.includes('GuiSet "Tools1", "Icons", "open||save"'));
+  assert.equal(S.generate(S.parse(source)), source);
+});
+
 check('designer catalog: every element, event, property and label is covered', () => {
   const ctx = loadDesigner();
   const C = ctx.WasBasIDE.designerCatalog;
@@ -810,6 +841,10 @@ check('designer catalog: every element, event, property and label is covered', (
   const dictionaries = ['en', 'de'].map(id =>
     [id, JSON.parse(readFileSync(path.join(ROOT, 'ui/lang/wasbas', id + '.json'), 'utf8'))]);
   const keys = new Set(C.groups.map(group => 'group.' + group.id));
+  for (const [group, names] of Object.entries(F.iconGroups)) {
+    keys.add('iconGroup.' + group);
+    for (const name of names) keys.add('icon.' + name);
+  }
   const grouped = plain(C.groups).flatMap(group => group.kinds);
   const all = [...F.types, ...Object.keys(F.components)];
   assert.deepEqual([...grouped].sort(), all.filter(kind => kind !== 'Form').sort());

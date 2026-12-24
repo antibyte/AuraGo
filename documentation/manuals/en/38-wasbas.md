@@ -219,6 +219,13 @@ in the BASIC source when you save.
 | Ubuntu | `Ubuntu` | charcoal title bar, light panels and orange accents |
 | Amiga | `Amiga` | Workbench-style blue title bar, bevelled buttons and monospaced text |
 
+Drag **Icon** onto a form and open its **Icon** property. Filter 100 motifs by category or search by
+label or BASIC name. Resize the icon and add a tooltip to explain its action. The icon follows the form
+theme, even in an offline export. Use the same picker in the title bar, buttons, labels, links, checkboxes,
+option buttons, frames, status bars, images and picture boxes. A valid picture takes precedence.
+Under **Icons** choose the corresponding menu, toolbar, tab or tree entry. For example,
+`GuiSet "Tools1", "Icons", "open||save"` leaves the middle entry empty.
+
 Existing forms open in the classic VB6 style. With `GuiSet "Form1", "Theme", "Glass"` you switch the
 design while the program runs; an explicit colour wins over the theme. The exported HTML contains every
 style and works offline.

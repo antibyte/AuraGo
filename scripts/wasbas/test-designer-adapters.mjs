@@ -11,17 +11,19 @@ class Element {
         this.offsetHeight = this.clientHeight = 400;
     }
     append(...nodes) { for (const n of nodes) { n.parent = this; this.children.push(n); } }
+    prepend(node) { node.parent = this; this.children.unshift(node); }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(n => n !== this); }
     setAttribute() {}
     toggleAttribute() {}
-    querySelector(tag) {
-        for (const child of this.children) {
-            if (child.tag === tag) return child;
-            const nested = child.querySelector(tag);
-            if (nested) return nested;
-        }
-        return null;
+    querySelectorAll(selector) {
+        return this.children.flatMap(child => {
+            const matches = selector === 'img[data-wbf-icon]' ? child.tag === 'img' && child.dataset.wbfIcon :
+                selector.startsWith('.') ? child.className?.split(' ').includes(selector.slice(1)) : child.tag === selector;
+            return [...(matches ? [child] : []), ...child.querySelectorAll(selector)];
+        });
     }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
     addEventListener() {}
     scrollIntoView() {}
     showModal() { this.open = true; }
@@ -41,6 +43,16 @@ const host = { imports:{}, writeStr: s => s, downloadText: (...args) => download
 runtime.modules.gui(host, { guiCanvas:new Element('canvas') });
 const gui = host.imports.wb_gui;
 assert.equal(gui.add('Form', 'Form1', 'Test', 0, 0, 480, 320), 0);
+assert.equal(gui.add('Icon', 'Icon1', '', 8, 8, 40, 40), 0);
+assert.equal(gui.get('Icon1', 'Icon'), 'star');
+gui.set('Form1', 'Icon', 'home');
+gui.set('Form1', 'Theme', 'Ubuntu');
+for (const name of ['home', 'star']) {
+    const img = body.querySelectorAll('img[data-wbf-icon]').find(node => node.dataset.wbfIcon === name);
+    assert.equal(img?.src, ctx.WasBasForms.iconURL(name, 'Ubuntu'));
+}
+gui.set('Form1', 'Icon', '');
+assert.equal(body.querySelectorAll('img[data-wbf-icon]').length, 1);
 assert.equal(gui.add('Dialog', 'Dialog1', '', 0, 0, 0, 0), 0);
 assert.equal(gui.add('FileTransfer', 'Files1', '', 0, 0, 0, 0), 0);
 const event = expected => {
