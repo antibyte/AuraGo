@@ -177,7 +177,7 @@ export async function createCity(host, options) {
   isleProps = createIsleProps({ group: world, load: islandBoat, addStop: stops.add, discover: id => experience.discover(id), onSound: sound, reduced: still,
     onStory: story => options.onStory?.(story), onScope: view => options.onScope?.(view), sea: nature.seaHeight });
   visit.useSeats(isleProps.view);
-  stands = createTerminalStands({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound });
+  stands = createTerminalStands({ group: world, load: standing, loadWorld: islandBoat, ground: (x, z) => nature.ground(x, z), addStop: stops.add, traffic, onSound: sound });
   arcadeHall = createArcadeHall({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound, reduced: still });
   booth = createBooth({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound, reduced: still });
   experience=createExperience(scene,{
