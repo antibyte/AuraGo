@@ -145,7 +145,7 @@ func (f *codeStudioAIFile) skipByContent() {
 		for _, line := range hunk.Lines {
 			text.WriteString(line[1:] + "\n") // a sign in front looks like a part of a key
 		}
-		if codehistory.ShowsPrivateKey(text.String()) {
+		if codeStudioShowsCredentials(f.Path, text.String()) || codeStudioShowsCredentials(f.Old, text.String()) {
 			f.Skip = codeStudioSkipSecret
 			return
 		}

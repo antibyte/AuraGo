@@ -187,7 +187,7 @@ func (q *codeStudioAICompleteRequest) check() (err error) {
 	if q.Path, err = codeStudioAIFilePath(q.Path); err != nil {
 		return err
 	}
-	if codehistory.ShowsPrivateKey(q.Prefix + q.Suffix) {
+	if codeStudioShowsCredentials(q.Path, q.Prefix+q.Suffix) {
 		return errCodeStudioAISecret
 	}
 	q.data = newCodeStudioAIData(q.Prefix, q.Suffix)
@@ -196,7 +196,7 @@ func (q *codeStudioAICompleteRequest) check() (err error) {
 	for _, excerpt := range q.Related {
 		path, err := codeStudioAIFilePath(excerpt.Path)
 		switch {
-		case errors.Is(err, errCodeStudioAISecret), err == nil && codehistory.ShowsPrivateKey(excerpt.Text):
+		case errors.Is(err, errCodeStudioAISecret), err == nil && codeStudioShowsCredentials(path, excerpt.Text):
 			q.skipped = append(q.skipped, codeStudioAISkipped{Path: path, Reason: codeStudioSkipSecret})
 		case err != nil || path == "":
 			return errCodeStudioGitInvalidPath
@@ -274,7 +274,7 @@ func (q *codeStudioAIEditRequest) check() (err error) {
 	}
 	q.Language = codeStudioOneLine(q.Language, 40)
 	q.Diagnostics = q.Diagnostics[:min(len(q.Diagnostics), codeStudioAIProblemsMax)]
-	if codehistory.ShowsPrivateKey(q.Before+q.Selection+q.After) || codehistory.ShowsPrivateKey(q.Selection) || codehistory.ShowsPrivateKey(q.Instruction) {
+	if codeStudioShowsCredentials(q.Path, q.Before+q.Selection+q.After) || codeStudioShowsCredentials(q.Path, q.Selection) || codeStudioShowsCredentials("", q.Instruction) {
 		return errCodeStudioAISecret
 	}
 	return nil

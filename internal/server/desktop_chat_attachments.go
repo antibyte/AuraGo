@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
@@ -78,38 +79,35 @@ func (a *desktopChatAttachment) check() error {
 // withoutSecrets returns the context without content that no model may see.
 func (chat desktopChatContext) withoutSecrets() desktopChatContext {
 	// Both come from the same file. One of them alone can show too little of a key.
-	if desktopSecretText(chat.CurrentFile, chat.CurrentContent) || desktopSecretText(chat.CurrentFile, chat.SelectedText) {
+	file := strings.TrimSpace(chat.CurrentFile)
+	if codeStudioShowsCredentials(file, chat.CurrentContent) || codeStudioShowsCredentials(file, chat.SelectedText) {
 		chat.CurrentContent, chat.SelectedText, chat.contentWithheld = "", "", true
 	}
 	chat.Attachments = slices.Clone(chat.Attachments)
 	for i := range chat.Attachments {
 		a := &chat.Attachments[i]
-		if desktopSecretText(a.Path, a.Text) || a.Kind == "diff" && desktopDiffShowsSecrets(a.Text) {
+		if codeStudioShowsCredentials(a.Path, a.Text) || a.Kind == "diff" && desktopDiffShowsSecrets(a.Path, a.Text) {
 			a.Text, a.withheld = "", true
 		}
-		if codehistory.ShowsPrivateKey(a.Label) {
+		if codeStudioShowsCredentials("", a.Label) {
 			a.Label, a.withheld = "", true
 		}
 	}
 	return chat
 }
 
-func desktopSecretText(path, text string) bool {
-	return strings.TrimSpace(text) != "" && (codehistory.IsSensitivePath(strings.TrimSpace(path)) || codehistory.ShowsPrivateKey(text))
-}
-
 var desktopDiffName = regexp.MustCompile(`(?m)^(?:\+\+\+|---|rename from|rename to|copy from|copy to) (.+?)[\t\r]*$`)
 
 // desktopDiffShowsSecrets looks at the names in a diff, because one of several files has no
 // path in the attachment, and at every place of it: a sign stands before each line there.
-func desktopDiffShowsSecrets(text string) bool {
+func desktopDiffShowsSecrets(path, text string) bool {
 	for _, match := range desktopDiffName.FindAllStringSubmatch(text, -1) {
 		if codehistory.IsSensitivePath(codeStudioGitUnquotePath(match[1])) {
 			return true
 		}
 	}
-	for _, hunks := range parseCodeStudioAIPatch(text, false) {
-		file := codeStudioAIFile{Hunks: hunks}
+	for name, hunks := range parseCodeStudioAIPatch(text, false) {
+		file := codeStudioAIFile{Path: cmp.Or(name, path), Hunks: hunks}
 		if file.skipByContent(); file.Skip == codeStudioSkipSecret {
 			return true
 		}

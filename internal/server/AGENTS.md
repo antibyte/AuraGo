@@ -814,10 +814,15 @@ Server-owned HTTP and cross-component integration contracts.
 - `context.attachments` of any Desktop chat (`desktop_chat_attachments.go`) belong to
   one turn and never reach the history. They are checked before anything runs, and each
   goes through `desktopExternalData`. No chat context carries a secret to a model:
-  `current_content`, `selected_text` and every attachment are dropped for a sensitive
-  path or a private key, and the model is told that they were withheld. A new field with
-  user content needs the same. Verify `TestDesktopChatAttachments*` and
+  `current_content`, `selected_text` and every attachment are dropped when they show
+  credentials, and the model is told that they were withheld. A new field with user
+  content needs the same. Verify `TestDesktopChatAttachments*` and
   `TestDesktopChatWithholdsSecrets*`.
+- `codeStudioShowsCredentials(path, excerpt)` (`code_studio_credentials.go`) is the one
+  question for whatever the page sends or Git compares: chat context, AI routes and
+  diffs. It asks `codehistory.HoldsCredentials`, as the tools of the agent do with whole
+  files, and adds only what an excerpt lacks. No caller keeps a rule of its own; a new way
+  to a model needs a line in `TestCodeStudioComposerLoginReachesNoModel`.
 - A broken Desktop turn has a `code` in `llm_stream_done` (`desktop_chat_errors.go`)
   beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
   only after the router has chosen, and lets an incomplete provider and a fallback
