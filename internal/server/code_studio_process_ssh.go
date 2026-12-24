@@ -56,8 +56,7 @@ func (b *codeStudioSSHBackend) StartManaged(ctx context.Context, spec codeStudio
 	err = b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) error {
 		release, err := c.acquireLong()
 		if err != nil {
-			return &codeStudioRemoteError{Status: http.StatusTooManyRequests, Code: "ssh_sessions_busy",
-				Message: "Too many terminals, language servers and programs use this SSH connection. Close one and try again.", Err: err}
+			return err
 		}
 		process, err = startCodeStudioSSHProcess(ctx, c, release, folder, tag, spec)
 		opened = !codeStudioSSHRetrySessionOpen(err)

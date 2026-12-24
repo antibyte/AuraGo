@@ -225,7 +225,8 @@ func TestCodeStudioCommandAndTheUser(t *testing.T) {
 	if b.read("a.txt") != "agent 2\n" || b.read("c.txt") != "agent\n" || len(forced.Kept) != 1 {
 		t.Errorf("forced = %+v", forced)
 	}
-	if got := b.versions("a.txt"); len(got) < 3 || got[0] != codehistory.SourceCheckpoint || got[1] != codehistory.SourceSave || got[2] != codehistory.SourceAgent {
+	if got := b.versions("a.txt"); len(got) < 4 || got[0] != codehistory.SourceCheckpoint || got[1] != codehistory.SourceBaseline ||
+		got[2] != codehistory.SourceSave || got[3] != codehistory.SourceAgent { // the baseline is the promise of the undo
 		t.Errorf("history = %q", got)
 	}
 }

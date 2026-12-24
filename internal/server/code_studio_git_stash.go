@@ -15,7 +15,7 @@ func codeStudioGitStashes(ctx context.Context, b codeStudioBackend) ([]map[strin
 		return nil, err
 	}
 	if result.ExitCode != 0 {
-		return nil, codeStudioBadRequest("git stash list failed")
+		return nil, codeStudioGitFailure(result)
 	}
 	return parseGitLog(result.Output), nil
 }
@@ -36,13 +36,13 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		if body.Action != "save" && body.Action != "apply" || len(body.Message) > 512 || strings.ContainsAny(body.Message, "\x00\r\n") {
-			jsonError(w, "invalid stash action", http.StatusBadRequest)
+			refuseCodeStudioRequest(w, "action must be save or apply, with a message of one line.")
 			return
 		}
 	}
 	if body.Action == "apply" || body.Hash != "" {
 		if !codeStudioGitIsHex(body.Hash) || (len(body.Hash) != 40 && len(body.Hash) != 64) {
-			jsonError(w, "invalid stash hash", http.StatusBadRequest)
+			refuseCodeStudioRequest(w, "hash must be the full name of a stash.")
 			return
 		}
 	}
@@ -73,7 +73,7 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 			}
 		}
 		if !found {
-			jsonError(w, "git_target_changed", http.StatusConflict)
+			writeCodeStudioOpError(w, errCodeStudioGitTargetChanged)
 			return
 		}
 	}
@@ -84,7 +84,7 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		if result.ExitCode != 0 {
-			jsonError(w, "git stash show failed", http.StatusBadRequest)
+			h.writeGitError(w, r, codeStudioGitFailure(result))
 			return
 		}
 		diff, truncated := truncateCodeStudioGitDiff(result.Output, codeStudioGitShowDiffLimit)
@@ -114,7 +114,12 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if result.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(result.Output, "git stash failed"), http.StatusConflict)
+		failure := codeStudioAnswerTo(codeStudioGitFailure(result))
+		if failure.Code == "git_failed" && body.Action == "apply" {
+			failure.Status, failure.Code = http.StatusConflict, "git_stash_conflict"
+			failure.Message = "The stash does not fit the files as they are now. Look for conflict marks in them."
+		}
+		h.writeGitError(w, r, failure)
 		return
 	}
 	writeJSON(w, map[string]string{"status": "ok"})

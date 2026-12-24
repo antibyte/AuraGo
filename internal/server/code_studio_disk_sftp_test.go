@@ -9,7 +9,7 @@ import (
 )
 
 // studioDiskSFTP serves the disk of this computer as OpenSSH does: REALPATH follows links.
-// The server of the sftp package, which the fixture uses for its disk, only cleans the path.
+// The server of the sftp package only cleans the path.
 type studioDiskSFTP struct{}
 
 func studioDiskHandlers(sftp.Handlers) sftp.Handlers {
@@ -17,6 +17,8 @@ func studioDiskHandlers(sftp.Handlers) sftp.Handlers {
 }
 
 func (studioDiskSFTP) RealPath(name string) (string, error) { return filepath.EvalSymlinks(name) }
+
+func (studioDiskSFTP) Readlink(name string) (string, error) { return os.Readlink(name) }
 
 func (studioDiskSFTP) Fileread(r *sftp.Request) (io.ReaderAt, error) { return os.Open(r.Filepath) }
 
@@ -44,6 +46,8 @@ func (studioDiskSFTP) Filecmd(r *sftp.Request) error {
 			return os.ErrExist
 		}
 		return os.Rename(r.Filepath, r.Target)
+	case "Symlink": // Filepath is where the link leads
+		return os.Symlink(r.Filepath, r.Target)
 	case "Mkdir":
 		return os.Mkdir(r.Filepath, 0o700)
 	case "Rmdir", "Remove":

@@ -31,7 +31,7 @@ type codeStudioDisk interface {
 	Mkdir(path string, mode fs.FileMode) error
 	Chmod(path string, mode fs.FileMode) error
 	Symlink(target, path string) error
-	Rename(from, to string) error
+	Rename(from, to string) error // errCodeStudioExists if there is something at to
 }
 
 // codeStudioFileState is what is at a path at one moment. The zero value says that there
@@ -169,9 +169,17 @@ func (d codeStudioRootDisk) Symlink(target, path string) error {
 	return d.root.Symlink(target, filepath.FromSlash(path))
 }
 
+// Rename has no single step that replaces nothing. The lock of withCodeStudioDisk keeps
+// other changes of the desktop away meanwhile, but not a program in the container.
 func (d codeStudioRootDisk) Rename(from, to string) error {
-	if _, err := d.Lstat(to); err == nil && !strings.EqualFold(from, to) {
-		return fs.ErrExist
+	if found, err := d.Lstat(to); err == nil {
+		source, err := d.Lstat(from)
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(from, to) || !os.SameFile(source, found) { // it finds itself where case does not matter
+			return errCodeStudioExists
+		}
 	}
 	return d.root.Rename(filepath.FromSlash(from), filepath.FromSlash(to))
 }
@@ -271,16 +279,12 @@ func (d *codeStudioSFTPDisk) Symlink(target, path string) error {
 	return d.change(path, func(link string) error { return d.files.Symlink(target, link) })
 }
 
-// Rename uses the rename of the SFTP protocol, which replaces nothing.
 func (d *codeStudioSFTPDisk) Rename(from, to string) error {
 	target, err := d.at(to)
 	if err != nil {
 		return err
 	}
-	if _, err := d.files.Lstat(target); err == nil && !strings.EqualFold(from, to) {
-		return fs.ErrExist
-	}
-	return d.change(from, func(source string) error { return d.files.Rename(source, target) })
+	return d.change(from, func(source string) error { return d.files.Move(source, target, false) })
 }
 
 // ---- access ----
@@ -381,35 +385,22 @@ func (b codeStudioDesktopFiles) Write(ctx context.Context, vpath string, content
 	})
 }
 
-func (b codeStudioDesktopFiles) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current []byte) error) error {
+func (b codeStudioDesktopFiles) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current codeStudioStanding) error) error {
 	path := codeStudioRelativePath(vpath)
 	return b.svc.WithWorkspace(ctx, func(root *os.Root) error {
-		disk := codeStudioRootDisk{root}
-		info, err := disk.Lstat(path)
+		state, err := lookAtCodeStudioFile(codeStudioRootDisk{root}, path, max)
 		if err != nil {
-			return codeStudioUnreadableError{codeStudioDiskError(err)}
+			return codeStudioUnreadableError{err}
 		}
-		if !info.Mode().IsRegular() {
-			return codeStudioBadRequest("target must be a regular file, not a symlink or directory")
-		}
-		current, err := disk.Read(path, max)
-		if err != nil {
-			return codeStudioUnreadableError{codeStudioDiskError(err)}
+		current := codeStudioStanding{state, vpath}
+		if err := current.replaceable(); err != nil {
+			return err
 		}
 		if err := approve(current); err != nil {
 			return err
 		}
-		return desktop.WriteRootFile(ctx, root, path, content, info.Mode(), true)
+		return desktop.WriteRootFile(ctx, root, path, content, current.Mode, true)
 	})
-}
-
-// codeStudioDiskError words a missing file like the other backends, see
-// codeStudioFileMissing.
-func codeStudioDiskError(err error) error {
-	if codeStudioNothingThere(err) {
-		return codeStudioBadRequest("no such file or directory")
-	}
-	return err
 }
 
 func codeStudioRelativePath(vpath string) string {

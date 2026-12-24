@@ -41,7 +41,7 @@ const (
 var errCodeStudioUndoChanged = errors.New("the file changed during the undo")
 
 func (u *codeStudioUndo) run(ctx context.Context, paths []string, force bool) (codeStudioUndoResult, error) {
-	result := codeStudioUndoResult{kept: []codeStudioKeptFile{}, notKept: codeStudioNotKept{Paths: []string{}}, restored: []string{},
+	result := codeStudioUndoResult{kept: []codeStudioKeptFile{}, notKept: newCodeStudioKept().NotKept, restored: []string{},
 		failed: []codeStudioUndoFailure{}, keptFolders: []string{}, state: u.c.State}
 	chosen, unknown := u.choose(paths)
 	for _, path := range unknown {

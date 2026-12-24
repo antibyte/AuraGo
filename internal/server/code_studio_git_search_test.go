@@ -110,7 +110,7 @@ func TestCodeStudioGitFailuresAreNotRepositoryData(t *testing.T) {
 			rec := httptest.NewRecorder()
 			handlers[route](rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/"+route, nil))
 			if route == "diff" {
-				if rec.Code != http.StatusBadRequest {
+				if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "git_not_repository") || strings.Contains(rec.Body.String(), "fatal:") {
 					t.Fatalf("failed diff: %d %s", rec.Code, rec.Body.String())
 				}
 			} else if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "fatal:") {

@@ -222,14 +222,13 @@ func (h *codeStudioHandlers) gitPathsRequest(w http.ResponseWriter, r *http.Requ
 		return nil, nil, false
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return nil, nil, false
 	}
 	var body struct {
 		Paths []string `json:"paths"`
 	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, &body) {
 		return nil, nil, false
 	}
 	rels, err := codeStudioGitPaths(r, body.Paths)
@@ -245,11 +244,10 @@ func (h *codeStudioHandlers) gitPathsRequest(w http.ResponseWriter, r *http.Requ
 	return rels, b, true
 }
 
-// runGitSteps runs the commands in order and stops at the first failure, whose git output
-// is returned verbatim.
+// runGitSteps runs the commands in order and stops at the first failure.
 // It reports whether every step succeeded (the response is written either way).
-func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string, fallback string) bool {
-	if !h.gitSteps(w, r, b, steps, fallback) {
+func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string) bool {
+	if !h.gitSteps(w, r, b, steps) {
 		return false
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
@@ -257,7 +255,7 @@ func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, 
 }
 
 // gitSteps is runGitSteps for a caller with an answer of its own: it only writes failures.
-func (h codeStudioHandlers) gitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string, fallback string) bool {
+func (h codeStudioHandlers) gitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string) bool {
 	for _, args := range steps {
 		result, err := b.Git(r.Context(), 30*time.Second, args...)
 		if err != nil {
@@ -265,7 +263,7 @@ func (h codeStudioHandlers) gitSteps(w http.ResponseWriter, r *http.Request, b c
 			return false
 		}
 		if result.ExitCode != 0 {
-			jsonError(w, codeStudioGitExecError(result.Output, fallback), http.StatusBadRequest)
+			h.writeGitError(w, r, codeStudioGitFailure(result))
 			return false
 		}
 	}
@@ -277,7 +275,7 @@ func (h codeStudioHandlers) handleGitStage(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	h.runGitSteps(w, r, b, [][]string{append([]string{"add", "--"}, rels...)}, "git add failed")
+	h.runGitSteps(w, r, b, [][]string{append([]string{"add", "--"}, rels...)})
 }
 
 func (h codeStudioHandlers) handleGitUnstage(w http.ResponseWriter, r *http.Request) {
@@ -295,7 +293,7 @@ func (h codeStudioHandlers) handleGitUnstage(w http.ResponseWriter, r *http.Requ
 		// Before the first commit there is no HEAD to restore the index from.
 		args = append([]string{"rm", "--cached", "-r", "-q", "--"}, rels...)
 	}
-	h.runGitSteps(w, r, b, [][]string{args}, "git unstage failed")
+	h.runGitSteps(w, r, b, [][]string{args})
 }
 
 func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request) {
@@ -306,7 +304,7 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	b, err := h.gitBackendFor(r)
@@ -317,7 +315,7 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 	if repo, ok := b.(codeStudioGitRepoBackend); ok {
 		// Another repository around the folder does not matter; the check is part of the command.
 		repo.create = true
-		if h.runGitSteps(w, r, repo, [][]string{{"init"}}, "git init failed") {
+		if h.runGitSteps(w, r, repo, [][]string{{"init"}}) {
 			h.notifyWorkspaceChange(b.Info().ID)
 		}
 		return
@@ -328,14 +326,14 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if probe.ExitCode == 0 {
-		jsonError(w, "workspace is already a git repository", http.StatusConflict)
+		writeCodeStudioOpError(w, errCodeStudioGitRepoExists)
 		return
 	}
 	if !codeStudioGitNotRepository(probe.Output) {
-		jsonError(w, codeStudioGitExecError(probe.Output, "git rev-parse failed"), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(probe))
 		return
 	}
-	if h.runGitSteps(w, r, b, [][]string{{"init"}}, "git init failed") {
+	if h.runGitSteps(w, r, b, [][]string{{"init"}}) {
 		h.notifyWorkspaceChange(b.Info().ID)
 	}
 }
@@ -345,7 +343,7 @@ func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return
 	}
 	rel, err := codeStudioGitRequestPath(r, r.URL.Query().Get("path"))
@@ -375,7 +373,7 @@ func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if result.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(result.Output, "git blame failed"), http.StatusBadRequest)
+		h.writeGitError(w, r, codeStudioGitFailure(result))
 		return
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok", "path": rel, "lines": parseGitBlamePorcelain(result.Output)})

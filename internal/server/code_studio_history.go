@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -33,25 +32,16 @@ func (h codeStudioHandlers) keepCodeStudioFile(ctx context.Context, b codeStudio
 	if on, err := h.codeStudioHistoryEnabled(ctx); err == nil && !on { // the recording asks again after an error
 		return
 	}
-	content, err := b.Read(ctx, path, codehistory.DefaultLimits().VersionBytes)
+	found, err := b.Look(ctx, path, codehistory.DefaultLimits().VersionBytes)
 	switch {
 	case err == nil:
-		h.recordCodeStudioFile(ctx, b.Info().ID, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceBaseline}, 0)
-	case !codeStudioNothingToKeep(err):
+		if found.isFile() && found.Content != nil { // the change refuses a folder or a link
+			h.recordCodeStudioFile(ctx, b.Info().ID, found.version(path), 0)
+		}
+	case errors.Is(err, errCodeStudioSpecialFile) || errors.As(err, &codeStudioProbeRejection{}): // no content, or outside the workspace
+	default:
 		h.server.reportCodeStudioHistory(fmt.Errorf("the content of %s before a change is not kept: %w", path, err))
 	}
-}
-
-// codeStudioNothingToKeep recognises, by their text, the errors of reading a path that has
-// no content for the history: no such file, a folder, a link that leads out of the
-// workspace, or more than the history takes.
-func codeStudioNothingToKeep(err error) bool {
-	if codeStudioFileMissing(err) {
-		return true
-	}
-	text := strings.ToLower(err.Error())
-	return slices.ContainsFunc([]string{"not a directory", "not a regular file", "outside the workspace", "escapes workspace",
-		"exceeds size limit", "exceeds configured maximum size"}, func(reason string) bool { return strings.Contains(text, reason) })
 }
 
 // recordCodeStudioFile adds the content of a file to the history and waits up to the
@@ -61,28 +51,38 @@ func (h codeStudioHandlers) recordCodeStudioFile(ctx context.Context, ws string,
 }
 
 // secureCodeStudioFile is recordCodeStudioFile for content that the user may decide to
-// overwrite next. It reports whether the content is in the history: not if that is
-// switched off, does not take such content, is broken, or has not come to it yet.
-func (h codeStudioHandlers) secureCodeStudioFile(ctx context.Context, ws string, v codehistory.NewVersion) bool {
-	kept := false
-	job := h.queueCodeStudioVersion(ws, v, &kept)
-	return job != nil && job.wait(ctx, codeStudioHistoryReadWait) && kept
+// overwrite next. It returns "" when the history promises to keep the content, otherwise
+// the reason why it does not.
+func (h codeStudioHandlers) secureCodeStudioFile(ctx context.Context, ws string, v codehistory.NewVersion) string {
+	v.Keep = true
+	refusal := ""
+	job := h.queueCodeStudioVersion(ws, v, &refusal)
+	if job == nil || !job.wait(ctx, codeStudioHistoryReadWait) || job.err != nil {
+		return codeStudioLossUnavailable
+	}
+	return refusal
 }
 
-// queueCodeStudioVersion returns nil if the version is refused. kept, if set, is valid
-// when the job is done.
-func (h codeStudioHandlers) queueCodeStudioVersion(ws string, v codehistory.NewVersion, kept *bool) *codeStudioHistoryJob {
+// queueCodeStudioVersion returns nil if the version is refused. refusal, if set, is valid
+// when the job is done without an error: "" or why the content is not kept.
+func (h codeStudioHandlers) queueCodeStudioVersion(ws string, v codehistory.NewVersion, refusal *string) *codeStudioHistoryJob {
 	v.Workspace = ws
 	if limit := int(codehistory.DefaultLimits().VersionBytes); len(v.Content) > limit {
 		v.Content = bytes.Clone(v.Content[:limit+1]) // too large to be kept: enough for the note about it
 	}
 	return h.queueCodeStudioChange(ws, true, func(ctx context.Context, store *codehistory.Store) error {
-		if on, err := h.codeStudioHistoryEnabled(ctx); err != nil || !on {
-			return err
+		result := codeStudioLossOff
+		on, err := h.codeStudioHistoryEnabled(ctx)
+		if on && err == nil {
+			var stored codehistory.Version
+			var skip codehistory.Skip
+			stored, skip, err = store.Record(ctx, v)
+			if result = string(skip); skip == "" && !stored.Kept {
+				result = codeStudioLossFull
+			}
 		}
-		_, skip, err := store.Record(ctx, v)
-		if kept != nil {
-			*kept = err == nil && skip == ""
+		if refusal != nil {
+			*refusal = result
 		}
 		return err
 	})

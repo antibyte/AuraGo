@@ -94,10 +94,6 @@ func (b *codeStudioLocalBackend) Write(ctx context.Context, vpath string, conten
 	return nil
 }
 
-func (b *codeStudioLocalBackend) Move(ctx context.Context, from, to string) error {
-	return b.pathOp(ctx, codeStudioPathCommand("move", from, to))
-}
-
 func (b *codeStudioLocalBackend) Delete(ctx context.Context, vpath string) error {
 	return b.pathOp(ctx, codeStudioPathCommand("delete", vpath))
 }
@@ -109,14 +105,14 @@ func (b *codeStudioLocalBackend) Mkdir(ctx context.Context, vpath string) error 
 func (b *codeStudioLocalBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
 	cmd, err := buildCodeStudioSearchCommand(opts)
 	if err != nil {
-		return nil, false, codeStudioBadRequest(err.Error())
+		return nil, false, err
 	}
 	result, err := b.h.docker.Exec(ctx, b.containerID, cmd, 60*time.Second)
 	if err != nil {
 		return nil, false, err
 	}
 	if result.ExitCode > 1 {
-		return nil, false, codeStudioBadRequest(strings.TrimSpace(result.Output))
+		return nil, false, codeStudioSearchError(result.Output)
 	}
 	return parseCodeStudioGrepRecords(result.Output, opts.limit())
 }
@@ -138,8 +134,8 @@ func (b *codeStudioLocalBackend) Exec(ctx context.Context, argv []string, vcwd s
 	if stdin != nil {
 		execer, ok := b.h.docker.(codeStudioStdinExecer)
 		if !ok {
-			return codeStudioExecResult{}, &codeStudioStatusError{Status: http.StatusNotImplemented,
-				Message: "stdin is not supported by this docker client", Err: errCodeStudioUnsupported}
+			return codeStudioExecResult{}, &codeStudioRemoteError{Status: http.StatusNotImplemented, Code: codeStudioCodeNotAvailable,
+				Message: "This Docker client does not pass on standard input.", Err: errCodeStudioUnsupported}
 		}
 		return execer.ExecWithStdin(ctx, b.containerID, cmd, stdin, timeout)
 	}

@@ -26,19 +26,29 @@ func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeSt
 		}
 	}
 	removal := &codeStudioRemoval{h: u.h, b: u.files, paths: orderCodeStudioFiles(paths)}
-	recorded := u.h.recordsCodeStudioHistory(ctx)
+	refusal := u.h.codeStudioHistoryRefusal(ctx)
 	err := u.h.withCodeStudioDisk(ctx, u.c.Workspace, false, func(d codeStudioDisk) error {
-		read, size, nothing := 0, int64(0), map[string]bool{}
-		for _, path := range removal.paths {
-			limit := codehistory.DefaultLimits().VersionBytes
-			if !recorded || read == codeStudioKeepRead || len(contents) == codeStudioKeepFiles || size >= codeStudioKeepBytes {
+		size, nothing := int64(0), map[string]bool{}
+		for i, path := range removal.paths {
+			limit, refusal := codehistory.DefaultLimits().VersionBytes, refusal
+			if refusal == "" && (i >= codeStudioKeepRead || len(contents) == codeStudioKeepFiles || size >= codeStudioKeepBytes) {
+				refusal = codeStudioLossLimit
+			}
+			if refusal != "" {
 				limit = -1
 			}
-			read++
 			state, err := lookAtCodeStudioFile(d, path, limit)
-			if err == nil && (!state.Exists || state.isFolder()) {
+			switch {
+			case err != nil:
+				refusal = codeStudioLookReason(err)
+			case !state.Exists || state.isFolder():
 				nothing[path] = true
-			} else if err == nil && state.isFile() && state.Content != nil && !codehistory.IsSensitivePath(path) && codeStudioKeepable(state.Content) {
+			case refusal == "":
+				refusal = codeStudioStanding{state, path}.refusal(path)
+			}
+			if refusal != "" {
+				removal.refuse(refusal, path)
+			} else if !nothing[path] {
 				size, contents[path] = size+state.Size, state.Content
 			}
 		}

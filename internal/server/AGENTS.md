@@ -691,6 +691,23 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioDownload*`. On non-Linux hosts,
   `AURAGO_CODE_STUDIO_DOCKER_SMOKE=1` runs the path/race and Go/Node/Python/C
   acceptance in the managed image with no network or host mounts.
+- A move (`code_studio_move.go`) replaces nothing by itself: 409 `file_exists` with the
+  `type` of what is there. With `replace` a file or a link goes, never a folder, and the
+  answer has `kept` and `not_kept` like a delete; an upload that replaces has them, too.
+  Never look and rename in two steps where one is offered: `renameat2` with
+  `RENAME_NOREPLACE` in the container, RENAME of the SFTP protocol over SSH. Another
+  spelling of its own name is free for a file on a host that ignores case. A host without
+  posix-rename gets the old file moved aside, never removed first. Verify
+  `TestCodeStudioMove*`, `TestCodeStudioReplacesWithoutPosixRename`,
+  `TestCodeStudioRootedPaths` (Linux) and `TestCodeStudioUploadKeepsWhatItReplaces`.
+- Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login
+  gate and the previews keep their own answers. Never use `jsonError` or `http.Error` and
+  never answer with the text of a program, a host or the system: it goes to the log, the
+  answer has a sentence. `codeStudioAnswerTo` gives any error of a workspace its status,
+  code and sentence, `codeStudioGitFailure` any failure of Git; add a new case there and to
+  the table of codes. Only `git_commit_failed` shows the output, because it comes from a hook
+  of the user. Verify `TestCodeStudioSourcesWriteNoErrorWithoutACode`,
+  `TestCodeStudioRoutesAnswerErrorsWithACode` and `TestCodeStudioAnswerTo`.
 - The Code Studio terminal rejects an empty or foreign `Origin` with HTTP 403
   before the container starts and before the WebSocket upgrade.
   `CheckOrigin` is `desktop.SameHostWebSocketOrigin`. Verify
@@ -733,6 +750,12 @@ Server-owned HTTP and cross-component integration contracts.
   An invalid line before that cap still fails the search. Verify
   `TestCodeStudioGitPorcelain*`, `TestCodeStudioSearchLeadingDash*` and
   `TestCodeStudioSearchCapsResults`.
+- A Git command that only reads runs with `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_LAZY_FETCH=1`,
+  one that writes without them: a switch in a partial clone has to load objects.
+  `codeStudioGitReads` (`code_studio_git_exec.go`) decides by the command and takes an
+  unknown one for a writing one; add new reading commands there. Build a command with
+  `codeStudioGitCommand`; scripts for `codeStudioGitShell` and `codeStudioGitScript` only
+  read. Verify `TestCodeStudioGitReads*`.
 - GET `/api/code-studio/status` omits `workspace_host_path`. `network` follows
   the configured mode until the container is running, then the inspected Docker
   mode. `read_only` mirrors the desktop grant. A failed inspect keeps the
@@ -896,6 +919,25 @@ Server-owned HTTP and cross-component integration contracts.
   contents. They are null for a file that is binary, sensitive or over 1 MiB, and for the
   rest of a turn after one second. Verify `TestSealCountsLines*` and
   `TestCountingLinesHasALimit`.
+- "Kept" is a promise (`code_studio_keep.go`, `secureCodeStudioFile`): the content can be
+  read back for the whole time of the history, whatever is saved, deleted or cleaned up
+  afterwards. Record content that is about to go with `NewVersion.Keep`, and call it kept
+  only when its job ended without an error and `Version.Kept` is set. Such a version is a row of
+  its own that no save merges and no limit removes; only the user's clean-up, a removed
+  workspace and a new name that sounds like a secret do. One workspace may hold 128 MiB of
+  them. What is not kept has a reason (`codeStudioLoss*`), and an old version ages from the
+  moment something replaced it. Verify `TestPromisedVersionsStay`,
+  `TestReplacedVersionAgesFromItsReplacement` and `TestCodeStudio*Promise*`.
+- Before something is replaced or removed, ask `Look` (`code_studio_look.go`) what stands
+  there, never `Read`: it does not follow a link, in the container, over SSH and on the
+  host. What a link leads to is another file that stays. `Look` also returns the name
+  without linked folders, because both names are checked for secrets. Verify
+  `TestCodeStudioLinksAreNotKept`, `TestCodeStudioSecretsBehindALinkedFolder` and
+  `TestCodeStudio*SaysWhyNothingIsKept`.
+- A damaged `history.db` moves together with `blobs/` into `history.db.corrupt-*`, and the
+  history starts empty (`dbutil.WithOwnedRecovery`). Nothing deletes that folder: it can
+  hold the only copy of somebody's work. Verify
+  `TestDamagedDatabaseIsSetAsideWithItsContents`.
 - `internal/codehistory` keeps contents up to 256 KiB (compressed) in `history.db`,
   because one sync brings many of them to the disk; larger ones are files, each
   synced before its row. Rows survive a crash at once, a power failure after a

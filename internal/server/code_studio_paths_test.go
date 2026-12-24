@@ -182,6 +182,24 @@ os.open = racing_open
             race.unlink()
             import shutil
             shutil.rmtree(held)
+    # A move replaces nothing without being asked, not even a file that gets the name after
+    # the look; a file finds itself where upper and lower case do not matter.
+    def move(name, new, *args, script=SCRIPT):
+        result = run(root, 'move', root/name, root/new, *args, script=script)
+        return result.returncode, result.stdout.strip()
+    (root/'one').write_text('1'); (root/'two').write_text('2')
+    assert move('one', 'two') == (73, b'file') and (root/'one').read_text() + (root/'two').read_text() == '12'
+    assert move('one', 'two', 'replace') == (0, b'') and (root/'two').read_text() == '1' and not (root/'one').exists()
+    late = SCRIPT.replace('    import ctypes\n', "    import ctypes\n    os.close(os.open(new, os.O_WRONLY | os.O_CREAT, dir_fd=other))\n", 1)
+    assert late != SCRIPT and move('two', 'late', script=late) == (73, b'file')
+    assert (root/'two').read_text() == '1' and (root/'late').read_text() == ''
+    folding = SCRIPT.replace('        return os.stat(name, dir_fd=parent', '        name = next((n for n in os.listdir(parent) if n.lower() == name.lower()), name)\n        return os.stat(name, dir_fd=parent', 1)
+    assert folding != SCRIPT and move('two', 'TWO', script=folding) == (0, b'') and (root/'TWO').read_text() == '1' and not (root/'two').exists()
+    # A disk without the step of the kernel, such as a folder of Windows in the container.
+    plain = SCRIPT.replace('.renameat2', '.no_such_function', 1)
+    assert plain != SCRIPT and move('TWO', 'late', script=plain) == (73, b'file') and move('TWO', 'three', script=plain) == (0, b'')
+    os.link(root/'three', root/'same')
+    assert move('three', 'same') == (73, b'file') and move('three', 'same', 'replace')[0] == 0 and (root/'same').read_text() == '1'
     # Archive installation uses the same no-follow publication contract.
     source = base/'staged'; source.write_bytes(b'complete source')
     def install(target):

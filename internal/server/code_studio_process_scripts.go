@@ -131,7 +131,7 @@ func codeStudioProcessCwd(spec codeStudioProcessSpec) string {
 // again, and returns its tag.
 func checkCodeStudioProcessSpec(spec codeStudioProcessSpec) (codeStudioProcessTag, error) {
 	if len(spec.Argv) == 0 || spec.Argv[0] == "" {
-		return codeStudioProcessTag{}, codeStudioBadRequest("command is required")
+		return codeStudioProcessTag{}, errCodeStudioNoCommand
 	}
 	tag, ok := parseCodeStudioProcessTag(spec.Tag)
 	if !ok {

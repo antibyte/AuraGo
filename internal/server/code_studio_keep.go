@@ -46,8 +46,10 @@ const (
 // that the tests do not depend on the speed of the machine.
 var codeStudioKeepWait = 30 * time.Second
 
-// codeStudioKept is the part of an answer about removed contents. Undo restores every
-// version while its file still has the SHA-256 that the change left behind.
+// codeStudioKept is the part of an answer about removed contents. What is in Kept can be
+// read back for the whole time of the history, whatever is saved, deleted or cleaned up
+// afterwards. Undo restores every version while its file still has the SHA-256 that the
+// change left behind.
 type codeStudioKept struct {
 	Kept    []codeStudioKeptFile
 	NotKept codeStudioNotKept
@@ -60,8 +62,13 @@ type codeStudioKeptFile struct {
 }
 
 type codeStudioNotKept struct {
-	Count int      `json:"count"`
-	Paths []string `json:"paths"`
+	Count   int               `json:"count"`
+	Paths   []string          `json:"paths"`
+	Reasons map[string]string `json:"reasons"` // one of codeStudioLoss... for every path
+}
+
+func newCodeStudioKept() codeStudioKept {
+	return codeStudioKept{Kept: []codeStudioKeptFile{}, NotKept: codeStudioNotKept{Paths: []string{}, Reasons: map[string]string{}}}
 }
 
 func (k codeStudioKept) in(answer map[string]any) map[string]any {
@@ -72,12 +79,23 @@ func (k codeStudioKept) in(answer map[string]any) map[string]any {
 // codeStudioRemoval is a change that removes contents. It is created before the change and
 // asked for the answer after it.
 type codeStudioRemoval struct {
-	h     codeStudioHandlers
-	b     codeStudioBackend
-	paths []string // of everything that goes, relative to the root of b
+	h       codeStudioHandlers
+	b       codeStudioBackend
+	paths   []string          // of everything that goes, relative to the root of b
+	refused map[string]string // why a path is not in the history; codeStudioLossUnavailable without an entry
 
+	job    *codeStudioHistoryJob // nil when there is nothing to store
 	mu     sync.Mutex
 	stored map[string]codehistory.Version // by path; can still grow during the change
+}
+
+func (r *codeStudioRemoval) refuse(reason string, paths ...string) {
+	if r.refused == nil {
+		r.refused = map[string]string{}
+	}
+	for _, path := range paths {
+		r.refused[path] = reason
+	}
 }
 
 // removeCodeStudioPath deletes a file or a folder of the workspace. The contents go into
@@ -96,52 +114,89 @@ func (h codeStudioHandlers) removeCodeStudioPath(ctx context.Context, b codeStud
 // keepCodeStudioPath stores a file, or everything in a folder, that is about to go.
 func (h codeStudioHandlers) keepCodeStudioPath(ctx context.Context, b codeStudioBackend, rel string) *codeStudioRemoval {
 	ctx = context.WithoutCancel(ctx) // as the change may go on without the client as well
-	removal := &codeStudioRemoval{h: h, b: b}
-	path := codeStudioGitVirtualPath(b, rel)
-	if !codehistory.IsSensitivePath(path) && h.recordsCodeStudioHistory(ctx) {
-		content, err := b.Read(ctx, path, codehistory.DefaultLimits().VersionBytes)
-		switch {
-		case err == nil:
-			removal.paths = []string{rel}
-			removal.record(map[string][]byte{rel: content})
-			return removal
-		case codeStudioFileMissing(err):
-			return removal
-		case !codeStudioNothingToKeep(err):
-			h.reportNotKept(err)
-		}
+	removal, found := h.keepCodeStudioTarget(ctx, b, rel)
+	if !found.isFolder() {
+		return removal
 	}
 	paths, err := codeStudioFilesBelow(ctx, b, rel)
+	removal = h.keepCodeStudioFiles(ctx, b, paths, codeStudioGitVirtualPath(b, rel), found.Path)
 	if err != nil {
 		h.reportNotKept(err)
-		if len(paths) == 0 {
-			removal.paths = []string{rel}
-			return removal
-		}
+		removal.paths = append(removal.paths, rel) // stands for what is missing in the list
+		removal.refuse(codeStudioLossUnreadable, rel)
 	}
-	return h.keepCodeStudioFiles(ctx, b, paths)
+	return removal
+}
+
+// keepCodeStudioTarget stores what stands at one path that is about to be replaced or
+// removed. Of a folder it stores nothing.
+func (h codeStudioHandlers) keepCodeStudioTarget(ctx context.Context, b codeStudioBackend, rel string) (*codeStudioRemoval, codeStudioStanding) {
+	ctx = context.WithoutCancel(ctx)
+	removal, path := &codeStudioRemoval{h: h, b: b}, codeStudioGitVirtualPath(b, rel)
+	limit, refusal := codehistory.DefaultLimits().VersionBytes, h.codeStudioHistoryRefusal(ctx)
+	if refusal != "" || codehistory.IsSensitivePath(path) {
+		limit = -1
+	}
+	found, err := b.Look(ctx, path, limit)
+	switch {
+	case err != nil:
+		if refusal = codeStudioLookReason(err); refusal == codeStudioLossUnreadable {
+			h.reportNotKept(err)
+		}
+	case !found.Exists || found.isFolder():
+		return removal, found
+	case refusal == "":
+		refusal = found.refusal(path)
+	}
+	removal.paths = []string{rel}
+	if refusal != "" {
+		removal.refuse(refusal, rel)
+		return removal, found
+	}
+	removal.record(map[string][]byte{rel: found.Content})
+	return removal, found
 }
 
 // keepCodeStudioFiles stores files that are about to go, with one command for all of them.
-// The paths are relative to the root of b.
-func (h codeStudioHandlers) keepCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string) *codeStudioRemoval {
+// The paths are relative to the root of b and lie in folder, whose name without links is
+// real.
+func (h codeStudioHandlers) keepCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string, folder, real string) *codeStudioRemoval {
 	ctx = context.WithoutCancel(ctx)
+	secret := func(path string) bool {
+		path = codeStudioGitVirtualPath(b, path)
+		return codehistory.IsSensitivePath(path) || real != folder && codehistory.IsSensitivePath(real+strings.TrimPrefix(path, folder))
+	}
 	removal := &codeStudioRemoval{h: h, b: b, paths: orderCodeStudioFiles(paths)}
+	if refusal := h.codeStudioHistoryRefusal(ctx); refusal != "" {
+		removal.refuse(refusal, removal.paths...)
+		return removal
+	}
 	var wanted []string
-	for _, path := range removal.paths {
+	for i, path := range removal.paths {
 		if len(wanted) == codeStudioKeepRead {
+			removal.refuse(codeStudioLossLimit, removal.paths[i:]...)
 			break
 		}
-		if !codehistory.IsSensitivePath(codeStudioGitVirtualPath(b, path)) {
+		switch {
+		case pathpkg.Base(path) == ".git":
+			removal.refuse(codeStudioLossRepository, path)
+		case secret(path):
+			removal.refuse(codeStudioLossSecret, path)
+		default:
 			wanted = append(wanted, path)
 		}
 	}
-	if len(wanted) == 0 || !h.recordsCodeStudioHistory(ctx) {
+	if len(wanted) == 0 {
 		return removal
 	}
-	contents, err := readCodeStudioFiles(ctx, b, wanted)
+	contents, missing, err := readCodeStudioFiles(ctx, b, wanted)
 	if err != nil {
 		h.reportNotKept(err)
+	}
+	for _, path := range wanted {
+		if _, read := contents[path]; !read {
+			removal.refuse(firstNonEmpty(missing[path], codeStudioLossUnreadable), path)
+		}
 	}
 	removal.record(contents)
 	return removal
@@ -175,12 +230,16 @@ var codeStudioMadeDir = regexp.MustCompile(`(?:^|/)(?:node_modules|bower_compone
 var codeStudioBinaryName = regexp.MustCompile(`(?i)\.(?:png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|xz|zst|7z|jar|war|woff2?|ttf|otf|eot|` +
 	`mp[34]|wav|ogg|webm|mov|so|dylib|dll|exe|o|a|class|pyc|wasm|db|sqlite|bin)$`)
 
-func (h codeStudioHandlers) recordsCodeStudioHistory(ctx context.Context) bool {
-	on, err := h.codeStudioHistoryEnabled(ctx)
-	if err != nil {
+// codeStudioHistoryRefusal returns why the history takes nothing at all, "" if it does.
+func (h codeStudioHandlers) codeStudioHistoryRefusal(ctx context.Context) string {
+	switch on, err := h.codeStudioHistoryEnabled(ctx); {
+	case err != nil:
 		h.reportNotKept(err)
+		return codeStudioLossUnavailable
+	case !on:
+		return codeStudioLossOff
 	}
-	return on && err == nil
+	return ""
 }
 
 func (h codeStudioHandlers) reportNotKept(err error) {
@@ -196,13 +255,21 @@ func (r *codeStudioRemoval) record(contents map[string][]byte) {
 	paths, versions := []string{}, []codehistory.NewVersion{}
 	for _, path := range r.paths {
 		content, read := contents[path]
-		if !read || len(paths) == codeStudioKeepFiles || size+len(content) > codeStudioKeepBytes || !codeStudioKeepable(content) {
+		if !read {
+			continue
+		}
+		if refusal := codeStudioContentRefusal(content); refusal != "" {
+			r.refuse(refusal, path)
+			continue
+		}
+		if len(paths) == codeStudioKeepFiles || size+len(content) > codeStudioKeepBytes {
+			r.refuse(codeStudioLossLimit, path)
 			continue
 		}
 		size += len(content)
 		paths = append(paths, path)
 		versions = append(versions, codehistory.NewVersion{Workspace: ws, Path: codeStudioGitVirtualPath(r.b, path),
-			Content: content, Source: codehistory.SourceBaseline})
+			Content: content, Source: codehistory.SourceBaseline, Keep: true})
 	}
 	if len(paths) == 0 {
 		return
@@ -213,31 +280,31 @@ func (r *codeStudioRemoval) record(contents map[string][]byte) {
 		if on, err := r.h.codeStudioHistoryEnabled(ctx); err != nil || !on {
 			return err
 		}
-		var failed error
 		var next atomic.Int64
 		var writers sync.WaitGroup
 		for range min(codeStudioKeepWriters, len(paths)) {
 			writers.Go(func() {
 				for i := int(next.Add(1)) - 1; i < len(paths); i = int(next.Add(1)) - 1 {
 					stored, skip, err := store.Record(ctx, versions[i])
-					r.mu.Lock()
-					if err != nil {
-						failed = err
+					if err != nil { // no error of the job: the other contents are in the store
+						r.h.reportNotKept(err)
 					} else if skip == "" {
+						r.mu.Lock()
 						r.stored[paths[i]] = stored
+						r.mu.Unlock()
 					}
-					r.mu.Unlock()
 					progress <- struct{}{}
 				}
 			})
 		}
 		writers.Wait()
-		return failed
+		return nil
 	})
 	if err != nil {
 		r.h.server.reportCodeStudioHistory(err)
 		return
 	}
+	r.job = job
 	quiet, enough := time.NewTimer(codeStudioHistoryReadWait), time.NewTimer(codeStudioKeepWait)
 	defer quiet.Stop()
 	defer enough.Stop()
@@ -255,48 +322,62 @@ func (r *codeStudioRemoval) record(contents map[string][]byte) {
 	}
 }
 
-func codeStudioKeepable(content []byte) bool {
-	return int64(len(content)) <= codehistory.DefaultLimits().VersionBytes && !codehistory.IsBinary(content) &&
-		!codehistory.HasPrivateKey(string(content))
-}
-
-// answer says what can be brought back after the change. Only what is in the store by now
-// counts. gone says that no file is left; otherwise the files are looked at once more.
-func (r *codeStudioRemoval) answer(ctx context.Context, gone bool) codeStudioKept {
-	kept := codeStudioKept{Kept: []codeStudioKeptFile{}, NotKept: codeStudioNotKept{Paths: []string{}}}
-	if r == nil {
+// promised returns the versions that stay whatever happens. As long as the job runs, or if
+// it failed at its end, a power failure could still take any of them.
+func (r *codeStudioRemoval) promised() map[string]codehistory.Version {
+	kept := map[string]codehistory.Version{}
+	if r.job == nil {
 		return kept
 	}
-	r.mu.Lock()
-	stored := maps.Clone(r.stored)
-	r.mu.Unlock()
-	var after map[string]string
-	var err error
-	if !gone && len(stored) > 0 {
-		// Without an answer all files count as gone: Undo then refuses to replace one.
-		if after, err = hashCodeStudioFiles(ctx, r.b, slices.Collect(maps.Keys(stored))); err != nil {
-			r.h.server.reportCodeStudioHistory(fmt.Errorf("files after a change cannot be compared: %w", err))
+	select {
+	case <-r.job.done:
+	default:
+		return kept
+	}
+	if r.job.err != nil {
+		return kept
+	}
+	for path, version := range r.stored {
+		if version.Kept {
+			kept[path] = version
+		} else {
+			r.refuse(codeStudioLossFull, path)
 		}
 	}
+	return kept
+}
+
+// replacedBy is the answer for one file that has a known content now.
+func (r *codeStudioRemoval) replacedBy(sha string) codeStudioKept {
+	if r == nil || len(r.paths) == 0 {
+		return newCodeStudioKept()
+	}
+	return r.report(r.promised(), map[string]string{r.paths[0]: sha})
+}
+
+// answer says what can be brought back after the change. gone says that no file is left;
+// otherwise the files are looked at once more.
+func (r *codeStudioRemoval) answer(ctx context.Context, gone bool) codeStudioKept {
+	if r == nil {
+		return newCodeStudioKept()
+	}
+	stored := r.promised()
+	if gone || len(stored) == 0 {
+		return r.report(stored, nil)
+	}
+	after, err := hashCodeStudioFiles(ctx, r.b, slices.Collect(maps.Keys(stored)))
+	if err != nil { // all files count as gone: Undo then refuses to replace one
+		r.h.server.reportCodeStudioHistory(fmt.Errorf("files after a change cannot be compared: %w", err))
+		return r.report(stored, nil)
+	}
+	kept := r.report(stored, after)
 	var ended []string
-	for _, rel := range r.paths {
-		path := codeStudioGitVirtualPath(r.b, rel)
-		version, ok := stored[rel]
-		switch sha := after[rel]; {
-		case !ok:
-			kept.NotKept.Count++
-			if len(kept.NotKept.Paths) < codeStudioKeepNamed {
-				kept.NotKept.Paths = append(kept.NotKept.Paths, path)
-			}
-		case sha == version.SHA: // the change left the content alone
-		default:
-			kept.Kept = append(kept.Kept, codeStudioKeptFile{Path: path, ID: version.ID, SHA: sha})
-			if sha == "" {
-				ended = append(ended, path)
-			}
+	for _, file := range kept.Kept {
+		if file.SHA == "" {
+			ended = append(ended, file.Path)
 		}
 	}
-	if !gone && err == nil && len(ended) > 0 {
+	if len(ended) > 0 {
 		ws := r.b.Info().ID
 		r.h.queueCodeStudioChange(ws, false, func(ctx context.Context, store *codehistory.Store) error {
 			for _, path := range ended {
@@ -310,6 +391,27 @@ func (r *codeStudioRemoval) answer(ctx context.Context, gone bool) codeStudioKep
 	return kept
 }
 
+// report compares what was stored with the hashes of the files after the change, by path.
+func (r *codeStudioRemoval) report(stored map[string]codehistory.Version, after map[string]string) codeStudioKept {
+	kept := newCodeStudioKept()
+	for _, rel := range r.paths {
+		path := codeStudioGitVirtualPath(r.b, rel)
+		version, ok := stored[rel]
+		switch sha := after[rel]; {
+		case !ok:
+			kept.NotKept.Count++
+			if len(kept.NotKept.Paths) < codeStudioKeepNamed {
+				kept.NotKept.Paths = append(kept.NotKept.Paths, path)
+				kept.NotKept.Reasons[path] = firstNonEmpty(r.refused[rel], codeStudioLossUnavailable)
+			}
+		case sha == version.SHA: // the change left the content alone
+		default:
+			kept.Kept = append(kept.Kept, codeStudioKeptFile{Path: path, ID: version.ID, SHA: sha})
+		}
+	}
+	return kept
+}
+
 // ---- commands ----
 
 // The scripts run on servers of the user as well, so they need no more than a POSIX shell,
@@ -317,10 +419,13 @@ func (r *codeStudioRemoval) answer(ctx context.Context, gone bool) codeStudioKep
 // with "./". Nothing follows a symbolic link: a link is not a regular file.
 
 // codeStudioKeepReadScript sends the files as a tar archive, which costs two processes and
-// not one per file. "$1" is the folder, "$2" the size a file stays below, "$3" the most
-// that is sent.
+// not one per file. Before it come records "reason/name" about everything that is not in
+// the archive. "$1" is the folder, "$2" the size a file stays below, "$3" the most that is
+// sent.
 const codeStudioKeepReadScript = `cd "$1" && xargs -0 sh -c 'max=$1
 shift
+find "$@" -prune -type l -exec printf "link/%s\000" {} + -o -type f ! -size "-${max}c" -exec printf "large/%s\000" {} + \
+  -o ! -type f ! -type d -exec printf "special/%s\000" {} +
 exec find "$@" -prune -type f -size "-${max}c" -exec tar -cf - {} +' sh "$2" 2>/dev/null | head -c "$3"`
 
 // codeStudioKeepHashScript prints the SHA-256 and the name of every file that exists.
@@ -358,35 +463,60 @@ func runCodeStudioKeepScript(ctx context.Context, b codeStudioBackend, script st
 }
 
 // readCodeStudioFiles returns the contents of the regular files among paths that the
-// history could take. What does not fit is missing.
-func readCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string) (map[string][]byte, error) {
-	archive, err := runCodeStudioKeepScript(ctx, b, codeStudioKeepReadScript, codeStudioKeepWire, paths,
+// history could take, and the reason for each of the others that is known.
+func readCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string) (contents map[string][]byte, missing map[string]string, err error) {
+	output, err := runCodeStudioKeepScript(ctx, b, codeStudioKeepReadScript, codeStudioKeepWire, paths,
 		strconv.FormatInt(codehistory.DefaultLimits().VersionBytes+1, 10), strconv.Itoa(codeStudioKeepWire))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return unpackCodeStudioFiles(archive), nil
+	contents, missing = unpackCodeStudioOutput(output)
+	if len(output) >= codeStudioKeepWire { // it was cut
+		for _, path := range paths {
+			if _, read := contents[path]; !read && missing[path] == "" {
+				missing[path] = codeStudioLossLimit
+			}
+		}
+	}
+	return contents, missing, nil
 }
 
 // unpackCodeStudioFiles returns the complete files of an archive, which can be cut. With
 // many long names, xargs starts tar more than once and the archives follow each other.
 func unpackCodeStudioFiles(archive string) map[string][]byte {
-	files := map[string][]byte{}
-	for rest := strings.NewReader(archive); rest.Len() > 0; {
-		for entries := tar.NewReader(rest); ; {
+	files, _ := unpackCodeStudioOutput(archive)
+	return files
+}
+
+// unpackCodeStudioOutput does the same for the output of codeStudioKeepReadScript, with its
+// records in front of every archive. All names in an archive start with "./".
+func unpackCodeStudioOutput(output string) (files map[string][]byte, missing map[string]string) {
+	files, missing = map[string][]byte{}, map[string]string{}
+	for output = strings.TrimLeft(output, "\x00"); output != ""; output = strings.TrimLeft(output, "\x00") {
+		record, rest, complete := strings.Cut(output, "\x00")
+		switch reason, name, _ := strings.Cut(record, "/"); reason {
+		case codeStudioLossLink, codeStudioLossLarge, codeStudioLossSpecial:
+			if complete {
+				missing[pathpkg.Clean(name)] = reason
+			}
+			output = rest
+			continue
+		}
+		archive := strings.NewReader(output)
+		for entries := tar.NewReader(archive); ; {
 			entry, err := entries.Next()
 			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {
-				return files
+				return files, missing
 			}
 			name := pathpkg.Clean(entry.Name)
 			switch entry.Typeflag {
 			case tar.TypeReg:
 				content, err := io.ReadAll(entries)
 				if err != nil {
-					return files
+					return files, missing
 				}
 				files[name] = content
 			case tar.TypeLink: // another name of a file that came before
@@ -395,16 +525,9 @@ func unpackCodeStudioFiles(archive string) map[string][]byte {
 				}
 			}
 		}
-		for padding := [512]byte{}; rest.Len() > 0; { // up to the end or to the next archive
-			block := padding
-			n, _ := io.ReadFull(rest, block[:])
-			if block != padding {
-				_, _ = rest.Seek(-int64(n), io.SeekCurrent)
-				break
-			}
-		}
+		output = output[len(output)-archive.Len():]
 	}
-	return files
+	return files, missing
 }
 
 // hashCodeStudioFiles returns the SHA-256 of every regular file among paths.

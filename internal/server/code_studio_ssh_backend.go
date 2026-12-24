@@ -333,7 +333,7 @@ func (b *codeStudioSSHBackend) Probe(ctx context.Context, vpath string) (codeStu
 	if err != nil {
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: err.Error()}
 	}
-	unavailable := codeStudioProbeRejection{message: "file is outside the workspace or unavailable"}
+	missing := codeStudioProbeRejection{message: "no such file or directory"}
 	var probe codeStudioFileProbe
 	err = b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
 		realRoot, err := b.realRoot(files)
@@ -343,18 +343,18 @@ func (b *codeStudioSSHBackend) Probe(ctx context.Context, vpath string) (codeStu
 		real, err := files.RealPath(target)
 		if err != nil {
 			if codeStudioSFTPNotExist(err) {
-				return unavailable
+				return missing
 			}
 			return codeStudioSFTPError(err, vpath)
 		}
 		virtual, err := codeStudioVirtualPath(realRoot, real)
 		if err != nil {
-			return unavailable
+			return codeStudioProbeRejection{message: "path is outside the workspace"}
 		}
 		info, err := files.Stat(real)
 		if err != nil {
 			if codeStudioSFTPNotExist(err) {
-				return unavailable
+				return missing
 			}
 			return codeStudioSFTPError(err, vpath)
 		}
@@ -430,7 +430,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 		if err := b.confine(files, parent); err != nil {
 			return err
 		}
-		mode, existed := os.FileMode(0o644), false
+		mode := os.FileMode(0o644)
 		info, err := files.Lstat(target)
 		switch {
 		case err == nil:
@@ -440,7 +440,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 			if !info.Mode().IsRegular() {
 				return codeStudioBadRequest("target must be a regular file, not a symlink or directory")
 			}
-			mode, existed = info.Mode().Perm(), true
+			mode = info.Mode().Perm()
 		case !codeStudioSFTPNotExist(err):
 			return codeStudioSFTPError(err, vpath)
 		}
@@ -452,7 +452,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 			if err != nil {
 				return err
 			}
-			return codeStudioSFTPPublish(client, temp, target, existed)
+			return codeStudioSFTPPublish(client, temp, target)
 		})
 	})
 }
@@ -499,58 +499,13 @@ func codeStudioSFTPUpload(client *sftp.Client, parent, target string, content []
 	return temp, nil
 }
 
-// codeStudioSFTPPublish uses posix-rename (fallback: remove + rename).
-func codeStudioSFTPPublish(client *sftp.Client, temp, target string, existed bool) error {
-	if client.PosixRename(temp, target) == nil {
-		return nil
-	}
-	if existed {
-		if err := client.Remove(target); err != nil && !codeStudioSFTPNotExist(err) {
-			_ = client.Remove(temp)
-			return codeStudioSFTPError(err, target)
-		}
-	}
-	if err := client.Rename(temp, target); err != nil {
-		if !existed { // otherwise temp is the only copy left
-			_ = client.Remove(temp)
-		}
-		return codeStudioSFTPError(err, target)
-	}
-	return nil
-}
-
-func (b *codeStudioSSHBackend) Move(ctx context.Context, from, to string) error {
-	src, err := b.remote(from)
+// codeStudioSFTPPublish puts the temporary file in the place of target.
+func codeStudioSFTPPublish(client *sftp.Client, temp, target string) error {
+	err := codeStudioSFTPReplace(client, temp, target)
 	if err != nil {
-		return err
+		_ = client.Remove(temp)
 	}
-	dst, err := b.remote(to)
-	if err != nil {
-		return err
-	}
-	if src == b.root {
-		return codeStudioBadRequest("cannot change workspace root")
-	}
-	if dst == b.root {
-		return codeStudioBadRequest("cannot replace workspace root")
-	}
-	return b.sftpDo(ctx, false, func(files codeStudioSFTP) error {
-		if err := b.confine(files, pathpkg.Dir(src)); err != nil {
-			return err
-		}
-		if err := files.MkdirAll(pathpkg.Dir(dst)); err != nil {
-			return codeStudioSFTPError(err, to)
-		}
-		if err := b.confine(files, pathpkg.Dir(dst)); err != nil {
-			return err
-		}
-		return codeStudioSFTPError(files.do(func(client *sftp.Client) error {
-			if client.PosixRename(src, dst) == nil {
-				return nil
-			}
-			return client.Rename(src, dst)
-		}), from)
-	})
+	return codeStudioSFTPError(err, target)
 }
 
 func (b *codeStudioSSHBackend) Delete(ctx context.Context, vpath string) error {
@@ -691,7 +646,7 @@ func (b *codeStudioSSHBackend) run(ctx context.Context, script string, stdin []b
 
 func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd string, stdin []byte, timeout time.Duration) (codeStudioExecResult, error) {
 	if len(argv) == 0 || strings.TrimSpace(argv[0]) == "" {
-		return codeStudioExecResult{}, codeStudioBadRequest("command is required")
+		return codeStudioExecResult{}, errCodeStudioNoCommand
 	}
 	if timeout <= 0 || timeout > codeStudioMaxExecTime {
 		timeout = codeStudioMaxExecTime
@@ -719,13 +674,12 @@ func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd str
 
 // Git pins English messages (codeStudioGitNotRepository / identity checks parse them).
 func (b *codeStudioSSHBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	argv := append([]string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "git", "-C", b.root, "--literal-pathspecs"}, args...)
-	return b.Exec(ctx, argv, "", nil, timeout)
+	return b.Exec(ctx, codeStudioGitCommand(b.root, codeStudioGitEnglish, args...), "", nil, timeout)
 }
 
 func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
 	if strings.TrimSpace(opts.Query) == "" {
-		return nil, false, codeStudioBadRequest("search query is required")
+		return nil, false, errCodeStudioNoQuery
 	}
 	dir, err := b.remote(opts.Path)
 	if err != nil {
@@ -741,14 +695,11 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 	}
 	text := out.Complete()
 	if code == 127 {
-		return nil, false, codeStudioBadRequest("grep is not installed on " + b.target.Host)
+		return nil, false, &codeStudioRemoteError{Status: http.StatusNotImplemented, Code: codeStudioCodeNotAvailable,
+			Message: "Searching needs grep, which is not installed on " + b.target.Host + "."}
 	}
 	if code > 1 && text == "" && !out.Full() {
-		msg := strings.TrimSpace(errOut.String())
-		if msg == "" {
-			msg = "search failed"
-		}
-		return nil, false, codeStudioBadRequest(msg)
+		return nil, false, codeStudioSearchError(errOut.String())
 	}
 	results, truncated, err := parseCodeStudioGrepRecords(rewriteCodeStudioGrepPaths(b.root, text), opts.limit())
 	if err != nil {
@@ -862,8 +813,8 @@ func (c *codeStudioSSHConn) acquireLong() (func(), error) {
 	case c.longSem <- struct{}{}:
 		return sync.OnceFunc(func() { <-c.longSem; c.touch() }), nil
 	default:
-		return nil, &codeStudioStatusError{Status: http.StatusTooManyRequests,
-			Message: "too many terminals and language servers on this SSH connection"}
+		return nil, &codeStudioRemoteError{Status: http.StatusTooManyRequests, Code: "ssh_sessions_busy",
+			Message: "Too many terminals, language servers and programs use this SSH connection. Close one and try again."}
 	}
 }
 
@@ -909,7 +860,7 @@ func (p codeStudioSSHProcess) Close() error { return p.end(ssh.SIGKILL) }
 
 func (b *codeStudioSSHBackend) StartProcess(ctx context.Context, argv []string, vcwd string) (codeStudioProcess, error) {
 	if len(argv) == 0 {
-		return nil, codeStudioBadRequest("command is required")
+		return nil, errCodeStudioNoCommand
 	}
 	cwd := b.root
 	if vcwd != "" {

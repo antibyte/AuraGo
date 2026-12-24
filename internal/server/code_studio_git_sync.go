@@ -47,7 +47,7 @@ func codeStudioGitRemotes(ctx context.Context, b codeStudioBackend) ([]string, e
 		return nil, err
 	}
 	if result.ExitCode != 0 {
-		return nil, codeStudioBadRequest("git remote failed")
+		return nil, codeStudioGitFailure(result)
 	}
 	names := []string{}
 	for _, line := range strings.Split(result.Output, "\n") {
@@ -64,11 +64,10 @@ func (h codeStudioHandlers) gitWriteRequest(w http.ResponseWriter, r *http.Reque
 		return false
 	}
 	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		refuseCodeStudioMethod(w)
 		return false
 	}
-	if err := decodeJSONRequest(w, r, body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
+	if !h.codeStudioBody(w, r, body) {
 		return false
 	}
 	return true
@@ -90,11 +89,11 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 	switch body.Action {
 	case "fetch", "pull", "push", "publish":
 	default:
-		jsonError(w, "invalid sync action", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "action must be fetch, pull, push or publish.")
 		return
 	}
 	if remote, err := sanitizeGitRef(body.Remote); err != nil || remote != body.Remote {
-		jsonError(w, "invalid remote", http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "git_remote_name_invalid", "This is not a valid name for a remote.")
 		return
 	}
 	b, err := h.gitBackendFor(r)
@@ -108,7 +107,7 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 	}
 	remotes, err := codeStudioGitRemotes(r.Context(), b)
 	if err != nil || !slices.Contains(remotes, body.Remote) {
-		jsonError(w, "git_target_changed", http.StatusConflict)
+		writeCodeStudioOpError(w, errCodeStudioGitTargetChanged)
 		return
 	}
 	args := []string{"fetch", "--no-recurse-submodules", "--", body.Remote}
@@ -120,10 +119,7 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 		}
 	}
 	if failure := codeStudioGitRemoteExec(r.Context(), b, body.Remote, args...); failure != "" {
-		if failure == "git_tag_exists" {
-			failure = "git_sync_failed"
-		}
-		jsonError(w, failure, http.StatusBadGateway)
+		writeCodeStudioOpError(w, codeStudioGitSyncError(failure))
 		return
 	}
 	if body.Action == "pull" {
@@ -158,9 +154,21 @@ func codeStudioGitRemoteExec(ctx context.Context, b codeStudioBackend, remote st
 	return "git_sync_failed"
 }
 
-func codeStudioGitConflict(code string) error {
-	return &codeStudioStatusError{Status: http.StatusConflict, Message: code}
+// codeStudioGitSyncError is the answer for a code of codeStudioGitRemoteExec.
+func codeStudioGitSyncError(code string) error {
+	switch code {
+	case "git_diverged":
+		return codeStudioGitError(http.StatusBadGateway, code, "Fast-forward unavailable. Fetch and check both branches.")
+	case "git_auth_failed":
+		return codeStudioGitError(http.StatusBadGateway, code, "Check the Git credentials in this workspace.")
+	}
+	return codeStudioGitError(http.StatusBadGateway, "git_sync_failed", "Check the remote and network in this workspace.")
 }
+
+var (
+	errCodeStudioGitTargetChanged = codeStudioGitError(http.StatusConflict, "git_target_changed", "The branch or stash changed in the meantime.")
+	errCodeStudioGitDirty         = codeStudioGitError(http.StatusConflict, "git_dirty", "Commit or stash your changes first.")
+)
 
 // An SSH workspace may point at a subdirectory of a larger checkout.
 // Repository-wide operations must not modify the parent project.
@@ -170,7 +178,7 @@ func codeStudioGitCheckRoot(ctx context.Context, b codeStudioBackend) error {
 		return err
 	}
 	if result.ExitCode != 0 || strings.TrimRight(result.Output, "\r\n") != "" {
-		return codeStudioGitConflict("git_target_changed")
+		return errCodeStudioGitTargetChanged
 	}
 	return nil
 }
@@ -181,7 +189,7 @@ func codeStudioGitClean(ctx context.Context, b codeStudioBackend) error {
 		return err
 	}
 	if status.ExitCode != 0 || status.Output != "" {
-		return codeStudioGitConflict("git_dirty")
+		return errCodeStudioGitDirty
 	}
 	return nil
 }
@@ -191,7 +199,7 @@ func codeStudioGitClean(ctx context.Context, b codeStudioBackend) error {
 func (req codeStudioGitSyncRequest) branchCommand(ctx context.Context, b codeStudioBackend) ([]string, error) {
 	branch, err := sanitizeGitRef(req.Branch)
 	if err != nil || branch != req.Branch || !codeStudioGitIsHex(req.Head) || (len(req.Head) != 40 && len(req.Head) != 64) {
-		return nil, codeStudioBadRequest("invalid branch or commit")
+		return nil, errCodeStudioGitInvalidRef
 	}
 	local := "refs/heads/" + branch
 	const format = "--format=%(HEAD)%09%(refname)%09%(objectname)%09%(upstream:remotename)%09%(upstream:remoteref)"
@@ -201,17 +209,17 @@ func (req codeStudioGitSyncRequest) branchCommand(ctx context.Context, b codeStu
 	}
 	fields := strings.Split(strings.TrimRight(result.Output, "\r\n"), "\t")
 	if result.ExitCode != 0 || len(fields) != 5 || fields[0] != "*" || fields[1] != local || fields[2] != req.Head {
-		return nil, codeStudioGitConflict("git_target_changed")
+		return nil, errCodeStudioGitTargetChanged
 	}
 	destination := fields[4]
 	if req.Action == "publish" {
 		if req.Upstream != "" || fields[3] != "" || destination != "" {
-			return nil, codeStudioGitConflict("git_target_changed")
+			return nil, errCodeStudioGitTargetChanged
 		}
 		destination = local
 	} else if fields[3] != req.Remote || !strings.HasPrefix(destination, "refs/heads/") ||
 		req.Upstream != req.Remote+"/"+strings.TrimPrefix(destination, "refs/heads/") {
-		return nil, codeStudioGitConflict("git_target_changed")
+		return nil, errCodeStudioGitTargetChanged
 	}
 	if req.Action == "pull" {
 		if err := codeStudioGitClean(ctx, b); err != nil {

@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	schemaVersion = 4
+	schemaVersion = 5
 	historyDBName = "history.db"
 	blobDirName   = "blobs"
 	// inlineBytes is the largest compressed content that is kept in the database. Its log
@@ -51,6 +51,7 @@ type Limits struct {
 	VersionsPerFile int           // oldest first
 	VersionAge      time.Duration // the newest version of an existing file stays
 	WorkspaceBytes  int64         // disk space of all versions of one workspace
+	KeptBytes       int64         // the part of it that promises may take, see NewVersion.Keep
 	MergeWindow     time.Duration // saves within this time become one version
 
 	CheckpointFiles         int           // files whose content a checkpoint keeps
@@ -68,6 +69,7 @@ func DefaultLimits() Limits {
 		VersionsPerFile: 100,
 		VersionAge:      30 * 24 * time.Hour,
 		WorkspaceBytes:  256 << 20,
+		KeptBytes:       128 << 20,
 		MergeWindow:     time.Minute,
 
 		CheckpointFiles:         500,
@@ -123,7 +125,8 @@ CREATE TABLE IF NOT EXISTS versions (
 	label TEXT NOT NULL DEFAULT '',
 	created_at INTEGER NOT NULL,
 	merge_from INTEGER NOT NULL,
-	deleted INTEGER NOT NULL DEFAULT 0
+	deleted INTEGER NOT NULL DEFAULT 0,
+	kept INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS versions_path ON versions(ws, path, seq);
 CREATE INDEX IF NOT EXISTS versions_sha ON versions(sha);
@@ -184,7 +187,8 @@ CREATE INDEX IF NOT EXISTS checkpoint_files_path ON checkpoint_files(path);`
 
 // Open opens the store in dir and creates it if needed. The folder belongs to the store
 // and is readable by the server's user only. Checkpoints that a crash left open are
-// sealed. A damaged database is set aside and the history starts empty.
+// sealed. A damaged database is set aside together with its contents, in a folder that
+// nobody cleans up, and the history starts empty.
 func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if strings.TrimSpace(dir) == "" {
 		return nil, errors.New("code history folder is required")
@@ -202,10 +206,6 @@ func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if err := fileutil.RestrictToOwner(dir); err != nil {
 		return nil, fmt.Errorf("protect code history folder: %w", err)
 	}
-	blobs := filepath.Join(dir, blobDirName)
-	if err := os.MkdirAll(blobs, 0o700); err != nil {
-		return nil, fmt.Errorf("create code history content folder: %w", err)
-	}
 	dbPath := filepath.Join(dir, historyDBName)
 	// SQLite gives its sidecar files the mode of the database file.
 	f, err := os.OpenFile(dbPath, os.O_CREATE|os.O_RDWR, 0o600)
@@ -216,9 +216,14 @@ func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if err := fileutil.RestrictToOwner(dbPath); err != nil {
 		return nil, fmt.Errorf("protect code history database: %w", err)
 	}
-	db, err := dbutil.Open(dbPath, dbutil.WithCorruptionRecovery(logger), dbutil.WithImmediateTransactions())
+	db, err := dbutil.Open(dbPath, dbutil.WithOwnedRecovery(logger, blobDirName), dbutil.WithImmediateTransactions())
 	if err != nil {
 		return nil, fmt.Errorf("open code history database: %w", err)
+	}
+	blobs := filepath.Join(dir, blobDirName)
+	if err := os.MkdirAll(blobs, 0o700); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("create code history content folder: %w", err)
 	}
 	s := &Store{db: db, blobs: blobs, limits: DefaultLimits(), inline: inlineBytes, now: time.Now, logger: logger,
 		inUse: map[string]*blobUse{}, usage: map[string]int64{}}
@@ -258,6 +263,14 @@ func (s *Store) initSchema() error {
 		if err := dbutil.MigrateAddColumnChecked(s.db, "checkpoint_files", column, definition, s.logger); err != nil {
 			return fmt.Errorf("extend code history tables: %w", err)
 		}
+	}
+	if version > 0 && version < 5 {
+		if err := dbutil.MigrateAddColumnChecked(s.db, "versions", "kept", "INTEGER NOT NULL DEFAULT 0", s.logger); err != nil {
+			return fmt.Errorf("extend code history tables: %w", err)
+		}
+	}
+	if _, err := s.db.Exec(`CREATE INDEX IF NOT EXISTS versions_kept ON versions(ws, created_at) WHERE kept = 1`); err != nil {
+		return fmt.Errorf("extend code history tables: %w", err)
 	}
 	if version < schemaVersion {
 		if err := dbutil.SetUserVersion(s.db, schemaVersion); err != nil {

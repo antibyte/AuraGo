@@ -324,7 +324,7 @@ func TestCodeStudioGitSyncRefusesDivergedTips(t *testing.T) {
 		request := codeStudioGitSyncRequest{Remote: "origin", Branch: "main", Upstream: "origin/main", Head: local, Action: action}
 		var reply map[string]string
 		studioGitCall(t, h.handleGitSync, "sync", request, 502, &reply)
-		if reply["error"] != "git_diverged" || git("rev-parse", "HEAD") != local || studioGitRun(t, origin, "rev-parse", "HEAD") != remote {
+		if reply["code"] != "git_diverged" || git("rev-parse", "HEAD") != local || studioGitRun(t, origin, "rev-parse", "HEAD") != remote {
 			t.Fatalf("%s changed a tip or returned unexpected diagnostics: %v", action, reply)
 		}
 	}
@@ -347,7 +347,7 @@ func TestCodeStudioGitSyncOnlyUsesNamedRemotes(t *testing.T) {
 			h.docker = docker
 			var reply map[string]string
 			studioGitCall(t, h.handleGitSync, "sync", codeStudioGitSyncRequest{Action: "fetch", Remote: "origin"}, tc.status, &reply)
-			if len(reply) != 1 || reply["error"] != tc.code || len(docker.commands) != len(tc.results) {
+			if reply["code"] != tc.code || strings.Contains(reply["error"], "example.invalid") || len(docker.commands) != len(tc.results) {
 				t.Fatalf("reply=%v commands=%q", reply, docker.commands)
 			}
 		})
@@ -392,7 +392,7 @@ func TestCodeStudioGitUntrackedPreview(t *testing.T) {
 		{"new", studioGitNewFile{physical: "/workspace/new.txt", data: []byte("hello\nsecond")}, 200, 1},
 		{"binary", studioGitNewFile{physical: "/workspace/new.txt", data: []byte("bin\x00data")}, 200, 1},
 		{"large", studioGitNewFile{physical: "/workspace/new.txt", size: codeStudioGitShowDiffLimit + 1}, 200, 0},
-		{"symlink", studioGitNewFile{physical: "/workspace/other.txt"}, 400, 0},
+		{"symlink", studioGitNewFile{physical: "/workspace/other.txt"}, 409, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()

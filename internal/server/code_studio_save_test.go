@@ -3,7 +3,6 @@ package server
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -196,21 +195,19 @@ type unreadableBackend struct {
 	err error
 }
 
-func (b unreadableBackend) Read(context.Context, string, int64) ([]byte, error) { return nil, b.err }
+func (b unreadableBackend) Look(context.Context, string, int64) (codeStudioStanding, error) {
+	return codeStudioStanding{}, b.err
+}
 
 func TestCodeStudioHistoryReportsContentItCannotRead(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	var log bytes.Buffer
 	s.Logger = slog.New(slog.NewTextHandler(&log, nil))
 	for err, reported := range map[error]bool{
-		codeStudioBadRequest("a.go: no such file or directory"):                                     false,
-		errors.New("[Errno 20] Not a directory: 'a.go'"):                                            false,
-		errors.New("not a regular file"):                                                            false,
-		errors.New("symlink escapes workspace"):                                                     false,
+		errCodeStudioSpecialFile: false,
 		codeStudioProbeRejection{message: "path is outside the workspace"}:                          false,
-		errors.New("file exceeds size limit"):                                                       false,
-		errors.New("[Errno 13] Permission denied: 'a.go'"):                                          true,
-		fmt.Errorf("read code studio file: %w", context.DeadlineExceeded):                           true,
+		codeStudioBadRequest("[Errno 13] Permission denied: 'a.go'"):                                true,
+		fmt.Errorf("look at code studio file: %w", context.DeadlineExceeded):                        true,
 		&codeStudioRemoteError{Code: "ssh_connection_lost", Message: "lost", Err: io.ErrClosedPipe}: true,
 	} {
 		log.Reset()
@@ -239,9 +236,10 @@ func (d *containerFile) Exec(_ context.Context, _ string, cmd []string, _ time.D
 		if cmd[9] != codehistory.SHA256([]byte(d.content)) {
 			return codeStudioExecResult{ExitCode: codeStudioFileMoved}, nil
 		}
-	case cmd[4] == "read":
+	case cmd[4] == "look":
 		d.reads++
-		result := codeStudioExecResult{Output: base64.StdEncoding.EncodeToString([]byte(d.content))}
+		found, _ := json.Marshal(map[string]any{"type": "file", "mode": 0o644, "size": len(d.content), "content": []byte(d.content)})
+		result := codeStudioExecResult{Output: string(found)}
 		if d.between != "" {
 			d.content, d.between = d.between, ""
 		}
@@ -271,7 +269,12 @@ func TestCodeStudioSaveInTheContainerComparesTwice(t *testing.T) {
 
 func TestCodeStudioUploadKeepsWhatItReplaces(t *testing.T) {
 	b := newCodeStudioHistoryBench(t)
-	upload := func(want int, content, createOnly string) codeStudioHistoryAnswer {
+	type answer struct {
+		codeStudioHistoryAnswer
+		Kept    []codeStudioKeptFile
+		NotKept *codeStudioNotKept `json:"not_kept"`
+	}
+	upload := func(want int, content, createOnly string) answer {
 		t.Helper()
 		var body bytes.Buffer
 		form := multipart.NewWriter(&body)
@@ -287,23 +290,35 @@ func TestCodeStudioUploadKeepsWhatItReplaces(t *testing.T) {
 		req.Header.Set(codeStudioWorkspaceHeader, b.one)
 		rec := httptest.NewRecorder()
 		b.handlers.handleUpload(rec, req)
-		var answer codeStudioHistoryAnswer
+		var answer answer
 		if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil || rec.Code != want {
 			t.Fatalf("upload = %d %s, want %d", rec.Code, rec.Body, want)
 		}
+		if want == http.StatusOK && (answer.Kept == nil || answer.NotKept == nil) {
+			t.Fatalf("a list is missing in %s", rec.Body)
+		}
 		return answer
 	}
-	upload(http.StatusOK, "first", "true")
+	if got := upload(http.StatusOK, "first", "true"); len(got.Kept) != 0 || got.NotKept.Count != 0 {
+		t.Fatalf("a new file = %+v", got)
+	}
 	b.putOnDisk("/home/dev/one/notes.txt", "edited in the terminal")
 	if got := upload(http.StatusConflict, "second", "true"); got.Code != "file_exists" || b.onDisk("/home/dev/one/notes.txt") != "edited in the terminal" {
 		t.Fatalf("create_only = %+v, on disk %q", got, b.onDisk("/home/dev/one/notes.txt"))
 	}
-	if got := upload(http.StatusOK, "second", ""); got.Sha != codehistory.SHA256([]byte("second")) {
+	got, second := upload(http.StatusOK, "second", ""), codehistory.SHA256([]byte("second"))
+	if got.Sha != second || got.NotKept.Count != 0 || len(got.Kept) != 1 || got.Kept[0].Path != "/workspace/notes.txt" || got.Kept[0].SHA != second {
 		t.Fatalf("upload = %+v", got)
 	}
-	list := b.history("/workspace/notes.txt", "save", "baseline", "save")
-	if list.Versions[1].SHA != codehistory.SHA256([]byte("edited in the terminal")) {
-		t.Fatal("the replaced file is not in the history")
+	b.clean()
+	b.readBack(got.Kept[0].ID, "edited in the terminal")
+	b.history("/workspace/notes.txt", "save", "baseline", "save")
+	if got := upload(http.StatusOK, "second", ""); len(got.Kept) != 0 || got.NotKept.Count != 0 {
+		t.Fatalf("the same file once more = %+v", got)
+	}
+	b.putOnDisk("/home/dev/one/notes.txt", "\x00\x01")
+	if got := upload(http.StatusOK, "third", ""); len(got.Kept) != 0 || got.NotKept.Count != 1 || got.NotKept.Reasons["/workspace/notes.txt"] != codeStudioLossBinary {
+		t.Fatalf("over a binary file = %+v", got)
 	}
 	if got := upload(http.StatusRequestEntityTooLarge, strings.Repeat("x", 1<<20+1), ""); got.Code != "file_too_large" || got.Limit != 1<<20 {
 		t.Fatalf("too large = %+v", got)
@@ -455,7 +470,7 @@ func TestCodeStudioDownloadFromTheContainer(t *testing.T) {
 		_, _ = io.WriteString(p.errW, "[Errno 2] No such file or directory: 'data.bin'\n")
 		p.finish(2, nil)
 	})
-	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "No such file") {
+	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "file_not_found") {
 		t.Fatalf("missing file = %d %s", resp.StatusCode, body)
 	}
 	ended(p)

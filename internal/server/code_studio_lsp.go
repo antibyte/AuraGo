@@ -470,7 +470,7 @@ func (h codeStudioHandlers) handleLSP(w http.ResponseWriter, r *http.Request) {
 	}
 	lsp, ok := codeStudioLSPServerFor(r.URL.Query().Get("lang"))
 	if !ok {
-		jsonError(w, "unknown language server", http.StatusBadRequest)
+		refuseCodeStudio(w, http.StatusBadRequest, "lsp_unknown", "There is no such language server.")
 		return
 	}
 	b, err := h.backendFor(r)

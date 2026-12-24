@@ -25,7 +25,7 @@ func studioSecretKey() string { // joined at run time so that secret scanners do
 // The same rules in a real folder, with a real shell behind the search.
 func TestCodeStudioAgentWorkspaceKeepsCredentials(t *testing.T) {
 	b := newCodeStudioKeepBench(t, true)
-	b.fixture.disk, b.fixture.files = false, studioDiskHandlers
+	b.fixture.files = studioDiskHandlers
 	b.handlers.remote.pool.release("dev1") // the next connection gets these files
 	put := func(name, content string) {
 		t.Helper()

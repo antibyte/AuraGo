@@ -60,7 +60,7 @@ func TestCodeStudioSSHBackendFiles(t *testing.T) {
 		t.Fatalf("dir probe: %v", err)
 	}
 	must(b.Mkdir(ctx, "/workspace/empty/nested"))
-	must(b.Move(ctx, "/workspace/src/main.go", "/workspace/cmd/app/main.go"))
+	must(b.Move(ctx, "/workspace/src/main.go", "/workspace/cmd/app/main.go", false))
 	if _, err := b.Probe(ctx, "/workspace/cmd/app/main.go"); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,8 @@ func TestCodeStudioSSHBackendExecGitSearch(t *testing.T) {
 	if _, err := b.Git(ctx, time.Second, "status", "--porcelain=v1", "-z"); err != nil {
 		t.Fatal(err)
 	}
-	if got := unwrapShC(f.lastExec()); !strings.Contains(got, "'git' '-C' '/home/dev/proj' '--literal-pathspecs' 'status'") || !strings.Contains(got, "'LC_ALL=C'") {
+	if got := unwrapShC(f.lastExec()); !strings.Contains(got, "'git' '-C' '/home/dev/proj' '--literal-pathspecs' 'status'") || !strings.Contains(got, "'LC_ALL=C'") ||
+		!strings.Contains(got, "'GIT_OPTIONAL_LOCKS=0' 'GIT_NO_LAZY_FETCH=1'") {
 		t.Fatalf("%q", got)
 	}
 	results, truncated, err := b.Search(ctx, codeStudioSearchOptions{Query: "main", Path: "/workspace"})

@@ -40,7 +40,7 @@ func readCodeStudioGitPatch(ctx context.Context, b codeStudioBackend, file strin
 		return codeStudioGitPatch{}, err
 	}
 	if result.ExitCode != 0 {
-		return codeStudioGitPatch{}, codeStudioBadRequest(codeStudioGitExecError(result.Output, "git diff failed"))
+		return codeStudioGitPatch{}, codeStudioGitFailure(result)
 	}
 	patch := codeStudioGitPatch{Status: "ok"}
 	patch.Diff, patch.Truncated = truncateCodeStudioGitDiff(result.Output, codeStudioGitShowDiffLimit)
@@ -85,7 +85,7 @@ func (h codeStudioHandlers) handleGitHunk(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err != nil || body.Hunk < 1 || len(body.Revision) != 64 || !codeStudioGitIsHex(body.Revision) {
-		jsonError(w, "invalid hunk selection", http.StatusBadRequest)
+		refuseCodeStudioRequest(w, "This is not a valid selection.")
 		return
 	}
 	b, err := h.gitBackendFor(r)
@@ -99,7 +99,7 @@ func (h codeStudioHandlers) handleGitHunk(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if patch.Revision != body.Revision || body.Hunk > patch.Hunks {
-		jsonError(w, "git_diff_changed", http.StatusConflict)
+		writeCodeStudioOpError(w, errCodeStudioGitDiffChanged)
 		return
 	}
 	selection := patch.Diff[:patch.offsets[0]] + patch.Diff[patch.offsets[body.Hunk-1]:patch.offsets[body.Hunk]]
@@ -113,7 +113,7 @@ func (h codeStudioHandlers) handleGitHunk(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if result.ExitCode != 0 {
-		jsonError(w, "git_diff_changed", http.StatusConflict)
+		writeCodeStudioOpError(w, errCodeStudioGitDiffChanged)
 		return
 	}
 	writeJSON(w, map[string]string{"status": "ok"})
@@ -128,7 +128,7 @@ func (h codeStudioHandlers) previewGitUntracked(w http.ResponseWriter, r *http.R
 		return
 	}
 	if list.ExitCode != 0 || list.Output != file+"\x00" {
-		jsonError(w, "git_diff_changed", http.StatusConflict)
+		writeCodeStudioOpError(w, errCodeStudioGitDiffChanged)
 		return
 	}
 	path := codeStudioGitVirtualPath(b, file)
@@ -150,7 +150,7 @@ func (h codeStudioHandlers) previewGitUntracked(w http.ResponseWriter, r *http.R
 			link = result.ExitCode != 0
 		}
 		if link {
-			jsonError(w, "cannot preview a symbolic link", http.StatusBadRequest)
+			writeCodeStudioOpError(w, errCodeStudioGitSpecialFile)
 			return
 		}
 	}

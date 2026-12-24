@@ -96,7 +96,7 @@ func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 	s, _ := codeStudioRemoteTestServer(t, f)
 	b := &codeStudioKeepBench{root: root, codeStudioHistoryBench: &codeStudioHistoryBench{t: t, server: s, fixture: f, mux: http.NewServeMux(), one: codeStudioLocalWorkspaceID}}
 	if overSSH {
-		f.disk = true
+		f.files = studioDiskHandlers
 		f.exec = func(line string, stdin []byte) (string, uint32) {
 			result, err := studioGitRunCombined(context.Background(), exec.Command("sh", "-c", line), nil, stdin)
 			if err != nil {

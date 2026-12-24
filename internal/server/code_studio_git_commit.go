@@ -125,7 +125,11 @@ func codeStudioGitStagePaths(ctx context.Context, b codeStudioBackend, all bool,
 			return err
 		}
 		if result.ExitCode != 0 {
-			return &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "git_add_failed", Message: codeStudioGitExecError(result.Output, "git add failed")}
+			failure := codeStudioAnswerTo(codeStudioGitFailure(result))
+			if failure.Code == "git_failed" {
+				failure.Status, failure.Code, failure.Message = http.StatusBadRequest, "git_add_failed", "A file could not be staged."
+			}
+			return failure
 		}
 	}
 	return nil

@@ -39,7 +39,7 @@ func TestCodeStudioGitBranchGetDoesNotMutate(t *testing.T) {
 			t.Fatalf("list ran checkout or switch: %#v", docker.commands)
 		}
 	}
-	if len(docker.commands) != 2 || !reflect.DeepEqual(docker.commands[0], []string{"git", "-C", "/workspace", "--literal-pathspecs", "branch", "-a"}) {
+	if len(docker.commands) != 2 || !reflect.DeepEqual(docker.commands[0], codeStudioGitCmd("branch", "-a")) {
 		t.Fatalf("list commands=%#v", docker.commands)
 	}
 
@@ -78,7 +78,7 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 		{"git", "-C", "/workspace", "--literal-pathspecs", "add", "--", "main.go"},
 		{"git", "-C", "/workspace", "--literal-pathspecs", "add", "--", "sub/a.txt"},
 		{"git", "-C", "/workspace", "--literal-pathspecs", "commit", "-m", "save work"},
-		{"git", "-C", "/workspace", "--literal-pathspecs", "rev-parse", "--short", "HEAD"},
+		codeStudioGitCmd("rev-parse", "--short", "HEAD"),
 	}
 	if !reflect.DeepEqual(docker.commands, want) {
 		t.Fatalf("commands=%#v", docker.commands)

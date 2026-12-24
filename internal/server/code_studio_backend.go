@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -33,9 +32,16 @@ type codeStudioBackend interface {
 	// Probe resolves symlinks; Path of the result is the physical virtual path.
 	Probe(ctx context.Context, vpath string) (codeStudioFileProbe, error)
 	Read(ctx context.Context, vpath string, max int64) ([]byte, error)
+	// Look tells what stands at a path without following a link there. A file of more than
+	// max bytes is only measured, every file if max is negative. Nothing there is no error;
+	// a pipe, a socket or a device is errCodeStudioSpecialFile.
+	Look(ctx context.Context, vpath string, max int64) (codeStudioStanding, error)
 	// Write creates parent directories; an existing file with createOnly returns an error matching errCodeStudioExists.
 	Write(ctx context.Context, vpath string, content []byte, createOnly bool) error
-	Move(ctx context.Context, from, to string) error
+	// Move renames, also into a folder that does not exist yet. What has the new name already
+	// stays, and the error is a codeStudioOccupiedError; with replace it goes, but never a
+	// folder.
+	Move(ctx context.Context, from, to string, replace bool) error
 	Delete(ctx context.Context, vpath string) error
 	Mkdir(ctx context.Context, vpath string) error
 	Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error)
@@ -106,7 +112,8 @@ var (
 	errCodeStudioWorkspaceNotFound = errors.New("code studio workspace not found")
 )
 
-// codeStudioStatusError = "the operation ran and failed"; written as {"error": Message}.
+// codeStudioStatusError = "the operation ran and failed". Message is what the workspace has said;
+// codeStudioAnswerTo makes the answer of it.
 type codeStudioStatusError struct {
 	Status  int
 	Message string
@@ -137,7 +144,7 @@ func (e *codeStudioRemoteError) Error() string { return e.Message }
 func (e *codeStudioRemoteError) Unwrap() error { return e.Err }
 
 // codeStudioUnavailableError: the local container or the workspace store could not be
-// resolved -> 503 err.Error(), exactly as codeContainer errors are answered today.
+// resolved -> 503.
 type codeStudioUnavailableError struct{ err error }
 
 func (e codeStudioUnavailableError) Error() string { return e.err.Error() }
@@ -179,46 +186,6 @@ func writeCodeStudioRemoteError(w http.ResponseWriter, e *codeStudioRemoteError)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(e.Status)
 	_ = json.NewEncoder(w).Encode(payload)
-}
-
-func writeCodeStudioOpError(w http.ResponseWriter, err error) {
-	var status *codeStudioStatusError
-	if errors.As(err, &status) {
-		jsonError(w, status.Message, status.Status)
-		return
-	}
-	var remote *codeStudioRemoteError
-	if errors.As(err, &remote) {
-		writeCodeStudioRemoteError(w, remote)
-		return
-	}
-	var rejected codeStudioProbeRejection
-	if errors.As(err, &rejected) {
-		jsonError(w, rejected.message, http.StatusBadRequest)
-		return
-	}
-	jsonError(w, err.Error(), http.StatusBadGateway)
-}
-
-func writeCodeStudioBackendError(w http.ResponseWriter, err error) {
-	var unavailable codeStudioUnavailableError
-	if errors.As(err, &unavailable) {
-		jsonError(w, unavailable.Error(), http.StatusServiceUnavailable)
-		return
-	}
-	writeCodeStudioOpError(w, err)
-}
-
-// writeCodeStudioProbeError keeps codeStudioProbeHTTPError for local probe errors.
-func writeCodeStudioProbeError(w http.ResponseWriter, err error) {
-	var status *codeStudioStatusError
-	var remote *codeStudioRemoteError
-	if errors.As(err, &status) || errors.As(err, &remote) {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	code, msg, _ := codeStudioProbeHTTPError(err)
-	jsonError(w, msg, code)
 }
 
 // ---- workspace change hook (Plan B registers the preview version bump) ----
@@ -278,20 +245,20 @@ func codeStudioShellJoin(argv []string) string {
 func codeStudioExecArgv(command string, args []string, cwd string) ([]string, string, error) {
 	if len(args) > 0 {
 		if strings.TrimSpace(args[0]) == "" {
-			return nil, "", fmt.Errorf("command is required")
+			return nil, "", errCodeStudioNoCommand
 		}
 		return args, "", nil
 	}
 	command = strings.TrimSpace(command)
 	if command == "" {
-		return nil, "", fmt.Errorf("command is required")
+		return nil, "", errCodeStudioNoCommand
 	}
 	if strings.TrimSpace(cwd) == "" {
 		return []string{"sh", "-c", command}, "", nil
 	}
 	path, err := sanitizeCodeStudioPath(cwd)
 	if err != nil {
-		return nil, "", err
+		return nil, "", errCodeStudioInvalidPath
 	}
 	return []string{"sh", "-c", command}, path, nil
 }

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -26,6 +27,61 @@ func TestRecoveryClassifiesSQLiteCodes(t *testing.T) {
 		if !isCorruption(recoveryCodeError(code)) {
 			t.Fatalf("corruption code %d rejected", code)
 		}
+	}
+}
+
+// Only a store that owns the folder takes any other file for a damaged database. What
+// belongs to the database goes into the quarantine with it, or nothing moves.
+func TestOwnedRecoveryMovesCompanions(t *testing.T) {
+	var log bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&log, nil))
+	root := t.TempDir()
+	path, content := filepath.Join(root, "store.db"), filepath.Join(root, "blobs", "ab", "one.gz")
+	put := func(path, text string) {
+		t.Helper()
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), os.WriteFile(path, []byte(text), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quarantines := func(want int) []string {
+		t.Helper()
+		found, err := filepath.Glob(filepath.Join(root, "store.db.corrupt-*"))
+		if err != nil || len(found) != want {
+			t.Fatalf("%d quarantines, want %d (%v)", len(found), want, err)
+		}
+		return found
+	}
+	damage := strings.Repeat("this is no database ", 300)
+	put(path, damage)
+	put(content, "content")
+	if db, err := Open(path, WithCorruptionRecovery(logger)); err == nil {
+		db.Close()
+		t.Fatal("the plain recovery took a file that is no database")
+	}
+	quarantines(0)
+	for round := 1; round <= 2; round++ {
+		db, err := Open(path, WithOwnedRecovery(logger, "blobs", "absent"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`CREATE TABLE fresh (id INTEGER)`); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(root, "blobs")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("the contents stayed behind: %v", err)
+		}
+		for _, folder := range quarantines(round) {
+			for name, want := range map[string]string{"store.db": damage, filepath.Join("blobs", "ab", "one.gz"): "content"} {
+				if got, err := os.ReadFile(filepath.Join(folder, name)); err != nil || string(got) != want {
+					t.Fatalf("%s in the quarantine: %.20q, %v", name, got, err)
+				}
+			}
+		}
+		put(path, damage)
+		put(content, "content")
 	}
 }
 

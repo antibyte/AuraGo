@@ -283,10 +283,6 @@ func (s codeStudioSFTP) Symlink(target, link string) error {
 	return s.do(func(client *sftp.Client) error { return client.Symlink(target, link) })
 }
 
-func (s codeStudioSFTP) Rename(from, to string) error {
-	return s.do(func(client *sftp.Client) error { return client.Rename(from, to) })
-}
-
 // codeStudioHeardReader notes when the host last sent something.
 type codeStudioHeardReader struct {
 	io.Reader
