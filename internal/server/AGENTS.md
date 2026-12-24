@@ -833,8 +833,10 @@ Server-owned HTTP and cross-component integration contracts.
   beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
   only after the router has chosen, and lets an incomplete provider and a fallback
   through: every channel that prepares a turn shares it. Run the tests of all its callers
-  when it changes. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode` and
-  `TestDesktopTurnErrorCode`.
+  when it changes. `POST /api/desktop/chat` answers with the same text and code and a status
+  that is not 200 (`answerDesktopChatFailure`), and still names the checkpoint of what the
+  broken turn has changed. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode`,
+  `TestDesktopTurnErrorCode` and `TestDesktopChatFailuresAreTheSameOnBothRoutes`.
 - `POST ai/complete` leaves files alone that Git ignores (`code_studio_ai_ignored.go`),
   because nobody asked for that request. It asks Git once per file, for the file and its
   related ones in one call, and keeps the answer: 60 seconds as it is, 10 minutes while a
