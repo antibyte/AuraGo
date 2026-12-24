@@ -3,8 +3,8 @@ package ui
 import "testing"
 
 // TestDesktopCodeStudioGitWorkbenchBrowser drives source control against stubbed git endpoints: stage and unstage requests, a
-// staged-only commit, the history in the bottom dock, the commit tab and the authors beside the lines (including a click from
-// there into the commit tab).
+// staged-only commit, the history in the bottom dock, the commit tab and the authors beside the lines: the card of a line that
+// leads into the commit tab, and names that stay beside their lines while somebody types.
 func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	result, err := page.Eval(`async()=>{
@@ -14,6 +14,7 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             await csWait(()=>csState()?.terminalSessions.length,20000);
             const app=CodeStudioApp,target=csState(),id=target.windowId,root=csRoot();
             const hash='0123456789abcdef0123456789abcdef01234567',zero='0000000000000000000000000000000000000000';
+            const committed='package main\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("hello from code studio")\n}\n';
             const changes=[{path:'main.go',status:'M',staged:'true',index:'M',worktree:'M'},{path:'src/util/format.py',status:'??',staged:'false',index:'?',worktree:'?'}];
             const json=value=>Promise.resolve(new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}}));
             window.fetch=(url,opts)=>{
@@ -22,7 +23,12 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
                 if(path==='/api/code-studio/git/status')return json({status:'ok',is_repo:true,branch:'main',changes,log:[]});
                 if(path.startsWith('/api/code-studio/git/graph?'))return json({status:'ok',more:false,commits:[{hash,parents:[],author:'Ada Lovelace',email:'ada@example.com',date:'2026-11-20T10:00:00+01:00',subject:'Add engine',refs:[{type:'branch',name:'main',current:true}]}]});
                 if(path.startsWith('/api/code-studio/git/show?'))return json({status:'ok',hash,short:'0123456',author:'Ada Lovelace',email:'ada@example.com',date:'2026-11-20T10:00:00+01:00',subject:'Add engine',body:'Longer body',files:[{path:'main.go',status:'M'}],diff:'diff --git a/main.go b/main.go\n@@ -1 +1 @@\n-old\n+new\n',truncated:false});
-                if(path.startsWith('/api/code-studio/git/blame?'))return json({status:'ok',lines:[{line:1,hash,short:'0123456',author:'Ada Lovelace',date:'2026-11-20T10:00:00+01:00',summary:'Add engine'},{line:2,hash:zero,short:'0000000',author:'Not Committed Yet',date:'2026-11-23T10:00:00+01:00',summary:'Version of main.go from main.go'}]});
+                if(path.startsWith('/api/code-studio/git/file?')){
+                    const query=new URLSearchParams(path.split('?')[1]);
+                    // The second line is new since the last commit.
+                    return json({status:'ok',path:query.get('path'),ref:query.get('ref'),commit:hash,blob:zero.replace(/^./,'b'),index_blob:zero.replace(/^./,'b'),mode:'100644',content:committed,size:committed.length});
+                }
+                if(path.startsWith('/api/code-studio/git/blame?'))return json({status:'ok',lines:committed.split('\n').slice(0,-1).map((_,index)=>({line:index+1,hash,short:'0123456',author:'Ada Lovelace',date:'2026-11-20T10:00:00+01:00',summary:'Add engine'}))});
                 if(['/api/code-studio/git/stage','/api/code-studio/git/unstage','/api/code-studio/git/commit'].includes(path))return json({status:'ok',hash:'deadbee'});
                 return fetchBefore(url,opts);
             };
@@ -60,20 +66,28 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             await app.openFile('/workspace/main.go',true,id);
             await app.command('toggleGitBlame',[],id);
             await csWait(()=>root.querySelectorAll('.cs-blame-gutter .cs-blame-entry.first').length>=2);
-            const entries=[...root.querySelectorAll('.cs-blame-gutter .cs-blame-entry.first')];
-            const blame=entries[0].textContent.includes('0123456')&&entries[0].title==='Add engine'&&entries[1].textContent===t('codeStudio.gitNotCommitted');
-            step='blame click';
-            const firstEntry=root.querySelector('.cs-blame-gutter .cs-blame-entry.first'),box=firstEntry.getBoundingClientRect();
-            firstEntry.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:box.left+box.width/2,clientY:box.top+box.height/2}));
+            const names=()=>[...root.querySelectorAll('.cs-blame-gutter .cs-blame-entry.first')].map(entry=>entry.textContent);
+            const blame=names().length===3&&names()[0].includes('Ada Lovelace')&&names()[0].includes('0123456')&&names()[1]===t('codeStudio.gitNotCommitted')&&names()[2].includes('0123456');
+            step='blame card';
+            const press=element=>{
+                const box=element.getBoundingClientRect(),at={bubbles:true,cancelable:true,clientX:box.left+box.width/2,clientY:box.top+box.height/2};
+                element.dispatchEvent(new MouseEvent('click',at));
+            };
+            press(root.querySelector('.cs-blame-gutter .cs-blame-entry.first'));
+            await csWait(()=>document.querySelector('.cs-blame-card .cs-btn'));
+            const card=document.querySelector('.cs-blame-card').textContent.includes('Add engine');
+            press(document.querySelector('.cs-blame-card .cs-btn'));
             await csWait(()=>target.openTabs[target.activeTabIndex]?.kind==='commit');
-            step='blame hidden on edit';
+            step='blame while typing';
             await app.openFile('/workspace/main.go',true,id);
             const mainTab=target.openTabs.find(item=>item.path==='/workspace/main.go');
-            await csWait(()=>mainTab.view&&root.querySelectorAll('.cs-blame-gutter .cs-blame-entry').length>0);
-            mainTab.view.dispatch({changes:{from:0,insert:'x'}});
-            await csWait(()=>mainTab.modified&&root.querySelectorAll('.cs-blame-entry').length===0);
-            const blameHidden=root.querySelectorAll('.cs-blame-entry').length===0;
-            return {bothGroups,staging,stagedOnly,history,commitTab,commitIsVirtual,blame,blameClick:true,blameHidden,errors:fixtureErrors};
+            await csWait(()=>mainTab.view&&names().length===3);
+            mainTab.view.dispatch({changes:{from:0,insert:'// new\n'}});
+            await csWait(()=>mainTab.modified&&names().length===4);
+            const blameFollows=names()[0]===t('codeStudio.gitNotCommitted')&&names()[1].includes('0123456');
+            await app.command('toggleGitBlame',[],id);
+            await csWait(()=>!root.querySelector('.cs-blame-gutter'));
+            return {bothGroups,staging,stagedOnly,history,commitTab,commitIsVirtual,blame,card,blameFollows,errors:fixtureErrors};
         } catch (err) {
             return {step,error:String(err&&err.message||err),errors:fixtureErrors};
         } finally {window.fetch=fetchBefore;}
@@ -81,7 +95,7 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"bothGroups", "staging", "stagedOnly", "history", "commitTab", "commitIsVirtual", "blame", "blameClick", "blameHidden"} {
+	for _, key := range []string{"bothGroups", "staging", "stagedOnly", "history", "commitTab", "commitIsVirtual", "blame", "card", "blameFollows"} {
 		if !result.Value.Get(key).Bool() {
 			t.Fatalf("Git workbench check %q failed: %s", key, result.Value.JSON("", "  "))
 		}

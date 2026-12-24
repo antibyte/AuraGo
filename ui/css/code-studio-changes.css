@@ -1,0 +1,293 @@
+/* Code Studio: Git in the editor. The bars beside changed lines, the old lines of a change, who wrote a line, and merge
+   conflicts (change-*.js, git-blame.js, blame-line.js, conflict-*.js). */
+
+/* ---- The bar beside changed lines ------------------------------------------------------------------------------------- */
+
+/* Added is green, changed is blue, and where lines went a wedge points to the place. A hollow bar is staged: that shows
+   without colours too, and the words are in the title. */
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"] { box-sizing: border-box; transition: width var(--cs-transition-fast), margin var(--cs-transition-fast); }
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-kind~="staged"] {
+    width: 4px;
+    border: 1px solid currentcolor;
+    border-width: 0 1px;
+    background: none;
+}
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-kind~="staged"][data-edge~="first"] { border-top-width: 1px; }
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-kind~="staged"][data-edge~="last"] { border-bottom-width: 1px; }
+@media (hover: hover) {
+    .cs-gutter-bar .cm-gutterElement:hover > .cs-gutter-sign[data-sign="change"]:not([data-cs-tone="del"]) { width: 6px; margin-left: 1px; }
+}
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"] {
+    position: absolute;
+    z-index: 1;
+    top: -5px;
+    width: 7px;
+    height: 10px;
+    margin-left: 2px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+.cs-gutter-bar .cm-gutterElement:has(> .cs-gutter-sign[data-sign="change"]) { position: relative; }
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"][data-kind~="below"] { top: auto; bottom: -5px; }
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentcolor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"][data-kind~="staged"]::after {
+    content: "";
+    position: absolute;
+    inset: 2.5px 3px 2.5px 1px;
+    background: var(--cs-isle);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+/* A wedge is small. What can be pressed is larger, and on a touch screen as wide as a finger needs. */
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"]::after { content: ""; }
+.cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"]:not([data-kind~="staged"])::after { position: absolute; inset: -3px -4px; }
+@media (pointer: coarse) {
+    .cs-gutter-bar .cm-gutterElement:has(> .cs-gutter-sign[data-sign="change"])::after { content: ""; position: absolute; inset: 0 -14px 0 -10px; }
+}
+
+/* ---- The old lines of a change ---------------------------------------------------------------------------------------- */
+
+.cs-peek {
+    position: sticky;
+    left: var(--cs-code-left, 0);
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(100%, var(--cs-code-room, 100%));
+    padding: 6px 12px 6px 0;
+    cursor: default;
+    user-select: none;
+    white-space: normal;
+}
+.cs-peek-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 4px 4px 4px 12px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(9px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow-sm);
+    color: var(--cs-soft);
+    font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font);
+}
+.cs-peek-title { color: var(--cs-text); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cs-peek-numbers { display: inline-flex; gap: 6px; font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); }
+.cs-peek-numbers:empty { display: none; }
+.cs-peek-numbers > b { font-weight: 500; }
+.cs-peek-numbers > [data-cs-tone="add"] { color: color-mix(in srgb, var(--cs-add) 72%, var(--cs-text)); }
+.cs-peek-numbers > [data-cs-tone="del"] { color: color-mix(in srgb, var(--cs-del) 78%, var(--cs-text)); }
+.cs-peek-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-peek-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: auto; }
+.cs-peek [hidden] { display: none; }
+
+/* Little room: what can be pressed gets a row of its own, and the way out stays in the corner. */
+[data-code-room="narrow"] .cs-peek-card { position: relative; }
+[data-code-room="narrow"] .cs-peek-title { max-width: calc(100% - 36px); overflow: hidden; text-overflow: ellipsis; }
+[data-code-room="narrow"] .cs-peek-numbers { margin-right: 34px; }
+[data-code-room="narrow"] :is(.cs-peek-note, .cs-peek-actions) { flex-basis: 100%; }
+[data-code-room="narrow"] .cs-peek-actions { margin-left: -8px; }
+[data-code-room="narrow"] :is(.cs-peek-actions > [data-peek-action="close"], .cs-conflict-row > [data-conflict-action="next"]) { position: absolute; top: 3px; right: 4px; }
+@media (pointer: coarse) {
+    [data-code-room="narrow"] .cs-peek-card { padding-top: 8px; }
+}
+
+/* The old lines lie in the text like the new ones, with their own ground up to the edge of the editor. */
+.cs-peek-row { position: relative; padding-right: 14px; background: var(--cs-del-soft); cursor: default; }
+.cs-peek-row > .cs-code-line { min-height: 1lh; }
+.cm-lineWrapping .cs-peek-row > .cs-code-line { overflow-wrap: anywhere; white-space: break-spaces; word-break: break-word; }
+.cs-peek-row.is-more { color: var(--cs-soft); font-family: var(--cs-ui-font); font-size: var(--cs-ui-small); }
+.code-studio .cs-editor .cm-line.cs-peek-new { background: var(--cs-add-soft); }
+.code-studio .cs-editor .cm-gutters .cm-gutterElement.cs-peek-old { background: linear-gradient(var(--cs-del-soft), var(--cs-del-soft)) var(--cs-isle); }
+.code-studio .cs-editor .cm-gutters .cm-gutterElement.cs-peek-new { background: linear-gradient(var(--cs-add-soft), var(--cs-add-soft)) var(--cs-isle); }
+.code-studio .cs-editor .cs-gutter-bar .cm-gutterElement:is(.cs-peek-old, .cs-peek-new) { background: none; }
+.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-peek-old::before { content: "\2212"; color: var(--cs-del); font-weight: 600; }
+/* Pale colours are too pale on a coloured ground, and on a strong one all of them. */
+.code-studio :is(.cs-editor, .cs-conflict-compare) {
+    --cs-strong-keyword: color-mix(in srgb, var(--cs-syn-keyword) 64%, var(--cs-text));
+    --cs-strong-function: color-mix(in srgb, var(--cs-syn-function) 64%, var(--cs-text));
+    --cs-strong-type: color-mix(in srgb, var(--cs-syn-type) 64%, var(--cs-text));
+    --cs-strong-string: color-mix(in srgb, var(--cs-syn-string) 64%, var(--cs-text));
+    --cs-strong-number: color-mix(in srgb, var(--cs-syn-number) 64%, var(--cs-text));
+    --cs-strong-punct: color-mix(in srgb, var(--cs-syn-punct) 64%, var(--cs-text));
+}
+:is(.cs-peek-row, .cs-peek-new, .cs-conflict-line, .cs-conflict-compare :is(.cm-changedLine, .cm-deletedChunk)) { --cs-syn-comment: var(--cs-soft); }
+:is(.cs-peek-part, .cs-conflict-line, .cs-conflict-compare :is(.cm-changedLine, .cm-deletedChunk)) {
+    --cs-syn-keyword: var(--cs-strong-keyword);
+    --cs-syn-function: var(--cs-strong-function);
+    --cs-syn-type: var(--cs-strong-type);
+    --cs-syn-string: var(--cs-strong-string);
+    --cs-syn-number: var(--cs-strong-number);
+    --cs-syn-punct: var(--cs-strong-punct);
+}
+.code-studio .cs-editor .cm-lineNumbers :is(.cs-peek-new, .cs-conflict-line):not(.cm-activeLineGutter) { color: var(--cs-muted); }
+/* What differs inside of the lines. */
+.cs-peek-row .cs-peek-part { border-radius: 2px; background: color-mix(in srgb, var(--cs-del) 21%, transparent); }
+.cs-peek-new .cs-peek-part { border-radius: 2px; background: color-mix(in srgb, var(--cs-add) 26%, transparent); }
+
+/* ---- Who wrote a line ------------------------------------------------------------------------------------------------- */
+
+/* The text stands behind the line without being a part of it: it has no width, so nothing breaks or scrolls because of it. */
+.cs-blame-line { display: inline-block; width: 0; text-indent: 0; user-select: none; vertical-align: baseline; white-space: nowrap; }
+.cs-blame-line > span {
+    display: inline-block;
+    margin-left: 36px;
+    overflow: clip; /* hidden would move the text off the base line of the code */
+    color: var(--cs-muted);
+    font: 400 0.9em/1 var(--cs-ui-font);
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    white-space: pre;
+    animation: cs-blame-in 160ms ease-out;
+}
+.cs-blame-line > .has-card { cursor: pointer; }
+.cs-blame-line > .has-card:hover { color: var(--cs-text); }
+@keyframes cs-blame-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cs-blame-line > span { animation: none; } }
+.desktop-body[data-animations="false"] .cs-blame-line > span { animation: none; }
+
+.cs-blame-card { display: grid; gap: 4px; min-width: 220px; max-width: 400px; padding: 10px 12px; }
+.cs-blame-card-title { color: var(--cs-text); font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.cs-blame-card-by { display: grid; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.5; }
+.cs-blame-card-by > b { color: var(--cs-text); font-weight: 500; }
+.cs-blame-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cs-blame-card-actions > .is-ghost { font-family: var(--cs-mono-font); }
+
+/* Beside the code: name, time and commit of every block of lines. The stripe gets paler with the age. */
+.code-studio .cm-gutter.cs-blame-gutter { width: 236px; border-right: 1px solid var(--cs-line); cursor: pointer; }
+.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement { padding: 0; }
+.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement:hover { background: var(--cs-hover); }
+.cs-blame-entry {
+    display: flex;
+    gap: 8px;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 0 10px 0 9px;
+    overflow: hidden;
+    border-left: 3px solid color-mix(in srgb, var(--cs-accent) calc(var(--cs-blame-age, 0) * 70%), transparent);
+    color: var(--cs-muted);
+    font-family: var(--cs-ui-font);
+    font-size: 0.88em;
+    white-space: nowrap;
+}
+.cs-blame-entry.first { box-shadow: 0 -1px 0 var(--cs-line); }
+.cs-blame-entry.uncommitted { color: var(--cs-muted); font-style: italic; }
+/* Where a block of lines begins above the first visible one, its name stays in sight at the top. */
+.cs-blame-top { position: absolute; z-index: 201; top: 0; left: 0; box-sizing: border-box; overflow: hidden; background: var(--cs-isle); font-size: var(--cs-code-size); pointer-events: none; }
+.cs-blame-top[hidden] { display: none; }
+.cs-blame-who { flex: 0 1 auto; overflow: hidden; color: var(--cs-soft); text-overflow: ellipsis; }
+.cs-blame-when { flex: 1 1 0; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+.cs-blame-hash { flex: none; font-family: var(--cs-mono-font); font-size: 0.95em; }
+@container code-studio (width < 640px) {
+    .code-studio .cm-gutter.cs-blame-gutter { width: 104px; }
+    .cs-blame-when, .cs-blame-hash { display: none; }
+}
+
+/* ---- Merge conflicts --------------------------------------------------------------------------------------------------- */
+
+/* Here is green, what comes in is blue, the common version of before has no colour. Their names stand on the marks. */
+.is-ours { --cs-side: var(--cs-add); --cs-side-soft: var(--cs-add-soft); }
+.is-theirs { --cs-side: var(--cs-info); --cs-side-soft: color-mix(in srgb, var(--cs-info) 9%, transparent); }
+.is-base, .is-middle { --cs-side: var(--cs-muted); --cs-side-soft: color-mix(in srgb, var(--cs-text) 7%, transparent); }
+
+.code-studio .cs-editor .cm-line.cs-conflict-line { background: var(--cs-side-soft); }
+.code-studio .cs-editor .cm-gutters .cm-gutterElement.cs-conflict-line { background: linear-gradient(var(--cs-side-soft), var(--cs-side-soft)) var(--cs-isle); }
+/* The stripe stands where the bar of a changed line stands, beside the numbers and clear of the first letter. */
+.code-studio .cs-editor .cs-gutter-bar .cm-gutterElement.cs-conflict-line { background: linear-gradient(var(--cs-side), var(--cs-side)) 3px 0 / 3px 100% no-repeat; }
+.code-studio .cs-editor .cm-line.cs-conflict-mark { background: color-mix(in srgb, var(--cs-side) 14%, var(--cs-side-soft)); }
+.cm-line.cs-conflict-mark, .cm-line.cs-conflict-mark * { color: var(--cs-soft) !important; font-style: normal; font-weight: 400; }
+.code-studio .cs-editor .cm-line.cs-conflict-mark.is-middle { background: none; }
+.cs-conflict-mark[data-conflict-name]::after {
+    content: attr(data-conflict-name);
+    margin-left: 24px;
+    color: var(--cs-text);
+    font: 500 0.9em/1 var(--cs-ui-font);
+    pointer-events: none;
+}
+
+.cs-conflict-row {
+    position: sticky;
+    left: var(--cs-code-left, 0);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(100%, var(--cs-code-room, 100%));
+    padding: 6px 12px 6px 0;
+    cursor: default;
+    font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font);
+    user-select: none;
+    white-space: normal;
+}
+.cs-conflict-row [hidden] { display: none; }
+.cs-conflict-title { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; color: var(--cs-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cs-conflict-lead { color: var(--cs-soft); }
+.cs-conflict-title > svg { color: var(--cs-warning); }
+.cs-conflict-row > .cs-btn { max-width: 220px; }
+.cs-conflict-row > .cs-btn > span { overflow-x: clip; text-overflow: ellipsis; } /* hidden would also cut the feet of the letters off */
+.cs-conflict-side { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cs-side); }
+.cs-conflict-side.is-both { background: linear-gradient(90deg, var(--cs-add) 50%, var(--cs-info) 50%); }
+.cs-conflict-side.is-compare { display: none; }
+
+/* The bar above the editor. It takes room, so nothing of the file lies under it. */
+:is(.cs-editor, .code-studio-split-pane):has(> .cs-conflict-bar) { display: flex; flex-direction: column; }
+:is(.cs-editor, .code-studio-split-pane) > .cs-conflict-bar ~ .cm-editor { flex: 1; height: auto; min-height: 0; }
+.cs-conflict-bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-height: 26px;
+    padding: 5px 8px 5px 14px;
+    border-bottom: 1px solid var(--cs-line);
+    background: var(--cs-raise);
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-size)/1.4 var(--cs-ui-font);
+}
+.cs-conflict-state { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; }
+.cs-conflict-state > span { color: var(--cs-text); }
+.cs-conflict-ways { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.code-studio-split-pane > .cs-conflict-bar, .cs-editor > .cs-conflict-bar { container: cs-conflict-bar / inline-size; }
+/* Little room: arrows say it too, and a button that cannot be pressed yet takes no row. The number of conflicts is the reason. */
+@container cs-conflict-bar (max-width: 520px) {
+    .cs-conflict-ways > :is([data-conflict-bar="previous"], [data-conflict-bar="next"]) > span { display: none; }
+    .cs-conflict-ways > [aria-disabled="true"] { display: none; }
+}
+
+/* Both versions beside each other. */
+.cs-conflict-compare { display: flex; flex-direction: column; height: 100%; outline: 0; }
+.cs-conflict-compare-head { display: grid; flex: none; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--cs-line); color: var(--cs-soft); font: 500 var(--cs-ui-small)/28px var(--cs-ui-font); }
+.cs-conflict-compare-head > span { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px; }
+.cs-conflict-compare-head > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-conflict-compare-head > span + span { border-left: 1px solid var(--cs-line); }
+.cs-conflict-compare-body { min-height: 0; }
+.cs-conflict-compare-body > .cm-mergeView { height: 100%; }
+.cs-conflict-compare-body .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--cs-line); }
+.code-studio .cs-conflict-compare-body :is(.cm-merge-a, .cm-merge-b) .cm-changedLine { background: var(--cs-side-soft); }
+.code-studio .cs-conflict-compare-body .cm-deletedChunk { padding-left: 0; background: var(--cs-add-soft); }
+.code-studio .cs-conflict-compare-body .cm-merge-a { --cs-side: var(--cs-add); --cs-side-soft: var(--cs-add-soft); }
+.code-studio .cs-conflict-compare-body .cm-merge-b { --cs-side: var(--cs-info); --cs-side-soft: color-mix(in srgb, var(--cs-info) 9%, transparent); }
+.code-studio .cs-conflict-compare-body .cm-changedText { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 21%, transparent); }
+.code-studio .cs-conflict-compare-body .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--cs-add) 21%, transparent); }
+.code-studio .cs-conflict-compare-body .cm-lineNumbers .cm-gutterElement { min-width: 34px; padding: 0 10px 0 6px; }
+.code-studio .cs-conflict-compare-body .cm-content { padding-left: 8px; }
+.code-studio .cs-conflict-compare-body .cm-changeGutter { width: 3px; padding: 0; }
+.code-studio .cs-conflict-compare-body .cm-changedLineGutter { background: var(--cs-side); }
+.code-studio .cs-conflict-compare-body .cm-deletedLineGutter { background: var(--cs-add); }
+.code-studio .cs-conflict-compare-body .cm-collapsedLines { padding: 4px 14px; background: var(--cs-raise); color: var(--cs-soft); font: 400 var(--cs-ui-small)/1.5 var(--cs-ui-font); }
+
+/* ---- Places on the scroll bar ------------------------------------------------------------------------------------------ */
+
+.cs-scroll-marks > [data-scroll-marks="change-add"] { left: 0; width: 33%; background: var(--cs-add); }
+.cs-scroll-marks > [data-scroll-marks="change-mod"] { left: 0; width: 33%; background: var(--cs-mod); }
+.cs-scroll-marks > [data-scroll-marks="change-del"] { left: 0; width: 33%; background: var(--cs-del); }
+.cs-scroll-marks > [data-scroll-marks="conflict"] { left: 0; width: 100%; background: var(--cs-warning); }

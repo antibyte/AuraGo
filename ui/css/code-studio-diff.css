@@ -57,12 +57,3 @@
 @container code-studio (width < 640px) {
     .cs-git-back.cs-iconbtn { display: inline-grid; }
 }
-
-/* ---- Who wrote a line ----------------------------------------------------------------------------------------------- */
-
-.code-studio .cm-gutter.cs-blame-gutter { width: 220px; border-right: 1px solid var(--cs-line); cursor: pointer; }
-.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement { padding: 0; }
-.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement:hover { background: var(--cs-hover); }
-.cs-blame-entry { padding: 0 10px; overflow: hidden; color: var(--cs-faint); font-family: var(--cs-ui-font); font-size: 0.88em; text-overflow: ellipsis; white-space: nowrap; }
-.cs-blame-entry.first { color: var(--cs-muted); }
-.cs-blame-entry.uncommitted { font-style: italic; }
