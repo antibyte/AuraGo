@@ -6655,6 +6655,10 @@ Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.
     which the sea shader lays on the wave flanks; no glitter plane lies over the water. `HULL_GLSL` in `sysworld-sea-shaders.js` carries the hull cut-out of the sea,
     `GONDOLA_GLSL` the one of the open gondolas at the quay (`swSeaCut` is both). A new open boat whose floor lies below
     the waves (0.2 m at the quay) needs its own cut.
+    `swBoatBelow` ends the race boat at the waterline: below it the sea shows the bed beside the boat, never the bottom,
+    rudders or screws. The contact foam at hulls, buoys and rocks reads its lace where the surface is (`P.xz`), not where
+    the ray meets the wall behind it, or it hangs down as white stripes. Check water changes from the side on `low` and
+    `medium` too, afloat and pulling away in the shallow harbour.
   - `sysworld-boat-spray.js`: the boat's spray, a fixed particle pool whose size is `sprayCounts` by tier (160, 420,
     900, 1600), emitted along the chines and the stern and shaded in its own shader.
 - Light and post: `sysworld-light.js` (`SunLight`) fits and filters the sun's cascades in one depth atlas and needs

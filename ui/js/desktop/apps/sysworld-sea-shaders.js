@@ -100,7 +100,7 @@ const HULL_GLSL = `
 uniform vec3 swWakeHullY;uniform vec2 swWakeHullSize;uniform float swWakeLamp;uniform vec3 swWakeTower,swWakeTowerAt;
 const float swHullMid[17]=float[17](0.52,1.07,1.11,1.14,1.16,1.17,1.15,1.12,1.10,1.04,0.89,0.68,0.44,0.18,0.0,0.0,0.0);
 const float swHullTop[17]=float[17](0.55,1.11,1.15,1.18,1.21,1.23,1.21,1.18,1.14,1.09,1.00,0.86,0.73,0.55,0.29,0.04,0.0);
-// How much of what is seen below the surface at p lies under the hull: shaded, and hidden in its churned water.
+// 1 under the hull, fading out within a metre around it.
 float swWakeUnderHull(vec2 p){
   if(swWakeHullSize.x<=0.0)return 0.0;
   vec2 f=swWakeHull.zw,flat_=p-swWakeHull.xy;
@@ -270,6 +270,11 @@ vec3 swSeaEnvironment(vec3 origin,vec3 dir,vec3 broad,float spread,vec3 skyUp){
 }`;
 
 const FRAGMENT_MAIN = `
+// 1 where the picture shows the race boat's own bottom at p, 0 for the bed and everything beside the boat.
+float swBoatBelow(vec3 p){
+  float under=smoothstep(0.45,0.75,swWakeUnderHull(p.xz));
+  return under>0.0?under*smoothstep(0.2,0.5,p.y-swSeaFieldAt(p.xz).y):0.0;
+}
 void main(){
   if(swSeaDebug>0.5){gl_FragColor=vec4(vSwWorld,1.0);return;}
   vec3 ray=normalize(vSwWorld-cameraPosition);
@@ -361,8 +366,10 @@ void main(){
   }
   // anything standing in the water (rocks and hulls that are not in the height field)
   if(!open&&thick>0.0&&thick<0.35&&beach<0.5&&floorPos.y>-0.35){
-    float touch=(1.0-smoothstep(0.02,0.35,thick))*0.5*smoothstep(0.02,0.12,abs(ground.y-floorPos.y));
-    foam=max(foam,touch);
+    // Narrow, and by the way over the water: by depth alone a low view would whiten a whole side of a boat. The lace
+    // lies on the water; read where the ray meets an upright wall it would hang down from it as stripes.
+    float touch=(1.0-smoothstep(0.02,0.35,thick))*(1.0-smoothstep(0.05,0.4,distance(P.xz,floorPos.xz)))*0.5*smoothstep(0.02,0.12,abs(ground.y-floorPos.y));
+    if(touch>foam){foam=touch;carried=0.0;shoreAt=P.xz;}
   }
 
   float onSand=0.0;
@@ -437,14 +444,18 @@ void main(){
   vec3 skyUp=skyRadiance(vec3(0.0,1.0,0.0));
 
   // ---- refraction, absorption, caustics ----
-  vec2 ruv=uv;vec3 seen=floorPos;float seenThick=thick,seenPath=path;
-  if(!open&&thick>0.02){
+  // The race boat ends at the waterline. Its bottom would be a shallow bed to the optics below, and stood in the clear
+  // sea as a block of another colour; the water there is as deep as beside the boat and shows the bed beside it.
+  float column=max(P.y-field.y,0.1),slant=max(sqrt(1.0-0.565*(1.0-V.y*V.y)),0.66);
+  float deep=open||onSand>0.5?thick:mix(thick,max(thick,column),swBoatBelow(floorPos));
+  vec2 ruv=uv;vec3 seen=floorPos;float seenThick=deep,seenPath=max(path,deep);
+  if(!open&&deep>0.02){
     // Aim along the bent ray at the depth the field knows below this point; the grab supplies the colour there.
     // Depth for the optics stays the smooth field value wherever the grab cannot see that spot, so no edges appear.
     vec3 bent=refract(-V,N,0.752);bent.y=min(bent.y,-0.3);
-    vec2 under=P.xz+bent.xz*(min(thick,8.0)/-bent.y);
+    vec2 under=P.xz+bent.xz*(min(deep,8.0)/-bent.y);
     float bed=(swSeaFieldAt(under).y*2.0+swSeaFieldAt(under+vec2(2.4,1.7)).y+swSeaFieldAt(under-vec2(2.4,1.7)).y)*0.25;
-    float aim=clamp(min(P.y-bed,thick*1.4),0.02,12.0);
+    float aim=clamp(min(P.y-bed,deep*1.4),0.02,12.0);
     seenThick=aim;
     // The bend dies away towards the border of the picture: past it nothing was drawn, and its last row would be
     // drawn out into streaks.
@@ -470,11 +481,25 @@ void main(){
       reach*=0.55;
     }
     // ripples shift the picture a little more than the bent ray alone would
-    seenPath=seenThick/max(sqrt(1.0-0.565*(1.0-V.y*V.y)),0.66);
+    seenPath=seenThick/slant;
   }
   // Light bends to at least 41 degrees below the surface, so a thin film is a short way at any angle of view.
-  if(!open){seenThick=min(seenThick,thick*2.3+0.03);seenPath=min(seenPath,seenThick/0.66);}
+  if(!open){seenThick=min(seenThick,deep*2.3+0.03);seenPath=min(seenPath,seenThick/0.66);}
   vec3 floorColor=open?vec3(0.0):textureLod(swSeaColor,ruv,0.0).rgb;
+  float own=open||onSand>0.5?0.0:swBoatBelow(seen),bedSeen=1.0;
+  if(own>0.0){
+    vec2 near=normalize(cameraPosition.xz-P.xz+vec2(1e-4));vec3 bed=vec3(0.0);float found=0.0;
+    for(int i=0;i<3&&found<0.5;i++){
+      vec2 at=P.xz+near*(1.5+2.0*float(i));float y=swSeaFieldAt(at).y;
+      vec4 c=swSeaViewProj*vec4(at.x,y,at.y,1.0);vec2 u=c.xy/max(c.w,0.01)*0.5+0.5;
+      if(c.w>0.5&&all(greaterThan(u,vec2(0.002)))&&all(lessThan(u,vec2(0.998)))){
+        vec3 q=swSeaWorldAt(u,texture(swSeaDepth,u).r);
+        if(distance(q.xz,at)<4.0&&swBoatBelow(q)<0.01&&q.y<P.y-0.2){bed=textureLod(swSeaColor,u,0.0).rgb;found=1.0;}
+      }
+    }
+    floorColor=mix(floorColor,bed,own);bedSeen=mix(1.0,found,own);
+    seenThick=mix(seenThick,column,own);seenPath=mix(seenPath,column/slant,own);seen=mix(seen,vec3(P.x,field.y,P.z),own);
+  }
   float sunUp=smoothstep(0.03,0.45,L.y);
   float causticK=smoothstep(0.02,0.5,seenThick)*exp(-seenThick*0.2)*lit*(0.35+0.65*sunUp)*(1.0-onSand*0.5);
   if(!open&&causticK>0.01){
@@ -490,17 +515,12 @@ void main(){
   floorColor=mix(floorColor,bedLight*vec3(1.1,1.0,0.8),smoothstep(0.8,5.0,seenThick)*0.72);
   vec3 sigma=vec3(0.62,0.118,0.086);
   vec3 through=exp(-sigma*(seenPath+seenThick*0.8))*mix(vec3(1.0),vec3(0.8,0.86,0.86),smoothstep(0.0,0.25,seenThick));
-  float floorSeen=1.0-smoothstep(3.8,9.6,seenThick);
+  float floorSeen=(1.0-smoothstep(3.8,9.6,seenThick))*bedSeen;
   float optical=seenThick+14.0*smoothstep(6.0,10.2,seenThick);
-  // Without this the propellers and keel shine through the clear sea, and the sea takes the hull for a shallow bed
-  // and turns turquoise there.
-  float hidden=swWakeUnderHull(seen.xz)*(1.0-onSand)*smoothstep(1.0,4.0,P.y-field.y);
-  float deepness=mix(smoothstep(1.2,11.5,optical),1.0,hidden);
-  through*=1.0-0.65*hidden;
-  floorSeen*=1.0-0.3*hidden;
+  float deepness=smoothstep(1.2,11.5,optical);
   vec3 body=mix(swSeaShallowColor*0.95,swSeaDeepColor*1.3,sqrt(deepness))*(0.55+0.45*lit);
   float scatterPath=min(seenPath*1.4+(1.0-floorSeen)*30.0,90.0);
-  vec3 water=floorColor*through*floorSeen+body*(1.0-exp(-0.2*mix(scatterPath,max(scatterPath,8.0),hidden)));
+  vec3 water=floorColor*through*floorSeen+body*(1.0-exp(-0.2*scatterPath));
   // light through the thin crests, looking towards the sun
   vec2 toSun=normalize(L.xz+vec2(1e-4));
   float against=pow(max(dot(normalize(ray.xz+vec2(1e-4)),toSun),0.0),3.0);
