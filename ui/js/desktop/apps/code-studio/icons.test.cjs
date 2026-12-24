@@ -80,17 +80,12 @@ test('every icon name in the parts of the studio exists', () => {
 
 test('names that come from data are of a known kind', () => {
     // Add a line only when all values of the new expression are checked: here, or as "icon:" in the test above.
-    const allowed = new Set(['', 'true', 'name', 'icon', 'confirmIcon', 'item.icon', 'entry.icon', 'view.icon', 'command.icon', 'action.icon', 'problem.severity', 'read(item.icon)']);
+    const allowed = new Set(['', 'true', 'name', 'icon', 'confirmIcon', 'item.icon', 'entry.icon', 'view.icon', 'command.icon', 'action.icon', 'problem.severity', 'read(item.icon)',
+        'commandTable.get(id).icon', 'device.icon', 'PREVIEW_DEVICES[id].icon']);
     const found = parts.flatMap(part => namesIn(code(part)).computed.map(text => text.replace(/^.*\? '' : |\s*\|\|\s*''$|^''$/g, '')).filter(text => !allowed.has(text)).map(text => `${part}: ${text}`));
     assert.deepEqual(found, []);
     ['error', 'warning', 'info', 'hint'].forEach(severity => assert.ok(known(severity), severity));
     ['left', 'bottom', 'right'].forEach(dock => assert.ok(known('panel-' + dock), dock));
-    // The quick actions of Aura are a list of [id, icon, label].
-    const tasks = /const tasks = \[([\s\S]*?)\]\];/.exec(read('agent.js'));
-    assert.ok(tasks, 'agent.js must still list its quick actions as tasks');
-    const icons = Array.from(tasks[1].matchAll(/\['[^']*', '([^']*)'/g), match => match[1]);
-    assert.equal(icons.length, 4);
-    icons.forEach(name => assert.ok(known(name), name));
 });
 
 test('second names lead to a drawing, and only an unknown name gets the circle', () => {

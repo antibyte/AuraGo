@@ -144,8 +144,8 @@
         let patch;
         let error = '';
         try {
-            patch = tab.stashHash ? await apiClient.gitStashDiff(tab.stashHash)
-                : await apiClient.gitDiff(tab.gitPath, tab.staged, !tab.staged && change && gitChangeUntracked(change));
+            patch = await requestsOf(target)(() => (tab.stashHash ? apiClient.gitStashDiff(tab.stashHash)
+                : apiClient.gitDiff(tab.gitPath, tab.staged, !tab.staged && change && gitChangeUntracked(change))));
         } catch (err) {
             error = runWithInstance(target, () => gitErrorMessage(err));
         }

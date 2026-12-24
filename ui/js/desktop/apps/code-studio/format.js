@@ -108,22 +108,23 @@
         return output;
     }
 
+    // The WasBas formatter lives in the language server (wasbas-lsp), which answers with text edits.
+    async function runWasBasFormatter(tab, text, settings) {
+        try {
+            const edits = await lspRequest('wasbas', 'textDocument/formatting', {
+                textDocument: { uri: LSP_PROTOCOL.uriForPath(tab.path) },
+                options: { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces }
+            }, 15000);
+            return { text: applyLspTextEdits(text, edits) };
+        } catch (err) {
+            return { error: 'wasbas-lsp: ' + (err && err.message ? err.message : String(err)) };
+        }
+    }
+
     // Returns { text } or { error }.
     async function runFormatter(kind, tab, text) {
         const settings = editorSettings();
-        if (kind === 'wasbas') {
-            // The WasBas formatter lives in the language server (wasbas-lsp), which answers with text edits.
-            let edits;
-            try {
-                edits = await lspRequest('wasbas', 'textDocument/formatting', {
-                    textDocument: { uri: LSP_PROTOCOL.uriForPath(tab.path) },
-                    options: { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces }
-                }, 15000);
-            } catch (err) {
-                return { error: 'wasbas-lsp: ' + (err && err.message ? err.message : String(err)) };
-            }
-            return { text: applyLspTextEdits(text, edits) };
-        }
+        if (kind === 'wasbas') return runWasBasFormatter(tab, text, settings);
         if (kind === 'json') {
             try {
                 return { text: formatJsonText(text, settings) };
@@ -200,7 +201,7 @@
         const revision = tab.revision || 0;
         let result;
         try {
-            result = await runFormatter(kind, tab, source);
+            result = await requestsOf(target)(() => runFormatter(kind, tab, source));
         } catch (err) {
             result = { error: err && err.message ? err.message : String(err) };
         }

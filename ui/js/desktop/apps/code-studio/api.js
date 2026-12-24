@@ -9,7 +9,7 @@
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
         // Scoped requests name their workspace. The id is read when the request starts, so a request on its
         // way stays with the workspace it was started for (switching waits for pending saves).
-        const instance = state || currentInstance();
+        const instance = requestWindow(path);
         const workspaceId = instance && WS_MODEL.isScopedPath(path) ? instance.workspaceId : 'local';
         let response;
         try {
@@ -33,6 +33,42 @@
         }
         if (response.status === 204) return {};
         return response.json();
+    }
+
+    // `state` names the window only until the first await. A request without it could only guess, and with two windows the
+    // same path can lie on another computer. So it says so, and with more than one window it is not sent.
+    function requestWindow(path) {
+        if (state || !WS_MODEL.isScopedPath(path)) return state || currentInstance();
+        console.error('Code Studio: request without its window, use requestsOf(): ' + path.split('?')[0]);
+        if (instances.size > 1) throw workspaceChangedError(false);
+        return currentInstance();
+    }
+
+    // Every request after an await goes through this. It belongs to one window and to the workspace that window has now:
+    //     const ask = requestsOf(target);          at the start of the function
+    //     await ask(() => apiClient.deletePath(path));
+    // When the window is closed or shows another workspace, nothing more is sent. An answer that comes too late is dropped
+    // with the same error, code workspace_changed: what it says is not about the files the window shows now. ask.here() says
+    // whether the window is still where it was; a loop over many files stops when it is not.
+    function requestsOf(instance = state) {
+        const workspaceId = instance.workspaceId;
+        const here = () => isLiveInstance(instance) && instance.workspaceId === workspaceId;
+        const ask = async request => {
+            if (!here()) throw workspaceChangedError(false);
+            const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
+            if (!here()) throw workspaceChangedError(true);
+            if (answer.status === 'rejected') throw answer.reason;
+            return answer.value;
+        };
+        return Object.assign(ask, { here });
+    }
+
+    // sent: the server has the request. It is done, only this window no longer needs the answer.
+    function workspaceChangedError(sent) {
+        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
+        error.code = 'workspace_changed';
+        error.sent = sent;
+        return error;
     }
 
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
@@ -68,10 +104,10 @@
             method: 'POST',
             body: JSON.stringify({ path })
         }),
-        exec: (command, cwd, timeoutSeconds) => runOnWindow(null, () => api('/api/code-studio/exec', {
+        exec: (command, cwd, timeoutSeconds) => api('/api/code-studio/exec', {
             method: 'POST',
             body: JSON.stringify({ command, cwd: cwd || currentDirectory(), timeout_seconds: timeoutSeconds || 300 })
-        })),
+        }),
         // Runs args directly and pipes stdin into the process (Format Document).
         execInput: (args, stdin, timeoutSeconds) => api('/api/code-studio/exec', {
             method: 'POST',

@@ -62,13 +62,14 @@
     async function createNewFile() {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const directory = runWithInstance(target, targetDirectory);
         const name = await promptValue(tr('codeStudio.newFile', 'New File'), 'main.go');
         if (!name) return;
         if (!canWrite(target)) return;
         const path = joinPath(directory, name);
         try {
-            await apiClient.writeFile(path, '', true);
+            await ask(() => apiClient.writeFile(path, '', true));
             if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
             if (!canWrite(target)) return;
             runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
@@ -86,12 +87,13 @@
     async function createNewFolder() {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const directory = runWithInstance(target, targetDirectory);
         const name = await promptValue(tr('codeStudio.newFolder', 'New Folder'), 'src');
         if (!name) return;
         if (!canWrite(target)) return;
         try {
-            await apiClient.createDirectory(joinPath(directory, name));
+            await ask(() => apiClient.createDirectory(joinPath(directory, name)));
             if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
             if (!canWrite(target)) return;
             runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
@@ -106,12 +108,13 @@
     async function renamePath(file) {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const name = await promptValue(tr('codeStudio.rename', 'Rename'), file.name);
         if (!name || name === file.name) return;
         if (!canWrite(target)) return;
         const newPath = joinPath(parentPath(file.path), name);
         try {
-            if (!await mutatePath(target, file, () => apiClient.renamePath(file.path, newPath))) return;
+            if (!await mutatePath(target, file, () => ask(() => apiClient.renamePath(file.path, newPath)))) return;
         } catch (err) {
             if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
             return;
@@ -152,11 +155,12 @@
     async function deletePath(file) {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const confirmed = await confirmValue(tr('codeStudio.deleteConfirm', 'Are you sure you want to delete {{name}}?', { name: file.name }));
         if (!confirmed) return;
         if (!canWrite(target)) return;
         try {
-            if (!await mutatePath(target, file, () => apiClient.deletePath(file.path))) return;
+            if (!await mutatePath(target, file, () => ask(() => apiClient.deletePath(file.path)))) return;
         } catch (err) {
             if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
             return;
@@ -210,6 +214,7 @@
     async function uploadFile() {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const ctx = target.context || {};
         const directory = runWithInstance(target, targetDirectory);
         if (typeof ctx.importFilesFromHost === 'function') {
@@ -232,7 +237,7 @@
             try {
                 for (const file of files) {
                     if (!canWrite(target)) return;
-                    await apiClient.uploadFile(directory, file);
+                    await ask(() => apiClient.uploadFile(directory, file));
                     if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
                     if (!canWrite(target)) return;
                 }

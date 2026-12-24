@@ -479,8 +479,9 @@
 
     async function prepareContainer(instance) {
         const target = instance || state;
+        const ask = requestsOf(target);
         let policyRevision = target.policyRevision;
-        const status = await apiClient.status();
+        const status = await ask(() => apiClient.status());
         const payload = status.code_studio || {};
         if (!payload.enabled) throw new Error(tr('codeStudio.dockerUnavailable', 'Docker is not available. Code Studio requires Docker.'));
         if (!isLiveInstance(target)) return;
@@ -488,10 +489,10 @@
         if (payload.running) return;
         if (payload.error) throw new Error(payload.error);
         runWithInstance(target, () => coverEditor(containerWaitMessage(payload)));
-        await apiClient.files(WORKSPACE_ROOT);
+        await ask(() => apiClient.files(WORKSPACE_ROOT));
         if (!isLiveInstance(target)) return;
         policyRevision = target.policyRevision;
-        const started = await apiClient.status();
+        const started = await ask(() => apiClient.status());
         if (!isLiveInstance(target)) return;
         const next = started.code_studio || {};
         if (!next.running && next.error) throw new Error(next.error);
@@ -628,6 +629,7 @@
     function toggleSidebar() { toggleDock('left'); }
 
     function showOperationError(err) {
+        if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
         const message = err && err.message ? err.message : String(err || '');
         // In an SSH workspace the error is not a container error.
         renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {error}', { error: message }));
@@ -801,7 +803,7 @@
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
         // Scoped requests name their workspace. The id is read when the request starts, so a request on its
         // way stays with the workspace it was started for (switching waits for pending saves).
-        const instance = state || currentInstance();
+        const instance = requestWindow(path);
         const workspaceId = instance && WS_MODEL.isScopedPath(path) ? instance.workspaceId : 'local';
         let response;
         try {
@@ -825,6 +827,42 @@
         }
         if (response.status === 204) return {};
         return response.json();
+    }
+
+    // `state` names the window only until the first await. A request without it could only guess, and with two windows the
+    // same path can lie on another computer. So it says so, and with more than one window it is not sent.
+    function requestWindow(path) {
+        if (state || !WS_MODEL.isScopedPath(path)) return state || currentInstance();
+        console.error('Code Studio: request without its window, use requestsOf(): ' + path.split('?')[0]);
+        if (instances.size > 1) throw workspaceChangedError(false);
+        return currentInstance();
+    }
+
+    // Every request after an await goes through this. It belongs to one window and to the workspace that window has now:
+    //     const ask = requestsOf(target);          at the start of the function
+    //     await ask(() => apiClient.deletePath(path));
+    // When the window is closed or shows another workspace, nothing more is sent. An answer that comes too late is dropped
+    // with the same error, code workspace_changed: what it says is not about the files the window shows now. ask.here() says
+    // whether the window is still where it was; a loop over many files stops when it is not.
+    function requestsOf(instance = state) {
+        const workspaceId = instance.workspaceId;
+        const here = () => isLiveInstance(instance) && instance.workspaceId === workspaceId;
+        const ask = async request => {
+            if (!here()) throw workspaceChangedError(false);
+            const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
+            if (!here()) throw workspaceChangedError(true);
+            if (answer.status === 'rejected') throw answer.reason;
+            return answer.value;
+        };
+        return Object.assign(ask, { here });
+    }
+
+    // sent: the server has the request. It is done, only this window no longer needs the answer.
+    function workspaceChangedError(sent) {
+        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
+        error.code = 'workspace_changed';
+        error.sent = sent;
+        return error;
     }
 
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
@@ -860,10 +898,10 @@
             method: 'POST',
             body: JSON.stringify({ path })
         }),
-        exec: (command, cwd, timeoutSeconds) => runOnWindow(null, () => api('/api/code-studio/exec', {
+        exec: (command, cwd, timeoutSeconds) => api('/api/code-studio/exec', {
             method: 'POST',
             body: JSON.stringify({ command, cwd: cwd || currentDirectory(), timeout_seconds: timeoutSeconds || 300 })
-        })),
+        }),
         // Runs args directly and pipes stdin into the process (Format Document).
         execInput: (args, stdin, timeoutSeconds) => api('/api/code-studio/exec', {
             method: 'POST',
@@ -4424,7 +4462,7 @@
         const path = tab.path;
         let content;
         try {
-            const result = await apiClient.file(path);
+            const result = await requestsOf(target)(() => apiClient.file(path));
             content = result && typeof result.content === 'string' ? result.content : '';
         } catch (_) {
             return;
@@ -4449,6 +4487,7 @@
         const target = state;
         if (!target) return;
         const request = target.openRequest = Symbol();
+        const ask = requestsOf(target);
         path = normalizeCodeStudioPath(path);
         if (path === WORKSPACE_ROOT) {
             await refreshFiles(WORKSPACE_ROOT);
@@ -4466,8 +4505,10 @@
             return;
         }
         renderStatus(tr('codeStudio.editorLoading', 'Loading editor...'));
-        const result = await apiClient.file(path);
-        if (!isLiveInstance(target) || target.openRequest !== request) return;
+        const result = await ask(() => apiClient.file(path)).catch(err => {
+            if (err.code !== 'workspace_changed') throw err;
+        });
+        if (!result || !isLiveInstance(target) || target.openRequest !== request) return;
         runWithInstance(target, () => {
             const tab = newFileTab(path, result.content);
             state.openTabs.push(tab);
@@ -4484,10 +4525,11 @@
         const target = state;
         if (!isLiveInstance(target)) return;
         path = normalizeCodeStudioPath(path);
+        const ask = requestsOf(target);
         const request = target.pathRequest = Symbol();
         try {
             if (path === WORKSPACE_ROOT) return await refreshFiles(path);
-            const parent = await apiClient.files(parentPath(path));
+            const parent = await ask(() => apiClient.files(parentPath(path)));
             if (!isLiveInstance(target) || target.pathRequest !== request) return;
             const entry = (parent.files || []).find(file => file.path === path);
             if (entry && entry.type === 'directory') await runAsyncStep(target, () => refreshFiles(path));
@@ -4576,12 +4618,13 @@
 
     function saveTab(target, tab) {
         if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation) return Promise.resolve(false);
+        const ask = requestsOf(target);
         const content = editorValue(tab);
         const path = tab.path;
         const pending = (tab.pendingSave || Promise.resolve()).then(async () => {
             if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path) return false;
             try {
-                await apiClient.writeFile(path, content);
+                await ask(() => apiClient.writeFile(path, content));
             } catch (err) {
                 // The tab stays dirty; in an SSH workspace a toast says why.
                 if (isLiveInstance(target)) runWithInstance(target, () => { showOperationError(err); workspaceSaveFailed(tab, err); });
@@ -6625,22 +6668,23 @@
         return output;
     }
 
+    // The WasBas formatter lives in the language server (wasbas-lsp), which answers with text edits.
+    async function runWasBasFormatter(tab, text, settings) {
+        try {
+            const edits = await lspRequest('wasbas', 'textDocument/formatting', {
+                textDocument: { uri: LSP_PROTOCOL.uriForPath(tab.path) },
+                options: { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces }
+            }, 15000);
+            return { text: applyLspTextEdits(text, edits) };
+        } catch (err) {
+            return { error: 'wasbas-lsp: ' + (err && err.message ? err.message : String(err)) };
+        }
+    }
+
     // Returns { text } or { error }.
     async function runFormatter(kind, tab, text) {
         const settings = editorSettings();
-        if (kind === 'wasbas') {
-            // The WasBas formatter lives in the language server (wasbas-lsp), which answers with text edits.
-            let edits;
-            try {
-                edits = await lspRequest('wasbas', 'textDocument/formatting', {
-                    textDocument: { uri: LSP_PROTOCOL.uriForPath(tab.path) },
-                    options: { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces }
-                }, 15000);
-            } catch (err) {
-                return { error: 'wasbas-lsp: ' + (err && err.message ? err.message : String(err)) };
-            }
-            return { text: applyLspTextEdits(text, edits) };
-        }
+        if (kind === 'wasbas') return runWasBasFormatter(tab, text, settings);
         if (kind === 'json') {
             try {
                 return { text: formatJsonText(text, settings) };
@@ -6717,7 +6761,7 @@
         const revision = tab.revision || 0;
         let result;
         try {
-            result = await runFormatter(kind, tab, source);
+            result = await requestsOf(target)(() => runFormatter(kind, tab, source));
         } catch (err) {
             result = { error: err && err.message ? err.message : String(err) };
         }
@@ -6784,11 +6828,12 @@
         const target = state;
         if (!target) return;
         const request = target.treeRequest = Symbol();
+        const ask = requestsOf(target);
         const nextPath = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
         if (state.currentPath !== nextPath) state.selectedDir = nextPath;
         state.currentPath = nextPath;
         try {
-            const result = await apiClient.files(nextPath);
+            const result = await ask(() => apiClient.files(nextPath));
             if (!isLiveInstance(target) || target.treeRequest !== request) return;
             runWithInstance(target, () => {
                 state.files = sortTreeEntries(result.files || []);
@@ -6826,13 +6871,14 @@
     async function reloadTreeDirectory(dir) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const ask = requestsOf(target);
         const path = normalizeCodeStudioPath(dir);
         if (path === target.currentPath) {
             await refreshFiles(path);
             return;
         }
         try {
-            const result = await apiClient.files(path);
+            const result = await ask(() => apiClient.files(path));
             if (!isLiveInstance(target)) return;
             runWithInstance(target, () => {
                 state.treeCache[path] = sortTreeEntries(result.files || []);
@@ -6846,6 +6892,7 @@
     async function revealInTree(path) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const ask = requestsOf(target);
         const filePath = normalizeCodeStudioPath(path);
         const root = target.currentPath;
         if (filePath === root || !filePath.startsWith(root + '/')) return;
@@ -6861,7 +6908,7 @@
             }
             if (!target.treeCache[dir]) {
                 try {
-                    const result = await apiClient.files(dir);
+                    const result = await ask(() => apiClient.files(dir));
                     if (!isLiveInstance(target) || target.currentPath !== root) return;
                     runWithInstance(target, () => { state.treeCache[dir] = sortTreeEntries(result.files || []); });
                     changed = true;
@@ -6969,7 +7016,7 @@
         if (!state.treeCache[dirPath]) {
             renderTree();
             try {
-                const result = await apiClient.files(dirPath);
+                const result = await requestsOf(target)(() => apiClient.files(dirPath));
                 if (!isLiveInstance(target)) return;
                 runWithInstance(target, () => {
                     state.treeCache[dirPath] = sortTreeEntries(result.files || []);
@@ -7210,10 +7257,11 @@
             const files = Array.from(event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : []);
             const row = folderOf(event);
             const uploadDir = row ? row.dataset.filePath : targetDirectory();
+            const ask = requestsOf(target);
             try {
                 for (const file of files) {
                     if (!canWrite(target)) return;
-                    await apiClient.uploadFile(uploadDir, file);
+                    await ask(() => apiClient.uploadFile(uploadDir, file));
                     if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
                 }
                 if (files.length && canWrite(target)) await runAsyncStep(target, () => reloadTreeDirectory(uploadDir));
@@ -7289,13 +7337,14 @@
     async function createNewFile() {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const directory = runWithInstance(target, targetDirectory);
         const name = await promptValue(tr('codeStudio.newFile', 'New File'), 'main.go');
         if (!name) return;
         if (!canWrite(target)) return;
         const path = joinPath(directory, name);
         try {
-            await apiClient.writeFile(path, '', true);
+            await ask(() => apiClient.writeFile(path, '', true));
             if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
             if (!canWrite(target)) return;
             runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
@@ -7313,12 +7362,13 @@
     async function createNewFolder() {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const directory = runWithInstance(target, targetDirectory);
         const name = await promptValue(tr('codeStudio.newFolder', 'New Folder'), 'src');
         if (!name) return;
         if (!canWrite(target)) return;
         try {
-            await apiClient.createDirectory(joinPath(directory, name));
+            await ask(() => apiClient.createDirectory(joinPath(directory, name)));
             if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
             if (!canWrite(target)) return;
             runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
@@ -7333,12 +7383,13 @@
     async function renamePath(file) {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const name = await promptValue(tr('codeStudio.rename', 'Rename'), file.name);
         if (!name || name === file.name) return;
         if (!canWrite(target)) return;
         const newPath = joinPath(parentPath(file.path), name);
         try {
-            if (!await mutatePath(target, file, () => apiClient.renamePath(file.path, newPath))) return;
+            if (!await mutatePath(target, file, () => ask(() => apiClient.renamePath(file.path, newPath)))) return;
         } catch (err) {
             if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
             return;
@@ -7379,11 +7430,12 @@
     async function deletePath(file) {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const confirmed = await confirmValue(tr('codeStudio.deleteConfirm', 'Are you sure you want to delete {{name}}?', { name: file.name }));
         if (!confirmed) return;
         if (!canWrite(target)) return;
         try {
-            if (!await mutatePath(target, file, () => apiClient.deletePath(file.path))) return;
+            if (!await mutatePath(target, file, () => ask(() => apiClient.deletePath(file.path)))) return;
         } catch (err) {
             if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
             return;
@@ -7437,6 +7489,7 @@
     async function uploadFile() {
         const target = state;
         if (!canWrite(target)) return;
+        const ask = requestsOf(target);
         const ctx = target.context || {};
         const directory = runWithInstance(target, targetDirectory);
         if (typeof ctx.importFilesFromHost === 'function') {
@@ -7459,7 +7512,7 @@
             try {
                 for (const file of files) {
                     if (!canWrite(target)) return;
-                    await apiClient.uploadFile(directory, file);
+                    await ask(() => apiClient.uploadFile(directory, file));
                     if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
                     if (!canWrite(target)) return;
                 }
@@ -8368,6 +8421,7 @@
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
         const report = { mode, count: 0, files: 0, buffers: 0, stale: 0, skipped: [] };
+        const ask = requestsOf(target);
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
@@ -8375,10 +8429,10 @@
         });
         try {
             for (const file of files) {
-                if (!isLiveInstance(target)) return null;
+                if (!ask.here()) return null;
                 let outcome;
                 try {
-                    outcome = await projectReplaceInFile(target, file, job);
+                    outcome = await projectReplaceInFile(target, file, job, ask);
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err);
                 }
@@ -8400,12 +8454,12 @@
         return report;
     }
 
-    async function projectReplaceInFile(target, file, job) {
+    async function projectReplaceInFile(target, file, job, ask) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await ask(() => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
         } catch (err) {
             return projectReplaceFailure(file, err);
@@ -8421,7 +8475,7 @@
         if (plan.status !== 'ok') return projectReplacePlanSkip(plan, file);
         if (!canWrite(target)) return { status: 'error', message: file.label + ': ' + tr('codeStudio.replaceReadOnly', 'Read-only: replacing is turned off.') };
         try {
-            await apiClient.writeFile(file.path, plan.content);
+            await ask(() => apiClient.writeFile(file.path, plan.content));
         } catch (err) {
             return projectReplaceFailure(file, err);
         }
@@ -9418,8 +9472,8 @@
         let patch;
         let error = '';
         try {
-            patch = tab.stashHash ? await apiClient.gitStashDiff(tab.stashHash)
-                : await apiClient.gitDiff(tab.gitPath, tab.staged, !tab.staged && change && gitChangeUntracked(change));
+            patch = await requestsOf(target)(() => (tab.stashHash ? apiClient.gitStashDiff(tab.stashHash)
+                : apiClient.gitDiff(tab.gitPath, tab.staged, !tab.staged && change && gitChangeUntracked(change))));
         } catch (err) {
             error = runWithInstance(target, () => gitErrorMessage(err));
         }
@@ -16477,12 +16531,13 @@
     // Files one after the other: one file's failure never stops the others, and what was applied stays applied.
     async function lspActApplyFiles(target, files, settings) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
+        const ask = requestsOf(target);
         for (const file of files) {
-            if (!isLiveInstance(target)) break;
+            if (!ask.here()) break;
             const label = searchResultLabel(file.path);
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings);
+                outcome = await lspActApplyFile(target, file, label, settings, ask);
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -16499,12 +16554,12 @@
     }
 
     // An open tab takes the change in its buffer. A closed file is read, changed and written back with PUT.
-    async function lspActApplyFile(target, file, label, settings) {
+    async function lspActApplyFile(target, file, label, settings, ask) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
         if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
         let content;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await ask(() => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
@@ -16525,7 +16580,7 @@
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await apiClient.writeFile(file.path, next);
+            await ask(() => apiClient.writeFile(file.path, next));
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
@@ -16712,6 +16767,7 @@
     // Line previews come from the open buffer of a file, otherwise from the file API, six files at a time and at most
     // LSP_ACT_PREVIEW_FILES files; the others keep their line numbers.
     async function lspActFillPreviews(target, groups) {
+        const ask = requestsOf(target);
         const pending = [];
         groups.forEach(group => {
             const text = runWithInstance(target, () => {
@@ -16724,7 +16780,7 @@
         for (let index = 0; index < pending.length; index += 6) {
             await Promise.all(pending.slice(index, index + 6).map(async group => {
                 try {
-                    const result = await apiClient.file(group.path);
+                    const result = await ask(() => apiClient.file(group.path));
                     if (result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
                 } catch (_) {
                     // A file that cannot be read keeps its line numbers without a preview.
@@ -21211,13 +21267,16 @@ END
         return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
     }
 
+    // From outside there is no window at hand: each call goes to the last used one.
+    const exposedApi = Object.fromEntries(Object.entries(apiClient).map(([name, call]) => [name, (...args) => runOnWindow(null, () => call(...args))]));
+
     window.CodeStudioApp = {
         render,
         dispose,
         get state() { return currentInstance(); },
         instances,
         trapDialogFocus,
-        api: apiClient,
+        api: exposedApi,
         isVirtualTab,
         command: exposedCommand,
         knownFiles: windowId => runOnWindow(windowId, knownFiles) || [],

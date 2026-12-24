@@ -4,11 +4,12 @@
         const target = state;
         if (!target) return;
         const request = target.treeRequest = Symbol();
+        const ask = requestsOf(target);
         const nextPath = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
         if (state.currentPath !== nextPath) state.selectedDir = nextPath;
         state.currentPath = nextPath;
         try {
-            const result = await apiClient.files(nextPath);
+            const result = await ask(() => apiClient.files(nextPath));
             if (!isLiveInstance(target) || target.treeRequest !== request) return;
             runWithInstance(target, () => {
                 state.files = sortTreeEntries(result.files || []);
@@ -46,13 +47,14 @@
     async function reloadTreeDirectory(dir) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const ask = requestsOf(target);
         const path = normalizeCodeStudioPath(dir);
         if (path === target.currentPath) {
             await refreshFiles(path);
             return;
         }
         try {
-            const result = await apiClient.files(path);
+            const result = await ask(() => apiClient.files(path));
             if (!isLiveInstance(target)) return;
             runWithInstance(target, () => {
                 state.treeCache[path] = sortTreeEntries(result.files || []);
@@ -66,6 +68,7 @@
     async function revealInTree(path) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const ask = requestsOf(target);
         const filePath = normalizeCodeStudioPath(path);
         const root = target.currentPath;
         if (filePath === root || !filePath.startsWith(root + '/')) return;
@@ -81,7 +84,7 @@
             }
             if (!target.treeCache[dir]) {
                 try {
-                    const result = await apiClient.files(dir);
+                    const result = await ask(() => apiClient.files(dir));
                     if (!isLiveInstance(target) || target.currentPath !== root) return;
                     runWithInstance(target, () => { state.treeCache[dir] = sortTreeEntries(result.files || []); });
                     changed = true;
@@ -189,7 +192,7 @@
         if (!state.treeCache[dirPath]) {
             renderTree();
             try {
-                const result = await apiClient.files(dirPath);
+                const result = await requestsOf(target)(() => apiClient.files(dirPath));
                 if (!isLiveInstance(target)) return;
                 runWithInstance(target, () => {
                     state.treeCache[dirPath] = sortTreeEntries(result.files || []);
@@ -430,10 +433,11 @@
             const files = Array.from(event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : []);
             const row = folderOf(event);
             const uploadDir = row ? row.dataset.filePath : targetDirectory();
+            const ask = requestsOf(target);
             try {
                 for (const file of files) {
                     if (!canWrite(target)) return;
-                    await apiClient.uploadFile(uploadDir, file);
+                    await ask(() => apiClient.uploadFile(uploadDir, file));
                     if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
                 }
                 if (files.length && canWrite(target)) await runAsyncStep(target, () => reloadTreeDirectory(uploadDir));

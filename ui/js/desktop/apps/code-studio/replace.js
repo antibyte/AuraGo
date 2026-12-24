@@ -460,6 +460,7 @@
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
         const report = { mode, count: 0, files: 0, buffers: 0, stale: 0, skipped: [] };
+        const ask = requestsOf(target);
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
@@ -467,10 +468,10 @@
         });
         try {
             for (const file of files) {
-                if (!isLiveInstance(target)) return null;
+                if (!ask.here()) return null;
                 let outcome;
                 try {
-                    outcome = await projectReplaceInFile(target, file, job);
+                    outcome = await projectReplaceInFile(target, file, job, ask);
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err);
                 }
@@ -492,12 +493,12 @@
         return report;
     }
 
-    async function projectReplaceInFile(target, file, job) {
+    async function projectReplaceInFile(target, file, job, ask) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await ask(() => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
         } catch (err) {
             return projectReplaceFailure(file, err);
@@ -513,7 +514,7 @@
         if (plan.status !== 'ok') return projectReplacePlanSkip(plan, file);
         if (!canWrite(target)) return { status: 'error', message: file.label + ': ' + tr('codeStudio.replaceReadOnly', 'Read-only: replacing is turned off.') };
         try {
-            await apiClient.writeFile(file.path, plan.content);
+            await ask(() => apiClient.writeFile(file.path, plan.content));
         } catch (err) {
             return projectReplaceFailure(file, err);
         }

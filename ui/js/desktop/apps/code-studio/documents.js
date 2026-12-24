@@ -59,7 +59,7 @@
         const path = tab.path;
         let content;
         try {
-            const result = await apiClient.file(path);
+            const result = await requestsOf(target)(() => apiClient.file(path));
             content = result && typeof result.content === 'string' ? result.content : '';
         } catch (_) {
             return;
@@ -84,6 +84,7 @@
         const target = state;
         if (!target) return;
         const request = target.openRequest = Symbol();
+        const ask = requestsOf(target);
         path = normalizeCodeStudioPath(path);
         if (path === WORKSPACE_ROOT) {
             await refreshFiles(WORKSPACE_ROOT);
@@ -101,8 +102,10 @@
             return;
         }
         renderStatus(tr('codeStudio.editorLoading', 'Loading editor...'));
-        const result = await apiClient.file(path);
-        if (!isLiveInstance(target) || target.openRequest !== request) return;
+        const result = await ask(() => apiClient.file(path)).catch(err => {
+            if (err.code !== 'workspace_changed') throw err;
+        });
+        if (!result || !isLiveInstance(target) || target.openRequest !== request) return;
         runWithInstance(target, () => {
             const tab = newFileTab(path, result.content);
             state.openTabs.push(tab);
@@ -119,10 +122,11 @@
         const target = state;
         if (!isLiveInstance(target)) return;
         path = normalizeCodeStudioPath(path);
+        const ask = requestsOf(target);
         const request = target.pathRequest = Symbol();
         try {
             if (path === WORKSPACE_ROOT) return await refreshFiles(path);
-            const parent = await apiClient.files(parentPath(path));
+            const parent = await ask(() => apiClient.files(parentPath(path)));
             if (!isLiveInstance(target) || target.pathRequest !== request) return;
             const entry = (parent.files || []).find(file => file.path === path);
             if (entry && entry.type === 'directory') await runAsyncStep(target, () => refreshFiles(path));
@@ -211,12 +215,13 @@
 
     function saveTab(target, tab) {
         if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation) return Promise.resolve(false);
+        const ask = requestsOf(target);
         const content = editorValue(tab);
         const path = tab.path;
         const pending = (tab.pendingSave || Promise.resolve()).then(async () => {
             if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path) return false;
             try {
-                await apiClient.writeFile(path, content);
+                await ask(() => apiClient.writeFile(path, content));
             } catch (err) {
                 // The tab stays dirty; in an SSH workspace a toast says why.
                 if (isLiveInstance(target)) runWithInstance(target, () => { showOperationError(err); workspaceSaveFailed(tab, err); });

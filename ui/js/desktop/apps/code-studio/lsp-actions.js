@@ -339,12 +339,13 @@
     // Files one after the other: one file's failure never stops the others, and what was applied stays applied.
     async function lspActApplyFiles(target, files, settings) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
+        const ask = requestsOf(target);
         for (const file of files) {
-            if (!isLiveInstance(target)) break;
+            if (!ask.here()) break;
             const label = searchResultLabel(file.path);
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings);
+                outcome = await lspActApplyFile(target, file, label, settings, ask);
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -361,12 +362,12 @@
     }
 
     // An open tab takes the change in its buffer. A closed file is read, changed and written back with PUT.
-    async function lspActApplyFile(target, file, label, settings) {
+    async function lspActApplyFile(target, file, label, settings, ask) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
         if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
         let content;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await ask(() => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
@@ -387,7 +388,7 @@
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await apiClient.writeFile(file.path, next);
+            await ask(() => apiClient.writeFile(file.path, next));
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
@@ -574,6 +575,7 @@
     // Line previews come from the open buffer of a file, otherwise from the file API, six files at a time and at most
     // LSP_ACT_PREVIEW_FILES files; the others keep their line numbers.
     async function lspActFillPreviews(target, groups) {
+        const ask = requestsOf(target);
         const pending = [];
         groups.forEach(group => {
             const text = runWithInstance(target, () => {
@@ -586,7 +588,7 @@
         for (let index = 0; index < pending.length; index += 6) {
             await Promise.all(pending.slice(index, index + 6).map(async group => {
                 try {
-                    const result = await apiClient.file(group.path);
+                    const result = await ask(() => apiClient.file(group.path));
                     if (result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
                 } catch (_) {
                     // A file that cannot be read keeps its line numbers without a preview.

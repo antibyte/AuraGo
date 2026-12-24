@@ -28,13 +28,16 @@
         return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
     }
 
+    // From outside there is no window at hand: each call goes to the last used one.
+    const exposedApi = Object.fromEntries(Object.entries(apiClient).map(([name, call]) => [name, (...args) => runOnWindow(null, () => call(...args))]));
+
     window.CodeStudioApp = {
         render,
         dispose,
         get state() { return currentInstance(); },
         instances,
         trapDialogFocus,
-        api: apiClient,
+        api: exposedApi,
         isVirtualTab,
         command: exposedCommand,
         knownFiles: windowId => runOnWindow(windowId, knownFiles) || [],

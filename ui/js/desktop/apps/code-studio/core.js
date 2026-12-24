@@ -474,8 +474,9 @@
 
     async function prepareContainer(instance) {
         const target = instance || state;
+        const ask = requestsOf(target);
         let policyRevision = target.policyRevision;
-        const status = await apiClient.status();
+        const status = await ask(() => apiClient.status());
         const payload = status.code_studio || {};
         if (!payload.enabled) throw new Error(tr('codeStudio.dockerUnavailable', 'Docker is not available. Code Studio requires Docker.'));
         if (!isLiveInstance(target)) return;
@@ -483,10 +484,10 @@
         if (payload.running) return;
         if (payload.error) throw new Error(payload.error);
         runWithInstance(target, () => coverEditor(containerWaitMessage(payload)));
-        await apiClient.files(WORKSPACE_ROOT);
+        await ask(() => apiClient.files(WORKSPACE_ROOT));
         if (!isLiveInstance(target)) return;
         policyRevision = target.policyRevision;
-        const started = await apiClient.status();
+        const started = await ask(() => apiClient.status());
         if (!isLiveInstance(target)) return;
         const next = started.code_studio || {};
         if (!next.running && next.error) throw new Error(next.error);
@@ -623,6 +624,7 @@
     function toggleSidebar() { toggleDock('left'); }
 
     function showOperationError(err) {
+        if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
         const message = err && err.message ? err.message : String(err || '');
         // In an SSH workspace the error is not a container error.
         renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {error}', { error: message }));
