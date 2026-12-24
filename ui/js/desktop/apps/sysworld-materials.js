@@ -39,6 +39,7 @@ const TABLE = {
   glass: { glass: true },
   dome: { clear: true },
   // The race boat, the games hall, the booth and the terminals.
+  satin: { kind: K.metal, set: 'bronze', tile: 1.1, rough: .58, metal: 1, tint: [.80, .56, .30], bump: .10 },
   lacquer: { kind: K.plain, rough: .16, tint: [.42, .018, .016], bump: .03, coat: [1, .05] },
   mahogany: { kind: K.wood, set: 'teak', tile: .9, rough: .22, tint: [.62, .26, .15], bump: .16, coat: [1, .06] },
   hide: { kind: K.plain, rough: .50, tint: [.78, .69, .55], bump: .5 },

@@ -126,14 +126,6 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-const POOL_FRAGMENT = `uniform float strength;varying vec2 vUv;
-void main(){
-  vec2 p=vUv*2.0-1.0;
-  float a=strength*pow(max(0.0,1.0-dot(p,p)),2.0);
-  gl_FragColor=vec4(vec3(1.0,0.84,0.58)*a,1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
 const effect = (fragmentShader, additive) => new THREE.ShaderMaterial({
   vertexShader: PLAIN_VERTEX, fragmentShader, uniforms: { strength: { value: 0 } }, transparent: true, depthWrite: false,
   side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, defines: { SW_WORLD: '' },
@@ -178,21 +170,18 @@ export function createBoat({ group, load, canvas = () => globalThis.document?.cr
   const flat = world(new THREE.Group());
   flat.name = 'race-boat-water';
   flat.add(shadow);
-  // the search light: a cone from the lamp over the bow and the patch it throws on the water
+  // the search light: a cone from the lamp over the bow; what it throws on the water is lit in the sea's own shader
   const coneShape = own(new THREE.ConeGeometry(2.6, 17, 24, 1, true).translate(0, -8.5, 0).rotateZ(Math.PI / 2));
   const cone = world(new THREE.Mesh(coneShape, own(effect(CONE_FRAGMENT, true))));
   cone.name = 'boat-beam'; cone.position.set(2.17, 1.127, 0); cone.rotation.z = -.055; cone.renderOrder = 13; cone.visible = false;
   holder.add(cone);
-  const pool = world(new THREE.Mesh(own(new THREE.PlaneGeometry(14, 6).rotateX(-Math.PI / 2)), own(effect(POOL_FRAGMENT, true))));
-  pool.name = 'boat-pool'; pool.position.set(15.5, .07, 0); pool.renderOrder = 13; pool.visible = false;
-  flat.add(pool);
   flat.visible = false;
   group.add(flat);
 
   const models = [null, null, null], asked = [false, false, false];
   let shown = null, tier = 'high', started = false, disposed = false, sky = null;
   let driver = null, driverAsked = false, driverSeen = false;
-  let spin = 0, flap = 0, idle = 0, lastTick = -1, since = REDRAW, drawn = '';
+  let beam = 0, spin = 0, flap = 0, idle = 0, lastTick = -1, since = REDRAW, drawn = '';
   const values = { speed: 0, revs: 0, rudder: 0 };
   const turn = new THREE.Quaternion(), point = new THREE.Vector3();
 
@@ -412,11 +401,11 @@ export function createBoat({ group, load, canvas = () => globalThis.document?.cr
     for (const name in LAMPS) lamps[name].color.fromArray(LAMPS[name]).multiplyScalar(.09 + glow * (name === 'beam' ? 7 : 4.2));
     if (gauges) gauges.color.setScalar(.92 - .42 * glow);
     const shining = riding && glow > .02 && tier !== 'low';
-    cone.visible = pool.visible = shining;
+    cone.visible = shining;
+    beam = shining ? glow : 0;
     if (shining) {
       // seen from the seat the cone mostly stands in the way of the view: there it stays faint
       cone.material.uniforms.strength.value = (mode === 'helm' ? .07 : .2) * glow;
-      pool.material.uniforms.strength.value = .22 * glow;
     }
 
     if (shown) animate(dt, state);
@@ -437,6 +426,8 @@ export function createBoat({ group, load, canvas = () => globalThis.document?.cr
   }
 
   return {
+    // how bright the search light is (0 = off), for the sea
+    get beam() { return beam; },
     start() { started = true; },
     setTier(value) { tier = value; },
     update,

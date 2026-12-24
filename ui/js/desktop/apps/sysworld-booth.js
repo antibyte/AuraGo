@@ -20,7 +20,7 @@ import { groundHeight } from './sysworld-exploration.js';
 // Seconds of the way in (step to inside: the glide; shut: the door; lift to up: the receiver) and out (down, close).
 export const TIMES = Object.freeze({ step: .4, inside: 1.15, shut: 1.05, lift: 1.5, up: 2.1, down: .45, close: 2.8 });
 // The visitor's eye and what it looks at, in the design's own metres (door at +z, the telephone on the back wall).
-const EYE = [0, 1.7, .45], OUTSIDE = [0, 1.72, 1.15], TARGET = [-.01, 1.49, -.37];
+const EYE = [0, 1.7, .45], OUTSIDE = [0, 1.72, 1.15], TARGET = [-.01, 1.40, -.37];
 export const LOOK = Object.freeze({ yaw: .8, up: .3, down: .42 });
 const DOOR_SWING = -1.75, DOOR_SPEED = 2.6, HALF = .6, HEIGHT = 2.9;
 // Where the visitor uses it (plan metres): just in front of the door.
@@ -65,10 +65,14 @@ export function createBooth({ group, load, addStop, traffic, onSound, reduced })
     return { canvas, context, texture };
   }
 
-  // Lamp light inside: two soft additive sheets, one at the telephone and one under the lamp.
+  // Lamp light inside: a soft additive sheet under the lamp, and one before the telephone that multiplies what lies
+  // behind it, so that keys and letters grow brighter in the dark instead of disappearing in a haze.
   function makeGlow(texture, width, height, y, z, flat) {
-    const material = new THREE.MeshBasicMaterial({ map: texture, color: 0xffb868, transparent: true, opacity: 0, depthWrite: false,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const material = new THREE.MeshBasicMaterial({ map: texture, color: 0xffb868, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide, toneMapped: false, fog: false });
+    if (flat) { material.blending = THREE.AdditiveBlending; material.opacity = 0; }
+    else { material.blending = THREE.CustomBlending; material.blendSrc = THREE.DstColorFactor; material.blendDst = THREE.OneFactor;
+      material.blendSrcAlpha = THREE.ZeroFactor; material.blendDstAlpha = THREE.OneFactor; }
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height, 4, 4), material);
     if (flat) mesh.geometry.rotateX(Math.PI / 2);
     mesh.position.set(0, y, z);
@@ -183,18 +187,19 @@ export function createBooth({ group, load, addStop, traffic, onSound, reduced })
     if (panel) {
       const picture = canvasTexture(320, 200);
       picture.texture.flipY = false;   // the model's uv runs from the top, as glTF does
-      const material = new THREE.MeshBasicMaterial({ map: picture.texture, toneMapped: false });
-      panel.traverse(n => { if (n.isMesh) { n.material = material; n.renderOrder = 1; n.castShadow = false; } });
+      // drawn after the lamp light on the telephone: the display shines by itself
+      const material = new THREE.MeshBasicMaterial({ map: picture.texture, toneMapped: false, transparent: true });
+      panel.traverse(n => { if (n.isMesh) { n.material = material; n.renderOrder = 4; n.castShadow = false; } });
       owned.push(material, picture.texture);
       screen = { ...picture, state: '', seconds: -1, step: 0, beat: 0, dialled: '' };
     }
     const spot = canvasTexture(64, 64, c => {
       const g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
-      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, '#fff'); g.addColorStop(.5, '#b4b4b4'); g.addColorStop(1, '#000');
       c.fillStyle = g; c.fillRect(0, 0, 64, 64);
     });
     owned.push(spot.texture);
-    const wall = makeGlow(spot.texture, .9, 1.15, 1.62, -.24, false), ceiling = makeGlow(spot.texture, .95, .95, 2.18, 0, true);
+    const wall = makeGlow(spot.texture, .84, 1.1, 1.38, -.24, false), ceiling = makeGlow(spot.texture, .95, .95, 2.18, 0, true);
     for (const mesh of [wall, ceiling]) { root.add(mesh); owned.push(mesh.geometry, mesh.material); }
     const keys = findKeys(part('keys'), owned);
     markUpright(root);
@@ -282,9 +287,9 @@ export function createBooth({ group, load, addStop, traffic, onSound, reduced })
     const beat = quiet ? 0 : level;
     pulse += (beat - pulse) * (quiet ? 1 : 1 - Math.exp(-step * (beat > pulse ? 14 : 4)));
     warm = quiet ? (inUse ? 1 : 0) : clamp01(warm + (inUse ? step / 1.6 : -step / .8));
-    const wall = warm * (.11 + .09 * night + .2 * pulse);
+    const wall = warm * (.25 + 5 * night + (.5 + .6 * night) * pulse);
     const ceiling = .2 * night + warm * (.12 + .06 * night + .34 * pulse);
-    model.wall.material.opacity = wall; model.wall.visible = wall > .004;
+    model.wall.material.color.set(0xffb868).multiplyScalar(wall); model.wall.visible = wall > .004;
     model.ceiling.material.opacity = ceiling; model.ceiling.visible = ceiling > .004;
     updateScreen(level);
   }

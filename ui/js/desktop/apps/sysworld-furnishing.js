@@ -31,7 +31,7 @@ export const footprint=item=>turnedBox(SIZES[item.asset]||[0,0,0,0],item.x,item.
 export const LAMPS=zs.flatMap(z=>[-55,-31,31,55].map(x=>({x,z:z-4.5})));
 // The games hall and the phone booth (plan metres, `angle` turns the design's front, +Z): both face the city.
 export const HALL_PLACE=Object.freeze({x:56,z:69,angle:PI});
-export const BOOTH_PLACE=Object.freeze({x:18,z:77,angle:PI});
+export const BOOTH_PLACE=Object.freeze({x:24,z:77,angle:PI});
 const planterX=x=>x+4*Math.sign(Math.sign(x)*43-x);
 const res=(id,asset,x,z,angle,local,kind='solid')=>({id,asset,x,z,angle,kind,local,box:turnedBox(local,x,z,angle)});
 export const RESERVED=Object.freeze([

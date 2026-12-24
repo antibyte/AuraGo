@@ -17,7 +17,7 @@ export const voyageLimits = Object.freeze({
   draft: .3, heaveDamp: .42, pitchRate: 4.5, pitchDamp: .72, rollRate: 4.4, rollDamp: .6, kick: 2, kickFrom: 17, kickTo: 29,
   shallow: .7, hullRadius: 1.25, hullHalf: 3.55, bounce: .25,
   current: 520, edge: 620, currentTurn: .48, currentDrift: 3,
-  nearRange: 14, nearSpeed: 5, moorTime: 3.4, moorSpeed: 8.5,
+  nearRange: 20, nearSpeed: 7, moorTime: 3.4, moorSpeed: 8.5, castTime: 2.6, castSpeed: 4, castAstern: 1.8,
 });
 
 const L = voyageLimits, G = 9.81, TAU = Math.PI * 2;
@@ -56,6 +56,9 @@ export function createVoyage({ ground, sea, circles = none, boxes = [], bounds =
   let primed = false, bank = 0, spare = 0, slam = 0, aground = 0, now = 0, rounds = null;
   // Docking: a path from the boat over two points to the turning place, the speed carried in and the swing.
   let dock = null, dockTime = 0, dockPace = 1, moored = null, rubTime = 0;
+  // Casting off: the berth left behind, the direction away from it, the swing of the bow and the way the boat takes on.
+  let leaving = null, leaveTime = 0;
+  const off = { x: 0, z: 0, far: 0, h0: 0, turn: 0, way: 1 };
   const pathX = new Float64Array(4), pathZ = new Float64Array(4), pathAt = new Float64Array(4);
   const way = { vx: 0, vz: 0, h0: 0, turn: 0, from: 0, x: 0, z: 0 };
   const contact = { depth: 0, nx: 0, nz: 0, px: 0, pz: 0 };
@@ -321,9 +324,25 @@ export function createVoyage({ ground, sea, circles = none, boxes = [], bounds =
     s.revs = toward(s.revs, 0, dt / .4); bank = 0;
   }
 
+  // Casting off: the boat slides clear of the fenders, turns its bow to the sea and is handed over under way.
+  function casting(dt) {
+    leaveTime = Math.min(L.castTime, leaveTime + dt);
+    const t = leaveTime / L.castTime, oh = s.heading;
+    s.heading = off.h0 + off.turn * smooth(.18, 1, t);
+    const out = off.far * 6 * t * (1 - t) / L.castTime, on = (off.way < 0 ? -L.castAstern : L.castSpeed) * smooth(.25, 1, t);
+    s.vx = off.x * out + Math.cos(s.heading) * on; s.vz = off.z * out - Math.sin(s.heading) * on;
+    s.x += s.vx * dt; s.z += s.vz * dt; s.yaw = (s.heading - oh) / dt;
+    if (t > .4) solids(false);
+    s.revs = toward(s.revs, off.way * .34, dt / .5);
+    s.rudder = toward(s.rudder, -Math.sign(off.turn) * .5 * (1 - smooth(.55, 1, t)), L.rudderRate * dt);
+    bank = 0; s.slip = 0; s.planing = 0; s.current = 0;
+    if (t >= 1) leaving = null;
+  }
+
   function step(dt, forward, turn, boost) {
     remember();
     if (dock) docking(dt);
+    else if (leaving) casting(dt);
     else if (moored) rubbing(dt);
     else {
       const oldX = s.x, oldZ = s.z, oldHeading = s.heading;
@@ -373,7 +392,7 @@ export function createVoyage({ ground, sea, circles = none, boxes = [], bounds =
     s.x = x; s.z = z; s.heading = heading; still();
     s.vy = s.pitchV = s.rollV = s.pitch = s.roll = s.revs = s.rudder = s.slip = s.planing = s.current = 0;
     s.y = sea(x, z, now); s.airborne = false; s.wet = 1;
-    primed = false; bank = 0; spare = 0; slam = aground = 0; dock = null; moored = null; rubTime = 0;
+    primed = false; bank = 0; spare = 0; slam = aground = 0; dock = null; moored = null; leaving = null; rubTime = 0;
     remember(); publish(1);
   }
 
@@ -384,7 +403,7 @@ export function createVoyage({ ground, sea, circles = none, boxes = [], bounds =
     place(pose) { put(pose.x, pose.z, pose.heading); },
     // The berth within reach, or null: nothing to offer while docking or moored.
     near() {
-      if (dock || moored || Math.hypot(s.vx, s.vz) >= L.nearSpeed) return null;
+      if (dock || moored || leaving || Math.hypot(s.vx, s.vz) >= L.nearSpeed) return null;
       let best = null, far = L.nearRange;
       for (const b of berths) { const d = Math.hypot(b.x - s.x, b.z - s.z); if (d <= far) { far = d; best = b; } }
       return best;
@@ -418,13 +437,21 @@ export function createVoyage({ ground, sea, circles = none, boxes = [], bounds =
       const into = way.vx * nx + way.vz * nz;
       if (into < 0) { way.vx -= nx * into; way.vz -= nz * into; }
       // a long way round takes longer instead of flinging the boat along
-      dockPace = clamp(L.moorSpeed * 2.85 / 1.5 / pathAt[3], .42, 1);
+      dockPace = clamp(L.moorSpeed * 2.85 / 1.5 / pathAt[3], .38, 1);
       way.vx /= dockPace; way.vz /= dockPace;
       dock = berth; dockTime = 0;
     },
-    // Leave the berth (or give up docking).
-    cast() {
+    // Leave the berth, ahead or (`way` < 0) astern, or give up docking.
+    cast(way = 1) {
       if (!dock && !moored) return;
+      if (moored) {
+        const dx = moored.turn.x - moored.x, dz = moored.turn.z - moored.z, far = Math.hypot(dx, dz), h = s.heading;
+        // the bow turns to the side the open water is on
+        const side = dx * Math.sin(h) + dz * Math.cos(h) > 0 ? -1 : 1;
+        leaving = moored; leaveTime = 0;
+        off.x = dx / far; off.z = dz / far; off.far = far; off.h0 = h; off.way = way < 0 ? -1 : 1;
+        off.turn = way < 0 ? 0 : side * (moored.swing || 0);
+      }
       dock = null; moored = null; still(); publish(1);
     },
     // At the berth at once.

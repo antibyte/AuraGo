@@ -63,7 +63,8 @@ function waterTexture() {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x, u = ((x % tile) + .5) / tile * 2 - 1, v = ((y % tile) + .5) / tile * 2 - 1;
     const rim = 1 - smooth(.62, .98, Math.hypot(u, v));
-    data[i * 4] = Math.round(clamp(water[i], 0, 1) * rim * 255);
+    // never quite full: a clump that runs into white has no form left to light
+    data[i * 4] = Math.round((1 - Math.exp(-water[i] * .62)) * rim * 255);
     data[i * 4 + 1] = Math.round(Math.pow(Math.max(0, 1 - u * u - v * v), 1.7) * 255);
     data[i * 4 + 3] = 255;
   }
@@ -129,7 +130,8 @@ void main(){
   vec2 corner = vec2(mod(tile, 2.0), floor(tile / 2.0)) * 0.5;
   vec2 uv = vUv * 0.5 + 0.5;
   if (fract(seed * 7.0) > 0.5) uv.x = 1.0 - uv.x;
-  float amount, body = 0.6;
+  float amount, body = 0.6, relief = 0.5;
+  vec3 sunView = (viewMatrix * vec4(uSunDir, 0.0)).xyz;
   if (kind == 4.0) {
     float cloud = texture(uWater, corner + uv * 0.5).g;
     float torn = texture(uWater, corner + clamp(uv * 0.8 + 0.2 * fract(seed * vec2(3.0, 11.0)), 0.0, 1.0) * 0.5).r;
@@ -137,28 +139,36 @@ void main(){
   } else if (kind == 5.0) {
     // a single drop is a faint soft dash, brighter drops read as confetti
     // gone before they touch the sea: a fallen drop lying on the water looks like a paper dot
-    amount = smoothstep(0.0, 0.8, 1.0 - dot(vUv, vUv)) * (0.22 + 0.34 * fract(vInfo.y * 31.0)) * smoothstep(vLevel, vLevel + 0.4, vWorld.y);
+    amount = smoothstep(0.0, 0.8, 1.0 - dot(vUv, vUv)) * (0.22 + 0.34 * fract(vInfo.y * 31.0)) * smoothstep(vLevel, vLevel + 0.4, vWorld.y)
+      * smoothstep(5.0, 13.0, vViewZ);
   } else {
     // the clump opens as it flies: what is thin in it goes first, what is left is separate drops
     // a sharper mip than the distance asks for: drops must stay drops and not melt into a soft cloud
     body = texture(uWater, corner + uv * 0.5, -1.1).r;
-    amount = smoothstep(t * 0.42 + 0.03, t * 0.42 + 0.4, body) * (0.55 + 0.45 * body) * (kind == 2.0 ? 0.92 : kind == 0.0 ? 0.7 : 0.82);
+    // every clump lets some of the others through: many of them pile up to white water without becoming a flat plate
+    amount = smoothstep(t * 0.4 + 0.05, t * 0.4 + 0.45, body) * (0.35 + 0.65 * body) * (kind == 0.0 ? 0.5 : 0.56);
+    // the clump's own form: brighter where it falls away towards the sun, shaded behind its thick parts
+    vec2 sunward = vec2(dot(sunView.xy, vAxis.xy), dot(sunView.xy, vAxis.zw));
+    if (fract(seed * 7.0) > 0.5) sunward.x = -sunward.x;
+    relief = clamp(0.5 + 1.9 * (body - texture(uWater, corner + clamp(uv + sunward * 0.07, 0.0, 1.0) * 0.5, -0.4).r), 0.0, 1.0);
   }
   // fade near the camera and where it goes back into the water
   float alpha = amount * vInfo.w * smoothstep(0.7, 3.5, vViewZ) * smoothstep(vLevel - 0.22, vLevel + 0.14, vWorld.y);
   if (alpha < 0.004) discard;
   // a clump is lit like a soft ball: its side towards the sun bright, the other in shadow
-  vec3 sunView = (viewMatrix * vec4(uSunDir, 0.0)).xyz;
   vec2 lean = vAxis.xy * vUv.x + vAxis.zw * vUv.y;
   float facing = clamp(dot(vec3(lean, sqrt(max(1.0 - dot(vUv, vUv), 0.0))), sunView), -1.0, 1.0);
   vec3 ray = normalize(vWorld - cameraPosition);
   float toward = max(dot(ray, uSunDir), 0.0);
   float day = smoothstep(-0.02, 0.08, uSunDir.y) * 0.85 + 0.15;
   // forward scattering: water thrown between the eye and a low sun glows
-  vec3 color = vSkyUp * 0.85 + uSunLight * day * (0.08 + 0.2 * (0.5 + 0.5 * facing) + 0.75 * pow(toward, 10.0) + 0.14 * pow(toward, 2.0));
+  float lit = (0.35 + 0.65 * relief) * (0.5 + 0.5 * facing) * (0.7 + 0.6 * fract(seed * 23.7));
+  vec3 color = vSkyUp * (0.5 + 0.3 * relief) + uSunLight * day * (0.03 + 0.25 * lit + 0.55 * pow(toward, 10.0) * (0.4 + 0.6 * relief) + 0.1 * pow(toward, 2.0));
   color *= vec3(0.8, 0.85, 0.87) * (0.8 + 0.2 * smoothstep(-0.8, 0.6, vUv.y));
   // thin water is clear and takes the sea's blue-green, only where it is thick it is white
   color *= mix(vec3(0.62, 0.8, 0.9), vec3(1.08), smoothstep(0.12, 0.85, body));
+  // low over the sea it stands in the shade of the water above it and in the sea's own colour
+  color *= mix(vec3(0.66, 0.8, 0.88), vec3(1.0), smoothstep(0.0, 0.9, vWorld.y - vLevel));
   // single drops flash in the sun
   if (kind == 5.0) color += uSunLight * day * step(0.8, fract(seed * 57.0 + uTime * 2.3)) * 0.35;
   gl_FragColor = vec4(color, 1.0);

@@ -1,6 +1,6 @@
 /* System World: phone overlay (loader entry system-world-phone). Surfaces come from the app materials.
    While a call runs, the caption line and the small button row are the only interface over the scene. */
-.sysworld.sw-phone-call .sw-labels,
+.sysworld.sw-phone-call :is(.sw-labels, .sw-world, .sw-interaction),
 .sysworld.sw-phone-call .sysworld-hud > :not(.sw-fade, .sw-photo-bar) { display: none !important; }
 
 .sw-phone {

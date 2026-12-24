@@ -47,21 +47,23 @@ function frame([x, z, ax, az, segments]) {
 export const JETTIES = Object.freeze(ISLES.map(isle => Object.freeze({ id: isle.id, ...frame(isle.jetty) })));
 
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
-const berthAt = (id, x, z, heading, step, turn, catchAt) =>
-  Object.freeze({ id, x, z, heading: angle(heading), step: Object.freeze(step), turn: Object.freeze(turn), catch: catchAt });
+const berthAt = (id, x, z, heading, step, turn, catchAt, swing = 0) =>
+  Object.freeze({ id, x, z, heading: angle(heading), step: Object.freeze(step), turn: Object.freeze(turn), catch: catchAt, swing });
 
 // step: where the visitor stands ashore and where he looks (yaw: the view goes to (-sin yaw, -cos yaw), as in the street view).
 // turn: the place beside the berth where the boat swings round before it slides to the fenders.
+// swing: how far the bow turns from the berth out to sea while the boat casts off (radians).
 function isleBerth(j) {
   const u = j.length - 3.6, [x, z] = j.at(u, -BEAM_GAP), [sx, sz] = j.at(u, -.35), [tx, tz] = j.at(u, -TURN_GAP);
   return berthAt(j.id, x, z, Math.atan2(-j.oz, j.ox), { x: sx, y: DECK_Y, z: sz, yaw: Math.atan2(j.ox, j.oz) }, { x: tx, z: tz }, 9);
 }
-// The quay of the city harbour: plan places, the bow to the east along the quay.
+// The quay of the city harbour: plan places, the bow to the east along the quay. Straight on lie the water stairs and
+// the bend of the quay, so casting off turns the bow to the open sea.
 export const HARBOUR_PLAN = Object.freeze({ boat: Object.freeze([29, 84.5]), step: Object.freeze([29, 78.6]), turn: Object.freeze([29, 89.5]) });
 function harbourBerth() {
   const [bx, bz] = HARBOUR_PLAN.boat, [sx, sz] = HARBOUR_PLAN.step, [tx, tz] = HARBOUR_PLAN.turn;
   const b = toWorld(bx, bz), s = toWorld(sx, sz), t = toWorld(tx, tz), a = landAngle(bx, bz);
-  return berthAt('harbour', b.x, b.z, -a, { x: s.x, y: landHeight(sx, sz), z: s.z, yaw: Math.atan2(b.x - s.x, b.z - s.z), plan: { x: sx, z: sz } }, { x: t.x, z: t.z }, 9);
+  return berthAt('harbour', b.x, b.z, -a, { x: s.x, y: landHeight(sx, sz), z: s.z, yaw: Math.atan2(b.x - s.x, b.z - s.z), plan: { x: sx, z: sz } }, { x: t.x, z: t.z }, 9, Math.PI / 3);
 }
 export const BERTHS = Object.freeze([harbourBerth(), ...JETTIES.map(isleBerth)]);
 export const berth = id => BERTHS.find(b => b.id === id) || null;

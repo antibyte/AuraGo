@@ -237,13 +237,13 @@ for (const [input, lo, hi, leanLo] of [[go, 19, 30, 11], [fast, 45, 65, 21]]) {
 }
 // --- berths ----------------------------------------------------------------------------------------------------------
 {
-  let docked = 0, gap = Infinity, quickest = 0, longest = 0, farSide = 0;
+  let docked = 0, gap = Infinity, quickest = 0, longest = 0, farSide = 0, keel = Infinity;
   for (const berth of BERTHS) {
     const j = JETTIES.findIndex(q => q.id === berth.id), box = jetties[j] || null;
     const boat = createVoyage({ ground, sea: calm, boxes: jetties, bounds: open });
     const run = driver(boat), wanted = 16, poses = [];
     for (let i = 0; i < 96 && poses.length < wanted; i++) {
-      const a = i * 2.399963, r = 6 + (i % 5) * 1.9, pose = { x: berth.x + Math.cos(a) * r, z: berth.z + Math.sin(a) * r, heading: (i * 1.3) % (Math.PI * 2) - Math.PI };
+      const a = i * 2.399963, r = 6 + (i % 5) * 3, pose = { x: berth.x + Math.cos(a) * r, z: berth.z + Math.sin(a) * r, heading: (i * 1.3) % (Math.PI * 2) - Math.PI };
       if (shallowest(pose) > .9 && (!box || keelGap(pose, box) > 1.3)) poses.push(pose);
     }
     assert(poses.length >= 12, `${berth.id}: approach poses ${poses.length}`);
@@ -251,17 +251,18 @@ for (const [input, lo, hi, leanLo] of [[go, 19, 30, 11], [fast, 45, 65, 21]]) {
       boat.place(pose);
       if (n % 2) run(.5, go);
       if (box && (boat.state.x - box.x) * Math.sin(box.heading) + (boat.state.z - box.z) * Math.cos(box.heading) > 0) farSide++;
-      if (boat.near()?.id !== berth.id) { assert(Math.hypot(boat.state.x - berth.x, boat.state.z - berth.z) > L.nearRange || Math.hypot(boat.state.vx, boat.state.vz) >= 5 || boat.near()); }
+      if (boat.near()?.id !== berth.id) { assert(Math.hypot(boat.state.x - berth.x, boat.state.z - berth.z) > L.nearRange || Math.hypot(boat.state.vx, boat.state.vz) >= L.nearSpeed || boat.near()); }
       boat.moor(berth);
       let px = boat.state.x, pz = boat.state.z, took = 0, last = 0;
-      run(9, go, (s, t) => {
+      run(10, go, (s, t) => {
         quickest = Math.max(quickest, Math.hypot(s.x - px, s.z - pz) * 60); px = s.x; pz = s.z;
         if (box) gap = Math.min(gap, keelGap(s, box));
+        const deep = shallowest(s); if (deep < keel) keel = deep;
         assert(s.mooring >= last - 1e-9); last = s.mooring;
         if (!took && s.moored) { took = t; assert(Math.hypot(s.x - berth.x, s.z - berth.z) < .02 && Math.abs(Math.atan2(Math.sin(s.heading - berth.heading), Math.cos(s.heading - berth.heading))) < .005, `${berth.id} ${n}: ends on the berth pose`); }
       });
       longest = Math.max(longest, took);
-      assert(took > L.moorTime - .1 && took < 8.4 && boat.state.moored === berth.id && boat.state.mooring === 1, `${berth.id} ${n}: docks in ${took} s`);
+      assert(took > L.moorTime - .1 && took < 9.2 && boat.state.moored === berth.id && boat.state.mooring === 1, `${berth.id} ${n}: docks in ${took} s`);
       assert(boat.near() === null);
       docked++;
     }
@@ -269,17 +270,34 @@ for (const [input, lo, hi, leanLo] of [[go, 19, 30, 11], [fast, 45, 65, 21]]) {
     let out = 0;
     run(20, go, s => { out = Math.max(out, Math.hypot(s.x - berth.x, s.z - berth.z)); if (box) gap = Math.min(gap, keelGap(s, box)); });
     assert(out > .02 && out < .07, `${berth.id}: rubs ${out}`);
+    // casting off: clear of the fenders first, the bow turned to the open water, then handed over under way
     boat.cast();
-    assert(boat.state.moored === null && boat.near()?.id === berth.id);
-    run(5, go);
-    assert(Math.hypot(boat.state.x - berth.x, boat.state.z - berth.z) > 15 && !boat.state.aground, `${berth.id}: W drives away`);
+    assert(boat.state.moored === null && boat.near() === null, `${berth.id}: nothing to moor at while casting off`);
+    let vx = 0, vz = 0, jolt = 0;
+    const smooth = s => { jolt = Math.max(jolt, Math.hypot(s.vx - vx, s.vz - vz) * 60); vx = s.vx; vz = s.vz; if (box) gap = Math.min(gap, keelGap(s, box)); assert(!s.aground, `${berth.id}: aground while leaving`); };
+    run(L.castTime + .05, go, smooth);
+    assert(boat.near()?.id === berth.id && boat.state.speed > 3, `${berth.id}: under way after casting off`);
+    const swung = Math.abs(Math.atan2(Math.sin(boat.state.heading - berth.heading), Math.cos(boat.state.heading - berth.heading)));
+    assert(Math.abs(swung - berth.swing) < .06, `${berth.id}: the bow swings ${swung}`);
+    run(4, go, smooth);
+    assert(jolt < 14, `${berth.id}: casts off without a jolt: ${jolt} m/s2`);
+    assert(Math.hypot(boat.state.x - berth.x, boat.state.z - berth.z) > 20, `${berth.id}: W drives away`);
+    // straight on out of the harbour there is nothing but water
+    if (berth.swing) {
+      run(4, go, s => assert(!s.aground && shallowest(s) > 1, `${berth.id}: straight on is open water`));
+      const ox = berth.turn.x - berth.x, oz = berth.turn.z - berth.z, away = ((boat.state.x - berth.x) * ox + (boat.state.z - berth.z) * oz) / Math.hypot(ox, oz);
+      assert(away > 45, `${berth.id}: straight on leads out to sea: ${away} m`);
+    }
+    boat.settle(berth); boat.cast(-1);
+    run(L.castTime, { forward: -1, turn: 0 }, smooth);
+    assert(boat.state.speed < -1.5, `${berth.id}: S backs away ${boat.state.speed}`);
     boat.settle(berth);
     assert(boat.state.moored === berth.id && boat.state.x === berth.x && boat.state.z === berth.z && boat.state.speed === 0);
   }
   assert(docked >= 16 * 3 && farSide > 5, `dockings ${docked}, from beyond the jetty ${farSide}`);
   assert(gap > 1.2, `docking never touches the jetty: ${gap}`);
   assert(quickest < 10, `docking stays smooth: ${quickest} m/s`);
-  report.docking = { docked, farSide, gap: +gap.toFixed(2), quickest: +quickest.toFixed(1) };
+  report.docking = { docked, farSide, keel: +keel.toFixed(2), longest: +longest.toFixed(1), gap: +gap.toFixed(2), quickest: +quickest.toFixed(1) };
 }
 // --- the cameras -----------------------------------------------------------------------------------------------------
 const forward = q => ({ x: -2 * (q[0] * q[2] + q[3] * q[1]), y: -2 * (q[1] * q[2] - q[3] * q[0]), z: -(1 - 2 * (q[0] * q[0] + q[1] * q[1])) });

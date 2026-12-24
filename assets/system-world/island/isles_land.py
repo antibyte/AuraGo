@@ -1,6 +1,6 @@
 """Ground of the four small islands the visitor can land on: trails, standing places, beaches (numpy only).
 
-Used by island.py (heights and masks) and by models/isles.py (which sets steps, jetties and props on this ground).
+The last part dredges the harbour fairway for the boat. Used by island.py (heights and masks) and by models/isles.py (which sets steps, jetties and props on this ground).
 World metres; heights above the sea. The runtime table ui/js/desktop/apps/sysworld-isles.js repeats these places."""
 import numpy as np
 
@@ -59,4 +59,14 @@ def shape(X, Z, h, n1, n3):
         jx, jz, (ox, oz), k = I['jetty']; u = (X - jx) * ox + (Z - jz) * oz; v = np.abs(-(X - jx) * oz + (Z - jz) * ox)
         lane = S(9, 4, v) * S(3.5, 8, u) * S(40, 30, u); h = np.where(lane > 0, np.minimum(h, h + (-2.4 - h) * lane), h)      # water under the hull
         under = S(4.5, 2.2, v) * S(-.5, 1.2, u) * S(6, 3, u); h = np.where(under > 0, np.minimum(h, h + (.35 - .42 * np.clip(u, 0, 9) - h) * under), h)
-    return h, trod
+    return fairway(X, Z, h, n1, n3), trod
+
+
+# The dredged way out of the harbour, between the channel buoys (sysworld-harbour.js ISLAND_BUOYS): middle line, half width, depth.
+FAIRWAY = dict(line=[(18, 84), (15, 98), (14, 124)], half=21, soft=15, depth=2.9)
+
+
+def fairway(X, Z, h, n1, n3):
+    d, _ = trail_at(X, Z, [(x, z, 0) for x, z in FAIRWAY['line']])
+    k = S(FAIRWAY['half'] + FAIRWAY['soft'], FAIRWAY['half'], d + 3.5 * n1 + 1.2 * n3) * (h < 0)
+    return np.where(k > 0, np.minimum(h, h + (-FAIRWAY['depth'] + .35 * n1 + .25 * n3 - h) * k), h)

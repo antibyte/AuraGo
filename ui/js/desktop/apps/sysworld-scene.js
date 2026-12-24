@@ -624,6 +624,7 @@ export async function createCity(host, options) {
     const boatState = visit.boatState(), step = reduced ? 0 : dt, night = 1 - mood.day;
     nature.wake.step(step, boatState);
     boat.update(dt, boatState, view, visit.view());
+    nature.wake.uniforms.swWakeLamp.value=boatState?boat.beam:0;
     spray.step(step, boatState);
     isleProps.update(step, seaTime, night); stands.update(view); arcadeHall.update(step, view, night); booth.update(step, night);
     const key = [busy, mood.day.toFixed(1), mood.evening.toFixed(1), mood.weather].join();

@@ -288,7 +288,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
     drive.forward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
     drive.turn = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
     drive.boost = keys.has('ShiftLeft');
-    if (tied && drive.forward) { tied = false; craft.cast(); }
+    if (tied && drive.forward) { tied = false; craft.cast(drive.forward); }
     if (hintLeft > 0) hintLeft = drive.forward || drive.turn || drive.boost ? 0 : Math.max(0, hintLeft - dt);
     craft.advance(dt, t, drive);
     const cam = boatView(dt, t);

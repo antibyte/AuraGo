@@ -61,7 +61,7 @@ export const MESH_WAVES = 6;
 export const idleWake = () => ({
   swWakeMap: { value: null }, swWakeHeight: { value: null }, swWakeFrame: { value: new THREE.Vector4(0, 0, 1, 0) },
   swWakeVee: { value: 0 }, swWakeHull: { value: new THREE.Vector4(0, 0, 1, 0) }, swWakeHullY: { value: new THREE.Vector3() },
-  swWakeHullSize: { value: new THREE.Vector2() },
+  swWakeHullSize: { value: new THREE.Vector2() }, swWakeLamp: { value: 0 },
 });
 // Reads the wake at world xz. With the maps around the boat (swWakeFrame.w = 1) this is two texture reads that fade
 // towards the border. The low tier compiles a plain V from the boat's pose instead (SW_WAKE_PLAIN, w = 2). Kept free of
@@ -95,7 +95,7 @@ float swWakeAir(vec2 p){vec2 uv=swWakeUv(p);return textureLod(swWakeMap,uv,0.0).
 // Half beam of the race boat at 17 stations from x = -4.25 in steps of 0.5 m, cut from its model at two heights
 // (waterline and 0.35 m above it). The sea inside the open cockpit part of this is not drawn, at any trim and heel.
 const HULL_GLSL = `
-uniform vec3 swWakeHullY;uniform vec2 swWakeHullSize;
+uniform vec3 swWakeHullY;uniform vec2 swWakeHullSize;uniform float swWakeLamp;
 const float swHullMid[17]=float[17](0.52,1.07,1.11,1.14,1.16,1.17,1.15,1.12,1.10,1.04,0.89,0.68,0.44,0.18,0.0,0.0,0.0);
 const float swHullTop[17]=float[17](0.55,1.11,1.15,1.18,1.21,1.23,1.21,1.18,1.14,1.09,1.00,0.86,0.73,0.55,0.29,0.04,0.0);
 // How much of what is seen below the surface at p lies under the hull: shaded, and hidden in its churned water.
@@ -544,6 +544,21 @@ void main(){
   }
   color+=spec*surface*(onSand>0.5?0.25:1.0);
 
+  // ---- the boat's search light: a long field that widens with the distance and breaks up in the waves ----
+  vec3 beam=vec3(0.0);
+#ifndef SW_WAKE_PLAIN
+  if(swWakeLamp>0.0&&onSand<0.5){
+    vec2 f=swWakeHull.zw;
+    vec3 way=P-vec3(swWakeHull.x+f.x*2.2,swWakeHullY.x+1.13,swWakeHull.y+f.y*2.2);
+    float reach=max(length(way),0.5);way/=reach;
+    vec2 off=vec2(dot(way.xz,vec2(-f.y,f.x))/0.17,(way.y+0.045)/0.062);
+    beam=vec3(1.0,0.84,0.58)*swWakeLamp*exp(-dot(off,off))*smoothstep(0.0,0.4,dot(way.xz,f))/(1.0+reach*reach/900.0);
+    // the sides of the waves that face the lamp catch it, the water between them hardly
+    float caught=smoothstep(0.03,0.32,dot(N,-way));
+    color+=beam*(vec3(0.035,0.075,0.085)+caught*(0.28+0.5*caught));
+  }
+#endif
+
   // ---- foam ----
   if(foam>0.015){
     float alpha=swSeaLace(shoreAt,inland*carried,clamp(foam,0.0,1.0));
@@ -571,10 +586,14 @@ void main(){
     // (a threshold, not a faint mix: a few percent of sunlit white on dark water already reads as a drawn line)
     alpha=max(alpha,smoothstep(0.16,0.62,wake.z*(0.2+1.6*smoothstep(0.38,0.72,froth*0.55+clots*0.65)))*(0.6+0.3*grain));
     // lit like the shore foam; its heaps turn towards and away from the sun
+    // and every clot has a side towards the sun: the same pattern read a little further that way
+    vec2 sunward=normalize(L.xz+vec2(1e-4))*0.055;
+    float heap=froth*0.6+grain*0.4-texture(swSeaPattern,(P.xz+sunward*2.2)/1.45+swSeaClock*vec2(0.017,0.011)).g*0.6-texture(swSeaPattern,(P.xz+sunward)/0.53-swSeaClock*vec2(0.031,0.009)).g*0.4;
+    float form=clamp(0.5+heap*1.5,0.0,1.0)*(1.0-smoothstep(0.05,0.3,footprint))+0.5*smoothstep(0.05,0.3,footprint);
     float relief=clamp(1.0+(dot(N,L)-L.y)*0.9,0.62,1.35)*(0.84+0.3*froth*fresh+0.16*(1.0-fresh));
-    vec3 white=vec3(0.82,0.85,0.86)*(swSeaSunLight*lit*(0.27+0.08*max(L.y,0.0))+skyUp*0.9+swSeaSunLight*0.04)*relief;
+    vec3 white=vec3(0.82,0.85,0.86)*(swSeaSunLight*lit*(0.27+0.08*max(L.y,0.0))*(0.3+1.1*form)+skyUp*(0.55+0.4*form)+swSeaSunLight*0.03)*relief;
     white*=mix(vec3(0.84,0.95,0.98),vec3(1.0),max(fresh,wake.z));
-    color=mix(color,white,clamp(alpha,0.0,0.95));
+    color=mix(color,white+beam*0.7,clamp(alpha,0.0,0.95));
   }
   gl_FragColor=vec4(color,1.0);
   #include <tonemapping_fragment>

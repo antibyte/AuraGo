@@ -20,7 +20,8 @@ export const TERMINALS = Object.freeze([
   { id: 'quay', x: 30, z: 73, angle: 0 },
   { id: 'market', x: 55, z: -51, angle: 0 },
   { id: 'atrium', x: 0, z: -61.5, angle: 0 },
-  { id: 'west', x: -79, z: 1, angle: Math.PI / 2 },
+  // on the level landing: a slope along the glass would shear the picture
+  { id: 'west', x: -79, z: 7.2, angle: Math.PI / 2 },
   { id: 'plaza', x: 8, z: 32, angle: 0 },
   { id: 'light', x: 66.2, z: 234.6, angle: -2.47, world: true },
 ].map(Object.freeze));
@@ -79,7 +80,8 @@ export function createTerminalStands({ group, load, addStop, traffic, loadWorld,
     return lamps < .55 ? 1.1 - .1 * lamps / .55 : 1 - .38 * Math.min(1, (lamps - .55) / .45);
   };
   function glassMaterial(world) {
-    const material = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, roughness: .16, metalness: 0, envMapIntensity: .25 });
+    // rough for the lights: a polished glass mirrored the sun and the lamps as white discs over the text
+    const material = new THREE.MeshPhysicalMaterial({ color: 0x000000, emissive: 0xffffff, roughness: .62, metalness: 0, envMapIntensity: .2, specularIntensity: .3 });
     material.name = 'terminal-glass';
     if (world) { material.defines = { ...material.defines, SW_WORLD: '' }; material.userData.world = true; }
     // dark until the first picture arrives

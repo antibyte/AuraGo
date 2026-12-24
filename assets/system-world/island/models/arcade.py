@@ -7,7 +7,7 @@ Nodes the runtime uses: `screen` (flat quad, UV 0..1, the picture and the place 
 import sys, os, math; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, HERE)
 import numpy as np, bpy
 from kit import *
-from forms import TAU, curve, outline, normals2, rise, plate, sweep
+from forms import TAU, curve, outline, normals2, rise, plate, spline, sweep
 from furniture import N, lathe, ring, pearl, pillow, slats
 from kit_parts import Kit, make, lily
 
@@ -214,17 +214,17 @@ def booth(K, q):
     band = [r(1.05, 2.24), r(1.09, 2.27), r(1.09, 2.30)]; M.grid(np.array([r(.96, 2.235)] + band), 'bronze', close_u=True); K['sign'].grid(np.array([r(1.075, 2.30), r(1.075, 2.50)]), 'warm', close_u=True); hood = [(1.10, 2.50), (1.12, 2.53), (1.10, 2.56), (1.0, 2.62), (.80, 2.70), (.52, 2.765), (.22, 2.80), (.06, 2.81)]; M.grid(np.array([r(.9, 2.50)] + [r(k, y) for k, y in hood]), 'copper', close_u=True, mats=lambda i, j: 'bronze' if i < 3 else 'copper'); M.grid(np.array([r(.02, 2.232), r(.98, 2.232)]), 'lime', close_u=True); lathe(M, [(.05, 2.80), (.035, 2.84), (.05, 2.86)], q, 'bronze', n=(16, 9, 5)); pearl(M, (0, 2.90, 0), .055, q); ring(K['lamp'], 2.215, .16, .018, 'warm', q)
     def handset(m, c, s, yaw, mat): u = np.linspace(-1, 1, N(q, 17, 9, 5)); p = np.stack([u * .15 * s, .045 * s * (1 - u * u) + 0 * u, 0 * u], -1); rr = s * (.017 + .013 * smooth(.62, .82, np.abs(u))); k = m.mark(); m.tube(p, rr, mat, N(q, 10, 6, 4)); [m.tube([(e * .137 * s, .010 * s, 0), (e * .140 * s, -.030 * s, 0)], [.031 * s, .034 * s], mat, N(q, 12, 7, 4)) for e in (-1, 1)]; cy, sy = math.cos(yaw), math.sin(yaw); m.move(k, lambda v: np.stack([v[:, 0] * cy + v[:, 2] * sy, v[:, 1], -v[:, 0] * sy + v[:, 2] * cy], -1) + np.array(c))
     if q < 2: [handset(M, (.605 * math.sin(a), 2.395, .605 * math.cos(a)), 1.0, a, 'bronze') for a in (0, math.pi / 2, math.pi, -math.pi / 2)]
-    # Telephone on the back wall: body, display, keys, hook, armoured cord, shelf with books.
+    # Telephone on the back wall, red lacquer with bronze and cream keys: body, display, keys, hook, armoured cord, shelf with books.
     Z = -.50; tilt = lambda v: v; M.box((0, 1.33, Z + .02), (.40, .66, .03), 'mahogany', bevel=.012 if q < 2 else 0); prof = [(Z + .16, 1.06), (Z + .185, 1.10), (Z + .185, 1.24), (Z + .125, 1.46), (Z + .125, 1.60), (Z + .10, 1.625), (Z + .035, 1.625), (Z + .035, 1.06)]
-    for s in (-1, 1): p = np.array([(s * .14, y, z) for z, y in prof]); face(M, p, [(z, y) for z, y in prof], 'steel', flip=s > 0)
-    F = Front(M, prof + [prof[0]], .14, q); [F.span(i, m) for i, m in ((0, 'bronze'), (1, 'steel'), (2, 'steel'), (3, 'steel'), (4, 'bronze'), (5, 'steel'), (7, 'steel'))]; S = K['screen']; e = .003; quad = [[F.at(3, -.065, .12, e), F.at(3, .105, .12, e)], [F.at(3, -.065, .88, e), F.at(3, .105, .88, e)]]; K.pivot['screen'] = np.mean(quad, (0, 1)); S.grid(quad, 'screen', uv=[[(0, 0), (1, 0)], [(0, 1), (1, 1)]], smooth_=False); M.tube([quad[0][0], quad[0][1], quad[1][1], quad[1][0]], .005, 'bronze', N(q, 6, 4, 3), closed=True)
+    for s in (-1, 1): p = np.array([(s * .14, y, z) for z, y in prof]); face(M, p, [(z, y) for z, y in prof], 'lacquer', flip=s > 0)
+    F = Front(M, prof + [prof[0]], .14, q); [F.span(i, m) for i, m in ((0, 'bronze'), (1, 'lacquer'), (2, 'lacquer'), (3, 'lacquer'), (4, 'bronze'), (5, 'lacquer'), (7, 'lacquer'))]; S = K['screen']; e = .003; quad = [[F.at(3, -.065, .12, e), F.at(3, .105, .12, e)], [F.at(3, -.065, .88, e), F.at(3, .105, .88, e)]]; K.pivot['screen'] = np.mean(quad, (0, 1)); S.grid(quad, 'screen', uv=[[(0, 0), (1, 0)], [(0, 1), (1, 1)]], smooth_=False); M.tube([quad[0][0], quad[0][1], quad[1][1], quad[1][0]], .005, 'bronze', N(q, 6, 4, 3), closed=True)
     if q < 2:
-        for i in range(12): F.bar(K['keys'], 2, -.022 + .046 * (i % 3), .80 - .205 * (i // 3), (.034, .032, .009), 'white' if i not in (9, 11) else 'lacquer', bevel=.003)
+        for i in range(12): F.bar(K['keys'], 2, -.022 + .046 * (i % 3), .80 - .205 * (i // 3), (.034, .032, .009), 'white' if i not in (9, 11) else 'bronze', bevel=.003)
         if q == 0:
             tt, nn = F.axes(2)
             for i, g in enumerate('123456789*0#'): c = F.at(2, -.022 + .046 * (i % 3), .80 - .205 * (i // 3), .0092); letters(K['keys'], g, .024, .0006, lambda u, v, w, c=c: c + np.array([u, 0, 0]) + tt * v + nn * w, 'dark', 1)
         F.bar(M, 1, .04, .50, (.16, .070, .006), 'bronze', bevel=.002); F.bar(M, 1, .04, .55, (.050, .005, .003), 'dark', .006); F.bar(M, 1, -.075, .50, (.030, .060, .014), 'bronze', bevel=.003)
-        for i, m in enumerate(('leather', 'white', 'lacquer')): M.box((.03, .985 + .028 * i, Z + .15), (.24 - .015 * i, .024, .18), m, yaw=.1 - .08 * i, bevel=.003 if q == 0 else 0)
+        for i, m in enumerate(('leather', 'white', 'maple')): M.box((.03, .985 + .028 * i, Z + .15), (.24 - .015 * i, .024, .18), m, yaw=.1 - .08 * i, bevel=.003 if q == 0 else 0)
     M.box((0, .955, Z + .15), (.62, .035, .28), 'wood', bevel=.010 if q < 2 else 0); [M.tube([(s * .24, .94, Z + .26), (s * .24, .80, Z + .03)], .010, 'bronze', 6) for s in (-1, 1)]
     hk = np.array([-.105, 1.36, Z + .185]); M.tube([hk + [0, .115, -.05], hk + [0, .115, .012], hk + [0, .135, .022]], .008, 'bronze', N(q, 7, 5, 3)); M.tube([hk + [0, -.12, -.03], hk + [0, -.12, .012], hk + [0, -.10, .022]], .008, 'bronze', N(q, 7, 5, 3))
     # Receiver hangs upright: ear piece on top. The handset is built lying, so it is turned.
@@ -233,15 +233,26 @@ def booth(K, q):
 
 
 def terminal(K, q):
-    """Information terminal: a stone foot, a bent bronze stem, a sloped glass desk of .80 x .50 m and a lily of light above."""
-    M = K['structure']; lathe(M, [(.40, 0), (.40, .05), (.36, .085), (.17, .11), (.13, .14)], q, 'stone', n=(48, 24, 12)); ring(M, .092, .35, .008, 'bronze', q); ring(M, .115, .20, .010, 'aqua', q)
-    P = curve([(0, .10, 0), (0, .45, .015), (0, .80, -.02), (0, 1.02, -.09)], N(q, 22, 12, 6)); T = np.gradient(P, axis=0); O = np.stack([0 * P[:, 0], -T[:, 2], T[:, 1]], -1); O /= np.linalg.norm(O, axis=1, keepdims=True); w = np.interp(np.linspace(0, 1, len(P)), [0, .3, .75, 1], [.26, .15, .17, .44]); sweep(M, P, w, .075, q, 7 if q == 0 else 5 if q == 1 else 3, mat='lime', rim='bronze', up=O, bulge=.10)
-    a = math.radians(38); c = np.array([0, 1.115, .02]); t = np.array([0, math.sin(math.pi / 2 - a), -math.cos(math.pi / 2 - a)]); n = np.array([0, -t[2], t[1]]); n = n if n[1] > 0 else -n; on = lambda x, y, h=0: c + np.array([x, 0, 0]) + t * y + n * h; W, H = .80, .50
-    k = N(q, 56, 32, 16); o = outline(k, W / 2 + .055, H / 2 + .055, 9); r = lambda s, h: np.array([on(p[0] * s, -p[1] * s, h) for p in o])
-    M.grid(np.array([r(.02, -.070), r(.62, -.068), r(.88, -.050), r(.985, -.022), r(1, -.006), r(1, .004), r(.985, .012)]), 'bronze', close_u=True, mats=lambda i, j: 'wood' if i < 3 else 'bronze'); i_ = outline(k, W / 2 + .004, H / 2 + .004, 60); q_ = lambda h: np.array([on(p[0], -p[1], h) for p in i_]); M.grid(np.array([r(.985, .012), r(.965, .012), q_(.008), q_(-.004)]), 'visor', close_u=True, mats=lambda i, j: ('bronze', 'visor', 'visor')[i])
+    """Information terminal: a stone foot, a bent lime stem, a sloped glass desk of .80 x .50 m under a slim picture light.
+    Everything stays below 1.5 m: a lamp above the glass stood in the visitor's view (eye 2.4 m)."""
+    M = K['structure']; lathe(M, [(.40, 0), (.40, .05), (.36, .085), (.17, .11), (.13, .14), (0, .145)], q, 'stone', n=(48, 24, 12)); ring(M, .092, .35, .008, 'satin', q); ring(M, .115, .20, .010, 'aqua', q)
+    # the stem ends inside the desk
+    P = curve([(0, .10, 0), (0, .45, .015), (0, .80, -.035), (0, .99, -.075), (0, 1.11, -.040)], N(q, 24, 13, 7)); T = np.gradient(P, axis=0); O = np.stack([0 * P[:, 0], -T[:, 2], T[:, 1]], -1); O /= np.linalg.norm(O, axis=1, keepdims=True); w = spline([(0, .26), (.35, .155), (.70, .165), (1, .30)], np.linspace(0, 1, len(P))).ravel(); first = len(M.v); sweep(M, P, w, .075, q, 7 if q == 0 else 5 if q == 1 else 3, mat='lime', rim='satin', up=O, bulge=.10)
+    front = np.concatenate([np.reshape(v, (-1, 3)) for v in M.v[first:]]); front = front[(abs(front[:, 1] - .62) < .07) & (abs(front[:, 0]) < .03)][:, 2].max()
+    a = math.radians(38); c = np.array([0, 1.115, .02]); t = np.array([0, math.cos(a), -math.sin(a)]); n = np.array([0, math.sin(a), math.cos(a)]); on = lambda x, y, h=0: c + np.array([x, 0, 0]) + t * y + n * h; W, H = .80, .50
+    corner = N(q, 8, 4, 2); frame = lambda w, h, r: rounded([(-w, -h), (w, -h), (w, h), (-w, h)], r, corner); o = frame(W / 2 + .055, H / 2 + .055, .075); i_ = frame(W / 2 + .004, H / 2 + .004, .012); r = lambda s, h: np.array([on(p[0] - np.sign(p[0]) * min(s, abs(p[0])), p[1] - np.sign(p[1]) * min(s, abs(p[1])), h) for p in o]); q_ = lambda h: np.array([on(p[0], p[1], h) for p in i_])
+    # wooden back and rim (a bronze one threw the noon sun over the tabs), a bronze line, black glass around the picture
+    M.grid(np.array([r(1, -.070), r(.12, -.068), r(.045, -.056), r(.008, -.030), r(0, -.018), r(0, .004), r(.005, .012), r(.013, .012)]), 'satin', close_u=True, mats=lambda i, j: 'wood' if i < 6 else 'satin'); M.grid(np.array([r(.013, .012), r(.0145, .010), q_(.008), q_(-.004), np.array([on(p[0] * .97, p[1] * .97, -.004) for p in i_])]), 'visor', close_u=True, mats=lambda i, j: 'visor' if i else 'satin')
     S = K['screen']; e = .001; quad = [[on(-W / 2, -H / 2, e), on(W / 2, -H / 2, e)], [on(-W / 2, H / 2, e), on(W / 2, H / 2, e)]]; K.pivot['screen'] = on(0, 0, e); S.grid(quad, 'screen', uv=[[(0, 0), (1, 0)], [(0, 1), (1, 1)]], smooth_=False)
-    back = curve([on(0, H / 2 - .05, -.05), on(0, H / 2 + .10, -.075), (0, 1.80, -.24), (0, 2.12, -.18), (0, 2.27, .02), (0, 2.24, .16)], N(q, 34, 18, 9)); M.tube(back, np.linspace(.024, .012, len(back)), 'bronze', N(q, 10, 6, 4)); lily(M, (0, 2.12, .17), .15, q)
-    if q < 2: M.box((0, .60, .075), (.10, .10, .006), 'bronze', bevel=.003 if q == 0 else 0); lathe(M, [(0, 0)] if False else [(.022, .0), (.020, .006), (0, .008)], q, 'aqua', (0, .597, .078), (14, 8, 5))
+    # picture light: a hood open towards the glass, a warm rod in it, two arms from the back
+    hood = lambda x, ang, rad: on(x, H / 2 + .105, .078) + (t * math.cos(ang + .5) + n * math.sin(ang + .5)) * rad; k = N(q, 13, 8, 4); arc = np.linspace(-1.75, 1.75, k); L = .29; xs = [-L, -L + .003, -L + .012, L - .012, L - .003, L]; f = [.02, .7, 1, 1, .7, .02]
+    M.grid(np.array([[hood(x, g, .030 * s) for x, s in zip(xs, f)] for g in arc] + [[hood(x, g, .0255 * s) for x, s in zip(xs, f)] for g in arc[::-1]] + [[hood(x, arc[0], .030 * s) for x, s in zip(xs, f)]]), 'satin')
+    M.tube([hood(x, 0, 0) - t * .006 for x in (-L + .03, L - .03)], .0095, 'warm', N(q, 9, 6, 4))
+    for x in (-.17, .17): M.tube(curve([on(x, .16, -.066), on(x, .27, -.078), on(x, .355, -.045), on(x, .383, .030), on(x, .372, .076)], N(q, 18, 9, 5)), .0075, 'satin', N(q, 8, 5, 3))
+    # the sign on the stem: an i in light
+    if q < 2:
+        k = N(q, 32, 18, 9); g = np.linspace(0, TAU, k, endpoint=False); disc = lambda rad, h: np.stack([rad * np.cos(g), .62 + rad * np.sin(g), 0 * g + front + h], -1); M.grid(np.array([disc(.052, -.03), disc(.052, .004), disc(.049, .008), disc(.043, .008), disc(.040, .004), disc(.0004, .004)]), 'satin', close_u=True, mats=lambda i, j: 'aqua' if i == 4 else 'satin')
+        if q == 0: letters(M, 'i', .070, .005, lambda u, v, w: (u, .619 + v, front + .003 + w), 'satin', q)
 
 
 SET = {'cabinet-upright': upright, 'cabinet-racer': racer, 'cabinet-pinball': pinball, 'games-hall': games, 'phone-booth': booth, 'info-terminal': terminal}

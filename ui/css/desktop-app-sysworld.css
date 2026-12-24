@@ -569,7 +569,9 @@
 }
 
 /* Information terminals: the picture is on the glass in the scene; these lie over it for keys, taps and screen readers. */
-.sysworld .sw-terminal { position: absolute; z-index: 40; outline: none; touch-action: none; user-select: none; }
+.sysworld .sw-terminal, .sysworld .sw-terminal:focus-visible { position: absolute; z-index: 40; outline: none; touch-action: none; user-select: none; }
+/* The reader looks at the glass alone: bars and labels step aside until the view is given back. */
+.sysworld:has(> .sw-terminal) > :is(.sysworld-hud, .sw-labels, .sw-world) { visibility: hidden; }
 .sysworld .sw-terminal-hit { position: absolute; margin: 0; padding: 0; min-width: 0; min-height: 0; border: 0; background: none; box-shadow: none; opacity: 0; cursor: pointer; appearance: none; }
 /* The focus ring is drawn on the glass; forced colours cannot see into it. */
 @media (forced-colors: active) {

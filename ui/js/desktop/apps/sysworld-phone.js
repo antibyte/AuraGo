@@ -177,7 +177,7 @@
             });
             const hang = button('hangup', () => hangUp(false));
             hang.innerHTML = svg('hangUp');
-            label(hang, text('hangup', 'Hang up'));
+            label(hang, text('hangup', 'Hang up')); hang.title += ' (E)'; hang.setAttribute('aria-keyshortcuts', 'E');
             row.append(mute, captions, hang);
             view.append(caption, row);
             c.view = { view, caption, who, words, row, mute, captions, hang };
