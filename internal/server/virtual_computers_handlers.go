@@ -1001,6 +1001,11 @@ func handleVirtualComputersTask(s *Server) http.HandlerFunc {
 	}
 }
 
+// virtualComputerPreviewPath is the address of the page that a guest shows on port.
+func virtualComputerPreviewPath(machineID string, port int) string {
+	return "/api/virtual-computers/machines/" + url.PathEscape(machineID) + "/web/" + strconv.Itoa(port) + "/"
+}
+
 func handleVirtualComputerPreviewProxy(s *Server, machineID, tail string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		scope := desktopMethodScope(r.Method)
@@ -1093,6 +1098,8 @@ func handleVirtualComputerPreviewProxy(s *Server, machineID, tail string) http.H
 						resp.Header.Add("Set-Cookie", value)
 					}
 				}
+				// The page shares the origin of AuraGo, so the browser does not tell who opens it.
+				leavePreview(r, resp, previewRequestOrigin(r), virtualComputerPreviewPath(machineID, port), s.ConfigSnapshot().Server.UILanguage)
 				return nil
 			},
 			ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

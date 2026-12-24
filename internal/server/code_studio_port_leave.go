@@ -5,23 +5,25 @@ import (
 	"html"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
 	"aurago/internal/i18n"
 )
 
-// The way from a port to another host. A browser adds a cookie with SameSite=Strict by who
-// has started a navigation, whatever hosts lie on its way. When AuraGo has opened the page
-// of a port and its server redirects, a foreign host can therefore send the browser back to
-// AuraGo as the user. A page in between starts a navigation of its own, and it is nobody:
-// its sandbox gives it no origin.
+// The way from the page of a port, a Store app or a virtual computer to another host. A
+// browser adds a cookie with SameSite=Strict by who has started a navigation, whatever hosts
+// lie on its way. When AuraGo has opened the page and its server redirects, a foreign host
+// can therefore send the browser back to AuraGo as the user. A page in between starts a
+// navigation of its own, and it is nobody: its sandbox gives it no origin.
 
 // openedFromOutside reports whether r opens a page and somebody else than the page before
-// it may have started that: AuraGo, the user or somebody the browser does not name. What
-// the page itself starts carries no login of AuraGo anyway, and a page in between would
-// take the place of an app that only offers a download.
-func (g *codeStudioPortGrant) openedFromOutside(r *http.Request) bool {
+// it may have started that: AuraGo, the user or somebody the browser does not name. itself
+// is how the browser calls the page, if that tells it from AuraGo. What the page itself
+// starts carries no login of AuraGo anyway, and a page in between would take the place of an
+// app that only offers a download.
+func openedFromOutside(r *http.Request, itself ...string) bool {
 	if r.Method != http.MethodGet {
 		return false // only the page itself sends a form here
 	}
@@ -38,11 +40,37 @@ func (g *codeStudioPortGrant) openedFromOutside(r *http.Request) bool {
 			return false
 		}
 	}
-	itself := "same-origin"
+	return !slices.Contains(itself, strings.ToLower(r.Header.Get("Sec-Fetch-Site")))
+}
+
+// opensPort is openedFromOutside for the page of a port.
+func (g *codeStudioPortGrant) opensPort(r *http.Request) bool {
 	if g.mode == codeStudioPortPath {
-		itself = "cross-site" // it has no origin, and AuraGo is what has the same one
+		return openedFromOutside(r, "cross-site") // it has no origin, and AuraGo is what has the same one
 	}
-	return !strings.EqualFold(r.Header.Get("Sec-Fetch-Site"), itself)
+	return openedFromOutside(r, "same-origin")
+}
+
+// leavePreview gives the browser the page in between when resp, the answer to r, leads away
+// from a Store app or a virtual computer. The app has the address origin and everything
+// below prefix. A redirect to AuraGo leaves it as well.
+func leavePreview(r *http.Request, resp *http.Response, origin, prefix, lang string, itself ...string) {
+	location := resp.Header.Get("Location")
+	if location == "" || !codeStudioPortFollows(resp) || !openedFromOutside(r, itself...) {
+		return
+	}
+	resp.Header.Set("Location", location) // of several, each browser takes another one
+	page, known := (codeStudioPortAddress{}).resolve(origin + r.URL.EscapedPath())
+	to, ok := page.resolve(location)
+	stays := known && to.scheme == page.scheme && to.host == page.host && to.port == page.port && strings.HasPrefix(to.path, prefix)
+	if ok && to.other == "" && !stays {
+		leaveCodeStudioPort(resp, to.String(), lang)
+	}
+}
+
+// codeStudioPortFollows reports whether a browser goes to the Location of resp.
+func codeStudioPortFollows(resp *http.Response) bool {
+	return slices.Contains([]int{301, 302, 303, 307, 308}, resp.StatusCode)
 }
 
 // foreign reports whether raw is a web address that belongs neither to the page nor to

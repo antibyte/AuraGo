@@ -97,6 +97,14 @@ func previewRequestSecure(r *http.Request) bool {
 	return r.TLS != nil || (trusted && r.Header.Get("X-Forwarded-Proto") == "https")
 }
 
+// previewRequestOrigin is the address below which the browser has sent r.
+func previewRequestOrigin(r *http.Request) string {
+	if previewRequestSecure(r) {
+		return "https://" + previewRequestAuthority(r)
+	}
+	return "http://" + previewRequestAuthority(r)
+}
+
 func previewResourceHost(domain string, resource previewResource) string {
 	hash := sha256.Sum256([]byte(resource.kind + "\x00" + resource.id + "\x00" + resource.port))
 	return "app-" + hex.EncodeToString(hash[:16]) + "." + domain
@@ -398,6 +406,7 @@ func (s *Server) servePreviewProxy(w http.ResponseWriter, r *http.Request, grant
 				}
 				resp.Header.Set("Location", location.String())
 			}
+			leavePreview(r, resp, "https://"+grant.authority, "/", s.ConfigSnapshot().Server.UILanguage, "same-origin")
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

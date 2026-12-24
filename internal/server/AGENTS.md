@@ -984,7 +984,13 @@ Server-owned HTTP and cross-component integration contracts.
   redirect. Keep that page without script and without `allow-same-origin`;
   `allow-scripts` is what lets it go on. `Refresh` needs no such page. Not closed: in a
   tab of `gateway` and `localhost` mode, a service worker of the page can answer a
-  navigation of AuraGo with any redirect. Verify `TestCodeStudioPortLeavesThroughAPage`
+  navigation of AuraGo with any redirect. Store apps and virtual computers leave through the
+  same page (`leavePreview`, called last in the `ModifyResponse` of their proxies, on what the
+  browser would get), also on a redirect to AuraGo itself. Below a path of AuraGo everything
+  outside of that path counts as another host, and clicks get the page too, because nothing
+  tells them from AuraGo. A new proxy for pages of others needs the same call. Verify
+  `TestPreviewLeavesThroughAPage`, `TestPreviewSignsInOnAnotherHost`,
+  `TestCodeStudioPortLeavesThroughAPage`
   and, with `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPortRedirectsInABrowser` and
   `TestCodeStudioPortSignInInABrowser`.
 - `code_studio_port_request.go` decides what the server learns about the user. New

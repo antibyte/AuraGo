@@ -125,12 +125,8 @@ func (s *Server) codeStudioPortUserOf(r *http.Request, workspace string) *codeSt
 		user.access.session = "" // an old cookie does not count: the grant ends when the login is switched on
 	}
 	s.CfgMu.RUnlock()
-	scheme := "http://"
-	if previewRequestSecure(r) {
-		scheme = "https://"
-	}
 	// The browser names its own view of AuraGo in Origin. A proxy can have changed the host.
-	for _, address := range []string{r.Header.Get("Origin"), scheme + previewRequestAuthority(r)} {
+	for _, address := range []string{r.Header.Get("Origin"), previewRequestOrigin(r)} {
 		home, ok := (codeStudioPortAddress{}).resolve(address)
 		if !ok || home.host == "" {
 			continue

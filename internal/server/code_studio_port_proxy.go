@@ -293,7 +293,7 @@ func (g *codeStudioPortGrant) changeResponse(ctx context.Context, r *http.Reques
 	if err != nil {
 		return err
 	}
-	leaves := away != "" && g.openedFromOutside(r)
+	leaves := away != "" && g.opensPort(r)
 	if g.mode != codeStudioPortPath {
 		if g.guarded() {
 			h.Del("Www-Authenticate") // what the user types for it would not arrive
@@ -320,7 +320,7 @@ func (g *codeStudioPortGrant) changeResponse(ctx context.Context, r *http.Reques
 // when it belongs to another host. Refresh needs no such care: the page that is there then
 // goes on by itself.
 func (u codeStudioPortURLs) redirects(resp *http.Response) (away string, err error) {
-	follows := slices.Contains([]int{301, 302, 303, 307, 308}, resp.StatusCode)
+	follows := codeStudioPortFollows(resp)
 	for _, name := range []string{"Location", "Refresh"} {
 		values := resp.Header.Values(name)
 		resp.Header.Del(name)
