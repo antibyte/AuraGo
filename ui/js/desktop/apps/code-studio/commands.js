@@ -107,7 +107,7 @@
         ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', mac: 'Ctrl+Alt+[', writes: false })],
         ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', mac: 'Ctrl+Alt+]', writes: false })],
         ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', writes: true, needsFile: true, run: () => lspRenameSymbolCommand() }],
-        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
+        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix…'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, needsFile: true, run: () => lspQuickFixCommand() }]
     ]);
 
     registerStudioCommands('view', [

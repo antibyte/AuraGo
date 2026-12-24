@@ -99,24 +99,23 @@
         const data = state.lspActReferences || null;
         if (!force && pane.lspActShown === data) return;
         pane.lspActShown = data;
-        const message = (text, extraClass) => `<div class="cs-empty${extraClass ? ' ' + extraClass : ''}">${esc(text)}</div>`;
         if (!data) {
-            pane.innerHTML = message(tr('codeStudio.lspReferencesEmpty', 'Place the cursor on a symbol and press Shift+F12 to list its references.'));
+            pane.innerHTML = emptyPage('references', '', tr('codeStudio.lspReferencesEmpty', 'Place the cursor on a symbol and press Shift+F12 to list its references.'));
             return;
         }
         if (data.status === 'loading') {
-            pane.innerHTML = message(tr('codeStudio.lspReferencesLoading', 'Finding references to {{symbol}}...', { symbol: data.symbol }));
+            pane.innerHTML = lspActWaitingPage(tr('codeStudio.lspReferencesLoading', 'Finding references to {{symbol}}…', { symbol: data.symbol }));
             return;
         }
         if (data.status === 'error') {
-            pane.innerHTML = message(data.message, 'cs-references-error');
+            pane.innerHTML = emptyPage('error', '', data.message, { role: 'alert' });
             return;
         }
         const outside = data.outside
-            ? `<span class="cs-references-outside">${esc(tr('codeStudio.lspReferencesOutside', '{{count}} more results are outside the workspace and not listed.', { count: data.outside }))}</span>`
+            ? `<span class="cs-references-outside">${esc(countedText('codeStudio.lspReferencesOutside', ['1 more result is outside the workspace and not listed.', '{{count}} more results are outside the workspace and not listed.', '{{count}} more results are outside the workspace and not listed.'], data.outside, 0))}</span>`
             : '';
         if (!data.total) {
-            pane.innerHTML = message(tr('codeStudio.lspReferencesNone', 'No references found for {{symbol}}.', { symbol: data.symbol }))
+            pane.innerHTML = emptyPage('references', '', tr('codeStudio.lspReferencesNone', 'No references found for {{symbol}}.', { symbol: data.symbol }))
                 + (outside ? `<div class="cs-references-summary">${outside}</div>` : '');
             return;
         }

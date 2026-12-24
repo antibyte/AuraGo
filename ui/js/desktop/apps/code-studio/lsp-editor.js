@@ -45,7 +45,6 @@
             // Signature help on ( and , plus Ctrl+Shift+Space (Cmd+Shift+Space on macOS).
             cm.signatureHelp(),
             cm.Prec.high(cm.EditorView.domEventHandlers({ mousedown: (event, view) => lspModClick(instance, language, event, view) })),
-            cm.Prec.high(cm.EditorView.clickAddsSelectionRange.of(event => lspAddsCursor(instance, language, event))),
             cm.EditorView.exceptionSink.of(lspExceptionSink),
             extras
         ];
@@ -68,12 +67,13 @@
         return lspActStart(view, editor => lspActGoToTarget(editor, 'definition'));
     }
 
-    // While the server is ready, extra cursors move to Alt+Click, as in VS Code; otherwise the default stays.
-    function lspAddsCursor(instance, language, event) {
-        const conn = lspConnectionOf(instance, language);
-        if (conn && conn.state === 'ready') return event.altKey;
-        return lspIsMac() ? event.metaKey : event.ctrlKey;
-    }
+    // Alt+Click adds a cursor, as in VS Code. Ctrl+Click does it too as long as no server is there to jump with.
+    registerEditorExtension('add-cursor', {
+        create(tab, cm) {
+            const serverJumps = bind(() => !!LSP_PROTOCOL && lspClientState(LSP_PROTOCOL.languageForPath(tab.path)) === 'ready');
+            return cm.EditorView.clickAddsSelectionRange.of(event => event.altKey || ((lspIsMac() ? event.metaKey : event.ctrlKey) && !serverJumps()));
+        }
+    });
 
     // Timeouts and cancelled requests of hover and completion are routine while a server starts or is busy.
     function lspExceptionSink(error) {

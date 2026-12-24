@@ -35,6 +35,17 @@ window.lab = {
         view.focus();
         view.dispatch({ selection: { anchor: at }, scrollIntoView: true });
     },
+    // A click on a word, with keys held. Returns how many cursors there are then.
+    async click(text, keys = {}) {
+        const { view } = lab.tab();
+        const { left, top, bottom } = view.coordsAtPos(view.state.doc.toString().indexOf(text) + 1, 1);
+        const init = { bubbles: true, cancelable: true, button: 0, buttons: 1, detail: 1, clientX: left, clientY: (top + bottom) / 2, ...keys };
+        const target = document.elementFromPoint(init.clientX, init.clientY);
+        target.dispatchEvent(new MouseEvent('mousedown', init));
+        target.dispatchEvent(new MouseEvent('mouseup', { ...init, buttons: 0 }));
+        await csFrame();
+        return view.state.selection.ranges.length;
+    },
     place() {
         const { path, focusedView, view } = lab.tab();
         const { state } = focusedView || view;

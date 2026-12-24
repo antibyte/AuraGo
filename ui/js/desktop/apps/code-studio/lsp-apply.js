@@ -114,7 +114,7 @@
             return { applied: false, reason: 'Code Studio is read-only.' };
         }
         if (target.lspActBusy) {
-            runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...')));
+            runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
         const here = sameWorkspace(target);
@@ -284,7 +284,7 @@
         const summary = !report.count ? tr('codeStudio.lspResultNone', 'Nothing was changed.')
             : countedText('codeStudio.lspResultSummary', ['Applied 1 change in 1 file.', 'Applied {{count}} changes in 1 file.', 'Applied {{count}} changes in {{files}} files.'], report.count, report.files);
         const note = report.buffers && report.files > 1
-            ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers })
+            ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0)
             : '';
         if (report.failures.length) {
             const result = { summary, note, failures: report.failures };

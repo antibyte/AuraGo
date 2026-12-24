@@ -96,10 +96,14 @@
         return line.from + Math.min(Math.max(0, Math.floor(Number(position && position.character) || 0)), line.length);
     }
 
+    // What a language server says is shown as it is, a failure of AuraGo gets its sentence.
     function lspActErrorText(err) {
-        if (!err) return '';
-        if (typeof err === 'string') return err;
-        return String(err.message || err.code || err);
+        return !err || typeof err === 'string' ? err || '' : errorText(err);
+    }
+
+    // The page of a view that waits for a language server.
+    function lspActWaitingPage(text) {
+        return `<div class="cs-empty" role="status"><span class="cs-loader" aria-hidden="true"></span><div class="cs-empty-hint">${esc(text)}</div></div>`;
     }
 
     // lspRequest rejects with Error('timeout'); the client's own timer says "Request timed out".
@@ -209,7 +213,7 @@
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
                 element.dataset.severity = this.severity;
-                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
+                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix…') + ' (' + shortcutText('Ctrl+.') + ')';
                 element.innerHTML = csIcon('quick-fix', 12);
                 return element;
             }

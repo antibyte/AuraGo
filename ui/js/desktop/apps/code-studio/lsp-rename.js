@@ -50,7 +50,7 @@
         const newName = await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
         if (!newName || newName === current || !isLiveInstance(target) || !view.dom.isConnected || view.state.doc !== doc) return;
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
-        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...'), LSP_ACT_TIMEOUT_MS));
+        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
         let edit;
         try {
             edit = await lspActRequest(target, ctx.language, 'textDocument/rename', { textDocument: { uri: ctx.uri }, position, newName });

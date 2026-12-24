@@ -242,7 +242,7 @@
                 ? { label: entry.name, icon: 'folder', keepOpen: true, checked: active.startsWith(entry.path + '/'), type: 'radio', run: () => show(entry.path) }
                 : { label: entry.name, badge: entry.path, checked: entry.path === active, type: 'radio', run: () => openFilePreview(entry.path) }));
             if (entries.length > CRUMB_MENU_FILES) {
-                list.push({ label: tr('codeStudio.moreFiles', '{{count}} more files', { count: formatNumber(entries.length - CRUMB_MENU_FILES) }), icon: 'more', run: () => revealFolder(view.path) });
+                list.push({ label: countedText('codeStudio.moreFiles', ['1 more file', '{{count}} more files', '{{count}} more files'], entries.length - CRUMB_MENU_FILES, 0), icon: 'more', run: () => revealFolder(view.path) });
             }
             return list;
         };

@@ -24,7 +24,8 @@
 
 /* ---- The tree of the calls ------------------------------------------------------------------------------------------- */
 .cs-view[data-view="call-hierarchy"] { display: flex; flex-direction: column; }
-.cs-view[data-view="call-hierarchy"] > .cs-empty { flex: 1; }
+.cs-calls-page { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+.cs-calls-page > .cs-empty { flex: 1 0 auto; }
 .cs-view[data-view="call-hierarchy"] > [hidden] { display: none; }
 .cs-calls-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 0 14px 6px; }
 .cs-calls-title { min-width: 0; overflow: hidden; color: var(--cs-text); font: 500 12px/1.4 var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
@@ -39,6 +40,7 @@
 .cs-calls-turn { display: grid; flex: none; place-items: center; width: 18px; height: 18px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--cs-muted); cursor: pointer; }
 .cs-calls-turn:hover { background: var(--cs-raise-2); color: var(--cs-text); }
 .cs-calls-turn.is-none { visibility: hidden; }
+@media (pointer: coarse) { .cs-calls-turn { position: relative; } .cs-calls-turn::after { position: absolute; inset: -9px -7px -9px -11px; content: ""; } } /* As high as the row, for a finger. */
 .cs-calls-rows .cs-row-label { flex: 0 1 auto; }
 .cs-calls-rows .cs-symbol-holder { flex: 0 1 auto; margin: 0; }
 .cs-calls-rows .cs-symbol-holder:empty { display: none; }

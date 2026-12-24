@@ -62,6 +62,8 @@ var recordedLSPKeys = map[string]string{
 	"textDocument/documentSymbol": "documentSymbol", "workspace/symbol": "workspaceSymbol", "textDocument/inlayHint": "inlayHint",
 	"clangd/inlayHints": "inlayHint", "textDocument/references": "references", "textDocument/implementation": "implementation",
 	"textDocument/typeDefinition": "typeDefinition", "textDocument/prepareCallHierarchy": "prepareCallHierarchy",
+	// The recording asks for the type of "best", which is where the word Satellite is defined.
+	"textDocument/definition":     "typeDefinition",
 	"callHierarchy/incomingCalls": "incomingCalls", "callHierarchy/outgoingCalls": "outgoingCalls",
 }
 
@@ -256,6 +258,14 @@ func TestDesktopCodeStudioCodeIntelligenceBrowser(t *testing.T) {
         return lab.same(seen,['fleet.go:18,store.go:48','store.go:48:17','fleet.go:8:2','store.go:15:6',false]);
     }`)
 
+	step("Ctrl+Click goes to the definition and Alt+Click adds a cursor", `async()=>{
+        const plain=await lab.click('found := false'),alt=await lab.click('best := store',{altKey:true});
+        await lab.click('Satellite{}',{[/Mac/.test(navigator.platform)?'metaKey':'ctrlKey']:true});
+        await csWait(()=>lab.tab().path.endsWith('store.go')&&lab.tab().view,5000);await csFrame();const jump=lab.place();
+        CodeStudioApp.command('navigate-back',[]);await csWait(()=>lab.tab().path.endsWith('fleet.go')&&lab.tab().view,5000);
+        return lab.same([plain,alt,jump],[1,2,'store.go:15:6']);
+    }`)
+
 	step("the calls are a tree for the keyboard, in both directions", `async()=>{
         lab.caret('Highest(from');csKey(lab.tab().view.contentDOM,{key:'H',code:'KeyH',altKey:true,shiftKey:true});
         await csWait(()=>lab.calls().length===2,5000);await csWait(()=>document.activeElement.closest('.cs-calls-row'),2000);
@@ -329,12 +339,17 @@ func TestDesktopCodeStudioWithoutLanguageServerBrowser(t *testing.T) {
 	}
 	page.MustEval(`async()=>{await csWait(()=>csState()?.phase==='ready'&&csState().terminalSessions.length,20000);}`)
 	page.MustEval(`source=>{(0,eval)(source);}`, string(lab))
+	page.MustSetViewport(1600, 1400, 1, false)
+	page.MustEval(`()=>lab.large()`)
 	wrong := page.MustEval(`async()=>{
         await lab.open('/workspace/internal/fleet/fleet.go');
         await csWait(()=>csState().lsp.connections.go?.state==='not-installed',8000);await csFrame();
         const seen=[lab.rows().length,lab.hints().length,lab.outline().includes('Highest'),lab.notices(),CodeStudioApp.command('lsp-implementation',[])];
         await lab.open('/workspace/main.go');await csFrame();seen.push(lab.rows().length,fixtureErrors.length);
-        return lab.same(seen,[0,0,true,'',false,0,0]);
+        await lab.open('/workspace/internal/fleet/fleet.go');
+        const mod=/Mac/.test(navigator.platform)?'metaKey':'ctrlKey';
+        seen.push(await lab.click('type Finder'),await lab.click('type Mirror',{altKey:true}),await lab.click('func Highest',{[mod]:true}));
+        return lab.same(seen,[0,0,true,'',false,0,0,1,2,3]);
     }`).Str()
 	if wrong != "" {
 		t.Fatal(wrong)

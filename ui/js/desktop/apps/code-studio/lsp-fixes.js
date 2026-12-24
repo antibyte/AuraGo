@@ -72,7 +72,7 @@
         const range = { start: CodeStudioLSPProtocol.offsetToPosition(doc, from), end: CodeStudioLSPProtocol.offsetToPosition(doc, to) };
         const diagnostics = runWithInstance(target, () => lspActLineDiagnostics(ctx.path, doc, line.number));
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
-        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...'), LSP_ACT_TIMEOUT_MS));
+        runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
         let result;
         try {
             result = await lspActRequest(target, ctx.language, 'textDocument/codeAction', {
@@ -115,7 +115,7 @@
         const others = shown.filter(action => !isFix(action));
         const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
-        openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), gap: 2, enter: true, returnFocus: view.contentDOM });
+        openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix…'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
 
     // A code action applies its edit first and then runs its command, as the protocol orders it. A plain command goes

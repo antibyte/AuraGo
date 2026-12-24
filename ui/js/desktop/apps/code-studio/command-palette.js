@@ -44,7 +44,7 @@
         const rows = [];
         const html = groups.map(group => {
             const shown = group.rows.slice();
-            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: tr('codeStudio.moreFiles', '{{count}} more files', { count: (group.total - shown.length).toLocaleString() }), more: true });
+            if (group.id === 'files' && group.total > shown.length && !palette.more) shown.push({ key: 'more', sign: csIcon('chevron-down', 16), label: countedText('codeStudio.moreFiles', ['1 more file', '{{count}} more files', '{{count}} more files'], group.total - shown.length, 0), more: true });
             const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
             const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
             const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';

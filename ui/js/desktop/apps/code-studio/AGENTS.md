@@ -80,8 +80,18 @@ shared parts, then each feature with its model before its consumers, and `app.js
   and menus, links, search, and the rules without DOM.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
   without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
-- `lsp.js` - Language server sessions. `lsp-status.js` owns close codes and the
-  status item, `lsp-actions.js` quick fixes, rename and references.
+- `symbols-model.js`, `symbols.js` - The one list of symbols of a file: `symbolsOfTab(tab)`, from the server or from the scan.
+- `lsp.js` - Language server sessions: connect, restart, idle, `lspClientState`, `lspSupports`, `lspRequest`.
+  - `lsp-protocol.js`, `lsp-config.js` - Languages, paths and addresses; what a server is told when it starts, and its settings.
+  - `lsp-transport.js`, `lsp-workspace.js` - Messages and the requests of a server; the client for files and saves, changes on the disk.
+  - `lsp-editor.js`, `lsp-status.js` - Completion, hover, Ctrl+Click and safe Markdown; close codes and the status item.
+  - `lsp-actions.js`, `lsp-edits.js`, `lsp-apply.js` - Shared by all actions; edits without DOM; asking about and applying them.
+  - `lsp-references.js`, `lsp-rename.js`, `lsp-fixes.js` - The list of references, renaming, quick fixes.
+  - `lsp-hints-model.js`, `lsp-hints.js` - Parameter names and types between the letters.
+  - `lsp-counts-model.js`, `lsp-counts.js` - Numbers of references above functions and types.
+  - `lsp-places-model.js`, `lsp-targets.js` - Places from an answer; definition, implementation, type definition, list of places.
+  - `lsp-hierarchy.js` - The view "Calls", a tree in both directions.
+  - `lsp-settings.js` - Settings, switches and rows for hints and numbers.
 - `workspace-model.js`, `workspace.js`, `workspace-errors.js`, `workspace-menu.js`, `workspace-connect.js`,
   `workspace-connect-form.js`, `workspace-connect-folders.js` - Container and SSH folders: calculations, connection with
   banner and switching, cause and remedy of a failure, the menu, and the connect dialog with its list, its form for a new
@@ -419,6 +429,18 @@ shared parts, then each feature with its model before its consumers, and `app.js
   for `problems-model.test.cjs`.
 - Language server sockets: `lsp-status.js` maps every close code. After 4401 (signed out) and 4403 (not allowed) nothing connects
   again by itself, after 1012 (new settings) once. The status bar shows the reason.
+- What nobody asked for (symbols, hints, numbers) never shows an error: when a server is missing, slow or fails, the scan goes
+  on and what may be wrong disappears. What somebody asked for always answers: a jump, a list, or one sentence.
+  - Outline, crumbs, `@` and rows read `symbolsOfTab(tab)` and draw again on the event `symbols`; nobody asks the server alone.
+  - The rows for the numbers are reserved as soon as symbols are known and a server may come, so an answer never moves the
+    text. At most two questions for references run at a time in all windows, only for lines on screen; two timeouts in a
+    row pause them until something is saved.
+  - Every answer is checked against tab, path, text and workspace before it is drawn. Pass `signal` to `lspRequest`.
+  - An unknown setting is ignored by a server without a word: check a new one in `lsp-config.js` against the real server and
+    record the answer in `ui/testdata/code-studio-lsp/` (its README says how).
+  - Verify `TestDesktopCodeStudioCodeIntelligenceBrowser`, `TestDesktopCodeStudioWithoutLanguageServerBrowser`,
+    `TestDesktopCodeStudioLSPBrowser` and `node --test ui/js/desktop/apps/code-studio/lsp-*.test.cjs
+    ui/js/desktop/apps/code-studio/symbols-model.test.cjs`.
 - C source and header files reuse the bundled CodeMirror
   C/C++ parser. Run compiles `.c` as C17 with GCC into a private temporary
   directory, executes only a successful build and cleans up afterward. Rust
@@ -452,7 +474,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   without `Dim`. Format Document asks the language server
   (`textDocument/formatting`) because the image ships no WasBas formatter
   binary. `lsp-protocol.js` lists five servers (source `wasbas`, binary
-  `wasbas-lsp`), `lsp.js` starts them and `lsp-actions.js` takes the quick
+  `wasbas-lsp`), `lsp.js` starts them and `lsp-fixes.js` takes the quick
   fixes a finding carries in `data`. Verify `node --test
   ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
   ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs

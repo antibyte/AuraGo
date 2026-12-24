@@ -48,7 +48,7 @@
             if (incoming) Object.assign(data, { status: 'ready', name: incoming.name, roots: { incoming, outgoing } });
             else {
                 Object.assign(data, {
-                    status: 'error', message: failure && !lspActNothingThere(failure) ? hierarchyErrorText(failure) : tr('codeStudio.callsNoFunction', '{{name}} is not a function that the language server knows.', { name })
+                    status: 'error', failed: !!failure && !lspActNothingThere(failure), message: failure && !lspActNothingThere(failure) ? hierarchyErrorText(failure) : tr('codeStudio.callsNoFunction', '{{name}} is not a function that the language server knows.', { name })
                 });
             }
             openHierarchyNode(data.roots[data.direction]);
@@ -125,7 +125,7 @@
     function mountHierarchy(host) {
         host.dataset.hierarchy = '';
         host.innerHTML = `<div class="cs-calls-head"><span class="cs-calls-title"></span><div class="cs-seg" role="radiogroup" aria-label="${esc(tr('codeStudio.callsDirection', 'Direction'))}">${Object.entries(HIERARCHY_DIRECTIONS).map(([id, { icon, label }]) => `<button type="button" role="radio" data-calls-direction="${id}">${csIcon(icon, 14)}<span>${esc(label())}</span></button>`).join('')}</div></div>
-            <div class="cs-calls-scroll cs-scroll"><div class="cs-calls-rows" role="tree"></div></div><div class="cs-empty" role="status" hidden></div>`;
+            <div class="cs-calls-scroll cs-scroll"><div class="cs-calls-rows" role="tree"></div></div><div class="cs-calls-page" hidden></div>`;
         const scroller = host.querySelector('.cs-calls-scroll');
         const list = createRowList(scroller.firstElementChild, {
             scroller, create: createHierarchyRow, update: drawHierarchyRow,
@@ -255,6 +255,13 @@
         if (places) lspActChoosePlace(null, hierarchyPlaces(item.node), item.node.name, places);
     }
 
+    // What stands there instead of the tree. A word that is no function is an answer and not a failure.
+    function hierarchyPage(data) {
+        if (!data) return emptyPage('call-hierarchy', '', tr('codeStudio.callsEmpty', 'Place the cursor on a function and press {{key}} to see who calls it.', { key: shortcutText('Shift+Alt+H') }));
+        if (data.status === 'loading') return lspActWaitingPage(tr('codeStudio.callsLoading', 'Looking for the calls of {{name}}…', { name: data.name }));
+        return emptyPage(data.failed ? 'error' : 'call-hierarchy', '', data.message, { role: data.failed ? 'alert' : 'status' });
+    }
+
     function drawHierarchy() {
         const host = viewHost('call-hierarchy');
         const data = state.callHierarchy;
@@ -271,10 +278,10 @@
             button.disabled = !ready;
         });
         host.querySelector('.cs-calls-scroll').hidden = !ready;
-        const empty = host.querySelector('.cs-empty');
-        empty.hidden = ready;
-        setText(empty, ready ? '' : !data ? tr('codeStudio.callsEmpty', 'Place the cursor on a function and press {{key}} to see who calls it.', { key: shortcutText('Shift+Alt+H') })
-            : data.status === 'loading' ? tr('codeStudio.callsLoading', 'Looking for the calls of {{name}}…', { name: data.name }) : data.message);
+        const page = host.querySelector('.cs-calls-page');
+        const html = ready ? '' : hierarchyPage(data);
+        page.hidden = ready;
+        if (page.callsShown !== html) page.innerHTML = page.callsShown = html;
         if (ready) list.set(PLACES_MODEL.treeRows(data.roots[data.direction]));
     }
 

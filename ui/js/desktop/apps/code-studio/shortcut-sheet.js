@@ -4,8 +4,9 @@
     // Keys that belong to no command: they act inside of a list or together with the mouse.
     function shortcutExtras() {
         return {
-            edit: [{ label: tr('codeStudio.addCursor', 'Add Cursor'), keys: ['Ctrl+Click'] }],
+            edit: [{ label: tr('codeStudio.addCursor', 'Add Cursor'), keys: ['Alt+Click'] }],
             go: [
+                { label: tr('codeStudio.clickDefinition', 'Go to the definition while the language server is running, otherwise add a cursor'), keys: ['Ctrl+Click'] },
                 { label: tr('codeStudio.openToSide', 'Open to the Side'), keys: ['Ctrl+Enter'] },
                 { label: tr('codeStudio.askFromSearch', 'Ask Aura from the command palette'), keys: ['Shift+Enter'] }
             ],
