@@ -86,11 +86,10 @@
             actions.append(button);
             return button;
         };
-        if (item.kind === 'file' && state.searchReplaceOpen) {
+        if (item.kind === 'file') {
             const button = action('replace-all', tr('codeStudio.replaceInThisFile', 'Replace in this file'), row => projectReplaceFile(row.path));
             button.dataset.replaceFileAction = '';
             button.dataset.replacePath = item.path;
-            row.dataset.replaceFile = item.path;
         }
         if (item.kind === 'replace' && item.parts) {
             const button = action('replace', tr('codeStudio.replaceOne', 'Replace'), row => projectReplaceMatch(row.path, row.line, row.occurrence));
@@ -118,12 +117,15 @@
             setAttribute(button, 'title', button.getAttribute('aria-label') + (reason ? '\n' + reason : ''));
         }
         if (item.kind === 'file') {
+            // The row of a file stays the same one while the replace row folds out and in.
+            button.hidden = !state.searchReplaceOpen;
+            setAttribute(row, 'data-replace-file', state.searchReplaceOpen ? item.path : null);
             setAttribute(row, 'aria-expanded', String(item.open));
             const folder = item.label.includes('/') ? item.label.slice(0, item.label.lastIndexOf('/')) : '';
             drawFileName(row.querySelector('strong'), baseName(item.path));
             setText(row.querySelector('.cs-row-label'), folder);
             setText(row.querySelector('.cs-count'), String(item.count));
-            if (button) button.dataset.replaceCount = item.count;
+            button.dataset.replaceCount = item.count;
             return;
         }
         row.dataset.searchPath = item.path;
@@ -313,7 +315,7 @@
         return openSearchResult(item.path, item.line, from + 1, to - from);
     }
 
-    // F4 goes from hit to hit, also while another view is open.
+    // Ctrl+F3 goes from hit to hit, also while another view is open. F3 stays with the open file.
     function stepSearchResult(step) {
         const rows = searchRows(true);
         const hits = rows.filter(row => row.kind !== 'file');

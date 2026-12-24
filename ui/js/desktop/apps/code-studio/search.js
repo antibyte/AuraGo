@@ -35,8 +35,8 @@
 
     registerStudioCommands('edit', [
         ['search-replace', () => tr('codeStudio.replaceFiles', 'Replace in Files'), { icon: 'replace-all', shortcut: 'Ctrl+Shift+H', scope: 'global', run: () => openProjectReplace() }],
-        ['search-next', () => tr('codeStudio.searchNext', 'Next search result'), { icon: 'change-next', shortcut: 'F4', when: () => state.searchResults.length > 0, run: () => stepSearchResult(1) }],
-        ['search-previous', () => tr('codeStudio.searchPrevious', 'Previous search result'), { icon: 'change-previous', shortcut: 'Shift+F4', when: () => state.searchResults.length > 0, run: () => stepSearchResult(-1) }]
+        ['search-next', () => tr('codeStudio.searchNext', 'Next search result'), { icon: 'change-next', shortcut: 'Ctrl+F3', when: () => state.searchResults.length > 0, run: () => stepSearchResult(1) }],
+        ['search-previous', () => tr('codeStudio.searchPrevious', 'Previous search result'), { icon: 'change-previous', shortcut: 'Ctrl+Shift+F3', when: () => state.searchResults.length > 0, run: () => stepSearchResult(-1) }]
     ]);
 
     /* ---- Form ---- */

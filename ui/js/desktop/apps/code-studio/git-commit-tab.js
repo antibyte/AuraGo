@@ -85,16 +85,16 @@
                 : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit...'))}</span></span>`}</div>`;
         } else {
             const files = Array.isArray(commit.files) ? commit.files : [];
-            const copy = tr('codeStudio.gitCopyHash', 'Copy hash');
             body = `<div class="cs-git-commit-meta">
                     <div class="cs-git-commit-subject">${esc(commit.subject || '')}</div>${commit.body ? `<pre class="cs-git-commit-body">${esc(commit.body)}</pre>` : ''}
-                    <div class="cs-git-commit-facts"><span title="${esc(commit.email || '')}">${csIcon('user', 13)}${esc(commit.author || '')}</span><span title="${esc(gitAbsoluteDate(commit.date))}">${esc(gitRelativeDate(commit.date))}</span>
-                        <button type="button" class="cs-btn is-small is-ghost cs-git-hash" data-commit-copy title="${esc(copy)}\n${esc(commit.hash || '')}" aria-label="${esc(copy)}">${esc(short)}${csIcon('copy', 13)}</button></div>
+                    <div class="cs-git-commit-facts"><span title="${esc(commit.email || '')}">${csIcon('user', 13)}${esc(commit.author || '')}</span><span title="${esc(gitAbsoluteDate(commit.date))}">${esc(gitRelativeDate(commit.date))}</span></div>
                     ${gitCommitFilesHtml(files, GIT_MODEL.patchNumbers(commit.diff, commit.truncated))}
                 </div>
                 <div class="cs-diff-content" dir="ltr">${commit.diff ? diffLinesHtml(commit.diff) : `<div class="cs-empty"><div class="cs-empty-hint">${esc(tr('codeStudio.noChanges', 'No changes'))}</div></div>`}${commit.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : ''}</div>`;
         }
-        host.innerHTML = `<div class="cs-diff-view" data-git-commit-view="${esc(tab.hash)}">${gitPatchHead(short, tab.hash, commit ? gitDiffStatsHtml(gitPatchStats(commit.diff || '')) : '', '')}${body}</div>`;
+        const label = tr('codeStudio.gitCopyHash', 'Copy hash');
+        const facts = commit ? `<button type="button" class="cs-iconbtn is-small" data-commit-copy title="${esc(label)}" aria-label="${esc(label)}">${csIcon('copy', 13)}</button>${gitDiffStatsHtml(gitPatchStats(commit.diff || ''))}` : '';
+        host.innerHTML = `<div class="cs-diff-view" data-git-commit-view="${esc(tab.hash)}">${gitPatchHead(short, tab.hash, facts, '')}${body}</div>`;
         wireGitPatchHead(host, tab);
         const copy = host.querySelector('[data-commit-copy]');
         if (copy) copy.addEventListener('click', bind(() => copyTextToClipboard(commit.hash)));

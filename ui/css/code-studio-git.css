@@ -102,6 +102,9 @@
 .cs-git-filter-row svg { flex: none; color: var(--cs-muted); }
 .cs-git-clean { border-top: 1px solid var(--cs-line); padding: 34px 18px; }
 .cs-git-clean > svg { width: 24px; height: 24px; color: var(--cs-success); }
+.cs-git-last.cs-btn { max-width: 100%; font-weight: 400; }
+.cs-git-last > span { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.cs-git-last > small { flex: none; font-size: var(--cs-ui-small); }
 
 .cs-git-row { position: relative; gap: 7px; padding: 0 6px; }
 .cs-git-file { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; }
@@ -162,6 +165,8 @@
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 
 @container git-panel (width < 245px) {
+    .cs-git-commit-row > [data-git-commit] { padding: 0 6px; }
+    .cs-git-commit-row > [data-git-commit-more] { width: 30px; }
     .cs-git-row:not([data-git-stash-view]) .cs-git-folder,
     .cs-git-row[data-git-stash-view] .cs-git-date { display: none; }
     .cs-git-note-detail,

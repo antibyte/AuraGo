@@ -81,7 +81,8 @@
         if (!cm || !tab) return;
         (tab.views || []).forEach(view => {
             if (!view || !view.csBlame) return;
-            try { view.dispatch({ effects: view.csBlame.reconfigure(gitBlameExtensions(cm, tab)) }); } catch (_) {}
+            // The gutter moves the text. CodeMirror draws the selection again only when it is set.
+            try { view.dispatch({ effects: view.csBlame.reconfigure(gitBlameExtensions(cm, tab)), selection: view.state.selection }); } catch (_) {}
         });
     }
 

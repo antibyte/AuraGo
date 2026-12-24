@@ -2,7 +2,7 @@
 
 .cs-search-head { display: grid; flex: none; grid-template-columns: 18px minmax(0, 1fr); gap: 2px; padding: 0 10px 0 4px; }
 .cs-search-form { display: grid; gap: 6px; min-width: 0; margin: 0; }
-.cs-search-form [hidden] { display: none; }
+.cs-search :is(.cs-search-form, .cs-search-actions) [hidden] { display: none; }
 
 /* As high as the fields it belongs to. */
 .cs-search-replace-toggle.cs-iconbtn { width: 18px; height: calc(var(--cs-control) + 2px); }

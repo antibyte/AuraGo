@@ -48,11 +48,13 @@
                     <div data-git-repository-place></div>
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
+                    ${gitFilterMarkup()}
                 </div>
                 <div class="cs-git-lists cs-scroll" data-git-lists></div>
             </div>
             <div class="cs-git-page" data-git-page></div>`;
         wireGitCommit(host);
+        wireGitFilter(host);
         buildGitLists(host.querySelector('[data-git-lists]'));
         // So is the moment in which somebody turns to the view.
         const look = bind(() => { if (Date.now() - state.gitReview.read > GIT_STATUS_AGE) scheduleGitRefresh(); });

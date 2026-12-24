@@ -37,7 +37,7 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
             if(options?.method==='POST'){
                 posts.push({path,body:JSON.parse(options.body)});
                 if(path.endsWith('/hunk'))return new Promise(resolve=>gitFixture.finish=()=>resolve(json({status:'ok'})));
-                if(path.endsWith('/stage'))changes.splice(2,1);
+                if(path.endsWith('/resolve'))changes.splice(2,1);
                 if(path.endsWith('/commit'))return new Promise(resolve=>gitFixture.committed=()=>resolve(json({status:'ok',hash})));
                 return json({status:'ok'});
             }
@@ -46,7 +46,11 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
                 if(gitFixture.holdStatus)return new Promise(resolve=>gitFixture.refreshed=()=>resolve(json(status)));
                 return json(status);
             }
-            if(path.includes('/log?'))return json({log:[{hash,author:'Ada',short:'1111111',message:'Update formatter'},{hash:'b'.repeat(40),short:'bbbbbbb',author:'Kim',message:'Add tests'}]});
+            if(path.includes('/graph?')){
+                const query=new URL(path,location.origin).searchParams.get('q')||'';
+                const commits=[{hash,author:'Ada',subject:'Update formatter',refs:[]},{hash:'b'.repeat(40),author:'Kim',subject:'Add tests',refs:[]}];
+                return json({status:'ok',more:false,commits:commits.filter(commit=>commit.author.toLowerCase().includes(query))});
+            }
             if(path.includes('/diff?'))return json({diff,revision:rev,hunks:2});
             if(path.includes('/stash?'))return json({diff});
             if(path.endsWith('/stash'))return json({stashes:[{hash,short:'1111111',message:'Work in progress'}]});
@@ -54,10 +58,11 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         };
         await app.openFile('/workspace/main.go',true,id);
         app.command('toggleGitPanel',[],id);
+        app.command('showView',['git-history'],id);
         await csWait(()=>root.querySelector('[data-git-resolve]')&&root.querySelectorAll('[data-git-commit-hash]').length===2);
         root.querySelector('[data-git-section="changes"] [data-git-file="main.go"]').click();
         await csWait(()=>root.querySelector('[data-git-hunk="2"]'));
-        return {counts:root.querySelector('.cs-git-upstream').textContent.includes('↑3  ↓1'),
+        return {counts:root.querySelector('[data-view-action="git-sync"]').textContent.includes('↑3 ↓1'),
             conflict:root.querySelector('[data-git-commit]').disabled&&!root.querySelector('[data-git-discard="src/util/format.py"]'),
             lines:root.querySelectorAll('.cs-diff-line.added').length===2&&root.querySelectorAll('.cs-diff-line.removed').length===2,
             marker:!!root.querySelector('[data-file-path="/workspace/main.go"] [data-git-marker]'), errors:fixtureErrors};
@@ -72,7 +77,7 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
 		}
 	}
 	result, err = page.Eval(`async()=>{
-        const {root,posts,rev,target,hash}=gitFixture;
+        const {root,posts,rev,target,hash}=gitFixture,app=CodeStudioApp,id=target.windowId;
         const get=s=>root.querySelector(s), click=s=>get(s).click();
         const type=(s,value)=>{const input=get(s);input.focus();input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
         const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
@@ -80,8 +85,9 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         click('[data-diff-step="1"]');click('[data-diff-step="1"]');
         check(get('[data-diff-hunk="2"]').classList.contains('is-current'),'hunk navigation');
         policy(true);
-        check(get('[data-git-hunk]').disabled&&get('[data-git-sync="fetch"]').disabled,'read-only controls');
+        check(get('[data-git-hunk]').disabled&&get('[data-view-action="git-sync"]').disabled,'read-only controls');
         policy(false);
+        check(!get('[data-git-hunk]').disabled,'writable again');
         check(get('[data-git-commit]').disabled,'conflicts still block commits');
         click('[data-git-hunk="2"]');click('[data-git-hunk="2"]');
         check(posts.length===1&&posts[0].body.hunk===2&&posts[0].body.revision===rev&&posts[0].body.path==='main.go'&&!posts[0].body.staged&&!posts[0].body.diff,'one revision-bound hunk');
@@ -92,26 +98,37 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         gitFixture.holdStatus=false;
         gitFixture.refreshed();
         await csWait(()=>!target.gitReview.busy);
+        app.command('git-filter',[],id);
         type('[data-git-filter]','ICON');
-        check(root.querySelectorAll('[data-git-file]').length===1&&!get('[data-git-stage-all]'),'path filter');
+        check([...root.querySelectorAll('[data-git-file]')].map(row=>row.dataset.gitFile).join()==='images/icon.png','path filter');
         type('[data-git-filter]','');
+        get('[data-view-action="history-search"]').click();
         type('[data-git-history-filter]','kim');
-        check(root.querySelectorAll('[data-git-commit-hash]').length===1,'author filter');
+        await csWait(()=>root.querySelectorAll('[data-git-commit-hash]').length===1);
         type('[data-git-history-filter]','');
+        await csWait(()=>root.querySelectorAll('[data-git-commit-hash]').length===2);
         click('[data-git-unstage="new.go"]');
         await csWait(()=>!target.gitReview.busy);
         check(posts.at(-1).body.paths.join(',')==='new.go,old.go','rename pair');
-        click('[data-git-resolve]');document.querySelector('[data-confirm]').click();
-        await csWait(()=>!get('[data-git-commit]').disabled);
-        click('[data-git-sync="push"]');
+        // The first entry marks the file as resolved. The server refuses that while the file still has marks, so nobody is asked.
+        click('[data-git-resolve]');
+        (await csWait(()=>document.querySelector('.cs-menu-item'))).click();
+        await csWait(()=>!get('[data-git-commit]').disabled&&!target.gitReview.busy);
+        const resolve=posts.find(post=>post.path.endsWith('/resolve')).body;
+        check(resolve.action==='mark'&&resolve.path==='src/util/format.py','resolved with the right file');
+        app.command('git-push',[],id);
+        await csWait(()=>document.querySelector('.cs-modal'));
         check(document.querySelector('.cs-modal').textContent.includes('origin/feature/git'),'push confirmation');
         document.querySelector('[data-cancel]').click();
+        await csFrame();
         check(!posts.some(post=>post.path.endsWith('/sync')),'cancelled push');
-        click('[data-git-sync="push"]');document.querySelector('[data-confirm]').click();
-        await csWait(()=>posts.some(post=>post.path.endsWith('/sync'))&&!target.gitReview.busy);
+        app.command('git-push',[],id);
+        await csWait(()=>document.querySelector('.cs-modal'));
+        document.querySelector('[data-confirm]').click();
+        await csWait(()=>posts.some(post=>post.path.endsWith('/sync'))&&!target.gitReview.busy&&!target.gitReview.syncing);
         const sync=posts.find(post=>post.path.endsWith('/sync')).body;
         check(sync.action==='push'&&sync.head===hash&&sync.remote==='origin'&&sync.upstream==='origin/feature/git','explicit sync');
-        click('[data-git-stash-toggle]');
+        click('[data-git-section="stash"] [data-git-section-toggle]');
         await csWait(()=>get('[data-git-stash-view]'));
         click('[data-git-stash-view]');
         await csWait(()=>get('.cs-diff-line.added')&&!get('[data-diff-source]'));

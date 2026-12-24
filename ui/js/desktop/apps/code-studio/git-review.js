@@ -147,7 +147,8 @@
     }
 
     function gitDiffStatsHtml(stats) {
-        return `<span class="cs-diff-stats cs-git-numbers" dir="ltr"><b>+${stats.added}</b><i>−${stats.removed}</i></span>`;
+        const numbers = (stats.added ? `<b>+${stats.added}</b>` : '') + (stats.removed ? `<i>−${stats.removed}</i>` : '');
+        return numbers && `<span class="cs-diff-stats cs-git-numbers" dir="ltr">${numbers}</span>`;
     }
 
     // Keep patch bytes out of attributes. Count the two columns of line numbers independently, including additions that begin

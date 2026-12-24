@@ -26,9 +26,7 @@
     };
 
     function buildGitLists(host) {
-        const filter = tr('codeStudio.gitFilter', 'Filter files');
-        host.innerHTML = `<div class="cs-git-filter-row" data-git-filter-row hidden><div class="cs-field">${csIcon('filter', 13)}<input type="search" data-git-filter placeholder="${esc(filter)}" aria-label="${esc(filter)}" autocomplete="off" spellcheck="false"></div></div>
-            <div class="cs-git-clean cs-empty" data-git-clean hidden></div>`;
+        host.innerHTML = '<div class="cs-git-clean cs-empty" data-git-clean hidden></div>';
         const lists = state.gitLists = {};
         Object.entries(GIT_SECTIONS).forEach(([kind, section]) => {
             const { element, body } = gitSection(host, kind, section.title(), section.buttons.map(([id, icon, , run]) => [id, icon, () => run(gitShownChanges(kind))]));
@@ -43,21 +41,6 @@
             lists[kind].element = element;
         });
         buildGitStashes(host);
-        const input = host.querySelector('[data-git-filter]');
-        input.addEventListener('input', bind(() => {
-            state.gitReview.filter = input.value;
-            renderGitLists();
-        }));
-        input.addEventListener('keydown', bind(event => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                closeGitFilter();
-            } else if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                leaveGitList('', 1);
-            }
-        }));
         host.addEventListener('dblclick', bind(event => {
             // A second click keeps the tab with the changes; the next file opens in one of its own.
             if (event.target.closest('[data-git-file]') && !event.target.closest('button')) keepGitReview();
@@ -99,6 +82,30 @@
 
     /* ---- Filter ---- */
 
+    function gitFilterMarkup() {
+        const label = tr('codeStudio.gitFilter', 'Filter files');
+        return `<div class="cs-git-filter-row" data-git-filter-row hidden><div class="cs-field">${csIcon('filter', 13)}<input type="search" data-git-filter placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false"></div></div>`;
+    }
+
+    function wireGitFilter(host) {
+        const input = host.querySelector('[data-git-filter]');
+        input.addEventListener('input', bind(() => {
+            state.gitReview.filter = input.value;
+            shellPart('[data-git-lists]').scrollTop = 0;
+            renderGitLists();
+        }));
+        input.addEventListener('keydown', bind(event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeGitFilter();
+            } else if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                leaveGitList('', 1);
+            }
+        }));
+    }
+
     function gitShownChanges(kind) {
         const changes = gitChangeGroups()[kind];
         const query = state.gitReview.filter.trim().toLowerCase();
@@ -128,7 +135,7 @@
         const review = state.gitReview;
         const groups = gitChangeGroups();
         const total = state.gitChanges.length;
-        const row = host.querySelector('[data-git-filter-row]');
+        const row = shellPart('[data-git-filter-row]');
         row.hidden = !(total > GIT_FILTER_FROM || review.filter || review.filterOpen) || !total;
         const input = row.querySelector('input');
         if (input.value !== review.filter) input.value = review.filter;
@@ -151,19 +158,18 @@
         updateGitControls();
     }
 
-    // Nothing to commit is good news. When commits wait, the next step is right there.
+    // Nothing to commit is good news. What was committed last stands there, the button above has the next step.
     function renderGitClean(host, clean) {
         host.hidden = !clean;
         if (!clean) return;
-        const plan = gitSyncPlan();
-        const first = !state.gitLog.length;
-        const push = plan.kind === 'sync' && plan.push;
-        const html = `${csIcon(first ? 'git' : 'success', 24)}<div class="cs-empty-title">${esc(first ? tr('codeStudio.gitEmpty', 'No commits yet') : tr('codeStudio.gitCleanTitle', 'Everything is committed'))}</div>
-            <div class="cs-empty-hint">${esc(first ? tr('codeStudio.gitEmptyHint', 'Create a file, it will appear here.') : push
-                ? plan.ahead === 1 ? tr('codeStudio.gitWaitingOne', 'One commit waits to be pushed.') : tr('codeStudio.gitWaiting', '{{count}} commits wait to be pushed.', { count: plan.ahead }) : '')}</div>`;
+        const [last] = state.gitLog;
+        const html = `${csIcon(last ? 'success' : 'git', 24)}<div class="cs-empty-title">${esc(last ? tr('codeStudio.gitCleanTitle', 'Everything is committed') : tr('codeStudio.gitEmpty', 'No commits yet'))}</div>`
+            + (last ? `<button type="button" class="cs-btn is-ghost cs-git-last" title="${esc(tr('codeStudio.gitShowCommit', 'Show commit'))}"><span>${esc(last.message || '')}</span><small>${esc(gitRelativeDate(last.date))}</small></button>`
+                : `<div class="cs-empty-hint">${esc(tr('codeStudio.gitEmptyHint', 'Create a file, it will appear here.'))}</div>`);
         if (host.csHtml === html) return;
         host.csHtml = html;
         host.innerHTML = html;
+        if (last) host.querySelector('button').addEventListener('click', bind(() => openGitCommit(last.hash)));
     }
 
     function createGitRow() {

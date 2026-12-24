@@ -55,7 +55,8 @@ func TestDesktopCodeStudioReplaceBrowser(t *testing.T) {
 		const input=await csWait(()=>csRoot().querySelector('[data-search-replace-input]'),2000);
 		input.value='wombat';
 		input.dispatchEvent(new Event('input',{bubbles:true}));
-		await csWait(()=>csRoot().querySelectorAll('.cs-replace-new').length===4,4000);
+		// Without a replacement the rows already show what a deletion would leave, so wait for the text itself.
+		await csWait(()=>{const all=[...csRoot().querySelectorAll('.cs-replace-new')];return all.length===4&&all.every(item=>item.textContent==='wombat');},4000);
 		const olds=[...csRoot().querySelectorAll('.cs-replace-old')].map(el=>el.textContent);
 		const news=[...csRoot().querySelectorAll('.cs-replace-new')].map(el=>el.textContent);
 		const second=csRoot().querySelector('[data-replace-one][data-replace-path="/workspace/replace-alpha.txt"][data-replace-line="2"][data-replace-occurrence="1"]');
@@ -65,7 +66,7 @@ func TestDesktopCodeStudioReplaceBrowser(t *testing.T) {
 		const all=csRoot().querySelector('[data-search-replace-all]');
 		return {
 			ok:olds.length===4&&olds.every(text=>text==='quokka')&&news.every(text=>text==='wombat')&&rowText==='quokka quokkawombat two'&&!!betaRow&&betaRow.dataset.replaceLine==='2'&&csRoot().querySelectorAll('[data-replace-file-action]').length===2&&!!all&&!all.disabled,
-			olds,news,rowText,betaLine:betaRow&&betaRow.dataset.replaceLine,allDisabled:all&&all.disabled
+			olds,news,rowText,betaLine:betaRow&&betaRow.dataset.replaceLine,files:csRoot().querySelectorAll('[data-replace-file-action]').length,allDisabled:all&&all.disabled
 		};
 	}`)
 
@@ -123,6 +124,7 @@ func TestDesktopCodeStudioReplaceBrowser(t *testing.T) {
 	scenario("read-only turns replace off", `async()=>{
 		document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}));
 		await csWait(()=>csState().readOnly,2000);
+		await csFrame(); // the rows are drawn in the next frame
 		const all=csRoot().querySelector('[data-search-replace-all]');
 		const input=csRoot().querySelector('[data-search-replace-input]');
 		const buttons=[...csRoot().querySelectorAll('[data-replace-file-action],[data-replace-one]')];

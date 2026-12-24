@@ -38,7 +38,7 @@ func TestCodeStudioEmptyStateKeepsPanelGutter(t *testing.T) {
 
 	for _, path := range []string{
 		filepath.Join("js", "desktop", "apps", "code-studio", "terminal.js"),
-		filepath.Join("js", "desktop", "apps", "code-studio", "search.js"),
+		filepath.Join("js", "desktop", "apps", "code-studio", "search-results.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "problems.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "output.js"),
 	} {

@@ -27,6 +27,7 @@
 
 .cs-diff-line.context { display: flex; align-items: center; gap: 6px; min-height: 30px; margin: 5px 0; padding: 3px 14px; background: var(--cs-raise); color: var(--cs-muted); font-size: 11.5px; outline: 0; scroll-margin-top: 85px; }
 .cs-diff-line.context:is(.is-current, :focus) { box-shadow: inset 2px 0 var(--cs-accent); color: var(--cs-text); }
+.cs-diff-line.context > .cs-btn { font: 500 var(--cs-ui-small)/1 var(--cs-ui-font); }
 .cs-diff-plain { margin: 0 14px; font: inherit; }
 .cs-git-truncated { padding: 8px 14px; color: var(--cs-warning); font: 400 var(--cs-ui-size) var(--cs-ui-font); }
 
@@ -35,7 +36,6 @@
 .cs-git-commit-body { margin: 0; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-git-commit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--cs-soft); }
 .cs-git-commit-facts > span { display: inline-flex; align-items: center; gap: 5px; }
-.cs-git-commit-facts .cs-git-hash { color: var(--cs-soft); font-family: var(--cs-mono-font); }
 .cs-git-commit-files { display: grid; min-width: 0; margin: 2px -6px 0; }
 .cs-git-commit-files-head { padding: 4px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-git-commit-files > .cs-row:disabled { opacity: 1; }

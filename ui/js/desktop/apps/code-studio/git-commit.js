@@ -1,5 +1,5 @@
     // The message and the commit. The button always says what it will do, git-model.js decides it: commit what is staged, or all
-    // files when nothing is staged, or end a merge.
+    // files when nothing is staged, or end a merge. After the last file it goes on with what is next: push, pull or both.
 
     const GIT_PREFERENCES = 'aurago.codeStudio.git.v1';
 
@@ -94,7 +94,11 @@
             renderGitCommit();
             box.focus();
         }));
-        host.querySelector('[data-git-commit]').addEventListener('click', bind(() => commitGitChanges()));
+        host.querySelector('[data-git-commit]').addEventListener('click', bind(event => {
+            if (!gitNextSync()) commitGitChanges();
+            // The second click of a double click was meant for the commit, not for the push that has taken its place.
+            else if (event.detail < 2) synchronizeGit();
+        }));
         const more = host.querySelector('[data-git-commit-more]');
         more.addEventListener('click', bind(() => openMenu(more, gitCommitItems, { placement: 'bottom-end', label: more.title })));
     }
@@ -112,7 +116,17 @@
             : operation === 'revert' ? tr('codeStudio.gitFinishRevert', 'Finish revert') : tr('codeStudio.gitFinishMerge', 'Finish merge');
     }
 
-    // { label, blocked } of the button.
+    // The words of the button when there is nothing to commit, but something to push or to pull. '' otherwise.
+    function gitNextSync() {
+        const plan = gitSyncPlan();
+        if (gitCommitPlan().what !== 'nothing' || plan.blocked || !(plan.push || plan.pull)) return '';
+        if (plan.kind === 'publish') return tr('codeStudio.gitPublishBranch', 'Publish branch');
+        if (plan.push && plan.pull) return `${tr('codeStudio.gitSync', 'Sync')} ↑${plan.ahead} ↓${plan.behind}`;
+        if (plan.push) return plan.ahead === 1 ? tr('codeStudio.gitPushOne', 'Push 1 commit') : tr('codeStudio.gitPushMany', 'Push {{count}} commits', { count: plan.ahead });
+        return plan.behind === 1 ? tr('codeStudio.gitPullOne', 'Pull 1 commit') : tr('codeStudio.gitPullMany', 'Pull {{count}} commits', { count: plan.behind });
+    }
+
+    // { label, short, blocked } of the button. short: where the full words do not fit, they are the title.
     function gitCommitButton(plan, push) {
         const one = plan.count === 1;
         const count = { count: plan.count };
@@ -122,10 +136,10 @@
         case 'continue': return { label: tr('codeStudio.gitContinueRebase', 'Continue rebase') };
         case 'finish': return { label: gitFinishLabel(state.gitReview.operation) };
         case 'staged':
-            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushMany', 'Commit {{count}} files and push', count) };
+            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushMany', 'Commit {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
             return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count) };
         default:
-            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count) };
+            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: one ? tr('codeStudio.gitCommitPushShort', 'Commit and push') : tr('codeStudio.gitCommitPushAllShort', 'All {{count}}: commit and push', count) };
             return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count) };
         }
     }
@@ -145,12 +159,15 @@
         const plan = gitCommitPlan();
         // A rebase goes on with the messages its commits already have.
         area.querySelector('[data-git-message-box]').hidden = state.gitReview.operation === 'rebase' && ['conflicts', 'continue'].includes(plan.what);
-        const { label, blocked } = gitCommitButton(plan, gitPreferences().push && gitCanPush());
+        const next = gitNextSync();
+        const { label, short, blocked } = next ? { label: next } : gitCommitButton(plan, gitPreferences().push && gitCanPush());
         const button = area.querySelector('[data-git-commit]');
-        setText(button.querySelector('span'), label);
+        setText(button.querySelector('span'), short || label);
         if (button.dataset.gitTitle !== label) button.dataset.gitTitle = label;
         setAttribute(button, 'data-git-blocked', blocked);
-        setAttribute(area.querySelector('[data-git-commit-more]'), 'data-git-blocked', blocked);
+        const more = area.querySelector('[data-git-commit-more]');
+        more.hidden = plan.what === 'nothing' || plan.what === 'conflicts';
+        setAttribute(more, 'data-git-blocked', blocked);
         const form = area.querySelector('[data-git-identity]');
         form.hidden = !state.gitIdentityPrompt;
         area.querySelector('.cs-git-commit-row').hidden = !form.hidden; // the form has the button that commits
@@ -194,7 +211,10 @@
         const review = target.gitReview;
         if (!target.gitIsRepo || gitBlockedReason()) return undefined;
         const plan = gitCommitPlan();
-        if (plan.what === 'conflicts' || plan.what === 'nothing') return undefined;
+        if (plan.what === 'conflicts' || plan.what === 'nothing') {
+            flashStatus(gitCommitButton(plan).label, 4000);
+            return undefined;
+        }
         if (plan.what === 'continue') return continueGitRebase();
         const draft = target.gitCommitMessage || '';
         if (!draft.trim()) {
