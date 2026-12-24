@@ -345,7 +345,7 @@ func TestMutationObserverResolvesLinks(t *testing.T) {
 	if want := []string{"create_dir real/one/two", "link real/link", "delete real/a.txt"}; !slices.Equal(paths, want) {
 		t.Fatalf("announced %v, want %v", paths, want)
 	}
-	if err := svc.CreateSymlink(WithReadOnly(ctx), "real/link", "real/second"); !errors.Is(err, ErrReadOnlyContext) {
+	if err := svc.CreateSymlink(WithReadOnly(ctx), "real/one", "real/second"); !errors.Is(err, ErrReadOnlyContext) {
 		t.Fatalf("a caller that may only read created a link: %v", err)
 	}
 }
