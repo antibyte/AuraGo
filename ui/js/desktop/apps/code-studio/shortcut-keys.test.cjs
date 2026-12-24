@@ -77,6 +77,13 @@ test('a German keyboard: every sign has a key that can be pressed, and no key ha
     }
 });
 
+test('an American keyboard while a German one is expected: the sign that was typed counts', () => {
+    const signs = { '`': 'Backquote', '/': 'Slash', [BACKSLASH]: 'Backslash', '-': 'Minus', '=': 'Equal', ',': 'Comma', '.': 'Period' };
+    for (const [sign, code] of Object.entries(signs)) {
+        assert.deepEqual(Object.keys(signs).filter(other => KEYS.matches(press('Ctrl', sign, code), 'Ctrl+' + other, german)), [sign], sign);
+    }
+});
+
 test('an American and a French keyboard', () => {
     assert.ok(KEYS.matches(press('Ctrl', '`', 'Backquote'), 'Ctrl+`', windows));
     assert.ok(KEYS.matches(press('Ctrl', BACKSLASH, 'Backslash'), 'Ctrl+' + BACKSLASH, windows));

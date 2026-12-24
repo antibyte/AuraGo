@@ -211,6 +211,9 @@ test('what was typed is marked', () => {
     assert.equal(marked('Größe ändern', 'and'), 'änd');
     assert.equal(marked('router.go', 'zzz'), '');
     assert.equal(marked('restore_store.go', 'store'), 'store');
+    // "p" of api and "ut" of router: such a hit would have nothing to mark, so it is none.
+    assert.equal(MODEL.findFiles(MODEL.prepareFiles(['internal/api/router.go']), 'put').rows.length, 0);
+    assert.equal(MODEL.findFiles(MODEL.prepareFiles(['internal/api/router.go']), 'apirou').rows.length, 1);
     // Letters scattered over a command are no hit there, so they are not marked either.
     assert.deepEqual(Array.from(MODEL.marks('Auswahl zur nächsten Übereinstimmung hinzufügen', 'strg', false)), []);
     assert.deepEqual(JSON.parse(JSON.stringify(MODEL.marks('Output', 'put', false))), [[3, 6]]);

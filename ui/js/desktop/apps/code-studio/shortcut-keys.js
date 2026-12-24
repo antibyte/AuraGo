@@ -130,7 +130,7 @@
         if (key === want.key) return want.shift === event.shiftKey || (event.shiftKey && event.code !== US_CODES[want.key]);
         if (want.shift !== event.shiftKey || !placesOf(want.key, layout).includes(event.code)) return false;
         const typed = layout[event.code];
-        return isGerman(layout) || (!PUNCTUATION.has(key) && (typed === want.key || !PUNCTUATION.has(typed)));
+        return !PUNCTUATION.has(key) && (typed === want.key || !PUNCTUATION.has(typed));
     }
 
     // AltGr types a character. A Mac has no AltGr, there Option can be a part of a shortcut.

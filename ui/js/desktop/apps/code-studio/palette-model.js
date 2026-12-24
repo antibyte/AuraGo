@@ -371,7 +371,7 @@
         if (word.length < 3) return 0;
         if (countRuns(word, text, raw, 0)) return 540; // "apirouter" for api/router.go
         if (inName && findSpan(word.text, text, start)) return Math.max(150, 330 + (startsWord(raw, spanStart) ? 40 : 0) - (spanEnd - spanStart - word.length) * 14);
-        return findSpan(word.text, text, 0) ? Math.max(20, 220 - (spanEnd - spanStart - word.length) * 8) : 0;
+        return 0; // Letters scattered over the folders and the name are in every second path and mean nothing.
     }
 
     // Open and recent files come first among matches of the same kind.
