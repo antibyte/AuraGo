@@ -1,7 +1,7 @@
 import { armourBuffer, mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
 import { postReceiver } from './post-radio.js';
-import { bodyHits, bulbs, fourTakes, gunshots, hitVoices, takeRotation } from './audio-takes.js';
+import { bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, takeRotation } from './audio-takes.js';
 import { primary } from './loadout.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
@@ -92,6 +92,7 @@ export function createAudio(asset, options) {
     let panelTimer, line, radioTeam;
     const chooseRadio = radioRotation();
     const chooseGrenade = takeRotation(grenadeReport);
+    const chooseCollapse = takeRotation(collapseTakes);
     const chooseBulb = takeRotation(bulbs);
     const chooseGrunt = takeRotation(knifeGrunts);
     const steps = new Uint32Array(maxActors);
@@ -233,6 +234,7 @@ export function createAudio(asset, options) {
         const limit = voices.limit;
         if (!context || dead || !options.volume || voices.size >= limit) return;
         if (path === grenadeReport) path = chooseGrenade();
+        if (path === 'foley/fall') path = 'foley/' + chooseCollapse();
         const id = generation, speaker = line,
             data = await buffer(path);
         if (!data || id !== generation || dead || !options.volume || voices.size >= limit) return;
@@ -359,7 +361,7 @@ export function createAudio(asset, options) {
         buffer('foley/rocket-launch');
         buffer('foley/rocket-impact');
         buffer('foley/gas-grenade');
-        for (const id of ['hit', 'helmet', 'deflect', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
+        for (const id of ['hit', 'helmet', 'deflect', 'static', 'switch', ...collapseTakes, 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
         for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch', 'post-radio']) buffer('foley/' + id);
         if (index === 0 || index === 4 || index === 6)

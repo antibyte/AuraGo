@@ -1,5 +1,6 @@
 // Keep the build, preload list and runtime in sync.
 export const fourTakes = id => [id, id + '-2', id + '-3', id + '-4'];
+export const collapseTakes = [...fourTakes('fall'), 'fall-5'];
 export const bodyHits = Array.from({ length: 5 }, (_, i) => 'body-hit-' + (i + 1));
 export const bulbs = Array.from({ length: 5 }, (_, i) => 'bulb-' + (i + 1));
 export const hitVoices = Array.from({ length: 8 }, (_, i) => 'hit-' + (i + 1));

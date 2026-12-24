@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1423268,
-      "sha256": "6ba73ea938c5ae79bf16829ea033bddefc0bc7a96e8b0fbdb299151a0d1ca744"
+      "bytes": 1423258,
+      "sha256": "d7f094b0a1072e8b39363baf2a37a148e537834e36a70a902d268e67d3a1ae72"
     },
     "simulation.js": {
       "bytes": 276559,
@@ -1204,13 +1204,29 @@
       "bytes": 5403,
       "sha256": "7b5ca318181121ab677aaaed7707d493867d402ed1316b293fa943db8de45f1a"
     },
+    "foley/fall-2.ogg": {
+      "bytes": 33104,
+      "sha256": "84359ae49ee679ca4187fa6a34be3f325cec183db07f29eeb1d66a3915f5c22a"
+    },
+    "foley/fall-3.ogg": {
+      "bytes": 31464,
+      "sha256": "cb310a6b9b9ead83b6fc084a16ad17203ffaca05a2ac3a8ec00bb458c4a87269"
+    },
+    "foley/fall-4.ogg": {
+      "bytes": 32479,
+      "sha256": "f4d8c8e81451be38ad44ff1455c7ac28dd02895f3bf95487bbf8e27ef3d26efa"
+    },
+    "foley/fall-5.ogg": {
+      "bytes": 32478,
+      "sha256": "c6686dc138eef244674504d4b01ae727d36a8c2976b354cad72b91f27334b809"
+    },
     "foley/fall-thud.ogg": {
       "bytes": 10856,
       "sha256": "f66e99d969595fe532b33a1ed6f766ec8159ea7e9f49d8f0c083195f6277e640"
     },
     "foley/fall.ogg": {
-      "bytes": 32587,
-      "sha256": "c6170a55a7a794480bede44843521c74c4edac6b0439f2e2f0bf0417592c7b7f"
+      "bytes": 35389,
+      "sha256": "0fcc9f0f6932ea289249ec13a3a1984cbc4d7fc950214d3ea21230af3cccf81e"
     },
     "foley/far-booms.ogg": {
       "bytes": 38841,
@@ -1445,8 +1461,8 @@
       "sha256": "f7e967afca6e43eb3c83c04ec011cfc4c5c034652397489048d7d1875a19f5b0"
     },
     "foley/shot-mg42.ogg": {
-      "bytes": 8569,
-      "sha256": "853f49adcca7ad982349c5ce0bbe074f5f5b941b6f77ca1dddc6a3d55f7d3a3b"
+      "bytes": 8210,
+      "sha256": "068a540c45e68354256bbd5a22ede6cad8aa3a3555ae5c4873fb13222ffab755"
     },
     "foley/shot-mp40.ogg": {
       "bytes": 11592,

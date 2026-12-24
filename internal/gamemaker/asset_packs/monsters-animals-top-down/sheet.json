@@ -9,7 +9,7 @@
     "enemy"
   ],
   "schema_version": 1,
-  "version": "3",
+  "version": "4",
   "image": "sheet.png",
   "columns": 10,
   "rows": 10,
@@ -1467,7 +1467,7 @@
         4,
         5
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "slime",
@@ -1485,7 +1485,7 @@
         10,
         11
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "slime",
@@ -1503,7 +1503,7 @@
         16,
         17
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "slime",
@@ -1521,7 +1521,7 @@
         22,
         23
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "slime",
@@ -1539,7 +1539,7 @@
         28,
         29
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "goblin",
@@ -1557,7 +1557,7 @@
         34,
         35
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "goblin",
@@ -1575,7 +1575,7 @@
         40,
         41
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "goblin",
@@ -1593,7 +1593,7 @@
         46,
         47
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "goblin",
@@ -1611,7 +1611,7 @@
         52,
         53
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "wolf",
@@ -1629,7 +1629,7 @@
         58,
         59
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "wolf",
@@ -1647,7 +1647,7 @@
         64,
         65
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "wolf",
@@ -1665,7 +1665,7 @@
         70,
         71
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "wolf",
@@ -1683,7 +1683,7 @@
         76,
         77
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "boar",
@@ -1701,7 +1701,7 @@
         82,
         83
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "boar",
@@ -1719,7 +1719,7 @@
         88,
         89
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "boar",
@@ -1737,7 +1737,7 @@
         94,
         95
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "boar",
@@ -1954,7 +1954,7 @@
     }
   ],
   "provenance": {
-    "generator": "OpenAI Imagegen",
+    "generator": "OpenAI Imagegen and AuraGo pixel art",
     "license": "MIT",
     "license_text": "MIT License\n\nCopyright (c) 2025 AuraGo contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
     "source_manifest": "production/manifest.json",
@@ -1964,10 +1964,22 @@
         "sha256": "0d013aa5e69a7c62dde5b04c90f3fc6baea65d0ec6e2746c20dbd4bd934bb0f3"
       },
       {
-        "file": "monsters-top.png",
-        "sha256": "0d013aa5e69a7c62dde5b04c90f3fc6baea65d0ec6e2746c20dbd4bd934bb0f3"
+        "file": "actors.mjs",
+        "sha256": "f70f92568044dc8964efae3361a3eedcd6e6fae87de65acc4fad3c5360c46e7c"
+      },
+      {
+        "file": "creatures.mjs",
+        "sha256": "49920139c714080067a9453e1e38f233b6e316c5a629fa04e30b2d2fd401e5b2"
+      },
+      {
+        "file": "pixels.mjs",
+        "sha256": "0654392e25601b287c34a21b3b09f2a94b7cb558ffa18ac4e04f1f3ad345d971"
+      },
+      {
+        "file": "pose-sheet.mjs",
+        "sha256": "3055ae3cf3397708321e83b477a9ddb707a2610280db231d7a922b024bf7549b"
       }
     ],
-    "note": "Reviewed source poses; repeated source frames are intentional animation holds."
+    "note": "Original pixel drawings and frame poses. Animation uses a fixed local origin."
   }
 }

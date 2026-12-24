@@ -422,6 +422,9 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 			}
 			sort.Strings(history)
 			history = append(history, recentNativeToolNamesFromMessages(req.Messages, cfg.Agent.AdaptiveTools.SessionToolRetentionTurns)...)
+			if len(history) == 0 && !runCfg.IsMission && !isAutonomousAgentRun(runCfg, sessionID) && isSimpleChatMessage(initialUserMsg) {
+				guideSearcher = nil
+			}
 			plan := planAdaptiveFirstSelection(adaptiveSelectionInput{
 				Config:    cfg,
 				RunConfig: runCfg,

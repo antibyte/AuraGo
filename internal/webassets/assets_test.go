@@ -69,7 +69,8 @@ func TestManifestFileCountBudget(t *testing.T) {
 		count   int
 		wantErr string
 	}{
-		{"reported source update", 20005, ""},
+		{"previous source update", 20_005, ""},
+		{"reported source update", 25_030, ""},
 		{"at limit", MaxFiles, ""},
 		{"over limit", MaxFiles + 1, fmt.Sprintf("asset manifest exceeds file count limit: %d files (maximum %d files)", MaxFiles+1, MaxFiles)},
 		{"empty", 0, "asset manifest contains no files"},

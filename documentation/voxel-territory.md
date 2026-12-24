@@ -423,9 +423,11 @@ At a command post you can hear radio static, tuning whistles and Morse signals e
 
 A bullet through the glass of an electric lamp breaks it. A blast within three metres can do the same if the lamp is exposed. Glass flies, the light goes out and the damaged fitting stays dark for the round.
 
-All 481 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay.
+All 485 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay.
 
-The five firearm reports were created with OpenAI Sound. Ten effects use CC0 recordings. The game uses 458 mixes from 457 ElevenLabs recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+Building collapses cycle through five shuffled recordings. Glass breaks as the structure gives way and the landing accent follows the actual impact. Both machine guns use the same MG 42 report with a short crack and a softer high-frequency tail.
+
+OpenAI Sound supplied five firearm reports and five collapse recordings. The latter also use CC0 stone impacts. Ten more effects use CC0 recordings. The game uses 457 mixes from 456 ElevenLabs recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

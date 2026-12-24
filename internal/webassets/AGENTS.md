@@ -15,7 +15,8 @@ integration and versioned HTTP serving. See `documentation/web-assets.md`.
 - Keep each compressed archive strictly below 2 GiB for GitHub Releases.
   `Pin.ValidateForInstall` checks the limit before the packer renames its
   temporary archive (including `-stage=`) and before installation reads data.
-  Expanded resources remain bounded to 3 GiB and 25,000 files.
+  Expanded resources are limited to 3 GiB and 40,000 files.
+  The installer and local verifier read manifests up to 8 MiB.
   File count and expanded size errors report the total and the limit.
   The packer hashes the gzip stream at the default compression level. Oversized
   archives report their byte count and limit separately from invalid pins.

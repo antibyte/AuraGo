@@ -5,7 +5,7 @@ Offline, original sprite and 3D model library consumed by Game Maker Studio and 
 # Ownership
 
 This folder owns twenty-two fixed-grid runtime PNG/JSON pairs, `catalog.json`, and retained
-Imagegen source artwork plus production instructions under `production/`.
+source artwork, native pixel renderers and instructions under `production/`.
 `aurago-low-poly/` additionally owns 220 generated runtime model records, GLBs,
 shared animation clips, WEBP previews and MIT license. Its editable Blender
 sources and production scripts live in `assets/game-maker-low-poly/`.
@@ -23,7 +23,8 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
   Sprite **manifest schema 2** uses multiple PNG atlases (max 2048), arbitrary
   frame rectangles, directions, anchors, event cues and optional roof/front-wall
   layers. This is distinct from the older sheet's content version number.
-  Both old sheets and new atlases remain supported. Never guess paths from IDs.
+  The three pixel packs ship as 1.1.0, independently of the 1.0.0 models.
+  Resolve each pack's own version and declared files when loading or exporting.
 
 - Catalog `kind` distinguishes `sprite2d` and `model3d`. The 3D packs are
   `aurago-pirates-3d` and `aurago-low-poly` (100 MiB uncompressed for the latter).
@@ -50,14 +51,16 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
   nose direction (0 right, pi/2 down). Only explicit flip_x/flip_y permits flips;
   fixed buildings, cards and terrain do not inherit character rules. Assemblies
   have their own rules and direction, including the left-facing side ambulance.
-  Preserve v1 project copies; the current pack imports in a separate v2 directory.
+  Preserve previous project copies. Each new content version imports separately.
 - Preserve originals and their hashes. Edit reviewed rectangles/pose selections
   in `production/manifest.json`; rebuild outputs through the pack script. Do not
   manually patch generated JSON/PNGs. No third-party game characters or packs.
-- Character content version 3 keeps the original pixel-art look. Reviewed body
-  anchors, explicit local `animation_frames` and `frame_rate` control alignment
-  and cadence independently of storage cells. Preserve intentional holds and
-  complete one-shot actions. Human `climb_ladder`/`climb_rope` clips use rear
+- The six character packs and `assets-animated` use version 4. Vehicles, cards,
+  `jump-and-run` and `top-down-adventure` use version 3. Native drawings use
+  `renderer` and `pose_count` in place of source rectangles. Draw every pose
+  from the same local origin, preserving the grid and frame ownership. Local
+  `animation_frames` and `frame_rate` control playback. Keep full one-shots
+  and distinct cyclic poses. Human `climb_ladder`/`climb_rope` clips use rear
   views with `direction: none`, available from any facing through `playAction`.
   The game owns travel, collision and descent playback; no climbable is baked in.
 - `assembly_part` sprites may touch cell edges. Each belongs to an `assemblies`
@@ -72,7 +75,7 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
 
 # Work Guidance
 
-- Follow `production/README.md`. Use Pillow 12.2 and nearest-neighbor scaling;
+- Follow `production/README.md`. Use Node, Pillow 12.2 and nearest-neighbor scaling;
   do not infer transparency by deleting an RGB color. Check source alpha first.
 - Review every changed animation on light/dark backgrounds for genuine movement,
   stable scale/ground line, neighboring fragments, directions and transitions.

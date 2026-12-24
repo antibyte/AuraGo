@@ -74,7 +74,8 @@ Local builds have no download URL. Never substitute a `latest` resource set.
 The compressed archive must be smaller than 2 GiB (at most 2,147,483,647 bytes)
 to fit the [GitHub release asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas).
 The packer checks this before publishing the archive, even with `-stage=`.
-The expanded set can contain up to 3 GiB across 25,000 files.
+The expanded set can contain up to 3 GiB across 40,000 files.
+The manifest itself must fit within 8 MiB.
 The updater installs resources with the staged candidate
 binary, so it applies the matching version's limits before activation.
 If the file count or expanded size exceeds its limit, the manifest error reports

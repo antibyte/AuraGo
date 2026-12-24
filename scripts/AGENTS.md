@@ -89,10 +89,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 481
+  and the figure kit and embed all four in the offline preview. Verify the 485
   outputs against `assets/voxel-territory/soundtrack.json`. Check the five WAV
   firearm masters, both factions' weapon assignments and CC0 fallback on decode
-  failure. Check the 457
+  failure. Verify five distinct collapse WAVs and two full playback cycles,
+  including the boundary between shuffles. Check the 456 active
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
@@ -360,9 +361,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and the optional fallback when a stale loader omits its resource module.
 - Runenpfad: `node scripts/test-runenpfad-sim.mjs` validates sprite packs, campaign and tower stages, hero abilities, enemy counterplay, rune trails, sky rays, upgrades, saves and floating-label keys. `node scripts/test-runenpfad-obstacles.mjs` covers thorn rollers and moon steps. `node scripts/test-runenpfad-gauntlets.mjs` covers the campaign gauntlets (structure, scripted solutions for both heroes, fairness windows and naive-run failures). `node scripts/test-runenpfad-audio.mjs` checks the event audio. `node scripts/test-runenpfad-echo.mjs` verifies the six puzzles, hints, both endings, saves, comet races, cues and locales. `scripts/build_runenpfad_art.py --check` verifies generated sheets and provenance. `TestDesktopRunenpfadBrowser` plays through the encounters in Chrome.
 - StarTrader: `npm run test:startrader` runs the locale check (`startrader-i18n.mjs --check`), the music suite and the asset check (`test-startrader-assets.mjs --allow-missing`). `npm run test:startrader:play` flies the new captain's game (`test-startrader-life.mjs`, `test-startrader-helm.mjs`). The 19 Node suites `test-startrader-*.mjs` include `test-startrader-janus.mjs` for the rescue, time trials, cargo and market depth. The simulation tests share `startrader-test-kit.mjs`, which loads the DOM-free core in a guarded `vm` sandbox from `assets/startrader/modules.json`. `startrader-i18n.mjs` writes `ui/lang/startrader/*.json` from the text fragments (`--check`, `--report`). `startrader-dev-server.mjs [port]` serves the game without the desktop at `/harness` (default port 8794, 127.0.0.1 only). The art build is `build_startrader_art.py` (`--import`, `--write`, `--check`, `--list`). Asset steps are in `assets/startrader/AGENTS.md`.
-- Sprite packing: `pack_game_sprites.py` fills the declared ten-column grid from
-  reviewed rectangles and anchors in the production manifest; human packs append
-  two climbing rows without renumbering existing cells. `test_pack_game_sprites.py`
+- Sprite packing: `pack_game_sprites.py` fills the ten-column grid from reviewed
+  rectangles or native RGBA poses rendered by Node in `production/pose-sheet.mjs`.
+  Preserve original frame indices, including both human climbing rows. Multi-frame
+  clips must move when viewed as complete objects. `test_pack_game_sprites.py`
   checks reproducibility and animation controls; `test-game-maker-sprites.mjs`
   checks actual helper loading, registration, facing and climbing transitions.
   Artifact replacement stages a complete temporary file beside its destination,

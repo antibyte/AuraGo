@@ -43,8 +43,9 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   alternative rule sets and the optional class film), credited in `radio/LICENSE.md`.
   Ship the short and full stereo march as `music/briefing.ogg` and `music/training.ogg`
   with a looping mono `foley/projector.ogg`.
-- Ship 481 clips, including five mono OpenAI Sound gunshots, ten CC0 effects
-  and 458 mixes from 457 ElevenLabs recordings
+- Ship 485 clips, including five mono OpenAI Sound gunshots, five collapse
+  mixes (`foley/fall.ogg`, then `fall-2` through `fall-5`), ten CC0 effects
+  and 457 mixes from 456 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,

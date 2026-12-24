@@ -10,7 +10,17 @@
         const m = /^1\/(playful|modern|comic|sober)\/(color|mono)\/([a-z_]+)\/(24|32|48|64)\/\d\.png$/.exec((asset || {}).icon || '');
         return m ? { style: m[1], tone: m[2], motif: m[3], size: Number(m[4]) } : null;
     }
-    function node(asset, props, assetUrl, color, lazy) {
+    // cqmin tracks the fitted square even while resizing a rectangular widget.
+    // Round at source resolution, exactly as the firmware generator does.
+    function frameTransform(icon, size, offsets) {
+        const m = offsets && /^1\/([a-z]+\/[a-z]+\/[a-z_]+)\/(24|32|48|64)\/([1-5])\.png$/.exec(icon || '');
+        if (!m || Number(m[2]) !== size || !offsets[m[1]]) return '';
+        const shift = offsets[m[1]][Number(m[3]) - 1];
+        const units = v => Math.sign(v) * Math.round(Math.abs(v) * size / 256) * 100 / size;
+        return 'translate(' + units(shift[0]) + 'cqmin, ' + units(shift[1]) + 'cqmin)';
+    }
+    function node(asset, props, assetUrl, color, options = {}) {
+        const { lazy, assets, iconOffsets, previewKey } = options;
         const h = P.render.h;
         const p = props || {};
         const motion = ['pulse', 'bob', 'rotate', 'frames'].includes(p.icon_motion) ? p.icon_motion : 'pulse';
@@ -27,6 +37,9 @@
             // CSS string escaping also covers a versioned URL with quotes or backslashes.
             const url = 'url("' + String(src).replace(/["\\\n\r]/g, c => '\\' + c.charCodeAt(0).toString(16) + ' ') + '")';
             const frameStyle = { '--cc-frame': index, '--cc-delay': (index / 6 - 1) + 's' };
+            const source = previewKey ? previewKey + index + '.png' : (assets && assets.find(a => a.id === id) || asset).icon;
+            const transform = frameTransform(source, asset.w, iconOffsets);
+            if (transform) frameStyle.transform = transform;
             return mono ? h('span', { class: 'cydc-icon-frame', 'data-cc-mask': lazy ? url : null, style: Object.assign(frameStyle, { 'mask-image': lazy ? 'none' : url, '-webkit-mask-image': lazy ? 'none' : url, background: 'currentColor' }) }) :
                 h('img', { class: 'cydc-icon-frame', style: frameStyle, src, alt: '', loading: 'lazy', draggable: 'false' });
         }));
@@ -83,7 +96,10 @@
             const a = { id: motif.id, w: selection.size, h: selection.size, encoding: selection.tone === 'mono' ? 'a8' : '' };
             const frames = Array.from({ length: 6 }, (_, i) => 'f_' + i);
             const motion = selection.style === 'sober' && motif.motion !== 'frames' ? 'pulse' : motif.motion;
-            return node(a, { icon_animate: active && selection.animated, icon_motion: motion, icon_frames: frames }, id => path(motif.id, id.startsWith('f_') ? Number(id.slice(2)) : 0), (d.theme().tokens || {}).text, !active);
+            const previewKey = '1/' + [selection.style, selection.tone, motif.id, selection.size].join('/') + '/';
+            return node(a, { icon_animate: active && selection.animated, icon_motion: motion, icon_frames: frames },
+                id => path(motif.id, id.startsWith('f_') ? Number(id.slice(2)) : 0), (d.theme().tokens || {}).text,
+                { lazy: !active, previewKey, iconOffsets: d.inst.caps.icon_offsets });
         };
         function render() {
             if (disposed || !catalog) return;
@@ -99,7 +115,9 @@
                 'data-cc-focus': 'icons:' + key, 'data-cc-icon-filter': key, value,
                 on: { change(e) { change(e.target.value); render(); } }
             }, values.map(([v, text]) => h('option', { value: v, selected: String(v) === String(value) }, text))));
-            const visible = catalog.motifs.filter(m => (!category || m.category === category) && (name(m.id) + ' ' + m.id).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+            const categories = Array.from(new Set(catalog.motifs.map(m => m.category)));
+            const matches = m => category === 'frames' ? m.motion === 'frames' : !category || m.category === category;
+            const visible = catalog.motifs.filter(m => matches(m) && (name(m.id) + ' ' + m.id).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
             swap(body, h('div', {},
                 h('div', { class: 'cydc-icon-filters' },
                     h('label', { class: 'cydc-field cydc-icon-search' }, iconText('search', 'Search icons'),
@@ -108,7 +126,10 @@
                     select(iconText('tone', 'Colour'), 'tone', catalog.tones.map(s => [s, iconText('tone_' + s, s)]), selection.tone, v => { selection.tone = v; }),
                     select(iconText('animation', 'Animation'), 'animated', [['false', iconText('still', 'Still image')], ['true', iconText('animated', 'Animated')]], String(selection.animated), v => { selection.animated = v === 'true'; }),
                     select(iconText('size', 'Source resolution'), 'size', SIZES.map(s => [s, s + ' px']), selection.size, v => { selection.size = Number(v); }),
-                    select(iconText('category', 'Category'), 'category', [['', iconText('all', 'All')]].concat(Array.from(new Set(catalog.motifs.map(m => m.category))).map(c => [c, iconText('category_' + c, c)])), category, v => { category = v; })),
+                    select(iconText('category', 'Category'), 'category', [
+                        ['', iconText('all', 'All')], ['frames', iconText('frame_sequences', 'Frame sequences')],
+                        ...categories.map(c => [c, iconText('category_' + c, c)])
+                    ], category, v => { category = v; })),
                 // The grid first (it is what one browses), the chosen icon beside it (below when narrow).
                 h('div', { class: 'cydc-icon-main' },
                 h('div', { class: 'cydc-icon-grid', 'aria-label': iconText('title', 'Icon library') }, visible.map(m => h('button', {

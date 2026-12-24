@@ -167,7 +167,7 @@ export async function run(env) {
             h.canvas.setView(view);
             h.flushFrames();
             seen.push([h.ed.view, h.canvas.world.style.transform]);
-            drawn.push(grid.style.backgroundSize, grid.style.backgroundPosition, ['x', 'y', 'width', 'height'].map(a => mini.getAttribute(a)));
+            drawn.push(grid.style.backgroundSize, grid.style.inset, grid.style.transform, ['x', 'y', 'width', 'height'].map(a => mini.getAttribute(a)));
         }
         const zero = [{ x: 0, y: 0, zoom: 1 }, 'translate(0px,0px) scale(1)'];
         eq('c1d04 setView turns an x, y or zoom that is not a finite number into 0, 0 and 1', seen, [zero, zero, zero, zero, zero]);
@@ -474,6 +474,26 @@ export async function run(env) {
     });
 
     // ── performance: work that must not happen on selection, drag and pan frames ──
+
+    await guardAsync('c1d04 wheel pan outside the graph', async () => {
+        const h = harness(twoNodes());
+        const grid = h.el.querySelector('.ed-grid');
+        const mini = h.el.querySelector('.ed-minimap svg');
+        const before = { ...h.ed.renderStats }, layers = h.counts.minimapNodes;
+        const initial = Number(mini.dataset.scale);
+        h.el.fire('pointerover', h.pe(1, 200, 200));
+        h.runTimers(80);
+        eq('c1d04 entering empty canvas with no highlighted path redraws no wires', h.ed.renderStats.wires, before.wires);
+        for (let frame = 0; frame < 10; frame++) {
+            for (let i = 0; i < 4; i++) h.el.fire('wheel', { deltaX: -250, deltaY: 5, deltaMode: 0, preventDefault() {} });
+            h.flushFrames();
+        }
+        eq('c1d04 wheel bursts keep every delta but update the minimap once per frame without scanning or rebuilding',
+            [h.ed.view, h.ed.renderStats.minimap - before.minimap, h.ed.renderStats.allRects - before.allRects,
+                h.counts.minimapNodes - layers, Number(mini.dataset.scale) < initial],
+            [{ x: 10000, y: -200, zoom: 1 }, 10, 0, 0, true]);
+        eq('c1d04 the grid tracks both pan directions within one tile', grid.style.transform, 'translate(16px,-8px)');
+    });
 
     await guardAsync('c1d04 selection cost', async () => {
         const h = harness(twoNodes());

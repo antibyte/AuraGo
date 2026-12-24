@@ -8,7 +8,7 @@
     "top"
   ],
   "schema_version": 1,
-  "version": "2",
+  "version": "3",
   "image": "sheet.png",
   "columns": 10,
   "rows": 10,
@@ -3115,7 +3115,7 @@
     }
   ],
   "provenance": {
-    "generator": "OpenAI Imagegen",
+    "generator": "OpenAI Imagegen and AuraGo pixel art",
     "license": "MIT",
     "license_text": "MIT License\n\nCopyright (c) 2025 AuraGo contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
     "source_manifest": "production/manifest.json",
@@ -3123,8 +3123,20 @@
       {
         "file": "adventure.png",
         "sha256": "6aa3fb550876583c1a30ec46af6acf31d754379366c8d92f230aa34df3ac1a3b"
+      },
+      {
+        "file": "effects.mjs",
+        "sha256": "0465adaa9cbd5d8c13a8273d2b025b5722ccb085bb95b85f81ad3ab867a1ca5e"
+      },
+      {
+        "file": "pixels.mjs",
+        "sha256": "0654392e25601b287c34a21b3b09f2a94b7cb558ffa18ac4e04f1f3ad345d971"
+      },
+      {
+        "file": "pose-sheet.mjs",
+        "sha256": "3055ae3cf3397708321e83b477a9ddb707a2610280db231d7a922b024bf7549b"
       }
     ],
-    "note": "Reviewed source poses; repeated source frames are intentional animation holds."
+    "note": "Original pixel drawings and frame poses. Animation uses a fixed local origin."
   }
 }

@@ -1,11 +1,36 @@
 package agent
 
 import (
-	"aurago/internal/config"
-	"aurago/internal/prompts"
 	"reflect"
 	"strings"
+
+	"aurago/internal/config"
+	"aurago/internal/prompts"
 )
+
+// Index only type metadata. A key may occur both at the root and under tools.
+// Authorization always reads the current snapshot, including overlapping keys.
+var readOnlyFields = func() map[string][][]int {
+	root := reflect.TypeFor[config.Config]()
+	tools, _ := root.FieldByName("Tools")
+	index := make(map[string][][]int)
+	for _, parent := range []reflect.StructField{{Type: root}, tools} {
+		for i := 0; i < parent.Type.NumField(); i++ {
+			section := parent.Type.Field(i)
+			key, _, _ := strings.Cut(section.Tag.Get("yaml"), ",")
+			if key == "" || key == "-" || section.Type.Kind() != reflect.Struct {
+				continue
+			}
+			for _, name := range []string{"ReadOnly", "Readonly"} {
+				if f, ok := section.Type.FieldByName(name); ok && f.Type.Kind() == reflect.Bool {
+					path := append(append([]int(nil), parent.Index...), i)
+					index[key] = append(index[key], append(path, f.Index...))
+				}
+			}
+		}
+	}
+	return index
+}()
 
 // Read-only metadata comes from existing integration settings. Runtime handlers
 // remain responsible for their exact operation policy.
@@ -18,25 +43,20 @@ func catalogReadOnly(cfg *config.Config, entry *ToolCatalogEntry) bool {
 		name = "sql_connections"
 	}
 	root := reflect.ValueOf(cfg).Elem()
-	for _, parent := range []reflect.Value{root, root.FieldByName("Tools")} {
-		if !parent.IsValid() || parent.Kind() != reflect.Struct {
-			continue
+	enabled := func(key string) bool {
+		for _, path := range readOnlyFields[key] {
+			if v, err := root.FieldByIndexErr(path); err == nil && v.Bool() {
+				return true
+			}
 		}
-		for i := 0; i < parent.NumField(); i++ {
-			key := strings.Split(parent.Type().Field(i).Tag.Get("yaml"), ",")[0]
-			if key == "" || key == "-" || (name != key && entry.Name != key && !strings.HasPrefix(entry.Name, key+"_")) {
-				continue
-			}
-			value := parent.Field(i)
-			if value.Kind() != reflect.Struct {
-				continue
-			}
-			for _, field := range []string{"ReadOnly", "Readonly"} {
-				v := value.FieldByName(field)
-				if v.IsValid() && v.Kind() == reflect.Bool && v.Bool() {
-					return true
-				}
-			}
+		return false
+	}
+	if enabled(name) || (name != entry.Name && enabled(entry.Name)) {
+		return true
+	}
+	for i := range entry.Name {
+		if entry.Name[i] == '_' && enabled(entry.Name[:i]) {
+			return true
 		}
 	}
 	return false

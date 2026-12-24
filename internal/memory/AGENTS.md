@@ -197,8 +197,12 @@ Memory retrieval, hygiene, indexing, and maintenance.
   limit or `Close`, recovers provider panics without their value, and stores its
   answer itself, so an answer nobody waits for is still cached. A vector is stored and
   served only for the embedding fingerprint it was made with. Never log query text.
+- `CoversMemorySearch` may skip an expanded lookup only for the automatic search
+  excluding manuals and documentation. Require every primary ID exactly once,
+  a ready store and empty searchable file indexes. A short result list proves
+  nothing. Verify `TestTurnRetrievalRequiresCompleteCoverage` in the agent.
 - `QueryVectorWait` limits how long optional lookups wait for a vector, with one
-  deadline and counter per stage, as a context value. It never sets a deadline on the
+  deadline and counter per shared wait, as a context value. It never sets a deadline on the
   caller's context: database work continues, a dead context stays a cancellation, and
   the graph search falls back to lexical hits. `WarmQueryVectors` starts requests
   without waiting; callers pass only the few texts they are about to search.

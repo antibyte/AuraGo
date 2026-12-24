@@ -1,5 +1,5 @@
 import './build-voxel-territory-physics.mjs';
-import { bodyHits, bulbs, fourTakes, gunshots, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
+import { bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
@@ -65,7 +65,7 @@ const tracks = {
         'pliers first-aid syringe tracks wheels winded map-fold latch',
         'click hit metal sand1 sand2 stone1 stone2 mud1 mud2 flame-jet',
         'snow1 snow2 wood1 wood2 glass smash whip rubble',
-        'airfall switch strain timber fall branches impact static sea',
+        'airfall switch strain timber', ...collapseTakes, 'branches impact static sea',
         'wind ridge rain works rail frost crypt passage motor prop fire',
         'far-booms far-rumble far-bursts far-echo far-flight far-formation',
     ].join(' ').split(' '),
@@ -106,13 +106,14 @@ for (const [area, names] of Object.entries(tracks)) {
             throw Error('Missing original CC0 source: ' + path);
         const source = id === 'music/training' ? 'music/briefing' : id;
         const report = area === 'foley' && reports.includes(file.slice(0, -4));
-        if (report) {
+        const collapse = area === 'foley' && collapseTakes.includes(file.slice(0, -4));
+        if (report || collapse) {
             if (info?.source !== 'OpenAI Sound' || info.channels !== 1 || info.loop !== false ||
-                info.duration_seconds >= 1 || reportTakes.has(sha256))
-                throw Error('Invalid or duplicate firearm report: ' + path);
+                (report ? info.duration_seconds >= 1 : info.duration_seconds < 2) || reportTakes.has(sha256))
+                throw Error('Invalid or duplicate firearm or collapse sound: ' + path);
             reportTakes.add(sha256);
         }
-        const master = original ? 'foley/' + input.input : 'masters/' + source + (report ? '.wav' : '.mp3');
+        const master = original ? 'foley/' + input.input : 'masters/' + source + (report || collapse ? '.wav' : '.mp3');
         // Pin external originals separately from the distributable encodes.
         const external = supplied[id];
         if (external && (info?.channels !== 1 || !info.source)) throw Error('Missing supplied audio: ' + path);

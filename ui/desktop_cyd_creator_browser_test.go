@@ -54,21 +54,22 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	page.MustSetViewport(1440, 900, 1, false)
 	page.MustEval(`()=>fixtureTheme('standard')`)
 
-	// New project in the designer: two boards with their badge, seven theme swatches, portrait.
+	// New project in the designer: two boards with their badge, all theme swatches, portrait.
 	page.MustElement(`[data-cc-action="new-designer"]`).MustClick()
-	s.wait(`()=>document.querySelectorAll('.cydc-dialog [data-cc-board]').length===2 && document.querySelectorAll('.cydc-dialog [data-cc-theme]').length===7`)
+	s.wait(`()=>document.querySelectorAll('.cydc-dialog [data-cc-board]').length===2 && document.querySelectorAll('.cydc-dialog [data-cc-theme]').length===9`)
 	// Board states and theme names are plan-4b strings: without them the shell shows its fallbacks.
 	s.wait(`()=>{const tag=r=>document.querySelector('.cydc-dialog [data-cc-board="'+r+'"]').closest('label').querySelector('.cydc-tag');return tag('esp32-2432s028r').dataset.tone==='ok' && tag('esp32-2432s028r').textContent.trim()!=='' && tag('esp32-3248s035c').dataset.tone!=='ok'}`)
 	s.wait(`()=>document.querySelector('.cydc-dialog [data-cc-theme="dark_sun"]').closest('label').textContent.trim()===(I18N['cyd_creator.theme.dark_sun']||'Dark sun')`)
 	s.noRawKeys("new project dialog")
 	s.shot("new-project-dialog")
+	page.MustElement(`.cydc-dialog [data-cc-theme="aurora"]`).MustClick()
 	page.MustElement(`.cydc-dialog [data-cc-field="name"]`).MustInput("Thermometer")
 	page.MustEval(`()=>{document.querySelector('.cydc-dialog [data-cc-field="orientation"]').value='portrait';}`)
 	page.MustElement(`.cydc-dialog [data-cc-dialog-action="create"]`).MustClick()
 	// Design mode shows the designer (plan 4b), not the placeholder of a shell without it.
 	s.wait(`()=>document.querySelector('[data-cc-project-title]')?.textContent==='Thermometer' && !!document.querySelector('.cydc-canvas') && !document.querySelector('[data-cc-designer-placeholder]')`)
 	// The orientation is not part of POST /projects: the layout is saved once with If-Match 1.
-	s.wait(`()=>cydFixture.state.layoutPuts.some(p=>p.version===2 && p.project.orientation==='portrait')`)
+	s.wait(`()=>cydFixture.state.layoutPuts.some(p=>p.version===2 && p.project.orientation==='portrait' && p.project.theme==='aurora')`)
 	// Plan 5 modules are loaded: Flash, OTA and Export are shown; Build is ready; Design is active.
 	s.wait(`()=>{const q=a=>document.querySelector('[data-cc-action="'+a+'"]');return !q('flash').hidden && !q('ota').hidden && !q('export').hidden && !q('build').disabled && q('mode-design').getAttribute('aria-pressed')==='true'}`)
 	// The layout warning of the save answer reaches Problems through layout:issues.

@@ -144,20 +144,86 @@ def read_master(path, clips, supplied=None):
     return x
 
 
+def sound_master(path, clips):
+    source = HERE / "masters" / (path + ".wav")
+    if sha256(source.read_bytes()).hexdigest() != clips[path]["master_sha256"]:
+        raise ValueError("Master mismatch " + path)
+    x, rate = sf.read(source)
+    if rate != 48000:
+        raise ValueError("Expected a 48 kHz WAV " + path)
+    return x, rate
+
+
+def collapse_mix(x, rumble, take, rate):
+    # Open on the fracture. Slow the close sounds to give beams and
+    # tiles weight, retaining their individual impacts and release.
+    x = x[round(rate * take["start_ms"] / 1000):]
+    x = signal.resample_poly(x, 100, take["speed_percent"])
+    x = signal.sosfilt(signal.butter(2, (36, 8800), "bandpass", fs=rate, output="sos"), x)
+    meter = pyln.Meter(rate)
+    x *= 10 ** ((-18 - meter.integrated_loudness(x)) / 20)
+    if "rumble_ms" in take:
+        # Use a different piece of the stone recording beneath each
+        # lighter take. Leave the first crack and last chips exposed.
+        start = round(rate * take["rumble_ms"] / 1000)
+        n = round(rate * 1.65)
+        bed = signal.sosfilt(signal.butter(2, (42, 640), "bandpass", fs=rate, output="sos"),
+                            rumble[start:start + n])
+        bed *= 10 ** ((-26 - meter.integrated_loudness(bed)) / 20)
+        x[:n] += bed * signal.windows.tukey(n, 0.26) * np.linspace(1, 0.2, n)
+    else:
+        # The stone recording ends in motion. Recede before the last thump.
+        n = round(rate * 1.54)
+        x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 4
+    scatter_stones(x, take["stones_ms"], rate)
+    x = x[:round(3.35 * rate)]
+    x[:48] *= np.linspace(0, 1, 48)
+    x[-4800:] *= np.linspace(1, 0, 4800)
+    x *= 10 ** ((-17.5 - meter.integrated_loudness(x)) / 20)
+    return 0.84 * np.tanh(x / 0.84)
+
+
+def scatter_stones(x, strikes, rate):
+    # A few real stone strikes give the settling debris a different rhythm
+    # per recording. Retain the CC0 hash check used by the blast recipes.
+    rock = next(s for s in json.loads((HERE / "foley/blasts.json").read_text(encoding="utf-8"))["sources"]
+                if s["id"] == "1022")
+    path = HERE / "foley/source" / rock["file"]
+    if sha256(path.read_bytes()).hexdigest() != rock["sha256"]:
+        raise ValueError("Stone master mismatch")
+    stones, sr = sf.read(path)
+    for i, (start_ms, at) in enumerate(zip(strikes, (0.055, 0.29, 0.52, 0.91, 1.53), strict=True)):
+        start = round(sr * start_ms / 1000)
+        piece = stones[start:start + round(sr * 0.75)]
+        piece = signal.resample(piece, round(rate * (1.24 - 0.12 * i)))
+        piece *= signal.windows.tukey(len(piece), 0.04)
+        offset = round(rate * at)
+        x[offset:offset + len(piece)] += piece * ((0.29 - 0.046 * i) / np.max(np.abs(piece)))
+
+
+def machine_gun(x, rate):
+    # Keep a short crack, then darken the noisy tail before the next round.
+    # The complementary split preserves the shot's phase and onset.
+    body = signal.sosfiltfilt(signal.butter(2, 3050, fs=rate, output="sos"), x)
+    treble = 0.115 + 0.245 * np.exp(-np.arange(len(x)) / (0.012 * rate))
+    return 1.21 * (body + treble * (x - body))
+
+
 def master(path, clips, supplied=None):
     area, name = path.split("/")
     take = clips[path]
     if "cc0_id" in take:
         return original_effect(take)
     if take.get("source") == "OpenAI Sound":
-        # These are already mixed one-shots. Keep the attack, release and
-        # relative levels from the approved WAVs, including the short MG tail.
-        source = HERE / "masters" / (path + ".wav")
-        if sha256(source.read_bytes()).hexdigest() != take["master_sha256"]:
-            raise ValueError("Master mismatch " + path)
-        x, rate = sf.read(source)
-        if rate != 48000 or x.ndim != 1 or not 0 < len(x) < rate:
+        x, rate = sound_master(path, clips)
+        if "stones_ms" in take:
+            bed = sound_master("foley/fall-3", clips)[0].mean(axis=1) if "rumble_ms" in take else None
+            x = collapse_mix(x.mean(axis=1), bed, take, rate)
+            return encode(path, x, rate, ["libvorbis", "-q:a", "5"])
+        if x.ndim != 1 or not 0 < len(x) < rate:
             raise ValueError("Expected a short mono 48 kHz report " + path)
+        if name == "shot-mg42":
+            x = machine_gun(x, rate)
         return encode(path, x, rate, ["libvorbis", "-q:a", "6"])
     # The class film uses both variations of the same march.
     x = read_master("music/briefing" if path == "music/training" else path, clips, supplied)

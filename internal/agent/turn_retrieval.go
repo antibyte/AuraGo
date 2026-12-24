@@ -8,10 +8,21 @@ import (
 	"aurago/internal/memory"
 )
 
-// optionalLookupWait is how long one stage of the turn preparation waits for the
-// query vectors of its optional lookups. The guide search and the first memory
-// search are not optional and keep their own limits.
+// The graph can start alongside the helper. The subsequent optional searches
+// share one vector wait, independent of the primary search and helper latency.
 var optionalLookupWait = 2 * time.Second
+
+func memorySearchCovered(ctx context.Context, vdb memory.VectorDB, ranked []rankedMemory) bool {
+	db, ok := vdb.(*memory.ChromemVectorDB)
+	if !ok || len(ranked) == 0 {
+		return false
+	}
+	ids := make([]string, len(ranked))
+	for i := range ranked {
+		ids[i] = ranked[i].docID
+	}
+	return db.CoversMemorySearch(ctx, ids)
+}
 
 // graphLookupPlan holds the limits of the prompt's knowledge graph search.
 type graphLookupPlan struct {
@@ -73,9 +84,10 @@ type graphLookup struct {
 	done   chan struct{}
 	wait   *memory.QueryVectorWait
 	// Written by the goroutine, read after done is closed.
-	result  memory.KnowledgeGraphContextResult
-	err     error
-	elapsed time.Duration
+	result     memory.KnowledgeGraphContextResult
+	err        error
+	elapsed    time.Duration
+	hasContext bool
 }
 
 // startGraphLookup searches beside the caller. warm, if set, receives the
@@ -95,10 +107,26 @@ func startGraphLookup(ctx context.Context, kg *memory.KnowledgeGraph, plan graph
 		l.result, l.err = plan.search(l.wait.Context(ctx), kg)
 		l.elapsed = time.Since(started)
 		if l.err == nil && warm != nil {
-			warm(ctx, plan.contextText(l.result))
+			text := plan.contextText(l.result)
+			l.hasContext = text != ""
+			warm(ctx, text)
 		}
 	}()
 	return l
+}
+
+// Only start the reverse lookup once both inputs to fusion are known.
+// A still-running graph search will warm these vectors at normal fusion time.
+func (l *graphLookup) readyForFusion() bool {
+	if l == nil {
+		return false
+	}
+	select {
+	case <-l.done:
+		return l.err == nil && l.hasContext
+	default:
+		return false
+	}
 }
 
 func (l *graphLookup) finish() (memory.KnowledgeGraphContextResult, error) {

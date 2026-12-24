@@ -1295,6 +1295,8 @@ Server-owned HTTP and cross-component integration contracts.
   `POST projects/{id}/icons` is a write route requiring `If-Match` and a strict
   catalog selection. Load its manifest/files through `uiFiles` (verified
   external web resources), never from unverified asset roots or request URLs.
+  `GET capabilities` supplies the designer with `icon_offsets` from the domain
+  for the same frame alignment as generated firmware. Keep the PNG response bytes unchanged.
   `TestCYDCreatorIconAPI` covers lookup, import, version and selection refusal.
 
 Domain, storage, events and build rules live in `internal/cydcreator/AGENTS.md`; this section owns wiring,

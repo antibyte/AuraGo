@@ -624,7 +624,7 @@ func shouldUseRAGForMessage(msg string) bool {
 	if trimmed == "" {
 		return false
 	}
-	if isAmbiguousShortCommand(trimmed) {
+	if isBareChatReply(trimmed) || isAmbiguousShortCommand(trimmed) {
 		return false
 	}
 	// Capability and availability queries must be answered from the live tool schema
@@ -650,9 +650,38 @@ func isCapabilityQuery(msg string) bool {
 	return exactCapabilityQuery(words)
 }
 
+func isSimpleChatMessage(msg string) bool {
+	if len(msg) > 80 {
+		return false
+	}
+	if isBareChatReply(msg) {
+		return true
+	}
+	switch strings.ToLower(strings.TrimRight(strings.TrimSpace(msg), " .!?…！。？")) {
+	case "was kannst du", "was kannst du tun", "what can you do":
+		return true
+	}
+	return false
+}
+
+// Match the entire reply. A greeting or acknowledgement followed by a
+// question, an entity, or a request for earlier context still needs retrieval.
+func isBareChatReply(msg string) bool {
+	if len(msg) > 80 {
+		return false
+	}
+	switch strings.ToLower(strings.TrimRight(strings.TrimSpace(msg), " .!?…！。？")) {
+	case "hallo", "hi", "hey", "moin", "servus", "hello", "guten morgen", "guten tag", "guten abend",
+		"danke", "danke schön", "dankeschön", "vielen dank", "thanks", "thank you", "thx",
+		"ja", "nein", "ok", "okay", "yes", "no", "sure", "klar":
+		return true
+	}
+	return false
+}
+
 var capabilityExactPhrases = splitIntentPhrases([]string{
 	"what can you do", "what tools", "which tools", "what capabilities", "which integrations",
-	"was kannst du tun", "welche tools", "welche werkzeuge", "welche fähigkeiten", "welche integrationen",
+	"was kannst du", "was kannst du tun", "welche tools", "welche werkzeuge", "welche fähigkeiten", "welche integrationen",
 	"qué herramientas", "cuáles herramientas", "quels outils", "quali strumenti", "quais ferramentas",
 	"welke tools", "vilka verktyg", "hvilke verktøy", "hvilke værktøjer",
 	"czy możesz używać narzędzi", "jakie narzędzia", "jakie integracje",

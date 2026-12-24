@@ -400,7 +400,8 @@
         // an unchanged document needs no redraw (hovering fires it for every element of a card).
         function highlight(nodeId) {
             const next = nodeId || null;
-            if (next === pathNode && pathModel === ed.model && pathVersion === ed.model.version) return;
+            // Entering empty canvas to pan has no path to clear, even after an edit.
+            if (next === pathNode && (!next || (pathModel === ed.model && pathVersion === ed.model.version))) return;
             pathNode = next;
             pathModel = ed.model;
             pathVersion = ed.model.version;

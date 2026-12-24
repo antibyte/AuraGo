@@ -310,8 +310,8 @@ func TestTurnRetrievalKeepsMemorySectionsAndSavesCalls(t *testing.T) {
 		t.Errorf("memory and graph sections changed:\n%q", got)
 	}
 	inputs, _ := f.server.requests()
-	if len(inputs) != 4 {
-		t.Errorf("provider calls for a normalized message = %d, want 4: %q", len(inputs), inputs)
+	if len(inputs) != 3 || slices.Contains(inputs, "nas backup snapshot retention") {
+		t.Errorf("expected three calls without a redundant helper query, got %q", inputs)
 	}
 
 	f = newTurnFixture(t)
@@ -319,8 +319,63 @@ func TestTurnRetrievalKeepsMemorySectionsAndSavesCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	inputs, _ = f.server.requests()
-	if len(inputs) != 4 {
-		t.Errorf("provider calls for a normal message = %d, want 4: %q", len(inputs), inputs)
+	if len(inputs) != 3 || slices.Contains(inputs, "nas backup snapshot retention") {
+		t.Errorf("expected three calls without a redundant helper query, got %q", inputs)
+	}
+}
+
+func (f *turnFixture) addSearchCandidates(t *testing.T) {
+	t.Helper()
+	for _, name := range []string{"Violin", "Flute", "Piano", "Guitar"} {
+		if _, err := f.vdb.StoreDocument(name, name+" needs tuning before the next concert."); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.server.reset(nil)
+}
+
+func TestTurnRetrievalRequiresCompleteCoverage(t *testing.T) {
+	f := newTurnFixture(t)
+	ctx := t.Context()
+	if !f.vdb.CoversMemorySearch(ctx, f.docIDs) {
+		t.Fatal("expected all stored IDs to cover the primary collection")
+	}
+	for _, ids := range [][]string{nil, f.docIDs[1:], append(slices.Clone(f.docIDs[1:]), "missing"), append(slices.Clone(f.docIDs[1:]), f.docIDs[1])} {
+		if f.vdb.CoversMemorySearch(ctx, ids) {
+			t.Fatal("incomplete or duplicated IDs cannot cover the search")
+		}
+	}
+	f.addSearchCandidates(t)
+	if f.vdb.CoversMemorySearch(ctx, f.docIDs) {
+		t.Fatal("late inserts must invalidate coverage")
+	}
+	if err := f.ask(ctx, "How does the NAS backup schedule work?"); err != nil {
+		t.Fatal(err)
+	}
+	if inputs, _ := f.server.requests(); !slices.Contains(inputs, "nas backup snapshot retention") {
+		t.Fatalf("missing expanded search when the initial result cannot cover the corpus: %q", inputs)
+	}
+}
+
+func TestTurnRetrievalSimpleMessages(t *testing.T) {
+	for _, msg := range []string{"Danke!", "Hallo…", "Was kannst du?"} {
+		t.Run(msg, func(t *testing.T) {
+			f := newTurnFixture(t)
+			if err := f.ask(t.Context(), msg); err != nil {
+				t.Fatal(err)
+			}
+			if inputs, _ := f.server.requests(); len(inputs) != 0 || !f.helper.answeredAt.IsZero() || f.model.calls != 1 {
+				t.Fatalf("unexpected calls: vectors=%q helper=%v main=%d", inputs, f.helper.answeredAt, f.model.calls)
+			}
+			if msg == "Was kannst du?" && !isCapabilityQuery(msg) {
+				t.Fatal("capability question lost live tool policy")
+			}
+		})
+	}
+	for _, msg := range []string{"Danke, wie war das mit dem Backup?", "Hallo, erinnerst du dich an mich?", "Was kannst du über mein NAS sagen?", "Ja, prüfe die Sicherung!"} {
+		if isSimpleChatMessage(msg) || !shouldUseRAGForMessage(msg) {
+			t.Errorf("lost retrieval for %q", msg)
+		}
 	}
 }
 
@@ -415,6 +470,7 @@ func TestTurnRetrievalRunsGraphBesideHelper(t *testing.T) {
 func TestStuckOptionalLookupDoesNotHoldTurn(t *testing.T) {
 	shortenLookupWait(t, time.Second)
 	f := newTurnFixture(t)
+	f.addSearchCandidates(t)
 	release := make(chan struct{})
 	var releaseOnce sync.Once
 	free := func() { releaseOnce.Do(func() { close(release) }) }
@@ -460,11 +516,38 @@ func TestStuckOptionalLookupDoesNotHoldTurn(t *testing.T) {
 	}
 }
 
+func TestStuckOptionalLookupsShareWait(t *testing.T) {
+	shortenLookupWait(t, time.Second)
+	f := newTurnFixture(t)
+	f.addSearchCandidates(t)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	f.server.reset(func(input string) {
+		if input == "nas backup snapshot retention" || strings.Contains(input, "Backup schedule") {
+			<-release
+		}
+	})
+	if err := f.ask(t.Context(), "How does the NAS backup schedule work?"); err != nil {
+		t.Fatal(err)
+	}
+	fields := regexp.MustCompile(`fusion_ms=(\d+).*over_limit=(\d+)`).FindStringSubmatch(f.logs.String())
+	if len(fields) != 3 || fields[2] != "2" {
+		t.Fatalf("expected two optional expiries, timing fields %v", fields)
+	}
+	if ms, _ := strconv.Atoi(fields[1]); ms >= int(optionalLookupWait.Milliseconds()) {
+		t.Fatalf("fusion waited another full budget (%d ms)", ms)
+	}
+	if !strings.Contains(f.sections(), "runs every night") || f.model.calls != 1 {
+		t.Fatal("lost primary results while optional vectors were late")
+	}
+}
+
 // A reached limit must not mark the turn's memory as dirty: the next step of the
 // same turn would then search again.
 func TestStuckOptionalLookupKeepsMemorySnapshot(t *testing.T) {
 	shortenLookupWait(t, time.Second)
 	f := newTurnFixture(t)
+	f.addSearchCandidates(t)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
 	f.server.reset(func(input string) {

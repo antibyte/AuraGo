@@ -11,21 +11,22 @@ import (
 // Capabilities is the GET /capabilities answer (overview "JSON shapes").
 // Enabled and ReadOnly are set by the HTTP layer from the configuration.
 type Capabilities struct {
-	Enabled         bool              `json:"enabled"`
-	ReadOnly        bool              `json:"readonly"`
-	TemplateVersion string            `json:"template_version"`
-	Toolchain       ToolchainStatus   `json:"toolchain"`
-	ActiveJob       *ActiveJob        `json:"active_job"`
-	BuildQueue      int               `json:"build_queue"`
-	Boards          []CapabilityBoard `json:"boards"`
-	Themes          []Theme           `json:"themes"`
-	Widgets         []WidgetSpec      `json:"widgets"`
-	Fonts           FontCatalog       `json:"fonts"`
-	Symbols         []string          `json:"symbols"`
-	Libraries       []Library         `json:"libraries"`
-	Languages       []string          `json:"languages"`
-	OTA             OTACapability     `json:"ota"`
-	Limits          CapabilityLimits  `json:"limits"`
+	Enabled         bool                    `json:"enabled"`
+	ReadOnly        bool                    `json:"readonly"`
+	TemplateVersion string                  `json:"template_version"`
+	Toolchain       ToolchainStatus         `json:"toolchain"`
+	ActiveJob       *ActiveJob              `json:"active_job"`
+	BuildQueue      int                     `json:"build_queue"`
+	Boards          []CapabilityBoard       `json:"boards"`
+	Themes          []Theme                 `json:"themes"`
+	IconOffsets     map[string]FrameOffsets `json:"icon_offsets"`
+	Widgets         []WidgetSpec            `json:"widgets"`
+	Fonts           FontCatalog             `json:"fonts"`
+	Symbols         []string                `json:"symbols"`
+	Libraries       []Library               `json:"libraries"`
+	Languages       []string                `json:"languages"`
+	OTA             OTACapability           `json:"ota"`
+	Limits          CapabilityLimits        `json:"limits"`
 }
 
 // ActiveJob is the job that holds the global agent slot.
@@ -89,6 +90,7 @@ func (s *Service) Capabilities(ctx context.Context) Capabilities {
 		BuildQueue:      s.activeBuilds(),
 		Boards:          s.capabilityBoards(boards),
 		Themes:          nonNil(themes),
+		IconOffsets:     IconOffsets(),
 		Widgets:         WidgetCatalog(),
 		Fonts:           FontCatalog{Families: append([]string(nil), FontFamilies...), Sizes: append([]int(nil), FontSizes...)},
 		Symbols:         append([]string(nil), Symbols...),

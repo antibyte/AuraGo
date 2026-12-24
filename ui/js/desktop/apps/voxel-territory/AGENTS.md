@@ -576,7 +576,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
   `collapse-sound.js` maps strain, timber, collapse and landing phases to separate
-  recordings. Reserve playback for structural breaks and landings separately
+  recordings. Preload the five collapse takes and shuffle once per cycle
+  without adjacent repeats. Play the landing accent on actual contact.
+  Reserve playback for structural breaks and landings separately
   from blasts and small spalls. `ambience.js` positions fire, aircraft and motor beds, and fades in
   underground sound. `horizon.js` plays six independent distant cues from the
   match clock. Alternate two takes per family, rotate families without adjacent
@@ -1434,7 +1436,8 @@ search, before and after cuts.
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 481 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 485 clips and checking voice start and cutoff on the respawn transition.
+  Use `AURAGO_VT_AUDIO=1` to include the full decode checks in the compact browser run.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

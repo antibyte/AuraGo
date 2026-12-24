@@ -13,6 +13,31 @@ SPEC.loader.exec_module(ICONS)
 
 
 class IconExports(unittest.TestCase):
+    def test_alignment_ignores_falling_drops(self):
+        frames = []
+        for i, dx in enumerate((0, -6, 2, 5, -2, 0)):
+            f = Image.new("RGBA", (64, 64))
+            f.paste("navy", (12+dx, 10, 52+dx, 32))
+            f.paste("navy", (14+i*5, 37+i, 21+i*5, 48+i))
+            frames.append(f)
+        self.assertEqual(ICONS.measure_offsets("rain", frames), [(24, 0), (-8, 0), (-20, 0), (8, 0), (0, 0)])
+
+    def test_second_expansion_has_stationary_anchors(self):
+        # Check the opaque base of the glowing candle and the antenna mount,
+        # including the seam from the last phase back to the poster.
+        for path in ICONS.SOURCE.glob("*-expansion-2.png"):
+            style, tone = path.stem.split("-")[:2]
+            atlas = ICONS.cells(path, 10, 5)
+            for name in ("candle", "satellite_dish", "sprinkler", "lighthouse"):
+                with self.subTest(path=path, name=name):
+                    frames = ICONS.animate(name, atlas[ICONS.SECOND_MOTIFS.index(name)], style, tone)
+                    exported = ICONS.export(frames, 64, tone)
+                    self.assertEqual(len(exported), 6)
+                    self.assertGreater(len({f.tobytes() for f in exported}), 3)
+                    bases = [f.crop((0, 41, 64, 64)) for f in exported]
+                    self.assertTrue(bases[0].getbbox())
+                    self.assertEqual(len({f.tobytes() for f in bases}), 1)
+
     def test_narrow_mono_icon_preserves_original_pngs(self):
         frames = ICONS.cells(ICONS.SOURCE / "sober-mono.png", 10, 6)
         frame = frames[ICONS.ORIGINAL_MOTIFS.index("thermometer")]

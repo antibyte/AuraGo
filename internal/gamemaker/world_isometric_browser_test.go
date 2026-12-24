@@ -37,6 +37,10 @@ func TestWorldIsometricExportBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if err := installRuntime(dir, p.Dimension, ""); err != nil {
+		t.Fatal(err)
+	}
+	write("index.html", []byte(scaffoldHTML(p.Dimension, p.Name)))
 	plan := ExampleGamePlan(p)
 	plan.Template = "minimal"
 	plan.Width = 960
@@ -150,16 +154,20 @@ start(Island);`))
 	defer launch.Cleanup()
 	defer browser.Close()
 	page := browser.MustPage()
-	page.MustEvalOnNewDocument(`globalThis.worldErrors=[];addEventListener('error',e=>worldErrors.push(String(e.message)));addEventListener('unhandledrejection',e=>worldErrors.push(String(e.reason)));`)
+	page.MustEvalOnNewDocument(`globalThis.worldErrors=[];
+		addEventListener('error', e => worldErrors.push(e.message || e.target.src || e.target.href), true);
+		addEventListener('unhandledrejection', e => worldErrors.push(String(e.reason)));
+		const report = console.error;
+		console.error = (...args) => { worldErrors.push(args.map(String).join(' ')); report(...args); };`)
 	page.MustNavigate(server.URL + "/examples/island/").MustWaitLoad()
 	page.MustSetViewport(1366, 768, 1, false)
-	page.MustEval(`()=>new Promise(resolve=>setTimeout(resolve,2000))`)
-	t.Log(page.MustEval(`()=>({binding:!!globalThis.__AURAGO_GAME_TEST__,errors:worldErrors,html:document.body.innerText,globals:Object.keys(globalThis).filter(k=>/aurago|phaser/i.test(k))})`).JSON("", "  "))
+	if err := page.Timeout(60 * time.Second).Wait(rod.Eval(`()=>Boolean(globalThis.__AURAGO_GAME_TEST__?.scene?.isometric || worldErrors.length)`)); err != nil {
+		t.Fatalf("isometric startup: %v, %s", err, page.MustEval(`()=>worldErrors`).JSON("", " "))
+	}
 	if root := os.Getenv("GAMEMAKER_WORLD_REPORTS"); root != "" {
 		os.MkdirAll(root, 0750)
 		page.MustScreenshot(filepath.Join(root, "isometric-start.png"))
 	}
-	page.MustWait(`()=>Boolean(globalThis.__AURAGO_GAME_TEST__?.scene?.isometric || worldErrors.length)`)
 	if errors := page.MustEval(`()=>worldErrors`).JSON("", " "); errors != "[]" {
 		t.Fatalf("runtime errors: %s", errors)
 	}
