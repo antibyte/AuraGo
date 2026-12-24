@@ -151,10 +151,9 @@
         const message = state.gitCommitMessage || '';
         if (box.value !== message) box.value = message;
         drawGitMessage(box);
-        const keys = shortcutText('Ctrl+Enter');
-        const placeholder = state.gitBranch ? tr('codeStudio.gitMessageFor', 'Message for {{branch}} ({{keys}})', { branch: state.gitBranch, keys })
-            : tr('codeStudio.gitMessageKeys', 'Commit message ({{keys}})', { keys });
-        setAttribute(box, 'placeholder', placeholder);
+        const placeholder = state.gitBranch ? tr('codeStudio.gitMessageFor', 'Message for {{branch}}', { branch: state.gitBranch }) : box.getAttribute('aria-label');
+        // Without a keyboard the shortcut would only take the room of the branch.
+        setAttribute(box, 'placeholder', placeholder + (matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ` (${shortcutText('Ctrl+Enter')})`));
         box.readOnly = !canWrite();
         const plan = gitCommitPlan();
         // A rebase goes on with the messages its commits already have.
