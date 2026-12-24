@@ -7,7 +7,7 @@ const test = require('node:test');
 
 const mod = { exports: {} };
 vm.runInThisContext(`(function (module) {${fs.readFileSync(path.join(__dirname, 'indent-model.js'), 'utf8')}\n})`)(mod);
-const { indentWidth, indentLevels, caretBlock, guideRuns } = mod.exports;
+const { indentWidth, indentLevels, caretBlock, guideRuns, guideShape } = mod.exports;
 
 const levelsOf = (source, options = {}) => {
     const lines = source.split('\n');
@@ -62,4 +62,11 @@ test('the guides are as long as the rows are deep', () => {
     assert.deepEqual(guideRuns([2, 2], null), [{ column: 0, from: 0, to: 1, active: false }, { column: 1, from: 0, to: 1, active: false }]);
     assert.deepEqual(guideRuns([1, 0, 1], { level: 1, from: 2, to: 2 }), [{ column: 0, from: 0, to: 0, active: false }, { column: 0, from: 2, to: 2, active: true }]);
     assert.deepEqual(guideRuns([], null), []);
+});
+
+test('all guides are one shape, counted from its corner', () => {
+    assert.deepEqual(guideShape([{ x: 50, y: 20, height: 100 }, { x: 81.5, y: 40, height: 20 }], 1), {
+        left: 50, top: 20, width: 32.5, height: 100, path: 'M0 0h1v100h-1zM31.5 20h1v20h-1z'
+    });
+    assert.deepEqual(guideShape([], 1), { left: 0, top: 0, width: 0, height: 0, path: '' });
 });

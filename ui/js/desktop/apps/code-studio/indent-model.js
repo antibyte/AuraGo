@@ -4,6 +4,7 @@
 //   const levelOf = indentLevels({ text: line => '...', lines, unit: 4, tabSize: 4, offSide: false })
 //   caretBlock(levelOf, 12, lines, first, last)      { level, from, to } or null, looked for between two lines
 //   guideRuns([1, 2, 2, 1], active)                  [{ column, from, to, active }] by the place in the list
+//   guideShape([{ x, y, height }], thick)            all of them as one shape: { left, top, width, height, path }
 (function (root, factory) {
     const model = factory();
     if (typeof module === 'object' && module.exports) module.exports = model;
@@ -87,5 +88,19 @@
         return runs.sort((a, b) => a.from - b.from || a.column - b.column);
     }
 
-    return { indentWidth, indentLevels, caretBlock, guideRuns };
+    // The path is that of an SVG, counted from left and top.
+    function guideShape(bars, thick) {
+        if (!bars.length) return { left: 0, top: 0, width: 0, height: 0, path: '' };
+        const left = Math.min(...bars.map(bar => bar.x));
+        const top = Math.min(...bars.map(bar => bar.y));
+        const short = value => +value.toFixed(3);
+        return {
+            left, top,
+            width: Math.max(...bars.map(bar => bar.x)) + thick - left,
+            height: Math.max(...bars.map(bar => bar.y + bar.height)) - top,
+            path: bars.map(bar => `M${short(bar.x - left)} ${short(bar.y - top)}h${short(thick)}v${short(bar.height)}h${short(-thick)}z`).join('')
+        };
+    }
+
+    return { indentWidth, indentLevels, caretBlock, guideRuns, guideShape };
 });

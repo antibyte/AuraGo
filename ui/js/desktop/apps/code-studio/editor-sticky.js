@@ -98,6 +98,27 @@
 
         /* ---- The rows ---- */
 
+        // The heads change with nearly every step of the wheel. The elements stay and get other text, because a new one costs
+        // much more here: every rule of the desktop is tried on it.
+        function showLine(code, next) {
+            const line = code.firstChild;
+            if (!line) {
+                code.append(next);
+                return;
+            }
+            const nodes = [...next.childNodes];
+            nodes.forEach((node, index) => {
+                const old = line.childNodes[index];
+                if (!old) line.append(node);
+                else if (old.nodeName !== node.nodeName) old.replaceWith(node);
+                else {
+                    if (old.className !== node.className) old.className = node.className;
+                    if (old.textContent !== node.textContent) (old.firstChild || old).data = node.textContent;
+                }
+            });
+            while (line.childNodes.length > nodes.length) line.lastChild.remove();
+        }
+
         const plugin = cm.ViewPlugin.fromClass(class {
             constructor(view) {
                 this.view = view;
@@ -206,7 +227,7 @@
                     const { name, text, spans, from } = this.face(line);
                     if (row.csFace !== name) {
                         row.csFace = name;
-                        code.replaceChildren(renderStaticLine(text, spans, from));
+                        showLine(code, renderStaticLine(text, spans.filter(span => span.role !== 'plain'), from)); // The line itself is plain.
                     }
                     setText(label, String(line));
                     row.dataset.line = line;

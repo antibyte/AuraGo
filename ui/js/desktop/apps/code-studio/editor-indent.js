@@ -49,29 +49,33 @@
 
         const caretLine = ({ doc, selection }) => doc.lineAt(selection.main.head).number;
 
-        class Guide {
-            constructor(left, top, height, active) {
-                Object.assign(this, { left, top, height, active });
+        // All guides of one tone in one element that shows only their shape. One element for each would be dozens of new ones
+        // with every step of the wheel, and the style sheets of the desktop make each of them dear.
+        class Guides {
+            constructor(bars, thick, active) {
+                Object.assign(this, INDENT_MODEL.guideShape(bars, thick), { active });
             }
 
             eq(other) {
-                return other.left === this.left && other.top === this.top && other.height === this.height && other.active === this.active;
+                return other.path === this.path && other.left === this.left && other.top === this.top && other.active === this.active;
             }
 
             draw() {
                 const element = document.createElement('i');
+                if (this.active) element.className = 'is-active';
                 this.adjust(element);
                 return element;
             }
 
-            update(element) {
+            update(element, old) {
+                if (old.active !== this.active) return false;
                 this.adjust(element);
                 return true;
             }
 
             adjust(element) {
-                element.className = this.active ? 'is-active' : '';
-                element.style.cssText = `left:${this.left}px;top:${this.top}px;height:${this.height}px`;
+                const { left, top, width, height, path } = this;
+                element.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;clip-path:path("${path}")`;
             }
         }
 
@@ -92,7 +96,6 @@
                 const inBlock = block && rows.map((row, place) => place).filter(place => rows[place].line >= block.from && rows[place].line <= block.to);
                 const active = inBlock && inBlock.length ? { level: block.level, from: inBlock[0], to: inBlock[inBlock.length - 1] } : null;
                 const runs = INDENT_MODEL.guideRuns(rows.map(row => levels.of(row.line)), active);
-                if (!runs.length) return [];
                 const scroller = view.scrollDOM.getBoundingClientRect();
                 const dpr = window.devicePixelRatio || 1;
                 const whole = value => Math.round(value * dpr) / dpr;
@@ -100,10 +103,12 @@
                 const left = view.contentDOM.getBoundingClientRect().left - scroller.left + view.scrollDOM.scrollLeft * view.scaleX;
                 const top = view.documentTop - scroller.top + view.scrollDOM.scrollTop * view.scaleY;
                 const step = view.state.facet(tabOf)[0]().size * view.defaultCharacterWidth;
-                return runs.map(run => {
-                    const from = whole(top + rows[run.from].top);
-                    return new Guide(whole(left + run.column * step), from, whole(top + rows[run.to].bottom) - from, run.active);
+                const bars = runs.map(run => {
+                    const y = whole(top + rows[run.from].top);
+                    return { x: whole(left + run.column * step), y, height: whole(top + rows[run.to].bottom) - y, active: run.active };
                 });
+                const thick = Math.max(1, Math.round(dpr)) / dpr;
+                return [false, true].map(own => new Guides(bars.filter(bar => bar.active === own), thick, own));
             }
         });
         return { tabOf, layer };

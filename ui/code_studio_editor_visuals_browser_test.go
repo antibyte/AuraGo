@@ -59,9 +59,17 @@ const codeStudioVisualsKit = `
 				const box=mark.getBoundingClientRect(), text=editor.coordsAtPos(editor.posAtDOM(mark),1);
 				if(box.height&&text&&(box.top<text.top-3||box.bottom>text.bottom+3))wrong.push('a sample is beside its line');
 			}
+			const rows=[...editor.contentDOM.querySelectorAll('.cm-line')].map(line=>line.getBoundingClientRect());
+			for(const guide of vs.guides(editor)){
+				if(!rows.some(row=>near(row.top,guide.top))||!rows.some(row=>near(row.bottom,guide.bottom)))wrong.push('a guide goes from '+Math.round(guide.top)+' to '+Math.round(guide.bottom)+', there is no line');
+			}
 			return wrong.slice(0,3).join('; ');
 		},
-		guides:(editor=view())=>[...editor.dom.querySelectorAll('.cs-indent-guides > i')].filter(guide=>guide.getBoundingClientRect().height>0),
+		// All of one tone are one element with the shape of its bars: { x, top, bottom } on the screen.
+		guides:(editor=view())=>[...editor.dom.querySelectorAll('.cs-indent-guides > i')].flatMap(shape=>{
+			const box=shape.getBoundingClientRect(),scale=box.width/shape.offsetWidth||1;
+			return [...shape.style.clipPath.matchAll(/M ?([\d.]+) ([\d.]+) ?h ?[\d.]+ ?v ?([\d.]+)/g)].map(([,x,y,height])=>({x:box.left+x*scale,top:box.top+y*scale,bottom:box.top+(+y + +height)*scale,active:shape.className==='is-active'}));
+		}),
 		map:(editor=view())=>editor.dom.querySelector('.cs-minimap'),
 		press:(key,more={})=>{const event=new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true,...more});view().contentDOM.dispatchEvent(event);},
 		selected:()=>view().state.selection.ranges.map(({from,to})=>view().state.sliceDoc(from,to))

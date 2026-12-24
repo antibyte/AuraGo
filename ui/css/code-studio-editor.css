@@ -352,7 +352,7 @@
 /* ---- Guides of the indentation ---- */
 .code-studio .cs-editor .cs-indent-guides { z-index: 1 !important; pointer-events: none; }
 /* Not --cs-line: that is the black of the window frames in some themes. */
-.cs-indent-guides > i { position: absolute; width: 1px; background: color-mix(in srgb, var(--cs-faint) 32%, transparent); }
+.cs-indent-guides > i { position: absolute; background: color-mix(in srgb, var(--cs-faint) 32%, transparent); }
 .cs-indent-guides > .is-active { background: var(--cs-faint); }
 
 /* ---- Brackets inside each other, samples of colours ---- */
