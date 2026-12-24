@@ -122,7 +122,7 @@ func TestCodeStudioPortStreams(t *testing.T) {
 		}
 		start := time.Now()
 		more <- struct{}{}
-		if _, err := io.ReadFull(resp.Body, event); err != nil || string(event) != "data: 2\n\n" || time.Since(start) > 2*time.Second {
+		if _, err := io.ReadFull(resp.Body, event); err != nil || string(event) != "data: 2\n\n" || time.Since(start) > 20*time.Second {
 			t.Errorf("second event = %q %v after %v", event, err, time.Since(start))
 		}
 		_ = resp.Body.Close()

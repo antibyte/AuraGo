@@ -51,7 +51,7 @@ func TestCodeStudioDAPScriptsOnLinux(t *testing.T) {
 		"real/app/json.py":    "raise SystemExit('the project was imported')",
 		"real/app/debugpy.py": "raise SystemExit('the project was imported')",
 	}
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		start := func(t *testing.T, adapter, life string, files map[string]string, more ...string) (home, program string, cmd *exec.Cmd, lines *bufio.Reader) {
 			t.Helper()
 			home, env := toolsTestHome(t, files)

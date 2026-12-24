@@ -15,19 +15,24 @@ import (
 
 const busyBoxMissing = "SKIPPED: BusyBox is missing on this computer, so nothing is tested with its shell and its tools"
 
-func findBusyBox(t *testing.T) string {
-	t.Helper()
-	path, err := exec.LookPath("busybox")
-	if err != nil {
-		t.Skip(busyBoxMissing)
+// The CI has to run these tests; anywhere else a skipped one says what is missing.
+func TestCodeStudioBusyBoxIsInstalledInCI(t *testing.T) {
+	if _, err := exec.LookPath("busybox"); err == nil {
+		return
 	}
-	return path
+	if os.Getenv("CI") == "true" {
+		t.Fatal("BusyBox is missing: .github/workflows/security-gates.yml has to install busybox-static in every job that runs this package")
+	}
+	t.Skip(busyBoxMissing)
 }
 
 // useBusyBox puts the shell and the tools of BusyBox first in the PATH.
 func useBusyBox(t *testing.T) {
 	t.Helper()
-	path := findBusyBox(t)
+	path, err := exec.LookPath("busybox")
+	if err != nil {
+		t.Skip(busyBoxMissing)
+	}
 	names, err := exec.Command(path, "--list").Output()
 	if err != nil {
 		t.Fatal(err)

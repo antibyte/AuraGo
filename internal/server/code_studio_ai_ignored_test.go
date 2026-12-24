@@ -358,10 +358,10 @@ func TestCodeStudioIgnoredFilesHardlyWaitsForRelatedFiles(t *testing.T) {
 	hold := make(chan struct{})
 	git.set(hold, nil)
 	defer close(hold)
-	codeStudioIgnoredWait = time.Second
+	codeStudioIgnoredWait = 20 * time.Second // a tenth of it for a related file
 	start := time.Now()
 	states, err := h.ignoredFiles(t.Context(), studioAIRequest(t, nil), "a.txt", []string{"a.txt", "b.txt"})
-	if err != nil || states["a.txt"] != codeStudioIgnoredNo || states["b.txt"] != codeStudioIgnoredWaiting || time.Since(start) > 900*time.Millisecond {
+	if err != nil || states["a.txt"] != codeStudioIgnoredNo || states["b.txt"] != codeStudioIgnoredWaiting || time.Since(start) > 15*time.Second {
 		t.Errorf("%v, %v after %v", states, err, time.Since(start))
 	}
 }

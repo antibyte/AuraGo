@@ -24,15 +24,18 @@ import (
 
 // The two shell scripts against real processes, with every shell this machine has.
 
-func scriptTestShells() map[string][]string {
+func scriptTestShells(t *testing.T) map[string][]string {
+	t.Helper()
 	shells := map[string][]string{"sh": {"/bin/sh"}}
-	for _, name := range []string{"dash", "bash", "busybox"} {
+	for _, name := range []string{"dash", "bash"} {
 		if path, err := exec.LookPath(name); err == nil {
 			shells[name] = []string{path}
-			if name == "busybox" {
-				shells[name] = append(shells[name], "sh")
-			}
 		}
+	}
+	if path, err := exec.LookPath("busybox"); err == nil {
+		shells["busybox"] = []string{path, "sh"}
+	} else {
+		t.Run("busybox", func(t *testing.T) { t.Skip(busyBoxMissing) })
 	}
 	return shells
 }
@@ -97,7 +100,7 @@ sleep 300 & kill -STOP $!; echo $!
 if command -v setsid >/dev/null; then setsid sleep 300 & echo $!; fi
 echo end
 sleep 300`
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		for env, vars := range map[string][]string{"usual tools": os.Environ(), "only sleep": {"PATH=" + bare}} {
 			t.Run(name+", "+env, func(t *testing.T) {
 				tag, bystander := newSSHTestTag(t), newSSHTestTag(t)
@@ -152,7 +155,7 @@ sleep 300`
 
 // A child with a cleaned environment outlives its parent: only the session finds it.
 func TestCodeStudioEndScriptFindsOrphans(t *testing.T) {
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
 			tag := newSSHTestTag(t)
 			cmd, output, session, err := scriptTestLaunch(t, shell, tag, "/", "/bin/sh", "-c", `env -i sleep 300 >/dev/null & echo $!; exit 7`)
@@ -186,7 +189,7 @@ func TestCodeStudioEndScriptTellsWhy(t *testing.T) {
   esac
 }
 `
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		for what, tc := range map[string]struct {
 			state, kill string
 			want        codeStudioLeft
@@ -262,7 +265,7 @@ func TestCodeStudioEndScriptLeavesOtherUsersAlone(t *testing.T) {
 }
 
 func TestCodeStudioLaunchScriptRefuses(t *testing.T) {
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		_, _, _, err := scriptTestLaunch(t, shell, newSSHTestTag(t), "/no such folder", "true")
 		requireCodeStudioError(t, err, http.StatusConflict, codeStudioCodeCwdNotFound)
 		_, _, _, err = scriptTestLaunch(t, shell, newSSHTestTag(t), "/", "no-such-program")
@@ -306,7 +309,7 @@ for p in $old $now $none; do kill -0 $p 2>/dev/null && echo alive || echo gone; 
 // The start over SSH: variables come through the terminal, which must not show them and
 // must work as usual afterwards.
 func TestCodeStudioRemoteLaunchScriptOnTerminal(t *testing.T) {
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
 			master, slave, err := pty.Open()
 			if err != nil {

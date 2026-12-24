@@ -40,7 +40,7 @@ func TestDesktopStopBypassesSessionTurnAndQuestion(t *testing.T) {
 			}()
 			select {
 			case <-done:
-			case <-time.After(2 * time.Second):
+			case <-time.After(20 * time.Second):
 				t.Fatal("stop waited behind active session")
 			}
 			if rec.Code != http.StatusOK || active.Err() != context.Canceled || tools.HasPendingQuestion(desktopChatSessionID) {

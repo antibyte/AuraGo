@@ -57,7 +57,7 @@ func TestCodeStudioToolsScriptOnLinux(t *testing.T) {
 		"bin/dlv":     "#!/bin/sh\necho $$ >\"$HOME/dlv.pid\"\nexec /bin/sleep 60\n", // never ends by itself
 		".local/share/aurago/js-debug/src/dapDebugServer.js": "",
 	}
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
 			home, env := toolsTestHome(t, files)
 			run := func(wait string) []string {
