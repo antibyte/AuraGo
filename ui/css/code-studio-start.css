@@ -93,6 +93,7 @@
 .cs-start-sign:not([data-cs-tone]) { color: var(--cs-muted); }
 
 .cs-start-row.is-task > .cs-start-sign { width: 44px; justify-items: start; font: 500 11px/1.45 var(--cs-mono-font); }
+.cs-start-row.is-task > .cs-start-sign[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 90%, var(--cs-text)); } /* small letters */
 .cs-start-row.is-task > b { flex: 1; color: inherit; font-weight: 400; }
 .cs-start-row.is-task > .cs-start-detail { display: none; }
 .cs-start-row.is-task > .cs-row-end { max-width: 45%; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }

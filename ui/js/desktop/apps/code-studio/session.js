@@ -57,8 +57,8 @@
         const session = storedSession();
         state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);
         state.layoutMode = LAYOUT_MODEL.mode(width);
-        // Last time ended without a file: the start page opens, and it has the window for itself.
-        if (session && !session.openTabs.length && !(state.context && state.context.path)) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
+        // Without a file from last time the start page opens, and it has the window for itself.
+        if (startsEmpty(session) && !(state.context && state.context.path)) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
         state.expandedDirs = new FolderSet(bind(scheduleSessionSave));
         // Only a size the user chose is stored; the standard follows the updates of the app.
@@ -71,6 +71,11 @@
             if (state.sessionTimer) saveState();
             leaveSessionPlace();
         }));
+    }
+
+    // A new window of a known workspace has no session yet. The first visit shows everything there is.
+    function startsEmpty(session) {
+        return session ? !session.openTabs.length : !!SESSION_MODEL.read(localStorage, state.sessionWorkspace);
     }
 
     function valuesByWorkspace(values) {
@@ -105,7 +110,7 @@
         restoreSplitPreference(session && session.split);
         if (!arrives) return;
         const layout = session && session.layout ? LAYOUT_MODEL.sanitize(session.layout, studioWidth()) : state.layout;
-        changeLayout(LAYOUT_MODEL.setScene(layout, session && !state.openTabs.length ? 'start' : ''), { save: false });
+        changeLayout(LAYOUT_MODEL.setScene(layout, startsEmpty(session) ? 'start' : ''), { save: false });
     }
 
     /* ---- Writing ---- */

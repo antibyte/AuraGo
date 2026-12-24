@@ -30,9 +30,6 @@
 
     function mountStartTab(host) {
         const page = placeStartPage(host);
-        const { focused } = page;
-        page.focused = null;
-        if (focused && page.element.contains(focused)) focused.focus({ preventScroll: true });
         return {
             focus: () => focusStartPage(),
             dispose: () => { page.focused = page.element.contains(document.activeElement) ? document.activeElement : null; }
@@ -42,7 +39,10 @@
     function placeStartPage(host) {
         const page = state.startPage || (state.startPage = buildStartPage());
         host.append(page.element);
-        page.element.scrollTop = page.top; // An element that was taken out has lost it.
+        // An element that was taken out has lost its place and the keyboard.
+        page.element.scrollTop = page.top;
+        if (page.focused && document.activeElement === document.body) page.focused.focus({ preventScroll: true });
+        page.focused = null;
         refreshStartPage();
         return page;
     }
@@ -146,11 +146,11 @@
 
     function workspaceIsLost() { return workspaceIsRemote() && ['lost', 'error', 'hostkey'].includes(state.workspaceStatus); }
 
+    function startOfflineText() { return tr('codeStudio.startOffline', '{{host}} cannot be reached at the moment.', { host: workspaceHostLabel() }); }
+
     // Empty while Git is still asked: the line keeps its height.
     function startSentence() {
-        if (workspaceIsLost()) {
-            return tr('codeStudio.startOffline', '{{host}} cannot be reached at the moment.', { host: workspaceHostLabel() });
-        }
+        if (workspaceIsLost()) return startOfflineText();
         const review = state.gitReview || {};
         if (review.missing || review.error) return tr('codeStudio.startNext', 'What comes next?');
         const tracking = review.tracking || {};
@@ -192,14 +192,15 @@
             <button type="submit" class="cs-iconbtn is-ai cs-start-send" title="${esc(tr('desktop.send', 'Send'))}" aria-label="${esc(tr('desktop.send', 'Send'))}">${csIcon('send', 15)}</button>`;
         const box = form.elements.message;
         const send = form.querySelector('[type="submit"]');
-        if (window.AuraDictation) send.before(window.AuraDictation.createButton({ target: '[name="message"]', scope: '[data-start-aura]' }));
+        const mic = window.AuraDictation ? window.AuraDictation.createButton({ target: '[name="message"]', scope: '[data-start-aura]' }) : null;
+        if (mic) send.before(mic);
         const note = document.createElement('p');
         note.className = 'cs-start-note';
         note.id = `cs-start-note-${studioDomId()}`;
         const place = document.createElement('div');
         place.className = 'cs-start-ask';
         place.append(form, note);
-        Object.assign(page, { box, send, note });
+        Object.assign(page, { box, send, mic, note });
         box.addEventListener('input', bind(drawStartField));
         box.addEventListener('keydown', bind(event => {
             if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
@@ -240,10 +241,9 @@
     }
 
     function drawStartField() {
-        const { box, send, note } = state.startPage;
+        const { box, send, mic, note } = state.startPage;
         const reason = auraOutage();
-        box.disabled = !!reason;
-        send.disabled = !!reason;
+        [box, send, mic].forEach(part => { if (part) part.disabled = !!reason; });
         setText(note, reason);
         note.hidden = !reason;
         setAttribute(box, 'aria-describedby', reason ? note.id : null);

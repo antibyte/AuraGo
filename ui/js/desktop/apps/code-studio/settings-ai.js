@@ -23,7 +23,7 @@
 
     function auraSettingRows() {
         const label = tr('codeStudio.settingsAuraModel', 'Language model of Aura');
-        const model = { providers: null, value: '', trouble: '', saving: false };
+        const model = state.auraModel || (state.auraModel = { providers: null, value: '', trouble: '', saving: false }); // Known from last time until it is read again.
         const standard = tr('codeStudio.settingsAuraStandard', 'Same as the main chat');
         let select;
         const row = {
@@ -64,6 +64,7 @@
                 const all = Array.isArray(list) ? list : (list && list.providers) || [];
                 model.providers = all.filter(provider => provider && provider.id && (!provider.usage || provider.usage === 'general'));
                 model.value = String(desktop.settings && desktop.settings[AURA_PROVIDER_SETTING] || '');
+                model.trouble = '';
             } catch (err) {
                 model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this')
                     : tr('codeStudio.settingsAuraFailed', 'The list could not be loaded');

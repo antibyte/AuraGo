@@ -27,6 +27,7 @@
         }
         if (target.firstVisit) target.saveWaits = true; // The next one is no first visit, even when nothing is opened now.
         restoreSplitTabs();
+        target.tabsGone = [];
         const gone = [];
         let shown = target.openTabs.filter(tab => tabIsUnread(tab) && tabIsShown(tab));
         // A file that does not exist any more loses its tab, and the next one takes its place. Every other trouble stays visible.
@@ -61,8 +62,10 @@
         changeRecentFiles(list => list.filter(entry => !tabs.some(tab => tab.path === entry.path)));
     }
 
-    function sayTabsGone(paths) {
-        if (!paths.length) return;
+    // One message for all of them, also when some are noticed a moment later.
+    function sayTabsGone(found) {
+        if (!found.length) return;
+        const paths = state.tabsGone = [...(state.tabsGone || []), ...found];
         const names = paths.slice(0, GONE_NAMES_SHOWN).map(codeStudioDesktopPath).join(', ') + (paths.length > GONE_NAMES_SHOWN ? ', \u2026' : '');
         flashStatus(paths.length === 1 ? tr('codeStudio.tabGone', '{{name}} does not exist any more, its tab is closed.', { name: names })
             : tr('codeStudio.tabsGone', 'These files do not exist any more, their tabs are closed: {{names}}', { names }), 10000);

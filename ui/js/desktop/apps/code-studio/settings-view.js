@@ -10,7 +10,17 @@
     // The command toggles nothing: it brings the settings to the front and puts the keyboard into the search.
     function openEditorSettings() {
         openEditorKind('settings', {});
+        focusEditor();
     }
+
+    // Find in File has the same key and is there for files only.
+    registerStudioCommands('edit', [
+        ['find-setting', () => tr('codeStudio.settingsSearch', 'Search settings'), { icon: 'search', shortcut: 'Ctrl+F', words: ['find setting', 'suchen'], when: () => !!activeTab() && activeTab().kind === 'settings', run: () => {
+            const { input } = state.settingsPage;
+            input.focus({ preventScroll: true });
+            input.select();
+        } }]
+    ]);
 
     /* ---- Rows ---- */
 
@@ -150,7 +160,6 @@
         markSettingsSection(view);
         return {
             focus: () => view.input.focus({ preventScroll: true }),
-            find: () => { view.input.focus(); view.input.select(); },
             dispose: () => {
                 tab.settingsPage = { query: view.input.value, top: view.list.scrollTop };
                 sections.forEach(section => { if (section.content && section.content.dispose) section.content.dispose(); });
@@ -174,7 +183,8 @@
         if (section.content) element.append(section.content.element);
         view.list.append(element);
         const link = section.link = studioButton('cs-row', () => {
-            element.scrollIntoView({ block: 'start' });
+            const { list } = view; // scrollIntoView() would also move the parts around the list.
+            list.scrollTop += element.getBoundingClientRect().top - list.getBoundingClientRect().top;
             markSettingsSection(view, section);
         });
         link.innerHTML = `${csIcon(section.icon, 15)}<span class="cs-row-label">${esc(section.title)}</span>`;
@@ -298,6 +308,12 @@
             section.link.classList.toggle('is-active', section === current);
             setAttribute(section.link, 'aria-current', section === current ? 'true' : null);
         });
+        // On a narrow page the sections are a strip that scrolls.
+        const { nav } = view;
+        if (current && nav.scrollWidth > nav.clientWidth) {
+            const [strip, link] = [nav, current.link].map(element => element.getBoundingClientRect());
+            nav.scrollLeft += link.left + link.width / 2 - strip.left - strip.width / 2;
+        }
         view.chosenAt = chosen ? view.list.scrollTop : null;
         keepOneTabStop(view.nav, '.cs-row', '[aria-current="true"]');
     }

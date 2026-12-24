@@ -12,7 +12,7 @@
     const EDITOR_FONTS = [
         { id: 'geist', label: () => 'Geist Mono', stack: '' },
         { id: 'jetbrains', label: () => 'JetBrains Mono', stack: "'Code Studio JetBrains Mono', 'Geist Mono', monospace" },
-        { id: 'system', label: () => tr('codeStudio.fontSystem', 'Font of the system'), stack: "ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" }
+        { id: 'system', label: () => tr('codeStudio.fontSystem', 'System'), stack: "ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" }
     ];
     let editorSettingsCache = null;
 

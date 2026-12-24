@@ -145,35 +145,38 @@
 
     /* ---- The command "Color theme" ---- */
 
-    // It lies in the corner of the editor, so that the code beside it shows the theme.
+    // It lies in the corner of the editor, so that the code beside it shows the theme. Closing it shows what is set.
     function openColorThemePicker() {
         const label = tr('codeStudio.colorTheme', 'Color theme');
         const area = shellPart('[data-editor]').getBoundingClientRect();
-        let chosen = false;
-        return openPopover({ x: area.right - 14, y: area.top + 10 }, (body, handle) => colorThemeList(label, id => {
-            chosen = true;
-            applyColorTheme(id);
-            handle.close();
-        }), {
-            label, title: label, className: 'cs-theme-picker', placement: 'bottom-end', gap: 0, sheet: true, focus: '[aria-selected="true"]',
-            onClose: () => { if (!chosen) restoreAppearance(); }
+        return openPopover({ x: area.right - 14, y: area.top + 10 }, (body, handle) => colorThemeList(label, () => handle.close()), {
+            label, title: label, className: 'cs-theme-picker', placement: 'bottom-end', gap: 0, sheet: true, focus: '[aria-selected="true"]', onClose: () => restoreAppearance()
         });
     }
 
-    function colorThemeList(label, take) {
-        const { colorTheme } = editorSettings();
+    // A finger cannot look at a theme without tapping on it. So a tap takes the theme and the list stays open.
+    function colorThemeList(label, done) {
+        let tapped = false;
         const list = document.createElement('div');
         list.className = 'cs-theme-list';
         setAttribute(list, 'role', 'listbox');
         setAttribute(list, 'aria-label', label);
         const rows = COLOR_THEMES.map(theme => {
-            const row = studioButton('cs-row', () => take(theme.id));
+            const row = studioButton('cs-row', () => {
+                show(row); // Not every browser gives the focus to a button that is tapped.
+                applyColorTheme(theme.id);
+                markSet();
+                if (!tapped) done();
+            });
             row.dataset.colorTheme = theme.id;
             setAttribute(row, 'role', 'option');
             row.innerHTML = `<span class="cs-row-label">${esc(theme.label())}</span><span class="cs-theme-colors" data-cs-colors="${theme.id}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                <span class="cs-theme-now">${theme.id === colorTheme ? csIcon('check', 14) : ''}</span>`;
+                <span class="cs-theme-now">${csIcon('check', 14)}</span>`;
             return row;
         });
+        const isSet = row => row.dataset.colorTheme === editorSettings().colorTheme;
+        const markSet = () => rows.forEach(row => { row.lastElementChild.hidden = !isSet(row); });
+        markSet();
         const show = row => {
             rows.forEach(other => {
                 setAttribute(other, 'aria-selected', String(other === row));
@@ -185,8 +188,12 @@
             row.addEventListener('focus', bind(() => show(row)));
             row.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' && document.activeElement !== row) row.focus({ preventScroll: true }); });
         });
-        show(rows.find(row => row.dataset.colorTheme === colorTheme));
-        list.addEventListener('keydown', bind(event => moveInToolbar(event, list, '.cs-row')));
+        show(rows.find(isSet));
+        list.addEventListener('pointerdown', event => { tapped = event.pointerType === 'touch'; });
+        list.addEventListener('keydown', bind(event => {
+            tapped = false;
+            moveInToolbar(event, list, '.cs-row');
+        }));
         list.append(...rows);
         const box = document.createElement('div');
         const hint = document.createElement('p');

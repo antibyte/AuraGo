@@ -85,8 +85,24 @@
         }))
     });
 
-    function openFromStart(path, onReady) {
-        return openFile(path, true, onReady).catch(bind(showOperationError));
+    // The page has done its work with that: its tab goes, and the keyboard is in the file.
+    async function openFromStart(path, onReady) {
+        const target = state;
+        try {
+            await openFile(path, true, onReady);
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            return;
+        }
+        if (!isLiveInstance(target)) return;
+        runWithInstance(target, () => {
+            const tab = activeTab();
+            if (!tab || tab.path !== path) return; // something else was opened meanwhile
+            const lost = document.activeElement === document.body || startPageIsShown();
+            const start = state.openTabs.findIndex(other => other.kind === 'start');
+            if (start >= 0) closeTab(start);
+            if (lost) focusEditor();
+        });
     }
 
     /* ---- Opening something else ---- */
@@ -107,7 +123,7 @@
             const entries = window.CodeStudioRunEntries.startersFirst(runEntries().filter(entry => entry !== CURRENT_FILE_ENTRY));
             const items = entries.slice(0, entries.length > START_RUN + 1 ? START_RUN : START_RUN + 1).map(entry => ({
                 key: entry.id, icon: 'run', tone: 'success', name: runEntryLabel(entry), detail: entry.command, code: true, title: entry.command,
-                reason: runEntryAvailable(entry) ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
+                reason: !runEntryAvailable(entry) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : workspaceIsLost() ? startOfflineText() : '',
                 run: () => {
                     selectRunEntry(entry);
                     runCommand('run-entry');
@@ -212,4 +228,7 @@
         refreshStartPage('aura');
         if (event && event.phase === 'end') startTasksChanged();
     });
-    on('workspace', () => refreshStartPage());
+    on('workspace', () => {
+        refreshStartPage();
+        if (startPageIsShown() && document.activeElement === document.body && studioHasFocus()) focusStartPage();
+    });
