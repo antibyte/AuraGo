@@ -273,5 +273,251 @@
         });
     }
 
-    window.LocalWikipediaViews = { CONTENT_PREFIX, esc, icon, contentURL, isContentPath, pathFromLocation, percent, readable, stateKind, monthLabel, shell, stateView, banners, staleBanner, results, suggestions, footer, toolbarTarget, adoptLinks };
+    function parseColor(value) {
+        const text = String(value || '').trim();
+        if (!text) return null;
+        let match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+        if (match) {
+            const hex = match[1].length === 3 ? match[1].split('').map(ch => ch + ch).join('') : match[1];
+            return { r: parseInt(hex.slice(0, 2), 16), g: parseInt(hex.slice(2, 4), 16), b: parseInt(hex.slice(4, 6), 16), a: 1 };
+        }
+        match = /^rgba?\(([^)]+)\)$/i.exec(text);
+        if (match) {
+            const parts = match[1].split(/[\s,/]+/).filter(Boolean);
+            if (parts.length < 3) return null;
+            const channel = part => part.endsWith('%') ? Math.max(0, Math.min(255, parseFloat(part) * 2.55)) : Math.max(0, Math.min(255, Number(part)));
+            const alpha = parts.length > 3 ? (parts[3].endsWith('%') ? parseFloat(parts[3]) / 100 : Number(parts[3])) : 1;
+            const r = channel(parts[0]), g = channel(parts[1]), b = channel(parts[2]);
+            if (![r, g, b, alpha].every(Number.isFinite)) return null;
+            return { r, g, b, a: Math.max(0, Math.min(1, alpha)) };
+        }
+        match = /^color\(srgb\s+([^)]+)\)$/i.exec(text);
+        if (match) {
+            const parts = match[1].split(/[\s/]+/).filter(Boolean);
+            if (parts.length < 3) return null;
+            const channel = part => Math.max(0, Math.min(255, Number(part) * 255));
+            const alpha = parts.length > 3 ? Number(parts[3]) : 1;
+            const r = channel(parts[0]), g = channel(parts[1]), b = channel(parts[2]);
+            if (![r, g, b, alpha].every(Number.isFinite)) return null;
+            return { r, g, b, a: Math.max(0, Math.min(1, alpha)) };
+        }
+        return null;
+    }
+
+    function compositeOver(top, bottom) {
+        const a = top && Number.isFinite(top.a) ? Math.max(0, Math.min(1, top.a)) : 1;
+        return {
+            r: top.r * a + bottom.r * (1 - a),
+            g: top.g * a + bottom.g * (1 - a),
+            b: top.b * a + bottom.b * (1 - a),
+            a: 1
+        };
+    }
+
+    function luminance(rgb) {
+        const ch = v => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * ch(rgb.r) + 0.7152 * ch(rgb.g) + 0.0722 * ch(rgb.b);
+    }
+
+    function contrastRatio(a, b) {
+        const la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    function mixColor(a, b, t) {
+        return {
+            r: a.r + (b.r - a.r) * t,
+            g: a.g + (b.g - a.g) * t,
+            b: a.b + (b.b - a.b) * t,
+            a: 1
+        };
+    }
+
+    function rgbString(c) {
+        return 'rgb(' + Math.round(Math.max(0, Math.min(255, c.r))) + ', ' + Math.round(Math.max(0, Math.min(255, c.g))) + ', ' + Math.round(Math.max(0, Math.min(255, c.b))) + ')';
+    }
+
+    function minContrast(fg, backgrounds) {
+        let low = Infinity;
+        for (const bg of backgrounds) low = Math.min(low, contrastRatio(fg, bg));
+        return low;
+    }
+
+    function ensureContrast(fg, backgrounds, minRatio, toward) {
+        const fgRgb = typeof fg === 'string' ? parseColor(fg) : fg;
+        const bgs = (Array.isArray(backgrounds) ? backgrounds : [backgrounds]).map(bg => (typeof bg === 'string' ? parseColor(bg) : bg)).filter(Boolean);
+        if (!fgRgb || !bgs.length) return typeof fg === 'string' ? fg : '#000000';
+        const target = Number.isFinite(minRatio) ? minRatio : 4.5;
+        if (minContrast(fgRgb, bgs) >= target) return rgbString(fgRgb);
+        const white = { r: 255, g: 255, b: 255, a: 1 };
+        const black = { r: 0, g: 0, b: 0, a: 1 };
+        let goal = (typeof toward === 'string' ? parseColor(toward) : toward) || (minContrast(white, bgs) >= minContrast(black, bgs) ? white : black);
+        if (minContrast(goal, bgs) < target) {
+            goal = minContrast(white, bgs) >= minContrast(black, bgs) ? white : black;
+        }
+        if (minContrast(goal, bgs) < target) return rgbString(goal);
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 16; i++) {
+            const mid = (lo + hi) / 2;
+            if (minContrast(mixColor(fgRgb, goal, mid), bgs) >= target) hi = mid;
+            else lo = mid;
+        }
+        return rgbString(mixColor(fgRgb, goal, hi));
+    }
+
+    function cleanFont(value, fallback) {
+        const cleaned = String(value || '').replace(/[<>{};]/g, '').trim();
+        return cleaned || fallback;
+    }
+
+    function resolveArticleTheme(raw) {
+        const src = raw || {};
+        const white = { r: 255, g: 255, b: 255, a: 1 };
+        const black = { r: 0, g: 0, b: 0, a: 1 };
+        const parsedBg = parseColor(src.bg);
+        const bgRgb = parsedBg ? compositeOver(parsedBg, white) : white;
+        const scheme = luminance(bgRgb) < 0.25 ? 'dark' : 'light';
+        const toward = scheme === 'dark' ? white : black;
+        const fallbackText = scheme === 'dark' ? { r: 232, g: 236, b: 244, a: 1 } : { r: 24, g: 32, b: 44, a: 1 };
+        const surfaceRgb = compositeOver(parseColor(src.surface) || bgRgb, bgRgb);
+        const surfaceBarRgb = compositeOver(parseColor(src.surfaceBar) || surfaceRgb, bgRgb);
+        const surfaceWellRgb = compositeOver(parseColor(src.surfaceWell) || surfaceRgb, bgRgb);
+        const bgs = [bgRgb, surfaceRgb, surfaceBarRgb, surfaceWellRgb];
+        const bodyBgs = [bgRgb, surfaceRgb, surfaceWellRgb];
+        const rawText = parseColor(src.text);
+        const textRgb = rawText ? compositeOver(rawText, bgRgb) : fallbackText;
+        const rawHeading = parseColor(src.heading);
+        const rawMuted = parseColor(src.muted);
+        const rawAccent = parseColor(src.accent);
+        const accentRgb = rawAccent ? compositeOver(rawAccent, bgRgb) : (scheme === 'dark' ? { r: 100, g: 180, b: 255, a: 1 } : { r: 11, g: 87, b: 208, a: 1 });
+        const mutedRgb = rawMuted ? compositeOver(rawMuted, bgRgb) : textRgb;
+        const rawAccent2 = parseColor(src.accent2);
+        const accent2Rgb = rawAccent2 ? compositeOver(rawAccent2, bgRgb) : mutedRgb;
+        const rawDanger = parseColor(src.danger);
+        const dangerRgb = rawDanger ? compositeOver(rawDanger, bgRgb) : (scheme === 'dark' ? { r: 255, g: 128, b: 114, a: 1 } : { r: 179, g: 38, b: 30, a: 1 });
+        const rawBorder = parseColor(src.border);
+        const borderRgb = rawBorder ? compositeOver(rawBorder, bgRgb) : compositeOver(scheme === 'dark' ? { r: 255, g: 255, b: 255, a: 0.18 } : { r: 0, g: 0, b: 0, a: 0.18 }, bgRgb);
+        const link = ensureContrast(accentRgb, bgs, 4.6, toward);
+        const linkHover = ensureContrast(mixColor(parseColor(link), toward, 0.22), bgs, 4.6, toward);
+        const rawSelBg = parseColor(src.selectionBg);
+        const selectionBgRgb = rawSelBg ? compositeOver(rawSelBg, bgRgb) : accentRgb;
+        const selToward = luminance(selectionBgRgb) < 0.25 ? white : black;
+        const rawSelText = parseColor(src.selectionText);
+        const selectionTextRgb = rawSelText ? compositeOver(rawSelText, selectionBgRgb) : selToward;
+        return {
+            scheme,
+            bg: rgbString(bgRgb),
+            surface: rgbString(surfaceRgb),
+            surfaceBar: rgbString(surfaceBarRgb),
+            surfaceWell: rgbString(surfaceWellRgb),
+            text: ensureContrast(textRgb, bgs, 4.6, toward),
+            heading: ensureContrast(rawHeading ? compositeOver(rawHeading, bgRgb) : textRgb, bgs, 4.6, toward),
+            muted: ensureContrast(mutedRgb, bodyBgs, 4.6, toward),
+            border: rgbString(borderRgb),
+            link,
+            linkHover,
+            linkVisited: ensureContrast(mixColor(accent2Rgb, mutedRgb, 0.45), bgs, 4.6, toward),
+            linkNew: ensureContrast(dangerRgb, bgs, 4.6, toward),
+            selectionBg: rgbString(selectionBgRgb),
+            selectionText: ensureContrast(selectionTextRgb, [selectionBgRgb], 4.6, selToward),
+            font: cleanFont(src.font, 'system-ui, sans-serif'),
+            headingFont: cleanFont(src.headingFont, 'inherit'),
+            monoFont: cleanFont(src.monoFont, 'ui-monospace, Consolas, monospace')
+        };
+    }
+
+    function articleThemeCSS(theme) {
+        const t = theme || resolveArticleTheme({});
+        return ':root,html,body{'
+            + 'color-scheme:' + t.scheme + ';'
+            + '--lw-bg:' + t.bg + ';'
+            + '--lw-surface:' + t.surface + ';'
+            + '--lw-surface-bar:' + t.surfaceBar + ';'
+            + '--lw-surface-well:' + t.surfaceWell + ';'
+            + '--lw-text:' + t.text + ';'
+            + '--lw-heading:' + t.heading + ';'
+            + '--lw-muted:' + t.muted + ';'
+            + '--lw-border:' + t.border + ';'
+            + '--lw-link:' + t.link + ';'
+            + '--lw-link-hover:' + t.linkHover + ';'
+            + '--lw-link-visited:' + t.linkVisited + ';'
+            + '--lw-link-new:' + t.linkNew + ';'
+            + '--lw-sel-bg:' + t.selectionBg + ';'
+            + '--lw-sel-text:' + t.selectionText + ';'
+            + '--lw-font:' + t.font + ';'
+            + '--lw-heading-font:' + t.headingFont + ';'
+            + '--lw-mono-font:' + t.monoFont + ';'
+            + '--background-color-base:var(--lw-bg);'
+            + '--background-color-neutral:var(--lw-surface);'
+            + '--background-color-neutral-subtle:var(--lw-surface-well);'
+            + '--background-color-interactive:var(--lw-surface-bar);'
+            + '--background-color-interactive-subtle:var(--lw-surface);'
+            + '--background-color-progressive-subtle:var(--lw-surface-bar);'
+            + '--color-base:var(--lw-text);'
+            + '--color-emphasized:var(--lw-heading);'
+            + '--color-subtle:var(--lw-muted);'
+            + '--color-progressive:var(--lw-link);'
+            + '--color-progressive--hover:var(--lw-link-hover);'
+            + '--color-progressive--active:var(--lw-link-hover);'
+            + '--color-visited:var(--lw-link-visited);'
+            + '--color-destructive:var(--lw-link-new);'
+            + '--border-color-base:var(--lw-border);'
+            + '--border-color-subtle:var(--lw-border);'
+            + '--border-color-muted:var(--lw-border);'
+            + '}'
+            + 'html,body,.mw-page-container,.mw-page-container-inner,.mw-content-container,.mw-body,#content,#bodyContent,#mw-content-text,#mw-mf-viewport,#mw-mf-page-center{'
+            + 'background:var(--lw-bg)!important;background-color:var(--lw-bg)!important;color:var(--lw-text)!important;font-family:var(--lw-font);scrollbar-color:var(--lw-muted) var(--lw-surface-well);'
+            + '}'
+            + 'h1,h2,h3,h4,h5,h6,.mw-first-heading,.firstHeading,.mw-headline{color:var(--lw-heading)!important;border-color:var(--lw-border)!important;font-family:var(--lw-heading-font);}'
+            + 'a,a:link{color:var(--lw-link)!important;}'
+            + 'a:visited{color:var(--lw-link-visited)!important;}'
+            + 'a:hover,a:focus-visible{color:var(--lw-link-hover)!important;}'
+            + 'a.new,.new{color:var(--lw-link-new)!important;}'
+            + 'a.mw-selflink,a.selflink,a:not([href]){color:inherit!important;}'
+            + '::selection{background:var(--lw-sel-bg);color:var(--lw-sel-text);}'
+            + '.infobox,.infobox td,.wikitable,.wikitable td,.sidebar,.sidebar-content,.navbox,.navbox-list,.navbox-odd,.navbox-even,.klappleiste,.klappleiste-inhalt,.toc,#toc,.toccolours,.schwesterbox,.hatnote,.catlinks,.thumbinner,figure[typeof~="mw:File/Thumb"],.gallerybox .thumb,.ambox,.tmbox,.ombox,.cmbox,.fmbox,.mbox-text,.hintergrundfarbe1,.hintergrundfarbe2,.hintergrundfarbe3,.hintergrundfarbe4,.hintergrundfarbe5,.hintergrundfarbe6,.hintergrundfarbe7,.hintergrundfarbe8,.hintergrundfarbe9,.hintergrundfarbe-basis,.equation-box,.zim-footer{'
+            + 'background:var(--lw-surface)!important;background-color:var(--lw-surface)!important;background-image:none!important;color:var(--lw-text)!important;border-color:var(--lw-border)!important;'
+            + '}'
+            + '.infobox th,.infobox-above,.infobox-header,.wikitable th,.navbox-title,.navbox-group,.navbox-abovebelow,.klappleiste-kopf,.sidebar-title,.sidebar-heading,.sidebar-list-title{'
+            + 'background:var(--lw-surface-bar)!important;background-color:var(--lw-surface-bar)!important;background-image:none!important;color:var(--lw-heading)!important;border-color:var(--lw-border)!important;'
+            + '}'
+            + '.infobox th *:not(a),.infobox-above *:not(a),.infobox-header *:not(a),.wikitable th *:not(a),.navbox-title *:not(a),.navbox-group *:not(a),.navbox-abovebelow *:not(a),.klappleiste-kopf *:not(a),.sidebar-title *:not(a),.sidebar-heading *:not(a),.sidebar-list-title *:not(a){color:inherit!important;}'
+            + 'pre,code,kbd,samp,.mw-code,.mw-highlight,blockquote{background:var(--lw-surface-well)!important;background-color:var(--lw-surface-well)!important;color:var(--lw-text)!important;border-color:var(--lw-border)!important;font-family:var(--lw-mono-font);}'
+            + '.thumbcaption,figcaption,.infobox-caption,.hatnote,.catlinks,.zim-footer,.mw-content-subtitle,#contentSub{color:var(--lw-muted)!important;}'
+            + 'div[style*="background-image:linear-gradient(180deg, #E8E8E8"]{background:var(--lw-surface)!important;background-image:none!important;color:var(--lw-muted)!important;border-color:var(--lw-border)!important;}'
+            + 'hr{border-color:var(--lw-border)!important;}'
+            + 'html[data-lw-scheme="dark"] :is(div,span,p,table,tr,td,th,li,blockquote,section,article,aside):not(img):not(svg):is([style*="background:#fff" i],[style*="background: #fff" i],[style*="background:white" i],[style*="background: white" i],[style*="background-color:#fff" i],[style*="background-color: #fff" i],[style*="background-color:white" i],[style*="background-color: white" i],[style*="background-color:#f" i],[style*="background-color: #f" i],[style*="background-color:#e" i],[style*="background-color: #e" i],[style*="background:#f" i],[style*="background: #f" i],[style*="background:#e" i],[style*="background: #e" i]){background:var(--lw-surface)!important;background-color:var(--lw-surface)!important;background-image:none!important;color:var(--lw-text)!important;border-color:var(--lw-border)!important;}'
+            + 'html[data-lw-scheme="dark"] :is([style*="color:#000" i],[style*="color: #000" i],[style*="color:black" i],[style*="color: black" i]):not(img):not(svg){color:var(--lw-text)!important;}'
+            + 'html[data-lw-scheme="dark"] :is(.mw-invert,.skin-invert,.skin-invert-image img,img.mwe-math-fallback-image-inline,img.mwe-math-fallback-image-display){filter:invert(1) hue-rotate(180deg);}'
+            + 'html[data-lw-scheme="dark"] .mw-no-invert{filter:none;}';
+    }
+
+    function adoptTheme(doc, theme) {
+        if (!doc || !doc.documentElement || !theme) return;
+        const root = doc.documentElement;
+        if (root.dataset) root.dataset.lwScheme = theme.scheme;
+        if (root.style) root.style.colorScheme = theme.scheme;
+        if (root.classList) {
+            root.classList.remove('skin-theme-clientpref-os', 'skin-theme-clientpref-day', 'skin-theme-clientpref-night');
+            root.classList.add(theme.scheme === 'dark' ? 'skin-theme-clientpref-night' : 'skin-theme-clientpref-day');
+        }
+        const css = articleThemeCSS(theme);
+        const parent = doc.head || root;
+        let style = doc.getElementById('aurago-lw-theme');
+        if (!style && typeof doc.createElement === 'function') {
+            style = doc.createElement('style');
+            style.id = 'aurago-lw-theme';
+        }
+        if (style) {
+            if (style.textContent !== css) style.textContent = css;
+            if (parent && parent.lastElementChild !== style && typeof parent.appendChild === 'function') {
+                parent.appendChild(style);
+            }
+        }
+    }
+
+    window.LocalWikipediaViews = { CONTENT_PREFIX, esc, icon, contentURL, isContentPath, pathFromLocation, percent, readable, stateKind, monthLabel, shell, stateView, banners, staleBanner, results, suggestions, footer, toolbarTarget, adoptLinks, parseColor, compositeOver, luminance, contrastRatio, ensureContrast, resolveArticleTheme, articleThemeCSS, adoptTheme };
 })();

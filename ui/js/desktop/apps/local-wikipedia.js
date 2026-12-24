@@ -27,16 +27,80 @@
             suggestions: [], active: -1, suggestTimer: 0, suggestAbort: null, suggestGen: 0,
             history: [], index: -1, pending: null, frameLoaded: false, frameFailed: false, focusFrame: false,
             busy: false, pollTimer: 0, bannersHTML: '', footerHTML: '', stateHTML: '',
-            statusStale: false, failedIndex: -1, toolStop: 'back'
+            statusStale: false, failedIndex: -1, toolStop: 'back',
+            themeObserver: null, themeRaf: 0, themeTimer: 0
         };
         instances.set(windowId, st);
         host.innerHTML = v.shell(t, { list: listId });
         const $ = selector => host.querySelector(selector);
+        const appRoot = $('.lw-app');
         const input = $('.lw-input');
         const list = $('.lw-suggest');
         const frame = $('.lw-frame');
         const titleNode = $('.lw-title');
         const nav = $('.lw-nav');
+
+        function readTheme() {
+            const target = appRoot || host;
+            const probe = document.createElement('span');
+            probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;transition:none';
+            const read = expr => {
+                probe.style.color = '';
+                probe.style.color = expr;
+                return probe.style.color ? getComputedStyle(probe).color : '';
+            };
+            target.appendChild(probe);
+            try {
+                const appStyle = getComputedStyle(target);
+                return v.resolveArticleTheme({
+                    bg: read('var(--vd-mat-canvas-color, var(--vd-theme-app-bg))'),
+                    surface: read('var(--vd-mat-card-color, var(--vd-theme-panel-bg))'),
+                    surfaceBar: read('var(--vd-mat-bar-color, var(--vd-theme-chrome-bg))'),
+                    surfaceWell: read('var(--vd-mat-well-color, var(--vd-theme-panel-bg))'),
+                    text: read('var(--vd-text)'),
+                    heading: read('var(--vd-mat-heading-color, var(--vd-text))'),
+                    muted: read('var(--vd-theme-muted, var(--vd-mat-label-color))'),
+                    border: read('var(--vd-mat-divider, var(--vd-theme-border))'),
+                    accent: read('var(--vd-accent)'),
+                    accent2: read('var(--vd-mat-accent-2, var(--vd-theme-muted))'),
+                    danger: read('var(--vd-coral, #e97c75)'),
+                    selectionBg: read('var(--vd-mat-selected-color, var(--vd-theme-accent-soft))'),
+                    selectionText: read('var(--vd-mat-selected-text, var(--vd-text))'),
+                    font: appStyle.fontFamily,
+                    headingFont: appStyle.getPropertyValue('--vd-mat-heading-font'),
+                    monoFont: appStyle.getPropertyValue('--vd-mat-mono-font')
+                });
+            } finally {
+                probe.remove();
+            }
+        }
+
+        function syncFrameTheme(doc) {
+            if (st.disposed || typeof v.resolveArticleTheme !== 'function') return;
+            const theme = readTheme();
+            frame.style.colorScheme = theme.scheme;
+            let targetDoc = doc || null;
+            if (!targetDoc && st.frameLoaded) {
+                try {
+                    const candidate = frame.contentDocument;
+                    if (candidate && candidate.location && candidate.location.href !== 'about:blank' && !candidate.querySelector('meta[name="aurago-local-wikipedia-error"]')) {
+                        targetDoc = candidate;
+                    }
+                } catch (_) {
+                    targetDoc = null;
+                }
+            }
+            if (targetDoc && typeof v.adoptTheme === 'function') v.adoptTheme(targetDoc, theme);
+        }
+
+        function scheduleThemeSync() {
+            if (st.disposed) return;
+            syncFrameTheme();
+            cancelAnimationFrame(st.themeRaf);
+            clearTimeout(st.themeTimer);
+            st.themeRaf = requestAnimationFrame(() => syncFrameTheme());
+            st.themeTimer = setTimeout(() => syncFrameTheme(), 350);
+        }
 
         function request(path, options) {
             if (typeof ctx.api !== 'function') return Promise.reject(new Error('Desktop API unavailable'));
@@ -324,6 +388,7 @@
             hideFrameError();
             // ZIM scripts never run (the frame sandbox omits the scripts permission); links are the only active content.
             v.adoptLinks(doc, window.location.origin);
+            syncFrameTheme(doc);
             // A load that finishes after the reader moved on (results, a state screen) only
             // records its history entry; it never takes the view back to the article.
             if (st.view !== 'article') {
@@ -504,6 +569,14 @@
             tools[next].focus();
         }, { signal: controller.signal });
         frame.addEventListener('load', onFrameLoad, { signal: controller.signal });
+        window.addEventListener('aurago:desktop-settings', scheduleThemeSync, { signal: controller.signal });
+        if (typeof MutationObserver === 'function') {
+            st.themeObserver = new MutationObserver(scheduleThemeSync);
+            const filter = ['data-theme', 'data-scheme', 'data-fruity-mode', 'data-minimal-mode', 'data-accent', 'style', 'class'];
+            st.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: filter });
+            st.themeObserver.observe(document.body, { attributes: true, attributeFilter: filter });
+        }
+        syncFrameTheme();
         setTitle('');
         updateNav();
         refreshStatus();
@@ -515,6 +588,12 @@
         st.disposed = true;
         clearTimeout(st.pollTimer);
         clearTimeout(st.suggestTimer);
+        clearTimeout(st.themeTimer);
+        cancelAnimationFrame(st.themeRaf);
+        if (st.themeObserver) {
+            st.themeObserver.disconnect();
+            st.themeObserver = null;
+        }
         if (st.suggestAbort) st.suggestAbort.abort();
         st.controller.abort();
         const frame = st.host && st.host.querySelector('.lw-frame');
