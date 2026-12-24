@@ -17,6 +17,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/dockerutil"
 )
 
 func TestSanitizeCodeStudioPathRejectsTraversalAndEscapesWorkspace(t *testing.T) {
@@ -527,13 +528,18 @@ func writeAttachFrame(t *testing.T, buf *bytes.Buffer, stream byte, payload []by
 	buf.Write(payload)
 }
 
+// noDockerEngine is an address where no engine is. An empty one is the engine of this
+// computer, and a test reaches it without its fake as soon as a changed setting gives the
+// server a new desktop service: that one replaces a container of the user.
+var noDockerEngine = dockerutil.DefaultHost() + "-of-no-test"
+
 func testCodeStudioServer(t *testing.T) *Server {
 	t.Helper()
 	cfg := &config.Config{}
 	cfg.Auth.Enabled = true
 	cfg.Auth.SessionSecret = "test-secret"
 	cfg.Auth.PasswordHash = "present"
-	cfg.Docker.Enabled = true
+	cfg.Docker.Enabled, cfg.Docker.Host = true, noDockerEngine
 	cfg.VirtualDesktop.Enabled = true
 	cfg.VirtualDesktop.CodeStudio.Enabled = true
 	cfg.Directories.DataDir = filepath.Join(t.TempDir(), "data") // otherwise ./data next to the tests

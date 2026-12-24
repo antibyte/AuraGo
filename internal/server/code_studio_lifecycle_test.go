@@ -49,6 +49,29 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 	}
 }
 
+// A changed setting can give a test server a desktop service without the fakes of the
+// test. It must not know the engine of this computer, where it would replace the
+// container of the user.
+func TestCodeStudioTestServersReachNoEngine(t *testing.T) {
+	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	s.Cfg.VirtualDesktop.CodeStudio.AllowNetwork = !s.Cfg.VirtualDesktop.CodeStudio.AllowNetwork
+	s.Cfg.VirtualDesktop.WorkspaceDir = t.TempDir()
+	svc, _, err := s.getDesktopService(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = svc.Close() })
+	if host := svc.Config().DockerHost; host != noDockerEngine {
+		t.Fatalf("the new service uses the engine at %q", host)
+	}
+	if id, err := svc.CodeContainer().EnsureContainer(t.Context()); err == nil {
+		t.Fatalf("container %v at an address without an engine", id)
+	}
+	if host := newTestDesktopChatServer(t).Cfg.Docker.Host; host != noDockerEngine {
+		t.Fatalf("the chat server uses the engine at %q", host)
+	}
+}
+
 func TestCodeStudioStatusUsesLiveReadOnlyPolicy(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	if err := s.DesktopService.Init(t.Context()); err != nil {

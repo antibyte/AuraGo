@@ -104,6 +104,8 @@ func (b *codeStudioLocalBackend) holdProcesses(parent context.Context) (context.
 	host := ""
 	if adapter, ok := b.h.docker.(codeStudioDockerAdapter); ok {
 		host = adapter.cfg.Host
+	} else if cfg := b.h.server.ConfigSnapshot(); cfg != nil {
+		host = cfg.Docker.Host // another engine client has no address that could have changed
 	}
 	ctx, done, err := b.h.server.admitDockerBackground(parent, host)
 	if err != nil {

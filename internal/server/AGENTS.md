@@ -924,6 +924,10 @@ Server-owned HTTP and cross-component integration contracts.
   without WasBas sources builds the image without that stage. Verify
   `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
   Gates repeats both tool checks inside the image.
+- A test never talks to the Docker Engine of its computer. An empty `docker.host` is that
+  engine, and a changed setting can give a test server a desktop service without the
+  fakes of the test, which would replace the container of the user. Test servers therefore
+  have the address `noDockerEngine`. Verify `TestCodeStudioTestServersReachNoEngine`.
 - Only a count of zero from the end script ends a run or a debugger. A group of which
   something survives, or that could not be counted, stays in a list
   (`code_studio_runs_leftovers.go`, `codeStudioDAPSessions`), and the next start in that
