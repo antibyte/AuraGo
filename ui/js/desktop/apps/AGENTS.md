@@ -1895,24 +1895,31 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 
 ## Local Wikipedia
 - `local-wikipedia-views.js` precedes `local-wikipedia.js`; both use
-  `desktop-app-local-wikipedia.css` and `--vd-theme-*` tokens (no per-theme
-  overrides). The builtin `local-wikipedia` app ("Wikipedia", icon `book`,
-  category `office`) requires the `local_wikipedia` capability. All sixteen
-  locales own `desktop.app_local_wikipedia` and `desktop.local_wikipedia_*`;
-  views use literal keys.
+  `desktop-app-local-wikipedia.css` and `--vd-mat-*` / `--vd-theme-*` tokens
+  (no per-theme overrides). The builtin `local-wikipedia` app ("Wikipedia",
+  icon `book`, category `office`) requires the `local_wikipedia` capability.
+  All sixteen locales own `desktop.app_local_wikipedia` and
+  `desktop.local_wikipedia_*`; views use literal keys.
 - `LocalWikipediaApp` keeps one instance per window with an `AbortController`;
-  disposal aborts requests, clears the 200 ms suggestion debounce and the status
+  disposal aborts requests, clears the 200 ms suggestion debounce, the status
   poll (1 s while the edition loads, 3 s while downloading/verifying, 15 s while
-  unavailable, 5 s after a failed poll while reading, 5 min while readable) and
-  blanks the frame. Only `status.readable` decides whether content is shown.
+  unavailable, 5 s after a failed poll while reading, 5 min while readable),
+  and the live theme `MutationObserver`/timers, and blanks the frame. Only
+  `status.readable` decides whether content is shown.
 - The article iframe loads `/api/desktop/local-wikipedia/content/<path>` with
   `sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"`,
   matching the server CSP (`script-src 'none'`, `object-src 'none'`, `base-uri 'none'`,
-  `connect-src 'none'`): no ZIM script runs. Same-origin access only reads the
-  title and the `aurago-local-wikipedia-error` marker and adopts links: `ping`
+  `connect-src 'none'`): no ZIM script runs. Same-origin access reads the
+  title and the `aurago-local-wikipedia-error` marker, adopts links (`ping`
   and `attributionsrc` go, external `http(s)` links get `target="_blank"
   rel="noopener noreferrer"`, `mailto:` stays, other schemes and same-origin
-  links outside the content route lose their `href`. The app owns back/forward
+  links outside the content route lose their `href`), and applies the active
+  Desktop theme color scheme via `<style id="aurago-lw-theme">`,
+  `data-lw-scheme`, and `skin-theme-clientpref-day`/`night` (`resolveArticleTheme`
+  and `ensureContrast` enforce >= 4.5:1 contrast for text, headings, and links;
+  dark mode neutralizes inline light surfaces and inverts math/`.mw-invert`
+  artwork). A `MutationObserver` on `html`/`body` plus `aurago:desktop-settings`
+  updates the open article live without reloading. The app owns back/forward
   history (200 entries; app navigations use `location.replace`, entries are
   recorded on `load`, a redirect leaves one entry); paths with `.`/`..` segments
   are never addressed.
@@ -4937,8 +4944,11 @@ buttons and menu popovers remain excluded from those gestures.
   stay semantic.
 - Nasscad shell paints from `--vd-mat-canvas` with `--vd-theme-app-bg` as the fallback; the bundled iframe viewport stays
   `#111318`.
-- Wikipedia (`local-wikipedia`) chrome paints from `--vd-mat-*` with `--vd-theme-*` fallbacks; the article iframe
-  stays a white reading surface (`#ffffff`, light color scheme) in every theme.
+- Wikipedia (`local-wikipedia`) chrome and article iframe (`.lw-frame` +
+  injected `#aurago-lw-theme`, `data-lw-scheme`, `skin-theme-clientpref-*`)
+  follow the active Desktop theme's `--vd-mat-*` / `--vd-theme-*` colors with
+  contrast-checked links and dark-mode math/invert filters, updating live on
+  theme changes without reloading the frame.
 - Sysworld HUD uses `--sw-*` aliases mapped to `--vd-theme-*`. The 3D canvas
   and vignette stay a dark work surface (`#020208`). Brand cyan
   (`--sw-accent`), event/tone semantics, and `.sw-btn.active` stay. Do not put
