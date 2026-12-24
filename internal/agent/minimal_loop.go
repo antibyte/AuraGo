@@ -50,6 +50,9 @@ type MinimalLoopOptions struct {
 	// StreamText requests. Separate reasoning fields are never forwarded.
 	// Callers must filter inline markup and wait for success before applying text.
 	OnTextDelta func(string)
+	// OnStreamActivity reports measured output, including private reasoning,
+	// without exposing its contents. It runs on the same reader as OnTextDelta.
+	OnStreamActivity func()
 	// MaxOutputTokens requests an output reserve (including reasoning), clamped
 	// to every eligible route's limit. Zero keeps the normal route-aware default.
 	MaxOutputTokens int
@@ -284,7 +287,7 @@ func ExecuteMinimalLoop(
 			if dispatchCtx.Cfg != nil {
 				idle = time.Duration(dispatchCtx.Cfg.CircuitBreaker.LLMStreamChunkTimeoutSeconds) * time.Second
 			}
-			resp, err = minimalLoopStreamText(callCtx, client, req, idle, opts.OnTextDelta)
+			resp, err = minimalLoopStreamText(callCtx, client, req, idle, opts)
 		} else {
 			resp, err = client.CreateChatCompletion(callCtx, req)
 		}

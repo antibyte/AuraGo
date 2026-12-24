@@ -333,10 +333,11 @@ await start();window.loaded=true;
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
             const grenades=['','-2','-3','-4'].map(take=>'foley/hand-grenade'+take+'.ogg');
-            const distinct=[...grenades,'foley/grenade-impact.ogg','foley/grenade-soft.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
+            const reports=['luger','mp40','thompson','k43','mg42'].map(id=>'foley/shot-'+id+'.ogg');
+            const distinct=[...reports,...grenades,'foley/grenade-impact.ogg','foley/grenade-soft.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
                 'foley/rocket-launch.ogg','foley/rocket-impact.ogg','foley/blast-heavy.ogg'];
             if(!distinct.every(path=>audio[path])||new Set(distinct.map(path=>audio[path].sha256)).size!==distinct.length)
-                throw Error('missing or duplicate launch, impact or explosion sound');
+                throw Error('missing or duplicate gunshot, launch, impact or explosion sound');
             for(const pair of [['rocket-launch','shot2'],['mortar-impact','blast-heavy'],['gas-grenade','vent']]){
                 const [grenade,other]=pair.map(id=>audio['foley/'+id+'.ogg']);
                 if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing ordnance recording '+pair[0]);
@@ -396,6 +397,8 @@ await start();window.loaded=true;
                         throw Error('valve radio loop duration or seam '+path);
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
+                    if(reports.includes(path)&&(clip.duration>=1||!samples.subarray(0,clip.sampleRate*.02).some(v=>Math.abs(v)>.15)))
+                        throw Error('late or extended firearm report '+path);
                     if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
                         throw Error('late rocket launch');
                     if(path==='foley/rocket-impact.ogg'&&(clip.duration<4.74||
@@ -420,8 +423,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 476 {
-			t.Fatalf("expected 476 audio clips, got %d", decoded)
+		if decoded != 481 {
+			t.Fatalf("expected 481 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

@@ -1,7 +1,8 @@
 import { armourBuffer, mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
 import { postReceiver } from './post-radio.js';
-import { bodyHits, bulbs, fourTakes, hitVoices, takeRotation } from './audio-takes.js';
+import { bodyHits, bulbs, fourTakes, gunshots, hitVoices, takeRotation } from './audio-takes.js';
+import { primary } from './loadout.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
@@ -32,9 +33,18 @@ const grenadeGain = 0.8;
 const theme = 'music/theme';
 const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
 const outdoorGain = 0.41;
-// The original three reports have very different attack and decay envelopes.
-const closeGain = [2.95, 1.12, 2.24];
+const backups = new Map(Object.values(gunshots).map(gun => ['foley/' + gun.name, 'foley/' + gun.fallback]));
 const reportRange = 90;
+
+function reportFor(event, shooter) {
+    // The slot and mount at trigger time survive a weapon swap between snapshots.
+    if (event.mounted) return gunshots.mg42;
+    if (event.slot === 2) return gunshots.luger;
+    const key = primary[shooter?.role]?.key;
+    if (key === 'heavy') return gunshots.mg42;
+    if (key === 'compact') return (event.team ?? shooter.team) === 1 ? gunshots.mp40 : gunshots.thompson;
+    return gunshots.k43;
+}
 
 // Keep the differences between recordings compensated across the street.
 // The last 30 metres fade into the ambient bed instead of cutting off mid-burst.
@@ -48,8 +58,8 @@ function blastFilter(distance, indoor, sheltered) {
     return distance <= 14 ? false : Math.max(2400, 13000 / (1 + (distance - 14) * 0.07));
 }
 
-const originalFoley = new Set([
-    'foley/shot1', 'foley/shot2', 'foley/shot3', 'foley/shot-hit',
+const roomFoley = new Set([
+    ...backups.keys(), 'foley/shot2', 'foley/shot-hit',
     'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone', 'foley/blast-heavy', 'foley/blast-dry',
 ]);
 
@@ -200,7 +210,8 @@ export function createAudio(asset, options) {
                     .catch(() => {
                         // A failed preload must not silence this sample for the entire session.
                         cache.delete(path);
-                        return null;
+                        const fallback = backups.get(path);
+                        return fallback && !dead ? buffer(fallback) : null;
                     }),
             );
         }
@@ -238,7 +249,7 @@ export function createAudio(asset, options) {
         if (voices === score) source.connect(gain).connect(output);
         else {
             const cutoff = typeof room === 'number' ? room : 0;
-            const echo = room && !cutoff && (originalFoley.has(path) || voices === speech);
+            const echo = room && !cutoff && (roomFoley.has(path) || voices === speech);
             let input = source;
             if (room && !echo && !own) {
                 const air = context.createBiquadFilter();
@@ -331,7 +342,7 @@ export function createAudio(asset, options) {
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
-        for (const path of originalFoley) buffer(path);
+        for (const path of roomFoley) buffer(path);
         for (const clip of fourTakes(grenadeReport)) buffer(clip);
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
@@ -572,15 +583,14 @@ export function createAudio(asset, options) {
                 }
             } else if (e.type === 'shot' && dist < reportRange) {
                 const own = e.id === s.player;
-                const clip = e.mounted ? 2 : s.actors[e.id].role % 3;
-                const level = Math.max(0.64, closeGain[clip] * 0.49);
+                const gun = reportFor(e, s.actors[e.id]);
                 play(
-                    'foley/shot' + (1 + clip),
-                    own ? closeGain[clip] : reportGain(dist, acrossFloor, level, 10),
+                    'foley/' + gun.name,
+                    own ? gun.gain : reportGain(dist, acrossFloor, gun.gain * 0.49, 10),
                     own ? 0 : pan,
                     false,
                     0,
-                    e.mounted ? 0.8 + (e.time * 17 % 1) * 0.055 : 0.98 + (e.id % 5) * 0.011,
+                    e.mounted ? 0.96 + ((e.time ?? 0) * 17 % 1) * 0.055 : 0.98 + (e.id % 5) * 0.011,
                     indoor,
                     own,
                     dist < 12 && !acrossFloor ? nearby : distant,

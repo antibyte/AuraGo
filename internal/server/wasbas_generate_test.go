@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"aurago/internal/agent"
@@ -47,14 +48,27 @@ func (fn wasbasProgramClient) CreateChatCompletionStream(ctx context.Context, re
 }
 
 type wasbasTestStream struct {
-	ctx    context.Context
-	chunks []string
-	finish openai.FinishReason
-	wait   <-chan struct{}
+	ctx     context.Context
+	chunks  []string
+	finish  openai.FinishReason
+	wait    <-chan struct{}
+	prelude <-chan string
 }
 
 func (s *wasbasTestStream) Recv() (openai.ChatCompletionStreamResponse, error) {
 	var c openai.ChatCompletionStreamChoice
+	if s.prelude != nil {
+		select {
+		case <-s.ctx.Done():
+			return openai.ChatCompletionStreamResponse{}, s.ctx.Err()
+		case data, ok := <-s.prelude:
+			if ok {
+				c.Delta.ReasoningContent = data
+				return openai.ChatCompletionStreamResponse{Choices: []openai.ChatCompletionStreamChoice{c}}, nil
+			}
+			s.prelude = nil
+		}
+	}
 	if len(s.chunks) != 0 {
 		c.Delta.Content, s.chunks = s.chunks[0], s.chunks[1:]
 		c.Delta.ReasoningContent = "private-reasoning"
@@ -330,9 +344,9 @@ func TestWasBasGenerateStream(t *testing.T) {
 		finish openai.FinishReason
 		want   string
 	}{
-		{"compiled", openai.FinishReasonStop, "writing delta checking done"},
-		{"cutoff", openai.FinishReasonLength, "writing delta retry delta error"},
-		{"interrupted", "", "writing delta error"},
+		{"compiled", openai.FinishReasonStop, "writing activity delta checking done"},
+		{"cutoff", openai.FinishReasonLength, "writing activity delta retry activity delta error"},
+		{"interrupted", "", "writing activity delta error"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := wasbasGeneratorServer(t, nil)
@@ -379,6 +393,83 @@ func TestWasBasGenerateStream(t *testing.T) {
 			if strings.Join(events, " ") != tc.want {
 				t.Fatalf("unexpected events: %v", events)
 			}
+		})
+	}
+}
+
+func TestWasBasGenerateStreamDeadline(t *testing.T) {
+	for _, mode := range []string{"active", "idle", "silent", "bounded"} {
+		t.Run(mode, func(t *testing.T) {
+			s := wasbasGeneratorServer(t, nil)
+			s.Cfg.LLM.Provider, s.Cfg.LLM.ProviderType = "test", "openai"
+			s.Cfg.Providers = []config.ProviderEntry{{ID: "test", Type: "openai", BaseURL: s.Cfg.LLM.BaseURL, Model: s.Cfg.LLM.Model, ContextWindow: 512000, MaxOutputTokens: 128000}}
+			s.Cfg.CircuitBreaker.LLMStreamChunkTimeoutSeconds = 30
+			synctest.Test(t, func(t *testing.T) {
+				calls := 0
+				s.LLMClient = wasbasLiveClient{stream: func(ctx context.Context, req openai.ChatCompletionRequest) *wasbasTestStream {
+					calls++
+					if req.MaxTokens != 65536 {
+						t.Fatalf("wide route reserve = %d", req.MaxTokens)
+					}
+					early := make(chan string)
+					go func() {
+						defer close(early)
+						for i := 0; i < 325 || mode == "bounded"; i++ {
+							select {
+							case <-ctx.Done():
+								return
+							case <-time.After(time.Second):
+							}
+							// Empty keepalives are not progress, even after real output.
+							data := ""
+							if mode != "silent" && (mode != "idle" || i == 0) {
+								data = strings.Repeat("private text ", 8)
+							}
+							select {
+							case early <- data:
+							case <-ctx.Done():
+								return
+							}
+						}
+					}()
+					return &wasbasTestStream{ctx: ctx, prelude: early, chunks: []string{"Print 42\n"}, finish: openai.FinishReasonStop}
+				}}
+				// Only the model stream runs on the fake clock. The compiler's
+				// process-wide concurrency gate belongs to the real clock.
+				ctx, cancel := context.WithTimeout(t.Context(), 30*time.Minute)
+				defer cancel()
+				rr := httptest.NewRecorder()
+				live := &wasbasGenerationStream{w: rr, cancel: cancel}
+				live.begin(0)
+				opts := &agent.MinimalLoopOptions{StreamText: true, MaxOutputTokens: wasbasOutputTokens(gameMakerRouteLimits(s.Cfg)), OnTextDelta: live.receive, OnStreamActivity: live.progress}
+				dc := &agent.DispatchContext{Cfg: s.Cfg, LLMClient: s.LLMClient, Broker: agent.NoopBroker{}, MessageSource: "wasbas"}
+				start := time.Now()
+				result, err := wasbasModelCall(ctx, dc, opts, wasbasProgramPrompt, "Print 42")
+				_, code := wasbasGenerationFailure(err)
+				duration, body := time.Since(start), rr.Body.String()
+				pulses := strings.Count(body, `"type":"activity"`)
+				if calls != 1 || strings.Contains(body, "private") {
+					t.Fatal("expected one isolated model call without exposing private text")
+				}
+				switch mode {
+				case "active":
+					if duration != 325*time.Second || pulses != 65 || err != nil || strings.TrimSpace(result.Response) != "Print 42" || !strings.Contains(body, "Print 42") {
+						t.Fatalf("active stream stopped after %v with %d updates: %v", duration, pulses, err)
+					}
+				case "idle":
+					if duration != 31*time.Second || pulses != 1 || code != "stream_idle" {
+						t.Fatalf("idle stream: %v, %s, %v", duration, body, err)
+					}
+				case "silent":
+					if duration != 5*time.Minute || pulses != 0 || code != "cancelled" {
+						t.Fatalf("silent stream: %v, %s, %v", duration, body, err)
+					}
+				case "bounded":
+					if duration != 20*time.Minute || code != "cancelled" {
+						t.Fatalf("unbounded stream: %v, %d updates", duration, pulses)
+					}
+				}
+			})
 		})
 	}
 }

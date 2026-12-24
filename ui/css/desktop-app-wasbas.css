@@ -239,6 +239,11 @@
     color: var(--vd-text); background: var(--vd-theme-control-bg); font: inherit; border-radius: var(--ds-radius-sm);
 }
 .wb-agent-route label { min-width: 0; }
+.wb-agent-options { display: grid; gap: 8px; }
+.wb-agent-options small { color: var(--vd-theme-muted); line-height: 1.45; }
+.wb-agent-options label:has(input:disabled) { color: var(--vd-theme-muted); cursor: default; }
+.wb-agent-file [data-agent="files"] { max-width: 100%; margin: 6px 0 6px 8px; min-width: 0; }
+.wb-agent-file .wb-tab { max-width: 100%; overflow-wrap: anywhere; }
 .wb-tabs-row [data-wb="insert-asset"] { align-self: center; margin-inline: 5px; font-size: 12px; }
 .wb-catalog[open] {
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(90px, 1fr) auto auto auto;

@@ -1,5 +1,5 @@
 import './build-voxel-territory-physics.mjs';
-import { bodyHits, bulbs, fourTakes, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
+import { bodyHits, bulbs, fourTakes, gunshots, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
@@ -46,6 +46,7 @@ const supplied = {
     'foley/gas-grenade': [95255, 'db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e'],
 };
 const calls = 'start medic supply here help yes no done lost revived thanks win defeat last thirty contact airstrike'.split(' ').concat(missionCalls);
+const reports = Object.values(gunshots).map(gun => gun.name);
 const tracks = {
     tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
     warning: ['de', 'en'].flatMap(lang => fourTakes(lang + '-grenade')),
@@ -56,7 +57,7 @@ const tracks = {
     foley: [
         ...fourTakes('hand-grenade'),
         'projector grenade-impact grenade-soft mortar-impact gas-grenade rocket-launch rocket-impact',
-        ...Object.keys(originals),
+        ...Object.keys(originals), ...reports,
         'ratchet handsaw hammer helmet mine-pressure fall-thud',
         ...bodyHits, 'bullet-pass', ...bulbs, 'post-radio', 'dry-fire',
         'trunk-snap pressure pack-ammo pack-medical',
@@ -79,7 +80,7 @@ if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
 const durations = {}, speech = {};
 const performances = new Set(), grenadeTakes = new Set();
 manifest.audio = {};
-const bulbTakes = new Set(), broadcasts = new Set();
+const bulbTakes = new Set(), broadcasts = new Set(), reportTakes = new Set();
 for (const [area, names] of Object.entries(tracks)) {
     const files = (await fs.readdir(root + area)).filter((n) => n.endsWith('.ogg')).sort();
     if (
@@ -104,7 +105,14 @@ for (const [area, names] of Object.entries(tracks)) {
             info.master_sha256 !== input.inputSha256 || info.channels !== 1))
             throw Error('Missing original CC0 source: ' + path);
         const source = id === 'music/training' ? 'music/briefing' : id;
-        const master = original ? 'foley/' + input.input : 'masters/' + source + '.mp3';
+        const report = area === 'foley' && reports.includes(file.slice(0, -4));
+        if (report) {
+            if (info?.source !== 'OpenAI Sound' || info.channels !== 1 || info.loop !== false ||
+                info.duration_seconds >= 1 || reportTakes.has(sha256))
+                throw Error('Invalid or duplicate firearm report: ' + path);
+            reportTakes.add(sha256);
+        }
+        const master = original ? 'foley/' + input.input : 'masters/' + source + (report ? '.wav' : '.mp3');
         // Pin external originals separately from the distributable encodes.
         const external = supplied[id];
         if (external && (info?.channels !== 1 || !info.source)) throw Error('Missing supplied audio: ' + path);

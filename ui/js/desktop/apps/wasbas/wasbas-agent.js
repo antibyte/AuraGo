@@ -66,7 +66,11 @@
             '<label class="wb-export-name">' + esc(text('description')) +
             '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label>' +
             (window.AuraDictation ? '<div style="justify-self:end">' + window.AuraDictation.buttonMarkup({ target: '[data-agent="prompt"]', scope: 'form' }) + '</div>' : '') +
-            '<label class="wb-agent-consent" hidden><input type="checkbox" data-agent="assets" checked>' + esc(text('useAssets')) + '</label>' +
+            '<div class="wb-agent-options">' +
+            '<label class="wb-agent-consent"><input type="checkbox" data-agent="gui">' + esc(text('useGui')) + '</label>' +
+            '<label class="wb-agent-consent"><input type="checkbox" data-agent="assets" disabled>' + esc(text('useAssets')) + '</label>' +
+            '<small data-agent="unavailable" hidden>' + esc(t('wasbas.assets.unavailable')) + '</small>' +
+            '<small>' + esc(text('toolCalls')) + '</small></div>' +
             '<p data-agent="status" role="status" aria-live="polite" hidden></p>' +
             '<div class="wb-actions">' +
             '<button type="button" class="wb-btn" data-agent="cancel">' + cancel + '</button>' +
@@ -99,12 +103,14 @@
         model.onfocus = () => model.select();
         let file = null;
         let editor = null;
+        let activityTimer;
 
         function update() {
             submit.disabled = !ready || !prompt.value.trim() || (!model.value.trim() && !model.placeholder);
         }
 
         function clearPreview() {
+            clearInterval(activityTimer);
             editor?.destroy();
             editor = null;
             file?.remove();
@@ -139,6 +145,9 @@
         function failure(err) {
             const code = err.body?.error;
             if (code === 'invalid_model') return 'invalidModel';
+            if (code === 'gui_mismatch') return 'guiMismatch';
+            if (code === 'assets_mismatch') return 'assetsMismatch';
+            if (code === 'assets_unavailable' || code === 'assets_missing') return 'assetsMissing';
             if (code === 'asset_failed') return 'assetFailed';
             if (code === 'withheld') return 'withheld';
             if (code === 'budget_blocked' || code === 'budget_unavailable') return 'budget';
@@ -146,6 +155,7 @@
             if (code === 'output_limit') return 'outputLimit';
             if (code === 'context_limit') return 'contextLimit';
             if (code === 'incomplete') return 'incomplete';
+            if (code === 'stream_idle') return 'stalled';
             if (code === 'cancelled' || err.status === 504) return 'timeout';
             if (code === 'rate_limit') return 'rateLimit';
             if (code === 'busy') return 'busy';
@@ -157,14 +167,17 @@
             if (controller || state.disposed) return;
             controller = new AbortController();
             const { signal } = controller;
-            part('assets').parentElement.hidden = true;
+            part('assets').disabled = true;
+            part('unavailable').hidden = true;
             showPrompt();
             try {
                 const info = await api('/api/wasbas/generate/options', { method: 'POST', signal,
                     headers: { 'Content-Type': 'application/json' }, body: '{}' });
                 if (signal.aborted) return;
                 routes = info;
-                part('assets').parentElement.hidden = !info.library;
+                part('assets').disabled = !info.library;
+                if (!info.library) part('assets').checked = false;
+                part('unavailable').hidden = !!info.library;
                 const current = provider.value;
                 const previousModel = model.value;
                 provider.replaceChildren();
@@ -191,9 +204,10 @@
             file.className = 'wb-agent-file';
             file.setAttribute('aria-label', path);
             file.innerHTML = '<div class="wb-tabs-row">' +
-                '<span class="wb-tab" role="tab" aria-selected="true">' + path + '</span>' +
+                '<span class="wb-tab" role="tab" aria-selected="true" data-agent="path">' + path + '</span>' +
+                '<select data-agent="files" aria-label="' + esc(t('wasbas.export.name')) + '" hidden></select>' +
                 '<span data-agent="activity" role="status"><i aria-hidden="true"></i>' + esc(text('working')) +
-                '<span data-agent="phase"></span></span><span class="wb-fill"></span>' +
+                '<span data-agent="phase"></span><span data-agent="elapsed" aria-hidden="true"></span></span><span class="wb-fill"></span>' +
                 '<button type="button" class="wb-btn" data-agent="cancel">' + cancel + '</button></div>' +
                 '<div class="wb-editor-host" data-agent="source" dir="ltr"></div>' +
                 '<div data-agent="result" hidden><div role="status">' + esc(text('ready')) + '</div>' +
@@ -218,35 +232,81 @@
             if (!dialog.open || submit.disabled || !controller) return;
             const { signal } = controller;
             const token = state.token;
-            const request = { prompt: prompt.value.trim() };
+            const request = {
+                prompt: prompt.value.trim(),
+                use_gui: part('gui').checked,
+                use_assets: !!routes.library && part('assets').checked
+            };
             if (provider.value) request.provider_id = provider.value;
-            if (!routes.library || !part('assets').checked) request.use_assets = false;
             const selectedModel = model.value.trim();
             const configured = provider.value ? routes.providers.find(p => p.id === provider.value)?.model : routes.default_model;
             if (selectedModel && selectedModel !== configured) request.model = selectedModel;
             const find = showFile();
+            function displayFile(name, source) {
+                find('path').textContent = name;
+                file.setAttribute('aria-label', name);
+                editor.setText(source, name);
+            }
+            const started = performance.now();
+            const phase = find('phase'), elapsed = find('elapsed');
+            let lastOutput = 0, writing = false, retry = false;
+            function setPhase(label) {
+                const message = retry ? text('retry') + ' · ' + label : label;
+                if (phase.textContent !== message) phase.textContent = message;
+            }
+            function tick() {
+                const now = performance.now(), seconds = Math.floor((now - started) / 1000);
+                elapsed.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+                if (lastOutput && now - lastOutput > 15000) setPhase(text('waiting'));
+            }
+            setPhase(text('waiting'));
+            tick();
+            activityTimer = setInterval(tick, 1000);
             try {
                 const preview = await window.WasBasIDE.createEditor(find('source'), { t, readonly: true, preview: true });
                 if (signal.aborted) { preview.destroy(); return; }
                 editor = preview;
                 editor.setText('', path);
                 const draft = await generate(request, signal, event => {
-                    if (event.type === 'searching') {
-                        find('phase').textContent = text('searching');
-                    } else if (event.type === 'writing') {
-                        find('phase').textContent = '';
-                    } else if (event.type === 'retry') {
-                        editor.setText('', path);
-                        find('phase').textContent = text('retry');
-                    } else if (event.type === 'checking') {
-                        find('phase').textContent = t('wasbas.editor.checking');
-                    } else if (event.type === 'delta') {
-                        editor.appendPreview(event.text);
+                    if (event.type === 'file') {
+                        displayFile(event.path, event.text || '');
+                        lastOutput = performance.now();
+                        setPhase(text('writing'));
+                    } else if (event.type === 'activity' || event.type === 'delta') {
+                        lastOutput = performance.now();
+                        if (event.type === 'delta') {
+                            if (!writing) displayFile(path, '');
+                            writing = true;
+                            editor.appendPreview(event.text);
+                        }
+                        setPhase(text(writing ? 'writing' : 'active'));
+                    } else {
+                        lastOutput = 0;
+                        if (event.type === 'searching') setPhase(text('searching'));
+                        if (event.type === 'checking') setPhase(t('wasbas.editor.checking'));
+                        if (event.type === 'writing' || event.type === 'retry') {
+                            writing = false;
+                            if (!retry && event.type === 'retry') displayFile(path, '');
+                            retry = event.type === 'retry';
+                            setPhase(text('waiting'));
+                        }
                     }
                 });
                 if (signal.aborted) return;
+                clearInterval(activityTimer);
                 if (!draft?.source || !Array.isArray(draft.review)) throw new Error('invalid draft');
-                editor.setText(draft.source, path);
+                const files = draft.files || [{ path, text: draft.source }];
+                const picker = find('files');
+                if (files.length > 1) {
+                    for (const item of files) picker.add(new Option(item.path, item.path));
+                    picker.onchange = () => {
+                        const item = files[picker.selectedIndex];
+                        if (item) displayFile(item.path, item.text);
+                    };
+                    find('path').hidden = true;
+                    picker.hidden = false;
+                }
+                displayFile(path, draft.source);
                 find('activity').hidden = true;
                 const review = find('review');
                 const accept = find('submit');
@@ -260,7 +320,7 @@
                     if (accept.disabled || signal.aborted) return;
                     accept.disabled = true;
                     try {
-                        const opened = await openSource({ title: text('title'), files: [{ path, text: draft.source }], assets: draft.assets }, true);
+                        const opened = await openSource({ title: text('title'), files, assets: draft.assets }, true);
                         if (signal.aborted) return;
                         if (opened) close();
                         else accept.disabled = false;

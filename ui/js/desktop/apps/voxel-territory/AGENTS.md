@@ -607,10 +607,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Play `rocket-launch` at its original pitch for Panzerfaust launches only,
   without a second room echo. Preload `rocket-impact` and play it immediately at
   normal speed for launcher impacts only. Keep the heavy blast for other ordnance
-  separate. Keep CC0 shots, mortar and tank launches. Preserve
-  role-based selection, per-actor pitch, close gain and the 92 ms room return.
-  Compensate for the three recordings' loudness differences throughout the
-  range. Reserve separate voices for nearby and distant reports. Fade remote
+  separate. Keep the CC0 mortar and tank launches. Use the firing event's
+  mount, slot and team with the shooter's primary profile. Both MGs use MG 42,
+  sidearms use Luger, the carbine and scoped rifle use K43, and compact weapons
+  use Thompson for Allies and MP 40 for Axis. Preload all five reports from
+  `audio-takes.js`. Fall back to the CC0 shots on load failure and retry.
+  Preserve per-actor pitch, calibrated gain and the 92 ms room return.
+  Reserve separate voices for nearby and distant reports. Fade remote
   shots and launches from 60 to 90 m and preserve tunnel attenuation.
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
@@ -1431,7 +1434,7 @@ search, before and after cuts.
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 476 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 481 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

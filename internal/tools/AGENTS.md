@@ -212,6 +212,7 @@ Agent filesystem, external service and Docker tool safety boundaries.
 - Verify `TestS3*`, `TestWriteS3*`, `TestResolveS3*`, `TestCheckS3Connection*` and agent S3/live-authorization tests.
 
 ### Agent Filesystem Jail Contract
+- Share content-only `FileTextEdit.Apply` and `ReadTextLines` with the WasBas in-memory draft. They accept text and never resolve paths. The native file editor retains permission, rooted I/O and atomic replacement checks. Keep process-backed patching, regex and glob operations out of the draft. Check `TestFileEditor`, `TestFileTextEdit` and `TestExecuteHashlineEditor`.
 - Native editors and MissionV2 stores use `internal/fileutil` for replacement;
   keep their caller-owned path/permission checks, locks, and file modes. Rooted tool writes and filesystem `copy` replace
   their destination through `writeRootFromReaderAtomic` (temporary file, Sync, checked Close, rename inside the `os.Root`).

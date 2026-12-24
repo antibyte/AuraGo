@@ -20,7 +20,7 @@ var ErrIncompleteTextStream = errors.New("text stream ended without a finish rea
 
 // An observer may render provisional content. Only a finished response can
 // supply a program to a file, compiler or tool.
-func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req openai.ChatCompletionRequest, idle time.Duration, onTextDelta func(string)) (response openai.ChatCompletionResponse, retErr error) {
+func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req openai.ChatCompletionRequest, idle time.Duration, opts *MinimalLoopOptions) (response openai.ChatCompletionResponse, retErr error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	ctx, thinkingProgress := withStreamThinkingProgress(ctx, nil)
@@ -75,7 +75,10 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	progressSeen := false
-	markProgress := func() {
+	markProgress := func(output bool) {
+		if output && opts != nil && opts.OnStreamActivity != nil {
+			opts.OnStreamActivity()
+		}
 		progressSeen = true
 		if !timer.Stop() {
 			select {
@@ -111,7 +114,7 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 			}
 			return response, ctx.Err()
 		case <-thinkingProgress.ready:
-			markProgress()
+			markProgress(true)
 			continue
 		case <-timer.C:
 			if !progressSeen {
@@ -157,8 +160,8 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 				return openai.ChatCompletionResponse{}, fmt.Errorf("text stream exceeds 4 MiB")
 			}
 			text.WriteString(choice.Delta.Content)
-			if onTextDelta != nil && choice.Delta.Content != "" {
-				onTextDelta(choice.Delta.Content)
+			if opts != nil && opts.OnTextDelta != nil && choice.Delta.Content != "" {
+				opts.OnTextDelta(choice.Delta.Content)
 			}
 			if reasoning.Len()+len(choice.Delta.ReasoningContent) > 4*1024*1024 {
 				return openai.ChatCompletionResponse{}, fmt.Errorf("reasoning stream exceeds 4 MiB")
@@ -167,7 +170,7 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 			measured := len(choice.Delta.Content) + thinkingProgress.reasoningChars(choice.Delta.ReasoningContent)
 			llm.ObserveStreamOutput(ctx, measured)
 			if measured > 0 || choice.FinishReason != "" {
-				markProgress()
+				markProgress(measured > 0)
 			}
 			if choice.FinishReason != "" {
 				finish = choice.FinishReason

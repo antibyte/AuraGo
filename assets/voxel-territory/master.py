@@ -149,6 +149,16 @@ def master(path, clips, supplied=None):
     take = clips[path]
     if "cc0_id" in take:
         return original_effect(take)
+    if take.get("source") == "OpenAI Sound":
+        # These are already mixed one-shots. Keep the attack, release and
+        # relative levels from the approved WAVs, including the short MG tail.
+        source = HERE / "masters" / (path + ".wav")
+        if sha256(source.read_bytes()).hexdigest() != take["master_sha256"]:
+            raise ValueError("Master mismatch " + path)
+        x, rate = sf.read(source)
+        if rate != 48000 or x.ndim != 1 or not 0 < len(x) < rate:
+            raise ValueError("Expected a short mono 48 kHz report " + path)
+        return encode(path, x, rate, ["libvorbis", "-q:a", "6"])
     # The class film uses both variations of the same march.
     x = read_master("music/briefing" if path == "music/training" else path, clips, supplied)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning", "medic")
@@ -309,8 +319,13 @@ def master(path, clips, supplied=None):
         raise ValueError("Invalid level " + path)
     codec = (["libopus", "-b:a", "40k", "-vbr", "on"] if area == "pain" else
              ["libvorbis", "-q:a", "6" if music else "4"])
-    args = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac",
-            "2" if stereo else "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
+    return encode(path, x, RATE, codec)
+
+
+def encode(path, x, rate, codec):
+    channels = 1 if x.ndim == 1 else x.shape[1]
+    args = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac",
+            str(channels), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
             "-flags:a", "+bitexact", "-c:a", *codec, "-f", "ogg", "-"]
     # Lossy coding can overshoot even when all input samples are below full
     # scale. Check the decoded signal at 4x in bounded blocks, then trim and
