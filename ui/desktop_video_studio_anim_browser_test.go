@@ -64,6 +64,7 @@ func videoStudioAnimInspectorPart(t *testing.T) {
 	}
 
 	page.MustEval(`() => { const s = ` + app + `; s.timelineOptions.onSelect('c1'); s.preview.pause(); s.preview.seek(30); }`)
+	videoStudioInspectorTab(t, page, "motion")
 	waitForJSBool(t, page, `() => !!document.querySelector('`+inList+`')`)
 	for _, side := range []string{"in", "out"} {
 		if got, want := controls(side), (videoStudioAnimControls{Preset: "none", Disabled: "true", Min: "6", Max: "90", Value: "15", Output: "0.5 s"}); got != want {
@@ -165,6 +166,7 @@ func videoStudioAnimInspectorPart(t *testing.T) {
 	if !page.MustEval(`() => window.VideoStudioParts.mutate(` + app + `, 'picture fixture', project => { const clip = window.VideoStudioTimeline.clipFor(project, 'c1').clip; clip.text = ''; clip.text_style = null; })`).Bool() {
 		t.Fatal("the picture fixture was refused")
 	}
+	videoStudioInspectorTab(t, page, "picture")
 	type drawerFit struct {
 		Body   [2]float64 `json:"body"`
 		Drawer [2]float64 `json:"drawer"`
@@ -194,7 +196,7 @@ return JSON.stringify({body: [body.scrollWidth, body.clientWidth], drawer: [draw
 		if fit.Body[0] > fit.Body[1]+1 || fit.Drawer[0] > fit.Drawer[1]+1 {
 			t.Errorf("%s: the narrow inspector scrolls sideways (body scroll/client %v, drawer %v); past the content edge: %v", lang, fit.Body, fit.Drawer, fit.Wide)
 		}
-		page.MustEval(`() => document.querySelector('[data-inspector] .vs-mask').scrollIntoView({ block: 'center' })`)
+		page.MustEval(`() => document.querySelector('[data-inspector] [data-mask-set]').scrollIntoView({ block: 'center' })`)
 		page.MustScreenshot(filepath.Join(shots, "inspector-picture-"+lang+"-900x900.png"))
 	}
 	page.MustEval(`() => { window.kfLocale = window.kfLocaleEnglish; document.documentElement.lang = 'en'; window.VideoStudioParts.renderInspector(` + app + `); }`)
@@ -252,6 +254,7 @@ func videoStudioTransitionPickerPart(t *testing.T) {
 	closed := func() { t.Helper(); waitForJSBool(t, page, `() => !document.querySelector('`+panel+`')`) }
 
 	page.MustEval(`() => { const s = ` + app + `; s.timelineOptions.onSelect('tx1'); s.preview.pause(); s.preview.seek(30); }`)
+	videoStudioInspectorTab(t, page, "motion")
 	waitForJSBool(t, page, `() => !!document.querySelector('`+summary+`')`)
 
 	// Collapsed by default, showing None.
@@ -532,12 +535,15 @@ return mark;
 		t.Helper()
 		point := page.MustEval(`key => { const el = document.querySelector('[data-effects-library] [data-effect-item="' + key + '"]'); el.scrollIntoView({block: 'center'}); const r = el.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }`, key)
 		page.Mouse.MustMoveTo(point.Get("x").Num(), point.Get("y").Num())
-		if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
-			t.Fatal(err)
+		// A real double-click sends both clicks; the first one adds the transition.
+		for clicks := 1; clicks <= 2; clicks++ {
+			if err := page.Mouse.Click(proto.InputMouseButtonLeft, clicks); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 
-	page.MustElement(`[data-tab="effects"]`).MustClick()
+	page.MustElement(`[data-tab="transitions"]`).MustClick()
 	waitForJSBool(t, page, `() => !!document.querySelector('[data-effects-library] [data-effect-item="transition:wipeup"][aria-disabled="false"]')`)
 	if got := page.MustEval(`() => JSON.stringify(Array.from(document.querySelectorAll('[data-effects-library] .vs-fxlib-group h3'), h => h.textContent))`).Str(); !strings.HasSuffix(got, `"Basic transitions","Wipes","Push and zoom","Shapes"]`) {
 		t.Fatalf("library groups %s: the transition groups must follow the effects", got)
@@ -642,14 +648,14 @@ return mark;
 		t.Errorf("tx1 effects after the colour drop: %s", got)
 	}
 
-	// Screenshots with a cut mark on an unselected clip: the tab where the effects end and the transitions begin, and
-	// the wipes below. dragend clears the mark.
+	// Screenshots of the transitions tab with a cut mark on an unselected clip: the first group, and the wipes below.
+	// dragend clears the mark.
 	page.MustEval(`() => { window.VideoStudioParts.setSelection(` + app + `, ['tx3'], 'tx3'); window.VideoStudioParts.renderTimeline(` + app + `); }`)
 	clearNotice()
 	if mark := drag("transition:slideleft", "tx1", 0.9, false); mark != "after" {
 		t.Errorf("screenshot drag marked %q", mark)
 	}
-	page.MustEval(`() => document.querySelector('[data-effects-library] h3[id$="-key"]').scrollIntoView({ block: 'start' })`)
+	page.MustEval(`() => document.querySelector('[data-effects-library] h3[id$="-tx-basic"]').scrollIntoView({ block: 'start' })`)
 	page.MustScreenshot(filepath.Join(shots, "transition-library-1280x900.png"))
 	page.MustEval(`() => document.querySelector('[data-effects-library] h3[id$="-tx-wipe"]').scrollIntoView({ block: 'start' })`)
 	page.MustScreenshot(filepath.Join(shots, "transition-library-wipes-1280x900.png"))
@@ -665,9 +671,13 @@ return mark;
 		shot  string
 	}{{1280, "effects-library-rail-1280x900.png"}, {1100, "effects-library-rail-1100x900.png"}} {
 		page.MustSetViewport(view.width, 900, 1, false)
-		page.MustEval(`() => document.querySelector('[data-effects-library] .vs-fxlib-group').scrollIntoView({ block: 'start' })`)
-		if cut := page.MustEval(`() => JSON.stringify(Array.from(document.querySelectorAll('[data-effects-library] .vs-fxlib-item span'), span => (span.scrollWidth > span.clientWidth + 1 ? span.textContent : '')).filter(Boolean))`).Str(); cut != "[]" {
-			t.Errorf("library names cut at %d px: %s", view.width, cut)
+		// Effects and transitions have a tab each; a hidden tab has no widths to measure.
+		for _, tab := range []string{"transitions", "effects"} {
+			page.MustElement(`[data-tab="` + tab + `"]`).MustClick()
+			waitForJSBool(t, page, `() => Array.from(document.querySelectorAll('[data-effects-library] .vs-fxlib-item span')).some(span => span.clientWidth > 0)`)
+			if cut := page.MustEval(`() => JSON.stringify(Array.from(document.querySelectorAll('[data-effects-library] .vs-fxlib-item span'), span => (span.scrollWidth > span.clientWidth + 1 ? span.textContent : '')).filter(Boolean))`).Str(); cut != "[]" {
+				t.Errorf("%s names cut at %d px: %s", tab, view.width, cut)
+			}
 		}
 		page.MustScreenshot(filepath.Join(shots, view.shot))
 	}

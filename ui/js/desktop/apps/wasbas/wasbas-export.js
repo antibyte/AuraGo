@@ -387,7 +387,7 @@
             active = null;
         }
 
-        async function open({ title, files, root, gallery, install = false }) {
+        async function open({ title, files, root, gallery, projectAssets, install = false }) {
             if (active) return;
             const controller = new AbortController();
             const { signal } = controller;
@@ -487,15 +487,33 @@
             setStatus(t('wasbas.run.loading'));
             let assets;
             try {
-                assets = root ? await projects.listAssets(root) : IDE.projectUtil.exampleAssets(gallery)
+                assets = root ? await projects.listAssets(root) : projectAssets
+                    ? Array.from(projectAssets, ([path, bytes]) => ({ path, bytes, size: bytes.byteLength }))
+                    : IDE.projectUtil.exampleAssets(gallery)
                     .map(item => ({ path: 'assets/' + item.name, bytes: item.bytes, size: item.bytes.byteLength }));
                 if (signal.aborted) return;
+                // Bind imported files and their notices to every delivery format,
+                // including a generated program that has never been saved.
+                const paths = new Set(assets.map(asset => asset.path));
+                const { catalogPath, licensePath } = IDE.projectUtil;
+                for (const file of files) {
+                    if (!/\.bas$/i.test(file.path) || /^server\//i.test(file.path) || !file.text.includes('assets/gm-')) continue;
+                    IDE.lang.eachString(file.text, path => {
+                        if (catalogPath.test(path) && !paths.has(path)) throw new Error(t('wasbas.assets.missing', { path }));
+                    });
+                }
                 find('fieldset').hidden = !assets.length;
                 for (const asset of assets) {
                     const row = document.createElement('label');
                     const box = document.createElement('input');
                     box.type = 'checkbox';
                     box.checked = true;
+                    const imported = catalogPath.exec(asset.path);
+                    if (imported) {
+                        const notice = licensePath(imported[1]);
+                        if (!paths.has(notice)) throw new Error(t('wasbas.assets.missing', { path: notice }));
+                        box.disabled = true;
+                    }
                     asset.box = box;
                     const size = document.createElement('small');
                     size.textContent = Math.ceil(asset.size / 1024).toLocaleString() + ' KiB';

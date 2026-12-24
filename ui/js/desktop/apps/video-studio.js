@@ -2,7 +2,7 @@
     'use strict';
 
     const P = window.VideoStudioParts;
-    const { API, CANVASES, MAX_CLIPS, POPOVERS, PREF_MAGNETIC, PREF_QUALITY, PREF_SNAP, READ_ONLY_SAFE, STICKERS, TITLE_PRESETS } = P;
+    const { API, CANVASES, MAX_CLIPS, POPOVERS, PREF_MAGNETIC, PREF_QUALITY, PREF_SNAP, READ_ONLY_SAFE } = P;
     const I = (...args) => P.I(...args);
     const T = (...args) => P.T(...args);
     const assetDisplayName = (...args) => P.assetDisplayName(...args);
@@ -15,7 +15,6 @@
     const canonicalProject = (...args) => P.canonicalProject(...args);
     const clearNotice = (...args) => P.clearNotice(...args);
     const clipMedia = (...args) => P.clipMedia(...args);
-    const clone = (...args) => P.clone(...args);
     const closePopovers = (...args) => P.closePopovers(...args);
     const closePopoversOutside = (...args) => P.closePopoversOutside(...args);
     const commitField = (...args) => P.commitField(...args);
@@ -32,6 +31,7 @@
     const importDesktopFile = (...args) => P.importDesktopFile(...args);
     const importFiles = (...args) => P.importFiles(...args);
     const isFileDrag = (...args) => P.isFileDrag(...args);
+    const layoutMarkup = (...args) => P.layoutMarkup(...args);
     const liveField = (...args) => P.liveField(...args);
     const liveText = (...args) => P.liveText(...args);
     const loadJobs = (...args) => P.loadJobs(...args);
@@ -55,6 +55,7 @@
     const wireMediaBin = (...args) => P.wireMediaBin(...args);
     const renderAIPanel = (...args) => P.renderAIPanel(...args);
     const renderAssets = (...args) => P.renderAssets(...args);
+    const renderEmptyProject = (...args) => P.renderEmptyProject(...args);
     const renderFilters = (...args) => P.renderFilters(...args);
     const renderJobs = (...args) => P.renderJobs(...args);
     const renderJobsButton = (...args) => P.renderJobsButton(...args);
@@ -70,7 +71,6 @@
     const setInspectorOpen = (...args) => P.setInspectorOpen(...args);
     const setTab = (...args) => P.setTab(...args);
     const showNotice = (...args) => P.showNotice(...args);
-    const stickerSVG = (...args) => P.stickerSVG(...args);
     const togglePopover = (...args) => P.togglePopover(...args);
     const totalClipCount = (...args) => P.totalClipCount(...args);
     const tr = (...args) => P.tr(...args);
@@ -86,6 +86,7 @@
     function dispose(id) {
         const s = instances.get(id);
         if (!s) return;
+        if (P.notify) P.notify(P.onDispose, s);
         s.disposed = true;
         s.abort.abort();
         if (s.stickerPicker) s.stickerPicker.dispose();
@@ -108,114 +109,6 @@
         if (s.ctx.clearWindowMenus) s.ctx.clearWindowMenus(id);
         s.sessionActionOff?.();
         instances.delete(id);
-    }
-    function layoutMarkup(s) {
-        const viewId = esc(s, s.id);
-        const label = (key, fallback) => esc(s, tr(s, key, fallback));
-        const tab = (name, iconName, key, fallback) => `<button type="button" role="tab" data-tab="${name}" aria-selected="${name === 'media'}" aria-controls="vs-panel-${viewId}-${name}" id="vs-tab-${viewId}-${name}" title="${label(key, fallback)}" ${name === 'media' ? '' : 'tabindex="-1"'}>${icon(iconName, 16)}<span>${label(key, fallback)}</span></button>`;
-        const presets = Object.keys(TITLE_PRESETS).map(name => `<button type="button" class="vs-preset vs-preset-${name}" data-action="add-title" data-preset="${name}"><span class="vs-preset-sample" aria-hidden="true">${label('presetSample_' + name, name === 'lower' ? 'Name' : 'Aa')}</span><span class="vs-preset-text"><strong>${label('preset_' + name, name)}</strong><small>${label('presetHint_' + name, '')}</small></span>${icon('plus', 16, 'vs-icon vs-preset-add')}</button>`).join('');
-
-        const key = name => tr(s, 'key' + name, name);
-        const shortcuts = [
-            [[key('Space')], 'shortcutPlay', 'Play / pause'], [['J', 'K', 'L'], 'shortcutShuttle', 'Shuttle back / stop / forward (K + J/L: one frame)'],
-            [['←', '→'], 'shortcutFrame', 'One frame (Shift: one second)'], [[key('Home'), key('End')], 'shortcutEnds', 'Start / end'],
-            [['↑', '↓'], 'shortcutEditPoint', 'Previous / next edit point'], [['I', 'O'], 'shortcutInOut', 'Set in / out point'],
-            [[key('Shift'), 'I', 'O'], 'shortcutGoInOut', 'Go to in / out point'], [[key('Alt'), 'X'], 'shortcutClearInOut', 'Clear in and out points'],
-            [['M'], 'shortcutMarker', 'Add marker (or open the one at the playhead)'], [[key('Shift'), 'M'], 'shortcutMarkerNext', 'Next marker'],
-            [[key('Ctrl'), key('Shift'), 'M'], 'shortcutMarkerPrev', 'Previous marker'], [[key('Ctrl'), 'G'], 'shortcutGoTo', 'Go to timecode'],
-            [['V', 'T', 'B'], 'shortcutTools', 'Selection, trim and blade tool'], [['S'], 'shortcutSplit', 'Split at the playhead'],
-            [['Q', 'W'], 'shortcutTrimPlayhead', 'Ripple trim start / end to the playhead'], [[key('Del')], 'shortcutDelete', 'Delete the selected clip'],
-            [[key('Shift'), key('Del')], 'shortcutRippleDelete', 'Ripple delete'], [[key('Ctrl'), 'C', 'X', 'V'], 'shortcutClipboard', 'Copy, cut, paste (Shift: insert)'],
-            [[key('Ctrl'), key('Alt'), 'V'], 'shortcutPasteAttributes', 'Paste attributes'], [[key('Ctrl'), 'D'], 'shortcutDuplicate', 'Duplicate'],
-            [[key('Ctrl'), 'A'], 'shortcutSelectAll', 'Select all clips'], [[key('Alt'), '←', '→'], 'shortcutNudge', 'Nudge clips (Shift: 10 frames)'],
-            [['N'], 'shortcutSnap', 'Snapping on / off'], [[key('Shift'), 'Z'], 'shortcutFit', 'Fit the timeline'],
-            [[key('Ctrl'), 'Z'], 'shortcutUndo', 'Undo (Shift: redo)'], [[key('Ctrl'), 'Y'], 'shortcutRedo', 'Redo'], [[key('Ctrl'), 'S'], 'shortcutSave', 'Save project'], [['+', '−'], 'shortcutZoom', 'Zoom the timeline'],
-            [[key('Ctrl'), key('Wheel')], 'shortcutWheel', 'Zoom at the pointer'], [[key('Shift'), key('Wheel')], 'shortcutHScroll', 'Scroll the timeline sideways'],
-            [[key('Shift'), 'F10'], 'shortcutMenu', 'Clip menu'],
-            [[key('Alt'), 'K'], 'shortcutKeyframe', 'Add or remove keyframes of the animated values at the playhead'], [[key('Alt'), '↑', '↓'], 'shortcutKeyframeNav', 'Previous / next keyframe'], [[key('Del')], 'keyframeDelete', 'Delete the selected keyframes'],
-            [[key('Alt'), '↑', '↓'], 'shortcutEffectMove', 'Move the focused effect up / down (Effects section)'],
-            [[key('Ctrl'), 'L'], 'shortcutLink', 'Link / unlink the selected clips'], [[key('Shift'), 'E'], 'shortcutDisable', 'Disable / enable the selected clips'],
-            [[',', '.'], 'shortcutSourceEdit', 'Source monitor: insert (,) / overwrite (.)']
-        ];
-        return `<div class="vs-app" tabindex="0">
-<header class="vs-toolbar">
- <div class="vs-tb-group vs-tb-project"><div class="vs-menu-anchor"><button type="button" class="vs-project-button" data-action="project-menu" aria-haspopup="dialog" aria-expanded="false" title="${label('projects', 'Projects')}">${icon('project', 18)}<span class="vs-project-name" data-project-name>${label('noProject', 'No project')}</span>${icon('chevronDown', 14)}</button><div class="vs-popover vs-project-popover" data-project-popover role="dialog" aria-label="${label('projects', 'Projects')}" hidden></div></div><button type="button" class="vs-save-chip" data-action="save" data-save-state></button></div>
- ${window.VideoStudioPlan ? window.VideoStudioPlan.switchMarkup(s) : ''}
- <div class="vs-tb-group vs-tb-edit"><button type="button" class="vs-icon-button" data-action="undo" aria-label="${label('undo', 'Undo')}" title="${label('undo', 'Undo')} (${esc(s, key('Ctrl'))}+Z)" disabled>${icon('undo', 18)}</button><button type="button" class="vs-icon-button" data-action="redo" aria-label="${label('redo', 'Redo')}" title="${label('redo', 'Redo')} (${esc(s, key('Ctrl'))}+${esc(s, key('Shift'))}+Z)" disabled>${icon('redo', 18)}</button><label class="vs-format" title="${label('format', 'Format')}">${icon('film', 16)}<select data-canvas aria-label="${label('format', 'Format')}"></select></label></div>
- <div class="vs-tb-group vs-tb-actions"><div class="vs-menu-anchor"><button type="button" class="vs-jobs-button" data-action="jobs" aria-haspopup="dialog" aria-expanded="false" hidden><span class="vs-jobs-icon" data-jobs-icon></span><span data-jobs-label></span></button><div class="vs-popover vs-jobs-popover" data-jobs-popover role="dialog" aria-label="${label('backgroundJobs', 'Background jobs')}" hidden><h3>${label('backgroundJobs', 'Background jobs')}</h3><section class="vs-jobs" data-jobs></section></div></div><div class="vs-menu-anchor"><button type="button" class="vs-icon-button" data-action="shortcuts" aria-haspopup="dialog" aria-expanded="false" aria-label="${label('shortcuts', 'Keyboard shortcuts')}" title="${label('shortcuts', 'Keyboard shortcuts')}">${icon('keyboard', 18)}</button><div class="vs-popover vs-shortcuts-popover" data-shortcuts-popover role="dialog" aria-label="${label('shortcuts', 'Keyboard shortcuts')}" hidden><h3>${label('shortcuts', 'Keyboard shortcuts')}</h3><dl>${shortcuts.map(([keys, key, fallback]) => `<div><dt>${keys.map(k => `<kbd>${esc(s, k)}</kbd>`).join('')}</dt><dd>${label(key, fallback)}</dd></div>`).join('')}</dl></div></div>
- <div class="vs-panel-switches">
-  <button type="button" class="vs-icon-button vs-library-toggle" data-action="toggle-library" aria-controls="vs-library-${viewId}" aria-expanded="true" aria-label="${label('library', 'Library')}" title="${label('library', 'Library')}">${icon('panelLeft', 18)}</button>
-  <button type="button" class="vs-icon-button vs-inspector-toggle" data-action="toggle-inspector" aria-controls="vs-inspector-${viewId}" aria-expanded="false" aria-label="${label('inspector', 'Inspector')}" title="${label('inspector', 'Inspector')}">${icon('panelRight', 18)}</button>
- </div>
- <button type="button" class="vs-export-button vs-primary" data-action="export" title="${label('export', 'Export')}" aria-label="${label('export', 'Export')}">${icon('export', 17)}<span>${label('export', 'Export')}</span></button></div>
-</header>
-<div class="vs-disabled" data-disabled hidden></div>
-<div class="vs-workspace">
- <aside class="vs-library" id="vs-library-${viewId}" aria-label="${label('library', 'Library')}">
-  <div class="vs-tabs" role="tablist" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'textTab', 'Text')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
-  <div class="vs-tab-panel vs-media-panel" data-panel="media" role="tabpanel" id="vs-panel-${viewId}-media" aria-labelledby="vs-tab-${viewId}-media">
-   <div class="vs-import"><button type="button" class="vs-import-main" data-action="upload">${icon('upload', 16)}<span>${label('upload', 'Upload')}</span></button><button type="button" data-action="browse">${icon('folder', 16)}<span>${label('browseShort', 'From files')}</span></button><button type="button" class="vs-import-voice" data-action="open-voiceover" hidden>${icon('audio', 16)}<span>${label('voiceover.button', 'Voiceover')}</span></button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube" multiple hidden data-vd-picker="video-studio" data-vd-picker-path="Videos"></div>
-   <div class="vs-media-tools"><label class="vs-search">${icon('search', 15)}<input type="search" data-search placeholder="${label('searchMedia', 'Search media')}" aria-label="${label('searchMedia', 'Search media')}"></label><div class="vs-filter" role="group" aria-label="${label('filterMedia', 'Filter media')}" data-filters></div></div>
-   <div class="vs-media-bar" data-media-bar></div>
-   <div class="vs-asset-grid" data-assets></div>
-   <div class="vs-media-foot"><span data-asset-count></span><span>${label('dropHint', 'Drop files anywhere to import')}</span></div>
-  </div>
-  <div class="vs-tab-panel" data-panel="text" role="tabpanel" id="vs-panel-${viewId}-text" aria-labelledby="vs-tab-${viewId}-text" hidden><p class="vs-panel-intro">${label('textIntro', 'Text lands at the playhead on a free overlay track. Select it to change words and style.')}</p><div class="vs-preset-list">${presets}</div></div>
-  <div class="vs-tab-panel" data-panel="stickers" role="tabpanel" id="vs-panel-${viewId}-stickers" aria-labelledby="vs-tab-${viewId}-stickers" hidden><p class="vs-panel-intro">${label('stickerHint', 'Add a small original graphic at the playhead.')}</p><div data-sticker-library></div></div>
-  <div class="vs-tab-panel vs-effects-panel" data-panel="effects" role="tabpanel" id="vs-panel-${viewId}-effects" aria-labelledby="vs-tab-${viewId}-effects" hidden><div data-effects-library></div></div>
-  <div class="vs-tab-panel vs-ai-panel" data-panel="ai" role="tabpanel" id="vs-panel-${viewId}-ai" aria-labelledby="vs-tab-${viewId}-ai" hidden data-ai-panel></div>
- </aside>
- <main class="vs-center">
-  <div class="vs-monitor-bar"><div class="vs-segmented vs-stage-switch" data-stage-switch role="group" aria-label="${label('monitor', 'Monitor')}"><button type="button" data-stage-mode="source" aria-pressed="false">${label('sourceMonitor', 'Source')}</button><button type="button" data-stage-mode="timeline" aria-pressed="true">${label('timelineMonitor', 'Timeline')}</button></div>
-   <div class="vs-monitor-tools" data-stage="timeline">
-    <label class="vs-quality" title="${label('previewQuality', 'Preview quality')}"><select data-preview-quality aria-label="${label('previewQuality', 'Preview quality')}">${['auto', 'full', 'half', 'quarter'].map(q => `<option value="${q}">${label('quality_' + q, q)}</option>`).join('')}</select></label>
-    <button type="button" class="vs-icon-button" data-action="safe-guides" aria-pressed="false" aria-label="${label('safeGuides', 'Safe area & center guides')}" title="${label('safeGuides', 'Safe area & center guides')}">${icon('grid', 17)}</button>
-    <button type="button" class="vs-icon-button" data-action="export-frame" aria-label="${label('exportCompositeFrame', 'Export current frame (PNG)')}" title="${label('exportCompositeFrame', 'Export current frame (PNG)')}" disabled>${icon('image', 17)}</button>
-    <button type="button" class="vs-icon-button" data-action="fullscreen" aria-label="${label('fullscreen', 'Full screen preview')}" title="${label('fullscreen', 'Full screen preview')}">${icon('fullscreen', 17)}</button>
-   </div>
-  </div>
-  <div class="vs-preview-stage" data-stage="timeline"><div class="vs-preview-mat"><canvas data-preview width="1280" height="720" aria-label="${label('preview', 'Preview')}"></canvas><div class="vs-stage-guides" data-stage-guides aria-hidden="true" hidden><div class="vs-guide-action"></div><div class="vs-guide-title"></div><div class="vs-guide-cx" data-guide-cx></div><div class="vs-guide-cy" data-guide-cy></div></div><div class="vs-preview-notice" data-preview-notice role="status" hidden></div><div class="vs-preview-empty" data-preview-empty hidden></div><div class="vs-transform" data-transform hidden><span class="vs-handle" data-handle="nw"></span><span class="vs-handle" data-handle="ne"></span><span class="vs-handle" data-handle="sw"></span><span class="vs-handle" data-handle="se"></span></div><div class="vs-range-overlay" data-range-overlay role="region" aria-label="${label('job_range_render', 'Range check')}" hidden></div></div></div>
-  <div class="vs-transport" data-stage="timeline">
-   <div class="vs-transport-buttons"><button type="button" data-action="seek-start" aria-label="${label('toStart', 'To start')}" title="${label('toStart', 'To start')} (${esc(s, key('Home'))})">${icon('skipStart', 17)}</button><button type="button" data-action="step-back" aria-label="${label('previousFrame', 'Previous frame')}" title="${label('previousFrame', 'Previous frame')} (←)">${icon('stepBack', 17)}</button><button type="button" class="vs-play" data-action="play" aria-label="${label('play', 'Play')}" title="${label('play', 'Play')} (${esc(s, key('Space'))})">${icon('play', 20)}</button><button type="button" data-action="step-forward" aria-label="${label('nextFrame', 'Next frame')}" title="${label('nextFrame', 'Next frame')} (→)">${icon('stepForward', 17)}</button><button type="button" data-action="seek-end" aria-label="${label('toEnd', 'To end')}" title="${label('toEnd', 'To end')} (${esc(s, key('End'))})">${icon('skipEnd', 17)}</button></div>
-   <div class="vs-time" aria-live="off"><button type="button" class="vs-time-button" data-action="goto-time" title="${label('goToTitle', 'Go to timecode')} (${esc(s, key('Ctrl'))}+G)"><span class="vs-time-current" data-time>0:00.00</span><span class="vs-sr-only"> – ${label('goToTitle', 'Go to timecode')}</span></button><span class="vs-timecode" data-transport-time>/ 0:00.00</span></div>
-   <div class="vs-transport-right"><div class="vs-mark-buttons"><button type="button" data-action="mark-in" aria-label="${label('markIn', 'In')}" title="${label('markIn', 'In')} (I)">I</button><button type="button" data-action="mark-out" aria-label="${label('markOut', 'Out')}" title="${label('markOut', 'Out')} (O)">O</button><button type="button" data-action="loop" aria-pressed="false" aria-label="${label('loop', 'Loop')}" title="${label('loopHint', 'Play from in to out, or the whole timeline, repeatedly')}">${icon('loop', 17)}</button><button type="button" data-action="add-marker" aria-label="${label('addMarker', 'Add marker')}" title="${label('addMarker', 'Add marker')} (M)">${icon('flag', 17)}</button></div><button type="button" data-action="range-render" aria-label="${label('rangeRender', 'Render range exactly')}" title="${label('rangeRender', 'Render range exactly')}" disabled>${icon('layers', 17)}</button></div></div>
- <section class="vs-source" data-source hidden aria-label="${label('sourceMonitor', 'Source')}">
-  <div class="vs-source-stage"><p class="vs-source-empty" data-source-empty>${label('sourceEmpty', 'Double-click a media item in the library to open it here.')}</p><div class="vs-source-body" data-source-body hidden><div class="vs-source-mat"><canvas data-source-canvas width="1280" height="720" aria-label="${label('sourceMonitor', 'Source')}"></canvas></div><div class="vs-source-wave" data-source-wave hidden></div></div></div>
-  <div class="vs-source-meta"><span data-source-name></span><span class="vs-source-time"><span data-source-time>0:00.00</span> / <span data-source-length>0:00.00</span></span></div>
-  <div class="vs-source-bar">
-   <button type="button" data-source-action="to-start" aria-label="${label('toStart', 'To start')}" title="${label('toStart', 'To start')} (${esc(s, key('Home'))})">${icon('skipStart', 17)}</button>
-   <button type="button" data-source-action="step-back" aria-label="${label('previousFrame', 'Previous frame')}" title="${label('previousFrame', 'Previous frame')} (←)">${icon('stepBack', 17)}</button>
-   <button type="button" class="vs-play" data-source-action="play" aria-label="${label('play', 'Play')}" title="${label('play', 'Play')} (${esc(s, key('Space'))})">${icon('play', 18)}</button>
-   <button type="button" data-source-action="step-forward" aria-label="${label('nextFrame', 'Next frame')}" title="${label('nextFrame', 'Next frame')} (→)">${icon('stepForward', 17)}</button>
-   <button type="button" data-source-action="to-end" aria-label="${label('toEnd', 'To end')}" title="${label('toEnd', 'To end')} (${esc(s, key('End'))})">${icon('skipEnd', 17)}</button>
-   <input type="range" class="vs-source-scrub" data-source-scrub min="0" max="0" step="1" value="0" aria-label="${label('sourcePosition', 'Source position')}">
-   <div class="vs-source-marks">
-    <button type="button" data-source-action="mark-in" title="${label('sourceMarkIn', 'Mark in')} (I)"><span>${label('sourceMarkIn', 'Mark in')}</span><b aria-hidden="true">I</b> <small data-source-in-text>-</small></button>
-    <button type="button" data-source-action="mark-out" title="${label('sourceMarkOut', 'Mark out')} (O)"><span>${label('sourceMarkOut', 'Mark out')}</span><b aria-hidden="true">O</b> <small data-source-out-text>-</small></button>
-    <button type="button" data-source-action="go-in" title="${label('sourceGoIn', 'Go to in')}">${label('sourceGoIn', 'Go to in')}</button>
-    <button type="button" data-source-action="go-out" title="${label('sourceGoOut', 'Go to out')}">${label('sourceGoOut', 'Go to out')}</button>
-    <button type="button" data-source-action="clear-marks" title="${label('sourceClearMarks', 'Clear in and out')}"><span>${label('sourceClearMarks', 'Clear in and out')}</span>${icon('reset', 15)}</button>
-   </div>
-   <div class="vs-source-edits">
-    <button type="button" data-source-drag="picture" draggable="true" title="${label('sourcePartHint', 'Drag onto a track to place it. Enter overwrites at the edit point, Ctrl+Enter inserts.')}">${icon('video', 15)}<span>${label('sourcePicture', 'Picture only')}</span></button>
-    <button type="button" data-source-drag="sound" draggable="true" title="${label('sourcePartHint', 'Drag onto a track to place it. Enter overwrites at the edit point, Ctrl+Enter inserts.')}">${icon('audio', 15)}<span>${label('sourceSound', 'Sound only')}</span></button>
-    <button type="button" class="vs-source-insert" data-source-action="insert" title="${label('sourceInsert', 'Insert')} (,)">${label('sourceInsert', 'Insert')}</button>
-    <button type="button" data-source-action="overwrite" title="${label('sourceOverwrite', 'Overwrite')} (.)">${label('sourceOverwrite', 'Overwrite')}</button>
-   </div>
-  </div>
- </section>
- ${window.VideoStudioPlanBoard ? window.VideoStudioPlanBoard.shellMarkup(s) : ''}
- </main>
- <button type="button" class="vs-inspector-scrim" data-action="close-inspector" aria-label="${label('close', 'Close')}"></button>
- <aside class="vs-inspector" id="vs-inspector-${viewId}" aria-label="${label('inspector', 'Inspector')}"><div class="vs-inspector-head"><h2>${label('properties', 'Properties')}</h2><button type="button" class="vs-inspector-close" data-action="close-inspector" aria-label="${label('close', 'Close')}" title="${label('close', 'Close')}">${icon('close', 16)}</button></div><div data-inspector class="vs-inspector-body"></div></aside>
-</div>
-<div class="vs-resize" data-resize role="separator" aria-controls="vs-timeline-${viewId}" aria-orientation="horizontal" tabindex="0" aria-label="${label('resizeTimeline', 'Resize timeline')}" title="${label('resizeTimeline', 'Resize timeline')} (↑ ↓) · ${label('quality_auto', 'Auto')} (↵)"><span></span></div>
-<section class="vs-timeline-panel" id="vs-timeline-${viewId}" aria-label="${label('timeline', 'Timeline')}"><div data-timeline></div></section>
-<div class="vs-toast" data-notice role="status" aria-live="polite" hidden></div>
-<div class="vs-drop-overlay" data-drop-overlay hidden><div>${icon('upload', 34)}<strong>${label('dropToImport', 'Drop to import')}</strong><small>${label('dropFormats', 'Video, audio, PNG, JPEG, WebP, GIF or LUT')}</small></div></div>
-<div class="vs-modal-host" data-modal-host></div>
-<div class="vs-conflict-host" data-conflict-host></div>
-</div>`;
     }
     function trackTimelineDragging(s) {
         let active = !!s.timelineDragging;
@@ -243,7 +136,9 @@
             uploads: new Map(), notifiedJobs: new Set(), xhrs: new Set(), projectEpoch: 0, failedArtwork: new Set(), fieldGesture: false,
             textTimers: new Map(), staleArtwork: new Set(), artworkInFlight: new Set(), artworkJobs: new Map(), clipArtRevisions: new Map(), artworkKeys: new Map(), pendingArtwork: new Map(), textBefore: null,
             stageMode: 'timeline', sourceAssetId: '', sourceProjectId: '', sourceIn: null, sourceOut: null, sourceFrame: 0, sourceRate: '', sourceProject: null, sourcePreview: null, sourceShuttle: null,
-            importOffer: null, cameraImportAwaitCreate: '', studioReady: false
+            importOffer: null, cameraImportAwaitCreate: '', studioReady: false, studioLoaded: false,
+            workspace: 'edit', returnTo: 'edit', view: P.readView(), sheet: '', libraryNarrow: null, held: '', heldToken: 0, heldQueue: new Map(), wsBusy: false,
+            compare: '', palette: null, selectionSig: '', timelineStale: false, muted: false, exportForm: null, exportFaces: new Map()
         };
         // Timeline gesture owners set this flag directly. Track its transitions centrally so a
         // gesture that starts and ends while a logout decision is open still changes the revision.
@@ -264,18 +159,21 @@
         // The library's effect drops listen on the timeline root after the timeline's own listeners (video-studio-effects-library.js).
         P.wireEffectsLibrary(s);
         // The stage asks for the GL compositor ('auto'); the hidden previewEngine setting forces '2d'. The source monitor stays 2D. Every paint feeds the scopes (onPaint, 2f).
-        s.preview = window.VideoStudioPreview.mount(s.q('[data-preview]'), () => s.project, () => s.frame, frame => {
+        // P.previewProject(s) may show another state of the project (the picture before the colour correction).
+        s.preview = window.VideoStudioPreview.mount(s.q('[data-preview]'), () => (P.previewProject ? P.previewProject(s) : s.project), () => s.frame, frame => {
             s.frame = frame;
             const current = I().formatTime(frame, s.project);
             if (s.q('[data-time]')) s.q('[data-time]').textContent = current;
             T().setPlayhead(s.q('[data-timeline]'), s, s.preview && s.preview.isPlaying());
             updateTransform(s);
             if (P.syncKeyframeControls && s.preview && !s.preview.isPlaying()) P.syncKeyframeControls(s);
+            P.notify(P.onFrame, s, frame, !!s.preview && s.preview.isPlaying());
         }, playing => {
             if (!playing && s.shuttle) s.shuttle.reset(); if (!playing && P.syncKeyframeControls) P.syncKeyframeControls(s);
             const button = s.q('[data-action="play"]');
             if (button) { button.innerHTML = icon(playing ? 'pause' : 'play', 20); button.setAttribute('aria-label', tr(s, playing ? 'pause' : 'play', playing ? 'Pause' : 'Play')); button.classList.toggle('is-playing', playing); }
-        }, () => previewScale(s), { painter: P.previewEngine(s), mediaURL: asset => P.previewMediaURL(s, asset), effectCap: () => (P.previewEffectCap ? P.previewEffectCap(s) : 0), onPainterChange: () => P.syncPreviewNotice(s), onProgramFailed: () => { P.syncPreviewNotice(s); if (s.project) renderInspector(s); }, onPaint: () => { if (P.scopesAfterPaint) P.scopesAfterPaint(s); } });
+            P.notify(P.onPlay, s, playing);
+        }, () => previewScale(s), { painter: P.previewEngine(s), mediaURL: asset => P.previewMediaURL(s, asset), effectCap: () => (P.previewEffectCap ? P.previewEffectCap(s) : 0), onPainterChange: () => P.syncPreviewNotice(s), onProgramFailed: () => { P.syncPreviewNotice(s); if (s.project) renderInspector(s); }, onPaint: () => { if (P.scopesAfterPaint) P.scopesAfterPaint(s); P.paintPoster(s); P.notify(P.onPaint, s); } });
         // The JKL shuttle drives the preview; the preview reports its play state back (see the playing callback).
         s.shuttle = P.createShuttle({ getFrame: () => s.frame, seek: frame => s.preview.seek(frame), play: () => s.preview.play(), pause: () => s.preview.pause(), setRate: rate => s.preview.setRate(rate), maxFrame: () => maxFrames(s) });
         const signal = s.abort.signal;
@@ -298,7 +196,7 @@
         host.addEventListener('dragenter', event => fileDrag(s, event, true), { signal });
         host.addEventListener('dragover', event => {
             if (isFileDrag(event)) { fileDrag(s, event, true); return; }
-            if (event.target.closest('.vs-preview-mat')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }
+            if (event.target.closest('.vs-preview-stage[data-stage]')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }
         }, { signal });
         host.addEventListener('dragleave', event => { if (!host.contains(event.relatedTarget)) fileDrag(s, event, false); }, { signal });
         host.addEventListener('drop', event => {
@@ -307,7 +205,7 @@
                 importFiles(s, Array.from(event.dataTransfer.files || []));
                 return;
             }
-            if (event.target.closest('.vs-preview-mat')) {
+            if (event.target.closest('.vs-preview-stage[data-stage]')) {
                 event.preventDefault();
                 const assetId = event.dataTransfer.getData('application/x-video-studio-asset');
                 if (assetId) addAssetToTrack(s, assetId, '', s.frame);
@@ -325,8 +223,11 @@
         if (P.wireScopes) P.wireScopes(s);
         if (P.wireEffectStack) P.wireEffectStack(s);
         P.wireSource(s);
-        // Plan mode (video-studio-plan.js): the Edit | Plan switch and the storyboard listeners.
+        // Plan mode (video-studio-plan.js): the storyboard listeners.
         if (window.VideoStudioPlan) window.VideoStudioPlan.install(s);
+        Object.values(P.regions).forEach(region => { if (region.mount) region.mount(s); });
+        if (P.rows && P.rows.wire) P.rows.wire(s, s.q('[data-inspector]'));
+        if (s.view.ltab !== s.libraryTab) setTab(s, s.view.ltab);
         if (typeof MutationObserver === 'function') {
             s.modalObserver = new MutationObserver(() => P.syncInert(s));
             [s.q('[data-modal-host]'), s.q('[data-conflict-host]')].forEach(node => s.modalObserver.observe(node, { childList: true }));
@@ -420,6 +321,7 @@
         renderAIPanel(s);
         if (s.featureDisabled) {
             // Every project endpoint refuses while the feature is off; show the calm empty state, not a load error.
+            s.studioLoaded = true;
             renderEmptyProject(s);
             populateCanvas(s);
             renderToolbar(s);
@@ -434,19 +336,23 @@
             await loadProject(s, named ? s.ctx.projectId : s.projects[0].id);
         }
         else if (!s.project) renderEmptyProject(s);
+        s.studioLoaded = true;
         populateCanvas(s);
+        renderToolbar(s);
         renderUI(s);
         s.jobsTimer = window.setInterval(() => { if (!s.disposed && s.projectId) loadJobs(s).catch(() => {}); }, 2500);
         markStudioReady(s);
     }
     function disableWriteControls(s) {
-        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-media', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-sticker],[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
+        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
     }
     // The project manager asks for storage sizes (`{ sizes: true }`); the popover keeps the cheap list.
     async function loadProjects(s, options = {}) {
         const response = await request(API + '/projects' + (options.sizes ? '?sizes=1' : ''), { signal: s.abort.signal });
         s.projects = Array.isArray(response.body.projects) ? response.body.projects : [];
-        if (!s.q('[data-project-popover]').hidden) renderProjectPopover(s);
+        // A project cannot move away under a pressed pointer.
+        const draw = () => { if (!s.q('[data-project-popover]').hidden) renderProjectPopover(s); };
+        if (P.whenFree) P.whenFree(s, 'header:projects', draw); else draw();
     }
     async function loadProject(s, id) {
         if (!id) return;
@@ -481,11 +387,17 @@
             ensureTracks(s);
             await loadJobs(s).catch(() => {});
             if (s.disposed || epoch !== s.projectEpoch || id !== s.projectId) return false;
-            renderUI(s);
+            showProject(s);
+            if (switching && P.notify) P.notify(P.onProject, s);
             // The recovered draft uses media removed elsewhere: the choices open over the recovered project.
             if (draftConflict && s.conflict) P.showConflict(s).catch(() => {});
             return true;
         } finally { s.busy = false; }
+    }
+    // An opened project leaves the start page (setWorkspace draws it); elsewhere the workspace stays.
+    function showProject(s) {
+        if (s.workspace !== 'start' || !P.setWorkspace || !P.setWorkspace(s, 'edit')) renderUI(s);
+        if (P.takeFocus) P.takeFocus(s);
     }
     // Projects created elsewhere (API, agent) may have no tracks; give them the default set once.
     function ensureTracks(s) {
@@ -518,7 +430,8 @@
         if (s.disposed || epoch !== s.projectEpoch) return false;
         await loadProjects(s);
         if (s.disposed || epoch !== s.projectEpoch) return false;
-        renderUI(s);
+        showProject(s);
+        if (P.notify) P.notify(P.onProject, s);
         if (s.cameraImportAwaitCreate && P.finishCameraImport) await P.finishCameraImport(s);
         return true;
     }
@@ -535,17 +448,6 @@
         if (s.dirty && !(await saveUntilClean(s))) return;
         try { await loadProject(s, targetId); clearNotice(s); }
         catch (_) { showNotice(s, 'loadFailed', 'Could not open this project.', true); }
-    }
-    function renderEmptyProject(s) {
-        const stage = s.q('.vs-preview-stage');
-        const mat = s.q('.vs-preview-mat');
-        if (mat && !s.q('[data-no-project]')) mat.insertAdjacentHTML('beforeend', `<div class="vs-empty-project" data-no-project><div class="vs-empty-art" aria-hidden="true"><span>${icon('film', 30)}</span><span>${icon('play', 30)}</span><span>${icon('audio', 22)}</span></div><p class="vs-eyebrow">${esc(s, tr(s, 'emptyEyebrow', 'A new canvas'))}</p><h2>${esc(s, tr(s, 'emptyTitle', 'Make room for a story'))}</h2><p>${esc(s, tr(s, 'emptyCopy', 'Create a project to bring clips, sound and titles together.'))}</p><button type="button" class="vs-primary" data-action="new-project" ${s.readonly ? 'disabled' : ''}>${icon('plus', 16)}<span>${esc(s, tr(s, 'newProject', 'New project'))}</span></button></div>`);
-        if (stage) stage.classList.add('vs-no-project');
-        const timeline = s.q('[data-timeline]'); if (timeline) timeline.replaceChildren();
-        s.app.classList.add('vs-without-project');
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = true; });
-        renderAssets(s);
-        P.renderEffectsLibrary(s);
     }
     function populateCanvas(s) {
         const select = s.q('[data-canvas]');
@@ -564,11 +466,15 @@
         const chip = s.q('[data-save-state]');
         if (chip) {
             chip.hidden = !s.project;
-            const state = s.saving ? 'saving' : s.conflict ? 'conflict' : s.saveError ? 'error' : s.dirty ? 'dirty' : 'saved';
+            const state = s.conflict ? 'conflict' : s.saving ? 'saving' : s.saveError ? 'error' : s.dirty ? 'dirty' : 'saved';
             chip.className = 'vs-save-chip is-' + (state === 'conflict' ? 'error' : state);
+            // The dot and a word; the whole sentence is the tooltip and the name of the button.
+            const words = { saving: ['savingShort', 'Saving…'], conflict: ['conflictShort', 'Changed elsewhere'], error: ['saveFailed', 'Save failed'], dirty: ['unsavedShort', 'Not saved'], saved: ['savedShort', 'Saved'] }[state];
             const label = state === 'saving' ? tr(s, 'saving', 'Saving…') : state === 'conflict' ? tr(s, 'saveConflict', 'Not saved: changed elsewhere') : state === 'error' ? tr(s, 'saveFailed', 'Save failed') : state === 'dirty' ? tr(s, 'unsaved', 'Unsaved changes') : tr(s, 'saved', 'All changes saved');
-            chip.innerHTML = `${icon(state === 'saving' ? 'spinner' : state === 'error' || state === 'conflict' ? 'alert' : state === 'dirty' ? 'edit' : 'check', 14, 'vs-icon' + (state === 'saving' ? ' vs-spin' : ''))}<span>${esc(s, label)}</span>`;
+            chip.dataset.saveState = state;
+            chip.innerHTML = `<i class="vs-save-dot"></i><span class="vs-save-word">${esc(s, tr(s, words[0], words[1]))}</span>`;
             chip.title = state === 'conflict' ? tr(s, 'saveConflictHint', 'Autosave is paused. Click to choose which version to keep.') : state === 'error' ? tr(s, 'retrySave', 'Click to try saving again') : state === 'dirty' ? tr(s, 'saveNow', 'Click to save now') : label;
+            chip.setAttribute('aria-label', label === chip.title ? label : label + '. ' + chip.title);
             chip.disabled = s.featureDisabled || !s.project;
         }
         const undo = s.q('[data-action="undo"]'), redo = s.q('[data-action="redo"]');
@@ -580,9 +486,15 @@
             exportButton.disabled = s.readonly || s.featureDisabled || !s.status || !s.status.ffmpeg_ready || !s.projectId || !hasRenderableClip;
             exportButton.title = exportButton.disabled && s.project && !hasRenderableClip ? tr(s, 'exportNeedsClip', 'Add a clip to the timeline before exporting.') : tr(s, 'export', 'Export');
         }
+        if (P.drawPoster) P.drawPoster(s, s.q('[data-project-poster]'), s.projectId, s.project);
         if (P.syncRangeRender) P.syncRangeRender(s);
-        renderJobsButton(s);
+        if (P.renderJobsButton) renderJobsButton(s);
         if (window.VideoStudioPlan) window.VideoStudioPlan.sync(s);
+        if (P.syncWorkspace) P.syncWorkspace(s);
+    }
+    // The export button is the tab of the export workspace: a second press goes back.
+    function showExport(s) {
+        P.setWorkspace(s, s.workspace === 'export' ? s.returnTo || 'edit' : 'export');
     }
     // Auto keeps the long edge at most 1920 px so 4K projects stay fluid; full, half and quarter are explicit.
     function previewScale(s) {
@@ -597,8 +509,9 @@
         s.app.classList.toggle('is-readonly', s.readonly);
         s.app.classList.remove('vs-without-project');
         s.q('[data-canvas]').value = `${s.project.width}x${s.project.height}`;
-        s.q('.vs-preview-stage').classList.remove('vs-no-project');
         const noProject = s.q('[data-no-project]'); if (noProject) noProject.remove();
+        // Never rebuild a region under a pressed pointer: its click would miss.
+        const free = (region, draw) => (P.whenFree ? P.whenFree(s, region, draw) : draw());
         const scale = previewScale(s); s.q('[data-preview]').width = Math.max(2, Math.round(Number(s.project.width || 1280) * scale)); s.q('[data-preview]').height = Math.max(2, Math.round(Number(s.project.height || 720) * scale));
         s.q('.vs-preview-mat').style.aspectRatio = `${Number(s.project.width || 1280)} / ${Number(s.project.height || 720)}`;
         s.q('.vs-preview-mat').style.setProperty('--vs-ar', String(Number(s.project.width || 1280) / Number(s.project.height || 720)));
@@ -607,29 +520,28 @@
         if (P.syncScopes) P.syncScopes(s);
         s.q('[data-canvas]').disabled = s.readonly;
         renderToolbar(s);
-        renderAssets(s);
-        P.renderEffectsLibrary(s);
-        renderInspector(s);
-        syncInspectorLock(s);
+        free('library', () => { renderAssets(s); P.renderEffectsLibrary(s); });
+        free('inspector', () => { renderInspector(s); syncInspectorLock(s); });
         T().render(s.q('[data-timeline]'), s.timelineOptions);
         P.syncTransport(s);
         renderJobs(s);
-        s.q('[data-transport-time]').textContent = '/ ' + I().formatTime(projectDuration(s), s.project);
+        s.q('[data-transport-time]').textContent = I().formatTime(projectDuration(s), s.project);
         if (s.readonly) s.q('.vs-import').setAttribute('aria-disabled', 'true'); else s.q('.vs-import').removeAttribute('aria-disabled');
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = s.readonly; });
+        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"]').forEach(control => { control.disabled = s.readonly; });
         const voiceButton = s.q('[data-action="open-voiceover"]');
         if (voiceButton) voiceButton.hidden = !(s.status && s.status.voiceover && s.status.voiceover.available);
-        if (s.readonly) {
-            s.q('[data-inspector]').querySelectorAll('input,select,textarea,button:not([data-marker-jump])').forEach(control => { control.disabled = true; });
-            s.q('[data-file-input]').disabled = true;
-        }
+        if (s.readonly) s.q('[data-file-input]').disabled = true;
         if (P.syncSource) P.syncSource(s);
         if (s.preview) s.preview.seek(s.frame);
         updateTransform(s);
+        Object.entries(P.regions || {}).forEach(([name, region]) => { if (region.render && P.inWorkspace(s, region.ws)) free(name, () => region.render(s)); });
+        if (P.syncWorkspace) P.syncWorkspace(s);
     }
     function renderInspector(s) {
         const host = s.q('[data-inspector]');
         if (!host || !s.project) return;
+        const selection = [s.selectedClipId, Array.from(s.selectionSet || []).sort(), s.selectedAssetId].join('|');
+        if (selection !== s.selectionSig) { s.selectionSig = selection; if (P.notify) P.notify(P.onSelection, s); }
         const selected = T().clipFor(s.project, s.selectedClipId);
         const asset = selected ? s.project.assets.find(item => item.id === selected.clip.asset_id) || {} : null;
         let transitionInfo = null;
@@ -640,24 +552,30 @@
         // Typing in a title field or dragging a slider must not lose the control under the pointer or caret.
         const active = document.activeElement;
         if (selected && s.inspectorClipId === selected.clip.id && host.contains(active) && (active.matches('[data-text-field],[data-text-style]') || active._vsBefore)) { P.updateTextStatus(s); return; }
-        // The transition picker closes when another clip (or none) is shown (index §4.9).
-        if (s.inspectorClipId !== (selected ? selected.clip.id : '')) s.transitionPickerOpen = false;
+        if (selected && s.inspectorClipId === selected.clip.id && P.rows && P.rows.busy && P.rows.busy(s)) return;
         s.inspectorClipId = selected ? selected.clip.id : '';
         const focus = focusKey(s);
         const keyframes = P.keyframeView ? P.keyframeView(s) : null;
         I().render(host, {
             tr: (key, fallback) => tr(s, key, fallback), esc: value => esc(s, value), icon, project: s.project,
-            locale: P.uiLocale(), selected, asset, assetName: asset ? assetDisplayName(s, asset) : '', transitionInfo, fineOpen: s.fineOpen == null ? !!(keyframes && keyframes.boxAnimated) : !!s.fineOpen, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
-            summary: { durationFrames: projectDuration(s), clipCount: totalClipCount(s.project) }, libraryAsset: P.libraryAssetInfo(s), markers: s.project.markers || [], inOut: P.inOut(s), caps: P.clipCapabilities(s), keyframes, effects: P.effectView ? P.effectView(s) : null, cropMode: !!s.cropMode, maskMode: !!s.maskMode, transitionPickerOpen: !!s.transitionPickerOpen
-        });
+            locale: P.uiLocale(), selected, asset, assetName: asset ? P.plainName(assetDisplayName(s, asset)) : '', transitionInfo, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
+            summary: { durationFrames: projectDuration(s), clipCount: totalClipCount(s.project) }, libraryAsset: P.libraryAssetInfo(s), markers: s.project.markers || [], inOut: P.inOut(s), caps: P.clipCapabilities(s), keyframes, effects: P.effectView ? P.effectView(s) : null, cropMode: !!s.cropMode, maskMode: !!s.maskMode, transitionPickerOpen: !!s.transitionPickerOpen,
+            view: s.view, folds: s.view && s.view.folds, itab: s.view && s.view.itab
+        }, { head: s.q('[data-insp-head]'), tabs: s.q('[data-insp-tabs]') });
+        if (P.rows && P.rows.arm) P.rows.arm(s, host);
         restoreFocus(s, focus);
         P.updateTextStatus(s);
     }
     function syncInspectorLock(s) {
         const selected = T().clipFor(s.project, s.selectedClipId);
-        if (s.readonly || selected && selected.track.locked) {
-            s.q('[data-inspector]').querySelectorAll('input,select,textarea,button:not([data-marker-jump])').forEach(control => { control.disabled = true; });
-        }
+        // Looking stays possible: tabs, folds, the jumps to markers and keyframes, the size and the menu of the panel.
+        const looking = '[data-marker-jump],[data-itab-button],[data-fold],[data-fx-head],[data-kf-action="prev"],[data-kf-action="next"],[data-action="inspector-size"],[data-action="clip-menu"],[data-action="close-sheet"],[data-action="close-inspector"]';
+        const locked = s.readonly || !!selected && selected.track.locked;
+        (s.q('[data-inspector-root]') || s.q('[data-inspector]')).querySelectorAll('input,select,textarea,button').forEach(control => {
+            // The head stays in place between renders: what a lock switched off, its end switches on again.
+            if (!locked) { if (control._vsLocked) { control._vsLocked = false; control.disabled = false; } }
+            else if (!control.disabled && !control.matches(looking)) { control.disabled = true; control._vsLocked = true; }
+        });
     }
     // The transition picker's open state is view state (s.transitionPickerOpen; no undo step). Opening moves focus to the
     // pressed type; closing (a choice, Esc or the summary) returns it to the summary (index §4.9).
@@ -674,13 +592,18 @@
             assetName: asset => assetDisplayName(s, asset),
             snapExtras: excludeMarkerId => P.snapExtras(s, excludeMarkerId),
             isSelected: id => P.isSelected(s, id),
+            visible: () => !P.inWorkspace || P.inWorkspace(s, 'edit'),
             selectedIds: () => P.selectedIds(s),
             onSelect: (id, altKey) => {
+                altKey = P.unlinked ? P.unlinked(s, altKey) : altKey;
                 P.setSelection(s, id ? P.linkedIds(s, [id], altKey) : [], id);
-                if (id && s.app.getBoundingClientRect().width <= 920) setInspectorOpen(s, true, false);
+                if (id && s.app.clientWidth <= 920 && !(P.isPhone && P.isPhone(s))) setInspectorOpen(s, true, false);
             },
             onToggleSelect: id => P.toggleSelection(s, id),
-            onSelectMany: (ids, primary, altKey) => P.setSelection(s, P.linkedIds(s, ids, altKey), primary),
+            onSelectMany: (ids, primary, altKey) => {
+                altKey = P.unlinked ? P.unlinked(s, altKey) : altKey;
+                P.setSelection(s, P.linkedIds(s, ids, altKey), primary);
+            },
             onFrame: value => { s.preview.seek(value); },
             onScrubStart: () => { if (s.preview.isPlaying()) s.preview.pause(); },
             onPreviewChange: () => { if (s.preview) s.preview.seek(s.frame); },
@@ -708,7 +631,9 @@
             onAddTrack: kind => addTrack(s, kind),
             onDropAsset: (assetId, trackId, at, mode, part) => addAssetToTrack(s, assetId, trackId, at, mode, part),
             onReorderTrack: (from, to, side) => reorderTrack(s, from, to, side),
-            stripAfter: (track, pps, width) => (P.keyframeStrip ? P.keyframeStrip(s, track, pps, width) : ''),
+            // The rows with the keyframes stand below the clip only while the user wants them: choosing a clip moves no track.
+            stripAfter: (track, pps, width) => (P.keyframeStrip && s.view.keyRows ? P.keyframeStrip(s, track, pps, width) : ''),
+            onKeyRows: id => P.toggleKeyRows(s, id),
             onSnap: value => writePref(PREF_SNAP, value)
         };
     }
@@ -723,7 +648,7 @@
         const kind = asset.kind === 'image' ? 'overlay' : asset.kind === 'audio' ? 'audio' : 'video';
         let track = s.project.tracks.find(item => item.id === trackId);
         if (!track || track.locked || !T().accepts(track, asset)) track = s.project.tracks.find(item => item.kind === kind && !item.locked);
-        if (!track && !T().trackCapacity(s.project, kind)) { showNotice(s, 'trackLimit', 'Unlock a track or remove one before placing this media.', true); return false; }
+        if (!track && !T().trackCapacity(s.project, kind)) { showNotice(s, 'trackLimit', 'No track is free. Unlock one or remove one first.', true); return false; }
         const limit = maxFrames(s);
         const duration = Math.max(1, Math.min(Number(asset.kind === 'image' ? Math.round(rateOf(s) * 5) : asset.duration_frames || Math.round(rateOf(s) * 5)), limit));
         // Dropping onto a lane overwrites at the drop point (Ctrl inserts); "+" keeps finding a free spot.
@@ -775,6 +700,7 @@
     // Same-kind reorder only; `side` is 'above' or 'below' as displayed (arraySideFor maps it to the array).
     function reorderTrack(s, from, to, side) { return P.moveTrack(s, from, to, side); }
     function handleInput(s, event) {
+        if (P.dispatch && P.dispatch(P.onInput, s, event)) return;
         const input = event.target;
         if (input.matches('[data-search]')) { renderAssets(s); return; }
         if (s.readonly || s.timelineDragging) return;
@@ -783,6 +709,7 @@
         if (input.matches('[data-text-field="text"],[data-text-style]')) liveText(s, input);
     }
     function handleChange(s, event) {
+        if (P.dispatch && P.dispatch(P.onChange, s, event)) return;
         const input = event.target;
         if (input.matches('[data-preview-quality]')) { s.previewQuality = input.value; writePref(PREF_QUALITY, input.value); renderUI(s); return; }
         if (input.matches('[data-canvas]')) {
@@ -800,6 +727,7 @@
         if (input.matches('[data-text-field],[data-text-style]')) commitText(s, input);
     }
     function handleClick(s, event) {
+        if (P.dispatch && P.dispatch(P.onClick, s, event)) return;
         const tab = event.target.closest('[data-tab]');
         if (tab) { setTab(s, tab.dataset.tab); return; }
         const filter = event.target.closest('[data-filter]');
@@ -818,8 +746,6 @@
         if (P.handleKeyframeClick && P.handleKeyframeClick(s, event)) return;
         if (P.effectCommand && P.effectCommand(s, event)) return;
         if (event.target.closest('[data-timeline]')) return;
-        const sticker = event.target.closest('[data-sticker]');
-        if (sticker) { if (s.readonly) showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); else addSticker(s, sticker.dataset.sticker); return; }
         const position = event.target.closest('[data-position]');
         if (position) { const found = selectedClip(s); if (found) P.applyEdit(s, 'position', project => window.VideoStudioKeyframeEdit.setValues(project, found.clip.id, I().presetBox(position.dataset.position, window.VideoStudioEffects.clipState(found.clip, s.frame, s.project)), s.frame)); return; }
         const fit = event.target.closest('[data-fit]');
@@ -832,19 +758,22 @@
         if (toggle) { const key = toggle.dataset.textToggle; if (mutateSelected(s, 'text style', clip => { clip.text_style = Object.assign({}, clip.text_style || {}, { [key]: !(clip.text_style && clip.text_style[key]) }); })) P.markTextStale(s, s.selectedClipId); return; }
         const button = event.target.closest('[data-action]'); if (!button || button.disabled) return;
         const action = button.dataset.action;
-        if (s.readonly && !READ_ONLY_SAFE.has(action)) return showNotice(s, 'readonly', 'Read-only mode prevents editing.', true);
+        if (!READ_ONLY_SAFE.has(action) && s.readonly) { P.refuse(s); return; }
         if (action === 'new-project') createProjectPrompt(s);
         else if (action === 'project-menu') togglePopover(s, 'project');
         else if (action === 'jobs') togglePopover(s, 'jobs');
-        else if (action === 'shortcuts') togglePopover(s, 'shortcuts');
+        // Without the command search its button shows the key list.
+        else if (action === 'shortcuts' || action === 'palette') togglePopover(s, 'shortcuts');
         else if (action === 'rename-project') renameProject(s);
         else if (action === 'project-settings') openProjectSettings(s);
         else if (action === 'all-projects') openProjectManager(s);
-        else if (action === 'dismiss-notice') clearNotice(s);
-        else if (action === 'toggle-library') P.setLibraryOpen(s, !s.q('.vs-library').offsetWidth);
-        else if (action === 'toggle-inspector') setInspectorOpen(s, !s.q('.vs-inspector').offsetWidth, true);
-        else if (action === 'close-inspector') { setInspectorOpen(s, false, false); s.q('.vs-inspector-toggle')?.focus(); }
-        else if (action === 'upload' || action === 'add-media') s.q('[data-file-input]').click();
+        else if (action === 'dismiss-notice') clearNotice(s, true);
+        // The state is told by the button: a drawer that is closed still has a width.
+        else if (action === 'toggle-library') P.setLibraryOpen(s, button.getAttribute('aria-expanded') !== 'true');
+        else if (action === 'toggle-inspector') setInspectorOpen(s, button.getAttribute('aria-expanded') !== 'true', true);
+        else if (action === 'close-inspector') closeInspector(s);
+        else if (action === 'close-sheet') P.setLibraryOpen(s, false);
+        else if (action === 'upload') s.q('[data-file-input]').click();
         else if (action === 'browse') importDesktopFile(s);
         else if (action === 'save') saveProject(s);
         else if (action === 'undo') undo(s, false);
@@ -854,10 +783,9 @@
         else if (action === 'step-forward') s.preview.pause(), s.preview.seek(s.frame + 1);
         else if (action === 'seek-start') s.preview.pause(), s.preview.seek(0), T().revealFrame(s.q('[data-timeline]'), s, 0);
         else if (action === 'seek-end') { const end = projectDuration(s); s.preview.pause(); s.preview.seek(end); T().revealFrame(s.q('[data-timeline]'), s, end); }
-        else if (action === 'fullscreen') { const mat = s.q('.vs-preview-mat'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (mat && mat.requestFullscreen) mat.requestFullscreen().catch(() => {}); }
-        else if (action === 'export') openExport(s);
+        else if (action === 'export') showExport(s);
         else if (action === 'export-frame' && P.exportCompositeFrame) P.exportCompositeFrame(s);
-        else if (action === 'safe-guides') { s.safeGuides = !s.safeGuides; const guides = s.q('[data-stage-guides]'); if (guides) guides.hidden = !s.safeGuides; button.setAttribute('aria-pressed', String(!!s.safeGuides)); }
+        else if (action === 'safe-guides') P.toggleGuides(s);
         else if (action === 'goto-time') P.openGoTo(s);
         else if (action === 'loop') P.toggleLoop(s);
         else if (action === 'mark-in') P.setInOut(s, 'in');
@@ -868,7 +796,6 @@
         else if (action === 'apply-text') { if (s.selectedClipId) applyTextArtwork(s, s.selectedClipId); }
         else if (action === 'open-ai') openAI(s);
         else if (action === 'open-voiceover') P.openVoiceover(s);
-        else if (action === 'toggle-fine') { s.fineOpen = button.getAttribute('aria-expanded') !== 'true'; renderInspector(s); syncInspectorLock(s); s.q('[data-action="toggle-fine"]')?.focus(); }
         else if (action === 'crop-mode') P.setCropMode(s, !s.cropMode);
         else if (action === 'mask-mode') P.setMaskMode(s, !s.maskMode);
         else if (action === 'transition-picker') setTransitionPicker(s, !s.transitionPickerOpen);
@@ -876,12 +803,26 @@
         else if (action === 'clip-split' || action === 'clip-duplicate' || action === 'clip-delete') { if (s.selectedClipId) timelineAction(s, action.slice(5), s.selectedClipId); }
         else if (action.startsWith('clip-')) P.clipCommand(s, action.slice(5), button.dataset.value);
     }
+    // Closes the drawer, the sheet or the panel and gives the focus back to the button that opens it.
+    function closeInspector(s) {
+        setInspectorOpen(s, false, false);
+        const toggle = P.inspectorToggle ? P.inspectorToggle(s) : null;
+        if (toggle) toggle.focus({ preventScroll: true }); else s.app.focus({ preventScroll: true });
+    }
     function handleKeys(s, event) {
         const target = event.target, modifier = event.ctrlKey || event.metaKey, keyLower = event.key.toLowerCase();
         const undoShortcut = modifier && !event.altKey && keyLower === 'z';
         const redoShortcut = modifier && !event.altKey && !event.shiftKey && keyLower === 'y';
         const saveShortcut = modifier && !event.altKey && !event.shiftKey && keyLower === 's';
-        if (s.disposed || event.defaultPrevented || (!s.project && !s.q('[data-modal-host] .vs-modal')) || !target || !s.host.contains(target) || typeof target.closest !== 'function') return;
+        if (s.disposed || event.defaultPrevented || !target || !s.host.contains(target) || typeof target.closest !== 'function') return;
+        // An open menu owns its keys. The command search, sheets, tabs and the start page also work without a project.
+        if (s.menu && s.menu.el && s.menu.el.contains(target)) return;
+        if (P.dispatch && P.dispatch(P.onKeyFirst, s, event)) return;
+        if (!s.project && !s.q('[data-modal-host] .vs-modal')) {
+            // The header stays in use on the start page: Escape closes what it opened.
+            if (event.key === 'Escape' && Object.values(POPOVERS).some(([, selector]) => !s.q(selector).hidden)) { closePopovers(s, null, true); event.preventDefault(); }
+            return;
+        }
         if ((event.ctrlKey || event.metaKey || event.altKey) && !undoShortcut && !redoShortcut && !saveShortcut && !P.isEditShortcut(s, event) && !P.isNavShortcut(s, event) && !P.isSourceShortcut(s, event) && !(P.isKeyframeShortcut && P.isKeyframeShortcut(s, event))) return;
         if (saveShortcut && !s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal')) {
             event.preventDefault();
@@ -905,9 +846,9 @@
             if (Object.values(POPOVERS).some(([, selector]) => !s.q(selector).hidden)) { closePopovers(s, null, true); event.preventDefault(); return; }
         }
         // Escape in the open transition picker closes it before the narrow drawer (index §4.9); its arrows, Home and End move focus (2f).
-        if (event.key === 'Escape' && s.transitionPickerOpen && target.closest('[data-inspector]')) { setTransitionPicker(s, false); event.preventDefault(); return; }
+        if (event.key === 'Escape' && s.transitionPickerOpen && target.closest('[data-inspector]') && s.q('[data-tx-picker]')) { setTransitionPicker(s, false); event.preventDefault(); return; }
         if (P.handleTransitionPickerKeys && P.handleTransitionPickerKeys(s, event)) return;
-        if (event.key === 'Escape' && s.app.classList.contains('vs-show-inspector')) { setInspectorOpen(s, false, false); s.q('.vs-inspector-toggle')?.focus(); event.preventDefault(); return; }
+        if (event.key === 'Escape' && s.app.classList.contains('vs-show-inspector')) { closeInspector(s); event.preventDefault(); return; }
         // The range comparison: Escape closes it; plain keys on its own controls stay with them (video-studio-rangerender.js).
         if (P.handleRangeKeys && P.handleRangeKeys(s, event)) return;
         // The scopes panel: Escape inside it closes it; its tile row keeps the scroll keys (video-studio-scopes.js).
@@ -921,11 +862,11 @@
         const trap = s.q('[data-conflict-host] .vs-modal') || s.q('[data-modal-host] .vs-modal') || (s.markerPop && s.markerPop.el.isConnected ? s.markerPop.el : null) || (s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920 ? s.q('.vs-inspector') : null);
         if (event.key === 'Tab' && trap) {
             const items = Array.from(trap.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]')).filter(item => item.getClientRects().length);
-            if (items.length) { const first = items[0], last = items[items.length - 1]; if (event.shiftKey && (document.activeElement === first || !trap.contains(document.activeElement))) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && (document.activeElement === last || !trap.contains(document.activeElement))) { event.preventDefault(); first.focus(); } }
+            if (items.length) { const first = items[0], last = items[items.length - 1]; if (event.shiftKey && (document.activeElement === first || !trap.contains(document.activeElement))) { event.preventDefault(); last.focus({ preventScroll: true }); } else if (!event.shiftKey && (document.activeElement === last || !trap.contains(document.activeElement))) { event.preventDefault(); first.focus({ preventScroll: true }); } }
         }
         if (s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal')) return;
         // Plan mode shows the storyboard instead of the stage and the timeline: no editor shortcut applies there.
-        if (s.planMode) return;
+        if (s.planMode || s.workspace === 'start') return;
         // The source position slider is an input that takes no text: in source mode it passes everything but its own
         // keys (arrows, Home, End, Page Up/Down stay native), so I, O, the comma, Space and Escape keep working after
         // a scrub.
@@ -935,7 +876,7 @@
         // Alt+ArrowUp/ArrowDown on a focused effect entry header moves the entry and stops the event; elsewhere the same
         // keys jump between keyframes (index §4.18).
         if (P.handleEffectStackKeys && P.handleEffectStackKeys(s, event)) return;
-        if (P.handleKeyframeKeys && P.handleKeyframeKeys(s, event)) return;
+        if (s.workspace !== 'export' && P.handleKeyframeKeys && P.handleKeyframeKeys(s, event)) return;
         // Escape leaves the source monitor. It sits after the text-field guard (Escape in the library search or a rename
         // stays there) and before the button guard (Escape on a focused source button still returns to the timeline).
         if (event.key === 'Escape' && s.stageMode === 'source' && !s.menu) { P.setStageMode(s, 'timeline'); event.preventDefault(); return; }
@@ -948,19 +889,22 @@
         if (s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal')) return;
         // In source mode every key goes to the source monitor; timeline keys do nothing there (undo ran above).
         if (s.stageMode === 'source') { P.handleSourceKeys(s, event); return; }
-        if (P.handleEditKeys(s, event, focusedClip)) return;
+        if (P.dispatch && P.dispatch(P.onKey, s, event)) return;
+        // Edit keys act on clips: only where the timeline shows them. Delete elsewhere would remove a clip nobody sees.
+        const editing = !P.inWorkspace || P.inWorkspace(s, 'edit');
+        if (editing && P.handleEditKeys(s, event, focusedClip)) return;
         if (P.handleNavKeys(s, event)) return;
         if (event.code === 'Space') { event.preventDefault(); P.togglePlay(s); }
         else if (event.key === 'ArrowLeft') { event.preventDefault(); s.preview.pause(); s.preview.seek(s.frame - (event.shiftKey ? Math.round(rateOf(s)) : 1)); }
         else if (event.key === 'ArrowRight') { event.preventDefault(); s.preview.pause(); s.preview.seek(s.frame + (event.shiftKey ? Math.round(rateOf(s)) : 1)); }
         else if (event.key === 'Home') { event.preventDefault(); s.preview.pause(); s.preview.seek(0); T().revealFrame(s.q('[data-timeline]'), s, 0); }
         else if (event.key === 'End') { event.preventDefault(); const end = projectDuration(s); s.preview.pause(); s.preview.seek(end); T().revealFrame(s.q('[data-timeline]'), s, end); }
-        else if (event.key === '+' || event.key === '=') { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-in"]')?.click(); }
-        else if (event.key === '-') { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-out"]')?.click(); }
+        else if (editing && (event.key === '+' || event.key === '=')) { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-in"]')?.click(); }
+        else if (editing && event.key === '-') { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-out"]')?.click(); }
         else if (event.key === '?') { event.preventDefault(); togglePopover(s, 'shortcuts'); }
     }
 
-    Object.assign(P, { dispose, layoutMarkup, appRender, initialize, disableWriteControls, loadProjects, loadProject, ensureTracks, createProject, createProjectPrompt, switchProject, renderEmptyProject, populateCanvas, renderToolbar, previewScale, renderUI, renderInspector, syncInspectorLock, setTransitionPicker, timelineOptions, addAssetToTrack, timelineAction, trackAction, addTrack, reorderTrack, handleInput, handleChange, handleClick, handleKeys });
+    Object.assign(P, { dispose, appRender, initialize, disableWriteControls, loadProjects, loadProject, ensureTracks, createProject, createProjectPrompt, switchProject, populateCanvas, renderToolbar, previewScale, renderUI, renderInspector, syncInspectorLock, setTransitionPicker, timelineOptions, addAssetToTrack, timelineAction, trackAction, addTrack, reorderTrack, handleInput, handleChange, handleClick, handleKeys });
 
     // The stage preview's current frame ({width, height, data}: top-down RGBA of rect in backing pixels) for smokes;
     // it reads only the app's own preview painter. null without a preview.

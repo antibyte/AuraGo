@@ -13,8 +13,10 @@ func (r *Run) StartEpisode() bool {
 		return false
 	}
 	r.status = StatusRunning
-	r.appendLocked("status", map[string]any{"status": string(r.status)})
-	return true
+	if r.resume == nil {
+		r.appendLocked("status", map[string]any{"status": string(r.status)})
+	}
+	return r.readyLocked()
 }
 
 // CompleteDay serialises the single conditional village write and the last
@@ -22,7 +24,7 @@ func (r *Run) StartEpisode() bool {
 func (r *Run) CompleteDay(save func() (frame, snapshot map[string]any, err error)) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.status != StatusRunning {
+	if !r.readyLocked() || r.status != StatusRunning {
 		return nil
 	}
 	frame, snapshot, err := save()
@@ -31,7 +33,6 @@ func (r *Run) CompleteDay(save func() (frame, snapshot map[string]any, err error
 	}
 	r.snapshot = snapshot
 	r.appendLocked("frame", frame)
-	r.status, r.reason = StatusFinished, ""
-	r.appendLocked("status", map[string]any{"status": string(r.status)})
+	r.setStatusLocked(StatusFinished, "")
 	return nil
 }

@@ -6,11 +6,30 @@ WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (Was
 
 In the AuraGo IDE, choose **Create with agent** on the welcome screen, in the project sidebar or through the command palette (Ctrl+Shift+P). This requires administrator access, a writable desktop and a configured model. Describe what the program should do, including its inputs and expected results. For example, try “Make a multiplication quiz with five questions, a running score and a restart button.”
 
-Select **Generate program**. The configured model receives your description. Omit credentials and private information. The agent has no tools or access to the open project or private chat. AuraGo compiles the returned BASIC in memory. If compilation fails, it can send the generated draft and compiler diagnostics back for one correction. Both generations can incur charges. Cancelling stops further work but a provider may already have processed a request.
+Leave the provider on **Default** to use the configured route. To pin a provider for this program, select a configured chat provider. Choose a suggested chat model or enter a model ID supported by that provider. Turning off catalog suggestions leaves configured profiles and custom model IDs available. The selection applies to the whole request, including any correction. It leaves the global configuration unchanged.
 
-Review the source of `src/main.bas` before choosing **Open in editor**. Compilation checks the syntax and build, but cannot verify that the program is correct or safe. The dialog flags compiler imports for host services, storage, network access, speech synthesis and microphone input. Acknowledge these only after checking the code. This does not grant any runtime permissions.
+Select **Generate program**. The dialog closes and `src/main.bas` opens in a read-only editor. The activity indicator stays visible while the agent writes and the compiler checks the result. Lines appear as the model returns source. Scroll up to read earlier lines. Cancel to return to the previous project.
+
+The selected model receives your description. Omit credentials and private information. When Game Maker is enabled, leave **Search Game Maker assets when needed** checked to let the model request one batch of up to six searches of the bundled asset packs. It receives matching names, paths and loading details. It has no access to the open project, private chat or general agent tools. A request can use up to 28,672 output tokens including reasoning on large models. The configured routes may allow fewer. AuraGo compiles the returned BASIC in memory and allows one correction. A compiler failure can send the draft and diagnostics back to the model. An output cutoff clears the preview and requests a shorter program using the original description. An asset search and the two code attempts can result in up to three billable model calls. Cancelling stops further work but a provider may already have processed a request.
+
+If generation fails, the dialog reopens with your description. For an output limit, request a smaller program or select a model with a higher output limit in the dialog. For a context limit, shorten the description or select a model with a larger context window.
+
+A successful build opens for editing automatically when the project is unchanged and no review is pending. With unsaved work or sensitive calls, review the file and choose **Open in editor**. Check any flagged host services, storage, network access, speech synthesis, camera or microphone calls before acknowledging them. Acknowledgement grants no runtime permissions. A successful build alone cannot verify that a program is correct or safe.
 
 The IDE asks before discarding unsaved changes. The new program opens as an editable, unsaved preview. Use **Run** to start it and **Ctrl+S** to save it under a new project name. Generation is available inside AuraGo only. Exported programs do not include the generator.
+
+## Insert a Game Maker asset
+
+Open a client BASIC file in a project or preview and choose **Insert asset** beside the editor tabs. Server modules cannot use these loaders. Search by name, pack, action or direction.
+
+- **2D** offers single images and actions like `boar hit up-right`. Preview the actual sequence. For an animated strip, put the suggested `Update(DeltaTime())` and `Draw()` calls in the game loop before `Flip`.
+- **Sprite sheets** offers all 22 fixed grids. Try `ranger_idle` and choose an animation. WasBas inserts its exact cell sequence, including held poses. Use `SpriteSheet.Define` or `Sequence` for additional actions on the same grid. See [Images and sprites](wasbas-manual/en/26-images.md).
+- **3D** offers static models like `airliner` and animated models like `diver swim`. Select a named action or leave playback off. Shared humanoid tracks are embedded in the project's GLB. Call `RenderWorld` with your camera, then `Flip` each frame. See [Model clips](wasbas-manual/en/42-3d-look.md).
+- **Sound** lets you listen before inserting an effect. Try `forest`.
+
+WasBas copies the PNG, GLB or WAV and its pack license into `assets/`. The editor inserts a working `LoadImage`, `LoadMesh` or `LoadSound` assignment with a comment naming the asset and pack. Multi-frame images also get `SetFrames`. WasBas keeps `Option` and `Import` lines first. With the cursor inside a generated form, the loader goes above the form so the designer can still edit it. Repeated insertions reuse identical files and give each handle a distinct name. Changed files are protected. Undo removes the inserted code and leaves the files available to other code.
+
+Generated programs bring along the assets they reference from the search. An unsaved preview keeps these files and any manual additions in memory. Save the preview to write them to the new project. Export or install directly from either a preview or a saved project. Imported assets and license notices stay selected automatically. A missing referenced catalog file or pack license blocks export. Commented examples do not require assets. If an import is interrupted after the license is saved, repeat the import to reuse it. The player reads the packaged files offline without Game Maker. The export limits are 16 MiB per file and 64 MiB total.
 
 ## Install on the virtual desktop
 
@@ -71,7 +90,7 @@ See the handbook's **Using HTTP, WebSockets and structured data** section and re
 See [Images and sprites](wasbas-manual/en/26-images.md) for the API, runnable examples and collision rules.
 Koi Garden (38) animates a school of fish along a Bézier route. Prism Pass (39) compares hulls with opaque pixels and uses simulation substeps. Silk Sky (40) joins deformed strips and combines steering, tweens and bumps.
 
-The compiler includes `sprites.bas` when a program names `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
+The compiler includes `sprites.bas` when a program names `SpriteSheet`, `Sprite2D` or `SpritePath`. The interpreter and Wasm share the same BASIC implementation. The host supplies frame dimensions, frame count and `DrawSpriteQuad` through `wb_gfx` rows 241–244. The renderer and masks split each frame along its top-left to bottom-right diagonal. Object-to-object contact requires positive overlap area. Check fast objects at intermediate poses.
 
 ## Synthesizer, scores, game sounds and speech
 

@@ -7,13 +7,13 @@ import (
 	"testing"
 )
 
-// Every voiceover string the editor reads (each 'voiceover.*' literal in the four Video Studio scripts that carry it,
+// Every voiceover string the editor reads (each 'voiceover.*' literal in the Video Studio scripts that may carry it,
 // plus the job label) exists in all sixteen desktop locales with the English placeholders. The plan.voice* strings are
 // covered by TestDesktopVideoStudioPlanStrings, which scans the plan scripts.
 func TestDesktopVideoStudioVoiceoverStrings(t *testing.T) {
 	literal := regexp.MustCompile(`'(voiceover\.[A-Za-z0-9_.]*[A-Za-z0-9_])'`)
 	keys := map[string]bool{"job_voiceover": true}
-	for _, file := range []string{"js/desktop/apps/video-studio.js", "js/desktop/apps/video-studio-jobs.js", "js/desktop/apps/video-studio-plan.js", "js/desktop/apps/video-studio-plan-board.js"} {
+	for _, file := range []string{"js/desktop/apps/video-studio.js", "js/desktop/apps/video-studio-layout.js", "js/desktop/apps/video-studio-library.js", "js/desktop/apps/video-studio-jobs.js", "js/desktop/apps/video-studio-export.js", "js/desktop/apps/video-studio-plan.js", "js/desktop/apps/video-studio-plan-board.js"} {
 		for _, match := range literal.FindAllStringSubmatch(readDesktopAssetText(t, file), -1) {
 			keys[match[1]] = true
 		}

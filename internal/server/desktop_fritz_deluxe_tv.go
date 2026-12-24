@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -23,6 +23,7 @@ type deluxeChannel struct{ ID, Name, Query string }
 type deluxeStream struct {
 	id, dir, owner string
 	converted      bool
+	startFailed    bool // Only read after done closes.
 	done           chan struct{}
 	cancel         context.CancelFunc
 	last           atomic.Int64
@@ -208,19 +209,9 @@ func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *c
 		ctx, cancel := context.WithCancel(d.ctx)
 		st := &deluxeStream{id: deluxeID(), dir: dir, cancel: cancel, owner: deluxeViewer(r), done: make(chan struct{})}
 		st.last.Store(time.Now().Unix())
-		args := []string{"-nostdin", "-loglevel", "error", "-protocol_whitelist", "rtsp,rtp,udp,tcp", "-rtsp_transport", "udp", "-rtsp_flags", "filter_src", "-timeout", "10000000", "-i", src}
 		st.converted = input.Convert || !strings.Contains(strings.ToUpper(ch.Name), "HD")
-		args = append(args, deluxeHLSArgs(st.converted)...)
-		cmd := exec.CommandContext(ctx, bin, args...)
-		cmd.Dir = dir
-		if r.Context().Err() != nil || cmd.Start() != nil {
-			cancel()
-			os.RemoveAll(dir)
-			jsonError(w, "ffmpeg", 503)
-			return nil
-		}
 		d.streams[st.id] = st
-		go d.monitorTV(ctx, st, cmd)
+		go d.monitorTV(ctx, st, bin, src)
 		return st
 	}
 	jsonError(w, "unavailable", 404)
@@ -241,6 +232,10 @@ func (st *deluxeStream) publish(w http.ResponseWriter, r *http.Request, timeout 
 			st.cancel()
 			return
 		case <-st.done:
+			if st.startFailed {
+				jsonError(w, "ffmpeg", http.StatusServiceUnavailable)
+				return
+			}
 			jsonError(w, "unavailable", http.StatusBadGateway)
 			return
 		case <-deadline.C:
@@ -262,8 +257,8 @@ func (st *deluxeStream) publish(w http.ResponseWriter, r *http.Request, timeout 
 		}
 	}
 }
-func deluxeHLSArgs(convert bool) []string {
-	a := []string{"-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn"}
+func deluxeHLSArgs(convert bool, audio int) []string {
+	a := []string{"-map", "0:v:0", "-map", "0:a:" + strconv.Itoa(audio) + "?", "-sn", "-dn"}
 	if convert {
 		a = append(a, "-vf", "bwdif=mode=send_frame:deint=interlaced", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-threads", "3", "-force_key_frames", "expr:gte(t,n_forced*2)")
 	} else {
@@ -280,8 +275,13 @@ func deluxeViewer(r *http.Request) string {
 	}
 	return fb.Fingerprint(values...)
 }
-func (d *deluxeSession) monitorTV(ctx context.Context, st *deluxeStream, cmd *exec.Cmd) {
-	go func() { _ = cmd.Wait(); close(st.done) }()
+func (d *deluxeSession) monitorTV(ctx context.Context, st *deluxeStream, bin, src string) {
+	// All media work shares one startup deadline and tuner reservation.
+	go func() {
+		defer close(st.done)
+		input := []string{"-protocol_whitelist", "rtsp,rtp,udp,tcp", "-rtsp_transport", "udp", "-rtsp_flags", "filter_src", "-timeout", "10000000", "-i", src}
+		st.startFailed = !deluxeRunTV(ctx, bin, input, st.dir, st.converted)
+	}()
 	defer func() {
 		st.cancel()
 		<-st.done

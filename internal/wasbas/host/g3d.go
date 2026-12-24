@@ -81,7 +81,20 @@ type G3d struct {
 	bodies   map[int32]*g3dBody
 }
 
-// Call runs registry row idx, a Phase 6 row (wb_g3d, wb_phys or a positional wb_snd row), with the arguments a
+// Named animation imports follow the scalar operations. Keep the numeric clip ABI intact.
+const (
+	IdxG3dAnimationName = 366 + iota
+	IdxG3dPlayAnimation
+	IdxG3dAnimationPlaying
+)
+
+var animationImports = []Import{
+	{Module: "wb_g3d", Name: "animation_name", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VStr}, Stmt: true, JSFile: "gfx3d.js", Phase: 7, Doc: "AnimationName(entity, clip), empty if absent"},
+	{Module: "wb_g3d", Name: "play_animation", Params: []ValType{VI32, VStr, VF64, VI32, VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 7, Doc: "PlayAnimation entity, name, speed, looping. Missing clips are ignored."},
+	{Module: "wb_g3d", Name: "animation_playing", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx3d.js", Phase: 7, Doc: "AnimationPlaying(entity), false when paused or finished"},
+}
+
+// Call runs registry row idx, a 3D row (wb_g3d, wb_phys or a positional wb_snd row), with the arguments a
 // (§5.1-§5.3, §6.3); any other row gives the zero result.
 func (g *G3d) Call(idx int, a G3dArgs) G3dResult {
 	switch {
@@ -99,6 +112,8 @@ func (g *G3d) Call(idx int, a G3dArgs) G3dResult {
 		return g.fxRow(idx, a)
 	case idx <= IdxSndSoundListener:
 		return g.physRow(idx, a)
+	case idx >= IdxG3dAnimationName && idx <= IdxG3dAnimationPlaying:
+		return g.fxRow(idx, a)
 	}
 	return G3dResult{}
 }
@@ -566,7 +581,7 @@ func (g *G3d) addTexture() G3dResult {
 // textureOrNone reports whether t is 0 or a live texture.
 func (g *G3d) textureOrNone(t int32) bool { return t == 0 || g.textures[t] }
 
-// fxRow runs the light, emitter, point and animation rows (162-175).
+// fxRow runs the light, emitter, point and animation rows.
 func (g *G3d) fxRow(idx int, a G3dArgs) G3dResult {
 	switch idx {
 	case IdxG3dCreateLight:
@@ -633,6 +648,8 @@ func (g *G3d) fxRow(idx int, a G3dArgs) G3dResult {
 		e.points++
 	case IdxG3dAnimate:
 		return g3dCheck(a.I[1] < -1 || math.IsNaN(a.F[0]) || math.IsInf(a.F[0], 0))
+	case IdxG3dPlayAnimation:
+		return g3dCheck(math.IsNaN(a.F[0]) || math.IsInf(a.F[0], 0))
 	}
 	return G3dResult{}
 }

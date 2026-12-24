@@ -9,10 +9,12 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 366 || IdxAiLlm != 350 || index["wb_ai.llm"] != IdxAiLlm || FirstTTS != 351 ||
+	if len(Registry) != 369 || index["wb_g3d.animation_name"] != IdxG3dAnimationName ||
+		index["wb_g3d.play_animation"] != IdxG3dPlayAnimation || index["wb_g3d.animation_playing"] != IdxG3dAnimationPlaying ||
+		IdxAiLlm != 350 || index["wb_ai.llm"] != IdxAiLlm || FirstTTS != 351 ||
 		IdxTtsVoiceLanguage != 361 || index["wb_tts.voice_language"] != IdxTtsVoiceLanguage ||
 		IdxDrawParticle != 362 || index["wb_gfx.draw_particle"] != IdxDrawParticle {
-		t.Fatalf("Registry has %d rows, want 366 including numeric formatting and scalar operations", len(Registry))
+		t.Fatalf("Registry has %d rows, want 369 including named model clips", len(Registry))
 	}
 	if d, ok := Lookup("wb_ai.describe"); !ok || index["wb_ai.describe"] != 349 || IdxAiDescribe != 349 || IdxAiTranscribe != 348 || index["wb_ai.transcribe"] != 348 || !d.Stmt {
 		t.Errorf("wb_ai.describe = %+v (index %d)", d, index["wb_ai.describe"])

@@ -2647,6 +2647,10 @@ player from behind, so that sounds come from where the player is.</li>
 <p>Return True for positive-area contact between opaque source pixels of the two current frames. Passing False selects geometric overlap. Check both objects after moving them. Use substeps for fast motion.</p>
 <p>Example — <code>If s.Hits(wall) Then s.Bump()</code></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-imagehandle">
+<h3 id="cls-sprite2d-imagehandle">Sprite2D.ImageHandle</h3>
+<p><code>s.ImageHandle</code> returns the shared image. Use <a class="wbm-xref" href="#ref-framecount" data-anchor="ref-framecount">FrameCount</a> to inspect the grid.</p>
+</section>
 <section class="wbm-entry" data-anchor="cls-sprite2d-new">
 <h3 id="cls-sprite2d-new">Sprite2D.New</h3>
 <pre class="wbm-syntax">New Sprite2D(image <span class="wbm-opt">[, x, y]</span>)</pre>
@@ -2658,6 +2662,11 @@ player from behind, so that sounds come from where the player is.</li>
 <pre class="wbm-syntax">s.Overlaps(other)</pre>
 <p>Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area.</p>
 <p>Example — <code>If s.Overlaps(wall) Then Print &quot;overlap&quot;</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-pauseanimation">
+<h3 id="cls-sprite2d-pauseanimation">Sprite2D.PauseAnimation</h3>
+<p><code>s.PauseAnimation()</code> suspends frame changes until <a class="wbm-xref" href="#cls-sprite2d-resumeanimation" data-anchor="cls-sprite2d-resumeanimation">Sprite2D.ResumeAnimation</a>.
+Position and other movement continue.</p>
 </section>
 <section class="wbm-entry" data-anchor="cls-sprite2d-pivot">
 <h3 id="cls-sprite2d-pivot">Sprite2D.Pivot</h3>
@@ -2689,6 +2698,13 @@ player from behind, so that sounds come from where the player is.</li>
 <p>Read whether a frame animation is active. False after a one-shot clip finishes or playback stops.</p>
 <p>Example — <code>If s.Playing Then s.StopAnimation()</code></p>
 </section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-playsequence">
+<h3 id="cls-sprite2d-playsequence">Sprite2D.PlaySequence</h3>
+<p><code>s.PlaySequence(cells, fps [, looping, pingPong])</code> copies the given Integer array
+and plays its zero-based frame numbers in order. Include a number twice to hold a pose.
+Looping defaults to True and ping-pong to False. Out-of-range cells and nonpositive
+rates raise <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. Use <a class="wbm-xref" href="#cls-spritesheet-sequence" data-anchor="cls-spritesheet-sequence">SpriteSheet.Sequence</a> to name a reusable sequence.</p>
+</section>
 <section class="wbm-entry" data-anchor="cls-sprite2d-position">
 <h3 id="cls-sprite2d-position">Sprite2D.Position</h3>
 <pre class="wbm-syntax">s.Position(x, y)</pre>
@@ -2700,6 +2716,11 @@ player from behind, so that sounds come from where the player is.</li>
 <pre class="wbm-syntax">s.ResetWarp()</pre>
 <p>Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale.</p>
 <p>Example — <code>s.ResetWarp()</code></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-sprite2d-resumeanimation">
+<h3 id="cls-sprite2d-resumeanimation">Sprite2D.ResumeAnimation</h3>
+<p><code>s.ResumeAnimation()</code> resumes a paused clip at the same time within its frame.
+It leaves stopped and finished clips alone.</p>
 </section>
 <section class="wbm-entry" data-anchor="cls-sprite2d-rotate">
 <h3 id="cls-sprite2d-rotate">Sprite2D.Rotate</h3>
@@ -2899,6 +2920,49 @@ True</pre>
 </figure>
 <h4 id="ref-sqr--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · <a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet">
+<h2 id="cls-spritesheet">SpriteSheet</h2>
+<p>A grid of equal cells and named clips shared by independent <a class="wbm-xref" href="#cls-sprite2d" data-anchor="cls-sprite2d">Sprite2D</a> players.
+See <a class="wbm-xref" href="#images" data-anchor="images">images</a> for a complete example.</p>
+<section class="wbm-entry" data-anchor="cls-spritesheet-count">
+<h3 id="cls-spritesheet-count">SpriteSheet.Count</h3>
+<p><code>tiles.Count</code> counts complete cells. The first is zero and the last is <code>tiles.Count - 1</code>.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-createsprite">
+<h3 id="cls-spritesheet-createsprite">SpriteSheet.CreateSprite</h3>
+<p><code>tiles.CreateSprite([x, y])</code> returns a sprite on the shared image. Coordinates default to zero.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-define">
+<h3 id="cls-spritesheet-define">SpriteSheet.Define</h3>
+<p><code>tiles.Define(name, first, last, fps [, looping, pingPong])</code> names an inclusive range.
+<code>tiles.Define(&quot;jump&quot;, 5, 2, 8, False)</code> plays cells 5 through 2 once when started.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-handle">
+<h3 id="cls-spritesheet-handle">SpriteSheet.Handle</h3>
+<p><code>tiles.Handle</code> is the image handle. Release it once with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> when all players are done.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-load">
+<h3 id="cls-spritesheet-load">SpriteSheet.Load</h3>
+<p><code>SpriteSheet.Load(path, cellWidth, cellHeight)</code> loads a project image and sets the cell size
+in pixels. Each side must fit at least one cell. See <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a>.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-new">
+<h3 id="cls-spritesheet-new">SpriteSheet.New</h3>
+<p><code>New SpriteSheet(image, cellWidth, cellHeight)</code> sets the frame size of an existing
+image with <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a>. The image remains shared.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-play">
+<h3 id="cls-spritesheet-play">SpriteSheet.Play</h3>
+<p><code>tiles.Play(actor, name)</code> starts or restarts a clip. The name ignores case.
+A missing clip or a player on a different image raises <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-spritesheet-sequence">
+<h3 id="cls-spritesheet-sequence">SpriteSheet.Sequence</h3>
+<p><code>tiles.Sequence(name, cells, fps [, looping, pingPong])</code> stores a copy of an Integer array.
+The flags default to True and False respectively. Defining the same name replaces it for
+future playback. See <a class="wbm-xref" href="#cls-sprite2d-playsequence" data-anchor="cls-sprite2d-playsequence">Sprite2D.PlaySequence</a> for cell numbering and errors.</p>
+</section>
 </section>
 <section class="wbm-entry" data-anchor="cls-stack">
 <h2 id="cls-stack">Stack</h2>

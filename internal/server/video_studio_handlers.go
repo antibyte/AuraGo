@@ -1473,6 +1473,8 @@ func handleVideoStudioExportFile(s *Server, w http.ResponseWriter, r *http.Reque
 	suffix, kind := ".mp4", "render"
 	if strings.HasSuffix(filename, ".png") {
 		suffix, kind = ".png", "still"
+	} else if strings.HasSuffix(filename, ".m4a") {
+		suffix = ".m4a" // a sound-only render
 	}
 	if !strings.HasSuffix(filename, suffix) || !validVideoStudioProjectID(strings.TrimSuffix(filename, suffix)) {
 		writeVideoStudioError(w, http.StatusNotFound, "export_not_found", "Export not found.")

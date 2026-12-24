@@ -23,12 +23,14 @@
         const result = el('div', 'by-finale');
         const transcript = el('div', 'by-subtitles');
         transcript.setAttribute('role', 'log');
+        transcript.tabIndex = 0;
         const notice = el('div', 'by-run-status');
         notice.setAttribute('role', 'status');
         const caption = el('div', 'by-caption');
         caption.hidden = true;
         const curtain = el('div', 'by-wait', T.t('desktop.beyond_loading'));
         const camera = BY.cinema.create(canvas, kind);
+        const playback = BY.cinema.playback();
         const sound = BY.sceneSound.create();
         const dialog = el('dialog', 'by-paper');
         let cast,
@@ -48,12 +50,12 @@
             token = 0,
             abort,
             playing,
-            interrupt,
             voiceLevel,
             lastSeq = 0;
         let mission = 'restaurant',
             used = false,
             stopping = false,
+            paused = false,
             fade;
         const launch = control(
             T.t('desktop.beyond_start'),
@@ -126,6 +128,7 @@
         node.append(bar, stage, dialog);
 
         function sync() {
+            store?.playback(running);
             launch.textContent = T.t(active || running ? 'desktop.beyond_stop' : 'desktop.beyond_start');
             launch.disabled =
                 busy ||
@@ -345,7 +348,6 @@
         function silence() {
             if (abort) abort.abort();
             if (playing) playing.pause();
-            if (interrupt) interrupt();
             sound.duck(false);
             camera.speak('');
         }
@@ -358,6 +360,10 @@
             lastSeq = 0;
             stopping = false;
             silence();
+            playback.clear();
+            playback.pause(false);
+            camera.pause(false);
+            paused = false;
             clear(result);
             clear(transcript);
             caption.hidden = true;
@@ -392,6 +398,7 @@
             const timer = setTimeout(() => gate.abort(), 60000);
             try {
                 const blob = await BY.net.speech(run, seq, gate.signal);
+                clearTimeout(timer);
                 if (epoch !== token || gate.signal.aborted || !speech) return;
                 url = URL.createObjectURL(blob);
                 player = new Audio(url);
@@ -399,13 +406,7 @@
                 player.volume = voiceLevel;
                 sound.duck(true);
                 camera.speak(who);
-                await new Promise((resolve, reject) => {
-                    interrupt = resolve;
-                    player.onended = resolve;
-                    player.onerror = reject;
-                    gate.signal.addEventListener('abort', resolve, { once: true });
-                    player.play().catch(reject);
-                });
+                await playback.voice(player, gate.signal);
             } catch (err) {
                 if (epoch === token && speech) notice.textContent = T.t('desktop.beyond_stuhkreis_speech_error');
             } finally {
@@ -415,7 +416,6 @@
                 if (gate === abort) {
                     abort = null;
                     playing = null;
-                    interrupt = null;
                     sound.duck(false);
                     camera.speak('');
                 }
@@ -450,19 +450,19 @@
             sync();
             const epoch = token;
             while (queue.length && token === epoch) {
+                if (paused) await playback.wait(0);
+                if (token !== epoch) break;
                 const ev = queue.shift(),
                     d = ev.data;
                 if (ev.type === 'frame') {
                     show(d, false);
-                    await new Promise((resolve) => setTimeout(resolve, (isVillage ? 920 : 560) / speed));
+                    await playback.wait((isVillage ? 920 : 560) / speed);
                 } else if (ev.type === 'dialogue') {
                     subtitle(d);
                     if (speech) await voice(ev.seq, d.speaker, epoch);
                     else {
                         camera.speak(d.speaker);
-                        await new Promise((resolve) =>
-                            setTimeout(resolve, Math.min(3800, 1000 + plain(d.text).length * 27) / speed)
-                        );
+                        await playback.wait(Math.min(3800, 1000 + plain(d.text).length * 27) / speed);
                         if (epoch === token) camera.speak('');
                     }
                 } else if (ev.type === 'finale') {
@@ -475,17 +475,31 @@
             }
         }
         const handlers = {
+            onPause(value) {
+                paused = value;
+                playback.pause(value);
+                camera.pause(value);
+                sound.setEnabled(!value && !stopping && (store?.isActive() || running));
+                sync();
+            },
             onRebuild: function (snapshot, events) {
                 if (!snapshot?.scene) return;
                 token++;
                 queue = [];
                 running = false;
                 silence();
+                playback.clear();
                 caption.hidden = true;
+                if (!isVillage && snapshot.cast) {
+                    cast = snapshot.cast;
+                    missionPick.value = mission = snapshot.scene.mission;
+                    if (paused) sound.start(mission);
+                }
                 show(snapshot.scene, true);
                 clear(transcript);
                 for (const ev of events) if (ev.type === 'dialogue') subtitle(ev.data);
                 lastSeq = events.at(-1)?.seq || 0;
+                sync();
             },
             onEvent: function (ev) {
                 if (ev.seq <= lastSeq || stopping) return;
@@ -513,6 +527,7 @@
                     queue = [];
                     running = false;
                     silence();
+                    playback.clear();
                     sound.setEnabled(false);
                     caption.hidden = true;
                     if (isVillage) village();
@@ -528,18 +543,19 @@
                 }
                 sync();
             },
-            onError: function (code) {
+            onError: function (res) {
                 token++;
                 queue = [];
                 running = false;
                 active = false;
                 stopping = false;
                 caption.hidden = true;
-                report({ code, status: 0 });
+                report(res);
                 silence();
+                playback.clear();
                 sound.setEnabled(false);
-                if (run) BY.net.stop(ctx, run);
                 if (isVillage) village();
+                else if (!scene) preview();
                 sync();
             }
         };
@@ -568,14 +584,14 @@
             if (!r.ok) {
                 sound.setEnabled(false);
                 report(r);
-                if (r.code === 'unknown_cast') await draw();
+                if (r.code === 'unknown_cast' && await draw()) notice.textContent = T.t('desktop.beyond_cast_expired');
                 if (r.code === 'village_changed') await village();
                 sync();
                 return;
             }
             used = !isVillage;
             run = r.value.run_id;
-            store = BY.store.create(ctx, handlers);
+            store = BY.store.create(session, handlers);
             store.attach(run);
             sync();
         }
@@ -585,9 +601,10 @@
             queue = [];
             running = false;
             silence();
+            playback.clear();
             sound.setEnabled(false);
             caption.hidden = true;
-            if (store?.isActive() && !stopping) {
+            if (!closed && store?.isActive() && !stopping) {
                 stopping = true;
                 store.stop().then((r) => {
                     if (!closed && !r.ok) {
@@ -609,7 +626,15 @@
             .catch(() => {
                 if (!closed) curtain.textContent = T.t('desktop.beyond_error_network');
             });
-        if (isVillage) village();
+        if (session.bookmark) {
+            run = session.bookmark.id;
+            used = !isVillage;
+            loading = false;
+            sound.setEnabled(false);
+            if (isVillage) sound.start('village');
+            store = BY.store.create(session, handlers);
+            store.attach(run, session.bookmark);
+        } else if (isVillage) village();
         else {
             preview();
             if (!meta.readonly && meta.reason !== 'disabled') draw();

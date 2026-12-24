@@ -57,6 +57,16 @@ func videoStudioBrowserServer(t *testing.T) *httptest.Server {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, `<!doctype html><meta charset="utf-8"><title>Video Studio integration</title>
 <link rel="stylesheet" href="/css/desktop-app-video-studio.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-controls.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-library.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-stage.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-inspector.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-timeline.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-colour.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-export.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-plan.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-start.css">
+<link rel="stylesheet" href="/css/desktop-app-video-studio-phone.css">
 <link rel="stylesheet" href="/css/desktop-stickers.css">
 <style>html,body,#studio{margin:0;width:100%;height:100%;overflow:hidden}body{background:#151922}</style>
 <div id="studio"></div>
@@ -85,10 +95,15 @@ func videoStudioBrowserServer(t *testing.T) *httptest.Server {
 <script src="/js/desktop/apps/video-studio-inspector.js"></script>
 <script src="/js/desktop/apps/video-studio-colorwheel.js"></script>
 <script src="/js/desktop/apps/video-studio-core.js"></script>
+<script src="/js/desktop/apps/video-studio-workspace.js"></script>
+<script src="/js/desktop/apps/video-studio-tips.js"></script>
+<script src="/js/desktop/apps/video-studio-rows.js"></script>
+<script src="/js/desktop/apps/video-studio-fields.js"></script>
 <script src="/js/desktop/apps/video-studio-library.js"></script>
 <script src="/js/desktop/apps/video-studio-effects-library.js"></script>
 <script src="/js/desktop/apps/video-studio-artwork.js"></script>
 <script src="/js/desktop/apps/video-studio-jobs.js"></script>
+<script src="/js/desktop/apps/video-studio-export.js"></script>
 <script src="/js/desktop/apps/video-studio-stage.js"></script>
 <script src="/js/desktop/apps/video-studio-mask.js"></script>
 <script src="/js/desktop/apps/video-studio-editing.js"></script>
@@ -98,14 +113,24 @@ func videoStudioBrowserServer(t *testing.T) *httptest.Server {
 <script src="/js/desktop/apps/video-studio-tracks.js"></script>
 <script src="/js/desktop/apps/video-studio-markers.js"></script>
 <script src="/js/desktop/apps/video-studio-transport.js"></script>
+<script src="/js/desktop/apps/video-studio-jog.js"></script>
 <script src="/js/desktop/apps/video-studio-rangerender.js"></script>
 <script src="/js/desktop/apps/video-studio-scopes.js"></script>
+<script src="/js/desktop/apps/video-studio-grade.js"></script>
+<script src="/js/desktop/apps/video-studio-colour.js"></script>
+<script src="/js/desktop/apps/video-studio-clip-canvas.js"></script>
+<script src="/js/desktop/apps/video-studio-clip-handles.js"></script>
+<script src="/js/desktop/apps/video-studio-meter.js"></script>
 <script src="/js/desktop/apps/video-studio-derive.js"></script>
 <script src="/js/desktop/apps/video-studio-projects.js"></script>
 <script src="/js/desktop/apps/video-studio-mediabin.js"></script>
 <script src="/js/desktop/apps/video-studio-menus.js"></script>
+<script src="/js/desktop/apps/video-studio-start.js"></script>
+<script src="/js/desktop/apps/video-studio-palette.js"></script>
+<script src="/js/desktop/apps/video-studio-phone.js"></script>
 <script src="/js/desktop/apps/video-studio-plan-board.js"></script>
 <script src="/js/desktop/apps/video-studio-plan.js"></script>
+<script src="/js/desktop/apps/video-studio-layout.js"></script>
 <script src="/js/desktop/apps/video-studio.js"></script>
 <script>
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

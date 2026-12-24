@@ -39,8 +39,13 @@
         return raw;
     }
 
+    function describesVideo(track) {
+        return /(?:^|,)\s*public\.accessibility\.describes-video\s*(?:,|$)/i.test(track.characteristics || track.attrs?.CHARACTERISTICS || '') ||
+            /\b(AD|Audiodeskription|Audio[- ]?Description|Hörfilm|described video)\b/i.test(track.name || '');
+    }
+
     function createHls() {
-        return new window.Hls({
+        const hls = new window.Hls({
             enableWorker: true,
             lowLatencyMode: true,
             backBufferLength: 60,
@@ -51,6 +56,18 @@
                 if (canProxy(url)) xhr.open('GET', streamPlaybackURL(url, true), true);
             }
         });
+        const updated = window.Hls.Events?.AUDIO_TRACKS_UPDATED;
+        if (updated) hls.on(updated, (_event, { audioTracks }) => {
+            // Hls.js emits this before it commits to the group's default.
+            if (audioTracks.length < 2) return;
+            const initial = audioTracks.find(track => track.default) || audioTracks[0];
+            if (!describesVideo(initial)) return;
+            const ordinary = audioTracks.filter(track => !describesVideo(track));
+            const main = ordinary.find(track => initial.lang && track.lang === initial.lang) ||
+                ordinary.find(track => track.default) || ordinary[0];
+            if (main) hls.audioTrack = audioTracks.indexOf(main);
+        });
+        return hls;
     }
 
     window.AuraTeeVeePlayback = { isHLSURL, streamPlaybackURL, canProxy, createHls };

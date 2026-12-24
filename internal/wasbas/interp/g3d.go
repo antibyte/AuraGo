@@ -5,16 +5,19 @@ import (
 	"aurago/internal/wasbas/ir"
 )
 
-// g3dCall performs one Phase 6 import on the 3D model of mc.Media (P6 Part 0 §6.4, contract B.9): the wb_g3d and
+// g3dCall performs one import on the 3D model of mc.Media (P6 Part 0 §6.4, contract B.9): the wb_g3d and
 // wb_phys rows and the positional wb_snd rows. It reports false for any other import. Like mediaCall it records the
 // call first, through Media.Record, which rounds the f64 arguments (P6-11). The model gets the BASIC arguments by
 // type, without the statement id. An error of a Stmt row is raised at the statement id or, in a catchable module,
 // recorded for wb.err_take (stmtValue); the result is then 0.
 func (it *interp) g3dCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
-	if h.Registry < 0 || h.Registry >= len(host.Registry) || host.Registry[h.Registry].Phase != 6 {
+	if h.Registry < 0 || h.Registry >= len(host.Registry) {
 		return nil, false
 	}
 	row := host.Registry[h.Registry]
+	if row.Phase != 6 && row.Module != "wb_g3d" {
+		return nil, false
+	}
 	mc.Media.Record(h.FullName(), logArgs(h.Registry, args))
 	n := len(row.Params)
 	if row.Stmt {
@@ -41,6 +44,9 @@ func (it *interp) g3dCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any
 		return nil, true
 	case row.Results[0] == host.VF64:
 		return []any{r.F}, true
+	case row.Results[0] == host.VStr:
+		// The headless model never decodes clips.
+		return []any{it.newStr(nil)}, true
 	}
 	return resI32(r.I), true
 }

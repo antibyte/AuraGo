@@ -93,6 +93,9 @@ func (e *episode) ask(role episodeRole) (episodeChoice, string) {
 			raw, callErr = e.server.beyondCompleteJSON(callCtx, route, system, user, schema, retry)
 			return callErr
 		})
+		if e.ctx.Err() != nil {
+			return episodeChoice{}, beyond.ReasonStopped
+		}
 		if reason == "" && err == nil {
 			var ans episodeChoice
 			var fields map[string]json.RawMessage
@@ -150,7 +153,8 @@ func (e *episode) play(cancel context.CancelFunc, play func() string) {
 	defer cancel()
 	defer e.rt.store.Sweep()
 	if !e.run.StartEpisode() {
-		beyondFinish(e.run, beyond.StatusStopped, beyond.ReasonStopped)
+		reason, _ := beyondEndReason(e.ctx, e.run)
+		beyondFinish(e.run, beyond.StatusStopped, reason)
 		return
 	}
 	reason := play()

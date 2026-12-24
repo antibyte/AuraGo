@@ -25,7 +25,10 @@ body{margin:0}
 <div id="camera" class="app-slot"></div><div id="pixel" class="app-slot"></div><div id="studio" class="app-slot"></div>
 </body></html>`)
 	styles := slices.Concat([]string{"css/camera.css"}, pixelAppStylePaths, []string{
-		"css/desktop-app-common.css", "css/desktop-app-video-studio.css",
+		"css/desktop-app-common.css",
+		"css/desktop-app-video-studio.css", "css/desktop-app-video-studio-controls.css", "css/desktop-app-video-studio-library.css", "css/desktop-app-video-studio-stage.css",
+		"css/desktop-app-video-studio-inspector.css", "css/desktop-app-video-studio-timeline.css", "css/desktop-app-video-studio-colour.css", "css/desktop-app-video-studio-export.css",
+		"css/desktop-app-video-studio-plan.css", "css/desktop-app-video-studio-start.css", "css/desktop-app-video-studio-phone.css",
 	})
 	for _, name := range styles {
 		if err := page.AddStyleTag("", normalizeAssetText(mustReadUIFile(t, name))); err != nil {

@@ -3,8 +3,10 @@
 
     // Render range exactly (spec §7.8, plan index §4.15). The in/out range, or 5 s around the playhead, is rendered on
     // the server through the export pipeline (job kind range_render: 540 lines, at most 60 s, the export encoder) and
-    // played over the live preview inside .vs-preview-mat, so it follows the mat into full screen. Rendered / Live
-    // preview switch between the two at the same timeline frame. The job is polled here; the jobs list hides it
+    // played over the live preview inside .vs-preview-mat, so it follows the mat into full screen. Rendered / Split / Live
+    // preview switch between the two at the same timeline frame. In the split view the rendered picture stands left of a
+    // line that follows the pointer; it moves and plays with the timeline, so both halves always show the same frame. An
+    // edit inside the range marks the result as out of date. The job is polled here; the jobs list hides it
     // (visibleJobs). Closing the comparison (button or Escape) cancels a render that is still running; closing the
     // window or switching projects leaves the job to finish like every server job.
     const P = window.VideoStudioParts;
@@ -20,6 +22,8 @@
     const FIRST_POLL_MS = 300;
     const POLL_MS = 1000;
     const MAX_POLL_ERRORS = 5;
+    const WIPE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Tab']);
+    const MAX_DRIFT = 0.08; // s the rendered picture may run ahead or behind before it is set again
 
     // Go's MaxRangeRenderFrames: 60 s rounded down to whole frames (1798 at 29.97 fps).
     function maxRangeFrames(project) { return Math.floor(MAX_SECONDS * Time().rate(project) + 1e-9); }
@@ -61,40 +65,109 @@
         if (!video) return;
         try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) { /* detached element */ }
     }
+    // Everything of the project that this range shows or sounds: another value means the result is out of date. Names, marks
+    // and colours of clips do not count, nor what lies outside the range.
+    const QUIET = new Set(['label', 'link_id', 'group_id', 'name']);
+    function rangePrint(project, range) {
+        const clips = track => track.clips.filter(clip => clip.start < range.end && clip.start + clip.duration > range.start);
+        return JSON.stringify([project.width, project.height, project.fps, !!project.ntsc, project.tracks.map(track => [track.kind, !!track.muted, !!track.hidden, track.volume, clips(track)])], (key, value) => (QUIET.has(key) ? undefined : value));
+    }
+    // The playhead stands in the part that was rendered.
+    function insideRange(s, rc) { return s.frame >= rc.range.start && s.frame < rc.range.end; }
+    // Puts the line at pct (0 to 100): left of it the rendered picture, right of it the live one.
     function applyWipe(s, host, pct) {
         const rc = s.rangeCompare, video = host.querySelector('[data-range-video]'), handle = host.querySelector('[data-range-wipe]');
-        const val = Math.max(0, Math.min(100, Number(pct) || 50)), split = !!(rc && rc.open && rc.status === 'ready' && rc.view === 'split' && !rc.videoError);
+        const val = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 50)), split = !!(rc && rc.open && rc.status === 'ready' && rc.view === 'split' && !rc.videoError && insideRange(s, rc));
         if (rc) rc.wipe = val;
         if (video) video.style.clipPath = split ? `inset(0 ${100 - val}% 0 0)` : '';
-        if (handle) { handle.hidden = !split; handle.style.left = val + '%'; handle.setAttribute('aria-valuenow', String(Math.round(val))); }
+        host.classList.toggle('is-split', split);
+        host.style.setProperty('--at', val + '%');
+        if (handle) { handle.hidden = !split; handle.setAttribute('aria-valuenow', String(Math.round(val))); handle.setAttribute('aria-valuetext', Math.round(val) + ' %'); }
     }
     // Builds the overlay's controls once per opening; renderRangeOverlay only updates them, so focus survives updates.
     function ensureOverlay(s) {
         const host = overlay(s);
         if (!host || host.querySelector('[data-range-video]')) return host;
         const label = (key, fallback) => esc(s, tr(s, key, fallback));
-        host.innerHTML = `<video class="vs-range-video" data-range-video controls playsinline preload="auto" aria-label="${label('rangeRendered', 'Rendered')}" hidden></video><div class="vs-range-wipe" data-range-wipe role="slider" tabindex="0" aria-label="${label('rangeWipeHandle', 'Comparison split position')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><span></span></div><div class="vs-range-bar" role="group" aria-label="${label('job_range_render', 'Range check')}"><span class="vs-range-status" data-range-status role="status" aria-live="polite"></span><progress data-range-progress max="100" value="0" aria-label="${label('job_range_render', 'Range check')}"></progress><div class="vs-segmented vs-range-switch" role="group"><button type="button" data-action="range-view" data-view="rendered" aria-pressed="true">${label('rangeRendered', 'Rendered')}</button><button type="button" data-action="range-view" data-view="split" aria-pressed="false">${label('rangeSplit', 'Split')}</button><button type="button" data-action="range-view" data-view="live" aria-pressed="false">${label('rangeLive', 'Live preview')}</button></div><button type="button" data-action="range-retry" hidden>${icon('loop', 15)}<span>${label('rangeRetry', 'Render again')}</span></button><button type="button" class="vs-icon-button" data-action="range-close" aria-label="${label('rangeClose', 'Close the comparison')}" title="${label('rangeClose', 'Close the comparison')}">${icon('close', 16)}</button></div>`;
+        const view = (name, key, fallback, on) => `<button type="button" data-action="range-view" data-view="${name}" aria-pressed="${on}">${label(key, fallback)}</button>`;
+        host.innerHTML = `<video class="vs-range-video" data-range-video playsinline preload="auto" aria-label="${label('rangeRendered', 'Rendered')}" hidden></video><div class="vs-range-tags" aria-hidden="true"><span>${label('rangeRendered', 'Rendered')}</span><span>${label('rangeLive', 'Live preview')}</span></div><div class="vs-range-wipe" data-range-wipe role="slider" tabindex="0" aria-label="${label('rangeWipeHandle', 'Comparison split position')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div><div class="vs-range-bar" role="group" aria-label="${label('job_range_render', 'Range check')}"><span class="vs-range-status" data-range-status role="status" aria-live="polite"></span><div class="vs-segmented vs-range-switch" role="group" aria-label="${label('rangeShow', 'Picture to show')}">${view('rendered', 'rangeRendered', 'Rendered', true)}${view('split', 'rangeSplit', 'Split', false)}${view('live', 'rangeLive', 'Live preview', false)}</div><button type="button" class="vs-button is-dense" data-action="range-retry" aria-label="${label('rangeRetry', 'Render again')}" title="${label('rangeRetry', 'Render again')}" hidden>${icon('rangeRender', 16)}<span>${label('rangeRetry', 'Render again')}</span></button><button type="button" class="vs-icon-button is-dense" data-action="range-close" aria-label="${label('rangeClose', 'Close the comparison')}" title="${label('rangeClose', 'Close the comparison')} (Esc)">${icon('close', 16)}</button><progress data-range-progress max="100" value="0" aria-label="${label('job_range_render', 'Range check')}"></progress></div>`;
         const video = host.querySelector('[data-range-video]'), wipe = host.querySelector('[data-range-wipe]');
         video.addEventListener('error', () => { if (s.rangeCompare && video.getAttribute('src')) { s.rangeCompare.videoError = true; renderRangeOverlay(s); } });
         video.addEventListener('loadedmetadata', () => { if (s.rangeCompare && s.rangeCompare.videoError) { s.rangeCompare.videoError = false; renderRangeOverlay(s); } });
-        let wiping = false;
+        video.addEventListener('seeked', () => { if (s.rangeCompare && s.rangeCompare.waiting != null) { const frame = s.rangeCompare.waiting; s.rangeCompare.waiting = null; showRendered(s, frame); } });
+        let grip = null;
         const moveWipe = clientX => {
             const rect = host.getBoundingClientRect();
-            if (rect.width > 0) applyWipe(s, host, (clientX - rect.left) / rect.width * 100);
+            if (rect.width > 0) applyWipe(s, host, (clientX - grip.off - rect.left) / rect.width * 100);
         };
-        const endWipe = () => { wiping = false; };
-        wipe.addEventListener('pointerdown', event => { if (event.button !== 0) return; wiping = true; try { wipe.setPointerCapture(event.pointerId); } catch (_) {} moveWipe(event.clientX); wipe.focus({ preventScroll: true }); event.preventDefault(); });
-        wipe.addEventListener('pointermove', event => { if (wiping) moveWipe(event.clientX); });
-        wipe.addEventListener('pointerup', endWipe);
-        wipe.addEventListener('pointercancel', endWipe);
-        wipe.addEventListener('lostpointercapture', endWipe);
+        const endWipe = () => { if (!grip) return; grip = null; s.stageDrag = null; wipe.classList.remove('is-dragging'); };
+        wipe.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || !s.rangeCompare) return;
+            const box = wipe.getBoundingClientRect(), from = s.rangeCompare.wipe;
+            // The line keeps its distance to the pointer, so it does not jump when it is taken at its side.
+            grip = { off: event.clientX - box.left - box.width / 2 };
+            s.stageDrag = { move() {}, cancel() { endWipe(); applyWipe(s, host, from); } };
+            try { wipe.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
+            wipe.classList.add('is-dragging');
+            wipe.focus({ preventScroll: true });
+            event.preventDefault();
+        });
+        // A click on the picture gives the keys back to the editor; the line keeps them.
+        wipe.addEventListener('click', event => event.stopPropagation());
+        wipe.addEventListener('pointermove', event => { if (grip) moveWipe(event.clientX); });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => wipe.addEventListener(name, endWipe));
         wipe.addEventListener('keydown', event => {
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            const step = event.shiftKey ? 10 : 2, now = s.rangeCompare && Number.isFinite(s.rangeCompare.wipe) ? s.rangeCompare.wipe : 50;
+            const next = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, Home: 0, End: 100 }[event.key];
+            if (next == null || event.ctrlKey || event.altKey || event.metaKey) return;
             event.preventDefault(); event.stopPropagation();
-            const step = event.shiftKey ? 10 : 2, cur = (s.rangeCompare && s.rangeCompare.wipe != null) ? s.rangeCompare.wipe : 50;
-            applyWipe(s, host, cur + (event.key === 'ArrowRight' ? step : -step));
+            applyWipe(s, host, next);
         });
         return host;
+    }
+
+    // ---- The rendered picture goes with the timeline -------------------------------------------------------------------
+    // Shows timeline frame `frame` in the rendered video. A seek that comes while one runs waits, and only the last counts.
+    function showRendered(s, frame) {
+        const rc = s.rangeCompare, video = overlay(s)?.querySelector('[data-range-video]');
+        if (!rc || !video || !video.getAttribute('src')) return;
+        if (video.seeking) { rc.waiting = frame; return; }
+        try { video.currentTime = secondsAt(s, frame); } catch (_) { /* metadata still loading */ }
+    }
+    function followFrame(s, frame, playing) {
+        const rc = s.rangeCompare;
+        if (!rc || !rc.open || rc.status !== 'ready' || rc.view === 'live' || rc.followed === frame) return;
+        rc.followed = frame;
+        const host = overlay(s), video = host.querySelector('[data-range-video]'), inside = insideRange(s, rc);
+        if (rc.inside !== inside) { rc.inside = inside; renderRangeOverlay(s); }
+        if (!playing) { showRendered(s, frame); return; }
+        voice(s, video, inside);
+        if (!inside) { if (!video.paused) video.pause(); return; }
+        if (Math.abs(video.currentTime - secondsAt(s, frame)) > MAX_DRIFT && !video.seeking) showRendered(s, frame);
+        if (video.paused) startRendered(s, video);
+    }
+    // One of the two sounds: in the rendered view the rendered one, so that its mix can be checked, else the timeline.
+    function voice(s, video, playing) {
+        const rc = s.rangeCompare, own = !!(playing && rc && rc.open && rc.status === 'ready' && rc.view === 'rendered' && !rc.videoError);
+        if (video) video.muted = !own || !!s.muted;
+        if (s.preview && s.preview.setMuted) s.preview.setMuted(own || !!s.muted);
+    }
+    function startRendered(s, video) {
+        const rate = s.preview && typeof s.preview.rate === 'function' ? s.preview.rate() : 1;
+        if (!(rate > 0)) return;
+        video.playbackRate = Math.max(0.0625, Math.min(16, rate));
+        video.play().catch(() => { /* paused again meanwhile */ });
+    }
+    function followPlay(s, playing) {
+        const rc = s.rangeCompare, video = rc && rc.open && rc.status === 'ready' ? overlay(s)?.querySelector('[data-range-video]') : null;
+        if (!video) return;
+        const inside = insideRange(s, rc);
+        voice(s, video, playing && inside);
+        if (rc.view === 'live') return;
+        if (playing) { if (inside) { showRendered(s, s.frame); startRendered(s, video); } return; }
+        video.pause();
+        video.playbackRate = 1;
+        showRendered(s, s.frame);
     }
     function renderRangeOverlay(s) {
         const rc = s.rangeCompare, host = overlay(s);
@@ -107,21 +180,30 @@
         host.dataset.rangeState = rc.status;
         host.dataset.rangeView = rc.view;
         const status = host.querySelector('[data-range-status]'), progress = host.querySelector('[data-range-progress]'), video = host.querySelector('[data-range-video]');
-        status.textContent = rc.status === 'rendering'
+        rc.stale = ready && !failed && !!rc.print && rangePrint(s.project, rc.range) !== rc.print;
+        rc.inside = insideRange(s, rc);
+        host.dataset.rangeStale = String(rc.stale);
+        // One line: what happens, what went wrong, or what the picture shows.
+        const text = rc.status === 'rendering'
             ? fill(tr(s, 'rangeRendering', 'Rendering {{range}} exactly… {{percent}} %'), { range: rangeText(s, rc.range), percent: String(percent) })
-            : failed ? (rc.failure || tr(s, 'rangeFailed', 'The range could not be rendered. Try again.')) : rangeText(s, rc.range);
+            : failed ? (rc.failure || tr(s, 'rangeFailed', 'The range could not be rendered. Try again.'))
+                : rc.stale ? tr(s, 'rangeStale', 'Out of date')
+                    : rc.view !== 'live' && !rc.inside ? fill(tr(s, 'rangeOutside', 'Rendered is {{range}}'), { range: rangeText(s, rc.range) }) : rangeText(s, rc.range);
+        if (status.textContent !== text) status.textContent = text;
         status.classList.toggle('is-error', failed);
+        status.classList.toggle('is-stale', rc.stale);
         progress.hidden = rc.status !== 'rendering';
         progress.value = percent;
         host.querySelectorAll('[data-action="range-view"]').forEach(button => { button.disabled = !ready; button.setAttribute('aria-pressed', String(button.dataset.view === rc.view)); });
-        host.querySelector('[data-action="range-retry"]').hidden = !failed;
-        video.hidden = !ready || (rc.view !== 'rendered' && rc.view !== 'split');
+        host.querySelector('.vs-range-switch').hidden = !ready || failed;
+        host.querySelector('[data-action="range-retry"]').hidden = !failed && !rc.stale;
+        video.hidden = !ready || failed || rc.view === 'live' || !rc.inside;
         if (ready && rc.url && video.getAttribute('src') !== rc.url) {
             video.src = rc.url;
             try { video.currentTime = secondsAt(s, s.frame); } catch (_) { /* metadata still loading */ }
         }
-        applyWipe(s, host, rc.wipe == null ? 50 : rc.wipe);
-        syncRangeRender(s);
+        applyWipe(s, host, rc.wipe);
+        syncRangeButton(s);
     }
     // Shows the comparison for s.rangeCompare (set by startRangeRender) and adopts a polled range_render job: its
     // progress, its result or its failure. Focus moves into the overlay only when it opens.
@@ -139,6 +221,8 @@
             else if (TERMINAL.includes(job.status)) Object.assign(rc, { status: 'failed', failure: failureText(s, job.status === 'succeeded' ? { status: 'failed', error: 'range_render_failed' } : job) });
             else rc.status = 'rendering';
         }
+        // The result is to be seen at once: a playhead outside the range goes to its start.
+        if (rc.status === 'ready' && !insideRange(s, rc) && s.preview && !s.preview.isPlaying()) s.preview.seek(rc.range.start);
         renderRangeOverlay(s);
         if (opening) overlay(s)?.querySelector('[data-action="range-close"]')?.focus({ preventScroll: true });
         return true;
@@ -154,15 +238,17 @@
         if (range.error) { showNotice(s, 'invalidRange', 'The in/out range is not valid.', true); return null; }
         const projectId = s.projectId, epoch = s.projectEpoch, token = {};
         const previous = s.rangeCompare;
-        s.rangeCompare = { open: !!(previous && previous.open), token, projectId, epoch, range: { start: range.start, end: range.end }, status: 'rendering', progress: 0, job: null, jobId: '', url: '', view: 'rendered', wipe: 50, failure: null, videoError: false };
+        s.rangeCompare = { open: !!(previous && previous.open), token, projectId, epoch, range: { start: range.start, end: range.end }, status: 'rendering', progress: 0, job: null, jobId: '', url: '', view: previous && previous.view === 'split' ? 'split' : 'rendered', wipe: previous && Number.isFinite(previous.wipe) ? previous.wipe : 50, print: '', stale: false, inside: true, waiting: null, followed: -1, failure: null, videoError: false };
         const current = () => !s.disposed && s.rangeCompare && s.rangeCompare.token === token && projectId === s.projectId && epoch === s.projectEpoch;
         const fail = text => { if (current()) { s.rangeCompare.status = 'failed'; s.rangeCompare.failure = text; renderRangeOverlay(s); } };
         resetVideo(s);
+        voice(s, null, false);
         openRangeCompare(s, null);
         await P.flushArtwork(s);
         if (!current()) return null;
         if (!(await P.saveUntilClean(s))) { fail(tr(s, 'saveFailed', 'Save failed')); return null; }
         if (!current()) return null;
+        s.rangeCompare.print = rangePrint(s.project, s.rangeCompare.range);
         const post = () => P.request(API + '/projects/' + encodeURIComponent(projectId) + '/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': P.idempotencyKey(), 'If-Match': s.etag }, body: JSON.stringify({ kind: 'range_render', range: s.rangeCompare.range }), signal: s.abort.signal });
         let job;
         try {
@@ -215,13 +301,13 @@
         const video = host.querySelector('[data-range-video]');
         if (view === 'live') {
             if (video) video.pause();
-            const frame = frameAt(s, video ? video.currentTime : 0);
+            const frame = video && !video.hidden ? frameAt(s, video.currentTime) : s.frame;
             rc.view = 'live';
             renderRangeOverlay(s);
             if (s.preview) { s.preview.pause(); s.preview.seek(frame); }
         } else if (view === 'split') {
             if (video) video.pause();
-            const frame = frameAt(s, video && rc.view === 'rendered' ? video.currentTime : secondsAt(s, s.frame));
+            const frame = video && !video.hidden ? frameAt(s, video.currentTime) : s.frame;
             rc.view = 'split';
             if (s.preview) { s.preview.pause(); s.preview.seek(frame); }
             if (video) { try { video.currentTime = secondsAt(s, frame); } catch (_) {} }
@@ -240,10 +326,11 @@
         const rc = s.rangeCompare, opts = options || {};
         if (!rc) return false;
         s.rangeCompare = null;
+        voice(s, null, false);
         if (!opts.keepJob && rc.jobId && !(rc.job && TERMINAL.includes(rc.job.status))) cancelRemote(rc.jobId);
         resetVideo(s);
         const host = overlay(s);
-        if (host) { host.hidden = true; host.replaceChildren(); delete host.dataset.rangeState; delete host.dataset.rangeView; }
+        if (host) { host.hidden = true; host.replaceChildren(); host.classList.remove('is-split'); delete host.dataset.rangeState; delete host.dataset.rangeView; delete host.dataset.rangeStale; }
         syncRangeRender(s);
         if (opts.restoreFocus !== false && rc.open && !s.disposed) {
             const button = s.q('[data-action="range-render"]');
@@ -259,15 +346,21 @@
     function syncRangeRender(s) {
         const rc = s.rangeCompare;
         if (rc && (rc.projectId !== s.projectId || rc.epoch !== s.projectEpoch)) { closeRangeCompare(s, { restoreFocus: false, keepJob: true }); return; }
-        const button = s.q && s.q('[data-action="range-render"]'), frameBtn = s.q && s.q('[data-action="export-frame"]');
-        const enabled = !!(s.project && s.projectId && s.status && s.status.ffmpeg_ready) && !s.readonly && !s.featureDisabled && P.enabledEnd(s.project) > 0;
-        if (frameBtn) frameBtn.disabled = !enabled;
+        // An edit (or its undo) can make the result old, or fresh again.
+        if (rc && rc.open && rc.status === 'ready' && rc.print && (rangePrint(s.project, rc.range) !== rc.print) !== rc.stale) renderRangeOverlay(s);
+        else syncRangeButton(s);
+    }
+    function syncRangeButton(s) {
+        const rc = s.rangeCompare, button = s.q && s.q('[data-action="range-render"]'), enabled = canExportFrame(s);
+        if (s.q) s.host?.querySelectorAll('[data-action="export-frame"]').forEach(item => { item.disabled = !enabled; });
         if (!button) return;
         button.disabled = !enabled;
         const busy = !!(rc && rc.open && rc.status === 'rendering');
         button.classList.toggle('is-busy', busy);
         button.setAttribute('aria-busy', String(busy));
     }
+    // The server can render a part of this project: a range, or the single frame of "Export current frame".
+    function canExportFrame(s) { return !!(s.project && s.projectId && s.status && s.status.ffmpeg_ready) && !s.readonly && !s.featureDisabled && P.enabledEnd(s.project) > 0; }
     function handleRangeClick(s, event) {
         const button = event.target.closest('[data-action^="range-"]');
         if (!button || button.disabled) return false;
@@ -286,8 +379,18 @@
         if (!rc || !rc.open || s.stageMode === 'source') return false;
         if (event.key === 'Escape') { event.preventDefault(); closeRangeCompare(s); return true; }
         if (event.ctrlKey || event.metaKey || event.altKey) return false;
-        return !!(event.target && typeof event.target.closest === 'function' && event.target.closest('[data-range-overlay]'));
+        const target = event.target && typeof event.target.closest === 'function' ? event.target : null;
+        if (!target) return false;
+        if (!target.closest('[data-range-wipe]')) return !!target.closest('[data-range-overlay]');
+        // The line takes only its own keys; the picture still plays and moves under it.
+        if (WIPE_KEYS.has(event.key)) return true;
+        if (event.code !== 'Space') return P.handleNavKeys(s, event);
+        event.preventDefault();
+        P.togglePlay(s);
+        return true;
     }
 
-    Object.assign(P, { rangeRenderRange, startRangeRender, openRangeCompare, closeRangeCompare, setRangeView, syncRangeRender, handleRangeClick, handleRangeKeys });
+    (P.onFrame = P.onFrame || []).push(followFrame);
+    (P.onPlay = P.onPlay || []).push(followPlay);
+    Object.assign(P, { canExportFrame, rangePrint, rangeRenderRange, startRangeRender, openRangeCompare, closeRangeCompare, setRangeView, syncRangeRender, handleRangeClick, handleRangeKeys });
 })();

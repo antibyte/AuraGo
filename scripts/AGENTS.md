@@ -10,6 +10,8 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `node scripts/wasbas/test-g3d-unit.mjs` runs the bundled Three.js loader and mixer offline. Check independent bones on copies, reverse and one-shot playback, finished poses and resource release. The server's `TestWasBasLibraryBrowser` exercises a packaged Game Maker model in Chrome.
+
 - `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.
   Its offline check matches the audio.cpp revision to the Vulkan Dockerfile.
   The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.
@@ -56,7 +58,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - `make_release.ps1` builds six CGO-free WasBas servers before the AuraGo binaries. Pin each SHA-256 inside AuraGo, list each binary in the required assets and signed checksums, and upload all six with the same tag. Never publish from a test build.
 - WasBas sprite fixtures compare deterministic graphics logs in all build profiles. Keep each gallery `expect.log` tracked alongside its `expect.json` even where Git ignores logs. Regenerate only named fixtures with `go test ./internal/wasbas/examples -run '^TestDemos$/^all$/^koigarden$' -count=1 -update` after checking the rendering.
 - `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`, which also runs the cancellation checks in `wasbas/test-build-lifecycle.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
-- `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, collisions and read-only folder actions. The live Desktop handlers are covered by `TestWasBasProjectLibraryBrowser`.
+- `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, asset import failures, file collisions, export limits and read-only folder actions. Verify the Desktop handlers with `TestWasBasProjectLibraryBrowser` and `TestWasBasLibraryBrowser`.
 - Load `gui.js`, `data.js` and `net.js` after storage in the WasBas Node host. Keep property defaults, form theme names, invalid-theme errors and the headless close event aligned with the interpreter. Verify the frozen module list, window ownership, independent radio groups and per-form limits in `node scripts/wasbas/test-runtime-unit.mjs`. Test offline networking and bounded document parsing through `data_web_documents` without fetching external resources. Use `node scripts/wasbas/test-editor-unit.mjs` for multi-form round trips and event generation.
 - `wasbas/test-live-audio.mjs` uses simulated media devices from the runner unit suite. Keep microphone tests independent of hardware and permissions. `node scripts/wasbas/bench-pulse.mjs` compiles the gallery's own engine twice and validates every measurement against the JavaScript checksum.
 - `build-wasbas-vendor.mjs` also vendors the pinned Cactus 4.2.2 engine for the AI models: `cactus.js`, `cactus.wasm` and `cactus-LICENSE.txt` in `ui/js/vendor/wasbas/`. It checks their size and SHA-256 against the pinned download record and lists them in `manifest.json`. Keep the pins in step with `internal/wasbas/models` and check them with `npm run check:wasbas-vendor`.

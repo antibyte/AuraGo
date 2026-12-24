@@ -449,6 +449,35 @@ FreeParticleZone floor
 `,
 	},
 	{
+		ID:       "sprite-sheets",
+		Title:    "Sprite sheets and named animations",
+		Keywords: []string{"SpriteSheet", "Sprite2D", "SpritePath", "SetFrames", "FrameCount", "FrameWidth", "FrameHeight", "DrawSpriteQuad", "PlaySequence", "PauseAnimation", "ResumeAnimation"},
+		Body: "SpriteSheet.Load(path, cellWidth, cellHeight) loads a grid. New SpriteSheet(image, cellWidth, cellHeight) uses an existing image. Cells run left to right from zero. Count is the number of complete cells. FreeImage sheet.Handle after the last sprite.\n" +
+			"Define(name, first, last, fps) registers a range. Sequence(name, indices, fps) keeps repeated cells. Both take optional looping and pingPong flags. CreateSprite(x, y) makes an independent player. Call sheet.Play(actor, name) once. In your loop call actor.Update(DeltaTime()), actor.Draw() and Flip. PauseAnimation() and ResumeAnimation() affect only the clip.\n" +
+			"Insert asset offers individual Game Maker actions under 2D and complete grids under Sprite sheets.",
+		Example: `Dim tiles As New SpriteSheet(CreateImage(16, 8), 4, 4)
+Dim poses = {0, 1, 2, 1}
+tiles.Sequence("walk", poses, 4)
+Dim actor As Sprite2D = tiles.CreateSprite(20, 20)
+tiles.Play(actor, "walk")
+actor.Update(0.75)
+Print actor.Frame
+`,
+	},
+	{
+		ID:       "model-clips",
+		Title:    "3D model animations",
+		Keywords: []string{"LoadMesh", "Animate", "AnimationCount", "AnimationName", "PlayAnimation", "AnimationPlaying", "PlayNamed"},
+		Body: "Read a model with LoadMesh(path). AnimationName(id, index) gives a clip name for indices from 0 to AnimationCount(id) - 1. PlayAnimation id, name, speed, looping starts or restarts that clip. Names ignore case. Speed defaults to 1. False plays once and holds the last pose. AnimationPlaying(id) reports whether the clip is advancing. Animate id, -1 stops it. Each RenderWorld advances playback.\n" +
+			"Insert asset lets you choose a Game Maker clip. CopyEntity creates a separate player for another character. Without a renderer, model files have no clips.",
+		Example: `Dim modelID As Integer = CreateCube()
+If AnimationCount(modelID) > 0 Then
+    PlayAnimation modelID, AnimationName(modelID, 0)
+End If
+Print AnimationPlaying(modelID)
+`,
+	},
+	{
 		ID:       "llm",
 		Title:    "Local language models and streaming GGUF inference",
 		Keywords: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"},

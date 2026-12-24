@@ -344,8 +344,12 @@ func TestVideoStudioKeyframeShortcuts(t *testing.T) {
 	if !strings.Contains(text, "P.isKeyframeShortcut(s, event)") {
 		t.Fatal("the modifier guard in handleKeys must let the keyframe shortcuts through")
 	}
+	layout, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "video-studio-layout.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, key := range []string{"'shortcutKeyframe'", "'shortcutKeyframeNav'"} {
-		if !strings.Contains(text, key) {
+		if !strings.Contains(string(layout), key) {
 			t.Errorf("the shortcut overview does not list %s", key)
 		}
 	}
