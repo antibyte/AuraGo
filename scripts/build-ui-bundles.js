@@ -293,6 +293,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/overlays.js',
       'ui/js/desktop/apps/code-studio/theme-tokens.js',
       'ui/js/desktop/apps/code-studio/layout.js',
+      'ui/js/desktop/apps/code-studio/dock-head.js',
       'ui/js/desktop/apps/code-studio/session-model.js',
       'ui/js/desktop/apps/code-studio/session.js',
       'ui/js/desktop/apps/code-studio/dialogs.js',

@@ -22,7 +22,11 @@
 
 /* Sync is the one action of the head that carries words. */
 .cs-dock-actions > [data-view-action="git-sync"].cs-btn { padding: 0 9px; background: var(--cs-raise-2); color: var(--cs-text); font-variant-numeric: tabular-nums; }
-.cs-dock-actions > [data-view-action="git-sync"] > .cs-action-icon:empty { display: none; }
+/* When the name of the view needs the room, its icon stands for them. */
+.cs-dock-head:not([data-tight]) [data-view-action="git-sync"] > .cs-action-icon,
+.cs-dock-head[data-tight] [data-view-action="git-sync"] > .cs-action-text,
+[data-view-action="git-sync"] > .cs-action-more:empty { display: none; }
+[data-view-action="git-sync"].cs-btn { gap: 4px; }
 .cs-dock-actions > [data-view-action="git-sync"].cs-btn:hover:not(:disabled) { background: var(--cs-raise-3); }
 
 /* ---- Repository, messages, commit ----------------------------------------------------------------------------------- */

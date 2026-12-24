@@ -12,8 +12,8 @@
 
     registerView({
         id: 'git', dock: 'left', order: 30, icon: 'git', shortcut: 'Ctrl+Shift+G',
-        title: () => tr('codeStudio.gitPanel', 'Source Control'),
-        heading: () => tr('codeStudio.gitHeading', 'Source control'),
+        title: () => tr('codeStudio.gitPanel', 'Source control'),
+        heading: () => tr('codeStudio.gitPanel', 'Source control'),
         badge: () => (state.gitIsRepo ? state.gitChanges.length : 0),
         mount(host) {
             buildGitView(host);

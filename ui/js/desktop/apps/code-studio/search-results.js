@@ -22,23 +22,23 @@
             leave: step => { if (step < 0) focusSearch(); },
             emptied: focusSearch
         });
-        // The cut of the lines follows the width of the panel.
-        let room = 0;
-        const width = new ResizeObserver(() => {
+        // The cut of the lines follows the width of the panel. It is measured when that changes, never while rows are written:
+        // the browser would have to lay out the page again for every row.
+        const width = new ResizeObserver(entries => {
             if (!isLiveInstance(instance)) return;
-            const next = runWithInstance(instance, searchCodeRoom);
-            if (next !== room) list.refresh();
-            room = next;
+            const next = searchRoomFor(entries[entries.length - 1].contentRect.width);
+            if (next === instance.searchRoom) return;
+            instance.searchRoom = next;
+            runWithInstance(instance, () => list.refresh());
         });
+        instance.searchRoom = searchRoomFor(host.clientWidth);
         width.observe(host);
         registerDisposer(() => width.disconnect());
         return list;
     }
 
-    function searchCodeRoom() {
-        const host = shellPart('[data-search-results]');
-        return host ? Math.max(12, Math.floor((host.clientWidth - SEARCH_ROW_SPACE) / SEARCH_CODE_CHAR)) : 30;
-    }
+    // So many characters of the code fit into a row.
+    function searchRoomFor(width) { return Math.max(12, Math.floor((width - SEARCH_ROW_SPACE) / SEARCH_CODE_CHAR)); }
 
     // How often the search was found in the line. The server also lists lines its own expressions find and those of the
     // browser do not; they count once.
@@ -146,13 +146,13 @@
     function searchLineHtml(preview) {
         const model = window.CodeStudioSearchModel;
         const ranges = model.hitRanges(preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}));
-        return model.snippet(preview, ranges, searchCodeRoom()).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
+        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
     }
 
     function replaceRowHtml(item) {
         if (!item.parts) return esc(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
         const { before, old, next, after } = item.parts;
-        const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, searchCodeRoom());
+        const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
         return `${esc(lead)}<del class="cs-replace-old">${esc(old)}</del><ins class="cs-replace-new">${esc(next)}</ins>${esc(after.slice(0, 200))}`;
     }
 

@@ -16,7 +16,7 @@
 
     // Below 640 pixels the list and the tab do not fit side by side. The button leads back to the list.
     function gitBackButton() {
-        const label = tr('codeStudio.gitPanel', 'Source Control');
+        const label = tr('codeStudio.gitPanel', 'Source control');
         return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(label)}" aria-label="${esc(label)}">${csIcon('back', 14)}</button>`;
     }
 
