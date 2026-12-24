@@ -146,7 +146,7 @@
 .cs-git-history-list { position: relative; box-sizing: border-box; }
 .cs-git-history-list > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
 
-.cs-git-commit-line.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 130px) minmax(80px, 110px) 62px; gap: 12px; height: calc(var(--cs-row) + 4px); }
+.cs-git-commit-line.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(56px, 10cqi, 130px) clamp(90px, 10cqi, 110px) 62px; gap: 12px; height: calc(var(--cs-row) + 4px); }
 .cs-git-commit-line > span { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
 .cs-git-commit-line > .cs-git-subject { display: flex; align-items: center; gap: 6px; }
 .cs-git-subject-text { flex: 1; min-width: 40px; overflow: hidden; text-overflow: ellipsis; }
@@ -171,6 +171,11 @@
     .cs-git-row[data-git-stash-view] .cs-git-date { display: none; }
     .cs-git-note-detail,
     .cs-git-note-actions { margin-left: 0; }
+}
+
+/* The longest name gives way first, a short one beside it stays readable. */
+@container git-history (width < 900px) {
+    .cs-git-ref:not(:only-child) { max-width: 16cqi; }
 }
 
 @container git-history (width < 620px) {
