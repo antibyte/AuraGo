@@ -229,11 +229,12 @@ func TestDesktopCodeStudioRenderCostAndWindowWidth(t *testing.T) {
         await csWait(()=>csState()?.terminalSessions.length);
         const app=CodeStudioApp,target=csState(),id=target.windowId,root=csRoot();
         await app.openFile('/workspace/main.go',true,id);
-        const tab=target.openTabs[0],tabs=root.querySelector('[data-tabs]'),observer=new MutationObserver(()=>{});
+        const tab=target.openTabs[0],tabs=root.querySelector('[data-tabs]'),seen=[],observer=new MutationObserver(list=>seen.push(...list));
         observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
         for(let i=0;i<20;i++)tab.view.dispatch({changes:{from:0,insert:'x'}});
+        await csFrame(); // Tabs are drawn once per frame.
         // The element of the tab stays, only its look changes, and that once: it is modified now.
-        const records=observer.takeRecords().map(record=>record.type+' '+record.target.className);observer.disconnect();
+        const records=seen.map(record=>record.type+' '+record.target.className);observer.disconnect();
         const bounded=records.join()==='attributes cs-tab active modified';
         root.style.width='600px';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
         // The width of the app decides, not the one of the browser: the docks give their room to the editor.

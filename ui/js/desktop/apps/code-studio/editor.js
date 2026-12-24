@@ -265,7 +265,7 @@
             cm.EditorView.updateListener.of(bind(update => {
                 if (update.selectionSet) emit('selection', { tab, view: update.view });
                 if (update.selectionSet && !update.docChanged) {
-                    renderStatus();
+                    drawEditorState();
                     return;
                 }
                 if (!update.docChanged) return;
@@ -273,9 +273,7 @@
                 mapTabLocations(tab, update.changes);
                 noteTabText(tab, update.state.doc);
                 scheduleAutoSave(tab);
-                renderTabs();
-                renderTabNotice(tab);
-                renderStatus();
+                drawEditorState(tab);
             }))
         ].filter(Boolean);
         const compartmentKey = index ? 'secondaryEditorConfig' : 'editorConfig';
@@ -424,13 +422,11 @@
                     link.syncing = false;
                 }
             }
-            renderTabs();
-            renderTabNotice(tab);
-            renderStatus();
+            drawEditorState(tab);
         });
         textarea.addEventListener('input', updatePreview);
-        textarea.addEventListener('keyup', bind(() => renderStatus()));
-        textarea.addEventListener('click', bind(() => renderStatus()));
+        textarea.addEventListener('keyup', bind(() => drawEditorState()));
+        textarea.addEventListener('click', bind(() => drawEditorState()));
         textarea.addEventListener('keydown', bind(event => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
