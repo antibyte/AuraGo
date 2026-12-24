@@ -79,7 +79,9 @@ func TestDesktopCodeStudioEditorBrowser(t *testing.T) {
 	check("the gear opens the settings dialog", `async()=>{await csWait(()=>document.querySelector('[data-cs-settings]'),3000);return true;}`)
 	page.MustEval(`()=>{const select=document.querySelector('[data-cs-settings] [data-setting="tabSize"]');select.value='2';select.dispatchEvent(new Event('change',{bubbles:true}));}`)
 	snapshot("cs-editor-02-settings")
-	check("tab size 2 applies to the open editor", `()=>{const view=csState().openTabs[csState().activeTabIndex].view;return view.state.tabSize===2&&view.state.facet(csState().cmModule.indentUnit)==='  ';}`)
+	// The file decides how it is indented: Go goes on with tabs, now two columns wide. One that does not say follows the settings.
+	check("tab size 2 applies to the open editor", `()=>{const view=csState().openTabs[csState().activeTabIndex].view;return view.state.tabSize===2&&view.state.facet(csState().cmModule.indentUnit)==='\t';}`)
+	check("tab size 2 applies to a file without indentation", `async()=>{const id=csState().windowId,show=async path=>{await CodeStudioApp.openFile(path,true,id);return (await csWait(()=>{const tab=csState().openTabs[csState().activeTabIndex];return tab.path===path&&tab.view;},5000)).state;};const state=await show('/workspace/README.md');await show('/workspace/main.go');return state.tabSize===2&&state.facet(csState().cmModule.indentUnit)==='  ';}`)
 	check("the settings are stored", `()=>JSON.parse(localStorage.getItem('aurago.codeStudio.settings.v1')).tabSize===2`)
 	check("the status bar shows the indentation", `()=>{const item=csRoot().querySelector('[data-status-indent]');return !!item&&item.textContent.includes('2');}`)
 	page.MustEval(`()=>{document.querySelector('[data-cs-settings] [data-settings-close]').click();}`)

@@ -145,18 +145,18 @@
         });
     }
 
+    // Tab walks in a circle through the overlay. A control that a narrow window hides, or that only the arrow keys reach, is no
+    // end of it: the browser would go past it and out of the dialog. Returns a function that gives the focus back.
     function trapDialogFocus(overlay) {
         const previous = document.activeElement;
         const onKey = event => {
             if (event.key !== 'Tab') return;
-            const controls = Array.from(overlay.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'));
-            if (!controls.length) return;
-            const index = controls.indexOf(document.activeElement);
-            if (event.shiftKey && index <= 0 || !event.shiftKey && index === controls.length - 1) {
-                event.preventDefault();
-                controls[event.shiftKey ? controls.length - 1 : 0].focus();
-            }
             event.stopPropagation();
+            const controls = Array.from(overlay.querySelectorAll(OVERLAY_FOCUSABLE)).filter(element => element.tabIndex >= 0 && overlayShown(element));
+            const index = controls.indexOf(document.activeElement);
+            if (controls.length && (event.shiftKey ? index > 0 : index < controls.length - 1)) return;
+            event.preventDefault();
+            if (controls.length) controls[event.shiftKey ? controls.length - 1 : 0].focus();
         };
         overlay.addEventListener('keydown', onKey);
         return () => {
