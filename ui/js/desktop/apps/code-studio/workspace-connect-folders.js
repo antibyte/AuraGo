@@ -270,7 +270,7 @@
         }
         if (browse && browse.hostKey) status.innerHTML = dialogKeyHTML(dialog, browse.hostKey);
         else if (browse && browse.error) status.innerHTML = dialogTroubleHTML(dialog, browse.error);
-        else if (!device) status.innerHTML = `<div class="cs-empty">${csIcon('folder', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.workspacePickComputer', 'Choose a computer to see its folders.'))}</div></div>`;
+        else if (!device) status.innerHTML = emptyPage('folder', '', tr('codeStudio.workspacePickComputer', 'Choose a computer to see its folders.'));
         else status.replaceChildren();
         // The picker keeps its own state (folder, focus, scroll): it is only hidden while a card is shown.
         status.hidden = !status.firstChild;

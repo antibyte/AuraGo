@@ -44,6 +44,18 @@
         element.innerHTML = name ? csIcon(name, size) : '';
     }
 
+    // What stands where nothing is, or where something failed: a sign, what it is, and the way out. All views use this one.
+    // hint and title are plain text, actions is HTML; role is 'alert' when the user has to see it.
+    function emptyPage(icon, title, hint, { actions = '', role = '' } = {}) {
+        return `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${emptyPageParts(icon, title, hint, actions)}</div>`;
+    }
+
+    // The same for a view that keeps its own .cs-empty element.
+    function emptyPageParts(icon, title, hint, actions = '') {
+        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${esc(text)}</div>` : '');
+        return `${csIcon(icon, 28)}${line('title', title)}${line('hint', hint)}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}`;
+    }
+
     function studioButton(className, onClick) {
         const button = document.createElement('button');
         button.type = 'button';

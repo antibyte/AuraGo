@@ -127,21 +127,21 @@
         if (box.csDrawn === signature) return;
         box.csDrawn = signature;
         const button = (id, icon, label) => `<button type="button" class="cs-btn" data-tree-do="${id}">${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
-        const page = (role, title, hint, buttons) => `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${title ? `<div class="cs-empty-title">${esc(title)}</div>` : ''}${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}${buttons ? `<div class="cs-empty-actions">${buttons}</div>` : ''}</div>`;
+        const page = (icon, role, title, hint, actions) => emptyPage(icon, title, hint, { actions, role });
         if (kind === 'loading') {
-            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files…'))}">${'<i></i>'.repeat(7)}</div>`;
+            box.innerHTML = `<div class="cs-tree-loading" role="status" aria-label="${esc(tr('codeStudio.loadingFiles', 'Reading the files…'))}">${'<i class="cs-skeleton"></i>'.repeat(7)}</div>`;
         } else if (kind === 'error') {
-            box.innerHTML = page('alert', listing ? '' : tr('codeStudio.filesFailed', 'The files could not be read'),
+            box.innerHTML = page('error', 'alert', listing ? '' : tr('codeStudio.filesFailed', 'The files could not be read'),
                 listing ? tr('codeStudio.filesOld', 'The files could not be read again, so this list may be old. {{error}}', { error: treeError }) : treeError,
                 button('retry', 'refresh', tr('codeStudio.previewRetry', 'Try again')));
         } else if (kind === 'none') {
-            box.innerHTML = page('status', tr('codeStudio.filterNone', 'No file is called that'), complete ? '' : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'),
+            box.innerHTML = page('filter', 'status', tr('codeStudio.filterNone', 'No file is called that'), complete ? '' : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'),
                 button('search', 'search', tr('codeStudio.searchContents', 'Search in the files')));
         } else if (kind === 'empty') {
             box.innerHTML = canWrite()
-                ? page('', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.emptyFolderHint', 'Make a file, or drag files here.'),
+                ? page('folder', '', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.emptyFolderHint', 'Make a file, or drag files here.'),
                     button('new-file', 'file-plus', tr('codeStudio.newFile', 'New File')) + button('upload', 'upload', tr('codeStudio.upload', 'Upload')))
-                : page('', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), '');
+                : page('folder', '', tr('codeStudio.emptyFolder', 'Empty folder'), tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), '');
         } else {
             box.replaceChildren();
         }

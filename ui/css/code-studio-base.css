@@ -60,7 +60,6 @@
     --cs-mod: var(--cs-info);
     --cs-del: var(--cs-danger);
     --cs-add-soft: var(--cs-success-soft);
-    --cs-mod-soft: var(--cs-info-soft);
     --cs-del-soft: var(--cs-danger-soft);
     --cs-current-line: color-mix(in srgb, var(--cs-raise) 75%, var(--cs-isle));
     --cs-selection: color-mix(in srgb, var(--cs-info) 17%, transparent);
@@ -245,14 +244,12 @@
 .desktop-body[data-animations="false"] {
     --cs-transition-fast: 0s;
     --cs-transition-normal: 0s;
-    --cs-transition-slow: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .desktop-body {
         --cs-transition-fast: 0s;
         --cs-transition-normal: 0s;
-        --cs-transition-slow: 0s;
     }
 }
 
