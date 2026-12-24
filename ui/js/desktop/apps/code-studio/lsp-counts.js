@@ -164,9 +164,15 @@
     registerEditorExtension('counts', {
         create: (tab, cm) => cm.ViewPlugin.define(view => {
             const plan = bind(() => { if (tabCounts(tab).reserved) planCounts(); });
+            const redraw = bind(() => { if (tabCounts(tab).reserved && view.dom.isConnected) refreshLenses(tab); });
             view.scrollDOM.addEventListener('scroll', plan, { passive: true });
             return {
-                update: ({ geometryChanged }) => { if (geometryChanged) plan(); },
+                update(update) {
+                    if (update.geometryChanged) plan();
+                    // Other lines stand in the place of the old ones, after a paste or a change on the disk: a row may stand
+                    // above the wrong one. This comes before the browser paints. A letter in a name does not count.
+                    if (update.docChanged && view === tab.view && MARKS.lineSteps(update.changes, update.startState.doc).some(step => step.added && step.last > step.first)) requestAnimationFrame(redraw);
+                },
                 destroy: () => view.scrollDOM.removeEventListener('scroll', plan)
             };
         })
