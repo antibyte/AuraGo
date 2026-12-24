@@ -924,6 +924,17 @@ Server-owned HTTP and cross-component integration contracts.
   without WasBas sources builds the image without that stage. Verify
   `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
   Gates repeats both tool checks inside the image.
+- Only a count of zero from the end script ends a run or a debugger. A group of which
+  something survives, or that could not be counted, stays in a list
+  (`code_studio_runs_leftovers.go`, `codeStudioDAPSessions`), and the next start in that
+  workspace tries again. Known survivors are tried in the background, so that no start
+  waits for them. The user sees it: `left` of a run and of its `exit` frame has the count
+  and why (`other_user`, `device` or nothing), such a run is not pruned, and a debugger
+  gets the notice `debugger_leftovers`. What an earlier AuraGo process left behind has no
+  run and goes only to the log. Verify `TestCodeStudioRunSurvivorsAreTriedAgain`,
+  `TestCodeStudioRunSweepIsRepeated`, `TestCodeStudioRunLeftoversTakeTurns`,
+  `TestCodeStudioRunTellsWhatIsLeft`, `TestCodeStudioDAPSurvivorsAreTriedAgain` and on
+  Linux `TestCodeStudioEndScript*`.
 - `entry` of `POST runs` is a mark of the page: it comes back with the run, has no
   meaning here and stays out of the log. `dir` of a clone is relative to the
   workspace in every run, and the whole path only in the answer of `POST clone`.

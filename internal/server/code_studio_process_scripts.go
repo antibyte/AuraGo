@@ -158,8 +158,9 @@ func (r codeStudioEndRequest) argv() []string {
 	return []string{"/bin/sh", "-c", codeStudioEndGroupScript, "aurago-end-group", r.Mode, r.Want, strconv.Itoa(r.Session)}
 }
 
-// codeStudioEndGroupScript ends a group of processes and prints how many are left. $1 is
-// the mode, $2 the tag or boot ID, $3 the session the group was started in.
+// codeStudioEndGroupScript ends a group of processes and prints how many are left, after
+// the reason if it knows one (codeStudioLeft). $1 is the mode, $2 the tag or boot ID, $3 the
+// session the group was started in.
 //
 // The group are the processes that carry the tag in their environment, every process in
 // a session of the group (children with a cleaned environment) and every child of the
@@ -170,6 +171,9 @@ func (r codeStudioEndRequest) argv() []string {
 // TERM first (and CONT, for stopped programs), KILL for what is there three seconds
 // later. A process that left the session, cleaned its environment and lost its parent
 // is not found.
+//
+// What is left then belongs to another user, for example root after sudo, so that no signal
+// reaches it, or it waits for a device that does not answer.
 //
 // Every environment is read by the shell itself unless grep can search binary data in
 // one go; the one of busybox stops at the first NUL. Without /proc, ps does the work.
@@ -280,6 +284,10 @@ else
     done
   }
   alive() { collect; [ -n "$left" ]; }
+  facts() {
+    state=$(ps -o stat= -p "$1")
+    case $state in ''|Z*) return 1 ;; esac
+  }
 fi
 add_session "$hint"
 
@@ -300,17 +308,36 @@ while collect; alive && [ $rounds -lt 20 ]; do
   sleep $nap
   rounds=$((rounds + step))
 done
-set -- $left
-echo $#`
+why= count=0
+for p in $left; do
+  facts "$p" || continue
+  count=$((count + 1))
+  if ! kill -0 "$p"; then
+    why=other_user
+  else
+    case $why$state in [DU]*) why=device ;; esac
+  fi
+done
+echo $why $count`
 
-// parseCodeStudioEndGroup reads the last line of codeStudioEndGroupScript.
-func parseCodeStudioEndGroup(output string) (int, bool) {
-	lines := strings.Fields(output)
-	if len(lines) == 0 {
-		return 0, false
+// parseCodeStudioEndGroup reads the end of what codeStudioEndGroupScript has printed.
+func parseCodeStudioEndGroup(output string) (codeStudioLeft, bool) {
+	words := strings.Fields(output)
+	if len(words) == 0 {
+		return codeStudioLeft{}, false
 	}
-	left, err := strconv.Atoi(lines[len(lines)-1])
-	return left, err == nil && left >= 0
+	count, err := strconv.Atoi(words[len(words)-1])
+	if err != nil || count < 0 {
+		return codeStudioLeft{}, false
+	}
+	left := codeStudioLeft{Count: count}
+	if len(words) > 1 && count > 0 {
+		switch why := words[len(words)-2]; why {
+		case codeStudioLeftOtherUser, codeStudioLeftDevice:
+			left.Why = why
+		}
+	}
+	return left, true
 }
 
 // codeStudioLostError tells why the end of a process could not be observed. It comes

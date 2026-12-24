@@ -269,9 +269,9 @@ func (d projectTestDocker) StartProcess(_ context.Context, _ string, spec codeSt
 	return process, nil
 }
 
-func (d projectTestDocker) EndProcesses(ctx context.Context, _ string, request codeStudioEndRequest) (int, error) {
+func (d projectTestDocker) EndProcesses(ctx context.Context, _ string, request codeStudioEndRequest) (codeStudioLeft, error) {
 	if request.Mode == codeStudioEndSweep {
-		return 0, nil // without a container it would end the programs of other tests
+		return codeStudioLeft{}, nil // without a container it would end the programs of other tests
 	}
 	argv := request.argv()
 	d.p.mu.Lock()
@@ -283,7 +283,7 @@ func (d projectTestDocker) EndProcesses(ctx context.Context, _ string, request c
 	if left, ok := parseCodeStudioEndGroup(string(output)); ok {
 		return left, nil
 	}
-	return 0, errors.Join(err, errors.New("no count"))
+	return codeStudioLeft{}, errors.Join(err, errors.New("no count"))
 }
 
 // projectTestProcess is a program with one stream for its output, like a terminal.

@@ -49,6 +49,7 @@ type codeStudioDAPSession struct {
 	children  sync.WaitGroup // open pages of processes
 	tasks     sync.WaitGroup
 	detaching chan struct{} // held while a process is let go
+	notices   chan []byte   // of clearLeftovers, one at most
 
 	leaving       bool // guarded by codeStudioDAPSessions.mu, as is processesOpen
 	processesOpen int
@@ -110,7 +111,7 @@ func (s *Server) openCodeStudioDAPSession(page *codeStudioDAPPage, b codeStudioB
 		logger = slog.Default()
 	}
 	session := &codeStudioDAPSession{server: s, id: request.session, workspace: info.ID, adapter: request.adapter, access: page.socket.access,
-		tag: tag.String(), processes: processes, root: codeStudioWorkspaceRoot, done: make(chan struct{}), detaching: make(chan struct{}, 1),
+		tag: tag.String(), processes: processes, root: codeStudioWorkspaceRoot, done: make(chan struct{}), detaching: make(chan struct{}, 1), notices: make(chan []byte, 1),
 		printed: codeStudioLSPTail{limit: codeStudioDAPPrinted},
 		logger:  logger.With("adapter", request.adapter.name, "workspace", info.ID, "session", tag.Nonce)}
 	if info.ID != codeStudioLocalWorkspaceID {
@@ -233,10 +234,10 @@ func (s *codeStudioDAPSession) close(end codeStudioDAPEnd) {
 	if err == nil {
 		s.tidy(ctx, group)
 	}
-	if err != nil || left > 0 {
-		s.logger.Warn("The processes of a Code Studio debugger could not be ended", "left", left, "error", err)
+	if err != nil || left.Count > 0 {
+		s.logger.Warn("The processes of a Code Studio debugger could not be ended", "left", left.Count, "why", left.Why, "error", err)
 	}
-	if err != nil || left > 0 || s.process == nil { // an unanswered start can still happen
+	if err != nil || left.Count > 0 || s.process == nil { // an unanswered start can still happen
 		s.server.codeStudioDebug.keepUnfinished(group)
 	}
 	if s.process != nil {
@@ -274,7 +275,7 @@ func (s *codeStudioDAPSession) tidy(ctx context.Context, group codeStudioDAPGrou
 
 // endProcesses ends the group of the session. An error is tried again, processes that
 // survived are not: the workspace has already used KILL.
-func (s *codeStudioDAPSession) endProcesses(ctx context.Context) (left int, err error) {
+func (s *codeStudioDAPSession) endProcesses(ctx context.Context) (left codeStudioLeft, err error) {
 	for {
 		if left, err = s.endGroup(ctx, s.tag); err == nil {
 			return left, nil
@@ -287,10 +288,10 @@ func (s *codeStudioDAPSession) endProcesses(ctx context.Context) (left int, err 
 	}
 }
 
-func (s *codeStudioDAPSession) endGroup(ctx context.Context, tag string) (int, error) {
+func (s *codeStudioDAPSession) endGroup(ctx context.Context, tag string) (codeStudioLeft, error) {
 	ctx, cancel := context.WithTimeout(ctx, codeStudioEndGroupTimeout)
 	defer cancel()
-	return codeStudioWithin(ctx, func(ctx context.Context) (int, error) { return s.processes.EndManaged(ctx, tag) }, func(int) {})
+	return codeStudioWithin(ctx, func(ctx context.Context) (codeStudioLeft, error) { return s.processes.EndManaged(ctx, tag) }, func(codeStudioLeft) {})
 }
 
 // ---- What went wrong ----

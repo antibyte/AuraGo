@@ -62,28 +62,28 @@ func (e *codeStudioEngine) openExec(ctx context.Context, execID string, tty bool
 	return &bufferedDockerRawConn{Conn: conn, reader: reader}, nil
 }
 
-func (e *codeStudioEngine) endProcesses(ctx context.Context, containerID string, request codeStudioEndRequest) (int, error) {
+func (e *codeStudioEngine) endProcesses(ctx context.Context, containerID string, request codeStudioEndRequest) (codeStudioLeft, error) {
 	var created struct {
 		ID string `json:"Id"`
 	}
 	payload := map[string]interface{}{"AttachStdout": true, "AttachStderr": true, "Cmd": request.argv(), "Tty": false, "User": "developer"}
 	if _, err := e.client.DoJSON(ctx, http.MethodPost, "containers/"+url.PathEscape(containerID)+"/exec", payload, &created); err != nil {
-		return 0, fmt.Errorf("create the end of code studio processes: %w", err)
+		return codeStudioLeft{}, fmt.Errorf("create the end of code studio processes: %w", err)
 	}
 	stream, err := e.openExec(ctx, created.ID, false)
 	if err != nil {
-		return 0, err
+		return codeStudioLeft{}, err
 	}
 	defer stream.Close()
 	stop := context.AfterFunc(ctx, func() { _ = stream.Close() })
 	defer stop()
 	output, err := readCodeStudioExecFrames(stream, 4096)
 	if ctx.Err() != nil {
-		return 0, fmt.Errorf("end code studio processes: %w", ctx.Err())
+		return codeStudioLeft{}, fmt.Errorf("end code studio processes: %w", ctx.Err())
 	}
 	left, ok := parseCodeStudioEndGroup(output)
 	if !ok {
-		return 0, fmt.Errorf("end code studio processes: unexpected output %q (%v)", output, err)
+		return codeStudioLeft{}, fmt.Errorf("end code studio processes: unexpected output %q (%v)", output, err)
 	}
 	return left, nil
 }

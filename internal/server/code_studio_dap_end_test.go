@@ -275,3 +275,44 @@ func TestCodeStudioDAPLeftovers(t *testing.T) {
 		t.Errorf("kept %v", left)
 	}
 }
+
+// Processes that survive are tried again by each session, and its page reads that something
+// is still running and why.
+func TestCodeStudioDAPSurvivorsAreTriedAgain(t *testing.T) {
+	env := newDAPTestServer(t)
+	parsed, _ := newCodeStudioProcessTag(codeStudioProcessDAP)
+	tag := parsed.String()
+	env.codeStudioDebug.unfinished = []codeStudioDAPGroup{{codeStudioLocalWorkspaceID, tag, "/tmp/aurago-dap-left"}}
+	env.codeStudioDebug.swept = map[string]bool{"code-1": true} // only the group counts here
+	kept := func() int {
+		env.codeStudioDebug.mu.Lock()
+		defer env.codeStudioDebug.mu.Unlock()
+		return len(env.codeStudioDebug.unfinished)
+	}
+	for try, says := range []string{
+		"2 processes of an earlier program are still running. AuraGo is not allowed to end what belongs to another user, for example after sudo.",
+		"1 process of an earlier program is still running. The attempt to end it has failed.",
+		"",
+	} {
+		env.engine.set(func() { env.engine.end = []string{"other_user 2\n", "1\n", "0\n"}[try] })
+		page := env.page(t, "python", try+1)
+		a := env.adapter(t)
+		page.send(t, dapTestInitialize)
+		a.connection(t).requireNext(t, dapTestInitialize)
+		if says != "" {
+			requireDAPNotice(t, page.next(t), "debugger_leftovers", says)
+		}
+		waitDAPTest(t, "the try", func() bool {
+			return env.ended(tag) == try+1 && !strings.Contains(dapTestGoroutines(), "clearLeftovers")
+		})
+		if left := kept(); (left == 1) != (says != "") {
+			t.Fatalf("%d groups are kept after try %d", left, try+1)
+		}
+		env.engine.set(func() { env.engine.end = "0\n" })
+		_ = page.Close()
+		env.requireSessionOver(t, a)
+	}
+	if !strings.Contains(env.ran(), "rm -rf /tmp/aurago-dap-left") {
+		t.Errorf("the folder of the leftovers is still there; commands: %s", env.ran())
+	}
+}

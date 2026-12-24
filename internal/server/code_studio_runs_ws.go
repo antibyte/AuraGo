@@ -34,6 +34,7 @@ type codeStudioRunMessage struct {
 	ExitCode   **int          `json:"exit_code,omitempty"`
 	Reason     string         `json:"reason,omitempty"`
 	ReasonCode string         `json:"reason_code,omitempty"`
+	Left       codeStudioLeft `json:"left,omitzero"`
 	EndedAt    *time.Time     `json:"ended_at,omitempty"`
 }
 
@@ -245,5 +246,5 @@ func (s *codeStudioRunStream) sendChange() error {
 func (s *codeStudioRunStream) sendExit() error {
 	run := s.entry.snapshot()
 	return s.send(codeStudioRunMessage{Type: "exit", State: run.State, ExitCode: &run.ExitCode, Reason: run.Reason,
-		ReasonCode: run.ReasonCode, EndedAt: run.EndedAt})
+		ReasonCode: run.ReasonCode, Left: run.Left, EndedAt: run.EndedAt})
 }

@@ -32,7 +32,7 @@ const (
 // adapter implements it; tests use a fake.
 type codeStudioProcessRunner interface {
 	StartProcess(ctx context.Context, containerID string, spec codeStudioProcessSpec) (codeStudioManaged, error)
-	EndProcesses(ctx context.Context, containerID string, request codeStudioEndRequest) (left int, err error)
+	EndProcesses(ctx context.Context, containerID string, request codeStudioEndRequest) (left codeStudioLeft, err error)
 }
 
 var (
@@ -70,30 +70,30 @@ func (b *codeStudioLocalBackend) StartManaged(ctx context.Context, spec codeStud
 	return process, nil
 }
 
-func (b *codeStudioLocalBackend) EndManaged(ctx context.Context, tag string) (int, error) {
+func (b *codeStudioLocalBackend) EndManaged(ctx context.Context, tag string) (codeStudioLeft, error) {
 	runner, err := b.processRunner()
 	if err != nil {
-		return 0, err
+		return codeStudioLeft{}, err
 	}
 	if _, ok := parseCodeStudioProcessTag(tag); !ok {
-		return 0, fmt.Errorf("end code studio processes: invalid tag %q", tag)
+		return codeStudioLeft{}, fmt.Errorf("end code studio processes: invalid tag %q", tag)
 	}
 	left, err := runner.EndProcesses(ctx, b.containerID, codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag, Session: codeStudioProcessSessions.of(tag)})
-	if err == nil && left == 0 {
+	if err == nil && left.Count == 0 {
 		codeStudioProcessSessions.forget(tag)
 	}
 	return left, err
 }
 
 // sweepProcesses ends what an earlier AuraGo process left in the container.
-func (b *codeStudioLocalBackend) sweepProcesses(ctx context.Context) (int, error) {
+func (b *codeStudioLocalBackend) sweepProcesses(ctx context.Context) (codeStudioLeft, error) {
 	runner, err := b.processRunner()
 	if err != nil {
-		return 0, err
+		return codeStudioLeft{}, err
 	}
 	boot, err := codeStudioBootID()
 	if err != nil {
-		return 0, err
+		return codeStudioLeft{}, err
 	}
 	return runner.EndProcesses(ctx, b.containerID, codeStudioEndRequest{Mode: codeStudioEndSweep, Want: boot})
 }
@@ -314,7 +314,7 @@ func codeStudioDockerStartError(ctx context.Context, err error) error {
 
 // EndProcesses runs codeStudioEndGroupScript and waits for its count. A container that
 // does not run has no processes left.
-func (a codeStudioDockerAdapter) EndProcesses(ctx context.Context, containerID string, request codeStudioEndRequest) (int, error) {
+func (a codeStudioDockerAdapter) EndProcesses(ctx context.Context, containerID string, request codeStudioEndRequest) (codeStudioLeft, error) {
 	ctx, cancel := context.WithTimeout(ctx, codeStudioEndGroupTimeout)
 	defer cancel()
 	engine := newCodeStudioEngine(a.cfg.Host)
@@ -322,7 +322,7 @@ func (a codeStudioDockerAdapter) EndProcesses(ctx context.Context, containerID s
 	left, err := engine.endProcesses(ctx, containerID, request)
 	if err != nil && ctx.Err() == nil {
 		if state, stateErr := engine.container(ctx, containerID); stateErr == nil && !state.Running {
-			return 0, nil
+			return codeStudioLeft{}, nil
 		}
 	}
 	return left, err

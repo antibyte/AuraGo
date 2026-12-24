@@ -30,7 +30,7 @@ type codeStudioDAPSessions struct {
 }
 
 // codeStudioDAPGroup is a group of processes nobody could end, for example because the
-// connection was lost. The next session in its workspace tries again.
+// connection was lost. Each session in its workspace tries again, until nothing is left.
 type codeStudioDAPGroup struct{ workspace, tag, leavings string }
 
 var errCodeStudioDAPOpen = &codeStudioRemoteError{Status: http.StatusConflict, Code: "debugger_session_open", Message: "This debug session is already open."}
@@ -130,7 +130,8 @@ func (d *codeStudioDAPSessions) release(session *codeStudioDAPSession) {
 
 // clearLeftovers ends what an earlier AuraGo process left in the container, once per
 // container, and groups of this one that could not be ended before. It may take as long as
-// the workspace needs to answer; no session waits for it.
+// the workspace needs to answer; no session waits for it. The page hears of what is still
+// running, for example with a port the program needs.
 func (d *codeStudioDAPSessions) clearLeftovers(session *codeStudioDAPSession) {
 	ctx, cancel := context.WithTimeout(session.ctx, codeStudioDAPStartWait)
 	defer cancel()
@@ -152,20 +153,30 @@ func (d *codeStudioDAPSessions) clearLeftovers(session *codeStudioDAPSession) {
 		return true
 	})
 	d.mu.Unlock()
+	var running codeStudioLeft
 	if sweep {
-		if left, err := local.sweepProcesses(ctx); err != nil || left > 0 {
-			session.logger.Warn("Processes of an earlier AuraGo process could not be ended", "left", left, "error", err)
+		left, err := local.sweepProcesses(ctx)
+		if err != nil || left.Count > 0 {
+			session.logger.Warn("Processes of an earlier AuraGo process could not be ended", "left", left.Count, "why", left.Why, "error", err)
 			d.mu.Lock()
 			delete(d.swept, local.containerID)
 			d.mu.Unlock()
 		}
+		running = left
 	}
 	for _, group := range groups {
-		if _, err := session.endGroup(ctx, group.tag); err != nil {
-			d.keepUnfinished(group)
-		} else {
+		left, err := session.endGroup(ctx, group.tag)
+		if err == nil {
 			session.tidy(ctx, group)
 		}
+		if err != nil || left.Count > 0 {
+			session.logger.Warn("The processes of an earlier Code Studio debugger could still not be ended", "left", left.Count, "why", left.Why, "error", err)
+			d.keepUnfinished(group)
+		}
+		running = running.and(left)
+	}
+	if running.Count > 0 {
+		session.notices <- codeStudioDAPNotice("debugger_leftovers", running.text("an earlier program"), "")
 	}
 }
 

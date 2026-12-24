@@ -24,7 +24,6 @@ const (
 	codeStudioRunsKeptFor      = time.Hour
 	codeStudioRunMaxTime       = 12 * time.Hour
 	codeStudioRunStartWait     = 30 * time.Second
-	codeStudioRunUnfinishedMax = 32
 )
 
 // codeStudioRuns is the registry of one server. It lives in memory only.
@@ -38,15 +37,11 @@ type codeStudioRuns struct {
 	entries map[string]*codeStudioRunEntry
 	expiry  *time.Timer // next removal of a finished run
 
-	leftoverMu sync.Mutex // never held while a workspace is asked for something
-	swept      map[string]bool
-	unfinished []codeStudioUnfinishedRun
+	leftoverMu sync.Mutex      // never held while a workspace is asked for something
+	swept      map[string]bool // containers whose sweep is or was in the list
+	unfinished []*codeStudioUnfinishedRun
 	cleaning   map[string]chan struct{} // by workspace, closed when the cleanup is over
 }
-
-// codeStudioUnfinishedRun is a group nobody could end, for example because the
-// connection was lost. The next start in its workspace tries again.
-type codeStudioUnfinishedRun struct{ workspace, tag string }
 
 var _ codeStudioRunService = (*codeStudioRuns)(nil)
 
@@ -170,12 +165,13 @@ func (s *codeStudioRuns) startFailed(runCtx context.Context, entry *codeStudioRu
 		coded = &codeStudioRemoteError{Status: http.StatusConflict, Code: codeStudioCodeStartRefused,
 			Message: "The workspace could not start the program.", Err: &codeStudioStartRefusal{Err: cause}}
 	}
+	var end codeStudioRunEnd
 	switch coded.Code {
 	case codeStudioCodeStartRefused, codeStudioCodeStartTimeout, codeStudioCodeCanceled, codeStudioCodeConnectionLost:
 		// The program may run even though the answer never came, or start a moment after
 		// this end. The next start looks once more.
-		_, _ = s.endGroup(processes, entry.tag, 1)
-		s.keepUnfinished(entry)
+		end.left, end.failed = s.endGroup(processes, entry.tag, 1)
+		end.unsure = true
 	}
 	s.logger.Warn("Code Studio run did not start", "run", entry.id, "workspace", entry.workspace, "code", coded.Code, "error", coded.Err)
 	if runCtx.Err() != nil {
@@ -189,8 +185,12 @@ func (s *codeStudioRuns) startFailed(runCtx context.Context, entry *codeStudioRu
 			entry.output.append([]byte(refusal.Detail))
 		}
 		entry.show()
-		s.finish(entry, release, codeStudioRunFinal{State: codeStudioRunFailed, ReasonCode: coded.Code, Reason: coded.Message})
+		end.refused = &codeStudioRunFinal{State: codeStudioRunFailed, ReasonCode: coded.Code, Reason: coded.Message}
+		s.finish(entry, release, end)
 		return entry.snapshot(), nil
+	}
+	if end.open() {
+		s.keepUnfinished(entry, end)
 	}
 	s.mu.Lock()
 	delete(s.entries, entry.id)
@@ -198,91 +198,6 @@ func (s *codeStudioRuns) startFailed(runCtx context.Context, entry *codeStudioRu
 	release()
 	close(entry.done)
 	return codeStudioRun{}, coded
-}
-
-// clearLeftovers ends what an earlier AuraGo process left in the container, once per
-// container, and groups of this one that could not be ended before. An SSH host is not
-// swept: another AuraGo may use the same account. Other starts in the workspace wait.
-func (s *codeStudioRuns) clearLeftovers(ctx context.Context, processes codeStudioProcessBackend, workspace string) {
-	finished := make(chan struct{})
-	for {
-		s.leftoverMu.Lock()
-		other := s.cleaning[workspace]
-		if other == nil {
-			s.cleaning[workspace] = finished
-		}
-		s.leftoverMu.Unlock()
-		if other == nil {
-			break
-		}
-		select {
-		case <-other:
-		case <-ctx.Done():
-			return
-		}
-	}
-	local, _ := processes.(*codeStudioLocalBackend)
-	s.leftoverMu.Lock()
-	sweep := local != nil && !s.swept[local.containerID]
-	var groups []codeStudioUnfinishedRun
-	s.unfinished = slices.DeleteFunc(s.unfinished, func(group codeStudioUnfinishedRun) bool {
-		if group.workspace == workspace {
-			groups = append(groups, group)
-		}
-		return group.workspace == workspace
-	})
-	s.leftoverMu.Unlock()
-
-	if sweep {
-		left, err := local.sweepProcesses(ctx)
-		if err != nil || left > 0 {
-			s.logger.Warn("Processes of an earlier AuraGo run could not be ended", "left", left, "error", err)
-		}
-		sweep = err != nil
-	}
-	for len(groups) > 0 {
-		if _, err := processes.EndManaged(ctx, groups[0].tag); err != nil {
-			break
-		}
-		groups = groups[1:]
-	}
-
-	s.leftoverMu.Lock()
-	defer s.leftoverMu.Unlock()
-	if local != nil {
-		s.swept[local.containerID] = !sweep
-	}
-	s.keepUnfinishedLocked(groups...)
-	delete(s.cleaning, workspace)
-	close(finished)
-}
-
-func (s *codeStudioRuns) keepUnfinished(entry *codeStudioRunEntry) {
-	s.leftoverMu.Lock()
-	defer s.leftoverMu.Unlock()
-	s.keepUnfinishedLocked(codeStudioUnfinishedRun{workspace: entry.workspace, tag: entry.tag})
-}
-
-// keepUnfinishedLocked drops the oldest groups when there are too many.
-func (s *codeStudioRuns) keepUnfinishedLocked(groups ...codeStudioUnfinishedRun) {
-	s.unfinished = append(s.unfinished, groups...)
-	if over := len(s.unfinished) - codeStudioRunUnfinishedMax; over > 0 {
-		s.unfinished = slices.Delete(s.unfinished, 0, over)
-	}
-}
-
-// endGroup ends all processes of a tag. An error is tried again, processes that survived
-// are not: the script has already used KILL.
-func (s *codeStudioRuns) endGroup(processes codeStudioProcessBackend, tag string, tries int) (left int, err error) {
-	for try := 1; ; try++ {
-		ctx, cancel := context.WithTimeout(context.Background(), codeStudioEndGroupTimeout)
-		left, err = processes.EndManaged(ctx, tag)
-		cancel()
-		if err == nil || try >= tries {
-			return left, err
-		}
-		time.Sleep(time.Duration(try) * 500 * time.Millisecond)
-	}
 }
 
 // List returns the runs of a workspace, the newest first.
@@ -335,15 +250,17 @@ func (s *codeStudioRuns) Forget(workspace, id string) error {
 	return nil
 }
 
-// pruneLocked removes finished runs that are too old or too many and plans its next call.
+// pruneLocked removes finished runs that are too old or too many and plans its next call. A
+// run of which something is still running stays, so that the user can see it.
 func (s *codeStudioRuns) pruneLocked(now time.Time) {
 	type ended struct {
 		id string
 		at time.Time
 	}
 	var finished []ended
+	survivors := s.withSurvivors()
 	for id, entry := range s.entries {
-		if entry.finished() {
+		if entry.finished() && !survivors[entry] {
 			finished = append(finished, ended{id, *entry.snapshot().EndedAt})
 		}
 	}

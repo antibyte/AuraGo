@@ -121,8 +121,8 @@ func (b *codeStudioLocalBackend) dialTunnel(ctx context.Context, port int, socke
 	}
 	conn := newCodeStudioTunnelConn(process, port, func(ctx context.Context) error {
 		left, err := b.EndManaged(ctx, tag.String())
-		if err == nil && left > 0 {
-			err = fmt.Errorf("%d processes left", left)
+		if err == nil && left.Count > 0 {
+			err = fmt.Errorf("%d processes left", left.Count)
 		}
 		return err
 	})

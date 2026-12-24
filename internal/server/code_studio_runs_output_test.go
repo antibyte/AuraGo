@@ -174,10 +174,10 @@ func TestCodeStudioRunFinalStates(t *testing.T) {
 		code          *int
 	}{
 		"natural end":                 {codeStudioRunEnd{code: code(3)}, "exited", "", code(3)},
-		"children cannot be ended":    {codeStudioRunEnd{code: code(0), left: 2}, "exited", "stop_incomplete", code(0)},
+		"children cannot be ended":    {codeStudioRunEnd{code: code(0), left: codeStudioLeft{Count: 2}}, "exited", "stop_incomplete", code(0)},
 		"stopped":                     {codeStudioRunEnd{cause: "user", code: code(143)}, "stopped", "", code(143)},
 		"stopped, code unknown":       {codeStudioRunEnd{cause: "user", lost: errCodeStudioExitUnknown}, "stopped", "", nil},
-		"stopped, something is left":  {codeStudioRunEnd{cause: "user", code: code(143), left: 1}, "exited", "stop_incomplete", code(143)},
+		"stopped, something is left":  {codeStudioRunEnd{cause: "user", code: code(143), left: codeStudioLeft{Count: 1}}, "exited", "stop_incomplete", code(143)},
 		"revoked":                     {codeStudioRunEnd{cause: "access_revoked", code: code(143)}, "stopped", "access_revoked", code(143)},
 		"revoked, nobody could check": {codeStudioRunEnd{cause: "access_revoked", failed: errors.New("x")}, "lost", "stop_incomplete", nil},
 		"time":                        {codeStudioRunEnd{cause: "time_limit", code: code(137)}, "stopped", "time_limit", code(137)},

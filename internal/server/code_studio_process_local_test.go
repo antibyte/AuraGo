@@ -286,8 +286,8 @@ func TestCodeStudioDockerProcessesEndWhileReadOnly(t *testing.T) {
 	requireCodeStudioError(t, err, http.StatusForbidden, "docker_readonly")
 
 	request := codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag.String(), Session: 42}
-	if left, err := a.EndProcesses(t.Context(), "code-1", request); err != nil || left != 0 {
-		t.Fatalf("left %d, %v", left, err)
+	if left, err := a.EndProcesses(t.Context(), "code-1", request); err != nil || left.Count != 0 {
+		t.Fatalf("left %+v, %v", left, err)
 	}
 	e.set(func() {
 		if x := e.execs[0]; len(e.execs) != 1 || x.User != "developer" || !slices.Equal(x.Cmd[3:], []string{"aurago-end-group", "end", tag.String(), "42"}) {
@@ -299,7 +299,7 @@ func TestCodeStudioDockerProcessesEndWhileReadOnly(t *testing.T) {
 		t.Fatal("no answer of the script is not an empty group")
 	}
 	e.set(func() { e.container = codeStudioContainerState{} })
-	if left, err := a.EndProcesses(t.Context(), "code-1", request); err != nil || left != 0 {
-		t.Fatalf("stopped container: left %d, %v", left, err)
+	if left, err := a.EndProcesses(t.Context(), "code-1", request); err != nil || left.Count != 0 {
+		t.Fatalf("stopped container: left %+v, %v", left, err)
 	}
 }
