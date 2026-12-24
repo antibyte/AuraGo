@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod"
 )
 
 const previewFixtureBase = "/code-studio-preview/fixture-token/"
@@ -95,9 +97,14 @@ func TestDesktopCodeStudioPreviewBrowser(t *testing.T) {
 			t.Fatalf("%s: %s; browser errors: %s", name, result.Value.JSON("", ""), browserErrors())
 		}
 	}
+	// Empty while the frame loads: its document can be replaced between two steps of the reading.
 	frameText := func() string {
 		t.Helper()
-		return page.MustElement("[data-html-preview] [data-hp-frame]").MustFrame().MustEval(`()=>{const h=document.getElementById('hi');return h?h.textContent:''}`).Str()
+		text := ""
+		_ = rod.Try(func() {
+			text = page.MustElement("[data-html-preview] [data-hp-frame]").MustFrame().MustEval(`()=>{const h=document.getElementById('hi');return h?h.textContent:''}`).Str()
+		})
+		return text
 	}
 	if _, err := page.Eval(`async()=>{await csWait(()=>csRoot()&&csRoot().querySelectorAll('.cs-tree-item').length>0,20000);}`); err != nil {
 		t.Fatalf("Code Studio did not open: %v; errors=%s", err, browserErrors())
