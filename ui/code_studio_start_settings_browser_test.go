@@ -72,7 +72,7 @@ func TestCodeStudioSettingsTabBrowser(t *testing.T) {
 		await CodeStudioApp.openFile('/workspace/main.go',true,csState().windowId);
 		csStart.run('open-settings');csStart.run('open-settings');await csFrame();
 		const tabs=csState().openTabs.filter(tab=>tab.kind==='settings').length,sections=csRoot().querySelectorAll('[data-settings-section]').length;
-		if(tabs!==1||sections!==5)return tabs+' tabs, '+sections+' sections';
+		if(tabs!==1||sections!==6)return tabs+' tabs, '+sections+' sections';
 		if(csRoot().querySelector('[data-cs-settings] :is(input[type="password"],textarea)'))return 'there is a field for a secret';
 		return document.activeElement.matches('[data-settings-search]')?'':'the keyboard is elsewhere';
 	}`)
