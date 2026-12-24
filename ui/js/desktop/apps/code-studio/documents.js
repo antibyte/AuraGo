@@ -233,7 +233,7 @@
 
     async function saveCurrentFile() {
         const target = state;
-        const tab = activeTab();
+        const tab = comparedTab(activeTab()) || activeTab(); // A comparison saves the file it edits.
         if (!tab) return false;
         if (!canWrite(target)) {
             flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));

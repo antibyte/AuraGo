@@ -55,8 +55,8 @@
         input.setAttribute('aria-expanded', String(rows.length > 0));
         const { mode } = palette.query;
         palette.element.querySelectorAll('[data-cp-mode]').forEach(chip => setAttribute(chip, 'aria-pressed', String(chip.dataset.cpMode === mode)));
-        setText(palette.element.querySelector('[data-cp-enter]'), mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
-        palette.element.querySelector('.cs-palette-side').hidden = mode === 'commands' || mode === 'symbols' || mode === 'line';
+        setText(palette.element.querySelector('[data-cp-enter]'), palette.pick ? palette.pick.verb : mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
+        palette.element.querySelector('.cs-palette-side').hidden = !!palette.pick || mode === 'commands' || mode === 'symbols' || mode === 'line';
         const note = paletteNote(mode, groups);
         const noteElement = palette.element.querySelector('[data-cp-note]');
         setText(noteElement, note.text);
@@ -140,10 +140,12 @@
 
     /* ---- Searching ---- */
 
+    const paletteQuery = (value, pick) => (pick ? { mode: 'files', prefix: '', text: value.trim(), line: 0, column: 0 } : PALETTE_MODEL.parseQuery(value));
+
     // typed: the input has changed, so everything is sorted anew. Otherwise results came late.
     function updatePalette(typed) {
         if (typed) {
-            palette.query = PALETTE_MODEL.parseQuery(palette.input.value);
+            palette.query = paletteQuery(palette.input.value, palette.pick);
             palette.more = false;
             palette.enter = null;
             wantProjectSymbols();
@@ -167,7 +169,7 @@
     function wantProjectSymbols() {
         const session = palette;
         const { mode, text, line } = session.query;
-        const wanted = mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
+        const wanted = session.pick ? false : mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
         session.symbolError = '';
         session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
         clearTimeout(session.symbolTimer);
@@ -236,7 +238,7 @@
         const command = canBeShortcut(event) && commandForKey(event, { typing: true });
         if (!command) return false;
         const prefix = { 'go-to-file': '', 'command-palette': '>', 'go-to-symbol': '@', 'go-to-project-symbol': '#', 'go-to-line': ':' }[command.id];
-        if (prefix === undefined) {
+        if (prefix === undefined || palette.pick) {
             closePalette();
             runShortcut(command, event);
         } else if (prefix === palette.query.prefix) stepPalette(1);
@@ -263,27 +265,28 @@
 
     /* ---- Opening and closing ---- */
 
-    function openPalette(windowId, query) {
+    // pick: { title, verb, first, without, run(path) } asks for a file instead of opening one.
+    function openPalette(windowId, query, pick = null) {
         closePalette();
         const instance = windowId ? instances.get(windowId) : currentInstance();
         if (!isLiveInstance(instance)) return;
         closeOverlays();
-        runWithInstance(instance, () => buildPalette(typeof query === 'string' ? query : ''));
+        runWithInstance(instance, () => buildPalette(typeof query === 'string' ? query : '', pick));
     }
 
-    function buildPalette(query) {
+    function buildPalette(query, pick) {
         const session = {
-            owner: state, groups: [], rows: [], chosen: '', query: PALETTE_MODEL.parseQuery(query), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
+            pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
             symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
         };
-        const placeholder = tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
+        const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;
         const element = document.createElement('div');
         element.className = 'cs-command-palette-backdrop';
-        element.innerHTML = `<div class="cs-command-palette" role="dialog" aria-modal="true" aria-label="${esc(tr('codeStudio.commandPalette', 'Command Palette'))}">
+        element.innerHTML = `<div class="cs-command-palette" role="dialog" aria-modal="true" aria-label="${esc(pick ? pick.title : tr('codeStudio.commandPalette', 'Command Palette'))}">
             <div class="cs-command-palette-input">${csIcon('search', 16)}
                 <input type="text" role="combobox" aria-expanded="true" aria-controls="cs-cp-list" aria-autocomplete="list" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="go" autocapitalize="off">
-                <div class="cs-cp-modes" role="group" aria-label="${esc(tr('codeStudio.paletteModes', 'Search only'))}">
+                <div class="cs-cp-modes"${pick ? ' hidden' : ''} role="group" aria-label="${esc(tr('codeStudio.paletteModes', 'Search only'))}">
                     ${PALETTE_MODES.map(([id, prefix, label]) => `<button type="button" class="cs-kbd cs-cp-mode" data-cp-mode="${id}" data-prefix="${esc(prefix)}" aria-pressed="false"><span aria-hidden="true">${esc(prefix)}</span> ${esc(label())}</button>`).join('')}
                 </div>
             </div>
@@ -381,6 +384,8 @@
     }
 
     function openCommandSearch(query) { openPalette(state.windowId, query); }
+
+    function pickWorkspaceFile(pick) { openPalette(state.windowId, '', pick); }
 
     window.CodeStudioCommandPalette = {
         open: openPalette,

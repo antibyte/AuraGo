@@ -258,10 +258,11 @@
         return value;
     }
 
-    // For createCodeMirrorEditor: the extensions go into the new editor, attach(view) makes them switchable afterwards.
-    function mountEditorExtensions(cm, tab) {
+    // For createCodeMirrorEditor: the extensions go into the new editor, attach(view) makes them switchable afterwards. names:
+    // an editor that is no editor of a file (a comparison) takes only these.
+    function mountEditorExtensions(cm, tab, names) {
         const compartments = new Map();
-        const extensions = byExtensionOrder(editorExtensionTable).map(entry => {
+        const extensions = byExtensionOrder(editorExtensionTable).filter(entry => !names || names.includes(entry.name)).map(entry => {
             const compartment = new cm.Compartment();
             compartments.set(entry.name, compartment);
             return compartment.of(editorExtensionValue(entry, tab, cm));

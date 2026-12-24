@@ -63,6 +63,7 @@
     // except: the editor that is searched from now on.
     function clearFindMarks(except) {
         const parts = findMarkParts(state.cmModule);
+        state.openTabs.forEach(({ diff }) => { if (diff && diff.surface && diff.surface.editors.b !== except) clearDiffFind(diff); });
         state.openTabs.filter(isSourceTab).forEach(tab => {
             const kept = except ? except.state : null;
             updateEditorStates(tab, editorState => {

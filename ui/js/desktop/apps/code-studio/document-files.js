@@ -38,7 +38,8 @@
     }
 
     // The tab got another text. It is unsaved while the text differs from the one on disk: undoing every change clears the mark.
-    function noteTabText(tab, text) {
+    // changes: what has led there, for whoever follows the text step by step; without them it is another text.
+    function noteTabText(tab, text, changes) {
         tab.revision = (tab.revision || 0) + 1;
         tab.text = text;
         const was = tab.modified;
@@ -48,7 +49,7 @@
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
-        emit('file-change', { tab, path: tab.path });
+        emit('file-change', { tab, path: tab.path, changes });
     }
 
     function updateTabContent(tab, content) {
@@ -236,7 +237,7 @@
         const target = state;
         if (!isLiveInstance(target) || !target.booted || document.hidden || target.workspaceSwitching) return;
         const now = Date.now();
-        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
+        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && (tabIsShown(tab) || tabIsCompared(tab)) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
         const folders = new Set(tabs.map(tab => parentPath(tab.path)));
         tabs.forEach(tab => { tab.checkedAt = now; });
         for (const folder of folders) {

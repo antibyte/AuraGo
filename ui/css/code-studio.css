@@ -62,7 +62,7 @@
 :is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, button.cs-status-item, button.cs-crumb):not(:disabled) { cursor: pointer; }
 
 /* Some themes draw the ring outside a control, where the frame around these would cut it. */
-.desktop-body :is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, .cs-status-item, .cs-crumb, .cs-tab, .cs-scroll, .cs-diff-line):focus-visible {
+.desktop-body :is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, .cs-status-item, .cs-crumb, .cs-tab, .cs-scroll, .cs-diff-fold button, .cs-diff-act-room > button):focus-visible {
     outline: 2px solid var(--cs-focus);
     outline-offset: -2px !important;
 }

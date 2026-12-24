@@ -90,7 +90,7 @@
 
     function updateGitStashRow(row, { entry }) {
         row.csEntry = entry;
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'diff' && tab.stashHash === entry.hash));
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'stash' && tab.stashHash === entry.hash));
         setAttribute(row, 'data-git-stash-view', entry.hash);
         setAttribute(row, 'title', `${entry.message}\n${gitAbsoluteDate(entry.date)}`);
         setText(row.querySelector('.cs-git-name'), GIT_MODEL.stashName(entry.message));

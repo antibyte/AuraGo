@@ -14,19 +14,21 @@
         return registerExtensionPoint(docSourceTable, 'document source', type, { load }, ['load']);
     }
 
-    async function loadDocSource(source, { signal } = {}) {
+    // known: what this source has answered before. A source that finds it unchanged can hand out the same object again.
+    async function loadDocSource(source, { signal, known } = {}) {
         const type = source && source.type;
         const entry = docSourceTable.get(type);
         if (!entry) throw new Error(`There is no document source "${type}"`);
-        const answer = await runAsyncStep(state, () => entry.load(source, { signal })) || {};
+        const answer = await runAsyncStep(state, () => entry.load(source, { signal, known })) || {};
         if (signal) signal.throwIfAborted();
+        if (answer === known) return known;
         return {
             label: '', binary: false, truncated: false, readOnly: true, ...answer,
             text: DOC.plainText(answer.text).text, missing: !!answer.missing
         };
     }
 
-    registerDocSource('text', async ({ text, label }) => ({ text, label }));
+    registerDocSource('text', async ({ text, label, name }) => ({ text, label: name || label }));
 
     registerDocSource('file', async ({ path }) => {
         const label = tr('codeStudio.fileNow', 'File now');

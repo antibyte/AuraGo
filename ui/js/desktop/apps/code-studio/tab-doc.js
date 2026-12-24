@@ -90,13 +90,16 @@
         return true;
     }
 
-    // The changes that turn the text of the tab into another one ("\n" between the lines): line by line, and inside of a line
-    // only the part that differs.
+    // The changes that turn the text of the tab into another one ("\n" between the lines).
     function textChanges(tab, text) {
-        const cm = state.cmModule;
         const before = tabDoc(tab);
         if (!before) return editorValue(tab) === text ? [] : [differingPart(editorValue(tab), text)];
-        const after = cm.Text.of(String(text).split('\n'));
+        return docChanges(before, state.cmModule.Text.of(String(text).split('\n')));
+    }
+
+    // The same for two documents: line by line, and inside of a line only the part that differs.
+    function docChanges(before, after) {
+        const cm = state.cmModule;
         const changes = [];
         for (const chunk of cm.Chunk.build(before, after, { scanLimit: 500, timeout: 200 })) {
             // A part at the end of the text has no line break behind it: the one in front of it belongs to it then.

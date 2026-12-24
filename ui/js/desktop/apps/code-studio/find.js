@@ -9,8 +9,10 @@
     // Button in the field: its state, and its key together with Alt.
     const FIND_OPTIONS = { case: ['findCaseSensitive', 'KeyC'], whole: ['findWholeWord', 'KeyW'], regex: ['findRegex', 'KeyR'] };
 
+    // What is searched. A comparison answers for itself (diff-find.js): there matches have a second place, the one in their text.
     function findTarget() {
         const tab = activeTab();
+        if (tab && tab.diff) return diffFindTarget(tab.diff);
         const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
         if (!view) return null;
         if (view.state && state.cmModule) {
@@ -41,7 +43,7 @@
     function findScroll(view, from, to) {
         const { EditorView } = state.cmModule;
         const start = view.coordsAtPos(from);
-        const box = view.scrollDOM.getBoundingClientRect();
+        const box = (view.csScroller || view.scrollDOM).getBoundingClientRect();
         const bar = shellPart('[data-find-widget]').getBoundingClientRect();
         const line = view.defaultLineHeight;
         const seen = !!start && start.top >= Math.max(box.top + stickyHeight(view), bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
@@ -64,8 +66,7 @@
             renderFindWidget();
             return;
         }
-        const part = findPartOf(target.view);
-        const result = findMatches(target.text(), state.findQuery, findOptions(), part);
+        const result = target.find ? target.find(state.findQuery, findOptions()) : findMatches(target.text(), state.findQuery, findOptions(), findPartOf(target.view));
         state.findMatches = result.matches;
         state.findResult = { invalid: result.invalid, more: result.more, pattern: result.pattern };
         const { matches } = result;
@@ -76,14 +77,17 @@
             if (how !== 'type') state.findStart = matches[index].from;
         }
         state.findIndex = findSelected(matches, target.selection());
-        if (target.view.state) showFindMarks(target.view, { matches, current: matches[state.findIndex] || null });
+        const current = matches[state.findIndex] || null;
+        if (target.marks) target.marks(result, current);
+        else if (target.view.state) showFindMarks(target.view, { matches, current });
         renderFindWidget();
     }
 
     function selectFindMatch(target, match) {
         state.findMoves = true; // The selection is ours and not a new place to begin.
         try {
-            target.select(match.from, match.to);
+            if (target.selectMatch) target.selectMatch(match);
+            else target.select(match.from, match.to);
         } finally {
             state.findMoves = false;
         }
@@ -147,7 +151,7 @@
         const target = findTarget();
         const { invalid } = state.findResult || {};
         const total = state.findMatches.length;
-        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const locked = target.locked !== undefined ? target.locked : canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const write = (input, value) => { if (input !== document.activeElement && input.value !== value) input.value = value; };
         const input = part('[data-find-input]');
         write(input, state.findQuery || '');
@@ -165,7 +169,7 @@
         ['[data-find-prev]', '[data-find-next]'].forEach(selector => { part(selector).disabled = !total; });
         const limit = part('[data-find-part]');
         const limited = !!findPartOf(target.view);
-        limit.hidden = !target.view.state;
+        limit.hidden = !target.view.state || !!target.find;
         limit.classList.toggle('is-active', limited);
         limit.disabled = !limited && !findLinesSelected(target);
         setAttribute(limit, 'aria-pressed', String(limited));
@@ -189,7 +193,7 @@
         state.findPane = pane;
         if (!pane) return;
         const left = pane === editor ? 0 : pane.offsetLeft;
-        const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop);
+        const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop) + (target.head || 0);
         widget.style.top = top + FIND_GAP + 'px';
         widget.style.right = editor.clientWidth - left - pane.clientWidth + minimapWidth(target.view) + 14 + 'px';
         widget.style.maxWidth = Math.max(200, pane.clientWidth - 24) + 'px';
@@ -214,7 +218,7 @@
         if (room) pane.dataset.findRoom = room;
         else delete pane.dataset.findRoom;
         pane.style.setProperty('--cs-find-room', room + 'px');
-        const scroller = pane.querySelector('.cm-scroller');
+        const scroller = pane.querySelector('[data-diff-mode="split"] > .cs-diff-scroll, .cm-scroller');
         if (scroller) scroller.scrollTop += room - before;
         measureVisibleEditors();
     }
@@ -301,7 +305,7 @@
     /* ---- Only in the marked lines ---- */
 
     function findLinesSelected(target) {
-        if (!target.view.state) return false;
+        if (!target.view.state || target.find) return false;
         const { from, to } = target.selection();
         return target.view.state.doc.lineAt(from).number !== target.view.state.doc.lineAt(to).number;
     }
@@ -340,9 +344,9 @@
             state.findStart = from;
             if (findLinesSelected(target)) limitFindToSelection(target);
             else if (to > from) {
-                const text = target.text().slice(from, to);
-                state.findQuery = state.findRegex ? escapeRegExp(text) : text;
-                seeded = true;
+                const text = target.selected ? target.selected() : target.text().slice(from, to);
+                if (text) state.findQuery = state.findRegex ? escapeRegExp(text) : text;
+                seeded = !!text;
             }
         }
         renderFindWidget();
@@ -396,9 +400,10 @@
     // replace what he has not seen.
     function replaceCurrentMatch() {
         const target = findTarget();
-        if (!target || !canWrite()) return;
+        if (!target || target.locked || !canWrite()) return;
         refreshFindMatches();
-        const match = state.findMatches[state.findIndex];
+        const found = state.findMatches[state.findIndex];
+        const match = found && target.place ? target.place(found) : found;
         if (!match) {
             refreshFindMatches('next');
             return;
@@ -411,17 +416,17 @@
         } finally {
             state.findMoves = false;
         }
-        state.findStart = match.from + insert.length;
+        state.findStart = findTarget().selection().from;
         refreshFindMatches('type');
     }
 
     // One step for "undo". The text may have changed since the last search, so it is searched again first.
     function replaceAllMatches() {
         const target = findTarget();
-        if (!target || !canWrite()) return;
+        if (!target || target.locked || !canWrite()) return;
         rememberFindQuery();
         refreshFindMatches();
-        const matches = state.findMatches;
+        const matches = target.place ? state.findMatches.map(target.place).filter(Boolean) : state.findMatches;
         if (!matches.length) return;
         const text = target.text();
         const { pattern, more } = state.findResult;
@@ -437,6 +442,10 @@
         if (!target || !target.view.state || !matches.length) return;
         if (matches.length > FIND_SELECT_LIMIT) {
             flashStatus(tr('codeStudio.findSelectLimit', 'Too many matches to select at once. Narrow the search down.'), 5000);
+            return;
+        }
+        if (target.selectAll) {
+            target.selectAll(matches);
             return;
         }
         const { EditorSelection } = state.cmModule;

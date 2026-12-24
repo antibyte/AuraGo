@@ -129,6 +129,7 @@
                 tab.path = moved(tab.path);
                 tab.language = languageForPath(tab.path);
             });
+            const compared = diffsFollowFile(from, to);
             moveTimeline(from, to);
             Object.keys(state.treeCache).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
                 // The listings hold the old paths.
@@ -143,7 +144,7 @@
             if (tabs.length) fileTree().revealed = activeTab() ? activeTab().path : '';
             // Colours and language server belong to the path, so the editors are built again. Their text, their cursor and
             // what they can undo stay.
-            if (tabs.some(tab => tab.view)) renderEditor();
+            if (tabs.some(tab => tab.view) || compared) renderEditor();
             renderTabs();
             renderBreadcrumbs();
             renderStatus();
@@ -257,6 +258,7 @@
             renderEditor();
             renderStatus();
         }
+        diffsLookAgain(path => entries.some(entry => FILE_MOVES.isWithin(path, entry.path)));
         saveState();
     }
 

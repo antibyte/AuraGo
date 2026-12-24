@@ -326,7 +326,7 @@
     // What follows from every change of a text, in an editor or behind it.
     function noteTabChange(tab, changes, doc) {
         mapTabLocations(tab, changes);
-        noteTabText(tab, doc);
+        noteTabText(tab, doc, changes);
         scheduleAutoSave(tab);
         drawEditorState(tab);
     }
@@ -476,6 +476,7 @@
 
     function runEditorCommand(name) {
         const tab = activeTab();
+        if (!isSourceTab(tab) && tabOffers('editor')) return tab.kindHandle.call('editor', false, name);
         const view = focusedEditorView(tab);
         const cm = state.cmModule;
         if (!isSourceTab(tab) || !view || !view.state || !cm || !EDITOR_COMMANDS.includes(name) || typeof cm[name] !== 'function') return false;
