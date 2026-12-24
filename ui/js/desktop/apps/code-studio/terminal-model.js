@@ -1,0 +1,201 @@
+// What the terminal has to work out, without a page around it: addresses and files in a line of output, whether the shell
+// waits at its prompt, and what may be pasted. Pure functions, see terminal-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTerminalModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    /* ---- Links ---- */
+
+    const WEB = /\bhttps?:\/\/[^\s<>"'`]+/gi;
+    // A name of a file, and behind it the place: :12:5, (12,5) or the words of a Python traceback.
+    const PLACE = /((?:file:\/\/)?[^\s"'`()<>[\]{}:,;|=*?!&$]+)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\)|", line (\d+))?/g;
+    const NAMED = /[^/.]\.[a-z][a-z0-9_+-]{0,11}$/i;
+
+    // Punctuation behind an address belongs to the sentence, a bracket only when it was opened inside the address.
+    function trimAddress(address) {
+        let text = address;
+        for (;;) {
+            const last = text[text.length - 1];
+            const open = { ')': '(', ']': '[', '}': '{' }[last];
+            if (/[.,;:!?]/.test(last) || (open && text.split(last).length > text.split(open).length)) text = text.slice(0, -1);
+            else return text;
+        }
+    }
+
+    // [{ start, end, url }] and [{ start, end, path, line, column }] in the order of the text. line is 0 without a place.
+    // Whether the file exists is for the caller to find out.
+    function findLinks(text) {
+        const links = [];
+        for (const match of text.matchAll(WEB)) {
+            const url = trimAddress(match[0]);
+            if (/^https?:\/\/[^/]/i.test(url)) links.push({ start: match.index, end: match.index + url.length, url });
+        }
+        for (const match of text.matchAll(PLACE)) {
+            const start = match.index;
+            if (links.some(link => link.url && start < link.end && start + match[0].length > link.start)) continue;
+            const line = Number(match[2] || match[4] || match[6] || 0);
+            const path = line ? match[1] : match[1].replace(/\.+$/, '');
+            if (!line && !path.includes('/') && !NAMED.test(path)) continue;
+            if (!/[^./~\\-]/.test(path) || path.length > 1024) continue;
+            links.push({ start, end: start + (line ? match[0].length : path.length), path, line, column: Number(match[3] || match[5] || 0) });
+        }
+        return links.sort((a, b) => a.start - b.start);
+    }
+
+    function joinPath(base, path) {
+        const parts = [];
+        for (const part of `${base}/${path}`.split('/')) {
+            if (part === '..') {
+                if (!parts.length) return '';
+                parts.pop();
+            } else if (part && part !== '.') parts.push(part);
+        }
+        return parts.join('/');
+    }
+
+    const namesOf = new WeakMap();
+
+    function filesNamed(files, name) {
+        if (!namesOf.has(files)) {
+            const names = new Map();
+            files.forEach(file => {
+                const key = file.slice(file.lastIndexOf('/') + 1);
+                if (names.has(key)) names.get(key).push(file);
+                else names.set(key, [file]);
+            });
+            namesOf.set(files, names);
+        }
+        return namesOf.get(files).get(name) || [];
+    }
+
+    // The files a printed name can mean. files: all names from the project root on. base: the folder the program ran in, when
+    // it is known. roots: what stands before those names on the computer. A tool prints names from its own folder, which
+    // nobody can know for sure, so a name that ends the same way counts as well.
+    function resolveFile(printed, { files, base = '', roots = [] }) {
+        const path = printed.replace(/^file:\/\//, '').replace(/\\/g, '/');
+        const exists = name => !!name && filesNamed(files, name.slice(name.lastIndexOf('/') + 1)).includes(name);
+        if (path.startsWith('/') || path.startsWith('~/')) {
+            const root = roots.find(entry => entry && path.startsWith(entry.replace(/\/+$/, '') + '/'));
+            const inside = root ? joinPath('', path.slice(root.replace(/\/+$/, '').length)) : '';
+            return exists(inside) ? [inside] : [];
+        }
+        const clean = joinPath('', path.replace(/^(?:\.\.?\/)+/, ''));
+        const diff = /^[ab]\//.test(path) ? path.slice(2) : '';
+        const direct = [joinPath(base, path), joinPath('', path), joinPath(base, diff), diff].find(exists);
+        if (direct) return [direct];
+        const last = clean.slice(clean.lastIndexOf('/') + 1);
+        return last ? filesNamed(files, last).filter(file => file.endsWith('/' + clean)) : [];
+    }
+
+    /* ---- Pasting ---- */
+
+    // Text for the shell: no control characters, which could end the frame of a paste or press keys, and no line break at the
+    // end, which would run a command before anyone has seen it.
+    function cleanPaste(text) {
+        const clean = String(text || '').replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '').replace(/\n$/, '');
+        return { text: clean, lines: clean ? clean.split('\n').length : 0 };
+    }
+
+    // A command that is typed for someone else to start: one line without control characters.
+    function plainCommand(text) {
+        const command = String(text || '').trim();
+        return command && command.length <= 8192 && !/[\x00-\x1f\x7f-\x9f]/.test(command) ? command : '';
+    }
+
+    // The server takes frames up to a size. Pairs of surrogates stay together.
+    function splitFrames(text, size = 16000) {
+        const frames = [];
+        for (let at = 0; at < text.length;) {
+            let end = Math.min(text.length, at + size);
+            const code = text.charCodeAt(end - 1);
+            if (end < text.length && code >= 0xd800 && code < 0xdc00) end -= 1;
+            frames.push(text.slice(at, end));
+            at = end;
+        }
+        return frames;
+    }
+
+    /* ---- Is something running? ---- */
+
+    // The shell tells nobody when a program starts or ends. What can be seen: the prompt that stands before the cursor when
+    // someone begins to type, the Enter key, and a prompt of the same kind when the output rests.
+    const PROMPT_END = /[$#%>\u276f\u279c]\s*$/;
+
+    function promptShape(prompt) {
+        return prompt.replace(/\([^()]*\)/g, '()').replace(/(?:~|\.{0,2}\/)[^\s:$#>%\])]*|~/g, '/').replace(/\d+/g, '0').trimEnd();
+    }
+
+    // Folder, branch, time and exit code may have changed.
+    function samePrompt(known, line) {
+        const a = promptShape(known);
+        const b = promptShape(line);
+        if (!a || !b) return false;
+        if (a === b) return true;
+        if (a.length < 3) return false;
+        if (b.endsWith(a) || b.startsWith(a)) return true;
+        const head = text => text.split(/[\s:]/)[0];
+        return head(a).length > 2 && head(a) === head(b) && a.at(-1) === b.at(-1) && PROMPT_END.test(a);
+    }
+
+    // Answers of the terminal to the program and focus reports are no keys.
+    const TERMINAL_ANSWER = /^\x1b(?:\[[?>]?[\d;]*[cRnty]|\[[IO]|[\]P])/;
+
+    function newActivity() {
+        return { prompt: '', typing: false, running: false, command: '', answered: false };
+    }
+
+    // line: the text before the cursor when the keys go out. True when a program starts.
+    function activityInput(activity, data, line) {
+        if (activity.running || TERMINAL_ANSWER.test(data)) return false;
+        if (!activity.typing) {
+            activity.prompt = line;
+            activity.typing = true;
+        }
+        if (data.startsWith('\x1b[200~')) return false;
+        if (data.includes('\x03')) {
+            activity.typing = false;
+            return false;
+        }
+        const enter = data.search(/[\r\n]/);
+        if (enter < 0) return false;
+        const typed = line.startsWith(activity.prompt) ? line.slice(activity.prompt.length) : '';
+        Object.assign(activity, { running: true, answered: false, command: (typed + data.slice(0, enter)).replace(/[\x00-\x1f\x7f]/g, '').trim() });
+        return true;
+    }
+
+    function activityOutput(activity, hasLineBreak) {
+        if (activity.running && hasLineBreak) activity.answered = true;
+    }
+
+    // The output rests and line stands before the cursor. True when the program has ended.
+    function activityRest(activity, line, fullScreen) {
+        if (!activity.running || !activity.answered || fullScreen) return false;
+        if (!(activity.prompt.trim() ? samePrompt(activity.prompt, line) : PROMPT_END.test(line))) return false;
+        activity.running = false;
+        activity.typing = false;
+        return true;
+    }
+
+    // Does the shell wait for a command? For text that must not be typed before the prompt is there.
+    function endsWithPrompt(line) {
+        return PROMPT_END.test(line);
+    }
+
+    /* ---- Sessions ---- */
+
+    // The smallest number nobody has, so that a new shell never gets the name of one that is open.
+    function freeNumber(used) {
+        let number = 1;
+        while (used.includes(number)) number += 1;
+        return number;
+    }
+
+    return {
+        findLinks, resolveFile, cleanPaste, plainCommand, splitFrames,
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityOutput, activityRest, freeNumber
+    };
+});

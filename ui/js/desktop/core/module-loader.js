@@ -516,6 +516,7 @@
                 '/js/shared/learnings.js',
                 '/js/vendor/xterm.min.js',
                 '/js/vendor/xterm-addon-fit.min.js',
+                '/js/vendor/xterm-addon-search.min.js',
                 '/js/vendor/highlight.min.js',
                 '/js/vendor/markdown-it.min.js',
                 '/js/shared/chat-stream-parser.js',
