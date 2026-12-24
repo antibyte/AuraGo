@@ -16,7 +16,7 @@
         if (!instance.fileTree || instance.fileTree.workspaceId !== workspaceId) {
             if (instance.fileTree && instance.fileTree.edit) instance.fileTree.edit.resolve(null);
             instance.fileTree = {
-                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), looked: new Set(), followed: new Set(),
+                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), looked: new Set(), looking: new Set(), followed: new Set(),
                 query: '', toggled: new Set(), hits: null, cut: [], cutEntries: [], edit: null, drop: null, revealed: ''
             };
         }
@@ -177,7 +177,9 @@
             const event = raw && raw.type === 'virtual_desktop_event' && raw.payload ? raw.payload : raw;
             const payload = event && event.type === 'code_studio_file_changed' && event.payload;
             if (!payload || String(payload.workspace_id || '') !== agentWorkspaceId() || typeof payload.path !== 'string' || !payload.path) return;
-            changed.add(parentPath(normalizeCodeStudioPath(payload.path)));
+            const path = normalizeCodeStudioPath(payload.path);
+            noteAuraChange(path);
+            changed.add(parentPath(path));
             clearTimeout(timer);
             timer = setTimeout(look, 250);
         });
@@ -254,13 +256,25 @@
         const target = state;
         const { treeView } = target;
         if (!treeView) return;
-        const { looked } = treeView.tree;
+        const { looked, looking } = treeView.tree;
         const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path));
         const folders = TREE_MODEL.likelyChains(unknown, projectFiles(), WORKSPACE_ROOT, TREE_CHAIN_LOOKS);
         folders.forEach(folder => looked.add(folder));
         const here = sameWorkspace(target);
-        await treeInParallel(folders, here, folder => runAsyncStep(target, () => readTreeFolder(folder, { quiet: true })));
-        if (folders.length && here()) runWithInstance(target, renderTree); // Which looks for the folders in them.
+        await treeInParallel(folders, here, async folder => {
+            // The row stays as it is until the end is known: a name that grows piece by piece would be restless.
+            looking.add(folder);
+            let at = folder;
+            for (let next = folder; next && here();) {
+                at = next;
+                const entries = await runAsyncStep(target, () => readTreeFolder(at, { quiet: true }));
+                next = entries && entries.length === 1 && entries[0].type === 'directory' ? entries[0].path : '';
+            }
+            looking.delete(folder);
+            // Somebody has unfolded it meanwhile.
+            if (here() && target.expandedDirs.has(folder)) for (let way = at; TREE_MODEL.isInside(way, folder); way = parentPath(way)) target.expandedDirs.add(way);
+        });
+        if (folders.length && here()) runWithInstance(target, renderTree);
     }
 
     // The list of all files is on its way when a workspace opens, see project-index.js.

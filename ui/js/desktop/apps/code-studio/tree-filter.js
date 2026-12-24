@@ -101,7 +101,7 @@
         if (count.hidden) return;
         const { files, folders, more } = tree.hits;
         const found = files + folders;
-        setText(count, formatNumber(found) + (more ? '+' : ''));
+        setText(count, formatNumber(found) + (more ? '+' : projectIndex().loading ? ' …' : ''));
         setAttribute(count, 'title', filterIsComplete() ? null : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'));
     }
 
@@ -122,7 +122,7 @@
 
     registerStudioCommands('file', [
         ['filter-files', () => tr('codeStudio.filterFiles', 'Filter files'), {
-            icon: 'filter', run: () => {
+            icon: 'filter', words: ['filter files', 'find file in tree', 'dateien filtern', 'baum filtern', 'datei im baum suchen'], run: () => {
                 showView('files');
                 openTreeFilter();
             }

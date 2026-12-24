@@ -12,6 +12,21 @@
             rows: [], list, tree: fileTree(), scroller, host,
             view: { open: new Map(), active: null, guide: null, fileStates: new Map(), folderStates: new Map(), menuKey: '', many: null, canDrag: false }
         };
+        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there.
+        host.addEventListener('click', bind(event => {
+            const item = treeItemAt(event.target);
+            if (!item || event.target.closest('button, input')) return;
+            const { treeView } = state;
+            const { active } = treeView.view;
+            const adds = event.ctrlKey || event.metaKey || event.shiftKey;
+            if (adds && active && treeView.clicked !== active.path) {
+                const row = Array.from(host.children).find(child => child.dataset.filePath === active.path);
+                treeView.clicked = active.path;
+                list.clearSelection();
+                if (row && item.path !== active.path) row.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+            }
+            if (!adds && item.type === 'file') treeView.clicked = item.path;
+        }), true);
         host.addEventListener('click', bind(event => {
             const button = event.target.closest('[data-file-action]');
             if (button) runTreeAction(button);
@@ -35,8 +50,15 @@
             drawTreeRows();
         }));
         wireTreeDrag(scroller, host);
+        // A tablet that got a mouse: other buttons, so other rows.
+        const onHover = bind(() => {
+            list.set([]);
+            renderTree();
+        });
+        TREE_HOVER.addEventListener('change', onHover);
         return () => {
             list.dispose();
+            TREE_HOVER.removeEventListener('change', onHover);
             clearTimeout(state.treeChainTimer);
             state.treeView = null;
         };
@@ -65,7 +87,7 @@
             treeView.rows = tree.hits.rows;
         } else {
             tree.hits = null;
-            treeView.rows = TREE_MODEL.buildRows({ ...common, expanded: state.expandedDirs, draft: tree.edit && tree.edit.folder && !tree.edit.saved ? tree.edit : null });
+            treeView.rows = TREE_MODEL.buildRows({ ...common, expanded: state.expandedDirs, looking: tree.looking, draft: tree.edit && tree.edit.folder && !tree.edit.saved ? tree.edit : null });
         }
         drawTreeRows();
         renderTreeMessage();
@@ -85,7 +107,7 @@
         view.guide = view.active ? TREE_MODEL.activeGuide(rows, view.active.path) : null;
         view.fileStates = new Map(Array.from(state.gitReview.files, ([path, change]) => [path, gitTreeKind(change)]));
         view.folderStates = TREE_MODEL.folderStates(view.fileStates);
-        view.canDrag = canWrite() && window.matchMedia('(hover: hover)').matches;
+        view.canDrag = canWrite() && TREE_HOVER.matches;
         // The keys of the chosen rows when there are several.
         const first = rows.find(row => list.selection(row).length > 1);
         view.many = first ? new Set(list.selection(first).map(row => row.key)) : null;
@@ -159,6 +181,7 @@
     // The row of the open file follows the tabs. Folders on the way to it are unfolded once: who folds them again wants that.
     function highlightActiveTreeRow() {
         if (!state.treeView) return;
+        renderTimeline();
         drawTreeRows();
         followActiveFile();
     }

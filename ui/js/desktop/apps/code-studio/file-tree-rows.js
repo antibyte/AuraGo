@@ -1,7 +1,9 @@
     // One row of the file tree: a file, a folder, several folders that share a row, a word about a folder, or the field for a new
     // name. drawTreeRow is called for every row on each drawing, so it changes only what is different.
 
-    const TREE_ACTIONS = ['rename', 'download', 'delete', 'menu'];
+    // A finger has no hover. It gets one button that is always there and opens the menu.
+    const TREE_HOVER = window.matchMedia('(hover: hover)');
+    const treeActions = folder => (!TREE_HOVER.matches ? ['menu'] : folder ? ['rename', 'delete'] : ['rename', 'download', 'delete']);
 
     function treeActionLabel(action) {
         switch (action) {
@@ -23,7 +25,7 @@
         row.className = `cs-tree-item cs-row ${folder ? 'is-dir' : 'is-file'}`;
         row.innerHTML = `<span class="cs-tree-twisty">${folder ? csIcon('chevron-right', 12) : ''}</span>${folder ? '' : '<span class="cs-tree-badge"></span>'}
             <span class="cs-file-name cs-row-label"></span>
-            <span class="cs-file-actions">${TREE_ACTIONS.filter(action => !folder || action !== 'download').map(action => {
+            <span class="cs-file-actions">${treeActions(folder).map(action => {
                 const label = esc(treeActionLabel(action));
                 const icon = { rename: 'rename', download: 'download', delete: 'trash', menu: 'more' }[action];
                 return `<button type="button" tabindex="-1" class="cs-file-action cs-iconbtn is-small" data-file-action="${action}" title="${label}" aria-label="${label}">${csIcon(icon, 13)}</button>`;
@@ -136,7 +138,8 @@
         }
         setText(marker, git.code);
         marker.dataset.gitKind = git.kind;
-        setAttribute(marker, 'title', git.count ? countedText('codeStudio.changedInFolder', ['1 changed file in it', '{{count}} changes in 1 file', '{{count}} changed files in it'], git.count, git.count) : null);
+        setAttribute(marker, 'title', !git.count ? null : git.count === 1 ? tr('codeStudio.changedInFolderOne', '1 changed file in it')
+            : tr('codeStudio.changedInFolder', '{{count}} changed files in it', { count: formatNumber(git.count) }));
     }
 
     function drawTreeNote(row, item) {

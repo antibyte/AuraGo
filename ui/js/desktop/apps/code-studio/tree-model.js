@@ -22,18 +22,24 @@
     const nameOf = path => path.slice(path.lastIndexOf('/') + 1);
     const isInside = (path, folder) => path.startsWith(folder + '/');
 
+    // Folders first, then by name: store.go stands before store_test.go, although the "_" comes before the ".". The data of Git
+    // is no part of the project; its view shows what is in it.
     function sortEntries(entries) {
-        return (Array.isArray(entries) ? entries.slice() : []).sort((a, b) => Number(isFolder(b)) - Number(isFolder(a))
-            || order.compare(String(a.name || ''), String(b.name || '')) || (a.path < b.path ? -1 : 1));
+        const stem = name => (name.lastIndexOf('.') > 0 ? name.slice(0, name.lastIndexOf('.')) : name);
+        const keyed = (Array.isArray(entries) ? entries : []).filter(entry => entry && entry.name !== '.git')
+            .map(entry => ({ entry, folder: isFolder(entry) ? 0 : 1, name: String(entry.name || ''), stem: stem(String(entry.name || '')) }));
+        return keyed.sort((a, b) => a.folder - b.folder || order.compare(a.stem, b.stem) || order.compare(a.name, b.name) || (a.entry.path < b.entry.path ? -1 : 1))
+            .map(({ entry }) => entry);
     }
 
-    // A folder that holds nothing but one folder shares its row with it. Only a folder that was read says so.
-    function chainOf(folder, listings, stopAt) {
+    // A folder that holds nothing but one folder shares its row with it. Only a folder that was read says so. In stops the row
+    // ends: a folder that waits for a new name in it, or one that is still being looked into.
+    function chainOf(folder, listings, stops) {
         const chain = [folder];
         while (chain.length < MAX_CHAIN) {
             const last = chain[chain.length - 1];
             const inside = listings[last.path];
-            if (last.path === stopAt || !inside || inside.length !== 1 || !isFolder(inside[0])) break;
+            if (stops.has(last.path) || !inside || inside.length !== 1 || !isFolder(inside[0])) break;
             chain.push(inside[0]);
         }
         return chain;
@@ -52,8 +58,10 @@
 
     // draft: { folder, type } is the row in which a new file or folder gets its name. A folder starts above the others, a file
     // above the files, near to where it will stand.
-    function buildRows({ root, listings, expanded, loading, failed, draft }) {
+    function buildRows({ root, listings, expanded, failed, draft, looking = [] }) {
         const rows = [];
+        const stops = new Set(looking);
+        if (draft) stops.add(draft.folder);
         const walk = (folder, depth) => {
             const entries = listings[folder];
             const isDraft = !!draft && draft.folder === folder;
@@ -71,7 +79,7 @@
                     rows.push(rowOf(entry, [entry], depth, null, [index + 1, entries.length]));
                     return;
                 }
-                const chain = chainOf(entry, listings, draft && draft.folder);
+                const chain = chainOf(entry, listings, stops);
                 const { path } = chain[chain.length - 1];
                 const open = expanded.has(path);
                 rows.push(rowOf(entry, chain, depth, open, [index + 1, entries.length]));
@@ -188,7 +196,7 @@
                 const position = [index + 1, list.length];
                 if (!isFolder(entry)) { rows.push(rowOf(entry, [entry], depth, null, position, hitOf)); return; }
                 // Folders share a row as they do without the filter, except below a hit, which would be opened with them.
-                const chain = chainOf(entry, listings, null).filter((item, at, items) => at === 0 || !items.slice(0, at).some(before => hits.has(before.path) && !inside.has(before.path)));
+                const chain = chainOf(entry, listings, new Set()).filter((item, at, items) => at === 0 || !items.slice(0, at).some(before => hits.has(before.path) && !inside.has(before.path)));
                 const last = chain[chain.length - 1];
                 const deeper = inside.has(last.path);
                 const open = toggled.has(last.path) ? !deeper : deeper;
