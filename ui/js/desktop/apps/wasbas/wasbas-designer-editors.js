@@ -287,7 +287,7 @@
             gallery.setAttribute('role', 'group');
             gallery.setAttribute('aria-label', word('sec.theme'));
             const names = {
-                VB6: 'VB6', AuraGoDark: 'AuraGo ' + word('dark'), AuraGoLight: 'AuraGo ' + word('light'), iOS: 'iOS',
+                AuraGoDark: 'AuraGo ' + word('dark'), AuraGoLight: 'AuraGo ' + word('light'),
                 Futuristic: word('future'), GlossyBlack: word('glossy'), Glass: word('glass')
             };
             const select = el('select', 'wb-fd-sr');
@@ -295,11 +295,12 @@
             select.setAttribute('aria-hidden', 'true');
             bind(select, 'Theme', value => F.themes.includes(value) ? value : undefined);
             for (const id of F.themes) {
-                select.add(new Option(names[id], id));
-                const choice = button('', IDE.designerBreaks(names[id]));
+                const label = names[id] || id;
+                select.add(new Option(label, id));
+                const choice = button('', IDE.designerBreaks(label));
                 choice.prepend(el('i'));
                 choice.dataset.themeChoice = id;
-                choice.title = names[id];
+                choice.title = label;
                 choice.addEventListener('click', () => apply(c => write(c, 'Theme', id)));
                 gallery.append(choice);
             }

@@ -243,10 +243,9 @@ Each form can handle its own Move and Close events.
 
 ### Form themes
 
-Select the window, then pick a tile in the **Design** section at the top of the inspector. The seven
-tiles are **VB6**, **AuraGo Dark**, **AuraGo Light**, **iOS**, **Futuristic**, **Glossy Black** and
-**Glass**. The current tile is marked. The choice applies to the whole window, including elements you
-add later. Undo and redo work here too. Existing forms open in the classic VB6 style.
+Select the window, then pick one of the nine tiles under **Design** at the top of the inspector.
+The current tile is marked. The choice applies to the whole window, including elements you add later.
+Undo and redo work here too. Forms without a theme open in the classic VB6 style.
 
 | Appearance | Theme value |
 | --- | --- |
@@ -256,6 +255,8 @@ add later. Undo and redo work here too. Existing forms open in the classic VB6 s
 | Luminous technical display | `Futuristic` |
 | Polished black panels | `GlossyBlack` |
 | Translucent glass | `Glass` |
+| Charcoal title bar, light panels and orange accents | `Ubuntu` |
+| Workbench-style blue title bar, bevelled buttons and monospaced text | `Amiga` |
 
 Save the project to keep the appearance in the BASIC source. Standalone HTML includes every style
 and works offline. An explicit control colour takes precedence over its theme. The theme preserves
@@ -754,7 +755,7 @@ Clearing the search restores the previous layout. Opening the same example again
 
 Try **GUI & forms** first. These examples start automatically. Switch to **Design** to inspect their controls.
 
-- **WaveScope** layers 31 waveforms. Pause the animation and compare the seven theme variants.
+- **WaveScope** layers 31 waveforms. Pause the animation and compare the form themes.
 - **Orbit Lab** animates 96 objects in a 3D canvas. Choose a shape and change the viewing angle.
 - **Step Grid** plays a pattern on a 16 by 8 grid. Click a cell to toggle a note. Enable **Sound**
   to listen and move the tempo slider to change the timer interval.

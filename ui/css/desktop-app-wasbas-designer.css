@@ -117,7 +117,7 @@
 
 /* Surface */
 .wb-fd-stage { grid-area: 2 / 2; position: relative; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; }
-.wb-fd-work { position: absolute; inset: 0; overflow: hidden; user-select: none; touch-action: none; background: var(--vd-theme-app-bg, Canvas); }
+.wb-fd-work { position: absolute; inset: 0; overflow: hidden; user-select: none; touch-action: none; }
 .wb-fd-work:is([data-wbf-theme="VB6"], :not([data-wbf-theme])) { background: color-mix(in srgb, var(--fd-muted) 20%, var(--vd-theme-app-bg, Canvas)); }
 /* The stage ring is for keyboard arrivals only, which the canvas marks: :focus-visible also follows scripted focus. */
 .wb-designer .wb-fd-work:focus-visible { outline: 0; }
@@ -283,6 +283,14 @@
 .wb-fd-themes [data-theme-choice="Futuristic"] { --preview: linear-gradient(145deg, #051626 55%, #005766); --line: #4ea8bb; --sample: #38f7ee; }
 .wb-fd-themes [data-theme-choice="GlossyBlack"] { --preview: linear-gradient(#535760, #24252b 47%, #010204 50%, #17181b); --line: #9298a0; --sample: linear-gradient(#fff, #838892); }
 .wb-fd-themes [data-theme-choice="Glass"] { --preview: linear-gradient(125deg, #744fee, #60e8fa 35%, #ffb0dd 75%, #8375ff); --line: #fff9; --sample: #ffffffb0; }
+.wb-fd-themes [data-theme-choice="Ubuntu"] {
+    --preview: radial-gradient(circle at 6px 5px, #ff7035 2px, transparent 2.5px), linear-gradient(#504b48, #363331 10px, #f2f1f0 10px);
+    --line: #99938f; --sample: linear-gradient(#f46830, #cf4311);
+}
+.wb-fd-themes [data-theme-choice="Amiga"] {
+    --preview: linear-gradient(#0055aa 9px, #000 9px 10px, #aaa 10px); --line: #333; --sample: #aaa;
+}
+.wb-fd-themes [data-theme-choice="Amiga"] i::after { border-radius: 0; box-shadow: inset 1px 1px white, inset -1px -1px black; }
 
 /* Table editor and small buttons */
 .wb-fd-table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }

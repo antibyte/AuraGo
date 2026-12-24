@@ -169,7 +169,7 @@ func (it *interp) guiCall(idx int, args []any) []any {
 		}
 		if p["kind"] == "Form" && k == "theme" {
 			value := strings.ToLower(text(2))
-			for _, name := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass"} {
+			for _, name := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass", "Ubuntu", "Amiga"} {
 				if strings.ToLower(name) == value {
 					p[k] = name
 					return resI32(0)
