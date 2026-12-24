@@ -182,6 +182,20 @@ def bake_ao(obs, distance=6, samples=48, ground=0.0):
     if ground is not None: bpy.data.objects.remove(pl)
 
 
+def mend_ao(ob, lo, hi, dark=.42, keep=.82):
+    """Points of a level floor (runtime height lo..hi) that lie under something else bake black and would drag their triangles into
+    dark rays: they take the shade of their lit neighbours, a little darker."""
+    me = ob.data; col = me.color_attributes['Color'].data; near = {}
+    for e in me.edges: a, b = e.vertices; near.setdefault(a, []).append(b); near.setdefault(b, []).append(a)
+    floor = [v.index for v in me.vertices if lo <= v.co.z <= hi]; value = {i: col[i].color[0] for i in floor}; lit = {i for i in floor if value[i] >= dark}
+    while len(lit) < len(floor):
+        found = {i: [value[j] for j in near.get(i, ()) if j in lit] for i in floor if i not in lit}; found = {i: v for i, v in found.items() if v}
+        if not found: break
+        for i, v in found.items(): value[i] = max(dark, keep * sum(v) / len(v))
+        lit |= set(found)
+    for i in floor: col[i].color = (value[i],) * 3 + (1,)
+
+
 def export(obs, path):
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs: o.select_set(True)

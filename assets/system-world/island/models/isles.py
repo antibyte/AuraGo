@@ -94,7 +94,7 @@ def light(K, q):
         for z in (-.15, 0, .15): M.box((0, .43, z), (1.9, .05, .13), 'wood', bevel=.012 if q == 0 else 0)
         for y in (.62, .76): M.box((0, y, -.24), (1.9, .10, .04), 'wood', bevel=.012 if q == 0 else 0)
         for x in (-.72, .72): M.box((x, .58, -.22), (.06, .50, .05), 'bronze')
-    placed(M, b, math.radians(35), bench); G.stop('bench', 64.4, 235.6, 1.8)
+    placed(M, b, math.radians(196), bench); G.stop('bench', 64.4, 235.6, 1.8)
     d = G.at(61.6, 231.9); G.block(61.6, 231.9, .9)
     def dinghy():
         t = np.linspace(0, 1, N(q, 26, 14, 7)); w = .62 * np.clip(1 - np.abs(2 * t - .82) ** 2.6 * .62, .0, 1) ** .8 * (1 - S01(.82, 1, t) ** 2); S = np.linspace(-1, 1, N(q, 15, 9, 5)); H = .50 + .06 * np.abs(2 * t - 1); P = np.array([[(-1.35 + 2.7 * t[i], H[i] * (1 - abs(s) ** 2.4) + .02, w[i] * np.sign(s) * abs(s) ** .72) for s in S] for i in range(len(t))]); M.grid(P, 'white', mats=lambda i, j: 'lacquer' if abs(j - (len(S) - 2) / 2) < len(S) * .16 else 'white'); M.tube(np.array([(x, y + .02, 0) for x, y in P[:, len(S) // 2, :2]]), .022, 'wood', N(q, 7, 4, 3)); [M.tube(P[:, e], .024, 'wood', N(q, 7, 4, 3)) for e in (0, -1)]; M.grid(np.array([P[0], P[0] * [1, 0, 1]]), 'wood', flip=True)
@@ -210,9 +210,11 @@ def ruin(K, q):
     G = Ground('ruin'); M = K['structure']; jetty(K, G, q); steps(M, G, q, G.I['trails'][0], 'ashlar', rail=1, wide=1.6); steps(M, G, q, G.I['trails'][1], 'ashlar', wide=1.3); X, Z = -200.8, 89.8; c = G.at(X, Z); c[1] = 10.2; r = random.Random(4); R = 5.0
     # Three worn round steps, a mosaic floor, ten columns: six carry the broken ring, two are stumps, two lie in the grass.
     n = N(q, 72, 40, 20); jag = lambda y, rad, s: rise(outline(n, rad, rad, 2) * (1 + .010 * np.sin(np.arange(n) * 2.7 + s) + .006 * np.sin(np.arange(n) * 7.1))[:, None], y)
-    prof = [(6.5, -.6), (6.5, .13), (6.42, .17), (6.0, .17), (5.98, .30), (5.9, .34), (5.55, .34), (5.53, .47), (5.45, .51)]; M.grid(np.array([jag(y, rad, i // 3) for i, (rad, y) in enumerate(prof)] + [jag(.51, 3.05, 9), jag(.512, 2.1, 9), jag(.512, .02, 9)]) + c, 'ashlar', close_u=True, mats=lambda i, j: 'ashlar' if i < 8 else 'paving' if i == 8 else 'stone' if i == 9 else 'paving')
+    prof = [(6.5, -.6), (6.5, .13), (6.42, .17), (6.0, .17), (5.98, .30), (5.9, .34), (5.55, .34), (5.53, .47), (5.45, .51)]; inner = N(q, [5.3, 4.95, 4.6, 4.3, 3.9, 3.5, 3.16, 3.05, 2.94, 2.6, 2.24, 2.1, 1.96, 1.6, 1.25, .95, .70, .02], [4.9, 4.3, 3.6, 3.05, 2.6, 2.1, 1.5, .8, .02], [3.05, 2.1, .02])
+    # the baked shade lives in the points of the floor: close rings, and none of them left black under a column, an inlay or the altar
+    M.grid(np.array([jag(y, rad, i // 3) for i, (rad, y) in enumerate(prof)] + [jag(.51 if rad > 2.5 else .512, rad, 9) for rad in inner]) + c, 'ashlar', close_u=True, mats=lambda i, j: 'ashlar' if i < 8 else 'stone' if 2.1 < ([5.45] + inner)[i - 8] <= 3.05 else 'paving'); M.mend = (c[1] + .505, c[1] + .5125)
     for i, (rad, y) in enumerate(((6.45, .17), (5.95, .34), (5.5, .51))): G.deck(X, Z, rad, c[1] + y)
-    for k in range(N(q, 16, 8, 0)): a = k * TAU / 16; M.tube([c + [2.15 * math.sin(a), .515, 2.15 * math.cos(a)], c + [3.0 * math.sin(a), .515, 3.0 * math.cos(a)]], .030, 'copper' if k % 2 else 'bronze', 4, flat=.2)
+    for k in range(N(q, 16, 8, 0)): a = k * TAU / 16 + .25 * TAU / n; M.tube([c + [2.15 * math.sin(a), .515, 2.15 * math.cos(a)], c + [3.0 * math.sin(a), .515, 3.0 * math.cos(a)]], .030, 'copper' if k % 2 else 'bronze', 4, flat=.2)
     ring(M, c[1] + .513, 2.12, .022, 'bronze', q, (c[0], c[2])); ring(M, c[1] + .513, 3.03, .022, 'bronze', q, (c[0], c[2])); flutes = N(q, 40, 20, 10); H = 4.3
     def column(M, h, cap, broken=0, seed=0):
         w = np.linspace(0, TAU, flutes, endpoint=False); f = 1 - (.055 * (np.arange(flutes) % 2) if q < 2 else 0); ys = np.linspace(0, h, N(q, 9, 5, 3)); rows = [np.stack([(.36 - .055 * (y / H) ** 1.4) * f * np.sin(w), 0 * w + .20 + y, (.36 - .055 * (y / H) ** 1.4) * f * np.cos(w)], -1) for y in ys]
@@ -227,7 +229,7 @@ def ruin(K, q):
         if state[k] == 0: lathe(M, [(.50, 0), (.50, .07), (.46, .10), (.43, .14), (.36, .20), (0, .20)], q, 'ashlar', p, (28, 14, 7)); G.block(X + R * math.sin(a), Z + R * math.cos(a), .5); continue
         h = {1: H, 2: 2.35, 3: 1.05}[state[k]]; placed(M, p, a, lambda: column(M, h, state[k] == 1, state[k] > 1, k)); G.block(X + R * math.sin(a), Z + R * math.cos(a), .56)
     a = np.linspace(ang[0] - .16, ang[5] + .10, N(q, 60, 30, 14)); y0 = c[1] + .51 + H + .53; band = [(-.42, 0), (.42, 0), (.42, .32), (.47, .34), (.47, .62), (.62, .70), (.64, .80), (.30, .84), (-.42, .84)]
-    P = np.array([[(c[0] + (R + d) * math.sin(b), y0 + y - (.0 if y < .5 else .30 * S01(.55, 1, abs(2 * i / (len(a) - 1) - 1)) * (1 + .5 * math.sin(i * 1.9))), c[2] + (R + d) * math.cos(b)) for d, y in band] for i, b in enumerate(a)]); M.grid(P, 'ashlar', close_u=True, caps=True, flip=False, smooth_=True)
+    P = np.array([[(c[0] + (R + d) * math.sin(b), y0 + y - (.0 if y < .5 else .30 * S01(.55, 1, abs(2 * i / (len(a) - 1) - 1)) * (1 + .5 * math.sin(i * 1.9))), c[2] + (R + d) * math.cos(b)) for d, y in band] for i, b in enumerate(a)]); M.grid(P, 'ashlar', close_u=True, caps=True, flip=True, smooth_=True)
     if q < 2: [M.box((c[0] + (R + .56) * math.sin(b), y0 + .66, c[2] + (R + .56) * math.cos(b)), (.13, .09, .12), 'ashlar', yaw=b) for b in np.arange(a[3], a[-3], .058 * (1 + q))]
     # Altar with a flame, fallen drums, blocks, jars.
     lathe(M, [(.75, .51), (.75, .66), (.62, .70), (.52, .80), (.48, 1.20), (.60, 1.32), (.64, 1.42), (0, 1.42)], q, 'stone', c, (36, 18, 9)); lathe(M, [(.14, 1.42), (.12, 1.48), (.34, 1.58), (.42, 1.66), (.39, 1.67), (.28, 1.60), (0, 1.56)], q, 'bronze', c, (32, 16, 8)); K['flame-0'].tube([c + [0, 1.58, 0], c + [0, 1.64, 0]], [.14, .11], 'warm', 8); K.pivot['flame-0'] = c + [0, 1.6, 0]; G.block(X, Z, .85); G.stop('altar', X + 1.2, Z + 1.0, 2.2)

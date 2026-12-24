@@ -77,7 +77,7 @@ def make(SET, OUT, LOOK, sheet, ground=lambda n: 0.0, distance=2.5, scene=None):
                 shift += hi[0] + .7; scene and scene(name)
             else:
                 if q == 0 and Mesh.plants: save_plants(f'{OUT}/{name}-plants.json')
-                g = ground(name); extra = scene(name) if scene else []; bake_ao(all_, distance=distance, samples=24, ground=g); [bpy.data.objects.remove(o) for o in extra]
+                g = ground(name); extra = scene(name) if scene else []; bake_ao(all_, distance=distance, samples=24, ground=g); [mend_ao(obs[part], *M.mend) for part, M in K.parts.items() if getattr(M, 'mend', None)]; [bpy.data.objects.remove(o) for o in extra]
                 if K.clips: animate(obs, K.clips); path = f'{OUT}/{name}-lod{q}.glb'; bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=True, export_animation_mode='ACTIONS', export_vertex_color='ACTIVE', export_all_vertex_colors=False); print('EXPORT', os.path.basename(path), 'KB', os.path.getsize(path) // 1024)
                 else: export(all_, f'{OUT}/{name}-lod{q}.glb')
                 [bpy.data.objects.remove(o) for o in all_]; [bpy.data.actions.remove(a) for a in list(bpy.data.actions)]
