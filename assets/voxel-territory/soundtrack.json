@@ -1994,14 +1994,103 @@
     "peak_4x": 0.8051
   },
   "foley/fall": {
-    "model": "eleven_text_to_sound_v3",
-    "generation_id": "WTcmufhrFmRN94ywYjws",
-    "prompt": "Large stone building collapsing into itself, swelling thunderous cascade of concrete and bricks in open air.",
-    "master_sha256": "9ea5d90dd71cc2eb15b60fc82f97f0c6e2bfb8acb0f82285eaa9f5b703aa225e",
-    "sha256": "c6170a55a7a794480bede44843521c74c4edac6b0439f2e2f0bf0417592c7b7f",
-    "duration_seconds": 3.28,
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. A heavy brick town house facade buckles out into the street. Instant stony splitting cracks into one enormous dense crumbling crash, two weighty impacts as the wall folds onto cobbles in the first second, then hundreds of uneven bricks and mortar fragments tumble and settle, a few individual pebbles clicking to rest. Strong full lower midrange and genuine weight. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "3c629226c25fb9440a31ecdf48c916baef88128191fc96ca8af0bb89cf31476e",
+    "start_ms": 436,
+    "speed_percent": 83,
+    "rumble_ms": 1210,
+    "stones_ms": [
+      16490,
+      10010,
+      1650,
+      18570,
+      4580
+    ],
+    "sha256": "0fcc9f0f6932ea289249ec13a3a1984cbc4d7fc950214d3ea21230af3cccf81e",
+    "duration_seconds": 3.35,
     "channels": 1,
-    "peak_4x": 0.82976
+    "peak_4x": 0.83632
+  },
+  "foley/fall-2": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. An old wood and plaster floor collapses. The recording opens immediately on a thick timber beam splitting with a dry woody tearing crack, old floorboards splinter in quick sequence and an entire ceiling lands with a deep, cushioned body of rubble, broken planks knocking together and gritty plaster pattering to a stop. A single organic chaotic event. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "1d9fb53b36c9f9ace604a968a22f17da6825d8d783656802c33faf1fc8f57163",
+    "start_ms": 314,
+    "speed_percent": 79,
+    "rumble_ms": 719,
+    "stones_ms": [
+      8260,
+      3060,
+      20000,
+      11640,
+      150
+    ],
+    "sha256": "84359ae49ee679ca4187fa6a34be3f325cec183db07f29eeb1d66a3915f5c22a",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.69865
+  },
+  "foley/fall-3": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. Part of a massive stone building gives way. Immediate low grinding fracture and the deep rolling roar of great blocks shearing loose. A big uneven landslide of stones hits hard ground in a staggered pair of broad bassy crashes, tumbling stone-on-stone knocks then smaller chunks bounce, rattle and go quiet. Natural earth-shaking physical weight. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "09cadd2235094373a71d17623d946d0d18f1b773122e0149c3a322c8492fbea8",
+    "start_ms": 688,
+    "speed_percent": 96,
+    "stones_ms": [
+      14890,
+      18600,
+      24990,
+      13180,
+      20010
+    ],
+    "sha256": "cb310a6b9b9ead83b6fc084a16ad17203ffaca05a2ac3a8ec00bb458c4a87269",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.53165
+  },
+  "foley/fall-4": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. A tile roof caves in. Two abrupt thick wood snaps at the start, then the weighty roof lands hard across the floor in a granular broad crash, terracotta tiles slide, shatter against brickwork and fall in a cascading uneven clatter that recedes into a few small chips settling. Warm detailed sound with clear low impacts underneath. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "92c7c9417682510092f5536c453bdcf54f17eb26b6b03d0778ddd27c2b50e1dd",
+    "start_ms": 448,
+    "speed_percent": 78,
+    "rumble_ms": 1940,
+    "stones_ms": [
+      13180,
+      11660,
+      27870,
+      8210,
+      6160
+    ],
+    "sha256": "f4d8c8e81451be38ad44ff1455c7ac28dd02895f3bf95487bbf8e27ef3d26efa",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.6737
+  },
+  "foley/fall-5": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. A masonry stairwell and two floors of a damaged building collapse downward in succession. A sudden dry rupture at the start, a heavy hollow whump, a brief grinding crunch and a much deeper second impact as the next floor falls in, muted percussive concrete chunks and loose stones rolling to rest. Chest-felt low rumble and crisp, irregular rubble texture. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "61952c07be91262d0538920830bf9b61f0f363aaadfad38187d4c7eb2830fdaf",
+    "start_ms": 348,
+    "speed_percent": 81,
+    "rumble_ms": 1450,
+    "stones_ms": [
+      18590,
+      16490,
+      14900,
+      21930,
+      24970
+    ],
+    "sha256": "c6686dc138eef244674504d4b01ae727d36a8c2976b354cad72b91f27334b809",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.66239
   },
   "foley/branches": {
     "model": "eleven_text_to_sound_v3",
@@ -6205,9 +6294,9 @@
     "source": "OpenAI Sound",
     "loop": false,
     "master_sha256": "2fab9310e2bf1f8641c933a6ed4ecbe2cf0d3a10cc36b0fb6c3aa95b380b5f58",
-    "sha256": "853f49adcca7ad982349c5ce0bbe074f5f5b941b6f77ca1dddc6a3d55f7d3a3b",
+    "sha256": "068a540c45e68354256bbd5a22ede6cad8aa3a3555ae5c4873fb13222ffab755",
     "duration_seconds": 0.415,
     "channels": 1,
-    "peak_4x": 0.68079
+    "peak_4x": 0.65845
   }
 }

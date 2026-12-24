@@ -63,10 +63,14 @@ Maintain offline source material and reproducible preparation for the original g
   and smoke hiss. See `foley/README.md` for the source names. Pin inputs and
   outputs in `soundtrack.json` and retain the Pixabay attribution for its two
   sources. Without originals, `master.py` verifies the shipped encodes in place.
-- `masters/foley/shot-*.wav` contains five approved OpenAI Sound mixes. Preserve the
-  48 kHz mono PCM masters, including their attack and release. `master.py` encodes
-  them directly to Vorbis quality 6 with the shared decoded peak check.
-  Keep the WAV and Ogg hashes in `soundtrack.json`.
+- Preserve the five mono OpenAI Sound `masters/foley/shot-*.wav` originals at
+  48 kHz. Only the MG 42 gets a short treble envelope before Vorbis quality 6
+  encoding. Check its attack and hiss at both firing rates.
+- Keep the five stereo OpenAI Sound `masters/foley/fall*.wav` originals separate
+  from the archived `fall.mp3` and the player landing sound. The mono collapse
+  mixes use the third take for weight and CC0 stone contacts from `foley/blasts.json`.
+  Keep the per-take edits, WAV and Ogg digests in `soundtrack.json`. Check the
+  initial fracture and quiet release after Vorbis encoding.
 - `foley/sources.json` and `foley/source/` supply the eight original CC0 effects
   for shots and explosions. `soundtrack.json` maps their runtime names to `cc0_id`.
   `foley/blasts.json` records the CC0 demolition, outdoor crack, thunder and stone layers

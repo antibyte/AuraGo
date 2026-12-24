@@ -3,6 +3,9 @@
 The Luger, MP 40, Thompson, K43 and MG 42 reports were created for Voxel
 Territory with OpenAI Sound. The five mixes use only newly generated audio.
 
+The five building collapse mixes use original OpenAI Sound recordings and
+stone impacts from Joseph SARDIN's CC0 Fall of Stone recording linked below.
+
 The field radio bed and five breaking light bulb recordings were generated
 for Voxel Territory with ElevenLabs Text to Sound v3. The ten-second loop
 adds Morse signals and tuning whistles. Two glass takes mix in the short

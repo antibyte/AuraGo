@@ -2370,12 +2370,28 @@ async function sound() {
         assert.deepEqual(layers(out), [
             ['foley/rocket-launch.ogg', 0, 1], ['foley/shot2.ogg', 0, 0.51], ['foley/shot2.ogg', 0, 0.73],
         ]);
+        // A distant failure must not consume a take. Check both kinds of
+        // collapse, including the boundary between two shuffle cycles.
+        const fracture = { type: 'collapse', x: 3, z: 2, duration: 0.9, panes: [] };
+        const expectedFalls = ['', '-2', '-3', '-4', '-5'].map(t => 'foley/fall' + t + '.ogg');
+        const failures = [];
+        for (let i = 0; i < 10; i++) {
+            const parts = await hear([{ ...fracture, x: 100 }, { ...fracture, whole: i % 2 === 0 }]);
+            assert.equal(parts.length, 1, 'one audible collapse, no extra timed debris');
+            assert.equal(parts[0].at, context.currentTime);
+            failures.push(label(parts[0]));
+            parts[0].stop();
+            parts[0].onended();
+        }
+        for (const i of [0, 5]) assert.deepEqual(new Set(failures.slice(i, i + 5)), new Set(expectedFalls));
+        assert.notEqual(failures[4], failures[5], 'repeated collapse across cycles');
         // Saturate the explosion pool, then deliver a close fracture and landing.
         const busy = await hear([...Array.from({ length: 10 }, () => boomAt('bomb', 4)),
             { type: 'spall', x: 2, z: 1, duration: 0.4 },
-            { type: 'collapse', x: 3, z: 2, duration: 0.9, panes: [] },
+            fracture,
             { type: 'settle', x: 3, z: 2 }]);
-        for (const name of ['stone2', 'fall', 'rubble', 'impact'])
+        assert.equal(busy.filter(n => expectedFalls.includes(label(n))).length, 1, 'silent collapse during blasts');
+        for (const name of ['stone2', 'rubble', 'impact'])
             assert.ok(busy.some(n => label(n) === 'foley/' + name + '.ogg'), 'silent collapse ' + name);
         const far = await hear([boomAt('support', 145)]);
         assert.deepEqual(far.map(label), nearBlast, 'map-wide report lost under load');
