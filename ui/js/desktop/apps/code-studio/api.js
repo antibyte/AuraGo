@@ -153,13 +153,17 @@
             return gitApi('/api/code-studio/git/branch', null, changes ? { name, action } : undefined);
         },
         gitGraph: options => gitApi('/api/code-studio/git/graph', options),
-        gitStage: paths => gitApi('/api/code-studio/git/stage', null, { paths }),
-        gitUnstage: paths => gitApi('/api/code-studio/git/unstage', null, { paths }),
+        // The text of a file at "HEAD", ":0" to ":3" (stages of the index) or a commit. known: a blob whose text is already here.
+        gitFile: (path, ref, known, repository) => gitApi('/api/code-studio/git/file', { path, ref, ...(known ? { known } : {}) }, undefined, repository),
+        // The next text of the index. Refused when the index no longer has the blob it was made from.
+        gitStageContent: (path, blob, content, repository) => gitApi('/api/code-studio/git/stage-content', null, { path, expected_blob: blob, content }, repository),
+        gitStage: (paths, repository) => gitApi('/api/code-studio/git/stage', null, { paths }, repository),
+        gitUnstage: (paths, repository) => gitApi('/api/code-studio/git/unstage', null, { paths }, repository),
         gitDiscard: paths => gitApi('/api/code-studio/git/discard', null, { paths }),
         gitResolve: (path, action) => gitApi('/api/code-studio/git/resolve', null, { path, action }),
         gitInit: () => gitApi('/api/code-studio/git/init', null, {}),
         gitShow: (hash, repository) => gitApi('/api/code-studio/git/show', { hash }, undefined, repository),
-        gitBlame: (path, repository) => gitApi('/api/code-studio/git/blame', { path }, undefined, repository),
+        gitBlame: (path, repository) => gitApi('/api/code-studio/git/blame', { path, rev: 'HEAD' }, undefined, repository),
         // Workspaces and the SSH folder picker (unscoped, see workspace-model.js).
         workspaces: () => api('/api/code-studio/workspaces'),
         createWorkspace: body => api('/api/code-studio/workspaces', { method: 'POST', body: JSON.stringify(body) }),

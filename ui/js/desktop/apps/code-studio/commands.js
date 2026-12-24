@@ -234,9 +234,9 @@
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'blame-line', 'change-marks', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
-            'next-problem', 'previous-problem', '?search-next', '?search-previous']],
+            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 

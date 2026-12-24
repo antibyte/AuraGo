@@ -135,8 +135,8 @@
         if (change.worktree === 'D' && GIT_MODEL.conflictKind(change) === 'both-deleted') return undefined;
         revealGitEditor();
         return openFile(GIT_MODEL.workspacePath(state.gitRepository, change.path), true, tab => {
-            const line = String(editorValue(tab)).split('\n').findIndex(text => text.startsWith('<<<<<<< ')) + 1;
-            if (line) jumpToLine(line, 1, false);
+            const [block] = CONFLICTS.conflictBlocks(String(editorValue(tab)).split('\n'));
+            if (block) jumpToLine(block.start + 1, 1, false);
         });
     }
 

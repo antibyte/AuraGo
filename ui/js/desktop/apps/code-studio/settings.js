@@ -29,6 +29,9 @@
             formatOnSave: value.formatOnSave === true,
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
+            // Git in the editor: the bar beside changed lines, and who wrote the line of the caret.
+            changeMarks: value.changeMarks !== false,
+            blameLine: value.blameLine !== false,
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeAppearanceSettings(value)

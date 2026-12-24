@@ -15,6 +15,7 @@ function pureModel(name) {
 const KEYS = pureModel('shortcut-keys.js');
 const WORDS = pureModel('command-words.js');
 const OTHERS = fs.readdirSync(__dirname).filter(name => name.endsWith('.js') && name !== 'commands.js').map(name => {
+    if (name === 'change-commands.js') return read(name); // It has nothing but commands and the reasons they share.
     const lists = read(name).match(/^    registerStudioCommands\([^]*?^    \]\);/gm) || [];
     return lists.join('\n');
 }).join('\n');

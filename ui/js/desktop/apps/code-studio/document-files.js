@@ -45,12 +45,6 @@
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
         else if (was && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
-        // Blame line numbers belong to the saved file; hide the gutter until the text is the saved one again.
-        if (tab.blameOn && tab.modified && tab.blameLines) {
-            tab.blameLines = null;
-            tab.blameRequest = null;
-            applyGitBlame(tab);
-        } else if (tab.blameOn && was && !tab.modified && !tab.pendingSave) refreshGitBlame(tab);
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
