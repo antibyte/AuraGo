@@ -157,7 +157,7 @@
 
 /* The place of the button is always kept, so nothing moves when it appears. */
 .cs-problem-actions { display: flex; flex: none; align-self: flex-start; min-width: 20px; margin-left: auto; opacity: 0; }
-.cs-problem-actions > .cs-iconbtn { width: 20px; height: calc(var(--cs-row) - 4px); }
+.cs-problem-actions > .cs-iconbtn { width: 20px; height: calc(var(--cs-row) - 6px); }
 .cs-problem:is(:hover, :focus-within) > .cs-problem-actions { opacity: 1; }
 
 @container code-studio (width < 640px) {
