@@ -14,23 +14,25 @@ import (
 // text and never participate in validation, persistence or a correction prompt.
 type wasbasGenerationEvent struct {
 	Type  string       `json:"type"`
+	Path  string       `json:"path,omitempty"`
 	Text  string       `json:"text,omitempty"`
 	Error string       `json:"error,omitempty"`
 	Draft *wasbasDraft `json:"draft,omitempty"`
 }
 
 type wasbasGenerationStream struct {
-	w        http.ResponseWriter
-	cancel   context.CancelFunc
-	started  bool
-	failed   bool
-	bytes    int
-	line     strings.Builder
-	batch    strings.Builder
-	last     time.Time
-	activity time.Time
-	inCode   bool
-	thinking bool
+	w         http.ResponseWriter
+	cancel    context.CancelFunc
+	started   bool
+	failed    bool
+	bytes     int
+	line      strings.Builder
+	batch     strings.Builder
+	last      time.Time
+	activity  time.Time
+	inCode    bool
+	thinking  bool
+	jsonReply bool
 }
 
 func (s *wasbasGenerationStream) send(event wasbasGenerationEvent) {
@@ -62,6 +64,7 @@ func (s *wasbasGenerationStream) begin(attempt int) {
 	}
 	s.bytes = 0
 	s.inCode, s.thinking = false, false
+	s.jsonReply = false
 	s.last = time.Time{}
 	s.activity = time.Time{}
 	s.line.Reset()
@@ -89,7 +92,7 @@ var wasbasSourceStart = regexp.MustCompile(`(?i)^(?:'|(?:rem|option|import|dim|c
 // arbitrary provider chunks are handled before anything reaches the browser.
 func (s *wasbasGenerationStream) receive(delta string) {
 	s.bytes += len(delta)
-	if s.failed || s.bytes > wasbasDraftBytes {
+	if s.failed || s.jsonReply || s.bytes > wasbasDraftBytes {
 		return
 	}
 	for len(delta) > 0 {
@@ -109,6 +112,11 @@ func (s *wasbasGenerationStream) receive(delta string) {
 			continue
 		}
 		trimmed := strings.TrimSpace(line)
+		if !s.inCode && (strings.HasPrefix(trimmed, "{") || strings.EqualFold(trimmed, "```json")) {
+			// A tool response is only shown as validated draft files after the batch succeeds.
+			s.jsonReply = true
+			return
+		}
 		if strings.HasPrefix(trimmed, "```") {
 			s.inCode = !s.inCode && !strings.EqualFold(trimmed, "```json")
 			continue

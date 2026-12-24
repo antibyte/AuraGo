@@ -68,10 +68,11 @@ func TestWasBasLibraryBrowser(t *testing.T) {
 		if(m.disabled||m.value!=='demo-model'||!m.list.options.length)return false;
 		p.value='';p.dispatchEvent(new Event('change'));
 		const prompt=document.querySelector('[data-agent=prompt]');prompt.value='Show the explosion sprite';prompt.dispatchEvent(new Event('input'));
-		return m.value==='test' && !!document.querySelector('[data-agent=assets]:checked')?.offsetWidth;
+		return m.value==='test' && !!document.querySelector('[data-agent=assets]:enabled:not(:checked)')?.offsetWidth;
 	}`).Bool() {
 		t.Fatal("route did not populate model")
 	}
+	click("[data-agent=assets]")
 	wbxShot(t, page, "wasbas-provider")
 	click("[data-agent=submit]")
 	wbnbWait(t, page, "generated image", `()=>document.querySelector('.wb-app .cm-content')?.textContent.includes('gmExplosion') && !!document.querySelector('.wb-tab[data-dirty=true]')`)
