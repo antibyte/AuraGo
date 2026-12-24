@@ -71,8 +71,8 @@
 .cs-git-message > textarea::placeholder { color: var(--cs-muted); opacity: 1; }
 .cs-git-message > textarea::selection { background: var(--cs-selection-strong); color: transparent; }
 
-/* The words of a blocked button say what is missing, so they stay readable. Flat, or it would look like one that works. */
-.cs-git :is(.cs-btn.is-primary, .cs-git-commit-row > .cs-btn):is(:disabled, [aria-disabled="true"]):not([data-git-moment]) { background: none; box-shadow: inset 0 0 0 1px var(--cs-line); color: var(--cs-muted); opacity: 1; }
+/* The arrow beside a blocked commit button looks like it. */
+.cs-git-commit-row > .cs-btn:not(.is-primary):is(:disabled, [aria-disabled="true"]):not([data-git-moment]) { background: none; box-shadow: inset 0 0 0 1px var(--cs-line); color: var(--cs-muted); opacity: 1; }
 .code-studio [data-git-write][data-git-moment] { opacity: 1; }
 
 .cs-git-commit-row { display: flex; gap: 6px; }

@@ -117,12 +117,6 @@
         if (typeof notify === 'function') notify({ title: tr('codeStudio.title', 'Code Studio'), message });
         flashStatus(message, 6000);
     }
-    // A failed save keeps the tab dirty (saveTab never clears modified on error); remote workspaces also get a toast.
-    function workspaceSaveFailed(tab, err) {
-        if (!workspaceIsRemote() || !tab) return;
-        const error = workspaceErrorText(workspaceErrorKind(err), { path: tab.path });
-        workspaceToast(tr('codeStudio.workspaceSaveFailedToast', '{{file}} was not saved. {{error}} Your changes stay in the tab.', { file: baseName(tab.path), error }));
-    }
 
     // --- Banner ----------------------------------------------------------------------------------------
 

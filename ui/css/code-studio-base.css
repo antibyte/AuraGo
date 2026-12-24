@@ -346,6 +346,8 @@
 .cs-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--cs-raise-3); }
 .cs-btn.is-primary { background: var(--cs-primary); color: var(--cs-primary-ink); }
 .cs-btn.is-primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--cs-primary-hover); }
+/* Its words often say what is missing, so they stay readable. Flat, or it would look like one that works. */
+.cs-btn.is-primary:is(:disabled, [aria-disabled="true"]):not([data-git-moment]) { background: none; box-shadow: inset 0 0 0 1px var(--cs-line); color: var(--cs-muted); opacity: 1; }
 .cs-btn.is-ai { background: var(--cs-ai-fill); color: var(--cs-ai-contrast); }
 .cs-btn.is-ai:hover:not(:disabled, [aria-disabled="true"]) { background: var(--cs-ai-hover); }
 .cs-btn.is-danger { background: var(--cs-danger-soft); color: color-mix(in srgb, var(--cs-danger) 80%, var(--cs-text)); }
