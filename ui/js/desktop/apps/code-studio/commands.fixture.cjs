@@ -41,7 +41,8 @@ function loadCommands(language, env) {
         pinTabLabel: () => texts['codeStudio.pinTab'] || 'Pin tab',
         closeAllLabel: () => texts['codeStudio.closeAll'] || 'Close all',
         runEntryLabel: () => 'orbit',
-        selectedRunEntry: () => null
+        selectedRunEntry: () => null,
+        gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing'
     };
     vm.runInNewContext(read('commands.js') + '\n' + OTHERS + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
     return {

@@ -428,12 +428,12 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	check("zen exit button leaves zen mode", `()=>csRoot().dataset.zen==='false' && csState().zenMode===false`)
 
 	// The Git view takes the left dock, beside the editor over the full height.
-	page.MustEval(`async()=>{csRoot().querySelector('[data-activity="git"]').click();await csWait(()=>csRoot().querySelector('.cs-git-change'),10000);}`)
+	page.MustEval(`async()=>{csRoot().querySelector('[data-activity="git"]').click();await csWait(()=>csRoot().querySelector('[data-git-file]'),10000);}`)
 	snapshot("cs-04-git")
 	check("the Git view fills the left dock beside the editor", `()=>{const dock=csRoot().querySelector('.cs-dock[data-dock="left"]'),d=dock.getBoundingClientRect(),git=csRoot().querySelector('[data-git-panel]').getBoundingClientRect(),center=csRoot().querySelector('.cs-center').getBoundingClientRect();return dock.contains(csRoot().querySelector('[data-git-panel]')) && Math.abs(d.top-center.top)<1 && Math.abs(d.height-center.height)<1 && git.bottom<=d.bottom+1 && git.height>d.height-60 && d.right<=center.left;}`)
 	check("the file tree gives way to the Git view", `()=>csShown(csView('git')) && !csShown(csView('files'))`)
 	check("git badge shows change count", `()=>csRoot().querySelector('[data-activity="git"] .cs-rail-badge')?.textContent==='2'`)
-	page.MustEval(`async()=>{csRoot().querySelector('.cs-git-change').click();await csWait(()=>csRoot().querySelector('.cs-diff-view'),10000);}`)
+	page.MustEval(`async()=>{csRoot().querySelector('[data-git-file]').click();await csWait(()=>csRoot().querySelector('.cs-diff-view'),10000);}`)
 	snapshot("cs-05-diff")
 	check("diff view can be closed back to the editor", `()=>{const close=csRoot().querySelector('[data-diff-close]');if(!close)return false;close.click();return !!csRoot().querySelector('.cm-editor');}`)
 	page.MustEval(`()=>{csRoot().querySelector('[data-activity="git"]').click();}`)

@@ -13,11 +13,8 @@ func TestDesktopCodeStudioCursorI18n(t *testing.T) {
 	source := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, want := range []string{
 		"tr('codeStudio.cursorPosition', undefined, { line, column: col })",
-		"tr('desktop.bytes', undefined, { count: n })",
-		"tr('desktop.kib', undefined, { count:",
-		"tr('desktop.mib', undefined, { count:",
-		"tr('desktop.gib', undefined, { count:",
-		"tr('desktop.tib', undefined, { count:",
+		"const units = ['desktop.bytes', 'desktop.kib', 'desktop.mib', 'desktop.gib', 'desktop.tib'];",
+		"tr(units[unit], undefined, { count:",
 	} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("code studio cursor i18n missing marker %q", want)

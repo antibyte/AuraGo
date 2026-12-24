@@ -409,50 +409,13 @@
 
     // --- Switching -----------------------------------------------------------------------------
 
-    function chooseWorkspaceSwitch(count, label) {
-        return new Promise(resolve => {
-            const instance = state;
-            const overlay = document.createElement('div');
-            overlay.className = 'cs-modal-backdrop';
-            overlay.innerHTML = `<div class="cs-modal cs-ws-dirty" role="alertdialog" aria-modal="true" aria-labelledby="cs-ws-dirty-title" aria-describedby="cs-ws-dirty-text">
-                <h2 class="cs-ws-dialog-title" id="cs-ws-dirty-title">${esc(tr('codeStudio.workspaceDirtyTitle', 'Unsaved changes'))}</h2>
-                <p id="cs-ws-dirty-text">${esc(tr('codeStudio.workspaceDirtyPrompt', '{{count}} files have unsaved changes. Save them before switching to {{workspace}}?', { count, workspace: label }))}</p>
-                <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn" data-choice="cancel">${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn is-danger" data-choice="discard">${esc(tr('codeStudio.discard', 'Discard'))}</button>
-                    <button type="button" class="cs-btn is-primary" data-choice="save"${canWrite(instance) ? '' : ' disabled'}>${esc(tr('codeStudio.saveAll', 'Save All'))}</button>
-                </div>
-            </div>`;
-            document.body.appendChild(overlay);
-            const release = trapDialogFocus(overlay);
-            let settled = false;
-            let unregister = () => {};
-            const done = choice => {
-                if (settled) return;
-                settled = true;
-                unregister();
-                overlay.remove();
-                release();
-                resolve(choice);
-            };
-            runWithInstance(instance, () => { unregister = registerDisposer(() => done('cancel')); });
-            overlay.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => done(button.dataset.choice)));
-            overlay.addEventListener('click', event => { if (event.target === overlay) done('cancel'); });
-            overlay.addEventListener('keydown', event => {
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                event.stopPropagation();
-                done('cancel');
-            });
-            (overlay.querySelector('[data-choice="save"]:not([disabled])') || overlay.querySelector('[data-choice="cancel"]')).focus();
-        });
-    }
-
     // Dirty tabs ask Save all / Discard / Cancel; pending saves finish before the workspace id changes.
     async function workspaceSettleTabs(target, next) {
         const dirty = target.openTabs.filter(tab => tab.modified && !isVirtualTab(tab));
         if (dirty.length) {
-            const choice = await runWithInstance(target, () => chooseWorkspaceSwitch(dirty.length, workspaceDisplayLabel(next)));
+            const choice = await runWithInstance(target, () => askUnsaved(dirty, canWrite() ? {
+                message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace: workspaceDisplayLabel(next) })
+            } : {}));
             if (choice === 'cancel' || !isLiveInstance(target)) return false;
             if (choice === 'save' && !await runWithInstance(target, () => saveAllFiles())) {
                 if (isLiveInstance(target)) runWithInstance(target, () => workspaceToast(tr('codeStudio.workspaceSwitchFailed', 'Could not open {{workspace}}: {{error}}', { workspace: workspaceDisplayLabel(next), error: tr('codeStudio.unsavedChanges', 'Unsaved changes') })));

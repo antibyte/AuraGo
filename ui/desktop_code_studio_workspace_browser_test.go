@@ -143,9 +143,9 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 	}`)
 
 	run("dirty switch asks first", `async()=>{
-		const ask=async()=>{csDeck().querySelector('[data-ws-switcher]').click();(await csWait(()=>document.querySelector('.cs-ws-menu [role="menuitemradio"][aria-checked="false"]'),3000)).click();return csWait(()=>document.querySelector('.cs-ws-dirty'),3000);};
+		const ask=async()=>{csDeck().querySelector('[data-ws-switcher]').click();(await csWait(()=>document.querySelector('.cs-ws-menu [role="menuitemradio"][aria-checked="false"]'),3000)).click();return csWait(()=>document.querySelector('.cs-ask'),3000);};
 		(await ask()).querySelector('[data-choice="cancel"]').click();
-		await csWait(()=>!document.querySelector('.cs-ws-dirty'),2000);
+		await csWait(()=>!document.querySelector('.cs-ask'),2000);
 		if(csState().workspaceId!=='ws-1')throw new Error('cancel switched anyway');
 		(await ask()).querySelector('[data-choice="discard"]').click();
 		await csWait(()=>csState().workspaceId==='local'&&csRoot().querySelector('[data-status-remote]').dataset.remoteState==='local',8000);

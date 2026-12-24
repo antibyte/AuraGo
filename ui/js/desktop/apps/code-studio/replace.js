@@ -107,9 +107,8 @@
         return (segments || []).map(segment => (segment.match ? segment.insert : segment.text)).join('');
     }
 
-    // The parts one result row shows for one occurrence: the text before it (indentation dropped,
-    // long prefixes shortened), the old text, the new text and the rest of the line. Other matches on
-    // the same line stay plain.
+    // The parts one result row shows for one occurrence: the text before it without its indentation, the
+    // old text, the new text and the rest of the line. Other matches on the same line stay plain.
     function replaceMatchPreview(segments, occurrence) {
         let before = '';
         let after = '';
@@ -125,9 +124,7 @@
             if (found) after += segment.text;
             else before += segment.text;
         });
-        before = before.replace(/^\s+/, '');
-        if (before.length > 40) before = '…' + before.slice(-39);
-        return { before, old: found ? found.text : '', next: found ? found.insert : '', after };
+        return { before: before.replace(/^\s+/, ''), old: found ? found.text : '', next: found ? found.insert : '', after };
     }
 
     // The server sends the line as grep printed it; indentation and a trailing CR do not count.
@@ -176,6 +173,16 @@
         });
         if (!applied.length) return { status: 'nomatch', changes: [], count: 0, content: text };
         return { status: 'ok', changes: applied, count: applied.length, content: out + text.slice(cursor) };
+    }
+
+    // The changes that take planned changes back, for the text they produced.
+    function invertReplace(content, changes) {
+        let shift = 0;
+        return changes.map(change => {
+            const from = change.from + shift;
+            shift += change.insert.length - (change.to - change.from);
+            return { from, to: from + change.insert.length, insert: content.slice(change.from, change.to) };
+        });
     }
 
     // Search results for an open buffer: the lines where the RegExp finds a non-empty match.
@@ -232,29 +239,28 @@
         return snapshot ? snapshot.state.doc.toString() : editorValue(tab);
     }
 
-    // Results for open files come from their buffers: the server only sees the files on disk, and a
-    // replace needs the line numbers of the buffer it changes. Files the server did not list stay out.
-    function overlayOpenTabResults(results) {
-        const list = Array.isArray(results) ? results : [];
+    // Results for open files come from their buffers: the server only sees the files on disk, and a replace needs the line
+    // numbers of the buffer it changes. covers(path) says whether an unsaved file the server did not list belongs to the
+    // search too.
+    function overlayOpenTabResults(results, covers) {
         const regex = buildReplaceRegExp(state.searchQuery, state.searchOptions);
-        if (!regex) return list;
+        if (!regex) return results;
         const open = new Map();
         state.openTabs.forEach(tab => {
-            if (tab && !projectReplaceIsVirtual(tab) && !open.has(tab.path)) open.set(tab.path, tab);
+            if (tab && tab.path && !projectReplaceIsVirtual(tab) && !open.has(tab.path)) open.set(tab.path, tab);
         });
-        if (!open.size) return list;
         const out = [];
         const done = new Set();
-        list.forEach(result => {
+        const listBuffer = tab => {
+            done.add(tab.path);
+            out.push(...bufferSearchResults(tab.path, projectReplaceTabText(tab), regex, SEARCH_LIMIT));
+        };
+        results.forEach(result => {
             const path = normalizeCodeStudioPath(result.path);
-            const tab = open.get(path);
-            if (!tab) {
-                out.push(result);
-            } else if (!done.has(path)) {
-                done.add(path);
-                out.push(...bufferSearchResults(result.path, projectReplaceTabText(tab), regex, 200));
-            }
+            if (!open.has(path)) out.push(result);
+            else if (!done.has(path)) listBuffer(open.get(path));
         });
+        open.forEach((tab, path) => { if (tab.modified && !done.has(path) && covers(path)) listBuffer(tab); });
         return out;
     }
 
@@ -296,106 +302,76 @@
     }
 
     function projectReplaceRowMarkup() {
-        const label = tr('codeStudio.replacePlaceholder', 'Replace');
-        return `<div class="cs-search-replace-row" data-search-replace-row>
-            <input class="cs-field" name="replace" data-search-replace-input value="${esc(state.searchReplaceText || '')}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false">
-            <button type="button" class="cs-iconbtn is-small" data-search-replace-all title="${esc(tr('codeStudio.replaceAll', 'Replace All'))}">${csIcon('replace-all', 14)}<span class="cs-sr">${esc(tr('codeStudio.replaceAll', 'Replace All'))}</span></button>
+        const label = tr('codeStudio.replaceWith', 'Replace with');
+        const all = tr('codeStudio.replaceAll', 'Replace All');
+        return `<div class="cs-search-replace-row" data-search-replace-row hidden>
+            <div class="cs-field"><input name="replace" data-search-replace-input placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="cs-iconbtn is-small" data-search-replace-all aria-label="${esc(all)}">${csIcon('replace-all', 14)}</button></div>
             <span class="cs-search-replace-hint" data-search-replace-hint aria-live="polite"></span>
         </div>`;
     }
 
-    function projectReplaceResultsMarkup() {
-        const job = projectReplaceJob();
-        const replaceLabel = tr('codeStudio.replaceOne', 'Replace');
-        const fileLabel = tr('codeStudio.replaceInFile', 'Replace in File');
-        return projectReplaceGroups(job).map(group => {
-            const head = `<div class="cs-replace-file" data-replace-file="${esc(group.path)}">
-                <span class="cs-replace-file-name" title="${esc(group.path)}"><strong>${esc(group.label)}</strong><em class="cs-replace-count">${esc(group.count)}</em></span>
-                <button type="button" class="cs-replace-action" data-replace-file-action data-replace-path="${esc(group.path)}" data-replace-count="${esc(group.count)}" title="${esc(fileLabel)}">${esc(fileLabel)}</button>
-            </div>`;
-            const rows = group.rows.map(row => {
-                const open = (code, tail) => `<button type="button" class="cs-replace-preview" data-search-path="${esc(group.path)}" data-search-line="${esc(row.line)}" title="${esc(group.label)}:${esc(row.line)}"><em class="cs-search-line">${esc(row.line)}</em><code>${code}</code>${tail || ''}</button>`;
-                if (!row.matches) {
-                    const tail = job ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '';
-                    return `<div class="cs-replace-match is-nomatch">${open(esc(row.preview.trim()), tail)}</div>`;
-                }
-                let html = '';
-                for (let occurrence = 0; occurrence < row.matches; occurrence += 1) {
-                    const parts = replaceMatchPreview(row.segments, occurrence);
-                    const code = `${esc(parts.before)}<del class="cs-replace-old">${esc(parts.old)}</del><ins class="cs-replace-new">${esc(parts.next)}</ins>${esc(parts.after)}`;
-                    html += `<div class="cs-replace-match">${open(code)}<button type="button" class="cs-replace-action" data-replace-one data-replace-path="${esc(group.path)}" data-replace-line="${esc(row.line)}" data-replace-occurrence="${occurrence}" title="${esc(replaceLabel)}">${esc(replaceLabel)}</button></div>`;
-                }
-                return html;
-            }).join('');
-            return head + rows;
-        }).join('');
-    }
-
     function wireProjectReplaceControls(panel) {
-        const toggle = panel.querySelector('[data-search-replace-toggle]');
-        if (toggle) toggle.addEventListener('click', bind(() => toggleProjectReplace()));
-        const input = panel.querySelector('[data-search-replace-input]');
-        if (input) {
-            input.addEventListener('input', bind(event => {
-                state.searchReplaceText = event.target.value;
-                renderSearchResults();
-            }));
-        }
-        const all = panel.querySelector('[data-search-replace-all]');
-        if (all) all.addEventListener('click', bind(() => projectReplaceAll()));
+        panel.querySelector('[data-search-replace-toggle]').addEventListener('click', bind(() => toggleProjectReplace()));
+        panel.querySelector('[data-search-replace-all]').addEventListener('click', bind(() => projectReplaceAll()));
     }
 
-    function wireProjectReplaceResults(box) {
-        box.querySelectorAll('[data-replace-file-action]').forEach(button => {
-            button.addEventListener('click', bind(() => projectReplaceFile(button.dataset.replacePath)));
-        });
-        box.querySelectorAll('[data-replace-one]').forEach(button => {
-            button.addEventListener('click', bind(() => projectReplaceMatch(
-                button.dataset.replacePath,
-                Number(button.dataset.replaceLine),
-                Number(button.dataset.replaceOccurrence)
-            )));
-        });
+    function renderProjectReplaceRow() {
+        const open = !!state.searchReplaceOpen;
+        shellPart('[data-search-replace-row]').hidden = !open;
+        shellPart('[data-search] .cs-search-head').dataset.replaceOpen = String(open);
+        shellPart('[data-search-replace-toggle]').setAttribute('aria-expanded', String(open));
     }
 
-    function toggleProjectReplace() {
-        state.searchReplaceOpen = !state.searchReplaceOpen;
-        renderSearchPanel();
-        const field = shellPart(state.searchReplaceOpen ? '[data-search-replace-input]' : '[data-search] input[name="q"]');
-        if (field) field.focus();
+    function toggleProjectReplace(open = !state.searchReplaceOpen) {
+        state.searchReplaceOpen = open;
+        renderProjectReplaceRow();
+        renderSearchResults();
+        searchForm().elements[open && searchForm().elements.q.value ? 'replace' : 'q'].focus();
     }
 
-    function projectReplaceHint(job, writable) {
-        if (!writable) return tr('codeStudio.replaceReadOnly', 'Read-only: replacing is turned off.');
+    function openProjectReplace() {
+        openSearchView();
+        toggleProjectReplace(true);
+    }
+
+    // Every key changes the preview of every row, so in a long list it waits for the next frame.
+    function projectReplaceTyped(text) {
+        state.searchReplaceText = text;
+        cancelAnimationFrame(state.searchReplaceFrame);
+        state.searchReplaceFrame = requestAnimationFrame(bindInstance(state, () => renderSearchResults()));
+    }
+
+    // Why nothing can be replaced now; '' when it can.
+    function projectReplaceReason(job = projectReplaceJob()) {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (state.projectReplaceBusy) return tr('codeStudio.replaceRunning', 'Replacing...');
         if (state.searchQuery && !job) return tr('codeStudio.replaceInvalidRegex', 'This expression is not valid JavaScript regex syntax.');
-        if (state.searchTruncated) return tr('codeStudio.replaceTruncatedHint', 'More than 200 results: narrow the search to use Replace All. Replace in File still works for the listed files.');
-        if (job && job.regexMode) return tr('codeStudio.replaceGroupsHint', 'Use $1, $2 for capture groups.');
         return '';
+    }
+
+    function projectReplaceHint(job) {
+        const reason = projectReplaceReason(job);
+        if (reason && !state.projectReplaceBusy) return reason;
+        if (state.searchTruncated) return tr('codeStudio.replaceLimitHint', 'Too many results to replace all at once. Narrow the search, or replace file by file.');
+        return job && job.regexMode ? tr('codeStudio.replaceGroupsHint', 'Use $1, $2 for capture groups.') : '';
     }
 
     // Runs after every result render and from updatePolicyControls, so read-only switches land at once.
     function updateProjectReplaceControls() {
-        const root = studioRoot();
-        const panel = root && root.querySelector('[data-search]');
-        if (!panel || panel.hidden || !state.searchReplaceOpen) return;
-        const writable = canWrite();
-        const busy = !!state.projectReplaceBusy;
+        const panel = viewHost('search');
+        if (!panel || !state.searchList || !state.searchReplaceOpen) return;
         const job = projectReplaceJob();
+        const reason = projectReplaceReason(job);
         const totals = job && state.searchPerformed ? projectReplaceTotals(projectReplaceGroups(job)) : { count: 0, files: 0 };
         const input = panel.querySelector('[data-search-replace-input]');
-        if (input) input.disabled = !writable;
+        input.disabled = !canWrite();
+        input.title = canWrite() ? '' : reason;
         const all = panel.querySelector('[data-search-replace-all]');
-        if (all) {
-            all.disabled = !writable || busy || !job || !!state.searchTruncated || totals.count === 0;
-            all.title = state.searchTruncated
-                ? tr('codeStudio.replaceTruncatedHint', 'More than 200 results: narrow the search to use Replace All. Replace in File still works for the listed files.')
-                : tr('codeStudio.replaceAll', 'Replace All');
-        }
-        panel.querySelectorAll('[data-replace-file-action], [data-replace-one]').forEach(button => {
-            button.disabled = !writable || busy || !job || button.dataset.replaceCount === '0';
-        });
-        const hint = panel.querySelector('[data-search-replace-hint]');
-        if (hint) hint.textContent = projectReplaceHint(job, writable);
+        all.disabled = !!reason || !job || !!state.searchTruncated || totals.count === 0;
+        all.title = [tr('codeStudio.replaceAll', 'Replace All'), reason || (state.searchTruncated ? projectReplaceHint(job) : '')].filter(Boolean).join('\n');
+        state.searchList.refresh();
+        setText(panel.querySelector('[data-search-replace-hint]'), projectReplaceHint(job));
     }
 
     function projectReplaceJobFile(group) {
@@ -407,10 +383,8 @@
     }
 
     function projectReplaceReady() {
-        if (!canWrite() || state.projectReplaceBusy) return null;
         const job = projectReplaceJob();
-        if (!job) flashStatus(tr('codeStudio.replaceInvalidRegex', 'This expression is not valid JavaScript regex syntax.'));
-        return job;
+        return projectReplaceReason(job) ? null : job;
     }
 
     async function projectReplaceAll() {
@@ -419,13 +393,11 @@
         if (!job || target.searchTruncated) return;
         const groups = projectReplaceGroups(job);
         const totals = projectReplaceTotals(groups);
-        if (!totals.count) {
-            flashStatus(tr('codeStudio.replaceNothing', 'Nothing to replace.'));
-            return;
-        }
+        if (!totals.count) return;
         const confirmed = await confirmValue(
-            tr('codeStudio.replaceAllConfirm', 'Replace {{count}} occurrences in {{files}} files?', { count: totals.count, files: totals.files }),
-            { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'edit' }
+            countedText('codeStudio.replaceAllConfirm', ['Replace 1 occurrence in 1 file?', 'Replace {{count}} occurrences in 1 file?', 'Replace {{count}} occurrences in {{files}} files?'], totals.count, totals.files)
+                + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
+            { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
         if (!confirmed || !isLiveInstance(target)) return;
         await runProjectReplace(target, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
@@ -436,11 +408,7 @@
         const job = projectReplaceReady();
         if (!job) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
-        if (!group) return;
-        if (!group.count) {
-            flashStatus(tr('codeStudio.replaceNothing', 'Nothing to replace.'));
-            return;
-        }
+        if (!group || !group.count) return;
         await runProjectReplace(target, job, [projectReplaceJobFile(group)], [], 'file');
     }
 
@@ -455,29 +423,35 @@
         await runProjectReplace(target, job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
     }
 
-    // Files one after the other; a failing file is reported and the loop goes on.
+    // Files one after the other; a failing file is reported and the loop goes on. It ends when the window shows another
+    // workspace: the same path may be another file there.
     async function runProjectReplace(target, job, files, noMatchGroups, mode) {
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
-        const report = { mode, count: 0, files: 0, buffers: 0, stale: 0, skipped: [] };
-        const ask = requestsOf(target);
+        const { workspaceId } = target;
+        const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
+        const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
-            renderStatus(tr('codeStudio.replaceRunning', 'Replacing...'));
+            if (files.length > 1) renderSearchSummary(tr('codeStudio.replaceRunning', 'Replacing...'));
         });
         try {
             for (const file of files) {
-                if (!ask.here()) return null;
+                if (!here()) break;
                 let outcome;
                 try {
-                    outcome = await projectReplaceInFile(target, file, job, ask);
+                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err);
                 }
+                if (!outcome) break;
+                report.left -= 1;
                 if (outcome.status === 'written' || outcome.status === 'buffer') {
                     report.count += outcome.count;
                     report.files += 1;
+                    report.names.push(file.path);
+                    report.undo.push(outcome.undo);
                     if (outcome.status === 'buffer') report.buffers += 1;
                 } else {
                     if (outcome.status === 'stale') report.stale += 1;
@@ -488,22 +462,29 @@
             target.projectReplaceBusy = false;
         }
         if (!isLiveInstance(target)) return null;
+        if (!here()) {
+            runWithInstance(target, () => stopProjectReplace(report, files.length, workspaceId));
+            return report;
+        }
         runWithInstance(target, () => finishProjectReplace(report));
         await runAsyncStep(target, rerunProjectSearch);
         return report;
     }
 
-    async function projectReplaceInFile(target, file, job, ask) {
+    // Resolves with undefined when the window left the workspace before anything was written.
+    async function projectReplaceInFile(target, file, job, here) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
+        let sha;
         try {
-            const result = await ask(() => apiClient.file(file.path));
+            const result = await apiClient.file(file.path);
             content = result && typeof result.content === 'string' ? result.content : '';
+            sha = result && result.sha;
         } catch (err) {
             return projectReplaceFailure(file, err);
         }
-        if (!isLiveInstance(target)) return projectReplaceFailure(file, null);
+        if (!here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => projectReplaceTab(file.path));
         if (opened) return runWithInstance(target, () => projectReplaceInTab(opened, file, job));
@@ -512,27 +493,30 @@
         }
         const plan = planFileReplace(content, file.targets, job);
         if (plan.status !== 'ok') return projectReplacePlanSkip(plan, file);
-        if (!canWrite(target)) return { status: 'error', message: file.label + ': ' + tr('codeStudio.replaceReadOnly', 'Read-only: replacing is turned off.') };
+        if (!canWrite(target)) return { status: 'error', message: file.label + ': ' + tr('codeStudio.readOnlyReason', 'The desktop is read-only.') };
+        let saved;
         try {
-            await ask(() => apiClient.writeFile(file.path, plan.content));
+            // The server refuses when somebody has written the file since it was read here.
+            saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
         } catch (err) {
-            return projectReplaceFailure(file, err);
+            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err);
         }
         // The language servers re-read the closed file the replace just wrote.
-        if (isLiveInstance(target)) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
-        const late = isLiveInstance(target) ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
+        if (here()) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
+        const late = here() ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
-        return { status: 'written', count: plan.count };
+        return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
 
     function projectReplaceInTab(tab, file, job) {
-        if (!canWrite()) return { status: 'error', message: file.label + ': ' + tr('codeStudio.replaceReadOnly', 'Read-only: replacing is turned off.') };
+        if (!canWrite()) return { status: 'error', message: file.label + ': ' + tr('codeStudio.readOnlyReason', 'The desktop is read-only.') };
         if (tab.pathMutation) return projectReplacePlanSkip({ status: 'stale' }, file);
         const snapshot = projectReplaceSnapshot(tab);
-        const plan = planFileReplace(projectReplaceTabText(tab), file.targets, job);
+        const before = projectReplaceTabText(tab);
+        const plan = planFileReplace(before, file.targets, job);
         if (plan.status !== 'ok') return projectReplacePlanSkip(plan, file);
         applyProjectReplaceToTab(tab, plan, snapshot);
-        return { status: 'buffer', count: plan.count };
+        return { status: 'buffer', count: plan.count, undo: { path: file.path, tab, before, after: plan.content, changes: invertReplace(before, plan.changes) } };
     }
 
     // One transaction is one undo step; the editor's update listener marks the tab modified. In a split
@@ -578,39 +562,4 @@
             return projectReplaceSkip('error', 'codeStudio.replaceSkippedTooLarge', '{{path}}: larger than the file size limit, skipped', file.label);
         }
         return { status: 'error', message: file.label + ': ' + (err && err.message ? err.message : String(err || '')) };
-    }
-
-    function finishProjectReplace(report) {
-        state.projectReplaceReport = report;
-        const summary = tr('codeStudio.replaceSummary', 'Replaced {{count}} occurrences in {{files}} files.', { count: report.count, files: report.files });
-        const lines = [summary];
-        if (report.buffers) lines.push(tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers }));
-        appendOutput(lines.concat(report.skipped).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
-        if (report.files > report.buffers) scheduleGitRefresh();
-        renderTabs();
-        renderWindowMenus();
-        renderStatus();
-        updateProjectReplaceControls();
-        if (report.mode === 'one' && report.stale) {
-            flashStatus(tr('codeStudio.replaceStale', 'The file changed since the search. Searching again.'));
-        } else if (report.skipped.length) {
-            showView('output');
-            flashStatus(tr('codeStudio.replaceSomeSkipped', '{{count}} files skipped, see Output.', { count: report.skipped.length }));
-        } else {
-            flashStatus(summary);
-        }
-    }
-
-    // Runs the last search again with its own options, not with whatever the form shows now.
-    function rerunProjectSearch() {
-        if (!state.searchQuery) return undefined;
-        const options = state.searchOptions || {};
-        const data = new FormData();
-        data.set('q', state.searchQuery);
-        if (options.case) data.set('case', 'on');
-        if (options.whole) data.set('whole', 'on');
-        if (options.regex) data.set('regex', 'on');
-        data.set('include', options.include || '');
-        data.set('exclude', options.exclude || '');
-        return runSearch(data);
     }

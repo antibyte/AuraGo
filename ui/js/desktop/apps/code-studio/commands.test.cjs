@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { loadCommands, KEYS } = require('./commands.fixture.cjs');
 
+const read = name => require('node:fs').readFileSync(require('node:path').join(__dirname, name), 'utf8');
+
 const environments = {
     windows: {}, german: { layout: KEYS.GERMAN }, mac: { mac: true }, 'german mac': { mac: true, layout: KEYS.GERMAN }, firefox: { browser: 'firefox' }, app: { app: true }
 };
@@ -19,9 +21,13 @@ test('every entry of a menu is a command, and no menu has one twice', () => {
         assert.ok(!/(^|,)-,(-|$)/.test(menu.entries.join(',')), `${menu.id}: a separator without a group`);
     }
     assert.equal(new Set(placed).size, placed.length);
-    // These act on a view, not on the window; their buttons are in the heads of the views.
+    // These act on a view, not on the window; their buttons and menus are in the heads of the views. What belongs to
+    // source control starts with "git-" and is reached from there.
     const elsewhere = commands.map(command => command.id).filter(id => !placed.includes(id));
-    assert.deepEqual(elsewhere.sort(), ['collapse-all', 'knowledge', 'refresh']);
+    assert.deepEqual(elsewhere.filter(id => !id.startsWith('git-')).sort(), ['collapse-all', 'knowledge', 'refresh']);
+    const menu = /function gitMoreItems\(\)[^]*?\n    \}/.exec(read('git.js'))[0];
+    const buttons = elsewhere.filter(id => id.startsWith('git-') && !menu.includes(`'${id}'`));
+    assert.deepEqual(buttons.sort(), ['git-commit', 'git-commit-push', 'git-sync']);
 });
 
 test('every command has a name, a category, an icon and words to find it by', () => {

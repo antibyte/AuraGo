@@ -47,6 +47,9 @@
 .code-studio .cs-editor :is(.cm-selectionBackground, .cm-focused .cm-selectionBackground) { border-radius: 2px; background: var(--cs-selection) !important; }
 .code-studio .cs-editor .cm-focused .cm-selectionBackground { background: var(--cs-selection-strong) !important; }
 .code-studio .cs-editor .cm-selectionMatch { border-radius: 2px; background: var(--cs-active); }
+/* The selection is drawn below the text. Some themes make selected text white, for a ground that is not there. */
+.desktop-body .code-studio .cs-editor .cm-line::selection,
+.desktop-body .code-studio .cs-editor .cm-line ::selection { color: currentcolor; }
 .code-studio .cs-editor .cm-focused .cm-matchingBracket { border-radius: 2px; background: var(--cs-selection); outline: 1px solid var(--cs-line-2); outline-offset: -1px; }
 .code-studio .cs-editor .cm-focused .cm-nonmatchingBracket { background: var(--cs-danger-soft); }
 .cs-cr-mark { margin-left: 1px; padding: 0 3px; border-radius: min(3px, var(--cs-corner)); background: var(--cs-raise-2); color: var(--cs-muted); font-size: 0.7em; }

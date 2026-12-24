@@ -17,7 +17,7 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	searchJS, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "code-studio", "search.js"))
+	searchJS, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "code-studio", "search-results.js"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,9 +40,9 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 			t.Errorf("core.js lacks %q", marker)
 		}
 	}
-	for _, marker := range []string{"codeStudio.resultsTruncated", "searchTruncated"} {
+	for _, marker := range []string{"codeStudio.searchLimit", "searchTruncated"} {
 		if !strings.Contains(search, marker) {
-			t.Errorf("search.js lacks %q", marker)
+			t.Errorf("search-results.js lacks %q", marker)
 		}
 	}
 
@@ -50,7 +50,6 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 	keys := []string{
 		"codeStudio.readOnly",
 		"codeStudio.networkOff",
-		"codeStudio.resultsTruncated",
 		"codeStudio.idleUntil",
 	}
 	var english map[string]string
@@ -85,8 +84,7 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 			}
 		}
 		if lang != "en" && english != nil {
-			if values["codeStudio.networkOff"] == english["codeStudio.networkOff"] ||
-				values["codeStudio.resultsTruncated"] == english["codeStudio.resultsTruncated"] {
+			if values["codeStudio.networkOff"] == english["codeStudio.networkOff"] {
 				t.Errorf("%s copies English status text", lang)
 			}
 		}

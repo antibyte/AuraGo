@@ -17,7 +17,7 @@ const replaceSource = await readFile(new URL('../ui/js/desktop/apps/code-studio/
 const harness = [
     sourceBetween(findSource, '    function escapeRegExp(value) {', '    function findMatches(', 'find-model.js escapeRegExp'),
     sourceBetween(replaceSource, '    // --- Project replace: pure helpers.', '    // --- End of the pure project replace helpers. ---', 'replace.js pure helpers'),
-    'window.__replace = { buildReplaceRegExp, expandReplaceTemplate, replaceLineSegments, replaceSegmentsText, replaceMatchPreview, sameSearchLine, planFileReplace, bufferSearchResults };'
+    'window.__replace = { buildReplaceRegExp, expandReplaceTemplate, replaceLineSegments, replaceSegmentsText, replaceMatchPreview, sameSearchLine, planFileReplace, invertReplace, bufferSearchResults };'
 ].join('\n');
 const context = { window: {} };
 vm.runInNewContext(harness, context, { filename: 'code-studio-replace-helpers.js' });
@@ -88,6 +88,9 @@ assert.deepEqual(plain(single.changes), [{ from: 17, to: 20, insert: 'X' }]);
 const whole = r.planFileReplace(crlf, [{ line: 1, preview: 'one foo', occurrence: null }, { line: 2, preview: '  two foo foo  ', occurrence: null }], fooJob);
 assert.equal(whole.content, 'one X\r\ntwo X X\r\nthree\r\n');
 assert.equal(whole.count, 3);
+// Undo: the inverse changes lead back, also where the new text has another length.
+const undone = r.invertReplace(crlf, whole.changes).reduceRight((text, change) => text.slice(0, change.from) + change.insert + text.slice(change.to), whole.content);
+assert.equal(undone, crlf);
 assert.equal(r.planFileReplace(crlf, [{ line: 2, preview: 'two foo', occurrence: 0 }], fooJob).status, 'stale', 'changed line text');
 assert.equal(r.planFileReplace(crlf, [{ line: 9, preview: 'two foo foo', occurrence: 0 }], fooJob).status, 'stale', 'line beyond the end');
 assert.equal(r.planFileReplace(crlf, [{ line: 2, preview: 'two foo foo', occurrence: 5 }], fooJob).status, 'stale', 'occurrence gone');

@@ -2,9 +2,9 @@ package ui
 
 import "testing"
 
-// TestDesktopCodeStudioGitWorkbenchBrowser drives the Source Control panel against stubbed git
-// endpoints: stage and unstage requests, a staged-only commit, the history list, the commit tab
-// and the blame gutter (including a click from blame into the commit tab).
+// TestDesktopCodeStudioGitWorkbenchBrowser drives source control against stubbed git endpoints: stage and unstage requests, a
+// staged-only commit, the history in the bottom dock, the commit tab and the authors beside the lines (including a click from
+// there into the commit tab).
 func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	result, err := page.Eval(`async()=>{
@@ -20,7 +20,7 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
                 const path=String(url);
                 if(opts&&opts.method==='POST'&&path.startsWith('/api/code-studio/git/'))posts.push({path,body:JSON.parse(opts.body||'{}')});
                 if(path==='/api/code-studio/git/status')return json({status:'ok',is_repo:true,branch:'main',changes,log:[]});
-                if(path.startsWith('/api/code-studio/git/log?'))return json({status:'ok',log:[{hash,short:'0123456',author:'Ada Lovelace',date:'2026-11-20T10:00:00+01:00',message:'Add engine'}]});
+                if(path.startsWith('/api/code-studio/git/graph?'))return json({status:'ok',more:false,commits:[{hash,parents:[],author:'Ada Lovelace',email:'ada@example.com',date:'2026-11-20T10:00:00+01:00',subject:'Add engine',refs:[{type:'branch',name:'main',current:true}]}]});
                 if(path.startsWith('/api/code-studio/git/show?'))return json({status:'ok',hash,short:'0123456',author:'Ada Lovelace',email:'ada@example.com',date:'2026-11-20T10:00:00+01:00',subject:'Add engine',body:'Longer body',files:[{path:'main.go',status:'M'}],diff:'diff --git a/main.go b/main.go\n@@ -1 +1 @@\n-old\n+new\n',truncated:false});
                 if(path.startsWith('/api/code-studio/git/blame?'))return json({status:'ok',lines:[{line:1,hash,short:'0123456',author:'Ada Lovelace',date:'2026-11-20T10:00:00+01:00',summary:'Add engine'},{line:2,hash:zero,short:'0000000',author:'Not Committed Yet',date:'2026-11-23T10:00:00+01:00',summary:'Version of main.go from main.go'}]});
                 if(['/api/code-studio/git/stage','/api/code-studio/git/unstage','/api/code-studio/git/commit'].includes(path))return json({status:'ok',hash:'deadbee'});
@@ -46,6 +46,7 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             const commitBody=posts.find(p=>p.path.endsWith('/git/commit')).body;
             const stagedOnly=commitBody.staged_only===true&&commitBody.add_all===false&&commitBody.message==='Ship it'&&!document.querySelector('.cs-modal-backdrop');
             step='history';
+            app.command('showView',['git-history'],id);
             await csWait(()=>root.querySelector('[data-git-commit-hash]'));
             const history=root.querySelectorAll('[data-git-commit-hash]').length===1&&root.querySelector('[data-git-commit-hash] .cs-git-hash').textContent==='0123456';
             step='commit tab';

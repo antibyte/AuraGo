@@ -391,10 +391,11 @@ func TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser(t *testing.T) {
 			}`, touch)
 			check("the command center", `()=>csKeysShown('.cs-kbd',csDeck())`)
 			check("the empty editor", `async()=>{await csWait(()=>csRoot().querySelector('.cs-editor-empty .cs-kbd'),5000);return csKeysShown('.cs-editor-empty .cs-kbd');}`)
-			check("the commit", `async()=>{
+			check("the commit", `async touch=>{
 				CodeStudioApp.command('showView',['git'],csState().windowId);
-				await csWait(()=>csRoot().querySelector('.cs-git-commit-actions .cs-kbd'),5000);return csKeysShown('.cs-git-commit-actions .cs-kbd');
-			}`)
+				const box=await csWait(()=>csRoot().querySelector('[data-git-commit-msg][placeholder]'),5000),keys=box.placeholder.includes('↵');
+				return keys===!touch?'':'the field says "'+box.placeholder+'"';
+			}`, touch)
 			check("a menu", `async()=>{
 				const file=csDeck().querySelector('[data-deck-menu-id="file"]');
 				if(csShown(file))file.click();
@@ -423,7 +424,7 @@ func TestCodeStudioSurfacePressedLookBrowser(t *testing.T) {
 	check("ready", `async()=>{
 		const id=csState().windowId;
 		await CodeStudioApp.openFile('/workspace/main.go');CodeStudioApp.command('showView',['git'],id);
-		await csWait(()=>csShown(csRoot().querySelector('.cs-git-change')),5000);
+		await csWait(()=>csShown(csRoot().querySelector('[data-git-file]')),5000);
 		// Nothing is run by the presses of this test.
 		addEventListener('click',event=>{if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}},true);
 		window.csLit=()=>[...document.querySelectorAll('.code-studio *, .cs-deck *')].filter(el=>el.matches(':active')&&getComputedStyle(el).backgroundImage!=='none').map(el=>el.classList[0]||el.tagName).join(' ');
@@ -432,8 +433,8 @@ func TestCodeStudioSurfacePressedLookBrowser(t *testing.T) {
 	for _, step := range []struct{ view, control, lit string }{
 		{"git", ".cs-rail-btn[data-activity=files]", "cs-rail-btn"},
 		{"git", ".cs-git .cs-btn", "cs-btn"},
-		{"git", ".cs-git-change", "cs-git-change-row"},
-		{"git", ".cs-git-row-action", "cs-git-row-action"},
+		{"git", "[data-git-file]", "cs-row"},
+		{"git", "[data-git-file] [data-git-stage]", "cs-iconbtn"},
 		{"files", ".cs-tree-item", "cs-tree-item"},
 		{"files", ".cs-tree-item .cs-file-actions .cs-iconbtn", "cs-file-action"},
 		{"files", ".cs-dock-tab[data-dock-tab=problems]", "cs-dock-tab"},

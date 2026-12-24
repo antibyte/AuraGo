@@ -1,0 +1,215 @@
+    // Notices with a way back, and the shared undo for everything that takes contents out of the workspace: discarding changes
+    // and resolving conflicts in Git, deleting in the tree, replacing in closed files.
+    //
+    // Before:  const sentence = await removalOutlook([{ path, size?, binary?, folder? }]);
+    //          What can come back and what cannot, as a sentence for the question. It only promises what the history will do.
+    // After:   offerUndo({ text, answers: [answer], restored(paths) })
+    //          answers are the answers of the server with "kept" and "not_kept". Shows the text, names what is lost for good and
+    //          offers Undo while something was kept. Undo writes a file back only while nobody else has changed it, reloads
+    //          tree, clean tabs and Git, and says what it did. restored() is called with the paths that are back.
+    //          For another way back than the history: offerUndo({ text, count, bringBack: async (ask, items) => ({ restored, changed, failed, left }) }).
+    //          Every request goes through ask(), which ends with workspace_changed once the window shows another workspace;
+    //          left names what was not reached then, items is that list when the undo goes on. Other fields as in showNotice.
+    // Stopped: keepUndo(workspaceId, { text, answers }) or, as above, { text, count, bringBack }
+    //          For an action during which the window changed to another workspace. Says so, and offers Undo once it is back.
+    // Plain:   showNotice({ text, detail, tone, actions: [{ label, icon, run }], stays })
+    //
+    // One notice at a time and window. The last ten removals of a window can also be undone with the command undo-removal.
+
+    const NOTICE_TIME = 6000;
+    const NOTICE_TIME_ACTIONS = 14000;
+    const REMOVALS_KEPT = 10;
+
+    function undoNoticeHost() {
+        const root = studioRoot();
+        if (!root) return null;
+        let host = root.querySelector(':scope > .cs-notice-host');
+        if (!host) {
+            // The live region has to be there before its text, or a screen reader does not read it.
+            host = document.createElement('div');
+            host.className = 'cs-notice-host';
+            host.setAttribute('role', 'status');
+            root.append(host);
+        }
+        return host;
+    }
+
+    function showNotice({ text, detail, tone, actions, stays }) {
+        const host = undoNoticeHost();
+        if (!host) return null;
+        const instance = state;
+        const workspaceId = instance.noticeWorkspace = instance.workspaceId;
+        const before = host.contains(document.activeElement) ? instance.noticeReturn : document.activeElement;
+        hideNotice();
+        instance.noticeReturn = before;
+        const notice = document.createElement('div');
+        notice.className = 'cs-notice cs-card';
+        notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
+            <span class="cs-notice-text"><span>${esc(text)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
+        (actions || []).forEach(action => {
+            const button = studioButton('cs-btn is-small', () => {
+                hideNotice();
+                if (state.workspaceId === workspaceId) action.run();
+            });
+            button.dataset.noticeAction = action.id || '';
+            button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${esc(action.label)}</span>`;
+            notice.append(button);
+        });
+        const close = studioButton('cs-iconbtn is-small', hideNotice);
+        close.innerHTML = csIcon('close', 14);
+        close.title = tr('codeStudio.closeNotice', 'Close message');
+        close.setAttribute('aria-label', close.title);
+        notice.append(close);
+        host.append(notice);
+        // Nobody has to hurry: the time stands still while the pointer or the keyboard is on the notice.
+        const wait = () => {
+            clearTimeout(instance.noticeTimer);
+            if (!stays) instance.noticeTimer = setTimeout(bindInstance(instance, hideNotice), actions && actions.length ? NOTICE_TIME_ACTIONS : NOTICE_TIME);
+        };
+        const rest = () => clearTimeout(instance.noticeTimer);
+        ['pointerenter', 'focusin'].forEach(name => notice.addEventListener(name, rest));
+        ['pointerleave', 'focusout'].forEach(name => notice.addEventListener(name, () => { if (!notice.matches(':hover, :focus-within')) wait(); }));
+        notice.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            hideNotice();
+        }));
+        wait();
+        return notice;
+    }
+
+    function hideNotice() {
+        clearTimeout(state.noticeTimer);
+        const host = studioRoot() && studioRoot().querySelector(':scope > .cs-notice-host');
+        if (!host) return;
+        const focused = host.contains(document.activeElement);
+        host.replaceChildren();
+        if (!focused) return;
+        // The keyboard goes back to where it was; a row that was deleted is no longer there.
+        const { noticeReturn } = state;
+        if (noticeReturn && noticeReturn.isConnected && noticeReturn !== document.body && !noticeReturn.disabled) noticeReturn.focus();
+        else focusEditor();
+    }
+
+    function fileNames(paths, most = 3) {
+        const names = paths.slice(0, most).map(path => baseName(typeof path === 'string' ? path : path.path)).join(', ');
+        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
+    }
+
+    async function removalOutlook(items) {
+        const never = tr('codeStudio.undoNever', 'This cannot be undone.');
+        const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
+        if (comesBack === 'none') return never;
+        const probe = items.find(item => window.CodeStudioUndoModel.canComeBack(item)) || items[0];
+        // The history can be switched off. Without a quick answer nothing is promised.
+        const enabled = await Promise.race([apiClient.historyEnabled(probe.path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
+        if (!enabled) return never;
+        if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
+        if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
+        if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
+        return tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+    }
+
+    // What an action took out, with the way back.
+    function removalEntry({ answers, restored, count, bringBack, items }) {
+        const model = window.CodeStudioUndoModel;
+        const { kept, lost } = model.readKept(...(answers || []));
+        const gone = lost.count ? (lost.count === 1 && lost.paths.length
+            ? tr('codeStudio.undoLostOne', '{{name}} cannot be brought back.', { name: baseName(lost.paths[0]) })
+            : tr('codeStudio.undoLost', '{{count}} files cannot be brought back.', { count: lost.count })) : '';
+        return {
+            workspaceId: state.workspaceId, restored, gone, items, count: count || kept.length,
+            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
+        };
+    }
+
+    function rememberRemoval(entry) {
+        if (entry.count) state.removals = [...(state.removals || []), entry].slice(-REMOVALS_KEPT);
+    }
+
+    function undoActions(entry) {
+        return entry.count ? [{ id: 'undo', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run: () => undoRemoval(entry) }] : [];
+    }
+
+    function offerUndo({ text, detail, tone, actions, ...removal }) {
+        const entry = removalEntry(removal);
+        rememberRemoval(entry);
+        showNotice({ text, detail: [detail, entry.gone].filter(Boolean).join(' '), tone: tone || (entry.gone ? 'warning' : ''), actions: [...undoActions(entry), ...(actions || [])] });
+    }
+
+    function keepUndo(workspaceId, { text, ...removal }) {
+        const entry = { ...removalEntry(removal), workspaceId, waits: text };
+        rememberRemoval(entry);
+        if (state.workspaceId === workspaceId) offerWaitingUndo();
+        else showNotice({ text, detail: [entry.gone, entry.count ? tr('codeStudio.undoWaits', 'When you switch back, you can undo it.') : ''].filter(Boolean).join(' '), tone: 'warning', stays: true });
+    }
+
+    function offerWaitingUndo() {
+        const entry = (state.removals || []).filter(item => item.waits && item.workspaceId === state.workspaceId).pop();
+        if (!entry) return;
+        showNotice({ text: entry.waits, detail: entry.gone, tone: 'warning', stays: true, actions: undoActions(entry) });
+        entry.waits = '';
+    }
+
+    function lastRemoval() {
+        return (state.removals || []).filter(entry => entry.workspaceId === state.workspaceId).pop() || null;
+    }
+
+    async function undoRemoval(entry = lastRemoval()) {
+        const target = state;
+        if (!entry || entry.workspaceId !== target.workspaceId || !(target.removals || []).includes(entry)) return;
+        if (!canWrite(target)) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 5000);
+            return;
+        }
+        target.removals = target.removals.filter(item => item !== entry);
+        // A window keeps its name while it changes to another workspace. The files belong to the workspace, not to the window.
+        const here = () => isLiveInstance(target) && target.workspaceId === entry.workspaceId;
+        const ask = async request => {
+            if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
+            return runWithInstance(target, request);
+        };
+        const { restored, changed, failed, left = [] } = await entry.bringBack(ask, entry.items);
+        if (!isLiveInstance(target)) return;
+        const paths = restored.map(item => item.path);
+        runWithInstance(target, () => {
+            if (paths.length && here()) {
+                lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
+                if (entry.restored) entry.restored(paths);
+                refreshGitWorkspaceView();
+                scheduleGitRefresh();
+            }
+            if (!left.length) {
+                showUndoResult({ restored, changed, failed });
+                return;
+            }
+            const count = left.length + paths.length + changed.length + failed.length;
+            keepUndo(entry.workspaceId, {
+                ...entry, items: left, count: left.length,
+                text: tr('codeStudio.undoStopped', 'Undo stopped after {{done}} of {{count}} files because the workspace was changed.', { done: paths.length, count })
+            });
+        });
+    }
+
+    function showUndoResult({ restored, changed, failed }) {
+        const lines = [];
+        if (changed.length) lines.push(tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names: fileNames(changed) }));
+        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error && failed[0].error.message || '' }));
+        const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
+            : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
+            : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
+        showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
+    }
+
+    // Removals wait for the window to come back to their workspace; a notice about another one goes.
+    on('workspace', () => {
+        if (state.noticeWorkspace !== state.workspaceId) hideNotice();
+        offerWaitingUndo();
+    });
+
+    registerStudioCommands('edit', [
+        ['undo-removal', () => tr('codeStudio.undoLast', 'Undo the last deletion, discard or replace'), {
+            icon: 'undo', writes: true, why: () => tr('codeStudio.undoNoRemoval', 'Nothing was deleted, discarded or replaced here'), when: () => !!lastRemoval(), run: () => undoRemoval()
+        }]
+    ]);

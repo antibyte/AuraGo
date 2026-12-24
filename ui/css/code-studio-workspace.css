@@ -22,8 +22,6 @@
 .cs-ws-banner-actions { display: flex; flex: none; gap: 6px; }
 
 .cs-ws-dialog-title { margin: 0; font: 600 15px/1.4 var(--cs-ui-font); }
-.cs-modal.cs-ws-dirty { width: min(440px, calc(100vw - 32px)); }
-.cs-modal.cs-ws-dirty .cs-ws-dialog-title { margin-bottom: 8px; }
 .cs-ws-git-missing strong { color: var(--cs-text); }
 
 /* The state of each connection: the dot can be read at a glance, the word says it. */

@@ -108,6 +108,22 @@ test('active workspace per browser', () => {
     assert.equal(W.readActive(storage), 'local');
 });
 
+test('only a workspace that cannot be reached counts as a lost connection', () => {
+    const kind = (status, code) => W.classifyError(Object.assign(new Error('x'), { status, code }));
+    for (const status of [502, 503, 504]) assert.equal(kind(status), 'unreachable', 'no code: something between the page and the workspace answered');
+    for (const [status, code] of [[502, 'ssh_unreachable'], [504, 'ssh_unreachable'], [502, 'ssh_connection_lost'], [504, 'ssh_connection_lost'], [502, 'sftp_unavailable'],
+        [502, 'workspace_unavailable'], [503, 'workspace_unavailable'], [500, 'ssh_unavailable'], [200, 'connection_lost']]) {
+        assert.equal(kind(status, code), 'unreachable', code);
+    }
+    for (const [status, code] of [[504, 'git_timeout'], [502, 'git_failed'], [502, 'git_auth_failed'], [502, 'git_sync_failed'], [502, 'git_diverged'], [503, 'tools_unavailable'],
+        [503, 'history_unavailable'], [502, 'history_file_failed'], [502, 'port_not_http'], [504, 'port_timeout'], [503, 'ports_busy'], [502, 'ai_failed'], [504, 'ai_timeout'],
+        [429, 'ssh_sessions_busy'], [503, 'checkpoint_unavailable'], [503, 'inventory_unavailable'], [503, 'shutting_down'], [504, 'workspace_timeout']]) {
+        assert.equal(kind(status, code), 'other', code);
+    }
+    assert.equal(kind(502, 'ssh_auth_failed'), 'auth');
+    assert.equal(W.classifyError(Object.assign(new Error('stopped'), { name: 'AbortError' })), 'other', 'a request that was replaced by a newer one');
+});
+
 test('errors are classified; backoff grows to 60 s', () => {
     const e = (status, code) => Object.assign(new Error('x'), { status, code, body: code ? { code } : null });
     assert.equal(W.classifyError(e(409, 'unknown_host_key')), 'unknown_host_key');

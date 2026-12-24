@@ -88,18 +88,14 @@
         }
     }
 
-    function findNumber(value) {
-        return new Intl.NumberFormat(document.documentElement.lang || undefined).format(value);
-    }
-
     function findMatchLabel() {
         const total = state.findMatches.length;
         const { invalid, more } = state.findResult || {};
         if (!state.findQuery) return '';
         if (invalid) return tr('codeStudio.findInvalid', 'Not valid');
         if (!total) return tr('codeStudio.findNoResults', 'No results');
-        const count = findNumber(total) + (more ? '+' : '');
-        if (state.findIndex >= 0) return tr('codeStudio.findCounter', '{{current}} of {{total}}', { current: findNumber(state.findIndex + 1), total: count });
+        const count = formatNumber(total) + (more ? '+' : '');
+        if (state.findIndex >= 0) return tr('codeStudio.findCounter', '{{current}} of {{total}}', { current: formatNumber(state.findIndex + 1), total: count });
         return total === 1 ? tr('codeStudio.findOne', '1 match') : tr('codeStudio.findMany', '{{count}} matches', { count });
     }
 
@@ -432,7 +428,7 @@
         const { pattern, more } = state.findResult;
         target.replace(matches.map(match => ({ from: match.from, to: match.to, insert: findReplacement(text, match, pattern, state.findReplaceText || '', !!state.findRegex) })));
         refreshFindMatches();
-        flashStatus(matches.length === 1 ? tr('codeStudio.replaceDoneOne', '1 match replaced') : tr('codeStudio.replaceDone', '{{count}} replacements', { count: findNumber(matches.length) + (more ? '+' : '') }), 4000);
+        flashStatus(matches.length === 1 ? tr('codeStudio.replaceDoneOne', '1 match replaced') : tr('codeStudio.replaceDone', '{{count}} replacements', { count: formatNumber(matches.length) + (more ? '+' : '') }), 4000);
     }
 
     // A caret at every match. Typing then writes everywhere at once.

@@ -244,7 +244,7 @@
                 ? `<p class="cs-lsp-dialog-note">${esc(tr('codeStudio.lspPreviewSkipped', 'These parts are not applied:'))}</p>${list(skipped, 'cs-lsp-dialog-skipped', LSP_ACT_MAX_DIALOG_SKIPPED)}`
                 : '';
             overlay.innerHTML = frame(
-                `<p class="cs-lsp-dialog-summary">${esc(tr('codeStudio.lspPreviewSummary', '{{count}} changes in {{files}} files', { count: total, files: files.length }))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
+                `<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
                 `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button><button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
@@ -304,7 +304,7 @@
         if (!plan.files.length) {
             if (skipped.length) {
                 runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result: {
-                    summary: tr('codeStudio.lspResultSummary', 'Applied {{count}} changes in {{files}} files.', { count: 0, files: 0 }),
+                    summary: tr('codeStudio.lspResultNone', 'Nothing was changed.'),
                     failures: skipped
                 } }));
                 return { applied: false, reason: 'The edit only contains changes that cannot be applied.' };
@@ -462,7 +462,8 @@
         }
         renderTabs();
         renderStatus();
-        const summary = tr('codeStudio.lspResultSummary', 'Applied {{count}} changes in {{files}} files.', { count: report.count, files: report.files });
+        const summary = !report.count ? tr('codeStudio.lspResultNone', 'Nothing was changed.')
+            : countedText('codeStudio.lspResultSummary', ['Applied 1 change in 1 file.', 'Applied {{count}} changes in 1 file.', 'Applied {{count}} changes in {{files}} files.'], report.count, report.files);
         const note = report.buffers && report.files > 1
             ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers })
             : '';
@@ -641,7 +642,7 @@
                 + (outside ? `<div class="cs-references-summary">${outside}</div>` : '');
             return;
         }
-        const summary = `<div class="cs-references-summary"><span>${esc(tr('codeStudio.lspReferencesSummary', '{{count}} references to {{symbol}} in {{files}} files', { count: data.total, symbol: data.symbol, files: data.groups.length }))}</span>${outside}</div>`;
+        const summary = `<div class="cs-references-summary"><span>${esc(countedText('codeStudio.lspReferencesSummary', ['1 reference to {{symbol}} in 1 file', '{{count}} references to {{symbol}} in 1 file', '{{count}} references to {{symbol}} in {{files}} files'], data.total, data.groups.length, { symbol: data.symbol }))}</span>${outside}</div>`;
         let budget = LSP_ACT_MAX_REFERENCES;
         let hidden = 0;
         const groups = data.groups.map((group, groupIndex) => {

@@ -81,7 +81,7 @@ test('every icon name in the parts of the studio exists', () => {
 test('names that come from data are of a known kind', () => {
     // Add a line only when all values of the new expression are checked: here, or as "icon:" in the test above.
     const allowed = new Set(['', 'true', 'name', 'icon', 'confirmIcon', 'item.icon', 'entry.icon', 'view.icon', 'command.icon', 'action.icon', 'problem.severity', 'read(item.icon)',
-        'commandTable.get(id).icon', 'device.icon', 'PREVIEW_DEVICES[id].icon']);
+        'commandTable.get(id).icon', 'device.icon', 'PREVIEW_DEVICES[id].icon', 'part.icon', 'icons[name]']);
     const found = parts.flatMap(part => namesIn(code(part)).computed.map(text => text.replace(/^.*\? '' : |\s*\|\|\s*''$|^''$/g, '')).filter(text => !allowed.has(text)).map(text => `${part}: ${text}`));
     assert.deepEqual(found, []);
     ['error', 'warning', 'info', 'hint'].forEach(severity => assert.ok(known(severity), severity));

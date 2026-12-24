@@ -81,6 +81,27 @@ func newCodeStudioEditor(t *testing.T) (*rod.Page, *codeStudioFixtureBackend, fu
 	return page, backend, check
 }
 
+// The selection lies below the text of the editor. A theme that makes selected text white means its own dark ground.
+func TestCodeStudioEditorSelectionKeepsTextColorsBrowser(t *testing.T) {
+	_, _, check := newCodeStudioEditor(t)
+	check("selected text keeps its colour in every theme", `
+		await open('README.md');
+		tab('README.md').view.dispatch({selection:{anchor:0,head:5}});
+		const settings=codeStudioTest.state.bootstrap.settings, wrong=[];
+		for(const theme of ['standard','fruity','amiga','windows_xp','electronic_dreams','green_slime','voxel_world','orbit','minimal']){
+			settings['appearance.theme']=theme;codeStudioTest.applyDesktopSettings();
+			await csFrame();
+			if(document.body.dataset.theme!==theme)wrong.push(theme+' was not set');
+			for(const part of [el('.cs-editor .cm-line'),el('.cs-editor .cm-line span')].filter(Boolean)){
+				const own=getComputedStyle(part).color, selected=getComputedStyle(part,'::selection');
+				if(selected.color!==own)wrong.push(theme+': '+selected.color+' instead of '+own);
+				if(!/, 0\)$|transparent/.test(selected.backgroundColor))wrong.push(theme+': a second ground '+selected.backgroundColor);
+			}
+		}
+		return wrong.join('; ');
+	`)
+}
+
 // Whatever happens to a file outside or to the server, text in the editor stays and a save is only claimed when it happened.
 func TestCodeStudioEditorKeepsFilesSafeBrowser(t *testing.T) {
 	_, _, check := newCodeStudioEditor(t)

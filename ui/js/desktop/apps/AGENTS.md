@@ -6444,11 +6444,36 @@ registration lives in `internal/desktop/types.go`.
 - Language server sockets: `lsp-status.js` maps every close code. After 4401 (signed out) and 4403 (not allowed) nothing connects
   again by itself, after 1012 (new settings) once. The status bar shows the reason.
 - Code Studio Git uses the selected Docker or SSH workspace. Keep staged,
-  unstaged and unmerged rows separate. A commit uses the index. Only an
-  explicit confirmation with an empty index sets `add_all`. HTTP 409
-  `git_identity_required` retains the draft and offers repository-local identity.
-  File and history filters, async results and mutation progress belong to the
-  window and current workspace activation. Recheck access after every dialog.
+  unstaged and unmerged rows separate. A commit uses the index. With an empty index
+  the button names the number of files and asks before it sets `add_all`; the
+  commit menu can switch that question off. HTTP 409 `git_identity_required`
+  retains the draft and offers repository-local identity. With nothing left to
+  commit the same button does the next step (push, pull, sync, publish); the second
+  click of a double click never reaches it.
+- `state.gitReview` belongs to one repository of one workspace. Whoever waits for an
+  answer keeps it and asks `gitOwnerLive()` afterwards. `gitApi()` in `api.js` adds
+  `repo` to every Git request; no part writes it by itself. From two repositories on
+  the view head shows a picker. The active repository follows the active file and
+  owns the tree marks, the branch in the status bar and the commit draft.
+- `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer
+  lists only hold the rows near the window; an update keeps scroll position, focus
+  and selection. All rows of a list have one height. Verify
+  `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
+- Everything that takes contents out of the workspace uses `undo-notice.js`:
+  `removalOutlook()` writes the sentence for the question, `offerUndo()` the notice
+  with Undo from the `kept` and `not_kept` of the answer. The question only promises
+  what the server keeps; the rules in `undo-model.js` repeat
+  `internal/codehistory/sensitive.go` and `internal/server/code_studio_keep.go`.
+- An action of several requests belongs to the window and to the workspace it began in.
+  Git chains send each request through `gitSteps()`, undo through the `ask` that
+  `bringBack(ask, items)` gets, loops over files check the workspace before each one.
+  When the window shows another workspace the action stops, says how far it came, and
+  `keepUndo()` offers Undo after switching back. Verify
+  `TestCodeStudioStepsStayInTheirWorkspaceBrowser`.
+- Search runs while typing after a short rest. A newer search aborts the older one, and
+  a late answer is dropped. Results belong to `state.searchQuery` and
+  `state.searchOptions`, not to what the form shows. Replacing asks with the numbers
+  of hits and files, writes a closed file only while it is as it was read, and offers Undo.
 - The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`code-studio/workspace-connect-folders.js`). The host stays hidden while a host-key or error card shows, and `onError` returns `true` so that card is the only error surface.
 - An unknown SSH key is trusted only by its button or by Enter after a comparison that matched; the focus starts in the
   comparison, never on the button. A changed key offers no trust button, only the command that forgets the old one. Texts of
@@ -6457,9 +6482,12 @@ registration lives in `internal/desktop/types.go`.
   step at a time with the actions of that step. Verify `TestCodeStudioConnectDialogBrowser` and
   `TestDesktopCodeStudioWorkspaceBrowser`.
 - Only explicit actions contact a remote. Show tracking counts from local
-  refs. Confirm the branch, tip and destination before push or publication.
-  Pull is fast-forward only. Confirm stash save (including new files) and
-  apply (preserving the stash). Reload only clean tabs after workspace writes.
+  refs. Confirm branch and destination before the first push to it in a window and
+  before every publication; the request names the tip the user saw. Pull is
+  fast-forward only; when both sides have commits, one question names both numbers
+  before they are merged. Saving a stash (including new files) and applying one
+  (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after
+  workspace writes.
   A diff stays read-only and submits only the path, source, revision and hunk
   number for staging. Up to 640 px, give the list and diff the full pane
   in turn and provide a way back from the review tab.
@@ -6471,7 +6499,8 @@ registration lives in `internal/desktop/types.go`.
   when `network` is `none`, and `codeStudio.idleUntil` once a running container
   has `last_activity`, `auto_stop_minutes` above zero and no active terminal
   sessions. Search shows
-  `codeStudio.resultsTruncated` when the response sets `truncated`.
+  `codeStudio.searchLimit` when the response sets `truncated`; the number of hits
+  stands in the view only, never in the status bar.
 - Code Studio recognizes C source/header files and reuses the bundled CodeMirror
   C/C++ parser. Run compiles `.c` as C17 with GCC into a private temporary
   directory, executes only a successful build and cleans up afterward. Rust
@@ -8114,8 +8143,11 @@ Verification (System World):
   connection, multi-session management. Tab names and the xterm welcome
   line use `codeStudio.shell_n` plus `codeStudio.title`. No child DOX
   file needed.
-- `code-studio/search.js` - Search-in-files panel with grep, result navigation.
-  No child DOX file needed.
+- `code-studio/search.js`, `search-results.js`, `search-model.js`, `replace.js`,
+  `replace-result.js` - Search view: form and requests, the list, its rules without
+  DOM, replacing, and what is said and undone afterwards.
+- `code-studio/row-list.js`, `undo-notice.js`, `undo-model.js` - Shared parts: long
+  lists, notices, and the way back after discarding, deleting and replacing.
 - `code-studio/aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
   `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
   connection, safe text and code blocks, questions, the drawn conversation, chips and context, field with drafts and the
@@ -8126,10 +8158,10 @@ Verification (System World):
   `workspace-connect-form.js`, `workspace-connect-folders.js` - Container and SSH folders: calculations, connection with
   banner and switching, cause and remedy of a failure, the menu, and the connect dialog with its list, its form for a new
   computer and its folder side.
-- `code-studio/git.js` - Source Control panel, conflicts, branches, staging,
-  commit and identity. `git-repository.js` owns mutation state, remote sync and
-  stashes. `git-review.js` owns Explorer markers and diff navigation/staging.
-  `git-history.js` owns history, commit tabs and blame.
+- `code-studio/git.js` - Source control view: frame, notes and locks; its head
+  comment names the duty of every `git-*.js` part. `git-repository.js` owns the
+  state, the repositories and the one way to change something (`gitMutation`),
+  `git-model.js` the rules without DOM.
 - `code-studio/panels.js` - Split editor (right/down) with two files or linked
   views of one tab and a divider for pointer and keyboard; the panes lie one above the other
   under 640 px. No child DOX file needed.

@@ -1,10 +1,21 @@
-    // Each workspace activation gets its own request owner, even on a round trip
-    // to the same host. Never let a late mutation refresh a different checkout.
-    function newGitReview() {
+    // The state of source control: which repository is shown, what Git says about it, and the one way to change something.
+    //
+    // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
+    // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
+    // root, '' for the root itself; api.js adds it to every request.
+
+    const GIT_MODEL = window.CodeStudioGitModel;
+    const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
+    const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
+
+    // found: the repositories of the workspace, shared by the reviews of all of them.
+    function newGitReview(found) {
         return {
-            tracking: null, remote: '', busy: '', error: '', files: new Map(), filter: '',
-            stashOpen: false, stashes: null, stashRequest: null, stashError: false,
-            historyCount: 50, historyFilter: '', historyError: false
+            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
+            numbers: { staged: new Map(), changes: new Map() }, loaded: false, operation: '', prepared: '', note: null,
+            read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            stashes: null, stashError: false, stashesOld: true,
+            history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }
 
@@ -12,64 +23,265 @@
         return isLiveInstance(target) && target.gitReview === review;
     }
 
-    function updateGitControls() {
-        const busy = state.gitReview.busy;
-        const blocked = !canWrite() || !!busy;
-        state.root.querySelectorAll('[data-git-commit], [data-git-write], [data-git-identity] input, [data-git-identity] button').forEach(button => {
-            button.disabled = blocked || button.hasAttribute('data-git-blocked');
-        });
-        const progress = shellPart('[data-git-progress]');
-        if (progress) {
-            progress.hidden = !busy;
-            progress.textContent = busy;
-        }
-        const refresh = shellPart('[data-git-refresh]');
-        if (refresh) refresh.disabled = !!busy;
-    }
-
-    function gitErrorMessage(err) {
-        const detail = String(err && err.message || err || '');
-        switch (detail) {
-        case 'git_target_changed': return tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.');
-        case 'git_diff_changed': return tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.');
-        case 'git_dirty': return tr('codeStudio.gitDirty', 'Commit or stash your changes first.');
-        case 'git_auth_failed': return tr('codeStudio.gitAuthFailed', 'Check the Git credentials in this workspace.');
-        case 'git_diverged': return tr('codeStudio.gitDiverged', 'Fast-forward unavailable. Fetch and check both branches.');
-        case 'git_sync_failed': return tr('codeStudio.gitSyncFailed', 'Check the remote and network in this workspace.');
-        default: return detail;
-        }
-    }
-
-    async function gitMutation(label, execute, success, reload = false) {
+    // For an action of several requests: const ask = gitSteps(); await ask(() => apiClient.gitStash(...)). Each of them only
+    // goes to the workspace and the repository the action began in; otherwise it ends with the error workspace_changed.
+    function gitSteps() {
         const target = state;
         const review = target.gitReview;
-        if (!canWrite(target) || review.busy) return false;
+        return async request => {
+            if (!gitOwnerLive(target, review)) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
+            return runWithInstance(target, request);
+        };
+    }
+
+    // The window went to another workspace in the middle of an action.
+    function showGitStopped(action, detail) {
+        showNotice({ tone: 'warning', stays: true, text: tr('codeStudio.gitStopped', 'The workspace was changed before this was finished: {{action}}', { action }), detail });
+    }
+
+    function gitChangeGroups() { return GIT_MODEL.changeGroups(state.gitChanges); }
+
+    // Why nothing can be changed now; '' when it can.
+    function gitBlockedReason() {
+        return gitLastingReason() || state.gitReview.syncing || state.gitReview.busy;
+    }
+
+    // The reason of a grey Git command: first what is missing at all, then its own.
+    function gitWhy(own) {
+        return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
+            : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+    }
+
+    // Without the moment in which a change runs.
+    function gitLastingReason() {
+        const review = state.gitReview;
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Try again first.') : '';
+    }
+
+    /* ---- Reading ---- */
+
+    function scheduleGitRefresh() {
+        const instance = state;
+        clearTimeout(instance.gitRefreshTimer);
+        instance.gitRefreshTimer = setTimeout(bindInstance(instance, () => {
+            instance.gitRefreshTimer = null;
+            refreshGitStatus();
+        }), 200);
+    }
+
+    // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
+    async function refreshGitStatus(owner) {
+        const target = state;
+        if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
+        const { workspaceId } = target;
+        const request = target.gitRequest = Symbol();
+        const current = () => isLiveInstance(target) && target.workspaceId === workspaceId && target.gitRequest === request;
+        const available = workspaceHas('git', target);
+        let result = null;
+        let error = null;
+        let operation = null;
+        if (available) {
+            try {
+                if (!target.gitReview.found.loaded) await loadGitRepositories(target);
+                if (!current()) return;
+                result = await runAsyncStep(target, () => apiClient.gitStatus(target.gitRepository));
+                if (current()) operation = await runAsyncStep(target, () => readGitOperation(target, result));
+            } catch (err) {
+                error = err;
+            }
+            if (current() && target.gitRepository && GIT_MODEL.errorCode(error) === 'git_not_repository') {
+                // Its folder is gone: the list is read again, and another one shown.
+                const before = target.gitRepository;
+                await runAsyncStep(target, () => loadGitRepositories(target)).catch(() => {});
+                if (current() && target.gitRepository !== before) {
+                    runWithInstance(target, renderGitHistory);
+                    return runAsyncStep(target, refreshGitStatus);
+                }
+            }
+        }
+        if (!current()) return;
+        runWithInstance(target, () => {
+            showGitStatus(result, error, operation);
+            if (!state.gitIsRepo || state.gitReview.error) return;
+            refreshGitDetails();
+            refreshGitHistory();
+            refreshGitReviews();
+            state.openTabs.forEach(tab => { if (tab.blameOn && !tab.modified) refreshGitBlame(tab); });
+        });
+    }
+
+    function showGitStatus(result, error, operation) {
+        const review = state.gitReview;
+        const code = GIT_MODEL.errorCode(error);
+        review.read = Date.now();
+        review.missing = code === 'git_not_installed';
+        if (error || (result && result.status_failed)) {
+            // What was known stays on screen, marked as old, and nothing can be done with it.
+            review.error = error && !review.missing ? gitErrorMessage(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+        } else {
+            review.error = '';
+            state.gitIsRepo = result ? result.is_repo !== false : null;
+            state.gitBranch = result && result.branch || '';
+            state.gitChanges = GIT_MODEL.moveChanges(result && Array.isArray(result.changes) ? result.changes : [], review.moves);
+            state.gitLog = result && Array.isArray(result.log) ? result.log : [];
+            review.tracking = result && result.tracking || null;
+            takeGitOperation(operation);
+        }
+        refreshGitMarkers();
+        renderGitPanel();
+        refreshHeads();
+        renderStatus();
+        emit('git-status', { isRepo: state.gitIsRepo, repository: state.gitRepository, branch: state.gitBranch, changes: state.gitChanges, tracking: review.tracking });
+    }
+
+    // What only the open view needs: numbers for each file, and the stashes.
+    function refreshGitDetails() {
+        if (!gitViewIsVisible() || !state.gitIsRepo) return;
+        refreshGitNumbers();
+        refreshGitStashes();
+    }
+
+    // The status names the files, the patches tell how many lines. The old numbers stay until the new ones are there.
+    async function refreshGitNumbers() {
+        const target = state;
+        const review = target.gitReview;
+        const request = review.numbersRequest = Symbol();
+        const current = () => gitOwnerLive(target, review) && review.numbersRequest === request;
+        const groups = gitChangeGroups();
+        const read = async (list, staged) => {
+            const tracked = list.filter(change => !GIT_MODEL.isUntracked(change));
+            if (!tracked.length) return new Map();
+            const patch = await runAsyncStep(target, () => apiClient.gitDiff('', staged, false, target.gitRepository));
+            return GIT_MODEL.patchNumbers(patch.diff, patch.truncated);
+        };
+        try {
+            const [staged, changes] = await Promise.all([read(groups.staged, true), read(groups.changes, false)]);
+            if (!current()) return;
+            const fresh = groups.changes.filter(change => GIT_MODEL.isUntracked(change) && !change.path.endsWith('/'));
+            fresh.forEach(change => { if (review.numbers.changes.has(change.path)) changes.set(change.path, review.numbers.changes.get(change.path)); });
+            review.numbers = { staged, changes };
+            runWithInstance(target, renderGitLists);
+            if (fresh.length > GIT_COUNTED_NEW_FILES) return;
+            for (const change of fresh) {
+                const patch = await runAsyncStep(target, () => apiClient.gitDiff(change.path, false, true, target.gitRepository));
+                if (!current()) return;
+                const [numbers] = GIT_MODEL.patchNumbers(patch.diff, patch.truncated).values();
+                if (numbers) changes.set(change.path, { ...numbers, binary: numbers.binary || !!patch.binary });
+            }
+            if (fresh.length) runWithInstance(target, renderGitLists);
+        } catch (_) {
+            // Without numbers the list is as useful as before.
+        }
+    }
+
+    /* ---- Several repositories ---- */
+
+    async function loadGitRepositories(target) {
+        const { found } = target.gitReview;
+        try {
+            const list = GIT_MODEL.normalizeRepositories(await apiClient.gitRepositories());
+            if (!isLiveInstance(target) || target.gitReview.found !== found) return;
+            found.list = list;
+        } catch (err) {
+            // Without the list the root is tried; its answer says what is wrong.
+            if (GIT_MODEL.errorCode(err) === 'git_not_installed') throw err;
+        }
+        found.loaded = Date.now();
+        runWithInstance(target, () => {
+            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, gitActivePath());
+            if (chosen !== state.gitRepository) switchGitRepository(chosen);
+        });
+    }
+
+    function gitActivePath() {
+        const tab = activeTab();
+        return tab && !isVirtualTab(tab) ? tab.path : '';
+    }
+
+    // Shows another repository. What is known of it stands there at once and is read again; the message that was typed for
+    // the one before waits there.
+    function switchGitRepository(path) {
+        const { found } = state.gitReview;
+        found.shots.set(state.gitRepository, {
+            review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
+        });
+        const shot = found.shots.get(path);
+        state.gitRepository = path;
+        state.gitReview = shot ? shot.review : newGitReview(found);
+        state.gitIsRepo = shot ? shot.isRepo : null;
+        state.gitBranch = shot ? shot.branch : '';
+        state.gitChanges = shot ? shot.changes : [];
+        state.gitLog = shot ? shot.log : [];
+        state.gitCommitMessage = shot ? shot.message : '';
+        state.gitIdentityPrompt = false;
+    }
+
+    function selectGitRepository(path) {
+        const review = state.gitReview;
+        if (path === state.gitRepository || review.busy || review.syncing || review.moving || !review.found.list.some(item => item.path === path)) return false;
+        switchGitRepository(path);
+        refreshGitMarkers();
+        renderGitPanel();
+        renderGitHistory();
+        refreshHeads();
+        renderStatus();
+        refreshGitStatus();
+        return true;
+    }
+
+    // For the button of a notice that is still there after another repository was chosen.
+    function withGitRepository(path, fn) {
+        return state.gitRepository === path || selectGitRepository(path) ? fn() : undefined;
+    }
+
+    // The repository of a file: the one that Git commands for this file mean.
+    function gitRepositoryFor(path) {
+        const own = GIT_MODEL.repositoryOf(path, state.gitReview.found.list);
+        return own ? own.path : state.gitRepository;
+    }
+
+    // The panel follows the active file. A file outside of all repositories changes nothing.
+    function followGitRepository() {
+        const path = gitActivePath();
+        if (path && state.gitReview.found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+    }
+
+    on('file-open', followGitRepository);
+    on('editor-focus', followGitRepository);
+
+    /* ---- Changing ---- */
+
+    // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
+    //   files: the change writes files, so tree and tabs are read again
+    //   step: it is part of a longer action that has announced itself in review.syncing
+    async function gitMutation(label, execute, success, { files, step } = {}) {
+        const target = state;
+        const review = target.gitReview;
+        if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
         review.busy = label + '…';
+        review.note = null;
         target.gitRequest = Symbol();
         clearTimeout(target.gitRefreshTimer);
+        renderGitNotes();
         updateGitControls();
         try {
             const result = await execute();
             if (!gitOwnerLive(target, review)) return false;
-            runWithInstance(target, () => {
-                if (success) success(result);
-                else flashStatus(label + ' ✓', 3500);
-            });
+            if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => {
-                if (err.status === 409 && err.message === 'git_identity_required') {
-                    target.gitIdentityPrompt = true;
-                    renderGitPanel();
-                } else showGitError(err);
-            });
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
-            // Until the new index arrives, a second click could act on the
-            // previous list (for example, commit after unstaging a file).
+            // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
+            // a file).
             if (gitOwnerLive(target, review)) {
+                refreshOtherWindows(target, files);
                 try {
-                    if (reload) runWithInstance(target, () => {
+                    review.stashesOld = review.historyOld = true;
+                    if (files) runWithInstance(target, () => {
                         refreshGitWorkspaceView();
                         lspNotifyBranchSwitch();
                     });
@@ -77,155 +289,99 @@
                 } finally {
                     if (gitOwnerLive(target, review)) {
                         review.busy = '';
-                        runWithInstance(target, updateGitControls);
+                        runWithInstance(target, () => {
+                            updateGitControls();
+                            followGitRepository();
+                        });
                     }
                 }
             }
         }
     }
 
-    function gitNeedsSave(path) {
-        const dirty = state.openTabs.some(tab => !isVirtualTab(tab) && tabHasLocalState(tab)
-            && (!path || tab.path === WORKSPACE_ROOT + '/' + path));
-        if (dirty) flashStatus(tr('codeStudio.gitSaveFirst', 'Save the open edits first.'), 5500);
-        return dirty;
-    }
-
-    function gitSyncLabel(action) {
-        switch (action) {
-        case 'fetch': return tr('codeStudio.gitFetch', 'Fetch');
-        case 'pull': return tr('codeStudio.gitPull', 'Pull');
-        case 'publish': return tr('codeStudio.gitPublish', 'Publish branch');
-        default: return tr('codeStudio.gitPush', 'Push');
-        }
-    }
-
-    function gitRemoteName(tracking) {
-        const remotes = tracking.remotes || [];
-        if (remotes.includes(state.gitReview.remote)) return state.gitReview.remote;
-        return remotes.find(name => (tracking.upstream || '').startsWith(name + '/'))
-            || (remotes.includes('origin') ? 'origin' : remotes[0]);
-    }
-
-    function gitSyncHtml(groups) {
-        const tracking = state.gitReview.tracking;
-        if (!tracking) return '';
-        const remote = gitRemoteName(tracking);
-        if (!remote) return `<div class="cs-git-local">${esc(tr('codeStudio.gitLocal', 'Local repository · no remote'))}</div>`;
-        const offline = !workspaceIsRemote() && state.containerInfo?.network === 'none';
-        const upstream = tracking.upstream || '';
-        const tracked = upstream.startsWith(remote + '/');
-        const detached = !state.gitBranch || !state.gitLog[0]?.hash;
-        const target = upstream || state.gitBranch && remote + '/' + state.gitBranch || remote;
-        const stats = `↑${Number(tracking.ahead) || 0}  ↓${Number(tracking.behind) || 0}`;
-        const action = (id, disabled, icon) => `<button type="button" class="cs-git-tool" data-git-sync="${id}" data-git-write${disabled || offline ? ' data-git-blocked' : ''}>${csIcon(icon, 13)}${esc(gitSyncLabel(id))}</button>`;
-        const remotes = tracking.remotes.length > 1
-            ? `<select data-git-remote aria-label="${esc(tr('codeStudio.gitRemote', 'Remote repository'))}">${tracking.remotes.map(name => `<option${name === remote ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>`
-            : '';
-        return `<div class="cs-git-sync">
-            <div class="cs-git-upstream">${remotes}<span title="${esc(target)}">${esc(target)}</span>
-                ${offline ? esc(tr('codeStudio.networkOff', 'Network off')) : tracking.gone ? esc(tr('codeStudio.gitGone', 'Upstream missing')) : upstream ? `<b>${stats}</b>` : ''}</div>
-            <div class="cs-git-tools">${action('fetch', false, 'fetch')}
-                ${upstream ? action('pull', !tracked || detached || tracking.gone || !!state.gitChanges.length, 'pull') : ''}
-                ${action(upstream ? 'push' : 'publish', detached || (upstream && !tracked) || groups.conflicts.length, 'push')}</div>
-        </div>`;
-    }
-
-    async function gitSynchronize(action) {
-        const target = state;
-        const review = target.gitReview;
-        const tracking = review.tracking;
-        if (!tracking || !canWrite() || review.busy) return;
-        const remote = gitRemoteName(tracking);
-        const branch = target.gitBranch;
-        const head = target.gitLog[0]?.hash || '';
-        const upstream = tracking.upstream || '';
-        const label = gitSyncLabel(action);
-        if (action === 'pull' && gitNeedsSave()) return;
-        if (action === 'push' || action === 'publish') {
-            const confirmed = await confirmValue(tr('codeStudio.gitPushConfirm', 'Push {{branch}} ({{hash}}) to {{target}}?', {
-                branch, hash: head.slice(0, 8), target: upstream || remote + '/' + branch
-            }), { confirmLabel: label, confirmIcon: 'upload' });
-            if (!confirmed || !gitOwnerLive(target, review)) return;
-        }
-        return runWithInstance(target, () => gitMutation(label, () =>
-            apiClient.gitSync({ action, remote, branch, head, upstream }), null, action === 'pull'));
-    }
-
-    function gitStashSectionHtml(groups) {
-        const review = state.gitReview;
-        const title = tr('codeStudio.gitStashes', 'Stashes');
-        const save = tr('codeStudio.gitStashSave', 'Stash changes');
-        const apply = tr('codeStudio.gitStashApply', 'Apply stash');
-        const list = (review.stashes || []).map((entry, index) => {
-            const detail = [entry.short, gitRelativeDate(entry.date)].filter(Boolean).join(' · ');
-            return `<div class="cs-git-stash-row">
-                <button type="button" class="cs-git-stash-item" data-git-stash-view="${index}" title="${esc(entry.message)}">
-                    <span>${esc(entry.message)}</span><small>${esc(detail)}</small>
-                </button>
-                <button type="button" class="cs-git-tool" data-git-stash-apply="${index}" data-git-write${state.gitChanges.length ? ' data-git-blocked' : ''} title="${esc(apply)}">${esc(apply)}</button>
-            </div>`;
-        }).join('');
-        const empty = review.stashError ? tr('codeStudio.gitReadFailed', 'Unable to load Git data. Refresh to try again.')
-            : review.stashes ? tr('codeStudio.gitNoStashes', 'No stashes yet') : '…';
-        const canSave = state.gitChanges.length && !groups.conflicts.length && state.gitLog.length;
-        return `<div class="cs-git-section" data-git-section="stash">
-            <button type="button" class="cs-git-history-toggle cs-section-head" data-git-stash-toggle aria-expanded="${review.stashOpen}">${csIcon('chevron-down', 12)}<span>${esc(title)}</span></button>
-            ${review.stashOpen ? `<div class="cs-git-stashes">
-                <button type="button" class="cs-git-tool" data-git-write data-git-stash-save${canSave ? '' : ' data-git-blocked'}>${csIcon('plus', 13)}${esc(save)}</button>
-                ${list || `<div class="cs-git-empty">${esc(empty)}</div>`}
-            </div>` : ''}
-        </div>`;
-    }
-
-    async function refreshGitStashes() {
-        const target = state;
-        const review = target.gitReview;
-        if (!gitViewIsVisible(target) || !review.stashOpen || !target.gitIsRepo) return;
-        const request = review.stashRequest = Symbol();
-        let data;
-        try {
-            data = await apiClient.gitStashes();
-        } catch (_) {
-            data = null;
-        }
-        if (!gitOwnerLive(target, review) || request !== review.stashRequest) return;
-        review.stashes = data?.stashes || [];
-        review.stashError = !data;
-        runWithInstance(target, renderGitPanel);
-    }
-
-    async function changeGitStash(entry) {
-        const target = state;
-        const review = state.gitReview;
-        if (!canWrite() || review.busy || gitNeedsSave()) return;
-        const label = entry ? tr('codeStudio.gitStashApply', 'Apply stash') : tr('codeStudio.gitStashSave', 'Stash changes');
-        const message = entry
-            ? tr('codeStudio.gitStashApplyConfirm', 'Restore {{name}} and its staging? The stash will be kept.', { name: entry.message })
-            : tr('codeStudio.gitStashConfirm', 'Stash all changes, including new files, and return to the last commit?');
-        const confirmed = await confirmValue(message, { confirmLabel: label, confirmIcon: 'check' });
-        if (!confirmed || !gitOwnerLive(target, review)) return;
-        runWithInstance(target, () => {
-            if (gitNeedsSave()) return;
-            gitMutation(label, () => apiClient.gitStash(entry ? { action: 'apply', hash: entry.hash } : { action: 'save' }), null, true);
+    // The other windows on this workspace show the same repository.
+    function refreshOtherWindows(target, files) {
+        instances.forEach(instance => {
+            if (instance === target || instance.workspaceId !== target.workspaceId) return;
+            runWithInstance(instance, () => {
+                if (files) refreshGitWorkspaceView();
+                scheduleGitRefresh();
+            });
         });
     }
 
-    function wireGitRepository(panel) {
-        panel.querySelector('[data-git-remote]')?.addEventListener('change', bind(event => {
-            state.gitReview.remote = event.target.value;
-            renderGitPanel();
-        }));
-        panel.querySelectorAll('[data-git-sync]').forEach(button =>
-            button.addEventListener('click', bind(() => gitSynchronize(button.dataset.gitSync))));
-        panel.querySelector('[data-git-stash-toggle]')?.addEventListener('click', bind(() => {
-            state.gitReview.stashOpen = !state.gitReview.stashOpen;
-            renderGitPanel();
-            refreshGitStashes();
-        }));
-        panel.querySelector('[data-git-stash-save]')?.addEventListener('click', bind(() => changeGitStash()));
-        panel.querySelectorAll('[data-git-stash-view]').forEach(button =>
-            button.addEventListener('click', bind(() => openGitStash(state.gitReview.stashes[button.dataset.gitStashView]))));
-        panel.querySelectorAll('[data-git-stash-apply]').forEach(button =>
-            button.addEventListener('click', bind(() => changeGitStash(state.gitReview.stashes[button.dataset.gitStashApply]))));
+    // Who stages file after file, or stages and commits, is faster than Git. The next step waits for the list instead of
+    // being lost, and then goes by the new list.
+    async function gitWhenFree(run) {
+        const target = state;
+        const review = target.gitReview;
+        while (review.moving) await review.moving;
+        return gitOwnerLive(target, review) ? runWithInstance(target, run) : false;
+    }
+
+    // Git works with the files on disk. True when open edits would be left out or overwritten; then a note offers to save
+    // them and to go on with again(). paths: only these files count, without it all of the repository.
+    function gitNeedsSave(paths, again) {
+        const named = paths && new Set(paths.map(path => GIT_MODEL.workspacePath(state.gitRepository, path)));
+        const dirty = state.openTabs.filter(tab => !isVirtualTab(tab) && tabHasLocalState(tab)
+            && (named ? named.has(tab.path) : gitRepositoryFor(tab.path) === state.gitRepository));
+        if (!dirty.length) return false;
+        const target = state;
+        const review = state.gitReview;
+        showGitNote({
+            tone: 'warning', text: tr('codeStudio.gitUnsaved', 'Not saved yet: {{names}}', { names: fileNames(dirty) }),
+            detail: tr('codeStudio.gitUnsavedHint', 'Git only sees what is saved.'),
+            actions: [{
+                id: 'save', label: again ? tr('codeStudio.gitSaveAndGo', 'Save and continue') : tr('codeStudio.saveAll', 'Save All'),
+                run: async () => { if (await saveAllFiles() && again && gitOwnerLive(target, review)) runWithInstance(target, again); }
+            }]
+        });
+        return true;
+    }
+
+    // Files on disk are others now: the tree and the tabs without local edits are read again. reloadCleanTabFromDisk skips
+    // pending saves, edits and virtual tabs.
+    async function refreshGitWorkspaceView() {
+        const target = state;
+        const workspace = target.workspaceId;
+        const request = target.gitTreeRequest = Symbol();
+        const current = () => isLiveInstance(target) && target.workspaceId === workspace && target.gitTreeRequest === request;
+        target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
+        await runAsyncStep(target, () => refreshFiles(target.currentPath));
+        for (const dir of [...target.expandedDirs]) {
+            if (!current()) return;
+            if (dir === target.currentPath) continue;
+            try {
+                const result = await runAsyncStep(target, () => apiClient.files(dir));
+                if (!current()) return;
+                target.treeCache[dir] = sortTreeEntries(result.files || []);
+            } catch (_) {
+                if (!current()) return;
+                delete target.treeCache[dir];
+                target.expandedDirs.delete(dir);
+            }
+        }
+        if (current()) runWithInstance(target, renderTree);
+    }
+
+    /* ---- Errors in plain words ---- */
+
+    function gitErrorMessage(err) {
+        switch (GIT_MODEL.errorCode(err)) {
+        case 'git_target_changed': return tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.');
+        case 'git_diff_changed': return tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.');
+        case 'git_dirty': return tr('codeStudio.gitDirty', 'Commit or stash your changes first.');
+        case 'git_auth_failed': return tr('codeStudio.gitAuthFailed', 'Check the Git credentials in this workspace.');
+        case 'git_diverged': return tr('codeStudio.gitDiverged', 'Fast-forward unavailable. Fetch and check both branches.');
+        case 'git_sync_failed': return tr('codeStudio.gitSyncFailed', 'Check the remote and network in this workspace.');
+        case 'git_locked': return tr('codeStudio.gitLocked', 'Another Git command is still running. Try again in a moment.');
+        case 'git_timeout': return tr('codeStudio.gitTimeout', 'Git took too long to answer. Try again.');
+        case 'git_permission_denied': return tr('codeStudio.gitNoPermission', 'Git may not write here. Check who owns the files.');
+        case 'git_disk_full': return tr('codeStudio.gitDiskFull', 'The disk is full.');
+        case 'git_sign_failed': return tr('codeStudio.gitSignFailed', 'The commit could not be signed. Check the signing key.');
+        case 'git_conflict_markers': return tr('codeStudio.gitMarkersLeft', 'The file still contains conflict marks.');
+        case 'git_stage_missing': return tr('codeStudio.gitSideMissing', 'This side does not have the file. Keep the other one or delete the file.');
+        case 'git_not_conflicted': return tr('codeStudio.gitNotConflicted', 'This conflict is already resolved.');
+        default: return String(err && err.message || err || '').trim();
+        }
     }

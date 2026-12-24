@@ -164,7 +164,9 @@ func TestDesktopCodeStudioDiffTabPreservesSource(t *testing.T) {
         const draft=source.content,fetchBefore=window.fetch,staged=[];let writes=0;
         window.fetch=(url,opts)=>{
             if(opts?.method==='PUT')writes++;
-            if(String(url).startsWith('/api/code-studio/git/diff?'))staged.push(new URL(url,location.href).searchParams.get('staged'));
+            // The list also asks for patches, to count the changed lines of all files and of new ones.
+            const query=new URL(url,location.href).searchParams;
+            if(String(url).startsWith('/api/code-studio/git/diff?')&&query.get('file')==='main.go')staged.push(query.get('staged'));
             return fetchBefore(url,opts);
         };
         try {
@@ -182,7 +184,8 @@ func TestDesktopCodeStudioDiffTabPreservesSource(t *testing.T) {
             await csWait(()=>diff.staged&&!diff.loading);
             const safe=writes===0&&blocked&&source.content===draft&&source.modified&&(await app.api.file(source.path)).content===disk;
             await app.openFile(source.path,true,id);
-            return safe&&target.openTabs.length===2&&source.view.state.doc.toString()===draft&&source.view.state.selection.main.head===3&&staged.join(',')==='false,true'&&fixtureErrors.length===0;
+            if(staged.join(',')!=='false,true')throw Error('asked for the diffs '+staged.join(','));
+            return safe&&target.openTabs.length===2&&source.view.state.doc.toString()===draft&&source.view.state.selection.main.head===3&&fixtureErrors.length===0;
         } finally {window.fetch=fetchBefore;}
     }`)
 	if err != nil || !result.Value.Bool() {
