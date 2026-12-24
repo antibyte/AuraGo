@@ -507,7 +507,7 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 }
 
 .cs-count.is-accent { background: var(--cs-accent); color: var(--cs-accent-contrast); }
-.cs-kbd { padding: 1px 5px; border-radius: min(4px, var(--cs-corner)); color: var(--cs-muted); font: 500 10.5px/15px var(--cs-mono-font); }
+.cs-kbd { padding: 1px 5px; border-radius: min(4px, var(--cs-corner)); color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-muted)); font: 500 10.5px/15px var(--cs-mono-font); }
 /* On a selected row the raised surface would vanish. */
 :is(.is-active, [aria-selected="true"], [aria-pressed="true"]) > :is(.cs-count:not(.is-accent), .cs-kbd) { background: var(--cs-line-2); }
 

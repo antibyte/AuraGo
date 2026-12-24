@@ -44,7 +44,7 @@
     // What the dot or the sign at the end of a tab means, for the tooltip and for screen readers.
     function tabStateText(tab) {
         if (tab.conflict || tab.saveError) return saveFailureLine(tab);
-        if (tab.problem) return readProblemLine(tab, tab.problem);
+        if (tabProblem(tab)) return readProblemLine(tab, tab.problem);
         return tab.modified ? tr('codeStudio.unsavedChanges', 'Unsaved changes') : '';
     }
 
@@ -200,7 +200,7 @@
         const note = tabStateText(tab);
         const alert = !!(tab.conflict || tab.saveError);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
-            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tab.problem && 'is-problem'].filter(Boolean).join(' ');
+            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
         const drag = ['dragging', 'drop-before', 'drop-after'].filter(name => element.classList.contains(name));
         if (element.className !== [names, ...drag].join(' ')) element.className = [names, ...drag].join(' ');

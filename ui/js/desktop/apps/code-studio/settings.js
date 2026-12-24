@@ -1,10 +1,19 @@
-    // Editor settings. One settings object lives in localStorage and is shared by every Code
-    // Studio window of the page. The defaults are the editor's behaviour before the settings existed: 4 spaces, word
-    // wrap on, everything else off. Every CodeMirror view keeps the indentation, tab size and word wrap extensions in
-    // a compartment of its own (view.csSettings), so a change reaches the open editors live.
+    // The values of the settings; the tab that shows them is in settings-view.js. One object lives in localStorage and is
+    // shared by every Code Studio window of this browser. The defaults are the editor's behaviour before the settings
+    // existed: 4 spaces, word wrap on, everything else off. Every CodeMirror view keeps the indentation, tab size and word
+    // wrap extensions in a compartment of its own (view.csSettings), so a change reaches the open editors live. The size of
+    // the code is the zoom of the editor and is kept in state.editorFontSize, see session.js.
     const EDITOR_SETTINGS_KEY = 'aurago.codeStudio.settings.v1';
     const EDITOR_TAB_SIZES = [2, 4, 8];
     const AUTO_SAVE_DELAY_MS = 1000;
+    const EDITOR_LINE_HEIGHTS = [1.35, 1.55, 1.75, 2]; // 1.55 is --cs-code-line in code-studio-base.css
+    // The fonts for the code: without a stack the one of the style sheet, the others come from code-studio-settings.css and
+    // from the computer of the user.
+    const EDITOR_FONTS = [
+        { id: 'geist', label: () => 'Geist Mono', stack: '' },
+        { id: 'jetbrains', label: () => 'JetBrains Mono', stack: "'Code Studio JetBrains Mono', 'Geist Mono', monospace" },
+        { id: 'system', label: () => tr('codeStudio.fontSystem', 'System'), stack: "ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" }
+    ];
     let editorSettingsCache = null;
 
     function normalizeEditorSettings(raw) {
@@ -20,6 +29,8 @@
             formatOnSave: value.formatOnSave === true,
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
+            codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
+            lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeAppearanceSettings(value)
         };
     }
@@ -42,9 +53,55 @@
         try {
             localStorage.setItem(EDITOR_SETTINGS_KEY, JSON.stringify(editorSettingsCache));
         } catch (_) {}
-        applyEditorSettingsToOpenEditors();
-        emitToAll('settings', { source: 'editor', settings: editorSettingsCache });
+        showEditorSettings();
         return editorSettingsCache;
+    }
+
+    function showEditorSettings() {
+        restoreAppearance();
+        applyCodeText();
+        applyEditorSettingsToOpenEditors();
+        emitToAll('settings', { source: 'editor', settings: editorSettings() });
+    }
+
+    // Another page of the desktop changed them.
+    window.addEventListener('storage', event => {
+        if (event.key !== EDITOR_SETTINGS_KEY || event.storageArea !== localStorage) return;
+        editorSettingsCache = null;
+        if (instances.size) showEditorSettings();
+    });
+
+    /* ---- Font and line height of the code ---- */
+
+    // Written on the body, because the lists of suggestions and the peek views lie outside of the window.
+    function applyCodeText() {
+        const { codeFont, lineHeight } = editorSettings();
+        const { stack } = EDITOR_FONTS.find(font => font.id === codeFont);
+        const { style } = document.body;
+        const before = [style.getPropertyValue('--cs-code-font'), style.getPropertyValue('--cs-code-line')].join('|');
+        const line = lineHeight === 1.55 ? '' : String(lineHeight);
+        if (before === [stack, line].join('|')) return;
+        setBodyVariable('--cs-code-font', stack);
+        setBodyVariable('--cs-code-line', line);
+        const measure = () => instances.forEach(instance => runWithInstance(instance, measureVisibleEditors));
+        requestAnimationFrame(measure);
+        // The file of a font arrives later, and its letters have another width.
+        if (stack && document.fonts && document.fonts.load) document.fonts.load('13px ' + stack.split(',')[0]).then(measure, () => {});
+    }
+
+    function setBodyVariable(name, value) {
+        if (value) document.body.style.setProperty(name, value);
+        else document.body.style.removeProperty(name);
+    }
+
+    // For every new window, see loadState(). The last one takes the variables away again.
+    function watchCodeText() {
+        applyCodeText();
+        registerDisposer(() => {
+            if (instances.size > 1) return;
+            setBodyVariable('--cs-code-font', '');
+            setBodyVariable('--cs-code-line', '');
+        });
     }
 
     // The extensions behind view.csSettings: indent unit, tab size and word wrap.
@@ -72,7 +129,7 @@
         }));
     }
 
-    // The font size of the dialog is the existing zoom state of the window.
+    // The size of the code is the zoom of the editor.
     function setEditorFontSize(size) {
         const next = clampEditorFontSize(size);
         if (next === state.editorFontSize) return;
@@ -81,6 +138,20 @@
         saveState();
         renderWindowMenus();
         renderStatus();
+    }
+
+    // For saveState(), which follows every change of the zoom: the size is the same in every window.
+    function shareEditorFontSize() {
+        const size = state.editorFontSize;
+        instances.forEach(instance => {
+            if (instance.editorFontSize === size && instance.fontSizeShown === size) return;
+            instance.editorFontSize = instance.fontSizeShown = size;
+            runWithInstance(instance, () => {
+                applyEditorZoom();
+                refreshSettingsPage();
+                renderWindowMenus();
+            });
+        });
     }
 
     // Auto save writes a dirty file tab after a 1 s pause. Read-only windows and virtual tabs (Git diff) never save,

@@ -5,6 +5,7 @@
         const editor = shellPart('[data-editor]');
         if (!editor) return;
         const tab = activeTab();
+        if (startPageStays(editor, tab)) return;
         pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');

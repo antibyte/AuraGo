@@ -368,7 +368,7 @@ func TestCodeStudioEditorDialogsKeepTheFocusBrowser(t *testing.T) {
 	`)
 	for _, dialog := range []struct{ name, open string }{
 		{"the question before closing", `command('closeTab',target.openTabs.indexOf(tab('README.md')));`},
-		{"the editor settings", `command('open-settings');`},
+		{"the question before resetting the settings", `command('open-settings');csRoot().querySelector('[data-setting="tabSize"] [data-value="2"]').click();csRoot().querySelector('[data-settings-reset]').click();`},
 		{"the list of shortcuts", `command('shortcuts');`},
 	} {
 		check(dialog.name, dialog.open+`await trap.ready();return '';`)

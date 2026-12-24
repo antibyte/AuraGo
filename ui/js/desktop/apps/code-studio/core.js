@@ -469,6 +469,7 @@
         const message = root.querySelector('[data-git-commit-msg]');
         if (message) message.readOnly = !canWrite();
         updateProjectReplaceControls();
+        refreshStartPage();
     }
 
     async function prepareContainer(instance) {

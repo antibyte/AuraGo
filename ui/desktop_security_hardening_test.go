@@ -72,9 +72,13 @@ func TestCodeStudioSanitizesPersistedStateAndSocketAliases(t *testing.T) {
 			"if (LAYOUTS.includes(raw.layout)) model.layout = raw.layout;", "VIEW_ID.test(saved.view)", "clamp(Number(saved.size), LIMITS[dock].min",
 		},
 		"session.js": {
-			"state.layout = LAYOUT_MODEL.sanitize(saved, width);", "function normalizePersistedPaths(values)", "normalizeCodeStudioPath(rawPath)",
-			"if (path === WORKSPACE_ROOT || seen.has(path)) continue", "state.openTabs = normalizePersistedPaths(saved.openTabs)",
-			"state.recentFiles = normalizePersistedPaths(saved.recentFiles)", "clampEditorFontSize(saved.editorFontSize)",
+			"state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);", "clampEditorFontSize(saved.editorFontSize)",
+			"SESSION_MODEL.read(localStorage, state.sessionWorkspace)",
+		},
+		// Every stored path is checked when it is read, and every list has an end. What the rules do: session-model.test.cjs.
+		"session-model.js": {
+			`/^\/workspace\/./.test(path)`, `!path.includes('\0')`, "part === '..' || part === '.'", "paths(raw.openTabs, MAX_TABS, wanted)",
+			"paths(raw.pinnedTabs, MAX_TABS)", "paths(raw.folders, MAX_FOLDERS)", "recentFiles: sanitizeRecent(raw.recentFiles)", "RECORD_KEY.test(key) ? sanitize(data[key]) : null",
 		},
 		"core.js": {
 			"instance.terminalSessions.forEach(session => session.dispose && session.dispose())",

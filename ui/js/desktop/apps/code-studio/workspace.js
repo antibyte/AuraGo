@@ -1,7 +1,7 @@
     // Workspaces: the container or a folder on an SSH server. The menu and the state in the status bar, the connection with
-    // its banner and its retries, the sessions of each workspace, and the switch from one to the other. The calculations
-    // are in workspace-model.js, the reasons of a failure in workspace-errors.js, the dialog that connects is in
-    // workspace-connect.js.
+    // its banner and its retries, and the switch from one to the other. What is remembered of each workspace is in session.js,
+    // the calculations are in workspace-model.js, the reasons of a failure in workspace-errors.js, the dialog that connects
+    // is in workspace-connect.js.
     // For the other parts: state.workspaceId, activeWorkspace(), workspaceIsRemote(), workspaceHostLabel(),
     // workspaceHas(name), workspaceURL(url), workspaceSocketURL(path, instance), workspaceShellCommand(command).
 
@@ -62,31 +62,6 @@
         const kind = WS_MODEL.classifyError(err);
         if (kind === 'unreachable') runWithInstance(instance, () => workspaceMarkLost(err));
         else if (kind === 'workspace_not_found') runWithInstance(instance, workspaceForgetMissing);
-    }
-
-    function workspaceApplySession(id) {
-        closeTabPicker();
-        state.tabNavigation = createTabNavigation();
-        const session = WS_MODEL.readSessions(localStorage)[id];
-        if (!session) {
-            // A new SSH workspace starts empty; local without a stored session keeps the tabs loadState read.
-            if (WS_MODEL.isRemote(id)) {
-                state.openTabs = [];
-                state.activeTabIndex = -1;
-                state.recentFiles = [];
-                restoreSplitPreference(null);
-            }
-            return;
-        }
-        const paths = normalizePersistedPaths(session.openTabs);
-        state.openTabs = paths.map(path => ({ path, pinned: session.pinnedTabs.includes(path), content: '', modified: false, language: languageForPath(path), view: null }));
-        state.activeTabIndex = paths.length ? Math.min(Math.max(session.activeTabIndex, 0), paths.length - 1) : -1;
-        state.recentFiles = normalizePersistedPaths(session.recentFiles);
-        restoreSplitPreference(session.split);
-    }
-
-    function workspaceSaveSession(session) {
-        WS_MODEL.writeSession(localStorage, state.workspaceId, session, Date.now());
     }
 
     // The desktop window subtitle shows user@host:~/path (the Files app uses the same slot for its folder).
@@ -192,6 +167,7 @@
         renderStatus();
         workspaceRenderBanner();
         workspaceUpdateWindowTitle();
+        refreshStartPage();
         if (state.workspaceMenu && state.workspaceMenu.open) state.workspaceMenu.update();
     }
 
@@ -230,7 +206,7 @@
             }
         }
         if (!isLiveInstance(target)) return;
-        WS_MODEL.forgetSession(localStorage, id);
+        SESSION_MODEL.forget(localStorage, id);
         target.workspaces = (target.workspaces || []).filter(item => item.id !== id);
         runWithInstance(target, workspaceRenderChrome);
     }
@@ -253,11 +229,12 @@
             } else if (wanted !== WS_MODEL.LOCAL_ID) {
                 WS_MODEL.writeActive(localStorage, WS_MODEL.LOCAL_ID);
             }
-            workspaceApplySession(target.workspaceId);
+            applyWorkspaceSession(target.workspaceId);
             renderTabs();
             workspaceRenderChrome();
         });
         if (saved) await workspaceConnectActive(target);
+        if (isLiveInstance(target)) runWithInstance(target, restoreFolders);
     }
 
     async function workspaceConnectActive(target, options = {}) {
@@ -357,6 +334,7 @@
         if (!wasLost) return;
         flashStatus(tr('codeStudio.workspaceReconnected', 'Reconnected to {{host}}', { host: workspaceHostLabel() }));
         refreshFiles(instance.currentPath);
+        restoreFolders();
         scheduleGitRefresh();
         const open = typeof WebSocket !== 'undefined' ? WebSocket.OPEN : 1;
         if (canWrite() && (instance.terminalSessions || []).every(session => !session.ws || session.ws.readyState !== open)) {
@@ -393,7 +371,7 @@
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
         workspaceToast(tr('codeStudio.workspaceMissing', 'This SSH workspace no longer exists. Code Studio switched to the local workspace.'));
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
-            if (ok) WS_MODEL.forgetSession(localStorage, id);
+            if (ok) SESSION_MODEL.forget(localStorage, id);
         }).finally(() => { instance.workspaceForgetting = false; });
     }
 
@@ -461,7 +439,10 @@
                 }
             }
             if (!isLiveInstance(target)) return false;
-            runWithInstance(target, () => workspaceActivate(next));
+            runWithInstance(target, () => {
+                workspaceActivate(next);
+                restoreFolders();
+            });
             await runAsyncStep(target, () => refreshFiles(WORKSPACE_ROOT));
             await runAsyncStep(target, restoreTabs);
             await runAsyncStep(target, workspaceReady);
@@ -519,7 +500,7 @@
         instance.workspaceWasLost = false;
         workspaceClearRetry(instance);
         WS_MODEL.writeActive(localStorage, next.id);
-        workspaceApplySession(next.id);
+        applyWorkspaceSession(next.id);
         setProblems([]);
         renderTabs();
         renderBreadcrumbs();

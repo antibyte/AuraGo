@@ -266,7 +266,6 @@
 @media (hover: none) and (pointer: coarse) {
     .cs-menu-keys,
     .cs-deck .cs-kbd,
-    .cs-editor-empty .cs-kbd,
     .cs-cp-item > .cs-kbd,
     .cs-command-palette-foot > .cs-palette-side,
     .cs-git-commit-actions .cs-kbd { display: none; }

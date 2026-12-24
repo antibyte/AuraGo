@@ -114,7 +114,8 @@ func TestDesktopCodeStudioFailedSaveStopsRun(t *testing.T) {
 func TestDesktopCodeStudioAsyncWindows(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
-        await csWait(()=>csState()?.terminalSessions.length);
+        // Reading the project asks for the same folder.
+        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
         const app=CodeStudioApp,first=csState(),originalFetch=window.fetch;
         let releaseList,releaseStatus,listWaiting=false,statusWaiting=false,second;
         window.fetch=async(url,opts)=>{
@@ -134,7 +135,7 @@ func TestDesktopCodeStudioAsyncWindows(t *testing.T) {
             return first.expandedDirs.has('/workspace/src/util')&&!second.expandedDirs.has('/workspace/src/util');
         } finally {
             window.fetch=originalFetch;releaseList?.();releaseStatus?.();
-            if(second){await csWait(()=>second.terminalSessions.length>0);codeStudioTest.closeWindow(second.windowId);}
+            if(second){await csWait(()=>second.phase==='ready');codeStudioTest.closeWindow(second.windowId);}
         }
     }`).Bool() {
 		t.Fatal("async work modified another window")
@@ -144,7 +145,8 @@ func TestDesktopCodeStudioAsyncWindows(t *testing.T) {
 func TestDesktopCodeStudioIgnoresStaleRequests(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
-        await csWait(()=>csState()?.terminalSessions.length);
+        // Reading the project asks for the same folder.
+        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
         const app=CodeStudioApp,target=csState(),id=target.windowId,originalFetch=window.fetch;
         let release;
         window.fetch=async(url,opts)=>{

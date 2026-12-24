@@ -213,7 +213,7 @@
 
     function projectReplaceTab(path) {
         const wanted = normalizeCodeStudioPath(path);
-        return state.openTabs.find(tab => tab && tab.path === wanted && !projectReplaceIsVirtual(tab)) || null;
+        return state.openTabs.find(tab => tab && tab.path === wanted && !projectReplaceIsVirtual(tab) && !tab.problem) || null; // Without a text the file on disk counts.
     }
 
     function projectReplaceViews(tab) {
@@ -247,7 +247,7 @@
         if (!regex) return results;
         const open = new Map();
         state.openTabs.forEach(tab => {
-            if (tab && tab.path && !projectReplaceIsVirtual(tab) && !open.has(tab.path)) open.set(tab.path, tab);
+            if (tab && tab.path && !projectReplaceIsVirtual(tab) && !tab.problem && !open.has(tab.path)) open.set(tab.path, tab);
         });
         const out = [];
         const done = new Set();

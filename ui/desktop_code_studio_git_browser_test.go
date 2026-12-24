@@ -54,8 +54,8 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             await csWait(()=>root.querySelector('[data-git-commit-view] .cs-diff-line.added'));
             const view=root.querySelector('[data-git-commit-view]');
             const commitTab=target.openTabs[target.activeTabIndex].kind==='commit'&&view.textContent.includes('Add engine')&&view.textContent.includes('Longer body');
-            const saved=JSON.parse(localStorage.getItem('aurago.codeStudio.state.v2')).openTabs;
-            const commitIsVirtual=app.isVirtualTab(target.openTabs[target.activeTabIndex])&&saved.length===1&&saved[0].path==='/workspace/main.go';
+            const saved=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')).local.openTabs;
+            const commitIsVirtual=app.isVirtualTab(target.openTabs[target.activeTabIndex])&&saved.length===1&&saved[0]==='/workspace/main.go';
             step='blame';
             await app.openFile('/workspace/main.go',true,id);
             await app.command('toggleGitBlame',[],id);

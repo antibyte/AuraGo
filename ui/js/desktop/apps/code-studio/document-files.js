@@ -7,7 +7,8 @@
     //   saved     the text that is on disk, null when there is none,
     //   sha       the version on disk that this text comes from; undefined when the server did not say,
     //   eol       the line end on disk, mixed for a file with several,
-    //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved,
+    //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
+    //             file of last time whose tab was not opened yet, see tab-restore.js,
     //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
     //   saveError the kind of the last failed save,
     //   preview   true for a tab that the next preview replaces.
@@ -138,6 +139,7 @@
     // Reads the file of an open tab again. A tab without local changes takes the new text as one step that can be undone, so
     // that the caret and the place in the file stay. A tab with changes keeps its text and asks.
     async function reloadCleanTabFromDisk(target, tab) {
+        if (tabIsUnread(tab)) return tab.reading || undefined; // It is read when it is opened.
         if (!tab || isVirtualTab(tab) || tab.pathMutation || tab.pendingSave) return;
         if (tab.modified && tab.sha === undefined) return; // Nothing tells whether the file on disk is another one.
         const path = tab.path;
