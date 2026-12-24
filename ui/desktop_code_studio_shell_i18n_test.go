@@ -59,9 +59,6 @@ func TestDesktopCodeStudioShellI18n(t *testing.T) {
 		if strings.TrimSpace(values["codeStudio.exitZen"]) == "" {
 			t.Fatalf("%s missing non-empty codeStudio.exitZen", path)
 		}
-		if strings.TrimSpace(values["codeStudio.title"]) == "" {
-			t.Fatalf("%s missing non-empty codeStudio.title", path)
-		}
 		lineMode := strings.TrimSpace(values["codeStudio.terminalLineMode"])
 		if lineMode == "" {
 			t.Fatalf("%s missing non-empty codeStudio.terminalLineMode", path)

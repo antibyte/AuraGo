@@ -40,6 +40,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 			}
 			if(path==='/api/code-studio/workspaces')return json(200,{workspaces:[{id:'local',kind:'local'}].concat(stub.workspaces)});
 			if(/^\/api\/code-studio\/workspaces\/[^/]+\/connect$/.test(path))return stub.offline?json(502,{code:'ssh_unavailable',error:'connection refused'}):json(200,{workspace:stub.workspaces[0]});
+			if(stub.gone&&ws==='ws-1')return json(404,{code:'workspace_not_found',error:'workspace not found'});
 			if(stub.offline&&ws==='ws-1')return json(502,{code:'ssh_unavailable',error:'connection lost'});
 			return real(input,init);
 		};
@@ -147,6 +148,12 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		(await ask()).querySelector('[data-choice="cancel"]').click();
 		await csWait(()=>!document.querySelector('.cs-ask'),2000);
 		if(csState().workspaceId!=='ws-1')throw new Error('cancel switched anyway');
+		wsStub.offline=true;
+		(await ask()).querySelector('[data-choice="save"]').click();
+		const stays=await csWait(()=>csRoot().querySelector('.cs-notice'),8000);
+		if(csState().workspaceId!=='ws-1'||!csState().openTabs[0].modified)throw new Error('switched although nothing was saved');
+		if(!stays.querySelector('[data-cs-tone="warning"]')||!stays.querySelector('small').textContent)throw new Error('the notice does not say why the workspace stays: '+stays.textContent);
+		wsStub.offline=false;
 		(await ask()).querySelector('[data-choice="discard"]').click();
 		await csWait(()=>csState().workspaceId==='local'&&csRoot().querySelector('[data-status-remote]').dataset.remoteState==='local',8000);
 		const before=wsStub.requests.length;
@@ -156,6 +163,21 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		const sessions=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1'));
 		if(!sessions['ws-1']||!sessions['ws-1'].openTabs.includes('/workspace/main.go'))throw new Error('ws-1 session not kept');
 		if(csRoot().closest('.vd-window').querySelector('.vd-window-subtitle').textContent!=='')throw new Error('subtitle not cleared');
+		return true;
+	}`)
+
+	// The answer is about the folder that is gone, so it has to be read after the window has changed to the container.
+	run("a folder that is no longer saved", `async()=>{
+		csDeck().querySelector('[data-ws-switcher]').click();
+		(await csWait(()=>document.querySelector('.cs-ws-menu [role="menuitemradio"][aria-checked="false"]'),3000)).click();
+		await csWait(()=>csState().workspaceId==='ws-1'&&csRoot().querySelector('[data-status-remote]').dataset.remoteState==='connected',8000);
+		wsStub.gone=true;
+		CodeStudioApp.refreshFiles('/workspace',csState().windowId);
+		await csWait(()=>csState().workspaceId==='local',8000);
+		const notice=await csWait(()=>csRoot().querySelector('.cs-notice'),8000);
+		if(!notice.querySelector('[data-cs-tone="danger"]')||!notice.querySelector('small').textContent)throw new Error('no cause and remedy: '+notice.textContent);
+		if(csRoot().querySelectorAll('.cs-notice').length!==1||wsStub.toasts.length)throw new Error('the message came more than once');
+		if(csState().workspaces.some(ws=>ws.id==='ws-1'))throw new Error('the folder is still in the list');
 		if(fixtureErrors.length)throw new Error('browser errors '+JSON.stringify(fixtureErrors));
 		return true;
 	}`)

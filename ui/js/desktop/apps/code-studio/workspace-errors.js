@@ -48,7 +48,13 @@
         }
     }
 
-    // Cause and remedy in one line, for messages that pass by.
+    // Cause and remedy as a notice. It stays, because the user has to do something about it.
+    function showWorkspaceTrouble(kind, remedy) {
+        const { title, text } = workspaceTrouble(kind);
+        showNotice({ text: title, detail: remedy || text, tone: 'danger', stays: true });
+    }
+
+    // The same in one line, for the foot of the dialog.
     function workspaceErrorText(kind, details) {
         const { title, text } = workspaceTrouble(kind, details);
         return (/[.!?]$/.test(title) ? title : title + '.') + ' ' + text;

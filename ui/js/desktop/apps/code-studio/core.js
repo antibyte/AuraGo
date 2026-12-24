@@ -483,10 +483,7 @@
 
     function showOperationError(err) {
         if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
-        const message = errorText(err);
-        // In an SSH workspace the error is not a container error.
-        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {{error}}', { error: message }));
-        writeTerminalLine(message);
+        showNotice({ text: errorText(err), tone: 'danger' });
     }
 
     function languageForPath(path) {

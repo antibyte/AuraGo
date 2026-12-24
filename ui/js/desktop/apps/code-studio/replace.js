@@ -443,7 +443,7 @@
                 try {
                     outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
                 } catch (err) {
-                    outcome = projectReplaceFailure(file, err);
+                    outcome = projectReplaceFailure(file, err, target);
                 }
                 if (!outcome) break;
                 report.left -= 1;
@@ -482,7 +482,7 @@
             content = result && typeof result.content === 'string' ? result.content : '';
             sha = result && result.sha;
         } catch (err) {
-            return projectReplaceFailure(file, err);
+            return projectReplaceFailure(file, err, target);
         }
         if (!here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
@@ -499,7 +499,7 @@
             // The server refuses when somebody has written the file since it was read here.
             saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
         } catch (err) {
-            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err);
+            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
         }
         // The language servers re-read the closed file the replace just wrote.
         if (here()) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
@@ -557,9 +557,9 @@
     }
 
     // The server answers 413 for files above its size cap, on GET and on PUT.
-    function projectReplaceFailure(file, err) {
+    function projectReplaceFailure(file, err, target) {
         if (err && err.status === 413) {
             return projectReplaceSkip('error', 'codeStudio.replaceSkippedTooLarge', '{{path}}: larger than the file size limit, skipped', file.label);
         }
-        return { status: 'error', message: file.label + ': ' + errorText(err) };
+        return { status: 'error', message: file.label + ': ' + runWithInstance(target, () => errorText(err)) };
     }

@@ -488,10 +488,7 @@
 
     function showOperationError(err) {
         if (err?.code === 'workspace_changed' && err.sent) return; // Done, but it is about a workspace this window has left.
-        const message = errorText(err);
-        // In an SSH workspace the error is not a container error.
-        renderStatus(workspaceIsRemote() ? workspaceErrorText('other', { error: message }) : tr('codeStudio.containerError', 'Container error: {{error}}', { error: message }));
-        writeTerminalLine(message);
+        showNotice({ text: errorText(err), tone: 'danger' });
     }
 
     function languageForPath(path) {
@@ -11760,7 +11757,7 @@
         try {
             result = await requestsOf(target)(() => runFormatter(kind, tab, source));
         } catch (err) {
-            result = { error: errorText(err) };
+            result = { error: runWithInstance(target, () => errorText(err)) };
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return false;
         return runWithInstance(target, () => {
@@ -16413,7 +16410,7 @@
                 try {
                     outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
                 } catch (err) {
-                    outcome = projectReplaceFailure(file, err);
+                    outcome = projectReplaceFailure(file, err, target);
                 }
                 if (!outcome) break;
                 report.left -= 1;
@@ -16452,7 +16449,7 @@
             content = result && typeof result.content === 'string' ? result.content : '';
             sha = result && result.sha;
         } catch (err) {
-            return projectReplaceFailure(file, err);
+            return projectReplaceFailure(file, err, target);
         }
         if (!here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
@@ -16469,7 +16466,7 @@
             // The server refuses when somebody has written the file since it was read here.
             saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
         } catch (err) {
-            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err);
+            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
         }
         // The language servers re-read the closed file the replace just wrote.
         if (here()) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
@@ -16527,11 +16524,11 @@
     }
 
     // The server answers 413 for files above its size cap, on GET and on PUT.
-    function projectReplaceFailure(file, err) {
+    function projectReplaceFailure(file, err, target) {
         if (err && err.status === 413) {
             return projectReplaceSkip('error', 'codeStudio.replaceSkippedTooLarge', '{{path}}: larger than the file size limit, skipped', file.label);
         }
-        return { status: 'error', message: file.label + ': ' + errorText(err) };
+        return { status: 'error', message: file.label + ': ' + runWithInstance(target, () => errorText(err)) };
     }
 
 ;
@@ -21491,7 +21488,7 @@
             });
             end.complete = complete;
         } catch (err) {
-            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? err.message : '' };
+            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? runWithInstance(target, () => errorText(err)) : '' };
         } finally {
             clearInterval(clock);
         }
@@ -22147,13 +22144,6 @@
             session.waiting = [];
             terminalRunChanged(session);
         } else writeTerminalBytes(new Uint8Array([0x03]), session);
-    }
-
-    // A message of the studio in the terminal. Without one it goes where it can be read later.
-    function writeTerminalLine(line, session = activeTerminalSession()) {
-        if (session && !state.terminalSessions.includes(session)) return;
-        if (session && session.term) String(line || '').split('\n').forEach(part => session.term.writeln(part));
-        else if (line) appendOutput(line, tr('codeStudio.title', 'Code Studio'));
     }
 
     /* ---- What runs ---- */
@@ -24902,12 +24892,6 @@
         return command.replaceAll("'" + WORKSPACE_ROOT, "'" + (root === '/' ? '' : root).replaceAll("'", "'\"'\"'"));
     }
 
-    function workspaceToast(message) {
-        const notify = state && state.context && state.context.notify;
-        if (typeof notify === 'function') notify({ title: tr('codeStudio.title', 'Code Studio'), message });
-        flashStatus(message, 6000);
-    }
-
     // --- Banner ----------------------------------------------------------------------------------------
 
     function workspaceRenderBanner() {
@@ -25020,7 +25004,7 @@
         } catch (err) {
             if (!isLiveInstance(target)) return;
             if (err.status !== 404) {
-                runWithInstance(target, () => workspaceToast(workspaceErrorText(workspaceErrorKind(err))));
+                runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
         }
@@ -25188,9 +25172,10 @@
         instance.workspaceForgetting = true;
         const id = instance.workspaceId;
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
-        workspaceToast(tr('codeStudio.workspaceMissing', 'This SSH workspace no longer exists. Code Studio switched to the local workspace.'));
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
             if (ok) SESSION_MODEL.forget(localStorage, id);
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => showWorkspaceTrouble('workspace_not_found', ok ? tr('codeStudio.workspaceMissingHint', 'Code Studio shows the container instead.') : ''));
         }).finally(() => { instance.workspaceForgetting = false; });
     }
 
@@ -25205,7 +25190,7 @@
             } : {}));
             if (choice === 'cancel' || !isLiveInstance(target)) return false;
             if (choice === 'save' && !await runWithInstance(target, () => saveAllFiles())) {
-                if (isLiveInstance(target)) runWithInstance(target, () => workspaceToast(tr('codeStudio.workspaceSwitchFailed', 'Could not open {{workspace}}: {{error}}', { workspace: workspaceDisplayLabel(next), error: tr('codeStudio.unsavedChanges', 'Unsaved changes') })));
+                if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace: workspaceDisplayLabel(next) }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') }));
                 return false;
             }
         }
@@ -25247,7 +25232,7 @@
                         logWorkspaceError('switch', err);
                         if (kind === 'workspace_not_found') {
                             target.workspaces = target.workspaces.filter(ws => ws.id !== failed.id);
-                            workspaceToast(workspaceErrorText(kind));
+                            showWorkspaceTrouble(kind);
                             return;
                         }
                         // The dialog has the room for the cause, the remedy and another try.
@@ -25436,7 +25421,13 @@
         }
     }
 
-    // Cause and remedy in one line, for messages that pass by.
+    // Cause and remedy as a notice. It stays, because the user has to do something about it.
+    function showWorkspaceTrouble(kind, remedy) {
+        const { title, text } = workspaceTrouble(kind);
+        showNotice({ text: title, detail: remedy || text, tone: 'danger', stays: true });
+    }
+
+    // The same in one line, for the foot of the dialog.
     function workspaceErrorText(kind, details) {
         const { title, text } = workspaceTrouble(kind, details);
         return (/[.!?]$/.test(title) ? title : title + '.') + ' ' + text;
@@ -31720,7 +31711,7 @@
         ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
             icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
         }],
-        ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
+        ['zen', () => tr('codeStudio.zenMode', 'Zen mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
         ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=',
             repeats: true, why: () => tr('codeStudio.zoomLargest', 'The text cannot get larger'), when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1)
         }],
@@ -32795,7 +32786,7 @@ END
         if (entry.loading) return entry.loading;
         if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
         entry.changed = false;
-        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = (err && err.message) || tr('codeStudio.indexFailed', 'The file list could not be read.'); }).then(() => {
+        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
             entry.at = Date.now();
             entry.loading = null;
         });

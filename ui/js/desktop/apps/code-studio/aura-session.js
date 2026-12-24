@@ -48,7 +48,7 @@
             });
             end.complete = complete;
         } catch (err) {
-            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? err.message : '' };
+            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? runWithInstance(target, () => errorText(err)) : '' };
         } finally {
             clearInterval(clock);
         }

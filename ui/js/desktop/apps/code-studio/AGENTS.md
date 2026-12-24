@@ -219,6 +219,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `desktop.bytes` to `desktop.tib`).
 - Text of the server never reaches the page. `errorText(err)` has a sentence for every code; a new code of the server gets one
   there, folders and SSH have theirs in `workspace-errors.js`.
+  Call it for a window: with `runWithInstance(target, () => errorText(err))` after an await, so that it names the right computer.
+  A failure without a place of its own goes to `showOperationError(err)`, trouble with a workspace to `showWorkspaceTrouble(kind)`:
+  both are notices, never a line in the terminal or a notification of the desktop.
 
 ### Workspace, session and start
 
