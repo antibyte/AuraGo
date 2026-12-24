@@ -46,7 +46,6 @@
 
 .cs-tab:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-tab.active { background: var(--cs-active); color: var(--cs-text); }
-.desktop-body .cs-tab:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-tab [hidden] { display: none; }
 .cs-tab-sign { display: grid; flex: none; }
 .cs-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
@@ -232,7 +231,6 @@
 }
 
 .cs-crumb:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
-.desktop-body .cs-crumb:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-crumb:is([data-symbol-kind="type"], [data-symbol-kind="class"]) { color: var(--cs-syn-type); }
 .cs-crumb.is-current { color: var(--cs-text); }
 
@@ -270,7 +268,6 @@
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
-.desktop-body .cs-status-item:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; max-width: none; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }

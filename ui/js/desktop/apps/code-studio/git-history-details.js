@@ -171,7 +171,7 @@
             entry.numbers = GIT_MODEL.patchNumbers(entry.commit.diff, entry.commit.truncated);
         } catch (err) {
             if (!gitOwnerLive(target, review)) return;
-            entry.error = runWithInstance(target, () => gitErrorMessage(err)) || String(err);
+            entry.error = runWithInstance(target, () => errorText(err));
         }
         if (gitOwnerLive(target, review) && review.history.selected === hash) runWithInstance(target, renderGitCommitDetails);
     }
@@ -231,7 +231,7 @@
         const copy = tr('codeStudio.gitCopyHash', 'Copy hash');
         return `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-git-detail="hash" title="${esc(`${copy}\n${hash}`)}" aria-label="${esc(`${copy} ${hash.slice(0, 7)}`)}">${esc(hash.slice(0, 7))}${csIcon('copy', 12)}</button>
             <span class="cs-git-details-gap"></span>
-            ${commit ? button('tab', 'diff', tr('codeStudio.gitCommitAsTab', 'All changes in a tab')) + button('branch', 'branch-new', tr('codeStudio.gitBranchHere', 'Create a branch here...'), true)
+            ${commit ? button('tab', 'diff', tr('codeStudio.gitCommitAsTab', 'All changes in a tab')) + button('branch', 'branch-new', tr('codeStudio.gitBranchHere', 'Create a branch here…'), true)
                 + button('tag', 'tag', tr('codeStudio.gitTagHere', 'Create a tag here…'), true) + button('more', 'more', tr('codeStudio.gitCommitMenu', 'More for this commit')) : ''}
             ${button('close', 'close', tr('codeStudio.gitDetailsClose', 'Close the details (Esc)'))}`;
     }
@@ -271,9 +271,10 @@
 
     function gitDetailsNoteHtml(entry, files) {
         if (entry.error) {
-            return `<div class="cs-empty" role="alert"><div class="cs-empty-hint">${esc(entry.error)}</div><div class="cs-empty-actions"><button type="button" class="cs-btn is-small" data-git-detail="retry">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button></div></div>`;
+            const again = `<button type="button" class="cs-btn is-small" data-git-detail="retry">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button>`;
+            return emptyPage('error', '', entry.error, { actions: again, role: 'alert' });
         }
-        if (!entry.commit) return `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit...'))}</span></div>`;
+        if (!entry.commit) return `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit…'))}</span></div>`;
         if (!files.length) return `<div class="cs-git-details-hint">${esc(tr('codeStudio.gitDetailsNoFiles', 'This commit changes no file.'))}</div>`;
         return entry.commit.truncated ? `<div class="cs-git-details-hint">${esc(tr('codeStudio.gitDetailsLarge', 'The changes are too large for one answer, so some numbers are missing.'))}</div>` : '';
     }

@@ -328,9 +328,9 @@ func TestCodeStudioEditorFindAndStatusBrowser(t *testing.T) {
 		await new Promise(done=>setTimeout(done,1500));
 		if(item().dataset.lspState!=='stopped'||!/Docker/.test(why))return item().dataset.lspState+': '+why;
 		item().click();
-		await csWait(()=>/signed out/i.test(item().title));
+		await csWait(()=>/abgemeldet/.test(item().title));
 		item().click();
-		await csWait(()=>csEntry('Sign in'));
+		await csWait(()=>csEntry('Anmelden'));
 		csKey(document.activeElement,{key:'Escape'});
 		return fixtureErrors.join();
 	`)

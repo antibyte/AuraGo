@@ -66,7 +66,7 @@
         }
         if (git.key !== key || !ask.here()) return;
         runWithInstance(target, () => {
-            const error = failure ? fileErrorText(failure) : '';
+            const error = failure ? errorText(failure) : '';
             const commits = answer && answer.commits || [];
             const known = new Set(skip ? git.commits.map(commit => commit.hash) : []);
             Object.assign(git, {
@@ -159,7 +159,7 @@
         timeline.list.set(rows);
         const note = timeline.scroller.querySelector('.cs-files-note');
         const text = !key ? '' : git.error ? tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })
-            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits...') : '';
+            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits…') : '';
         note.hidden = !text;
         setText(note.firstElementChild, text);
         note.lastElementChild.hidden = !git.error;

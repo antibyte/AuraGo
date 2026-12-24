@@ -94,7 +94,7 @@
             host.classList.add('cs-scroll');
             host.dataset.outputPanel = '';
             host.innerHTML = `<div class="cs-output-list" data-output-list role="log" tabindex="0" aria-label="${esc(label)}" hidden></div>
-                <div class="cs-empty" data-output-empty>${csIcon('output', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.outputEmpty', 'What checks and formatters print appears here.'))}</div></div>`;
+                <div class="cs-empty" data-output-empty>${emptyPageParts('output', '', tr('codeStudio.outputEmpty', 'What checks and formatters print appears here.'))}</div>`;
             const list = host.querySelector('[data-output-list]');
             list.addEventListener('click', bind(openOutputLink));
             list.addEventListener('keydown', bind(event => {

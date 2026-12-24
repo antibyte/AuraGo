@@ -31,7 +31,7 @@
         };
         const result = await openGitListDialog({
             title: tr('codeStudio.gitTags', 'Tags'), label: tr('codeStudio.gitTags', 'Tags'), hint: tr('codeStudio.gitTagsHint', 'Names for certain commits, for example a release. Choose one to see its commit in the history.'),
-            empty: () => (all.length ? tr('codeStudio.searchNothing', 'Nothing found for "{{query}}"', { query: filter().value.trim() }) : tr('codeStudio.gitTagsNone', 'No tags yet')),
+            icon: 'tag', empty: () => (all.length ? tr('codeStudio.searchNothing', 'Nothing found for "{{query}}"', { query: filter().value.trim() }) : tr('codeStudio.gitTagsNone', 'No tags yet')),
             read: () => requestsOf(target)(() => apiClient.gitTags()),
             loaded(shown, answer) {
                 all = (answer.tags || []).map(tag => ({ key: tag.name, ...tag, subject: tag.subject || '' }));
@@ -130,7 +130,7 @@
                     busy = false;
                     if (done && !failure) close(wanted);
                     else if (form.isConnected) {
-                        say(runWithInstance(target, () => (failure ? gitErrorMessage(failure) : gitBlockedReason() || tr('codeStudio.gitStepFailed', 'Git could not do that'))));
+                        say(runWithInstance(target, () => (failure ? errorText(failure) : gitBlockedReason() || tr('codeStudio.gitStepFailed', 'Git could not do that'))));
                         name.focus();
                     }
                 });

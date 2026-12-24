@@ -113,7 +113,7 @@
             patch = await requestsOf(target)(() => (tab.stashHash ? apiClient.gitStashDiff(tab.stashHash, tab.repository)
                 : apiClient.gitDiff(tab.gitPath, tab.staged, tab.untracked, tab.repository)));
         } catch (err) {
-            error = runWithInstance(target, () => gitErrorMessage(err));
+            error = runWithInstance(target, () => errorText(err));
         }
         if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
         runWithInstance(target, () => {
@@ -229,8 +229,8 @@
         const waiting = tab.loading ? `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>` : '';
         const notice = tab.error || (tab.patch?.binary ? tr('codeStudio.gitBinary', 'Binary file') : '');
         const clipped = tab.patch?.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
-        const quiet = text => `<div class="cs-empty"><div class="cs-empty-hint">${esc(text)}</div></div>`;
-        const content = waiting || (notice ? quiet(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : quiet(tr('codeStudio.noChanges', 'No changes')));
+        const quiet = text => emptyPage('git', '', text);
+        const content = waiting || (tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : notice ? quiet(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : quiet(tr('codeStudio.noChanges', 'No changes')));
         host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(title, tab.stashHash ? tab.path : searchResultLabel(tab.path), (folder ? `<span class="cs-git-folder">${esc(folder)}</span>` : '') + gitDiffStatsHtml(stats), navigation + source)}
             <div class="cs-diff-content" dir="ltr">${content}${clipped}</div></div>`;
         wireGitPatchHead(host, tab);

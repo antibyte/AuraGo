@@ -50,7 +50,7 @@
 .cs-git-commit-line mark { border-radius: 2px; background: var(--cs-find); color: inherit; }
 
 /* A row that is on its way: only the scroll bar gets there faster than the answer. */
-.cs-git-commit-line[data-git-waiting] > .cs-git-subject::before { content: ""; width: 34%; height: 8px; border-radius: 4px; background: var(--cs-active); }
+.cs-git-subject-text.cs-skeleton { width: 34%; height: 8px; }
 
 /* One drawing for all rows. Its elements stay, only their paths change: a few hundred new ones for every step would make
    scrolling heavy. */
@@ -79,14 +79,14 @@
 /* ---- The end of the list -------------------------------------------------------------------------------------------- */
 
 .cs-git-history-note.is-page { display: grid; align-content: center; min-height: calc(100% - 6px); }
-.cs-git-history-note.is-page > .cs-empty > svg { width: 24px; height: 24px; }
-.cs-git-history-note:is(.is-end, .is-strip) > .cs-empty { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: left; }
+.cs-git-history-note:is(.is-end, .is-strip) > .cs-empty { flex-flow: row wrap; justify-content: flex-start; gap: 4px 10px; padding: 8px 10px; text-align: left; }
 .cs-git-history-note:is(.is-end, .is-strip) .cs-empty-hint { max-width: none; }
 .cs-git-history-note:is(.is-end, .is-strip) .cs-empty-actions { flex: none; margin: 0; }
 .cs-git-history-note.is-end > .cs-git-waiting { justify-content: flex-start; padding: 8px 10px; }
 .cs-git-history-note.is-strip { position: sticky; bottom: 0; border: 1px solid var(--cs-line-2); border-radius: var(--cs-radius-card); background: var(--cs-raise); }
 .cs-git-history-note.is-strip > .cs-empty { color: var(--cs-soft); }
-.cs-git-history-note.is-strip > .cs-empty > svg { flex: none; width: 15px; height: 15px; margin: 0; color: var(--cs-warning); }
+.cs-git-history-note:is(.is-end, .is-strip) > .cs-empty > svg { flex: none; width: 15px; height: 15px; margin: 0; color: var(--cs-muted); }
+.cs-git-history-note.is-strip > .cs-empty > svg { color: var(--cs-warning); }
 .cs-git-history-note.is-strip .cs-empty-title { font-size: inherit; }
 .cs-git-history-note.is-strip .cs-empty-actions { margin-left: auto; }
 

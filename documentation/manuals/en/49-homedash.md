@@ -393,3 +393,4 @@ You should know these points before you build a wall display or an automation ar
 ---
 
 **Previous Chapter:** [Chapter 48: TurboFlash](./48-turboflash.md)
+**Next Chapter:** [Chapter 50: Code Studio](./50-code-studio.md)

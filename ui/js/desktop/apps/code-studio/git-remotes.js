@@ -31,7 +31,7 @@
                 view.show = items => {
                     view.items = items;
                     view.list.set(items);
-                    note(items.length ? '' : `<div class="cs-empty"><div class="cs-empty-hint">${esc(options.empty(view))}</div></div>`);
+                    note(items.length ? '' : emptyPage(options.icon, '', options.empty(view)));
                 };
                 view.load = async () => {
                     if (!view.items) note('<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></div>');
@@ -40,8 +40,8 @@
                         if (box.isConnected && live()) runWithInstance(target, () => options.loaded ? options.loaded(view, items) : view.show(items));
                     } catch (err) {
                         if (!box.isConnected || !live()) return;
-                        const again = tr('codeStudio.tryAgain', 'Try again');
-                        note(`<div class="cs-empty" role="alert"><div class="cs-empty-hint">${esc(runWithInstance(target, () => gitErrorMessage(err)))}</div><div class="cs-empty-actions"><button type="button" class="cs-btn is-small">${csIcon('refresh', 14)}<span>${esc(again)}</span></button></div></div>`);
+                        const again = `<button type="button" class="cs-btn is-small">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button>`;
+                        note(emptyPage('error', '', runWithInstance(target, () => errorText(err)), { actions: again, role: 'alert' }));
                         part('note').querySelector('button').addEventListener('click', bindInstance(target, view.load));
                     }
                 };
@@ -60,7 +60,7 @@
                     await runWithInstance(target, () => gitMutation(label, () => execute().then(result => { answer = result || {}; }, err => { failure = err; })));
                     view.busy = false;
                     box.removeAttribute('aria-busy');
-                    if (failure && box.isConnected) view.say(runWithInstance(target, () => gitErrorMessage(failure)));
+                    if (failure && box.isConnected) view.say(runWithInstance(target, () => errorText(failure)));
                     return failure ? null : answer;
                 };
                 runWithInstance(target, () => {
@@ -131,12 +131,12 @@
         };
         const remove = async item => {
             const text = tr('codeStudio.gitRemoteRemoveAsk', 'Remove {{name}}? Its branches disappear from this repository. On the server everything stays.', { name: item.name });
-            if (await confirmValue(text, { confirmLabel: tr('codeStudio.gitRemoteRemove', 'Remove') }) && view.box.isConnected) await change(tr('codeStudio.gitRemoteRemoving', 'Removing the remote'), { action: 'remove', name: item.name });
+            if (await confirmValue(text, { confirmLabel: tr('codeStudio.gitRemoteRemove', 'Remove') }) && view.box.isConnected) await change(tr('codeStudio.gitRemoteRemoving', 'Removing the server'), { action: 'remove', name: item.name });
         };
         return openGitListDialog({
             title: tr('codeStudio.gitRemotes', 'Remotes'), label: tr('codeStudio.gitRemotes', 'Remotes'),
             hint: tr('codeStudio.gitRemotesHint', 'Other copies of this repository, for example on GitHub. Sync fetches from them and pushes to them.'),
-            empty: () => tr('codeStudio.gitRemotesNone', 'This repository only exists here.'),
+            icon: 'remote', empty: () => tr('codeStudio.gitRemotesNone', 'This repository only exists here.'),
             read: async () => gitRemoteRows(await apiClient.gitRemotes()),
             loaded(shown, items) {
                 shown.show(items);
@@ -173,7 +173,7 @@
                     const remote = { name: field('name').value.trim(), url: field('url').value.trim() };
                     const fresh = !edited;
                     if (!remote.name || !remote.url) return;
-                    const label = fresh ? tr('codeStudio.gitRemoteAdding', 'Adding the remote') : tr('codeStudio.gitRemoteSaving', 'Saving the address');
+                    const label = fresh ? tr('codeStudio.gitRemoteAdding', 'Adding the server') : tr('codeStudio.gitRemoteSaving', 'Saving the address');
                     if (await change(label, { action: fresh ? 'add' : 'set-url', ...remote })) flashStatus(fresh ? tr('codeStudio.gitRemoteAdded', '{{name}} added', { name: remote.name }) : tr('codeStudio.gitRemoteSaved', 'Address saved'), 4000);
                 }));
             }

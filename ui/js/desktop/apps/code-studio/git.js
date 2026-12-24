@@ -160,7 +160,7 @@
         }
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'warning', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
-        if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository...') };
+        if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Git is being read') };
         return {
             icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
@@ -233,7 +233,7 @@
             `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ' data-git-write' : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
-            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${csIcon(part.icon, 28)}<div class="cs-empty-title">${esc(part.title)}</div><div class="cs-empty-hint">${esc(part.hint)}</div><div class="cs-empty-actions">${actions}</div></div>`
+            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
             : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text">${esc(part.text)}</span>
                 ${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
                 ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
@@ -256,7 +256,7 @@
             askGitIdentity();
             return;
         }
-        const message = gitErrorMessage(err);
+        const message = errorText(err);
         if (!message) return;
         appendOutput(message, 'git');
         const terminal = { id: 'terminal', icon: 'terminal', label: tr('codeStudio.gitOpenTerminal', 'Open terminal'), write: true, run: addTerminalSession };

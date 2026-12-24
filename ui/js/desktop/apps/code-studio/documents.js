@@ -34,7 +34,7 @@
         // A fast answer needs no word about it.
         const note = setTimeout(bindInstance(target, () => {
             if (target.openRequest !== request) return;
-            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(path) }));
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(path) }));
             showOpening(true);
         }), OPEN_NOTE_DELAY_MS);
         const read = await readTabFile(target, path);

@@ -32,7 +32,7 @@
             tab.versionCut = !!commit.truncated && !tab.versionText;
         } catch (err) {
             if (!live()) return;
-            tab.versionError = runWithInstance(target, () => gitErrorMessage(err)) || String(err);
+            tab.versionError = runWithInstance(target, () => errorText(err));
             tab.versionKey = ''; // Opening it again tries again.
         }
         tab.loading = false;
@@ -43,9 +43,9 @@
         const { folder } = GIT_MODEL.splitPath(tab.gitPath);
         const short = tab.commitHash.slice(0, 7);
         const stats = gitPatchStats(tab.versionText || '');
-        const quiet = (text, alert) => `<div class="cs-empty"${alert ? ' role="alert"' : ''}><div class="cs-empty-hint">${esc(text)}</div></div>`;
+        const quiet = text => emptyPage('git', '', text);
         const content = tab.loading ? '<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>'
-            : tab.versionError ? quiet(tab.versionError, true)
+            : tab.versionError ? emptyPage('error', '', tab.versionError, { role: 'alert' })
             : tab.versionCut ? quiet(tr('codeStudio.gitVersionCut', 'This commit is too large to show the change of this file.'))
             : /^Binary files /m.test(tab.versionText) ? quiet(tr('codeStudio.gitBinary', 'Binary file'))
             : stats.hunks ? diffLinesHtml(tab.versionText, { gitPath: tab.gitPath, staged: true }) : quiet(tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'));

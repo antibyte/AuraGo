@@ -48,12 +48,42 @@
         element.innerHTML = name ? csIcon(name, size) : '';
     }
 
+    // What stands where nothing is, or where something failed: a sign, what it is, and the way out. All views use this one.
+    // hint and title are plain text, actions is HTML; role is 'alert' when the user has to see it.
+    function emptyPage(icon, title, hint, { actions = '', role = '' } = {}) {
+        return `<div class="cs-empty"${role ? ` role="${role}"` : ''}>${emptyPageParts(icon, title, hint, actions)}</div>`;
+    }
+
+    // The same for a view that keeps its own .cs-empty element.
+    function emptyPageParts(icon, title, hint, actions = '') {
+        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${esc(text)}</div>` : '');
+        return `${csIcon(icon, 28)}${line('title', title)}${line('hint', hint)}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}`;
+    }
+
     function studioButton(className, onClick) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = className;
         if (onClick) button.addEventListener('click', bind(onClick));
         return button;
+    }
+
+    // A text field as high as its text, up to a limit. Returns what fits it after the text has changed; another width, for
+    // instance of a dock that opens, breaks the lines anew by itself.
+    function growingField(box, limit) {
+        let width = 0;
+        const grow = () => {
+            if (!box.offsetParent) return; // hidden: it is fitted when it shows again
+            width = box.clientWidth;
+            box.style.height = 'auto';
+            box.style.height = Math.min(limit, box.scrollHeight) + 'px';
+        };
+        const observer = new ResizeObserver(() => {
+            if (box.clientWidth !== width) requestAnimationFrame(grow);
+        });
+        observer.observe(box);
+        registerDisposer(() => observer.disconnect());
+        return grow;
     }
 
     /* ---- Keyboard in a group of buttons ---- */

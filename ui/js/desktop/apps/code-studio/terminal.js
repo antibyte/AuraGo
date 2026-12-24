@@ -335,7 +335,7 @@
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running...')) renderStatus();
+        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running…')) renderStatus();
         renderTerminal();
     }
 

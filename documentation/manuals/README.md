@@ -34,7 +34,7 @@ The root README is the postcard. This is the field guide: install it, talk to it
 | 🛡️ **Run & harden** | 07 → 14 → 16 → 23 |
 | 🧠 **Automation** | 09 → 10 → 11 → 15 → 19 → 22 |
 | 🎮 **Games** | 33 → 37 → 42 → 43 → 44 |
-| 🧩 **New apps & tools** | 38 → 39 → 40 → 45 → 46 → 47 → 48 → 49 |
+| 🧩 **New apps & tools** | 38 → 39 → 40 → 45 → 46 → 47 → 48 → 49 → 50 |
 | 📖 **Look it up** | 17 · 18 · 21 · FAQ |
 
 Full maps with parts and one-liners: [Deutsche Übersicht](de/README.md) · [English overview](en/README.md).
@@ -91,6 +91,7 @@ Full maps with parts and one-liners: [Deutsche Übersicht](de/README.md) · [Eng
 | 47 · Chibi Sensei | [Chibi Sensei](de/47-chibi-sensei.md) | [Chibi Sensei](en/47-chibi-sensei.md) | Training studio for small models |
 | 48 · TurboFlash | [TurboFlash](de/48-turboflash.md) | [TurboFlash](en/48-turboflash.md) | Flashing firmware in the browser |
 | 49 · HomeDash | [HomeDash](de/49-homedash.md) | [HomeDash](en/49-homedash.md) | Dashboards for devices and sensors |
+| 50 · Code Studio | [Code Studio](de/50-code-studio.md) | [Code Studio](en/50-code-studio.md) | Development environment with Git, terminal and Aura |
 | FAQ | [FAQ](de/faq.md) | [FAQ](en/faq.md) | Quick answers |
 
 Number 35 stays free: chapter 35 (Goldfish Adventure) was removed with commit `f09250232`.
@@ -101,7 +102,7 @@ AuraGo is a self-hosted Go agent for a home lab. The backend is one portable bin
 
 These chapters stay in sync with the product, not with a marketing checklist. If a sentence and the code disagree, the code wins. Deep dives for MeshCore, Game Maker, SIP, Speech Lab, Docker and web assets live next to this handbook under [`documentation/`](../).
 
-**Stand: 12 December 2026.** Both languages cover the same 48 chapters. German uses *du*.
+**Stand: 24 December 2026.** Both languages cover the same 49 chapters. German uses *du*.
 
 ## Nearby docs
 

@@ -256,7 +256,7 @@
         } catch (err) {
             if (!live()) return;
             if (GIT_MODEL.errorCode(err) === 'git_graph_end' && pages) limited = true;
-            else error = runWithInstance(target, () => gitErrorMessage(err)) || tr('codeStudio.gitFailed', 'Git could not be read');
+            else error = runWithInstance(target, () => errorText(err));
         }
         runWithInstance(target, () => {
             Object.assign(history, { loading: false, error, failed: !!error });
@@ -306,7 +306,7 @@
             history.loading = false;
             if (failure) {
                 if (GIT_MODEL.errorCode(failure) === 'git_graph_end') history.limited = true;
-                else history.error = gitErrorMessage(failure) || tr('codeStudio.gitFailed', 'Git could not be read');
+                else history.error = errorText(failure);
             } else if (answer.revision !== history.revision || (gap && !pages.fill(gap, answer))) {
                 review.historyOld = true;
                 refreshGitStatus(); // It leads back to loadGitHistory().
@@ -440,11 +440,10 @@
             note.replaceChildren();
             return;
         }
-        const text = [part.title && `<div class="cs-empty-title">${esc(part.title)}</div>`, part.text && `<div class="cs-empty-hint">${esc(part.text)}</div>`].filter(Boolean).join('');
         const { action } = part;
-        const button = action ? `<div class="cs-empty-actions"><button type="button" class="cs-btn${part.kind === 'page' ? '' : ' is-small'}"${action.write ? ' data-git-write' : ''}>${csIcon(action.icon, 14)}<span>${esc(action.label)}</span></button></div>` : '';
+        const button = action ? `<button type="button" class="cs-btn${part.kind === 'page' ? '' : ' is-small'}"${action.write ? ' data-git-write' : ''}>${csIcon(action.icon, 14)}<span>${esc(action.label)}</span></button>` : '';
         note.innerHTML = part.waiting ? `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`
-            : `<div class="cs-empty"${part.failed ? ' role="alert"' : ''}>${part.failed ? csIcon('warning', part.kind === 'page' ? 24 : 15) : ''}<div>${text}</div>${button}</div>`;
+            : emptyPage(part.failed ? 'error' : part.kind === 'end' ? 'info' : 'git-history', part.title, part.text, { actions: button, role: part.failed ? 'alert' : '' });
         if (action) note.querySelector('button').addEventListener('click', bind(() => note.csPart.action.run()));
         updateGitControls();
     }
@@ -457,7 +456,7 @@
         if (state.gitIsRepo !== true) {
             if (state.gitReview.missing) return { kind: 'page', title: tr('codeStudio.gitMissing', 'Git is not installed here'), text: tr('codeStudio.gitHistoryMissing', 'With Git, every commit of this project is listed here.') };
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
-            if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository...') };
+            if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Git is being read') };
             return {
                 kind: 'page', title: tr('codeStudio.gitNone', 'This folder has no repository yet'), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }

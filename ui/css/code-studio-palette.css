@@ -85,6 +85,7 @@
 .is-ai:not([aria-disabled="true"]) > .cs-cp-item-icon { color: inherit; }
 .cs-cp-item-icon > .cs-outline-sign { width: auto; }
 .cs-cp-item-icon:empty { display: none; }
+.cs-cp-item.selected > :is(.cs-cp-item-path, .cs-kbd) { color: var(--cs-soft); }
 .cs-cp-item-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A long folder gives way before the name does, but it never vanishes: many files share a name. */

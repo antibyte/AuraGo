@@ -22,7 +22,6 @@
 .cs-ws-banner-actions { display: flex; flex: none; gap: 6px; }
 
 .cs-ws-dialog-title { margin: 0; font: 600 15px/1.4 var(--cs-ui-font); }
-.cs-ws-git-missing strong { color: var(--cs-text); }
 
 /* The state of each connection: the dot can be read at a glance, the word says it. */
 .cs-ws-menu .cs-menu-item[data-tone] > .cs-menu-detail { display: flex; align-items: center; gap: 6px; }
@@ -71,7 +70,7 @@
 .cs-wsd-host-addr { color: var(--cs-muted); font: 400 11px/1.5 var(--cs-mono-font); }
 .cs-wsd-host > .cs-row-end { font-size: var(--cs-ui-small); }
 .cs-wsd-list-note { display: grid; justify-items: start; gap: 8px; padding: 8px; }
-.cs-wsd-skeleton { width: 100%; height: 40px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-active); animation: cs-pulse 1.4s ease-in-out infinite, cs-fade-in 200ms 200ms both; }
+.cs-wsd-skeleton { width: 100%; height: 40px; border-radius: min(8px, var(--cs-corner)); }
 
 .cs-wsd-browser,
 .cs-wsd-embed { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }

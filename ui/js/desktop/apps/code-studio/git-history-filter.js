@@ -216,7 +216,7 @@
         try {
             result = await requestsOf(target)(() => apiClient.gitBranch());
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => flashStatus(gitErrorMessage(err), 5000));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => flashStatus(errorText(err), 5000));
             return;
         }
         if (gitOwnerLive(target, review) && button.isConnected) runWithInstance(target, () => openMenu(button, gitHistoryBranchItems(result.branches || []), { label: tr('codeStudio.gitHistoryBranch', 'Branch') }));

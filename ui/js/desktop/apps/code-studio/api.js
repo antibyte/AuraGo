@@ -25,6 +25,8 @@
             try { body = text ? JSON.parse(text) : null; } catch (_) { body = null; }
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
+            // The Git routes answer 400 and 409 without a code when only Git itself knows what is wrong.
+            error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409);
             if (body && typeof body === 'object') {
                 error.body = body;
                 error.code = body.code || '';

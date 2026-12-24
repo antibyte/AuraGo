@@ -104,6 +104,7 @@
         setAttribute(row, 'aria-label', waiting ? tr('codeStudio.gitHistoryReading', 'Reading the commits…') : null);
         if (row.title) row.title = gitCommitRowTitle(item);
         drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitGraphLook ? state.gitGraphLook.labels : 3));
+        row.csSubject.classList.toggle('cs-skeleton', !!waiting);
         drawGitText(row.csSubject, pending ? gitPendingText() : subject, history.filter.query);
         drawGitText(row.csAuthor, author, history.filter.author);
         setText(row.csDate, date && gitListDate(date));
@@ -252,7 +253,7 @@
                 label: tr('codeStudio.gitSwitchTo', 'Switch to {{name}}', { name }), icon: 'branch-switch', ...locked, run: () => changeGitBranch(name, 'switch')
             })),
             !current && { label: tr('codeStudio.gitCheckout', 'Check out this commit'), icon: 'check', ...locked, run: () => checkoutGitCommit(commit) },
-            { label: tr('codeStudio.gitBranchHere', 'Create a branch here...'), icon: 'branch-new', ...locked, run: () => createGitBranch(hash) },
+            { label: tr('codeStudio.gitBranchHere', 'Create a branch here…'), icon: 'branch-new', ...locked, run: () => createGitBranch(hash) },
             { label: tr('codeStudio.gitTagHere', 'Create a tag here…'), icon: 'tag', ...locked, run: () => createGitTag(commit) },
             ...tags.slice(0, 6).map(name => ({ label: tr('codeStudio.gitLabelTag', 'Tag {{name}}', { name }), icon: 'tag', items: gitTagItems(name) })),
             ...(current ? [{ type: 'separator' }, ...gitMenu(['git-amend', 'git-undo-commit'])] : []),

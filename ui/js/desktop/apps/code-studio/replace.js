@@ -345,7 +345,7 @@
     // Why nothing can be replaced now; '' when it can.
     function projectReplaceReason(job = projectReplaceJob()) {
         if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-        if (state.projectReplaceBusy) return tr('codeStudio.replaceRunning', 'Replacing...');
+        if (state.projectReplaceBusy) return tr('codeStudio.replaceRunning', 'Replacing…');
         if (state.searchQuery && !job) return tr('codeStudio.replaceInvalidRegex', 'This expression is not valid JavaScript regex syntax.');
         return '';
     }
@@ -434,7 +434,7 @@
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
-            if (files.length > 1) renderSearchSummary(tr('codeStudio.replaceRunning', 'Replacing...'));
+            if (files.length > 1) renderSearchSummary(tr('codeStudio.replaceRunning', 'Replacing…'));
         });
         try {
             for (const file of files) {
@@ -561,5 +561,5 @@
         if (err && err.status === 413) {
             return projectReplaceSkip('error', 'codeStudio.replaceSkippedTooLarge', '{{path}}: larger than the file size limit, skipped', file.label);
         }
-        return { status: 'error', message: file.label + ': ' + (err && err.message ? err.message : String(err || '')) };
+        return { status: 'error', message: file.label + ': ' + errorText(err) };
     }
