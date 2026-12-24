@@ -47,6 +47,7 @@
     const RESPONSE_TYPE = 'aurago.desktop.response';
     const MENU_ACTION_TYPE = 'aurago.desktop.menu-action';
     const CONTEXT_MENU_ACTION_TYPE = 'aurago.desktop.context-menu-action';
+    const CONTEXT_MENU_STATE_TYPE = 'aurago.desktop.context-menu-state';
     const ACTIVITY_TYPE = 'aurago.desktop.activity';
     const ACTIVITY_PING_MS = 5000;
     const RUNTIME = 'aura-desktop-sdk@1';
@@ -65,6 +66,7 @@
     let menuActionSeq = 0;
     let contextMenuActionSeq = 0;
     let contextMenuDisposer = null;
+    let contextMenuOpen = false;
     let parentPort = null;
     let widgetAutoResizeStarted = false;
     let widgetAutoResizeFrame = 0;
@@ -96,6 +98,10 @@
         }
         if (msg.type === MENU_ACTION_TYPE) {
             dispatchMenuAction(msg.actionId);
+            return;
+        }
+        if (msg.type === CONTEXT_MENU_STATE_TYPE) {
+            contextMenuOpen = msg.open === true;
             return;
         }
         if (msg.type === CONTEXT_MENU_ACTION_TYPE) {
@@ -826,10 +832,23 @@
         try { window.parent.postMessage({ type: ACTIVITY_TYPE }, '*'); } catch (_) {}
     }
 
+    // The shell draws the context menu but never receives input that lands in this frame, so the frame reports it.
+    // Closing needs no state here. Only the Escape press that an open menu uses up is kept from the app.
+    function dismissContextMenu(event) {
+        if (!event.isTrusted || !parentPort || (event.type === 'keydown' && event.key !== 'Escape')) return;
+        if (event.type === 'keydown' && contextMenuOpen) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+        parentRequest('desktop:context-menu:clear').catch(() => {});
+    }
+
     if (window.parent && window.parent !== window) {
         ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(type => {
             window.addEventListener(type, pingParentActivity, { capture: true, passive: true });
         });
+        window.addEventListener('pointerdown', dismissContextMenu, true);
+        window.addEventListener('keydown', dismissContextMenu, true);
     }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', startWidgetAutoResize, { once: true });

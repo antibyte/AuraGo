@@ -2333,3 +2333,18 @@
             actionId: String(actionId)
         }); } catch (_) {}
     }
+
+    // The frame is told while its menu is open, so the Escape press that closes the menu is not handled by the app as
+    // well (dismissContextMenu in sdk-runtime.js). The shell can close the menu too, so only the shell sends the state.
+    function showSDKContextMenu(client, payload) {
+        const point = sdkContextMenuPoint(client, payload);
+        if (!point) return;
+        showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []));
+        if (!state.contextMenu) return;
+        const report = open => {
+            if (!isCurrentSDKClient(client)) return;
+            try { client.port.postMessage({ type: 'aurago.desktop.context-menu-state', open }); } catch (_) {}
+        };
+        report(true);
+        state.contextMenu.addEventListener('vd-context-menu-closed', () => report(false), { once: true });
+    }

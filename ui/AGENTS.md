@@ -299,6 +299,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
   (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
   shows nothing for a frame without a box. Verify `TestDesktopSDKContextMenuPositionBrowser`.
+- The shell never sees input inside an app frame. The SDK reports every real press and Escape there with
+  `desktop:context-menu:clear`, so an open menu closes whichever frame is used. While the shell reports the
+  frame's own menu as open (`aurago.desktop.context-menu-state`, sent only by `showSDKContextMenu`), the Escape
+  press that closes it is kept from the app; clicks always reach the app. Verify
+  `TestDesktopSDKContextMenuDismissBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

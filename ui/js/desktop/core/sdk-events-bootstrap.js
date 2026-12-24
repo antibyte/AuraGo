@@ -168,10 +168,7 @@
                 return { status: 'ok' };
             case 'desktop:context-menu:show':
                 guard();
-                {
-                    const point = sdkContextMenuPoint(client, payload);
-                    if (point) showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []));
-                }
+                showSDKContextMenu(client, payload);
                 return { status: 'ok' };
             case 'desktop:context-menu:clear':
                 guard();
