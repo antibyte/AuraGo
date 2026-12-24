@@ -74,6 +74,14 @@ test('no key stands for two commands, on any keyboard and in any browser', () =>
     }
 });
 
+test('every command with Ctrl+Shift or Ctrl+Alt works in the terminal too, as the overview says', () => {
+    const { commands } = loadCommands('en', { app: true });
+    const held = commands.filter(command => command.scope !== 'editor' && command.shortcuts.some(keys => /^Ctrl[+](Shift|Alt)[+]/.test(keys)
+        && !(KEYS.worksInTerminal(keys, {}) && !command.scope))).map(command => command.id);
+    // Ctrl+Shift+V pastes in every terminal.
+    assert.deepEqual(held, ['html-preview']);
+});
+
 test('the keys the brief names', () => {
     const keysOf = env => Object.fromEntries(loadCommands('en', env).commands.map(command => [command.id, command.shortcuts.join(' ')]));
     const tab = keysOf({});

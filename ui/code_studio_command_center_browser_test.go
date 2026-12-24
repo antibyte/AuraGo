@@ -217,7 +217,7 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		const note=document.querySelector('[data-cp-note]'),sentence=document.querySelector('.cs-cp-empty');
 		if(cp.rows().length!==3||!sentence)return 'no way out: '+JSON.stringify(cp.rows());
 		if(!note.textContent||note.textContent.includes('container')||!note.title.includes('container'))return 'the reason is missing: '+note.outerHTML;
-		const claimed=sentence.textContent;
+		const claimed=sentence.textContent;await csWait(()=>document.querySelector('[data-cp-status]').textContent===claimed,3000);
 		document.querySelector('.cs-cp-item').click();
 		await csWait(()=>cp.rows().length===2&&!note.textContent,8000);
 		if(document.querySelector('.cs-cp-empty').textContent===claimed)return 'both states say the same: '+claimed;
@@ -258,6 +258,12 @@ func TestCodeStudioShortcutsBrowser(t *testing.T) {
 	check("and nothing else happened", `()=>csState().zenMode||csRoot().dataset.left==='closed'||document.querySelector('.cs-command-palette,.cs-modal,#vd-spotlight-backdrop')||unhandled.length?'the studio or the desktop took a key: '+unhandled:''`)
 	pressCodeStudioKeys(page, input.ControlLeft, input.KeyP)
 	check("Ctrl+P works in the terminal", `async()=>{await csWait(()=>cp.box(),3000);csKey(cp.input(),{key:'Escape'});return csView('terminal').contains(document.activeElement)?'':'the keyboard did not return to the terminal';}`)
+	pressCodeStudioKeys(page, input.ControlLeft, input.ShiftLeft, input.KeyE)
+	check("Ctrl+Shift+E switches tabs from the terminal and Escape leads back", `async()=>{
+		const picker=csRoot().querySelector('[data-tab-picker]');
+		await csWait(()=>picker.contains(document.activeElement),3000);csKey(document.activeElement,{key:'Escape'});
+		await csWait(()=>picker.hidden&&csView('terminal').contains(document.activeElement),3000);return '';
+	}`)
 	pressCodeStudioKeys(page, input.ControlLeft, input.KeyJ)
 	check("Ctrl+J hides it and leads back to the editor", `async()=>{await csWait(()=>csRoot().dataset.bottom==='closed',3000);await csFrame();return csState().openTabs[1].view.hasFocus?'':'the keyboard is at '+document.activeElement.className;}`)
 	pressCodeStudioKeys(page, input.ControlLeft, input.KeyJ)

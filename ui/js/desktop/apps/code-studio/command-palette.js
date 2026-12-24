@@ -66,14 +66,15 @@
         announcePalette();
     }
 
-    // The count is said once the typing rests.
+    // What a screen reader hears once the typing rests: the count, or the sentence when nothing was found. The rows below
+    // that sentence are ways on, not results.
     function announcePalette() {
         const session = palette;
         clearTimeout(session.announce);
         session.announce = setTimeout(bind(() => {
             if (palette !== session) return;
-            const hint = session.groups.find(group => group.empty && !group.rows.length);
-            setText(session.element.querySelector('[data-cp-status]'), session.rows.length ? tr('codeStudio.resultCount', 'Results: {{count}}', { count: session.rows.length }) : hint ? hint.empty : '');
+            const hint = session.groups.find(group => group.empty && (group.id === 'none' || !session.rows.length));
+            setText(session.element.querySelector('[data-cp-status]'), hint ? hint.empty : session.rows.length ? tr('codeStudio.resultCount', 'Results: {{count}}', { count: session.rows.length }) : '');
         }), 500);
     }
 

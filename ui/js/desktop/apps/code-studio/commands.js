@@ -56,11 +56,11 @@
 
     registerStudioCommands('tabs', [
         ['switch-tab', () => tr('codeStudio.tabPicker', 'Switch tabs'), {
-            icon: 'tabs', shortcut: 'Ctrl+Shift+E', scope: 'text', why: noTabOpen, when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
+            icon: 'tabs', shortcut: 'Ctrl+Shift+E', why: noTabOpen, when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
         }],
         ['pin-tab', () => pinTabLabel(activeTab()), { icon: 'pin', needsFile: true, run: () => toggleTabPin() }],
         ['reopen-tab', () => tr('codeStudio.reopenTab', 'Reopen closed tab'), {
-            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', moreShortcuts: ['Ctrl+Shift+T'], scope: 'text', why: () => tr('codeStudio.noClosedTab', 'No tab was closed'),
+            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', moreShortcuts: ['Ctrl+Shift+T'], why: () => tr('codeStudio.noClosedTab', 'No tab was closed'),
             when: () => state.tabNavigation.closed.length > 0, run: () => reopenClosedTab()
         }],
         ['close-tab', () => tr('codeStudio.closeTab', 'Close tab'), {
@@ -130,14 +130,14 @@
             icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
         }],
         ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
-        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), {
-            icon: 'zoom-in', shortcut: 'Ctrl+=', repeats: true, why: () => tr('codeStudio.zoomLargest', 'The text cannot get larger'), when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1)
+        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=',
+            repeats: true, why: () => tr('codeStudio.zoomLargest', 'The text cannot get larger'), when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1)
         }],
-        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), {
-            icon: 'zoom-out', shortcut: 'Ctrl+-', repeats: true, why: () => tr('codeStudio.zoomSmallest', 'The text cannot get smaller'), when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1)
+        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), { icon: 'zoom-out', shortcut: 'Ctrl+-',
+            repeats: true, why: () => tr('codeStudio.zoomSmallest', 'The text cannot get smaller'), when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1)
         }],
-        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), {
-            icon: 'zoom-reset', shortcut: 'Ctrl+0', why: () => tr('codeStudio.zoomNormal', 'The text has its normal size'), when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom()
+        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), { icon: 'zoom-reset', shortcut: 'Ctrl+0',
+            why: () => tr('codeStudio.zoomNormal', 'The text has its normal size'), when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom()
         }]
     ]);
 
@@ -166,8 +166,7 @@
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), {
-            icon: 'stop', writes: true, why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => !!state.runSession, run: () => stopTerminalRun()
-        }],
+            icon: 'stop', writes: true, why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => !!state.runSession, run: () => stopTerminalRun() }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
     ]);
