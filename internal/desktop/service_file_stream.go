@@ -131,7 +131,7 @@ func (s *Service) streamFileState(ctx context.Context, root *os.Root, rel, path 
 	if info.Size() > maxBytes {
 		return FileWriteState{}, fmt.Errorf("desktop target exceeds size budget")
 	}
-	in, err := root.Open(rel)
+	in, err := openInRoot(root, rel, false)
 	if err != nil {
 		return FileWriteState{}, fmt.Errorf("open desktop target: %w", err)
 	}

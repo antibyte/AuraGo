@@ -217,3 +217,99 @@ func TestArchivesMustBeRegularFiles(t *testing.T) {
 		}
 	}
 }
+
+// swapForPipe replaces path by a pipe and back until the end of the test, as a program could
+// do between a check and the open after it. It returns another name of the file.
+func swapForPipe(t *testing.T, path string) string {
+	t.Helper()
+	aside := t.TempDir()
+	file, pipe, next := filepath.Join(aside, "file"), filepath.Join(aside, "pipe"), filepath.Join(aside, "next")
+	makePipe(t, pipe)
+	put := func(source string) error {
+		_ = os.Remove(next)
+		return errors.Join(os.Link(source, next), os.Rename(next, path))
+	}
+	if err := errors.Join(os.WriteFile(file, []byte("content"), 0o600), os.MkdirAll(filepath.Dir(path), 0o755), put(pipe), put(file)); err != nil {
+		t.Fatal(err)
+	}
+	stop, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				_ = errors.Join(put(pipe), put(file))
+			}
+		}
+	}()
+	t.Cleanup(func() { close(stop); <-done })
+	return file
+}
+
+func TestFilesSwappedForPipesBlockNothing(t *testing.T) {
+	svc := testAppProjectService(t)
+	ctx := context.Background()
+	workspace := svc.Config().WorkspaceDir
+	root, err := os.OpenRoot(workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	const name = "Documents/swapped.txt"
+	path := filepath.Join(workspace, "Documents", "swapped.txt")
+	pinned, err := os.Open(swapForPipe(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pinned.Close()
+
+	for what, fn := range map[string]func() error{
+		"packing": func() error { _, err := svc.collectArchiveSources(ctx, root, []string{name}); return err },
+		"saving over it": func() error {
+			state, err := svc.streamFileState(ctx, root, name, path, 1<<20)
+			if err == nil && !state.Exists {
+				err = os.ErrNotExist
+			}
+			return err
+		},
+		"copying": func() error {
+			defer root.Remove("Documents/copy.txt")
+			return copyDesktopTree(ctx, root, name, "Documents/copy.txt", 0, &desktopCopyStats{})
+		},
+		"pinning": func() error {
+			identity, err := pinWorkspaceIdentity(workspace, name)
+			if err == nil {
+				_ = identity.Close()
+			}
+			return err
+		},
+		"comparing": func() error {
+			if !workspacePathHasIdentity(workspace, name, pinned) {
+				return ErrFileUndoUnavailable
+			}
+			return nil
+		},
+		"moving": func() error {
+			defer root.Remove("Documents/moved.txt")
+			return moveDesktopPathRootNoReplace(ctx, workspace, path, filepath.Join(workspace, "Documents", "moved.txt"), pinned)
+		},
+	} {
+		t.Run(what, func(t *testing.T) {
+			_ = soon(t, what, func() error {
+				// Both states must have been met, or the test proves nothing.
+				worked, refused := 0, 0
+				for end := time.Now().Add(300 * time.Millisecond); worked == 0 || refused == 0 || time.Now().Before(end); {
+					if fn() == nil {
+						worked++
+					} else {
+						refused++
+					}
+				}
+				t.Logf("worked %d times, refused %d times", worked, refused)
+				return nil
+			})
+		})
+	}
+}

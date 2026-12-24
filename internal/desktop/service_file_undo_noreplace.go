@@ -42,17 +42,8 @@ func moveDesktopPathRootNoReplace(ctx context.Context, rootPath, from, to string
 	if info.Mode()&os.ModeSymlink != 0 || (!info.IsDir() && !info.Mode().IsRegular()) {
 		return ErrFileUndoUnavailable
 	}
-	opened, err := root.Open(src)
-	if err != nil {
-		return err
-	}
-	openedInfo, statErr := opened.Stat()
-	_ = opened.Close()
-	if statErr != nil {
-		return statErr
-	}
 	pinnedInfo, err := expected.Stat()
-	if err != nil || !os.SameFile(openedInfo, pinnedInfo) {
+	if err != nil || !os.SameFile(info, pinnedInfo) {
 		return ErrFileUndoUnavailable
 	}
 	if err := root.MkdirAll(filepath.Dir(dst), 0700); err != nil {
