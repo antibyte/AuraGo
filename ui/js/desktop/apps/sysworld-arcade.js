@@ -75,7 +75,7 @@
         const images = new Map();
         let current = null, generation = 0, disposed = false, galaxaBest = null, asked = false;
 
-        const t = (key, fallback) => { const value = inst.ctx.t(key); return value && value !== key ? value : fallback; };
+        const t = (key, fallback = key) => { const value = inst.ctx.t(key); return value && value !== key ? value : fallback; };
         const format = n => { try { return n.toLocaleString(document.documentElement.lang || undefined); } catch (_) { return String(n); } };
         const publish = id => inst.city?.setScreenCanvas?.(id, surfaces[id]);
 
@@ -121,7 +121,7 @@
             g.fillRect(0, y - size, width, size * 2.2);
             g.font = `700 ${size}px ui-monospace, Consolas, monospace`;
             g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd76a';
-            g.fillText(t('sysworld.arcade.best', 'Best') + '  ' + format(score), width / 2, y, width * .92);
+            g.fillText(t('sysworld.arcade.best') + '  ' + format(score), width / 2, y, width * .92);
         }
         function drawStrip(surface, spec) {
             const sheet = picture(spec.strip.file);
@@ -296,9 +296,9 @@
             button.setAttribute('data-sw-own-keys', '');
             glass.setAttribute('aria-hidden', 'true');
             button.type = 'button';
-            button.textContent = t('sysworld.arcade.stand', 'Stand up');
+            button.textContent = t('sysworld.arcade.stand');
             note.setAttribute('role', 'status');
-            note.textContent = t('sysworld.arcade.loading', 'Loading the game');
+            note.textContent = t('sysworld.arcade.loading');
             host.appendChild(note);
             screen.appendChild(host);
             stage.appendChild(screen);
