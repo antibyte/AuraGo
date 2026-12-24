@@ -221,4 +221,121 @@ func TestDesktopSignedAppServesOnlyCheckedFiles(t *testing.T) {
 		write(t, "again", "style.css", files["style.css"])
 		refused(t, "again", "style.css", "integrity_hash_mismatch")
 	})
+
+	root := cfg.VirtualDesktop.WorkspaceDir
+	at := func(rel string) string { return filepath.Join(root, filepath.FromSlash(rel)) }
+	get := func(rel string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/files/desktop/"+strings.ReplaceAll(rel, "%", "%25"), nil))
+		return rec
+	}
+	expect := func(t *testing.T, rel string, code int, want string) {
+		t.Helper()
+		rec := get(rel)
+		ok := rec.Code == code
+		switch {
+		case code == http.StatusConflict:
+			ok = ok && strings.TrimSpace(rec.Body.String()) == "desktop asset integrity check failed: "+want
+		case strings.HasSuffix(rel, ".html"):
+			ok = ok && strings.Contains(rec.Body.String(), want) && !strings.Contains(rec.Body.String(), "MARK-")
+		default:
+			ok = ok && rec.Body.String() == want
+		}
+		if !ok {
+			t.Errorf("%s: %d %q, want %d %q", rel, rec.Code, rec.Body.String(), code, want)
+		}
+	}
+	sameEntry := func(a, b string) bool {
+		first, errA := os.Stat(at(a))
+		second, errB := os.Stat(at(b))
+		return errA == nil && errB == nil && os.SameFile(first, second)
+	}
+
+	t.Run("other spellings of the folder", func(t *testing.T) {
+		const id = "long-spelled-app"
+		app := "Apps/" + id
+		install(t, id, files)
+		for _, name := range []string{"style.css", "css/sub.css", "app.js"} {
+			write(t, id, name, "MARK-changed")
+		}
+		write(t, id, "extra.js", "MARK-unlisted")
+		if err := os.MkdirAll(at("Documents"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for link, target := range map[string]string{
+			"Alias": app, "AllApps": "Apps", "Apps/other": app, "li%41nk": app,
+			"Styles": app + "/css", "Documents/lib": app,
+		} {
+			linkDirForTest(t, at(target), at(link))
+		}
+		folders := []string{"Alias", "AllApps/" + id, "Apps/other", "li%41nk"}
+		for _, folder := range folders {
+			if !sameEntry(folder, app) {
+				t.Fatalf("%s does not lead to the app folder", folder)
+			}
+		}
+		// Spellings only some file systems accept.
+		for _, folder := range []string{"apps/" + id, "APPS/" + strings.ToUpper(id), "Apps./" + id, app + ".", "Apps/LONG-S~1"} {
+			if sameEntry(folder, app) {
+				folders = append(folders, folder)
+			} else {
+				t.Logf("left out on this machine: %s", folder)
+			}
+		}
+		for _, folder := range folders {
+			expect(t, folder+"/style.css", http.StatusConflict, "integrity_hash_mismatch")
+			expect(t, folder+"/extra.js", http.StatusConflict, "integrity_file_untracked")
+			expect(t, folder+"/data.bin", http.StatusOK, files["data.bin"])
+			expect(t, folder+"/index.html", http.StatusOK, "page")
+		}
+		expect(t, "Styles/sub.css", http.StatusConflict, "integrity_hash_mismatch")
+		if err := os.Symlink(at(app+"/style.css"), at("Documents/copy.css")); err == nil {
+			expect(t, "Documents/copy.css", http.StatusConflict, "integrity_hash_mismatch")
+		} else {
+			t.Logf("left out on this machine: file symlink (%v)", err)
+		}
+		writeRootBoundFixture(t, at("Documents/index.html"), `<html><head><script src="lib/app.js"></script></head></html>`)
+		expect(t, "Documents/index.html", http.StatusOK, `<script src="lib/app.js`)
+	})
+
+	t.Run("changed widget", func(t *testing.T) {
+		if err := svc.WriteFile(ctx, "Widgets/status.html", "<p>status</p>", desktop.SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		widget := desktop.Widget{ID: "status", Title: "Status", Type: desktop.WidgetTypeCustom, Entry: "status.html", Visible: true}
+		if err := svc.UpsertWidget(ctx, widget, desktop.SourceUser); err != nil {
+			t.Fatal(err)
+		}
+		expect(t, "Widgets/status.html", http.StatusOK, "<p>status</p>")
+		if err := os.WriteFile(at("Widgets/status.html"), []byte("MARK-changed"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		expect(t, "Widgets/status.html", http.StatusConflict, "integrity_hash_mismatch")
+	})
+
+	t.Run("ordinary folders", func(t *testing.T) {
+		const id = "beside"
+		install(t, id, files)
+		plain := map[string]string{
+			"Documents/note.txt":       "note",
+			"Apps/norow/index.html":    "<p>by hand</p>",
+			"Apps/nasscad/probe.js":    "window.probe = 1;",
+			"Documents/site/own.js":    "window.own = 1;",
+			"Documents/site/other.css": "p{}",
+		}
+		// Where the file system tells apps from Apps, apps is an ordinary folder.
+		if !sameEntry("apps", "Apps") {
+			plain["apps/"+id+"/style.css"] = "p{color:plain}"
+		}
+		for rel, content := range plain {
+			writeRootBoundFixture(t, at(rel), content)
+		}
+		linkDirForTest(t, at("Documents"), at("Plain"))
+		for rel, content := range plain {
+			expect(t, rel, http.StatusOK, content)
+		}
+		expect(t, "Plain/note.txt", http.StatusOK, "note")
+		writeRootBoundFixture(t, at("Documents/site/index.html"), `<html><head><script src="own.js"></script></head></html>`)
+		expect(t, "Documents/site/index.html", http.StatusOK, plain["Documents/site/own.js"])
+	})
 }

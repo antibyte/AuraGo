@@ -10,11 +10,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	slashpath "path"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
+
+	"aurago/internal/fileutil"
 )
 
 const desktopIntegrityVaultKey = "virtual_desktop.integrity.ed25519_private_key"
@@ -256,7 +260,7 @@ func isIntegritySecretMissing(err error) bool {
 
 // GeneratedAppCoversFiles reports whether every file (relative to the app folder)
 // is listed in the published manifest of that generated app. No manifest covers
-// nothing. Contents are checked separately by VerifyGeneratedAssetIntegrity.
+// nothing. Contents are checked separately by OpenSignedApp.
 func (s *Service) GeneratedAppCoversFiles(ctx context.Context, appID string, files ...string) (bool, error) {
 	if err := s.ensureReady(ctx); err != nil {
 		return false, err
@@ -290,52 +294,143 @@ func (d *IntegrityData) hash(file string) (string, bool) {
 	return want, ok
 }
 
-// SignedAppFiles reads the files of one signed generated app for one request.
-// It checks the manifest signature and only the files that are asked for.
-// Nothing is remembered between requests, so an app reinstalled under the same
-// id is judged by its own manifest.
-type SignedAppFiles struct {
+// SignedAppFile is one requested file of a signed generated app. Its Read
+// checks the manifest signature and that file alone. Nothing is remembered
+// between requests, so an app reinstalled under the same id is judged by its
+// own manifest.
+type SignedAppFile struct {
 	svc    *Service
 	app    AppManifest
+	file   string
 	reason string
 }
 
-// OpenSignedApp returns the checked reader for the signed app that rawPath
-// points into, or nil when the path does not belong to such an app.
-func (s *Service) OpenSignedApp(ctx context.Context, rawPath string) (*SignedAppFiles, error) {
+// OpenSignedApp returns the file of a signed app that rawPath leads to, or nil
+// when the path does not belong to such an app. The text of the path is not
+// enough: other spellings and links reach the same files.
+func (s *Service) OpenSignedApp(ctx context.Context, rawPath string) (*SignedAppFile, error) {
 	if err := s.ensureReady(ctx); err != nil {
 		return nil, err
 	}
-	rest, ok := strings.CutPrefix(cleanDesktopPathSlash(rawPath), "Apps/")
-	id, _, _ := strings.Cut(rest, "/")
-	if !ok || strings.TrimSpace(id) == "" {
+	if rest, ok := strings.CutPrefix(cleanDesktopPathSlash(rawPath), "Apps/"); ok {
+		id, file, _ := strings.Cut(rest, "/")
+		if signed, err := s.signedAppFile(ctx, strings.ToLower(id), file); err != nil || signed != nil {
+			return signed, err
+		}
+	}
+	id, file, err := s.appBehindPath(ctx, rawPath)
+	if err != nil {
+		return nil, err
+	}
+	return s.signedAppFile(ctx, id, file)
+}
+
+// signedAppFile returns file of the app id, or nil when that app is not a
+// signed generated app.
+func (s *Service) signedAppFile(ctx context.Context, id, file string) (*SignedAppFile, error) {
+	if strings.TrimSpace(id) == "" {
 		return nil, nil
 	}
-	app, found, err := s.findApp(ctx, strings.ToLower(id))
+	app, found, err := s.findApp(ctx, id)
 	if err != nil || !found || app.Builtin || app.Integrity == nil {
 		return nil, err
 	}
-	return &SignedAppFiles{svc: s, app: app, reason: s.verifyDesktopSignature("app", app.ID, app.Integrity)}, nil
+	return &SignedAppFile{svc: s, app: app, file: file, reason: s.verifyDesktopSignature("app", app.ID, app.Integrity)}, nil
 }
 
-// Read returns the content of one file of the app, or the reason why it must
-// not be served. The returned bytes are the ones that were hashed: callers
-// serve these and never open the path again.
-func (f *SignedAppFiles) Read(rawPath string) ([]byte, os.FileInfo, string) {
-	rest, ok := strings.CutPrefix(cleanDesktopPathSlash(rawPath), "Apps/")
-	id, file, _ := strings.Cut(rest, "/")
-	if !ok || strings.ToLower(id) != f.app.ID {
-		return nil, nil, "integrity_file_untracked"
+// appBehindPath returns the installed app whose real folder holds the file at
+// rawPath, and the file's place in it. An empty id means none. It compares file
+// identities, never names.
+func (s *Service) appBehindPath(ctx context.Context, rawPath string) (string, string, error) {
+	root := s.Config().WorkspaceDir
+	target, err := realDesktopPath(root, rawPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", "", nil
 	}
-	want, listed := f.app.Integrity.hash(file)
-	if file == "" || !listed {
+	if err != nil {
+		return "", "", fmt.Errorf("resolve desktop path: %w", err)
+	}
+	appsInfo, err := os.Stat(filepath.Join(root, "Apps"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", "", nil
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("inspect apps folder: %w", err)
+	}
+	// Walk up to the entry directly inside Apps.
+	folder := target
+	for {
+		parent := filepath.Dir(folder)
+		if folder == root || parent == folder {
+			return "", "", nil
+		}
+		if info, err := os.Stat(parent); err == nil && os.SameFile(info, appsInfo) {
+			break
+		}
+		folder = parent
+	}
+	folderInfo, err := os.Stat(folder)
+	if err != nil {
+		return "", "", fmt.Errorf("inspect app folder: %w", err)
+	}
+	apps, err := s.listApps(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	for _, app := range apps {
+		// Lstat: an app folder that is a link does not make its target the app.
+		info, err := os.Lstat(filepath.Join(root, "Apps", app.ID))
+		if err != nil || !os.SameFile(info, folderInfo) {
+			continue
+		}
+		file, err := filepath.Rel(folder, target)
+		if err != nil {
+			return "", "", fmt.Errorf("locate app file: %w", err)
+		}
+		if file == "." {
+			file = ""
+		}
+		return app.ID, filepath.ToSlash(file), nil
+	}
+	return "", "", nil
+}
+
+// realDesktopPath returns where the slash-separated rel below root really lies.
+// Some Windows volumes cannot name the final path, so it is only asked for when
+// the path holds a link (Go reports junctions as irregular files).
+func realDesktopPath(root, rel string) (string, error) {
+	joined := root
+	linked := false
+	for _, part := range strings.Split(slashpath.Clean("/"+rel), "/") {
+		if part == "" {
+			continue
+		}
+		joined = filepath.Join(joined, part)
+		info, err := os.Lstat(joined)
+		if err != nil {
+			return "", err
+		}
+		linked = linked || info.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0
+	}
+	if !linked {
+		return joined, nil
+	}
+	return fileutil.FinalPath(joined)
+}
+
+// Read returns the content of the file, or the reason why it must not be
+// served. The returned bytes are the ones that were hashed: callers serve these
+// and never open the path again.
+func (f *SignedAppFile) Read() ([]byte, os.FileInfo, string) {
+	want, listed := f.app.Integrity.hash(f.file)
+	if f.file == "" || !listed {
 		return nil, nil, "integrity_file_untracked"
 	}
 	var data []byte
 	var info os.FileInfo
 	reason := f.reason
 	if reason == "" {
-		data, info, reason = f.svc.readIntegrityFile("Apps/"+f.app.ID, file, want)
+		data, info, reason = f.svc.readIntegrityFile("Apps/"+f.app.ID, f.file, want)
 	}
 	if reason != "" {
 		// The next Bootstrap checks the whole app again and reports it broken.
@@ -346,18 +441,24 @@ func (f *SignedAppFiles) Read(rawPath string) ([]byte, os.FileInfo, string) {
 
 // VerifyGeneratedAssetIntegrity checks whether a generated app/widget asset is still trusted.
 func (s *Service) VerifyGeneratedAssetIntegrity(ctx context.Context, rawPath string) (bool, string, error) {
+	signed, err := s.OpenSignedApp(ctx, rawPath)
+	if err != nil {
+		return false, "", err
+	}
+	if signed != nil {
+		_, _, reason := signed.Read()
+		return reason == "", reason, nil
+	}
+	return s.VerifyWidgetIntegrity(ctx, rawPath)
+}
+
+// VerifyWidgetIntegrity checks a generated widget's entry file; it is true for
+// every other path.
+func (s *Service) VerifyWidgetIntegrity(ctx context.Context, rawPath string) (bool, string, error) {
 	if err := s.ensureReady(ctx); err != nil {
 		return false, "", err
 	}
 	clean := cleanDesktopPathSlash(rawPath)
-	if strings.HasPrefix(clean, "Apps/") {
-		files, err := s.OpenSignedApp(ctx, clean)
-		if err != nil || files == nil {
-			return true, "", err
-		}
-		_, _, reason := files.Read(clean)
-		return reason == "", reason, nil
-	}
 	if strings.HasPrefix(clean, "Widgets/") {
 		widgets, err := s.listWidgets(ctx)
 		if err != nil {
