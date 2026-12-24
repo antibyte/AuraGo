@@ -62,6 +62,7 @@ export const idleWake = () => ({
   swWakeMap: { value: null }, swWakeHeight: { value: null }, swWakeFrame: { value: new THREE.Vector4(0, 0, 1, 0) },
   swWakeVee: { value: 0 }, swWakeHull: { value: new THREE.Vector4(0, 0, 1, 0) }, swWakeHullY: { value: new THREE.Vector3() },
   swWakeHullSize: { value: new THREE.Vector2() }, swWakeLamp: { value: 0 },
+  swWakeTower: { value: new THREE.Vector3(1, 0, 0) }, swWakeTowerAt: { value: new THREE.Vector3() },
 });
 // Reads the wake at world xz. With the maps around the boat (swWakeFrame.w = 1) this is two texture reads that fade
 // towards the border. The low tier compiles a plain V from the boat's pose instead (SW_WAKE_PLAIN, w = 2). Kept free of
@@ -95,7 +96,7 @@ float swWakeAir(vec2 p){vec2 uv=swWakeUv(p);return textureLod(swWakeMap,uv,0.0).
 // Half beam of the race boat at 17 stations from x = -4.25 in steps of 0.5 m, cut from its model at two heights
 // (waterline and 0.35 m above it). The sea inside the open cockpit part of this is not drawn, at any trim and heel.
 const HULL_GLSL = `
-uniform vec3 swWakeHullY;uniform vec2 swWakeHullSize;uniform float swWakeLamp;
+uniform vec3 swWakeHullY;uniform vec2 swWakeHullSize;uniform float swWakeLamp;uniform vec3 swWakeTower,swWakeTowerAt;
 const float swHullMid[17]=float[17](0.52,1.07,1.11,1.14,1.16,1.17,1.15,1.12,1.10,1.04,0.89,0.68,0.44,0.18,0.0,0.0,0.0);
 const float swHullTop[17]=float[17](0.55,1.11,1.15,1.18,1.21,1.23,1.21,1.18,1.14,1.09,1.00,0.86,0.73,0.55,0.29,0.04,0.0);
 // How much of what is seen below the surface at p lies under the hull: shaded, and hidden in its churned water.
@@ -556,6 +557,21 @@ void main(){
     // the sides of the waves that face the lamp catch it, the water between them hardly
     float caught=smoothstep(0.03,0.32,dot(N,-way));
     color+=beam*(vec3(0.035,0.075,0.085)+caught*(0.28+0.5*caught));
+  }
+  // ---- the lighthouse: its beams sweep over the waves, which throw the lamp back like they do the sun ----
+  if(swWakeTower.z>0.0&&onSand<0.5){
+    vec3 way=P-swWakeTowerAt;float reach=max(length(way.xz),1.0);
+    float side=(way.x*swWakeTower.y-way.z*swWakeTower.x)/(reach*0.085);
+    float fan=swWakeTower.z*exp(-side*side)*smoothstep(12.0,40.0,reach)*(1.0-smoothstep(150.0,330.0,reach))/(1.0+reach*reach/12000.0);
+    if(fan>0.003){
+      way=normalize(way);
+      vec3 half_=normalize(V-way);
+      float nh=max(dot(N,half_),0.0),wide=0.006+variance*1.6+dist*0.00002,q=nh*nh*(wide-1.0)+1.0;
+      float gleam=min(wide/(3.14159*q*q),18.0)*(0.02+0.98*pow(1.0-clamp(dot(V,half_),0.0,1.0),5.0))*max(dot(N,-way),0.0);
+      // the water itself only takes on a little green; the flanks turned to the tower carry the light
+      float flank=max(dot(N,-way)+way.y-0.02,0.0);
+      color+=fan*surface*(vec3(0.002,0.012,0.013)+vec3(1.0,0.83,0.56)*(flank*flank/(0.12+flank)*0.36+gleam*2.2));
+    }
   }
 #endif
 

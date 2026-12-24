@@ -431,7 +431,7 @@ export function createIsleProps({ group, load, addStop, discover, onSound, reduc
     const on = lamp.step(night);
     if (nodes.beam) nodes.beam.visible = on;
     const dim = .16 + .84 * smooth((night - .15) / .6), far = away(LIGHTHOUSE[0], LIGHTHOUSE[2]);
-    beams.update(t, on && far < 900 ? dim : 0, still ? 0 : dt, !still, tier !== 'low' && far < 320);
+    beams.update(t, on && far < 900 ? dim : 0, still ? 0 : dt, !still);
     let flash = 0;
     if (on && !still && seen) {
       const x = eye.x - LIGHTHOUSE[0], z = eye.z - LIGHTHOUSE[2], n = Math.hypot(x, z) || 1;
@@ -544,6 +544,8 @@ export function createIsleProps({ group, load, addStop, discover, onSound, reduc
       clock = (clock + passed) % 3600;
       step(passed, t, night);
     },
+    // the lighthouse's beams on the waves
+    onWater(uniforms) { beams?.onWater(uniforms); },
     setTier(value) {
       tier = value;
       glow.visible = value !== 'low';

@@ -10,6 +10,8 @@
 //     swWakeHullY     vec3: boat origin height, pitch, roll
 //     swWakeHullSize  vec2: half length, half beam of the water the hull keeps out (0 = no hull)
 //     swWakeLamp      strength of the search light at the bow (0 = off); set by the scene from the boat
+//     swWakeTower     vec3: the lighthouse's two opposite beams, axis x, z and strength (0 = off); set by the isles
+//     swWakeTowerAt   vec3: its lamp
 //
 // Foam is stamped as capsules from the last to the present pose, so there is no gap at any speed or frame rate. The
 // waves are redrawn every frame as a ribbon along the recorded track, so they bend with the turns that made them.
@@ -109,6 +111,7 @@ export function createWake(renderer) {
     swWakeFrame: { value: new THREE.Vector4(0, 0, 1 / wakeSize, 0) }, swWakeVee: { value: 0 },
     swWakeHull: { value: new THREE.Vector4(0, 0, 1, 0) }, swWakeHullY: { value: new THREE.Vector3() },
     swWakeHullSize: { value: new THREE.Vector2() }, swWakeLamp: { value: 0 },
+    swWakeTower: { value: new THREE.Vector3(1, 0, 0) }, swWakeTowerAt: { value: new THREE.Vector3() },
   };
   let tier = 'high', gpu = null;
   let clock = 0, fed = 0, stamped = -Infinity, awake = false, along = 0;

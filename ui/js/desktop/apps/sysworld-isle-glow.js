@@ -1,5 +1,5 @@
 // Light in the air round the islands, in world metres: the lighthouse's two turning beams (light scattered along the
-// view through a soft-edged cone), their glitter on the water, and the halos of lanterns, lamps and gold.
+// view through a soft-edged cone; the sea shader lays them on the waves), and the halos of lanterns, lamps and gold.
 import * as THREE from 'three';
 
 export const BEAM_SECONDS = 12, BEAM_REACH = 190;
@@ -42,34 +42,8 @@ void main(){
   gl_FragColor = vec4(vec3(1.0, 0.83, 0.56) * light * uStrength, 0.0);
 }`;
 
-const GLINT_VERTEX = /* glsl */`
-varying vec2 vUv;
-varying vec3 vWorld;
-void main(){
-  vUv = uv;
-  vec4 p = modelMatrix * vec4(position, 1.0);
-  vWorld = p.xyz;
-  gl_Position = projectionMatrix * viewMatrix * p;
-}`;
-const GLINT_FRAGMENT = /* glsl */`
-uniform float uStrength, uTime;
-varying vec2 vUv;
-varying vec3 vWorld;
-float swiHash(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
-float swiNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(swiHash(i), swiHash(i + vec2(1.0, 0.0)), f.x), mix(swiHash(i + vec2(0.0, 1.0)), swiHash(i + vec2(1.0)), f.x), f.y); }
-void main(){
-  vec2 p = vUv * 2.0 - 1.0;
-  float soft = max(1.0 - dot(p, p), 0.0);
-  soft *= soft;
-  if (soft < 0.004) discard;
-  vec2 q = vWorld.xz;
-  float ripple = swiNoise(q * 0.9 + vec2(uTime * 0.7, -uTime * 0.4)) * swiNoise(q * 2.3 - vec2(uTime * 0.9, uTime * 0.5));
-  float glint = smoothstep(0.42, 0.72, ripple) * (1.0 - smoothstep(60.0, 260.0, length(vWorld - cameraPosition)));
-  gl_FragColor = vec4(vec3(1.0, 0.8, 0.5) * soft * (0.035 + glint * 0.75) * uStrength, 0.0);
-}`;
-
-/* The two beams from the lamp at (x, y, z). update(t, strength): t drives the turning (frozen: they stand). */
+/* The two beams from the lamp at (x, y, z). update(t, strength): t drives the turning (frozen: they stand). onWater
+   hands the beams to the sea (the uniforms of sysworld-wake.js). */
 export function createBeams({ x, y, z, air = .0016 }) {
   const group = new THREE.Group();
   group.name = 'sysworld-isle-beams';
@@ -79,27 +53,24 @@ export function createBeams({ x, y, z, air = .0016 }) {
   const cone = new THREE.CylinderGeometry(far * 2.1, W0 * 2.1, BEAM_REACH, 28, 1, false);
   cone.rotateZ(-Math.PI / 2);
   cone.translate(BEAM_REACH / 2, 0, 0);
-  const water = new THREE.PlaneGeometry(64, 17);
-  water.rotateX(-Math.PI / 2);
   const fans = [0, 1].map(i => {
     const beam = new THREE.ShaderMaterial({ name: 'sysworld-isle-beam', vertexShader: BEAM_VERTEX, fragmentShader: BEAM_FRAGMENT,
       uniforms: { uFrom: { value: from }, uAxis: { value: new THREE.Vector3(1, 0, 0) }, uStrength: { value: 0 }, uTime: time, uAir: haze, uReach: { value: BEAM_REACH } }, ...additive });
-    const glint = new THREE.ShaderMaterial({ name: 'sysworld-isle-beam-water', vertexShader: GLINT_VERTEX, fragmentShader: GLINT_FRAGMENT,
-      uniforms: { uStrength: { value: 0 }, uTime: time }, ...additive });
-    const shaft = mesh(cone, beam, 'sysworld-isle-beam-' + i, 30), sea = mesh(water, glint, 'sysworld-isle-beam-water-' + i, 12);
+    const shaft = mesh(cone, beam, 'sysworld-isle-beam-' + i, 30);
     shaft.position.copy(from);
-    group.add(shaft, sea);
-    return { shaft, sea, beam, glint };
+    group.add(shaft);
+    return { shaft, beam };
   });
   group.visible = false;
-  let angle = .7;
+  let angle = .7, shining = 0;
   return {
     group,
     // The horizontal unit vector of fan i, for the flash at the lantern.
     axis: i => fans[i].beam.uniforms.uAxis.value,
     get angle() { return angle; },
-    update(t, strength, dt, turning, glitter) {
+    update(t, strength, dt, turning) {
       group.visible = strength > .002;
+      shining = group.visible ? strength : 0;
       if (!group.visible) return;
       if (turning) { angle = (angle + dt * Math.PI * 2 / BEAM_SECONDS) % (Math.PI * 2); time.value = t % 3600; }
       for (let i = 0; i < 2; i++) {
@@ -107,15 +78,16 @@ export function createBeams({ x, y, z, air = .0016 }) {
         fan.shaft.rotation.y = a;
         fan.beam.uniforms.uAxis.value.set(c, 0, s);
         fan.beam.uniforms.uStrength.value = strength * .42;
-        fan.sea.visible = glitter;
-        fan.sea.position.set(x + c * 62, .34, z + s * 62);
-        fan.sea.rotation.y = a;
-        fan.glint.uniforms.uStrength.value = strength * .42;
       }
     },
+    onWater(uniforms) {
+      const axis = fans[0].beam.uniforms.uAxis.value;
+      uniforms.swWakeTowerAt.value.copy(from);
+      uniforms.swWakeTower.value.set(axis.x, axis.z, shining);
+    },
     dispose() {
-      for (const fan of fans) { fan.shaft.removeFromParent(); fan.sea.removeFromParent(); fan.beam.dispose(); fan.glint.dispose(); }
-      cone.dispose(); water.dispose(); group.removeFromParent();
+      for (const fan of fans) { fan.shaft.removeFromParent(); fan.beam.dispose(); }
+      cone.dispose(); group.removeFromParent();
     },
   };
 }

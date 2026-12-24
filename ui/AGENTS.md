@@ -1113,6 +1113,29 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Speech, user voice, pending output, actions and errors override decoration;
   hidden/reduced-motion views and persona switches reset its schedule.
   Verify with `node scripts/test-realtime-speech.mjs` (includes avatar checks).
+- Live Speech output lines: `AudioOutput.setLine(line)` in `provider-common.js`
+  takes `line(context, from, to)` and returns an `undo()`. The output fades its
+  input (`LINE_FADE`), reroutes through the line and dispatches a `linechange`
+  event with `{active}`. `provider-openai.js` mutes its `<audio>` element while a
+  line is active and a tap can play the audio. A line that throws only warns
+  (`[RealtimeSpeech] Output line failed`) and the input connects directly.
+  `ui/js/realtime-speech/phone-line.js` (`window.AuraRealtimePhoneLine`) is the
+  telephone line used by the System World booth: band 292–3520 Hz, a presence
+  peak, compression, µ-law companding and line hum. It is loaded only by the
+  lazy entry `system-world-phone`; keep its filter order and the measurement in
+  `scripts/test-system-world-phone.mjs` in step.
+- `start({noTakeover: true})` never shows the takeover prompt. A second session
+  in the same page fails with `session_active`; one in another tab with
+  `session_busy`. Owned stop paths (`releaseSpeech`) stop only their own session.
+- Live Speech `start()` errors carry a stable `code`, shown as one sentence each:
+  `disabled`, `profile_unavailable`, `key_missing`, `unsupported_provider`,
+  `cancelled`, `session_active`, `session_busy`, `insecure` (booth only). Network
+  and provider failures map by status: 429 `rate_limited`, 401/403 `forbidden`,
+  500+ `server_error`, other statuses `request_failed`, and a fetch `TypeError`
+  `offline`. Microphone errors map to `mic_denied` (not allowed or security),
+  `mic_missing` (not found or overconstrained) and `mic_unavailable` (not
+  readable or aborted). Desktop sessions run on the surface `desktop` and the
+  chat session `virtual-desktop`.
 - Configuration density is a browser-local presentation preference and never
   belongs in `config.yaml`.
 - Every visible UI string must use translations in all supported locales.

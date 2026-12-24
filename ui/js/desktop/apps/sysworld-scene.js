@@ -57,6 +57,8 @@ export function easePitch(pitch, dt, tau = PITCH_TAU) { return dt > 0 && tau > 0
 // How long the arrival screen waits for the gardens, counted from the moment the city stands. On a slow line the city is
 // then revealed without them and they follow.
 export const GARDEN_PATIENCE_MS = 20000;
+// The longest the arrival screen waits for the graphics card to finish the first picture.
+const FIRST_LIGHT_MS = 6000;
 // The islands' models load once the camera or the boat comes this near one, or this long after the first picture.
 const ISLES_NEAR = 260, ISLES_AFTER = 8;
 // Keys while a screen or the booth holds the view: the walk on an island stands still.
@@ -379,7 +381,8 @@ export async function createCity(host, options) {
   function dropVeil() { clearTimeout(veilTimer); veil?.remove(); veil = null; }
   function crossFade() {
     dropVeil();
-    if (disposed || failed || !canvas.parentNode || !nature.render(scene, view, 0)) return;
+    // before the first picture there is nothing to fade from
+    if (disposed || failed || !frames || !canvas.parentNode || !nature.render(scene, view, 0)) return;
     veil = document.createElement('canvas'); veil.width = canvas.width; veil.height = canvas.height;
     veil.getContext('2d').drawImage(canvas, 0, 0);
     veil.setAttribute('aria-hidden', 'true');
@@ -390,6 +393,19 @@ export async function createCity(host, options) {
     veilTimer = setTimeout(dropVeil, 1500);
   }
   function placeStill(position, target) { view.position.copy(position); controls.target.copy(target); view.lookAt(controls.target); rig.toPlan(); settleCamera(); }
+  // The first picture costs far more than those after it (uploads, the programs of the passes). It is drawn behind the
+  // arrival screen from where the opening begins, and the screen waits until the graphics card is done with it.
+  async function firstLight() {
+    const from = view.position.clone(), facing = view.quaternion.clone(), gl = renderer.getContext();
+    view.position.set(...INTRO.positions[0]); view.lookAt(...INTRO.targets[0]); view.updateMatrixWorld();
+    nature.update(0, 0, view); light();
+    nature.render(scene, view, 0);
+    view.position.copy(from); view.quaternion.copy(facing); view.updateMatrixWorld();
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), until = performance.now() + FIRST_LIGHT_MS;
+    gl.flush();
+    while (done && !disposed && performance.now() < until && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(next => setTimeout(next, 12));
+    if (done) gl.deleteSync(done);
+  }
   // The opening without flight: the reef, the beach, the harbour and the home view, each held for a moment.
   const STILL_SECONDS = 2.3;
   function showStill(index) {
@@ -626,7 +642,7 @@ export async function createCity(host, options) {
     boat.update(dt, boatState, view, visit.view());
     nature.wake.uniforms.swWakeLamp.value=boatState?boat.beam:0;
     spray.step(step, boatState);
-    isleProps.update(step, seaTime, night); stands.update(view); arcadeHall.update(step, view, night); booth.update(step, night);
+    isleProps.update(step, seaTime, night); isleProps.onWater(nature.wake.uniforms); stands.update(view); arcadeHall.update(step, view, night); booth.update(step, night);
     const key = [busy, mood.day.toFixed(1), mood.evening.toFixed(1), mood.weather].join();
     if (key !== moodKey) { moodKey = key; options.onMood?.({ busy, day: mood.day, evening: mood.evening, weather: mood.weather }); }
     hologram.update(dt, camera, !reduced);
@@ -738,6 +754,7 @@ export async function createCity(host, options) {
   // the arrival screen dissolves into the planted island
   await Promise.race([planted, patience]);
   clearTimeout(patienceTimer);
+  if (whole && !disposed) await firstLight();
   if (whole && !disposed) options.onReady?.();
   return {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,

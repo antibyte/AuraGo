@@ -6431,8 +6431,9 @@ registration lives in `internal/desktop/types.go`.
   ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
   ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs
   ui/js/desktop/apps/code-studio/run-command.test.cjs`.
-- System World (`sysworld*.js`, desktop app `system-world`): the island city. Purpose, owners and
-  contracts below. Verify with the System World checks at the end of this section.
+- System World (`sysworld*.js`, desktop app `system-world`): the island city, with a race boat, four small
+  islands, information terminals, a games hall and a telephone booth. Purpose, owners and contracts below.
+  Verify with the System World checks at the end of this section.
   - Entry: `sysworld.js` owns the per-window lifecycle, menus, selection and the memory-artifact feed, and
     exposes `window.SysWorldApp = { render, dispose, inspect }`. The desktop loads the script with
     `loadAppScript('system-world')`; `desktop-foundation.js` maps the app to `SysWorldApp`. The classic
@@ -6462,7 +6463,8 @@ registration lives in `internal/desktop/types.go`.
     buttons, until the visitor has walked once (`aurago.desktop.sysworld.walked`). The movement pad (four round
     buttons; climb and descend while flying) shows for `sw-touch` or `sw-pad-on` (help switch,
     `aurago.desktop.sysworld.pad`). `sw-touch` starts from `pointer: coarse` and follows touch, mouse-on-scene and
-    movement keys. A pad button that gets hidden releases its key. Mouse look is the last dock tool while walking
+    movement keys. A pad button that gets hidden releases its key. On the boat the climb buttons give way to Boost and View (`boat(on)`),
+    and the pad steers and throttles with the same W, A, S and D keys. Mouse look is the last dock tool while walking
     (`.sw-look`); no other dock button may move when it appears. Only `--sw-bar-h` is measured.
   - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
     shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
@@ -6472,8 +6474,15 @@ registration lives in `internal/desktop/types.go`.
 - Scene and tiers (`sysworld-scene.js`, `createCity`):
   - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
     whole and planted; `GARDEN_PATIENCE_MS` (20 s after the city stands) bounds the wait, after which the gardens
-    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life and the soundscape
-    start after the first drawn frame and the planting.
+    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life, the soundscape, the
+    race boat, the terminal stands, the games hall and the telephone booth start after the first drawn frame and
+    the planting. The island props start when the camera or the boat comes within 260 m of an island, or 8 s
+    after the first picture (`isleProps.start()`). `firstLight()` draws one picture from the opening shot behind the
+    arrival screen and waits for the graphics card (at most 6 s) before `onReady`; it does not count as a frame, so a
+    stored time of day still applies at once.
+  - The tier also sets the boat's level of detail (LOD 0 at high and ultra, 1 at medium, 2 at low, coarser beyond
+    60 m), the spray count and the wake maps (low uses the plain V). Automatic quality does not step while a visit
+    is active or a held view is open.
   - Loading progress: `progress(stage, part)` weights ground 0.34, city 0.3, gardens 0.32 and life 0.04 (`SHARE`).
     The shown step only moves on: terrain, sea, city, gardens, residents.
   - Quality tiers: low LOD 2 at pixel ratio 1; medium LOD 1 at 1.25; high LOD 0 at 1.5; ultra LOD 0 at 2.
@@ -6499,7 +6508,8 @@ registration lives in `internal/desktop/types.go`.
     `userData.world = true` (set in `sysworld-materials.js`). The PMREM shaders are exempt from the patch.
 - Materials (`sysworld-materials*.js`):
   - `sysworld-materials.js` keys the island's model materials by the names in `assets/system-world/island/kit.py`.
-    Without passed texture sets it calls `createMaterialSets`.
+    Without passed texture sets it calls `createMaterialSets`. `satin` is a bronze with a rougher finish (roughness
+    .58); `flask` is clear glass whose shader branch is `SW_FLASK` (`sysworld-materials-glass.js`).
   - `sysworld-materials-shaders.js`: one surface shader; a uniform picks the kind.
   - `sysworld-materials-glass.js`: the `SW_GLASS` facades and the `SW_CLEAR` glass.
   - `sysworld-materials-geometry.js`: per-geometry facts used by the materials.
@@ -6539,6 +6549,13 @@ Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.
   the shore data from the height field. `sysworld-sea-waves.js` (`createSeaHeight`) is the eight-wave Gerstner
   swell. `sysworld-sea-shaders.js` holds the sea GLSL. `sysworld-sea-textures.js` renders the ripple slope maps and
   the sun shadow (`createSeaTextures`, `createSunShadow`).
+  - `sysworld-wake.js` (`createWake`) owns every sea uniform whose name starts with `swWake`: foam and height maps
+    (`wakeSize` 320 m square, 512 or 1024 px foam, 384 or 640 px height by tier) that follow the boat. The low tier
+    compiles `SW_WAKE_PLAIN`, a plain V from the boat's pose. The scene sets `swWakeLamp` from the boat's `beam`
+    (search-light brightness). `swWakeTower` and `swWakeTowerAt` carry the lighthouse's beams (`isleProps.onWater`),
+    which the sea shader lays on the wave flanks; no glitter plane lies over the water. `HULL_GLSL` in `sysworld-sea-shaders.js` carries the hull cut-out of the sea.
+  - `sysworld-boat-spray.js`: the boat's spray, a fixed particle pool whose size is `sprayCounts` by tier (160, 420,
+    900, 1600), emitted along the chines and the stern and shaded in its own shader.
 - Light and post: `sysworld-light.js` (`SunLight`) fits and filters the sun's cascades in one depth atlas and needs
   `BasicShadowMap`; `sysworld-light-shadow.js` holds the cascade GLSL. `sysworld-post.js` runs the multisampled HDR
   scene through the grab for water, ambient occlusion, fog, light shafts, bloom and the grade. The scene renders with
@@ -6627,7 +6644,9 @@ Residents, society and the visitor (`sysworld-life.js`, `sysworld-navigation.js`
   street and the missions pavilion, loaded from `spot.glb` (BSD-3-Clause).
 - `sysworld-gulls.js` (`createGulls`): a small flock; even gulls circle the harbour mouth and odd ones circle the barge.
 - `sysworld-harbour.js` (`createHarbour`): harbour traffic (launch, barge, skiffs and buoys). The hulls float on the
-  sea height from `sysworld-atmosphere.js` (`SEA_LEVEL` -3.2 m).
+  sea height from `sysworld-atmosphere.js` (`SEA_LEVEL` -3.2 m). With the island installed (`landActive()`) the craft
+  sail `ISLAND_ROUTES` and the channel buoys stand at `ISLAND_BUOYS`; `isles_land.py` dredges the fairway between them.
+  `craft()` and `circles()` are what the race boat must not sail through.
 - `sysworld-sealife.js` (`FOLDERS`): the sea life. `sysworld-sealife-paths.js` holds the data and the closed-form motion
   with no DOM and no three.js; `sysworld-sealife-shaders.js` (`createSeaMaterials`) reuses the chat's GLSL chunks.
   `FOLDERS` maps the kinds to `system-world/sea-life/v1/`, the chat ocean life and the abyss creatures.
@@ -6658,10 +6677,90 @@ Sound (`sysworld-audio.js` and the `sysworld-sound-*.js` modules):
 - `sysworld-sound-recordings.js`: the six CC0 loops (`water`, `leaves`, `birds`, `gulls`, `city`, `rain`) and the two
   one-shots (`tram`, `steps`), read through `buffer(id)` and `slices(id)`. Low loads only `water`, `city` and `rain`,
   and no one-shots. A file that fails to load stays silent and is not retried.
+- `sysworld-boat-sound.js` (`createBoatSound`): three engine loops (`boat-idle`, `boat-cruise`, `boat-full`) mixed by
+  revs (`engineMix(revs)`), a water loop at the hull, the one-shots `boat-start`, `boat-slam-1..3`, `boat-ground` and
+  `boat-moor`, and `boat-near` (announces only that the files will be wanted). Files come from `island/audio/`;
+  at most `MAX_SHOTS` (6) one-shots play at once.
+- `sysworld-place-sound.js` (`createPlaceSound`): sounds of single things at world positions. One-shots: `booth-door`,
+  `phone-lift`, `phone-hang`, `coin`, `chest`, `windchimes`, `message`. Loops: `fire` and `arcade-room`, set by
+  `<loop>-loop` with a level 0..1. Gain falls off with distance (`reachGain`) and sides by `bearingPan`.
+- `sysworld-phone-tones.js` (`createPhoneTones`, loader entry `system-world-phone`): the booth's tones. Ring
+  425 Hz for 1 s with 4 s rest, busy 0.48 s on and off, the special information tone 950, 1400 and 1800 Hz, the
+  dial tone 425 Hz continuous, DTMF keys and a relay click.
+
+Visitor outside the street (the world visit, `sysworld-visit.js`):
+- `createVisit` owns the picture camera in world metres while it is active; `experience.world()` hands that pose to the
+  scene, and the plan camera follows it (`rig.toPlan`). Visit states reported through `onChange`: `off`, `boarding`,
+  `boat`, `mooring` (docking, then stepping ashore), `island` and `choose`. `choose` is reduced motion: the controls
+  panel lists the islands and "Back to the quay" (`sysworld-controls.js`). `goTo(id)` jumps to a berth at once.
+- Keys: W and S throttle (Up and Down too), A and D steer, Shift boosts, V toggles chase and helm (`toggleView`),
+  E docks or boards and steps ashore, Escape leaves. Dragging or pointer lock turns the camera. The keys are read in
+  `sysworld-scene.js`. A berth offers E within 20 m and under 7 m/s (`voyage.near()`); `sysworld-visit.js` owns the
+  quay stop (range 4 m).
+- Leaving the visit (Escape) settles the boat at the quay (`visit.leave()`), so the boat can be boarded from the city again.
+- Stops and held views (`sysworld-stops.js`, `sysworld-experience.js`): a stop is `{kind, id, x, z, range, world,
+  label, start, screen}`. `hold(spec)`, `release(kind?)` and `held()` own the held view of a glass or the booth; the
+  held view also gives the world pose. A glass with `screen.exitKey: false` keeps E as a game key. `stepBack()` is Escape's one step: held view, then seat, then visit. Overlays that type or
+  play carry `data-sw-own-keys`, so H (photo) and `/` leave them alone.
+- Race boat physics (`sysworld-voyage.js`, pure): fixed 1/120 s step. Cruise 15 m/s, full 31 m/s (`boost`),
+  reverse 4 m/s, buoyancy on seven bottom points against `sea`. Water shallower than `shallow` (0.7 m) pushes the
+  hull back. Obstacles: `circles()` (harbour craft and buoys) and `boxes` (jetties, moored craft). Open sea ends at
+  620 m (`edge`); from 520 m
+  (`current`) a current turns the bow home and `sysworld.hook.current` explains it. Cast-off is its own phase
+  (`cast`, `castTime`, `castAstern`); `near()` is null while docking, moored or casting off.
+- Berths (`sysworld-isles.js`, data only): `BERTHS` are the quay (`HARBOUR_PLAN`, plan 29, 84.5) and one jetty per
+  island. `JETTIES`, `ISLES`, `DECK_Y` (.585 m) and `isleAt()` are shared with the walk and the props. The ground comes from `assets/system-world/island/isles_land.py`; the places must match there and in
+  `models/isles.py` (`scripts/test-system-world-isles.mjs` compares them).
+- Race boat view and model (`sysworld-boat.js`, `sysworld-boat-camera.js`): `createBoat` returns `start`, `setTier`,
+  `update` and `dispose` plus a `beam` getter (search-light brightness, the source of `swWakeLamp`). Its LOD follows the
+  tier (see Scene and tiers). The chase and helm cameras are `sysworld-boat-camera.js`; the helm eye and the
+  camera limits are `boatCameraLimits`. Instrument needles read `state.speed`, `state.revs` and `state.rudder`;
+  the robot at the wheel is `DRIVER` (`robot-technician`). `sysworld-boat-sound.js` and `sysworld-boat-spray.js` are
+  described above.
+- Information terminals (`sysworld-terminal-stands.js`, `sysworld-terminal*.js`): six stands, `TERMINALS` in the
+  city (quay, market, atrium, west, plaza) and one at the lighthouse. The glass is `GLASS` (0.80 x 0.50 m, leaning
+  38 degrees). `near` means the viewer is within 25 m (`NEAR`), where the idle glass repaints once a second; detail
+  changes at 18 m and the stand is hidden beyond 150 m. Each canvas gets `canvas.swStand`, the input of the pages.
+  `HOME` in `sysworld-terminal.js` gives each terminal its page (atrium overview, quay missions, market services,
+  west map, plaza events, lighthouse map). Pages: `PAGES` in `sysworld-terminal-pages.js` (overview, missions,
+  events, services, map). `sysworld-terminal-data.js` builds pure views with the states loading, ready, empty,
+  offline and error. Open pages read `GET /api/desktop/system-world/history` (every 60 s, overview) and
+  `GET /api/desktop/system-world/events?since=&after=` (every 10 s, events). Those routes need the Desktop admin
+  scope (`handleSystemWorldRead`). The map shows residents, trams, the boat and the visitor; a tap on an island
+  or the harbour calls `city.goTo`.
+- Arcade (`sysworld-arcade-hall.js`, `sysworld-arcade.js`): the hall and four cabinets (`CABINETS`: `regatta`,
+  `galaxa`, `corallo`, `pinball`), grown 1.25 times above the kit's metres. Cabinet stops have kind `cabinet` and
+  `screen.exitKey: false`. `setAttract(id, canvas)` paints the idle pictures; a canvas may carry `swFrame`
+  (20 fps while near and in view, never under reduced motion) and `swStill`. `sysworld-arcade.js` mounts the game
+  over the glass, slows the city (`pace`) and ducks its sound (`setDuck` 0.75) while playing, and leaves through
+  Escape. High scores are kept per cabinet under
+  `aurago.desktop.sysworld.arcade.best.<id>`; AuraPinball keeps its own store. The games load from the lazy entry
+  `system-world-arcade` on the first E.
+- Games: `sysworld-regatta-sim.js` (Regatta 88 rules, pure, 1/60 s steps, five legs),
+  `sysworld-regatta.js` (cabinet, input, sound), `sysworld-regatta-view.js` (pixel water and the pseudo-3D picture),
+  `sysworld-regatta-art.js` (`SysWorldRegattaParts`: sprites, pixel font, shared constants). Corallo:
+  `sysworld-coral-sim.js` (seeded brick breaker, 14 levels, 3 lives, at most 6), `sysworld-coral.js` (cabinet),
+  `sysworld-coral-view.js` and `sysworld-coral-art.js` (sprite sheet `corallo.webp` and frames of `atlas.json`).
+  `sysworld-game-synth.js` (`SysWorldGameSynth`) is their small FM and noise synth. Galaxa and AuraPinball run as the
+  existing `galaxa-deluxe` and `pinball` apps inside the glass.
+- Telephone booth (`sysworld-booth.js`, `sysworld-phone.js`): the booth has one stop of kind `booth` without a
+  `screen`; its `setBooth(true)` shuts the door, lifts the receiver and holds the view inside (`TIMES`). The
+  booth shows `SysWorld.boothLine` = `{state: dial|ring|talk|fail|end, dialled, key, since, until, lookX, lookY,
+  voice(), lifted}`. `sysworld-phone.js` dials a fixed three-digit number by itself, checks the Live Speech
+  profile, then rings: `start({surface: 'desktop', noTakeover: true, profileId})` on the runtime. The call is
+  picked up on the ring cycle (`RING_CYCLE`) after `MIN_RING`. Its own session is the only one it stops (`releaseSpeech`). The profile is the last one
+  chosen (`aurago.realtimeSpeech.profileId.v1`) or the configured default. Failure codes map to one sentence each.
+  Captions default on (`aurago.desktop.sysworld.phone.captions`). `hangUp()` is harmless without a call.
+- Telephone line (`ui/js/realtime-speech/phone-line.js`, see `ui/AGENTS.md`): the booth lays the line on the
+  shared audio output at ring and removes it at hang-up. The filter `AuraRealtimePhoneLine` is loaded by the lazy
+  entry `system-world-phone` with the tones.
 
 Verification (System World):
 - Node: `node scripts/build-system-world.js --check` after every change to a `sysworld` module, then the module tests
   `node scripts/test-system-world-<name>.mjs` (for example `-traffic`, `-voice`, `-lobby-contract`, `-budget`).
+  The new areas have their own checks: `-visit`, `-voyage` (boat physics), `-isles` (island places against
+  `isles_land.py`), `-stops`, `-place-sound`, `-terminal-pages`, `-arcade`, `-regatta`, `-coral` and `-phone`
+  (telephone line and tones).
 - Go: `go test ./ui -run "(?i)(sysworld|system.?world)"`.
 - Browser (headless Chrome with a GPU): `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SYSTEM_WORLD_MATRIX=1 go test ./ui
   -run '^TestDesktopAuroraBrowser$'`. Add one of `AURAGO_SYSTEM_WORLD_EXPANSION`, `LIVING`, `MODELS`, `MOTION`,

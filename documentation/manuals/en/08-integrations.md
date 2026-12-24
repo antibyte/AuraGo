@@ -2688,7 +2688,7 @@ See [Virtual Computers](../../virtual_computers.md) for setup modes, screenshots
 
 **System World** shows your system as an island on the Virtual Desktop: terraces above a lagoon, waterfalls in the cliffs behind them, gardens, a harbour, and seven buildings. Each building stands for one area, for example the agent tower, the memory archive, or the copper foundry for the infrastructure. Everything runs locally in the browser. Exploration and decorative life never call an LLM.
 
-The lantern on each building shows its state: amber is idle, green is running, red is an error, and grey means old or missing data. You can look at the island from above, walk through its streets and halls, ride the tram, take the lift to the sky deck, and fly with the hover pack. Telescopes zoom onto an area and name its current state. Set the time of day and the weather in the app, and turn on sound and music when you want them. Life in the streets is decoration and claims no completed system work.
+The lantern on each building shows its state: amber is idle, green is running, red is an error, and grey means old or missing data. You can look at the island from above, walk through its streets and halls, ride the tram, take the lift to the sky deck, and fly with the hover pack. Telescopes zoom onto an area and name its current state. You can also sail a race boat to four small islands, read the information terminals, play four games in the games hall, and make a call from the telephone booth; the telephone needs **Live Speech** set up. Set the time of day and the weather in the app, and turn on sound and music when you want them. Life in the streets is decoration and claims no completed system work.
 
 Details: the [System World deep dive](../../system-world-2.md).
 

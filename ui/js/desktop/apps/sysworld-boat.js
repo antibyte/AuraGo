@@ -1,10 +1,11 @@
 // The race boat in the picture: the model and everything on it that moves or shines (wheel, throttle, outdrive and
 // screws, pennant, lamps, search light, instrument needles), its shadow on the water and a robot at the wheel.
 //
-// createBoat({group, load}) -> {start(), setTier(tier), update(dt, state, view, mode), dispose()}
+// createBoat({group, load}) -> {start(), setTier(tier), update(dt, state, view, mode), dispose(), beam}
 //   load(id, lod) resolves a world-space kit copy. start() is called after the first picture. The level of detail is
 //   the tier's (high and ultra 0, medium 1, low 2) while riding or within 60 m, coarser further away. state: the voyage
 //   state with the visit's {engine, aboard, calm, tick}, or null; view: the picture camera; mode: 'chase' | 'helm'.
+//   beam: how bright the search light burns, for the sea.
 import * as THREE from 'three';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
