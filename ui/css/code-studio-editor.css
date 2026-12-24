@@ -92,7 +92,7 @@
 .cs-editor-tips .cm-completionLabel { overflow: hidden; text-overflow: ellipsis; }
 .cs-editor-tips .cm-completionMatchedText { color: var(--cs-accent); text-decoration: none; }
 .cs-editor-tips .cm-completionDetail { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 14px; overflow: hidden; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-overflow: ellipsis; }
-.cs-editor-tips .cm-tooltip.cm-completionInfo { width: max-content; max-width: 380px; margin: 0 4px; padding: 8px 11px; }
+.cs-editor-tips .cm-tooltip.cm-completionInfo { width: max-content; max-width: 380px; margin: 0 4px; padding: 8px 11px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
 
 .cs-editor-tips .cm-diagnostic { margin: 0; padding: 7px 11px; border: 0; white-space: pre-wrap; }
 .cs-editor-tips .cm-diagnostic + .cm-diagnostic { border-top: 1px solid var(--cs-line); }
@@ -198,13 +198,15 @@
 .cs-editor.split-right { grid-template: minmax(0, 1fr) / var(--cs-split-tracks); }
 .cs-editor.split-down { grid-template: var(--cs-split-tracks) / minmax(0, 1fr); }
 .code-studio-split-pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.code-studio-split-divider { position: relative; z-index: 7; outline: 0; cursor: col-resize; touch-action: none; }
+.code-studio-split-divider { position: relative; z-index: 7; cursor: col-resize; touch-action: none; }
 .code-studio-split-divider::before { content: ""; position: absolute; inset: 0 -3px; }
 .code-studio-split-divider::after { content: ""; position: absolute; inset: 0 2px; background: var(--cs-line); transition: background-color var(--cs-transition-fast); }
 .split-down > .code-studio-split-divider { cursor: row-resize; }
 .split-down > .code-studio-split-divider::before { inset: -3px 0; }
 .split-down > .code-studio-split-divider::after { inset: 2px 0; }
-.code-studio-split-divider:is(:hover, :focus-visible, .dragging)::after { background: var(--cs-accent); }
+.desktop-body .code-studio-split-divider:focus-visible { outline: 0; }
+.code-studio-split-divider:is(:hover, .dragging)::after { background: var(--cs-accent); }
+.code-studio-split-divider:focus-visible::after { background: var(--cs-focus); }
 .code-studio-split-divider:is(:focus-visible, .dragging)::after { inset: 0 1px; }
 .split-down > .code-studio-split-divider:is(:focus-visible, .dragging)::after { inset: 1px 0; }
 .code-studio-split-pane.cs-split-pane-focused::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 2px; background: var(--cs-accent); pointer-events: none; }
@@ -270,8 +272,11 @@
 
 .code-studio .is-finding .cm-content { padding-top: calc(6px + var(--cs-find-room, 0px)); }
 .cs-find-match { border-radius: 2px; background: var(--cs-find); }
-.cs-find-current { border-radius: 2px; background: var(--cs-find-active); box-shadow: 0 0 0 1px var(--cs-warning); }
+.cs-find-current { border-radius: 2px; background: linear-gradient(var(--cs-find-active) 0 0) var(--cs-isle); box-shadow: 0 0 0 1px var(--cs-warning); }
 .cs-find-current .cs-find-match { background: none; }
+/* It covers the selection below it, and the weak colour of a comment would get lost on it. */
+.code-studio .cs-find-current,
+.code-studio .cs-find-current * { color: var(--cs-text); }
 .code-studio .is-finding .cm-selectionMatch { background: none; }
 .code-studio .cs-editor .cs-find-part:not(.cm-activeLine) { background: color-mix(in srgb, var(--cs-info) 7%, transparent); }
 

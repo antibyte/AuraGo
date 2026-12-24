@@ -20,7 +20,7 @@
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
     const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
-    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
+    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'tsserver', python: 'Pyright', cpp: 'clangd', wasbas: 'wasbas-lsp' };
     // Default budget of lspRequest (hover- and completion-sized requests of lsp-actions.js).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
     // The LSPClient's own timeout: 15 s, so references and rename survive. It also covers initialize on a

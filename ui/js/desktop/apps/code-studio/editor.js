@@ -158,6 +158,31 @@
         return element;
     }
 
+    const COMPLETION_INFO = { width: 380, least: 200, height: 64, gap: 4 };
+
+    // Where the description of a suggestion goes: beside the list, as narrow as that has to be. Without room there it goes to
+    // the end of the list that is away from the caret, and nowhere when that has none either: the line being written stays free.
+    function placeCompletionInfo(_view, list, option, info, space, tooltip) {
+        const { width, least, height, gap } = COMPLETION_INFO;
+        const right = space.right - list.right - gap;
+        const left = list.left - space.left - gap;
+        const wide = Math.min(width, info.right - info.left);
+        const beside = right >= Math.min(least, wide) ? 'right' : left >= Math.min(least, wide) ? 'left' : '';
+        const zoom = (list.right - list.left) / tooltip.offsetWidth || 1;
+        const px = value => Math.round(value / zoom) + 'px';
+        if (beside) {
+            const room = Math.min(width, beside === 'right' ? right : left);
+            // A narrower text gets longer by as much.
+            const tall = (info.bottom - info.top) * Math.max(1, (info.right - info.left) / room);
+            const top = Math.max(space.top, Math.min(option.top, space.bottom - tall)) - list.top;
+            return { style: `top: ${px(top)}; max-width: ${px(room)}`, class: 'cm-completionInfo-' + beside };
+        }
+        const above = tooltip.classList.contains('cm-tooltip-above');
+        const room = (above ? list.top - space.top : space.bottom - list.bottom) - gap;
+        const style = `${above ? 'bottom' : 'top'}: calc(100% + ${gap}px); left: 0; right: 0; width: auto; margin: 0; max-width: none; max-height: ${px(room)}`;
+        return { style: room < height ? style + '; visibility: hidden' : style, class: '' };
+    }
+
     function createCodeMirrorEditor(container, tab, link, index, snapshot) {
         const cm = state.cmModule;
         if (!cm || !cm.EditorState || !cm.EditorView) return createTextareaEditor(container, tab, link);
@@ -185,7 +210,7 @@
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
             cm.highlightSpecialChars && cm.highlightSpecialChars({ render: specialCharMark }),
-            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed' }),
+            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
             wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
             cm.dropCursor && cm.dropCursor(),
@@ -196,7 +221,7 @@
             scheme.of(codeMirrorSchemeExtensions(cm)),
             policy.of(editorPolicyExtensions(cm)),
             cm.closeBrackets && cm.closeBrackets(),
-            cm.autocompletion && cm.autocompletion({ icons: false, addToOptions: [{ render: completionSign, position: 20 }] }),
+            cm.autocompletion && cm.autocompletion({ icons: false, addToOptions: [{ render: completionSign, position: 20 }], positionInfo: placeCompletionInfo }),
             cm.linter && cm.linter(),
             cm.rectangularSelection && cm.rectangularSelection(),
             cm.crosshairCursor && cm.crosshairCursor(),
@@ -300,6 +325,12 @@
             addDisposer(instance, () => layer.remove());
         }
         return instance.tooltipLayer;
+    }
+
+    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone.
+    function editorTooltipSpace() {
+        const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
+        return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
     }
 
     function foldMarker(open) {

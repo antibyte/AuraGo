@@ -46,7 +46,7 @@
 
 .cs-tab:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-tab.active { background: var(--cs-active); color: var(--cs-text); }
-.cs-tab:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.desktop-body .cs-tab:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-tab [hidden] { display: none; }
 .cs-tab-sign { display: grid; flex: none; }
 .cs-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
@@ -184,7 +184,7 @@
     cursor: pointer;
 }
 
-.cs-tab-row [data-pick]:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.desktop-body .cs-tab-row [data-pick]:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-tab-row-text { display: grid; flex: 1; min-width: 0; }
 .cs-tab-row-text > * { display: flex; min-width: 0; font-weight: 500; }
 .cs-tab-row-text small { color: var(--cs-muted); font-size: var(--cs-ui-small); font-weight: 400; }
@@ -232,7 +232,7 @@
 }
 
 .cs-crumb:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
-.cs-crumb:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.desktop-body .cs-crumb:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-crumb:is([data-symbol-kind="type"], [data-symbol-kind="class"]) { color: var(--cs-syn-type); }
 .cs-crumb.is-current { color: var(--cs-text); }
 
@@ -270,6 +270,7 @@
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
+.desktop-body .cs-status-item:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }
@@ -325,6 +326,6 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     scrollbar-width: thin;
 }
 
-.cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.desktop-body .cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-ask-list > li { padding: 2px 12px; overflow: hidden; color: var(--cs-text); text-overflow: ellipsis; white-space: nowrap; }
 .cs-ask .cs-modal-actions { flex-flow: row wrap; flex: none; }
