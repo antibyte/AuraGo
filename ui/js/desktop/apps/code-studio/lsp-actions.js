@@ -922,10 +922,12 @@
 
     // The quick-fix menu at the cursor.
     function lspActShowFixMenu(target, view, pos, actions, onPick) {
-        const items = actions.slice(0, LSP_ACT_MAX_MENU).map(action => ({
-            label: action.title, hint: action.kind && action.kind !== 'quickfix' ? action.kind : '', icon: 'quick-fix', disabled: !!action.disabled, reason: action.disabled || '',
-            run: () => onPick(action)
-        }));
+        const shown = actions.slice(0, LSP_ACT_MAX_MENU);
+        const isFix = action => !action.kind || /^quickfix/.test(action.kind);
+        const entry = action => ({ label: action.title, icon: isFix(action) ? 'quick-fix' : 'edit', disabled: !!action.disabled, reason: action.disabled || '', run: () => onPick(action) });
+        const fixes = shown.filter(isFix);
+        const others = shown.filter(action => !isFix(action));
+        const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
         openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
@@ -1013,13 +1015,19 @@
         if (lspActBulbType && lspActBulbBase === cm.GutterMarker) return lspActBulbType;
         lspActBulbBase = cm.GutterMarker;
         lspActBulbType = class LspActBulbMarker extends cm.GutterMarker {
+            constructor(severity) {
+                super();
+                this.severity = severity;
+            }
+
             eq(other) {
-                return other instanceof LspActBulbMarker;
+                return other instanceof LspActBulbMarker && other.severity === this.severity;
             }
 
             toDOM() {
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
+                element.dataset.severity = this.severity;
                 element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
                 element.innerHTML = csIcon('quick-fix', 12);
                 return element;
@@ -1028,7 +1036,7 @@
         return lspActBulbType;
     }
 
-    // Line numbers with language server problems in the file a view shows, cached per problem list. A view that is not
+    // Lines with language server problems in the file a view shows and how bad they are, cached per problem list. A view that is not
     // attached to its tab yet (the gutter runs while the editor is built) asks for a few more updates.
     function lspActBulbLines(view, cache) {
         if (!cache.instance || !isLiveInstance(cache.instance)) cache.instance = lspActInstanceForView(view);
@@ -1051,7 +1059,10 @@
             if (cache.problems !== state.problems || cache.path !== tab.path) {
                 cache.problems = state.problems;
                 cache.path = tab.path;
-                cache.lines = new Set(problemsForFile(tab.path).filter(problem => LSP_ACT_SOURCES.has(problem.source)).map(problem => problem.line));
+                cache.lines = new Map();
+                for (const { source, line, severity } of problemsForFile(tab.path)) {
+                    if (LSP_ACT_SOURCES.has(source) && cache.lines.get(line) !== 'error') cache.lines.set(line, severity);
+                }
             }
             return cache.lines;
         });
@@ -1060,19 +1071,21 @@
     function lspActBulbGutter(cm) {
         if (typeof cm.gutter !== 'function' || typeof cm.GutterMarker !== 'function') return [];
         const Marker = lspActBulbClass(cm);
-        const marker = new Marker();
         const cache = { instance: null, problems: null, path: '', lines: null, retry: false, retries: 0 };
-        const hasBulb = (view, from) => {
+        const severityAt = (view, from) => {
             const lines = lspActBulbLines(view, cache);
-            return !!lines && lines.has(view.state.doc.lineAt(from).number);
+            return lines ? lines.get(view.state.doc.lineAt(from).number) || '' : '';
         };
         return [cm.gutter({
             class: 'cs-lsp-bulb-gutter',
-            lineMarker: (view, line) => (hasBulb(view, line.from) ? marker : null),
+            lineMarker: (view, line) => {
+                const severity = severityAt(view, line.from);
+                return severity ? new Marker(severity) : null;
+            },
             lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
             domEventHandlers: {
                 mousedown: (view, line, event) => {
-                    if (!hasBulb(view, line.from)) return false;
+                    if (!severityAt(view, line.from)) return false;
                     event.preventDefault();
                     return lspActStart(view, editor => lspActQuickFixes(editor, line.from, true));
                 }

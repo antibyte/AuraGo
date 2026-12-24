@@ -330,6 +330,7 @@ const jsBundles = [
       // Language servers: lsp-actions.js pushes into lists of lsp.js while it loads
       'ui/js/desktop/apps/code-studio/lsp-protocol.js',
       'ui/js/desktop/apps/code-studio/lsp.js',
+      'ui/js/desktop/apps/code-studio/lsp-status.js',
       'ui/js/desktop/apps/code-studio/lsp-edits.js',
       'ui/js/desktop/apps/code-studio/lsp-actions.js',
       // Preview, running, and what is built from the registries
