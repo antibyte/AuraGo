@@ -407,6 +407,35 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	if !p.MustEval(`()=>!loadErrors.length`).Bool() {
 		t.Fatal("Internet TV must use the same-origin proxy on its first HLS request")
 	}
+	// Exercise the real Hls.js playlist parser and its initial selection before
+	// it fetches an alternate rendition. These manifests only use local URLs.
+	tracks := p.MustEval(`async () => {
+	    const choose = async tracks => {
+	        const url = location.origin + '/cable/index.m3u8';
+	        const playlist = ['#EXTM3U', ...tracks.map(t =>
+	            '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="sound",URI="'+url+'",'+t),
+	            '#EXT-X-STREAM-INF:BANDWIDTH=400000,AUDIO="sound"', url, ''].join('\n');
+	        const source = URL.createObjectURL(new Blob([playlist], {type:'application/vnd.apple.mpegurl'}));
+	        const hls = AuraTeeVeePlayback.createHls();
+	        let timer;
+	        try {
+	            return await new Promise(resolve => {
+	                timer = setTimeout(()=>resolve('timeout'), 5000);
+	                hls.on(Hls.Events.AUDIO_TRACK_SWITCHING, (_, track) => resolve(track.name));
+	                hls.attachMedia(document.createElement('video'));
+	                hls.loadSource(source);
+	            });
+	        } finally { clearTimeout(timer); hls.destroy(); URL.revokeObjectURL(source); }
+	    };
+	    const ad = 'NAME="Narration",LANGUAGE="de",DEFAULT=YES,AUTOSELECT=YES,CHARACTERISTICS="public.accessibility.describes-video"';
+	    const main = 'NAME="Deutsch",LANGUAGE="de"';
+	    const other = 'NAME="Français",LANGUAGE="fr"';
+	    return [await choose([ad,other,main]),await choose(['NAME="Deutsch (AD)"',main]),
+	        await choose([ad]),await choose(['NAME="Hörfilm"',other+',DEFAULT=YES,AUTOSELECT=YES',main])].join('/');
+	}`).Str()
+	if tracks != "Deutsch/Deutsch/Narration/Français" {
+		t.Fatalf("unexpected Internet TV audio choices %s", tracks)
+	}
 	p.MustElement(".fdx [data-do=step][data-value='1']").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-playing]').textContent==='Test Web TV 2' && document.querySelector('.fdx [data-do=watch][aria-current=true]').dataset.value==='1'`)
 	p.MustElement(".fdx [data-do=layout]").MustClick()
