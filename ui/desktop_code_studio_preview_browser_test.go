@@ -158,7 +158,7 @@ func TestDesktopCodeStudioPreviewBrowser(t *testing.T) {
 	}
 
 	scenario("open in new tab uses the token URL", `async()=>{
-		csRoot().querySelector('[data-html-preview] [data-hp-action="external"]').click();
+		csRoot().querySelector('.cs-dock [data-view-action="external"]').click();
 		const calls=window.__opened;
 		return {ok:calls.length===1&&calls[0][0]==='/code-studio-preview/fixture-token/index.html'&&String(calls[0][1])==='_blank'&&String(calls[0][2]).includes('noopener'),calls};
 	}`)

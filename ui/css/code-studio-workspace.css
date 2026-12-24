@@ -1,4 +1,4 @@
-/* Code Studio: folders on other computers: the banner about the connection and the dialog that connects. */
+/* Code Studio: folders on other computers: the banner about the connection, the menu and the dialog that connects. */
 
 .cs-ws-banner {
     display: flex;
@@ -17,8 +17,8 @@
 .cs-ws-banner-icon { display: grid; flex: none; color: var(--cs-warning); }
 .cs-ws-banner[data-ws-banner-state="error"] .cs-ws-banner-icon { color: var(--cs-danger); }
 .cs-ws-banner-text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
-.cs-ws-banner-text strong { font-weight: 500; }
-.cs-ws-banner-detail { color: var(--cs-muted); font-variant-numeric: tabular-nums; }
+.cs-ws-banner-text strong { font-weight: 500; overflow-wrap: anywhere; }
+.cs-ws-banner-detail { color: var(--cs-soft); font-variant-numeric: tabular-nums; }
 .cs-ws-banner-actions { display: flex; flex: none; gap: 6px; }
 
 .cs-ws-dialog-title { margin: 0; font: 600 15px/1.4 var(--cs-ui-font); }
@@ -26,86 +26,162 @@
 .cs-modal.cs-ws-dirty .cs-ws-dialog-title { margin-bottom: 8px; }
 .cs-ws-git-missing strong { color: var(--cs-text); }
 
+/* The state of each connection: the dot can be read at a glance, the word says it. */
+.cs-ws-menu .cs-menu-item[data-tone] > .cs-menu-detail { display: flex; align-items: center; gap: 6px; }
+.cs-ws-menu .cs-menu-item:is([data-tone="connected"], [data-tone="disconnected"], [data-tone="connecting"], [data-tone="lost"], [data-tone="error"], [data-tone="hostkey"]) > .cs-menu-detail::before { width: 7px; height: 7px; border-radius: 50%; background: var(--cs-faint); content: ""; }
+.cs-ws-menu .cs-menu-item[data-tone="connected"] > .cs-menu-detail::before { background: var(--cs-success); }
+.cs-ws-menu .cs-menu-item[data-tone="connecting"] > .cs-menu-detail::before { background: var(--cs-info); }
+.cs-ws-menu .cs-menu-item:is([data-tone="lost"], [data-tone="error"], [data-tone="hostkey"]) > .cs-menu-detail::before { background: var(--cs-danger); }
+
 /* ---- Connecting: the computers on the left, their folders on the right ---- */
-.cs-modal.cs-wsd { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(880px, calc(100vw - 32px)); height: min(600px, calc(100vh - 48px)); padding: 0; overflow: hidden; }
+.cs-modal.cs-wsd {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(900px, calc(100vw - 32px));
+    height: min(620px, calc(100vh - 48px));
+    padding: 0;
+    overflow: hidden;
+}
+
+.cs-wsd:focus { outline: 0; }
 .cs-wsd * { box-sizing: border-box; }
 .cs-wsd [hidden] { display: none !important; }
+.cs-wsd p { margin: 0; color: var(--cs-soft); text-wrap: pretty; }
 .cs-wsd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 46px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--cs-line); }
 .cs-wsd-body { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); min-height: 0; }
-.cs-wsd-hosts { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px; background: var(--cs-isle); }
-.cs-wsd-hosts-main { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
+.cs-wsd-hosts { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--cs-isle); }
+.cs-wsd-hosts-main,
 .cs-wsd-form-slot { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.cs-wsd-pane-title { color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-modal input.cs-wsd-search { width: 100%; background: var(--cs-raise); }
-.cs-wsd-hostlist { flex: 1; min-height: 0; margin: 0 -6px; overflow-y: auto; scrollbar-width: thin; }
+.cs-wsd-hosts-main { gap: 8px; padding: 10px; }
+.cs-wsd-hosts-main > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-wsd-hostlist { flex: 1; margin: 0 -4px; padding: 0 4px; }
 
-.cs-wsd-host { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 6px 9px; border-radius: min(8px, var(--cs-corner)); cursor: pointer; }
-.cs-wsd-host:hover { background: var(--cs-hover); }
-.cs-wsd-host.is-selected { background: var(--cs-active); }
-.cs-wsd-host:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
-.cs-wsd-host-icon { display: grid; color: var(--cs-muted); }
-.cs-wsd-host-text { display: grid; min-width: 0; line-height: 1.4; }
+/* The dialog styles every input; inside a field the frame belongs to the field. */
+.cs-modal .cs-field > input[type] { height: 100%; padding: 0; border: 0; border-radius: 0; background: none; outline: 0; }
+.cs-modal .cs-field > input::-webkit-search-cancel-button { appearance: none; }
+.cs-modal :is(input, textarea).cs-field { height: auto; min-height: 32px; background: var(--cs-field); }
+.cs-modal .cs-wsd-field > .cs-field:focus-visible,
+.cs-modal .cs-wsd-steps > .cs-field:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; box-shadow: none; }
+.cs-modal .cs-field > input[type]:focus-visible { outline: 0; }
+
+.cs-wsd-group { padding: 8px 8px 4px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-wsd-host { height: auto; min-height: 44px; gap: 10px; padding-block: 5px; cursor: pointer; }
+.cs-wsd-host > svg { flex: none; color: var(--cs-muted); }
+.cs-wsd-host-text { display: grid; flex: 1; min-width: 0; line-height: 1.4; }
 .cs-wsd-host-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-wsd-host-name { font-weight: 500; }
+.cs-wsd-host-name { color: var(--cs-text); font-weight: 500; }
 .cs-wsd-host-addr { color: var(--cs-muted); font: 400 11px/1.5 var(--cs-mono-font); }
-.cs-wsd-host-used { align-self: start; color: var(--cs-muted); font-size: var(--cs-ui-small); white-space: nowrap; }
-.cs-wsd-empty { display: grid; justify-items: start; gap: 8px; padding: 8px; color: var(--cs-muted); }
-.cs-wsd-skeleton { height: 40px; margin-bottom: 4px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-active); animation: cs-pulse 1.4s ease-in-out infinite; }
+.cs-wsd-host > .cs-row-end { font-size: var(--cs-ui-small); }
+.cs-wsd-list-note { display: grid; justify-items: start; gap: 8px; padding: 8px; }
+.cs-wsd-skeleton { width: 100%; height: 40px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-active); animation: cs-pulse 1.4s ease-in-out infinite, cs-fade-in 200ms 200ms both; }
 
 .cs-wsd-browser,
-.cs-wsd-status,
 .cs-wsd-embed { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.cs-wsd-browser { gap: 8px; padding: 12px; }
-.cs-wsd-placeholder { display: grid; flex: 1; place-content: center; justify-items: center; gap: 10px; color: var(--cs-faint); text-align: center; }
-.cs-modal .cs-wsd-placeholder p { color: var(--cs-muted); }
+.cs-wsd-where { display: flex; flex: none; align-items: center; gap: 10px; min-height: 50px; padding: 5px 12px; border-bottom: 1px solid var(--cs-line); }
+.cs-wsd-where strong { font-weight: 600; }
+.cs-wsd-check { display: inline-flex; flex: none; align-items: center; gap: 6px; font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-wsd-check > .cs-loader { width: 12px; height: 12px; border-width: 1.5px; }
+.cs-wsd-check[data-cs-tone="success"] > span:last-child { color: var(--cs-soft); }
+.cs-wsd-embed { padding: 6px 12px 0; }
 
-.cs-wsd-card { display: grid; align-content: start; gap: 10px; margin: auto 0; padding: 16px; border-radius: var(--cs-radius-card); background: var(--cs-raise-2); }
-.cs-wsd-card-title { margin: 0; font: 600 14px/1.4 var(--cs-ui-font); }
-.cs-wsd-card-icon { display: grid; justify-self: start; color: var(--cs-warning); }
-.cs-wsd-danger { background: var(--cs-danger-soft); }
-.cs-wsd-danger .cs-wsd-card-icon,
-.cs-wsd-error > svg { color: var(--cs-danger); }
-.cs-wsd-error { justify-items: start; margin: 8px; }
-.cs-wsd-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; margin: 0; }
-.cs-wsd-facts dt { color: var(--cs-muted); }
-.cs-wsd-facts dd { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
-.cs-wsd-facts code { font: 400 12px var(--cs-mono-font); overflow-wrap: anywhere; user-select: all; }
-.cs-wsd-card-actions,
-.cs-wsd-actions { display: flex; justify-content: flex-end; gap: 8px; }
+/* The desktop's folder picker in the colours of the studio. A listing over SSH has names only, so there is one column, and
+   the saved folders are already on the left. */
+.cs-wsd-embed {
+    --vd-fd-r: var(--cs-radius-control);
+    --vd-fd-r-sm: min(6px, var(--cs-corner));
+    --vd-fd-r-box: min(8px, var(--cs-corner));
+    --vd-fd-cols: 24px minmax(0, 1fr);
+    --vd-text: var(--cs-text);
+    --vd-muted: var(--cs-muted);
+    --vd-border: var(--cs-line);
+    --vd-theme-app-bg: transparent;
+    --vd-surface-strong: var(--cs-raise-2);
+    --ds-color-control-bg: var(--cs-field);
+    --ds-color-control-hover: var(--cs-hover);
+    --vd-accessibility-focus: var(--cs-focus);
+}
+.cs-wsd-embed .vd-file-dialog-layout.is-compact { flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+.cs-wsd-embed :is(.vd-file-dialog-sidebar, .vd-file-dialog-colhead, .vd-file-dialog-entry-date, .vd-file-dialog-entry-type, .vd-file-dialog-entry-size) { display: none; }
+.cs-wsd-embed .vd-file-dialog-toolbar { padding: 4px 0 8px; }
+.cs-wsd-embed .vd-file-dialog-body { padding: 0; }
+.cs-wsd-embed .vd-file-dialog-listwrap { border: 0; background: none; }
+.cs-wsd-embed .vd-file-dialog-row { min-height: 32px; padding: 0 8px; border: 0; border-radius: var(--vd-fd-r-sm); }
+.cs-wsd-embed .vd-file-dialog-row:hover { background: var(--cs-hover); }
+.cs-wsd-embed .vd-file-dialog-row.selected { background: var(--cs-active); }
+.cs-modal .cs-wsd-embed :is(.vd-file-dialog-search, .vd-file-dialog-pathfield) { height: 32px; min-height: 32px; }
+.cs-modal .cs-wsd-embed .vd-file-dialog-search { width: 150px; }
+.cs-modal .cs-wsd-embed .vd-file-dialog-breadcrumbs { flex-basis: 180px; height: 32px; }
+.cs-wsd-status { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.cs-wsd-status > .cs-empty { flex: 1; }
+.cs-wsd-back { display: none; margin-left: -6px; }
 
-.cs-wsd-footer { display: grid; grid-template: "target actions" "error error" / minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 16px; border-top: 1px solid var(--cs-line); }
-.cs-wsd-target { grid-area: target; overflow: hidden; font: 400 12px var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
+/* ---- A question or a reason in the place of the folders ---- */
+.cs-wsd-card { display: grid; justify-items: start; gap: 10px; width: 100%; max-width: 520px; margin: auto; padding: 18px 22px; line-height: 1.5; }
+.cs-wsd-card-title { display: flex; gap: 9px; margin: 0; font: 600 14.5px/1.4 var(--cs-ui-font); overflow-wrap: anywhere; }
+.cs-wsd-card-title:focus { outline: 0; }
+.cs-wsd-card-title > svg { flex: none; margin-top: 1px; color: var(--cs-warning); }
+.cs-wsd-card-title.is-danger > svg { color: var(--cs-danger); }
+.cs-wsd-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* Groups of four, so that two people can read it to each other and an eye finds its place again. */
+.cs-wsd-fingerprint,
+.cs-wsd-command { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--cs-line); border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); }
+.cs-wsd-fingerprint { align-items: flex-start; padding: 11px 8px 11px 14px; }
+.cs-wsd-fingerprint > code { display: grid; flex: 1; grid-template-columns: repeat(6, max-content); gap: 5px 16px; min-width: 0; color: var(--cs-text); font: 500 16px/1.5 var(--cs-mono-font); user-select: all; }
+.cs-wsd-fingerprint > code > :first-child { grid-column: 1 / -1; color: var(--cs-muted); font-size: 11.5px; font-weight: 400; }
+.cs-wsd-command { min-height: 32px; padding: 3px 4px 3px 12px; }
+.cs-wsd-command > code { flex: 1; min-width: 0; font: 400 12px/1.5 var(--cs-mono-font); overflow-wrap: anywhere; user-select: all; }
+.cs-wsd-steps { display: grid; gap: 7px; width: 100%; }
+.cs-modal .cs-wsd-steps label { margin-top: 5px; color: var(--cs-soft); font-weight: 400; }
+.cs-modal .cs-wsd-steps input.cs-field { font-family: var(--cs-mono-font); }
+.cs-wsd-compare-result { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+
+.cs-wsd-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; padding: 10px 12px 10px 18px; border-top: 1px solid var(--cs-line); }
+.cs-wsd-target { overflow: hidden; font: 400 12px var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-wsd-target.is-empty { color: var(--cs-muted); font: inherit; }
-.cs-wsd-footer .cs-wsd-actions { grid-area: actions; }
-.cs-wsd-open-error { display: flex; grid-area: error; align-items: center; gap: 6px; color: var(--cs-danger); }
+.cs-wsd p.cs-wsd-open-error { grid-column: 1 / -1; color: var(--cs-danger); }
 
 /* ---- A new computer ---- */
-.cs-wsd-form { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; margin: 0; }
-.cs-wsd-form-head { display: flex; flex: none; align-items: center; gap: 6px; }
+.cs-wsd-form { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; }
+.cs-wsd-form-head { display: flex; flex: none; align-items: center; gap: 6px; height: 46px; padding: 0 8px; }
 .cs-wsd-form-title { margin: 0; font: 600 13px/1.4 var(--cs-ui-font); }
-.cs-wsd-form-fields { display: grid; flex: 1; align-content: start; gap: 9px; min-height: 0; margin: 0 -6px; padding: 2px 6px; overflow-y: auto; scrollbar-width: thin; }
-.cs-wsd-form .cs-wsd-open-error { grid-area: auto; }
-.cs-wsd-form-actions { flex: none; padding-top: 8px; }
-.cs-wsd-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px; align-items: start; gap: 8px; }
+.cs-wsd-form-fields { display: grid; flex: 1; align-content: start; gap: 11px; padding: 2px 12px 12px; }
+.cs-wsd-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px; align-items: start; gap: 8px; }
 .cs-wsd-field { display: grid; align-content: start; gap: 4px; min-width: 0; }
-.cs-modal .cs-wsd-field label { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
-.cs-modal .cs-wsd-field :is(input, textarea) { width: 100%; background: var(--cs-raise); }
-.cs-modal .cs-wsd-field textarea { min-height: 84px; padding: 6px 10px; border: 1px solid var(--cs-line-2); border-radius: var(--cs-radius-control); box-shadow: none; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); resize: vertical; }
-.cs-modal .cs-wsd-field textarea:focus-visible { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); }
-.cs-modal .cs-wsd-field [aria-invalid="true"] { border-color: var(--cs-danger); }
-.cs-wsd-field-error { color: var(--cs-danger); font-size: var(--cs-ui-small); }
-.cs-modal .cs-wsd-field-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-wsd-auth { display: flex; margin: 0; padding: 2px; border: 0; border-radius: min(9px, var(--cs-corner)); background: var(--cs-raise); }
-.cs-wsd-auth legend { margin-bottom: 4px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-modal .cs-wsd-field > label,
+.cs-wsd-auth > legend { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-modal .cs-wsd-field > textarea.cs-field { min-height: 92px; font: 400 11px/1.5 var(--cs-mono-font); }
+.cs-wsd p.cs-wsd-field-error { color: var(--cs-danger); font-size: var(--cs-ui-small); }
+.cs-wsd p.cs-wsd-field-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-wsd-key { display: grid; justify-items: start; gap: 8px; }
+.cs-wsd-key > .cs-wsd-field { width: 100%; }
+.cs-wsd-auth { min-width: 0; margin: 0; padding: 0; border: 0; }
+.cs-wsd-auth > legend { margin-bottom: 4px; padding: 0; }
+.cs-wsd-auth > div { display: flex; padding: 2px; border: 1px solid var(--cs-line); border-radius: min(9px, var(--cs-corner)); background: var(--cs-canvas); }
 .cs-modal .cs-wsd-auth label { position: relative; flex: 1; font-weight: 400; }
 .cs-modal .cs-wsd-auth input { position: absolute; opacity: 0; pointer-events: none; }
 .cs-wsd-auth span { padding: 4px 8px; border-radius: var(--cs-radius-control); color: var(--cs-muted); text-align: center; cursor: pointer; }
-.cs-wsd-auth input:checked + span { background: var(--cs-raise-3); color: var(--cs-text); }
+.cs-wsd-auth input:checked + span { background: var(--cs-raise-2); color: var(--cs-text); }
 .cs-wsd-auth input:focus-visible + span { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
-.cs-wsd-keyfile { justify-self: start; }
+.cs-wsd-form > .cs-btn { flex: none; margin: 10px 12px 12px; }
+.cs-wsd-form-trouble { flex: none; margin: 0 12px; padding: 8px 10px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-danger-soft); }
+.cs-wsd-form-trouble > strong { font-weight: 600; }
 
+/* No room for two columns: one step after the other. */
 @media (max-width: 720px) {
-    .cs-wsd-body { grid-template: minmax(140px, 38%) minmax(0, 1fr) / 1fr; }
+    .cs-modal.cs-wsd { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
+    .cs-wsd-body { grid-template-columns: minmax(0, 1fr); }
+    .cs-wsd[data-step="list"] .cs-wsd-browser,
+    .cs-wsd[data-step="folder"] .cs-wsd-hosts { display: none; }
+    .cs-wsd-back { display: inline-grid; }
+    .cs-wsd-where { flex-wrap: wrap; }
+    .cs-wsd-card { padding-inline: 14px; }
+    .cs-wsd-footer { grid-template-columns: minmax(0, 1fr) auto; }
+    .cs-wsd-footer > [data-wsd-cancel] { justify-self: end; }
+    .cs-wsd-target { grid-column: 1 / -1; padding-block: 2px 4px; }
+    .cs-wsd-target.is-empty,
+    .cs-wsd:not([data-wsd-folders]) > .cs-wsd-footer { display: none; }
+    .cs-wsd-fingerprint > code { gap: 5px 10px; font-size: 15px; }
 }
 
 /* The address of a folder keeps its case whatever the theme does to window titles. */

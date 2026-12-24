@@ -1,92 +1,181 @@
-/* Code Studio: talking to Aura. */
+/* Code Studio: talking to Aura. Messages, steps, code blocks, questions and the field below them. */
+
+.cs-aura-frame { position: relative; display: flex; flex: 1; min-height: 0; }
 
 .cs-agent-log {
-    display: flex;
     flex: 1;
-    flex-direction: column;
-    gap: 13px;
-    padding: 6px 14px 12px;
+    min-width: 0;
+    padding: 6px 14px 10px;
     font-size: 13px;
     line-height: 1.5;
 }
 
-.cs-agent-welcome { margin-top: auto; }
-.cs-agent-welcome p { margin: 0 0 10px; color: var(--cs-soft); text-wrap: pretty; }
-.cs-quick-actions { margin: 0 -8px; }
+.cs-agent-log:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-aura-list { display: flex; flex-direction: column; gap: 13px; min-height: 100%; }
+
+/* The way back to the end, for a reader who scrolled up. */
+.cs-aura-jump {
+    position: absolute;
+    right: 14px;
+    bottom: 8px;
+    border: 1px solid var(--cs-line-2);
+    background: var(--cs-raise-2);
+    box-shadow: var(--cs-shadow-md);
+    color: var(--cs-text);
+}
+
+.cs-aura-jump:hover:not(:disabled) { background: var(--cs-raise-3); }
+
+/* ---- Before the first message ---- */
+.cs-agent-welcome { margin: auto -8px 0; }
+.cs-agent-welcome p { margin: 0 8px 8px; color: var(--cs-soft); text-wrap: pretty; }
 .cs-quick-action > svg { flex: none; color: var(--cs-ai); }
 
-.cs-agent-message { flex: none; max-width: 100%; overflow-wrap: anywhere; user-select: text; }
+/* ---- Messages ---- */
+.cs-agent-message { flex: none; min-width: 0; max-width: 100%; overflow-wrap: anywhere; user-select: text; }
 
 .cs-agent-message.user {
     align-self: flex-end;
-    max-width: 88%;
-    padding: 7px 11px;
+    max-width: 90%;
+    max-height: 260px;
+    box-sizing: border-box;
+    padding: 8px 11px;
+    overflow-y: auto;
     border-radius: min(10px, var(--cs-corner)) min(10px, var(--cs-corner)) min(3px, var(--cs-corner)) min(10px, var(--cs-corner));
     background: var(--cs-raise-2);
+    scrollbar-width: thin;
     white-space: pre-wrap;
 }
 
+.cs-agent-message.agent { display: flex; flex-direction: column; gap: 11px; }
+.cs-agent-message.agent:empty { display: none; }
+.cs-aura-icon { display: inline-grid; flex: none; place-items: center; width: 14px; height: 1.5em; }
+
+/* ---- Steps ---- */
+.cs-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--cs-soft); font-size: var(--cs-ui-size); }
+.cs-step { display: flex; gap: 8px; min-width: 0; }
+.cs-step > .cs-aura-icon { color: var(--cs-success); }
+.cs-step[data-state="failed"] > .cs-aura-icon { color: var(--cs-danger); }
+.cs-step[data-state="waiting"] > .cs-aura-icon { color: var(--cs-warning); }
+.cs-step[data-state="cancelled"] > .cs-aura-icon { color: var(--cs-muted); }
+.cs-aura-activity > .cs-loader { box-sizing: border-box; width: 12px; height: 12px; margin: 0 1px; border-width: 1.5px; }
+
+.cs-step > .cs-aura-icon.is-running::before {
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid var(--cs-line-2);
+    border-top-color: var(--cs-ai);
+    border-radius: 50%;
+    animation: cs-spin 800ms linear infinite;
+    content: "";
+}
+
+.cs-step-text { flex: 1; min-width: 0; }
+.cs-step-text code { display: -webkit-box; overflow: hidden; font: 11.5px/1.62 var(--cs-mono-font); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.cs-step-text small { display: -webkit-box; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.cs-steps .cs-btn { margin-left: 13px; }
+.cs-aura-time { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.7; }
+
+/* Appears after a moment, so a quick answer does not flash it. */
+.cs-aura-activity { display: flex; align-items: center; gap: 8px; color: var(--cs-muted); font-size: var(--cs-ui-size); animation: cs-aura-appear 150ms 200ms both; }
+.cs-aura-activity .cs-aura-time { line-height: inherit; }
+@keyframes cs-aura-appear { from { opacity: 0; } }
+
 /* ---- What Aura writes ---- */
-.cs-md-content > :first-child { margin-top: 0; }
-.cs-md-content > :last-child { margin-bottom: 0; }
-.cs-md-content :is(h1, h2, h3) { margin: 14px 0 5px; font: 600 13.5px/1.4 var(--cs-ui-font); }
-.cs-md-content p { margin: 7px 0; }
-.cs-md-content :is(ul, ol) { margin: 7px 0; padding-left: 20px; }
-.cs-md-content li { margin: 3px 0; }
-.cs-md-content a { color: var(--cs-info); text-underline-offset: 2px; }
-.cs-md-content code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); font: 12px var(--cs-mono-font); }
+.cs-md { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.cs-md.is-plain { display: block; white-space: pre-wrap; }
+.cs-md-block { min-width: 0; }
+.cs-md-block > * { margin: 0; }
+.cs-md-block > * + * { margin-top: 8px; }
+.cs-md :is(h3, h4, h5, h6) { font: 600 13.5px/1.4 var(--cs-ui-font); }
+.cs-md-block + .cs-md-block > :is(h3, h4, h5, h6):first-child { margin-top: 6px; }
+.cs-md :is(ul, ol) { margin: 0; padding-left: 20px; }
+.cs-md li + li,
+.cs-md li > :is(ul, ol, p + p, .cs-code) { margin-top: 4px; }
+.cs-md li > p { margin: 0; }
+.cs-md li::marker { color: var(--cs-muted); }
+.cs-md a { color: var(--cs-info); text-underline-offset: 2px; }
+.cs-md a:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-md :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); font: 12px var(--cs-mono-font); }
+.cs-md .cs-md-file { text-decoration: none; }
+.cs-md .cs-md-file:hover { text-decoration: underline; }
+.cs-md blockquote { margin: 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-muted); }
+.cs-md blockquote > p { margin: 0; }
+.cs-md blockquote > * + * { margin-top: 6px; }
+.cs-md hr { width: 100%; border: 0; border-top: 1px solid var(--cs-line); }
+.cs-md-table { overflow-x: auto; scrollbar-width: thin; }
+.cs-md table { min-width: 100%; border-collapse: collapse; font-size: var(--cs-ui-size); overflow-wrap: normal; }
+.cs-md :is(th, td) { padding: 4px 8px; border: 1px solid var(--cs-line); text-align: left; vertical-align: top; }
+.cs-md th { font-weight: 600; }
 
-.cs-md-content pre {
-    position: relative;
-    margin: 9px 0;
-    overflow: hidden;
-    border: 1px solid var(--cs-line);
-    border-radius: min(8px, var(--cs-corner));
-    background: var(--cs-raise);
+/* ---- Code ---- */
+.cs-code { overflow: hidden; border: 1px solid var(--cs-line); border-radius: min(8px, var(--cs-corner)); background: var(--cs-raise); }
+
+.cs-code-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 30px;
+    padding: 0 4px 0 10px;
+    border-bottom: 1px solid var(--cs-line);
+    color: var(--cs-muted);
+    font-size: var(--cs-ui-small);
 }
 
-.cs-md-content pre code { display: block; padding: 9px 11px; overflow-x: auto; background: none; color: var(--cs-syn-plain); font: 12px/1.55 var(--cs-mono-font); white-space: pre; scrollbar-width: thin; }
+.cs-code-head > .cs-row-label { margin-left: 5px; }
 
-.cs-md-code-copy {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    height: 22px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: var(--cs-radius-small);
-    background: var(--cs-raise-3);
-    box-shadow: none;
-    color: var(--cs-text);
-    font: 400 var(--cs-ui-small)/1 var(--cs-ui-font);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity var(--cs-transition-fast);
+.cs-code pre {
+    margin: 0;
+    padding: 9px 11px;
+    overflow-x: auto;
+    background: none;
+    color: var(--cs-syn-plain);
+    font: 12px/1.55 var(--cs-mono-font);
+    tab-size: 4;
+    white-space: pre;
 }
 
-.cs-md-content pre:hover .cs-md-code-copy,
-.cs-md-code-copy:focus-visible { opacity: 1; }
-.cs-md-code-copy:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
-.cs-md-content blockquote { margin: 9px 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-muted); }
-.cs-md-content hr { margin: 14px 0; border: 0; border-top: 1px solid var(--cs-line); }
-.cs-md-content table { width: 100%; margin: 9px 0; border-collapse: collapse; font-size: var(--cs-ui-size); }
-.cs-md-content :is(th, td) { padding: 4px 8px; border: 1px solid var(--cs-line); text-align: left; }
-.cs-md-content th { font-weight: 600; }
+.cs-code pre:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-code pre > code { font: inherit; overflow-wrap: normal; }
+.cs-code .is-added { color: var(--cs-success); }
+.cs-code .is-removed { color: var(--cs-danger); }
+.cs-code .is-place { color: var(--cs-muted); }
 
-/* ---- Waiting, and what Aura suggests ---- */
-.cs-agent-typing { display: flex; flex: none; gap: 4px; padding: 4px 0; }
-.cs-typing-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cs-ai); animation: cs-typing 1.2s infinite; }
-.cs-typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.cs-typing-dot:nth-child(3) { animation-delay: 0.4s; }
-@keyframes cs-typing { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+/* Belongs to the code above it. */
+.cs-agent-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cs-agent-suggestion p { flex: 1 1 100%; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-size); }
 
-.cs-agent-suggestion { flex: none; }
-.cs-agent-suggestion .cs-card-head { padding-right: 6px; font-size: var(--cs-ui-size); }
-.cs-agent-suggestion p { margin: 0; padding: 0 10px 8px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-agent-suggestion p:empty { display: none; }
-.cs-agent-suggestion pre { max-height: 260px; margin: 0; padding: 9px 11px; overflow: auto; border-top: 1px solid var(--cs-line); color: var(--cs-syn-plain); font: 12px/1.55 var(--cs-mono-font); scrollbar-width: thin; }
+/* ---- The end of an answer ---- */
+.cs-aura-foot { display: flex; margin: -5px 0 0 -5px; }
 
-/* ---- Composer ---- */
+.cs-aura-note,
+.cs-aura-end { display: flex; flex-wrap: wrap; gap: 6px 8px; color: var(--cs-soft); font-size: var(--cs-ui-size); }
+
+.cs-aura-note p,
+.cs-aura-end p { flex: 1; min-width: 0; margin: 0; }
+.cs-aura-note > .cs-aura-icon { color: var(--cs-warning); }
+.cs-aura-end[data-cs-tone="danger"] > .cs-aura-icon { color: var(--cs-danger); }
+.cs-aura-end[data-cs-tone="danger"] p { flex-basis: calc(100% - 22px); }
+.cs-aura-end[data-cs-tone="danger"] > .cs-btn { margin-left: 22px; }
+.cs-aura-end[data-cs-tone="muted"] { align-items: center; color: var(--cs-muted); }
+
+/* ---- A question ---- */
+.cs-aura-question { display: grid; gap: 4px; padding: 4px; }
+.cs-aura-question p { margin: 0; }
+.cs-aura-question-text { padding: 6px 8px 4px; font-weight: 500; }
+.cs-aura-question .cs-row { width: 100%; height: auto; min-height: var(--cs-row); padding-block: 5px; background: var(--cs-raise-2); white-space: normal; }
+.cs-aura-question .cs-row:hover:not(:disabled) { background: var(--cs-raise-3); }
+.cs-aura-question .cs-row-label { overflow: visible; }
+.cs-aura-question small { display: block; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-aura-question-form { display: flex; gap: 4px; }
+.cs-aura-question-form .cs-field { flex: 1; min-width: 0; }
+.cs-aura-question-form .cs-btn { height: auto; }
+.cs-aura-question .cs-aura-question-note { padding: 0 8px 6px; color: var(--cs-muted); font-size: var(--cs-ui-size); }
+.cs-aura-question .cs-aura-question-note:empty { display: none; }
+.cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger); }
+
+/* ---- The field for the next message ---- */
 .cs-agent-form {
     flex: none;
     margin: 0 8px 8px;
@@ -98,17 +187,21 @@
 }
 
 .cs-agent-form:focus-within { border-color: var(--cs-ai-fill); }
-.cs-agent-context { display: flex; flex-wrap: wrap; gap: 5px; }
-.cs-agent-context:empty { display: none; }
-.cs-agent-context .cs-chip { background: var(--cs-raise-2); }
+.cs-agent-context { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+.cs-agent-context .cs-chip { min-width: 0; background: var(--cs-raise-2); }
+.cs-agent-context button.cs-chip { cursor: pointer; }
+.cs-agent-context button.cs-chip:hover { background: var(--cs-raise-3); color: var(--cs-text); }
+.cs-chip-badge:empty { display: none; }
+.cs-agent-context .cs-chip[aria-pressed="false"] { color: var(--cs-muted); text-decoration: line-through; }
+.cs-agent-context .cs-chip[aria-pressed="false"] > .cs-chip-badge { opacity: 0.5; }
 
 .cs-agent-form textarea {
     display: block;
     width: 100%;
-    min-height: 38px;
+    min-height: 34px;
     max-height: 200px;
     margin: 0;
-    padding: 8px 4px 6px;
+    padding: 7px 3px;
     border: 0;
     background: none;
     box-shadow: none;
@@ -120,10 +213,15 @@
 }
 
 .cs-agent-form textarea::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-agent-note { margin: 0 3px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-agent-tools { display: flex; align-items: center; gap: 4px; }
+.cs-agent-tools > [data-aura-tasks] { gap: 5px; padding: 0 5px; font-weight: 400; }
 .cs-agent-space { flex: 1; }
-.cs-agent-stop { background: var(--cs-danger-soft); color: var(--cs-danger); }
 
+.cs-agent-stop,
+.cs-agent-stop:hover:not(:disabled) { background: var(--cs-raise-3); color: var(--cs-text); }
+
+/* The dictation button belongs to the desktop; here it looks like the buttons beside it. */
 .cs-agent-form .vd-dictate {
     display: inline-grid;
     place-items: center;
@@ -144,3 +242,7 @@
 .cs-agent-form .vd-dictate:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-agent-form .vd-dictate[aria-pressed="true"] { background: var(--cs-danger-soft); color: var(--cs-danger); }
 .cs-agent-form .vd-dictate > svg { width: 16px; height: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-aura-activity { animation: none; }
+}

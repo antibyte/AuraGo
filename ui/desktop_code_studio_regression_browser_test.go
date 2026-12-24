@@ -199,18 +199,18 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
 		{"cancelled response cannot replace a newer suggestion", `
             const originalFetch=window.fetch;let release;
             window.fetch=async(url,opts)=>{
-                if(String(url)==='/api/desktop/chat'){
+                if(String(url)==='/api/desktop/chat/stream'){
                     await new Promise(r=>{release=r;});
-                    return new Response(JSON.stringify({answer:'old reply'}),{status:200});
+                    return new Response('data: '+JSON.stringify({event:'final_response',detail:'old reply'})+'\n\ndata: [DONE]\n\n',{status:200});
                 }
                 return originalFetch(url,opts);
             };
             try {
-                csRoot().querySelector('[data-code-action="refactor"]').click();await csWait(()=>release);
+                app.command('refactor',[],id);await csWait(()=>release);
                 csRoot().querySelector('[data-agent-stop]').click();window.fetch=originalFetch;
                 await suggest('comments');const newer=target.pendingSuggestion;
                 release();await csWait(()=>!target.agentBusy);await new Promise(r=>requestAnimationFrame(r));
-                return target.pendingSuggestion===newer && target.agentMessages.at(-1).text!=='old reply';
+                return target.pendingSuggestion===newer && !csView('aura').textContent.includes('old reply');
             } finally {window.fetch=originalFetch;release?.();}`},
 	}
 	for _, tc := range cases {
@@ -224,7 +224,7 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
                 app.command('showView',['aura'],id);
                 const suggest=async(action)=>{
                     target.pendingSuggestion=null;
-                    csRoot().querySelector('[data-code-action="'+action+'"]').click();
+                    app.command(action,[],id);
                     await csWait(()=>target.pendingSuggestion&&!target.agentBusy);
                 };
                 ` + tc.script + `

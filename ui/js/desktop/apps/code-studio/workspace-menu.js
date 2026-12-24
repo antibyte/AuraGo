@@ -18,7 +18,8 @@
     function openWorkspaceMenu(anchor) {
         const instance = state;
         const label = tr('codeStudio.workspaceMenu', 'Workspaces');
-        const menu = openMenu(anchor || workspaceMenuAnchor(), workspaceMenuItems, { className: 'cs-ws-menu', label, title: label, minWidth: 260 });
+        const menu = openMenu(anchor || workspaceMenuAnchor(), workspaceMenuItems, { className: 'cs-ws-menu', label, title: label, minWidth: 320 });
+        instance.workspaceMenu = menu;
         if (menu) workspaceLoadList(instance).then(bindInstance(instance, () => { if (menu.open) menu.update(); }));
         return menu;
     }
@@ -30,18 +31,23 @@
 
     function workspaceMenuItems() {
         const remotes = state.workspaces.filter(ws => ws.kind === 'ssh');
-        const item = ws => ({
-            type: 'radio', icon: ws.kind === 'ssh' ? 'server' : 'container', checked: ws.id === state.workspaceId, label: workspaceDisplayLabel(ws),
-            hint: ws.kind === 'ssh' ? `${workspaceHostLabel(ws)}:${WS_MODEL.displayRoot(ws)}` : tr('codeStudio.workspaceLocalSub', 'Container \u00b7 /workspace'),
-            detail: ws.kind === 'ssh' ? workspaceStatusText(workspaceDotState(ws)) : '', run: () => switchWorkspace(ws.id)
-        });
+        const address = ws => `${workspaceHostLabel(ws)}:${WS_MODEL.displayRoot(ws)}`;
+        const item = ws => {
+            const remote = ws.kind === 'ssh';
+            const status = remote ? workspaceDotState(ws) : '';
+            return {
+                type: 'radio', icon: remote ? 'server' : 'container', checked: ws.id === state.workspaceId, label: workspaceDisplayLabel(ws),
+                hint: remote ? address(ws) : tr('codeStudio.workspaceLocalSub', 'Container \u00b7 /workspace'),
+                detail: remote ? workspaceStatusText(status) : '', tone: status, run: () => switchWorkspace(ws.id)
+            };
+        };
         return [
             item(WS_MODEL.localWorkspace()),
-            { header: tr('codeStudio.workspaceRecent', 'Recent SSH folders') }, ...remotes.map(item), { type: 'separator' },
+            ...(remotes.length ? [{ header: tr('codeStudio.workspaceRecent', 'Recent SSH folders') }, ...remotes.map(item)] : []), { type: 'separator' },
             ...commandMenu(['workspace-connect', '?workspace-reconnect', '?workspace-disconnect']),
             {
                 label: tr('codeStudio.workspaceForget', 'Remove from the list'), icon: 'trash', hidden: !remotes.length,
-                items: remotes.map(ws => ({ label: workspaceDisplayLabel(ws), hint: `${workspaceHostLabel(ws)}:${WS_MODEL.displayRoot(ws)}`, icon: 'server', tone: 'danger', run: () => workspaceRemove(ws.id) }))
+                items: remotes.map(ws => ({ label: workspaceDisplayLabel(ws), hint: address(ws), icon: 'server', tone: 'danger', run: () => workspaceRemove(ws.id) }))
             }
         ];
     }

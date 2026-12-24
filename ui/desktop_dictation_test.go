@@ -22,7 +22,7 @@ func TestDesktopDictationButtonWiredEverywhere(t *testing.T) {
 		"apps/agent-chat.js",
 		"apps/homepage-studio.js",
 		"apps/openscad.js",
-		"apps/code-studio/agent.js",
+		"apps/code-studio/aura-composer.js",
 		"apps/game-maker-studio.js",
 		"apps/cyd-creator-agent.js",
 		"apps/storymaker-agent.js",

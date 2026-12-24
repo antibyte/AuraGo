@@ -6319,6 +6319,19 @@ registration lives in `internal/desktop/types.go`.
   replace source; Apply revalidates the original document and uses one editor
   transaction. Other output and stale suggestions stay copyable. Cancelled or
   superseded replies cannot change messages, busy state or pending suggestions.
+- Aura, the chat in Code Studio, reads `POST /api/desktop/chat/stream` (`aura-stream.js`). `aura-model.js` (no DOM) turns the
+  events into a turn of parts: text, steps, questions, notes. The text of the model is untrusted: `aura-markdown.js` only
+  takes tokens from markdown-it and builds every element from a fixed list, never through `innerHTML`. Pictures stay text,
+  links go through `linkTarget` (http, https, mailto, files of the workspace). Finished blocks keep their elements while the
+  rest streams in. The log follows the end only while the reader is there. The composer is built once; the draft lives in
+  `state.agentDraft` and, for a reload, in `sessionStorage` per workspace. `addAuraTask(text)` puts a task below an existing
+  draft and never sends it. Stop aborts the request and keeps the answer so far.
+  Verify `TestCodeStudioAuraBrowser` and `node --test ui/js/desktop/apps/code-studio/aura-model.test.cjs`.
+- The Code Studio preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from
+  that frame, with origin `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and
+  layouts change its size, never its address. Console messages of the page are untrusted text and reach Aura only as a draft.
+  Verify `TestCodeStudioPreviewDevicesBrowser`, `TestDesktopCodeStudioPreviewBrowser`, `TestCodeStudioSurfaceKeepsViewsBrowser`
+  and `node --test ui/js/desktop/apps/code-studio/preview-model.test.cjs`.
 - Code Studio receives the office app context (`officeAppContext` in
   `menus-and-routing.js`): `setWindowBeforeClose`, `showContextMenu`,
   `promptDialog`, `confirmDialog`, `notify`. Modified tabs block tab close,
@@ -6389,7 +6402,13 @@ registration lives in `internal/desktop/types.go`.
   `git_identity_required` retains the draft and offers repository-local identity.
   File and history filters, async results and mutation progress belong to the
   window and current workspace activation. Recheck access after every dialog.
-- The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`code-studio/workspace.js`). The host stays hidden while a host-key or error card shows, and `onError` returns `true` so that card is the only error surface.
+- The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`code-studio/workspace-connect-folders.js`). The host stays hidden while a host-key or error card shows, and `onError` returns `true` so that card is the only error surface.
+- An unknown SSH key is trusted only by its button or by Enter after a comparison that matched; the focus starts in the
+  comparison, never on the button. A changed key offers no trust button, only the command that forgets the old one. Texts of
+  the server never reach the window or the console: `workspace-errors.js` names cause and remedy from the code. The password
+  or key of a new computer lives only in its input, never in the state, a log or an error. Below 720 px the dialog shows one
+  step at a time with the actions of that step. Verify `TestCodeStudioConnectDialogBrowser` and
+  `TestDesktopCodeStudioWorkspaceBrowser`.
 - Only explicit actions contact a remote. Show tracking counts from local
   refs. Confirm the branch, tip and destination before push or publication.
   Pull is fast-forward only. Confirm stash save (including new files) and
@@ -8039,9 +8058,16 @@ Verification (System World):
   file needed.
 - `code-studio/search.js` - Search-in-files panel with grep, result navigation.
   No child DOX file needed.
-- `code-studio/agent.js` - Agent chat panel, proposal diff preview,
-  code actions (explain/comments/tests/refactor), markdown rendering. No child
-  DOX file needed.
+- `code-studio/aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
+  `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
+  connection, safe text and code blocks, questions, the drawn conversation, chips and context, field with drafts and the
+  ready-made tasks (explain/tests/comments/refactor), code to take over, sending and stopping, and the view.
+- `code-studio/preview-model.js`, `preview.js`, `preview-view.js` - The HTML preview: calculations, opening and following
+  files, tokens and messages, and what is drawn.
+- `code-studio/workspace-model.js`, `workspace.js`, `workspace-errors.js`, `workspace-menu.js`, `workspace-connect.js`,
+  `workspace-connect-form.js`, `workspace-connect-folders.js` - Container and SSH folders: calculations, connection with
+  banner and switching, cause and remedy of a failure, the menu, and the connect dialog with its list, its form for a new
+  computer and its folder side.
 - `code-studio/git.js` - Source Control panel, conflicts, branches, staging,
   commit and identity. `git-repository.js` owns mutation state, remote sync and
   stashes. `git-review.js` owns Explorer markers and diff navigation/staging.

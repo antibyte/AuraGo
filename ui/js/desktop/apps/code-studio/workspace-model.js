@@ -270,6 +270,46 @@
         return BACKOFF_MS[Math.min(index, BACKOFF_MS.length - 1)];
     }
 
+    // An address as people paste it: user@host, host:port or both. An IPv6 address keeps its colons.
+    function splitAddress(text) {
+        let host = String(text || '').trim().replace(/^ssh:\/\//i, '').replace(/\/+$/, '');
+        const at = host.lastIndexOf('@');
+        const user = at > 0 ? host.slice(0, at) : '';
+        if (at >= 0) host = host.slice(at + 1);
+        const port = /^(\[[^\]]+\]|[^:]+):(\d{1,5})$/.exec(host);
+        return { host: port ? port[1] : host, user, port: port ? port[2] : '' };
+    }
+
+    // The fingerprint of a host key in pieces that an eye can follow. Joined they are the text the server shows.
+    function fingerprintParts(fingerprint) {
+        const value = String(fingerprint || '');
+        const cut = value.indexOf(':') + 1;
+        return { algorithm: value.slice(0, cut), groups: value.slice(cut).match(/.{1,4}/g) || [] };
+    }
+    // Compares pasted text (a fingerprint or the whole line of ssh-keygen) with the fingerprint: '', 'same', 'different' or
+    // 'unreadable' when there is no whole fingerprint in it.
+    function compareFingerprint(pasted, fingerprint) {
+        const text = String(pasted || '').trim();
+        if (!text) return '';
+        const bare = value => value.replace(/=+$/, '');
+        const known = bare(String(fingerprint || ''));
+        const found = /SHA256:[A-Za-z0-9+/]+=*/.exec(text) || /^[A-Za-z0-9+/]{43}=?$/.exec(text);
+        if (!found) return 'unreadable';
+        const other = bare(found[0].startsWith('SHA256:') ? found[0] : 'SHA256:' + found[0]);
+        if (other === known) return 'same';
+        return other.length < known.length ? 'unreadable' : 'different';
+    }
+    // What to type on the other computer to see its fingerprint, and on the AuraGo server to forget an old key.
+    function showKeyCommand(keyType) {
+        const type = /ed25519/.test(keyType) ? 'ed25519' : /ecdsa/.test(keyType) ? 'ecdsa' : 'rsa';
+        return 'ssh-keygen -lf /etc/ssh/ssh_host_' + type + '_key.pub';
+    }
+    function forgetKeyCommand(device) {
+        const host = String(device && device.host || '');
+        const port = Number(device && device.port) || 22;
+        return HOST_PATTERN.test(host) && host[0] !== '-' ? 'ssh-keygen -R ' + (port === 22 ? host : '"[' + host + ']:' + port + '"') : '';
+    }
+
     // Error values are keys of the form messages: required, host, port, key.
     function validateHostForm(values) {
         const v = values || {};
@@ -320,12 +360,14 @@
         if (!q) return (devices || []).slice();
         return (devices || []).filter(device => [device.name, device.host, device.user, deviceAddress(device)].some(value => String(value || '').toLowerCase().includes(q)));
     }
-    function recentRoots(workspaces, deviceId) {
-        const roots = [];
-        (workspaces || []).filter(ws => ws.kind === 'ssh' && ws.deviceId === deviceId)
-            .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
-            .forEach(ws => { if (!roots.includes(ws.root)) roots.push(ws.root); });
-        return roots.slice(0, 5);
+    // Saved folders are found by their name, their place and the computer.
+    function filterSaved(workspaces, query) {
+        const q = String(query || '').trim().toLowerCase();
+        return (workspaces || []).filter(ws => ws.kind === 'ssh' && (!q || [ws.label, ws.deviceName, ws.host, ws.root].some(value => String(value || '').toLowerCase().includes(q))));
+    }
+    // The short name of a folder: its label or the last part of its path.
+    function folderName(ws) {
+        return ws.label || String(ws.root || '').split('/').filter(Boolean).pop() || '/';
     }
     // {value, unit} for Intl.RelativeTimeFormat; null when never used.
     function relativeTime(ts, now) {
@@ -345,7 +387,8 @@
         displayRoot, tildePath, userAtHost, workspaceLabel,
         normalizeRemotePath, expandHome, remoteParent, remoteBreadcrumbs, normalizeBrowse,
         readSessions, writeSession, forgetSession, readActive, writeActive,
-        classifyError, backoffDelay, validateHostForm,
-        normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, recentRoots, relativeTime
+        classifyError, backoffDelay, validateHostForm, splitAddress,
+        fingerprintParts, compareFingerprint, showKeyCommand, forgetKeyCommand,
+        normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, filterSaved, folderName, relativeTime
     };
 });

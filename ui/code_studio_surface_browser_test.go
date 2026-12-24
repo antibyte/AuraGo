@@ -469,10 +469,12 @@ func TestCodeStudioSurfaceKeepsViewsBrowser(t *testing.T) {
 	check("preview and terminal are there", `async()=>{
 		await CodeStudioApp.openFile('/workspace/index.html',true,csState().windowId);
 		csRoot().querySelector('[data-hp-eye]').click();
-		await csWait(()=>csState().htmlPreview?.status==='ready',15000);
 		const frame=csView('preview').querySelector('[data-hp-frame]');
 		window.kept={frame,loads:0,xterm:csRoot().querySelector('.xterm'),socket:csState().ws,moves:[]};
 		frame.addEventListener('load',()=>kept.loads++);
+		// The preview is ready as soon as its page reports, which is before the frame has loaded.
+		await csWait(()=>csState().htmlPreview?.status==='ready'&&kept.loads===1,15000);
+		kept.loads=0;
 		csState().terminalSessions[0].term.write('bleibt stehen');
 		await csWait(()=>csState().terminalSessions[0].term.buffer.active.getLine(csState().terminalSessions[0].term.buffer.active.cursorY).translateToString().includes('bleibt stehen'),5000);
 		// Every view that leaves its dock would be built again or would load its frame again.

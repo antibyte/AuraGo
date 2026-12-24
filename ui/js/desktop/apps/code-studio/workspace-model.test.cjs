@@ -169,8 +169,55 @@ test('hosts: search, last used, recent folders, relative time', () => {
     deepEq(W.filterDevices(devices, 'pi@').map(d => d.id), ['d1']);
     deepEq(W.filterDevices(devices, ' nas ').map(d => d.id), ['d2']);
     assert.equal(W.filterDevices(devices, '').length, 2);
-    deepEq(json(W.recentRoots(workspaces, 'd1')), ['/srv/b', '/home/pi/a']);
     assert.equal(W.deviceLastUsed(devices[1], workspaces), Date.parse('2026-11-24T00:00:00Z'));
     deepEq(json(W.relativeTime(Date.parse('2026-11-23T00:00:00Z'), Date.parse('2026-11-25T00:00:00Z'))), { value: -2, unit: 'day' });
     assert.equal(W.relativeTime(0, Date.now()), null);
+});
+
+const FINGERPRINT = 'SHA256:pQ0f7m2sX8Lk1vZr4TnB9wYcE6uHd3JgKa5NqRo+PiM';
+
+test('an address with user and port fills three fields', () => {
+    const cases = [
+        ['pi@10.0.0.5:2222', '10.0.0.5', 'pi', '2222'], ['ssh://dev@host.lan/', 'host.lan', 'dev', ''], ['host.lan', 'host.lan', '', ''],
+        ['a@b@host.lan', 'host.lan', 'a@b', ''], ['[fe80::1]:22', '[fe80::1]', '', '22'], ['fe80::1', 'fe80::1', '', ''], ['', '', '', '']
+    ];
+    for (const [text, host, user, port] of cases) deepEq(json(W.splitAddress(text)), { host, user, port });
+});
+
+test('a fingerprint is read in groups of four and nothing is lost', () => {
+    const parts = W.fingerprintParts(FINGERPRINT);
+    assert.equal(parts.algorithm, 'SHA256:');
+    deepEq(json(parts.groups.map(group => group.length)), [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
+    assert.equal(parts.algorithm + parts.groups.join(''), FINGERPRINT);
+    deepEq(json(W.fingerprintParts('')), { algorithm: '', groups: [] });
+});
+
+test('a pasted fingerprint is the same, different or not one', () => {
+    const cases = [
+        ['', ''], [FINGERPRINT, 'same'], [`256 ${FINGERPRINT} root@pi (ED25519)`, 'same'], [FINGERPRINT.slice(7), 'same'], [FINGERPRINT + '=', 'same'],
+        [FINGERPRINT.replace('pQ0f', 'pQ0F'), 'different'], ['SHA256:' + 'A'.repeat(43), 'different'], [FINGERPRINT.slice(0, 20), 'unreadable'],
+        ['MD5:aa:bb:cc', 'unreadable'], ['no such file', 'unreadable']
+    ];
+    for (const [pasted, result] of cases) assert.equal(W.compareFingerprint(pasted, FINGERPRINT), result, pasted);
+});
+
+test('the commands for the key name its file and its place, and never carry foreign text', () => {
+    assert.equal(W.showKeyCommand('ssh-ed25519'), 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub');
+    assert.equal(W.showKeyCommand('ecdsa-sha2-nistp256'), 'ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub');
+    assert.equal(W.showKeyCommand('$(reboot)'), 'ssh-keygen -lf /etc/ssh/ssh_host_rsa_key.pub');
+    assert.equal(W.forgetKeyCommand({ host: 'pi.lan', port: 22 }), 'ssh-keygen -R pi.lan');
+    assert.equal(W.forgetKeyCommand({ host: 'pi.lan', port: 2222 }), 'ssh-keygen -R "[pi.lan]:2222"');
+    for (const host of ['pi.lan; reboot', '$(reboot)', '-oProxyCommand=x', '-f', '']) assert.equal(W.forgetKeyCommand({ host, port: 22 }), '', host);
+});
+
+test('saved folders are found by name, place and computer', () => {
+    const saved = [
+        { kind: 'ssh', label: '', deviceName: 'alpha', host: '10.0.0.5', root: '/home/pi/orbit' },
+        { kind: 'ssh', label: 'Garage', deviceName: 'pi', host: '10.0.0.6', root: '/opt/door' }, { kind: 'local', root: '/workspace' }
+    ];
+    const names = query => json(W.filterSaved(saved, query).map(ws => W.folderName(ws)));
+    deepEq(names(''), ['orbit', 'Garage']);
+    deepEq(names('ALPHA'), ['orbit']);
+    deepEq(names('door'), ['Garage']);
+    deepEq(names('workspace'), []);
 });

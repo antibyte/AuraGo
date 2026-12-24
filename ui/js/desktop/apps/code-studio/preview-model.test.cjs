@@ -39,19 +39,25 @@ test('preview URLs encode every segment and the address shows the relative path'
     assert.equal(M.addressText('/workspace/index.html', false, ''), 'index.html');
 });
 
-test('the pane width leaves room for the editor', () => {
-    assert.equal(M.clampWidth(100, 1200), 280);
-    assert.equal(M.clampWidth(5000, 1200), 880);
-    assert.equal(M.clampWidth('x', 1200), 480);
-    assert.equal(M.clampWidth(600, 0), 600);
-});
-
 test('device frames scale down to fit the stage', () => {
     assert.equal(M.deviceScale('responsive', 300, 300), 1);
     assert.equal(M.deviceScale('mobile', 1000, 1000), 1);
     assert.equal(M.deviceScale('mobile', 348, 1000, 24), 0.8);
     assert.equal(M.deviceScale('tablet', 2000, 560, 24), 0.5);
     assert.equal(M.deviceScale('mobile', 50, 50), 0.25);
+});
+
+test('a large screen fills the stage, however narrow it is', () => {
+    assert.deepEqual(json(M.deviceSize('desktop', 320, 700, 34)), { width: 1280, height: 2800, scale: 0.25, fill: true });
+    assert.deepEqual(json(M.deviceSize('desktop', 1600, 700, 34)), { width: 1280, height: 700, scale: 1, fill: true });
+    assert.deepEqual(json(M.deviceSize('mobile', 348, 1000, 24)), { width: 375, height: 812, scale: 0.8, fill: false });
+    assert.equal(M.deviceSize('responsive', 300, 300), null);
+    assert.equal(M.deviceSize('constructor', 300, 300), null);
+});
+
+test('a failed load names its reason', () => {
+    const cases = [[404, '', 'missing'], [404, 'workspace_not_found', 'workspace'], [413, '', 'too-large'], [401, '', 'signed-out'], [502, 'ssh_unreachable', 'disconnected'], [409, 'unknown_host_key', 'disconnected'], [502, '', 'unreadable'], [0, '', 'offline']];
+    for (const [status, code, kind] of cases) assert.equal(M.failureKind(status, code), kind, status + ' ' + code);
 });
 
 test('messages from the preview need the exact shape', () => {
@@ -79,4 +85,11 @@ test('tokens are refreshed ten minutes before they expire', () => {
     assert.equal(M.tokenNeedsRefresh('2026-11-25T22:00:00Z', now), false);
     assert.equal(M.tokenNeedsRefresh('2026-11-25T10:05:00Z', now), true);
     assert.equal(M.tokenNeedsRefresh('', now), true);
+});
+
+test('a message that repeats itself is one entry with a count', () => {
+    const entry = (text, at) => ({ kind: 'console', text, at });
+    let list = [];
+    for (const item of [entry('boom', 1), entry('boom', 2), entry('other', 3), entry('boom', 4)]) list = M.pushEntry(list, item);
+    assert.deepEqual(json(list.map(item => [item.text, item.count || 1, item.at])), [['boom', 2, 2], ['other', 1, 3], ['boom', 1, 4]]);
 });
