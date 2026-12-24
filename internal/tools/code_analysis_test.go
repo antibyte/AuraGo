@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,7 +32,7 @@ func TestCodeAnalyzerSymbolSearchInWorkspaceRejectsTraversal(t *testing.T) {
 		t.Fatalf("MkdirAll(workspace): %v", err)
 	}
 
-	_, err := NewCodeAnalyzer().SymbolSearchInWorkspace(workspace, "..", "Secret")
+	_, err := NewCodeAnalyzer().SymbolSearchInWorkspace(context.Background(), workspace, "..", "Secret")
 	if err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Fatalf("SymbolSearchInWorkspace() error = %v, want outside-workspace rejection", err)
 	}

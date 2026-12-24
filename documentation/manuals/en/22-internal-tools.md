@@ -1745,7 +1745,7 @@ Every sample carries a timestamp and a `stale` indicator (older than five minute
 ### `code_studio_workspace`
 Read, search, write and patch files and run shell commands in a saved Code Studio SSH workspace (a folder on a remote host). Use only the `workspace_id` from the chat context; local Code Studio files belong to `virtual_desktop_files`.
 
-Files that can hold credentials (`.env`, private keys, logins of tools) are not shown or searched, and an existing one is not overwritten. For a `KEY=value` file the answer names the variables without their values. The same holds for `virtual_desktop_files` during a chat turn of Code Studio. Shell commands are not filtered: an agent that may run commands can still print such a file.
+Files that can hold credentials (`.env`, private keys, logins of tools) are not shown or searched, and an existing one is not overwritten. For a `KEY=value` file the answer names the variables without their values. The same holds for `virtual_desktop_files` during a chat turn of Code Studio. The other file tools cannot use the files of the desktop during such a turn. Shell commands are not filtered: an agent that may run commands can still print such a file.
 
 **Gate:** The schema exists only with the virtual desktop enabled (`virtual_desktop.enabled` + `virtual_desktop.allow_agent_control` + `tools.virtual_desktop.enabled`). Calls are additionally limited to the desktop chat of a Code Studio window whose SSH workspace the server resolved — missions, flows, channels, A2A and co-agents never reach a remote host through it.
 

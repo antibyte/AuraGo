@@ -22,9 +22,15 @@ func WithDelegatedValues(ctx context.Context, attach func(context.Context) conte
 	return context.WithValue(ctx, delegatedValuesKey{}, attach)
 }
 
+// DelegatedValues returns what WithDelegatedValues attached, or nil.
+func DelegatedValues(ctx context.Context) func(context.Context) context.Context {
+	attach, _ := ctx.Value(delegatedValuesKey{}).(func(context.Context) context.Context)
+	return attach
+}
+
 // from takes the values that the host of the turn attached to its context.
 func (parent CoAgentSpawnContext) from(ctx context.Context) CoAgentSpawnContext {
-	parent.attach, _ = ctx.Value(delegatedValuesKey{}).(func(context.Context) context.Context)
+	parent.attach = DelegatedValues(ctx)
 	return parent
 }
 

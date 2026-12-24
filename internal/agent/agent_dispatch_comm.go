@@ -643,32 +643,15 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				"skill_arg_keys", loggableToolArgKeys(tc.SkillArgs),
 				"param_keys", loggableToolArgKeys(tc.Params),
 			)
-			// Robust argument lookup: handle both 'skill_args' and 'params'
-			args := tc.SkillArgs
-			if args == nil {
-				args = tc.Params
-			}
-			if len(args) == 0 {
-				args = synthesizeExecuteSkillArgs(tc)
-			}
-
-			skillName := tc.Skill
-			if skillName == "" && args != nil {
-				// Aggressive recovery: Check if LLM nested the skill name inside arguments
-				for _, key := range []string{"skill", "skill_name", "name", "tool"} {
-					if s, ok := args[key].(string); ok && s != "" {
-						skillName = s
-						logger.Info("[Recovery] Found nested skill name in arguments", "key", key, "skill", skillName)
-						break
-					}
-				}
-			}
-
+			skillName, args := requestedSkill(tc)
 			if skillName == "" {
 				return "Tool Output: ERROR 'skill' name is required. Use {\"action\": \"execute_skill\", \"skill\": \"name\", \"params\": {...}}"
 			}
 
 			cleanSkillName := strings.TrimSuffix(skillName, ".py")
+			if tc.Skill == "" {
+				logger.Info("[Recovery] Found nested skill name in arguments", "skill", skillName)
+			}
 			if catalog := GetToolCatalogState(dc.discoveryKey()); catalog != nil {
 				if entry, ok := catalog.Get(cleanSkillName); ok && entry.Kind != ToolKindSkill {
 					return wrongToolKindForExecuteSkill(entry)
@@ -1247,7 +1230,7 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 		case "detect_file_type":
 			req := decodeDetectFileTypeArgs(tc)
 			logger.Info("LLM requested file type detection", "path", req.FilePath)
-			return "Tool Output: " + tools.DetectFileTypeInWorkspace(req.FilePath, req.Recursive, cfg)
+			return "Tool Output: " + tools.DetectFileTypeInWorkspace(ctx, req.FilePath, req.Recursive, cfg)
 
 		case "dns_lookup":
 			req := decodeDNSLookupArgs(tc)

@@ -161,7 +161,10 @@ func (t *codeStudioTurn) recorder(ws string) *codeStudioTurnRecorder {
 // error has a code for the page, and the turn must not start.
 func (s *Server) beginCodeStudioTurn(ctx context.Context, chat desktopChatContext, message string) (context.Context, *codeStudioTurn, error) {
 	if chat.asksOnly() { // nothing to record
-		return agent.WithDelegatedValues(attachCodeStudioAsk(ctx), attachCodeStudioAsk), nil, nil
+		attach := func(ctx context.Context) context.Context {
+			return s.withClosedDesktop(attachCodeStudioAsk(ctx), chat.chatWorkspaceID())
+		}
+		return agent.WithDelegatedValues(attach(ctx), attach), nil, nil
 	}
 	if !isCodeStudioChatContext(chat) {
 		if chat.CheckpointID != "" {
@@ -184,10 +187,11 @@ func attachCodeStudioAsk(ctx context.Context) context.Context {
 	return desktop.WithContentGuard(desktop.WithReadOnly(ctx), codeStudioSecretGuard{})
 }
 
-// attach makes a context report its changes to the turn and keeps the content of files with
-// credentials from it. Co-agents get it as well.
+// attach makes a context report its changes to the turn, keeps the content of files with
+// credentials from it and leaves the desktop to the tools of the desktop. Co-agents get it
+// as well.
 func (t *codeStudioTurn) attach(ctx context.Context) context.Context {
-	ctx = desktop.WithContentGuard(ctx, codeStudioSecretGuard{})
+	ctx = desktop.WithContentGuard(t.h.server.withClosedDesktop(ctx, t.main.ws), codeStudioSecretGuard{})
 	return desktop.WithMutationObserver(context.WithValue(ctx, codeStudioTurnKey{}, t), codeStudioTurnObserver{t})
 }
 

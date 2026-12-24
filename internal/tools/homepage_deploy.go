@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -1414,9 +1415,13 @@ func sftpUploadDir(ctx context.Context, deployCfg HomepageDeployConfig, localDir
 	defer sftpClient.Close()
 
 	uploaded := 0
+	closed := ClosedFolderFrom(ctx)
 	err = filepath.Walk(localDir, func(path string, info os.FileInfo, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		if file, held := closed.Locate(path); held && !info.Mode().IsRegular() {
+			return errors.New(closed.Answer(filepath.Base(path), file))
 		}
 		// Check context at the start of each walk iteration.
 		if ctx.Err() != nil {

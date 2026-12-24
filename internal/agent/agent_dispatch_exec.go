@@ -268,7 +268,7 @@ func dispatchExec(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				if symbol == "" {
 					return "Tool Output: [ERROR] 'symbol' is required for symbol_search operation."
 				}
-				locations, err := analyzer.SymbolSearchInWorkspace(cfg.Directories.WorkspaceDir, target, symbol)
+				locations, err := analyzer.SymbolSearchInWorkspace(ctx, cfg.Directories.WorkspaceDir, target, symbol)
 				if err != nil {
 					return "Tool Output: [ERROR] SymbolSearch failed: " + err.Error()
 				}

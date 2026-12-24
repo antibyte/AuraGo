@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -87,7 +88,7 @@ func TestFileGrepEmptyPattern(t *testing.T) {
 	}
 
 	// Use ExecuteFileSearch which validates empty pattern at the top level
-	result := ExecuteFileSearch("grep", "", "test.txt", "", "match", workdir)
+	result := ExecuteFileSearch(context.Background(), "grep", "", "test.txt", "", "match", workdir)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -116,7 +117,7 @@ func TestFileGrepRecursiveBasic(t *testing.T) {
 		return string(b)
 	}
 
-	result := fileGrepRecursive("*.txt", "hello", "match", workdir, encode)
+	result := fileGrepRecursive(nil, "*.txt", "hello", "match", workdir, encode)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -161,7 +162,7 @@ func TestFileGrepRecursiveSkipsLargeFiles(t *testing.T) {
 		return string(b)
 	}
 
-	result := fileGrepRecursive("*.log", "match", "match", workdir, encode)
+	result := fileGrepRecursive(nil, "*.log", "match", "match", workdir, encode)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -199,7 +200,7 @@ func TestFileGrepRecursiveMaxResults(t *testing.T) {
 		return string(b)
 	}
 
-	result := fileGrepRecursive("**/*.txt", "match", "match", workdir, encode)
+	result := fileGrepRecursive(nil, "**/*.txt", "match", "match", workdir, encode)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -235,7 +236,7 @@ func TestFileFindBasic(t *testing.T) {
 		return string(b)
 	}
 
-	result := fileFind("*.txt", workdir, encode)
+	result := fileFind(nil, "*.txt", workdir, encode)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -260,7 +261,7 @@ func TestExecuteFileSearchGrep(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 
-	result := ExecuteFileSearch("grep", "hello", "test.txt", "", "match", workdir)
+	result := ExecuteFileSearch(context.Background(), "grep", "hello", "test.txt", "", "match", workdir)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -273,7 +274,7 @@ func TestExecuteFileSearchGrep(t *testing.T) {
 func TestExecuteFileSearchInvalidOperation(t *testing.T) {
 	workdir := t.TempDir()
 
-	result := ExecuteFileSearch("invalid", "", "", "", "", workdir)
+	result := ExecuteFileSearch(context.Background(), "invalid", "", "", "", "", workdir)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -328,7 +329,7 @@ func TestFileGrepRecursiveSkipsBinaryLikeFiles(t *testing.T) {
 	}
 
 	// This tests that we don't crash on binary content
-	result := fileGrepRecursive("*.log", "match", "match", workdir, encode)
+	result := fileGrepRecursive(nil, "*.log", "match", "match", workdir, encode)
 	var parsed FileSearchResult
 	if err := json.Unmarshal([]byte(result), &parsed); err != nil {
 		t.Fatalf("unmarshal: %v", err)

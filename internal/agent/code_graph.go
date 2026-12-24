@@ -2,6 +2,7 @@ package agent
 
 import (
 	"aurago/internal/codegraph"
+	"aurago/internal/desktop"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -83,5 +84,11 @@ func dispatchCodeGraph(ctx context.Context, tc ToolCall, dc *DispatchContext) st
 		return learningResponse(nil, err)
 	}
 	result, err := dc.CodeGraph.Query(ctx, dc.CodeProject, q)
+	for i, symbol := range result.Symbols {
+		// A symbol comes with lines of its file.
+		if desktop.CheckContent(ctx, symbol.File, []byte(symbol.Snippet)) != nil {
+			result.Symbols[i].Snippet = ""
+		}
+	}
 	return learningResponse(result, err)
 }

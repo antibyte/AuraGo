@@ -15,6 +15,7 @@ import (
 	slashpath "path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -23,6 +24,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/dbutil"
+	"aurago/internal/tools"
 
 	_ "modernc.org/sqlite"
 )
@@ -449,7 +451,7 @@ func (s *WorkspaceSearchService) Find(ctx context.Context, req WorkspaceSearchRe
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	snapshot := s.snapshot()
+	snapshot := s.snapshot(ctx)
 	query := firstNonEmpty(strings.TrimSpace(req.Query), strings.TrimSpace(req.Pattern))
 	limit := s.limit(req.Limit)
 	threshold := s.fuzzyThreshold()
@@ -506,7 +508,7 @@ func (s *WorkspaceSearchService) Glob(ctx context.Context, req WorkspaceSearchRe
 		return nil, fmt.Errorf("%w: glob is required", ErrWorkspaceSearchInvalidPattern)
 	}
 	limit := s.limit(req.Limit)
-	snapshot := s.snapshot()
+	snapshot := s.snapshot(ctx)
 	stats, _ := s.loadAccessStats()
 	results := make([]WorkspaceSearchFileResult, 0, min(limit, len(snapshot.orderedPaths)))
 	for _, rel := range snapshot.orderedPaths {
@@ -563,7 +565,7 @@ func (s *WorkspaceSearchService) Grep(ctx context.Context, req WorkspaceSearchRe
 	limit := s.limit(req.Limit)
 	outputMode := strings.ToLower(strings.TrimSpace(req.OutputMode))
 	countOnly := outputMode == "count"
-	snapshot := s.snapshot()
+	snapshot := s.snapshot(ctx)
 	result := WorkspaceSearchGrepResult{ByFile: map[string]int{}}
 	searchNeedle := query
 	if !req.CaseSensitive && mode == "plain" {
@@ -642,7 +644,7 @@ func (s *WorkspaceSearchService) Recent(ctx context.Context, req WorkspaceSearch
 		return nil, fmt.Errorf("query workspace search recent: %w", err)
 	}
 	defer rows.Close()
-	snapshot := s.snapshot()
+	snapshot := s.snapshot(ctx)
 	results := []WorkspaceSearchFileResult{}
 	for rows.Next() {
 		var rel string
@@ -925,18 +927,30 @@ func (s *WorkspaceSearchService) fuzzyThreshold() float64 {
 	return threshold
 }
 
-func (s *WorkspaceSearchService) snapshot() workspaceSearchIndex {
+// snapshot returns the index without what lies in the closed folder of ctx. The scan follows
+// no links, so nothing of it shows up elsewhere.
+func (s *WorkspaceSearchService) snapshot(ctx context.Context) workspaceSearchIndex {
+	closed, partly := tools.ClosedFolderFrom(ctx).Inside(s.root)
+	hidden := func(path string) bool {
+		if !partly || closed == "." {
+			return partly
+		}
+		return len(path) >= len(closed) && strings.EqualFold(path[:len(closed)], closed) && (len(path) == len(closed) || path[len(closed)] == '/')
+	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	files := make(map[string]*workspaceIndexedFile, len(s.index.files))
 	for path, file := range s.index.files {
+		if hidden(path) {
+			continue
+		}
 		clone := *file
 		clone.lines = append([]string(nil), file.lines...)
 		files[path] = &clone
 	}
 	return workspaceSearchIndex{
 		files:               files,
-		orderedPaths:        append([]string(nil), s.index.orderedPaths...),
+		orderedPaths:        slices.DeleteFunc(slices.Clone(s.index.orderedPaths), hidden),
 		contentFiles:        s.index.contentFiles,
 		indexedContentBytes: s.index.indexedContentBytes,
 	}

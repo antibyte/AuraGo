@@ -5,7 +5,9 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"compress/gzip"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -40,7 +42,7 @@ const maxCompressionRatio = 1000
 //	targetDir   – extraction target dir (extract) or source dir (create)
 //	sourceFiles – JSON-encoded array of specific file paths (create only; "" = use targetDir)
 //	format      – "zip" or "tar.gz" (create only; extract/list auto-detect from extension)
-func ExecuteArchive(workspaceDir, operation, archivePath, targetDir, sourceFiles, format string) string {
+func ExecuteArchive(ctx context.Context, workspaceDir, operation, archivePath, targetDir, sourceFiles, format string) string {
 	encode := func(r archiveResult) string {
 		b, _ := json.Marshal(r)
 		return string(b)
@@ -67,15 +69,20 @@ func ExecuteArchive(workspaceDir, operation, archivePath, targetDir, sourceFiles
 		}
 	}
 
+	closed := ClosedFolderFrom(ctx)
 	switch operation {
 	case "create":
 		if err := requireUnprotectedNotesPath(archivePath, true); err != nil {
 			return encode(archiveResult{Status: "error", Message: err.Error()})
 		}
-		return encode(archiveCreate(archivePath, targetDir, sourceFiles, format))
+		return encode(archiveCreate(closed, archivePath, targetDir, sourceFiles, format))
 	case "extract":
 		if err := requireUnprotectedNotesPath(targetDir, true); err != nil {
 			return encode(archiveResult{Status: "error", Message: err.Error()})
+		}
+		// An entry of the archive could lie in the closed folder.
+		if closed.Below(targetDir) {
+			return encode(archiveResult{Status: "error", Message: closed.Answer(targetDir, "")})
 		}
 		return encode(archiveExtract(archivePath, targetDir))
 	case "list":
@@ -87,7 +94,7 @@ func ExecuteArchive(workspaceDir, operation, archivePath, targetDir, sourceFiles
 
 // ── Create ───────────────────────────────────────────────────────────────────
 
-func archiveCreate(archivePath, sourceDir, sourceFilesJSON, format string) archiveResult {
+func archiveCreate(closed *ClosedFolderCheck, archivePath, sourceDir, sourceFilesJSON, format string) archiveResult {
 	if archivePath == "" {
 		return archiveResult{Status: "error", Message: "archive path is required"}
 	}
@@ -102,7 +109,7 @@ func archiveCreate(archivePath, sourceDir, sourceFilesJSON, format string) archi
 	format = strings.ToLower(strings.TrimSpace(format))
 
 	// Collect files to add
-	files, err := collectFiles(sourceDir, sourceFilesJSON)
+	files, leftOut, err := collectFiles(closed, sourceDir, sourceFilesJSON)
 	if err != nil {
 		return archiveResult{Status: "error", Message: fmt.Sprintf("collect files: %v", err)}
 	}
@@ -134,41 +141,53 @@ func archiveCreate(archivePath, sourceDir, sourceFilesJSON, format string) archi
 	for _, f := range files {
 		names = append(names, f)
 	}
-	return archiveResult{Status: "success", Message: fmt.Sprintf("created %s with %d file(s)", archivePath, len(files)), Files: names, Total: len(files)}
+	message := fmt.Sprintf("created %s with %d file(s)", archivePath, len(files))
+	if leftOut != "" {
+		message += "; left out " + leftOut + ", which this tool cannot use during this request"
+	}
+	return archiveResult{Status: "success", Message: message, Files: names, Total: len(files)}
 }
 
-func collectFiles(sourceDir, sourceFilesJSON string) ([]string, error) {
+// collectFiles returns what goes into the archive. leftOut is what a closed folder kept out
+// of a whole directory; a file that is asked for by name is refused instead.
+func collectFiles(closed *ClosedFolderCheck, sourceDir, sourceFilesJSON string) (files []string, leftOut string, err error) {
 	if sourceFilesJSON != "" {
 		var paths []string
 		if err := json.Unmarshal([]byte(sourceFilesJSON), &paths); err != nil {
-			return nil, fmt.Errorf("parse source_files JSON: %w", err)
+			return nil, "", fmt.Errorf("parse source_files JSON: %w", err)
 		}
 		// Reject absolute paths and path traversal attempts in source_files
 		for _, p := range paths {
 			if filepath.IsAbs(p) {
-				return nil, fmt.Errorf("absolute paths are not allowed in source_files: %q", p)
+				return nil, "", fmt.Errorf("absolute paths are not allowed in source_files: %q", p)
 			}
 			cleaned := filepath.Clean(p)
 			if cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
-				return nil, fmt.Errorf("path traversal not allowed in source_files: %q", p)
+				return nil, "", fmt.Errorf("path traversal not allowed in source_files: %q", p)
 			}
 		}
 		for i, p := range paths {
 			paths[i] = filepath.Join(sourceDir, p)
+			if file, held := closed.Locate(paths[i]); held {
+				return nil, "", errors.New(closed.Answer(p, file))
+			}
 		}
-		return paths, nil
+		return paths, "", nil
 	}
-	var files []string
-	err := rootedToolWalkDir(sourceDir, func(p string, d os.DirEntry, err error) error {
+	err = rootedToolWalkDir(sourceDir, func(p string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if closed.Skips(p, d.Type()) {
+			leftOut = p
+			return skipWalked(d)
 		}
 		if !d.IsDir() {
 			files = append(files, p)
 		}
 		return nil
 	})
-	return files, err
+	return files, leftOut, err
 }
 
 func createZip(archivePath string, files []string, baseDir string) error {

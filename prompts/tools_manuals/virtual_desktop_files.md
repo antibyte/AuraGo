@@ -18,4 +18,7 @@ overwritten or patched. The answer names the variables of a `KEY=value` file wit
 their values. Creating a new one works. Ask the user to paste the part you need, or show
 the lines to edit; do not print such a file with a shell command.
 
+During such a turn `filesystem`, `file_editor`, `file_search`, `archive` and other file
+tools refuse paths in the desktop. Use this tool with the path that the refusal names.
+
 Code Studio SSH workspaces (a Code Studio `workspace_id` other than `local`) are remote folders, not this workspace: use `code_studio_workspace` for them.

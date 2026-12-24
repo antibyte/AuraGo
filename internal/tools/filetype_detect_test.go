@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ func TestDetectFileTypeInWorkspaceRejectsProjectEscape(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Directories.WorkspaceDir = workspaceDir
 
-	raw := DetectFileTypeInWorkspace(filepath.Join("..", "..", "..", "outside.bin"), false, cfg)
+	raw := DetectFileTypeInWorkspace(context.Background(), filepath.Join("..", "..", "..", "outside.bin"), false, cfg)
 
 	var result fileTypeResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
@@ -46,7 +47,7 @@ func TestDetectFileTypeInWorkspaceAllowsWorkspaceFile(t *testing.T) {
 	cfg := &config.Config{}
 	cfg.Directories.WorkspaceDir = workspaceDir
 
-	raw := DetectFileTypeInWorkspace("sample.txt", false, cfg)
+	raw := DetectFileTypeInWorkspace(context.Background(), "sample.txt", false, cfg)
 
 	var result fileTypeResult
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {

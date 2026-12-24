@@ -786,11 +786,20 @@ Server-owned HTTP and cross-component integration contracts.
   the path and what a link leads to count. For a whole file a key header alone is no
   secret, because source code that checks for keys has one, too. A search lists the files
   that it left out by their names, whether or not they match: an answer that depends on
-  the query would let somebody guess a value. Shell commands and the other file tools are
-  not covered; no text may say so. A new name belongs in `codehistory/sensitive.go`, with
+  the query would let somebody guess a value. Shell commands and Python are not covered;
+  no text may say so. A new name belongs in `codehistory/sensitive.go`, with
   a line in both tables of its test. Verify `TestCodeStudioAgentWorkspaceKeepsCredentials`
   (Linux), `TestCodeStudioTurnDoesNotGetCredentials`,
   `TestCodeStudioTurnContextsKeepCredentials` and `go test ./internal/codehistory`.
+- During the same turns the folder of the desktop is closed to every tool that is not one
+  of the desktop service (`withClosedDesktop` in `code_studio_agent_folder.go`; contract of
+  `tools.WithClosedFolder` in `internal/tools/AGENTS.md`). Only the desktop service keeps
+  credentials back and reports a change to the checkpoint. The tools that run programs are
+  not closed: `codeStudioShellTools`, which the checkpoint notes, and
+  `agent.ShellAndPythonTools` have to be the same list. Verify
+  `TestCodeStudioTurnClosesTheDesktopForOtherTools`,
+  `TestCodeStudioTurnContextsCloseTheDesktop` and
+  `TestCodeStudioNotesTheToolsThatAreNotClosed`.
 - `GET conversations` lists the sessions of one workspace from their messages
   (`memory.SessionOverviews`). Reading them needs the scope of the chat itself, `admin`.
   A conversation of another workspace is unknown, not forbidden. Titles pass

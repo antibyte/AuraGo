@@ -30,6 +30,15 @@ func contentGuardFrom(ctx context.Context) ContentGuard {
 	return guard
 }
 
+// CheckContent asks the guard of ctx about content that came to the caller on another way
+// than through the service, for example out of an index.
+func CheckContent(ctx context.Context, path string, content []byte) error {
+	if guard := contentGuardFrom(ctx); guard != nil {
+		return guard.CheckRead(path, content)
+	}
+	return nil
+}
+
 // guardRead asks the guard of ctx before the content of a file is returned.
 func (s *Service) guardRead(ctx context.Context, file string, content []byte) error {
 	guard := contentGuardFrom(ctx)
