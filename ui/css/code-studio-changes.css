@@ -109,7 +109,7 @@
 .code-studio .cs-editor .cs-gutter-bar .cm-gutterElement:is(.cs-peek-old, .cs-peek-new) { background: none; }
 .code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-peek-old::before { content: "\2212"; color: var(--cs-del); font-weight: 600; }
 /* Pale colours are too pale on a coloured ground, and on a strong one all of them. */
-.code-studio .cs-editor {
+.code-studio :is(.cs-editor, .cs-conflict-compare) {
     --cs-strong-keyword: color-mix(in srgb, var(--cs-syn-keyword) 64%, var(--cs-text));
     --cs-strong-function: color-mix(in srgb, var(--cs-syn-function) 64%, var(--cs-text));
     --cs-strong-type: color-mix(in srgb, var(--cs-syn-type) 64%, var(--cs-text));
@@ -117,8 +117,8 @@
     --cs-strong-number: color-mix(in srgb, var(--cs-syn-number) 64%, var(--cs-text));
     --cs-strong-punct: color-mix(in srgb, var(--cs-syn-punct) 64%, var(--cs-text));
 }
-:is(.cs-peek-row, .cs-peek-new, .cs-conflict-line) { --cs-syn-comment: var(--cs-soft); }
-:is(.cs-peek-part, .cs-conflict-line) {
+:is(.cs-peek-row, .cs-peek-new, .cs-conflict-line, .cs-conflict-compare :is(.cm-changedLine, .cm-deletedChunk)) { --cs-syn-comment: var(--cs-soft); }
+:is(.cs-peek-part, .cs-conflict-line, .cs-conflict-compare :is(.cm-changedLine, .cm-deletedChunk)) {
     --cs-syn-keyword: var(--cs-strong-keyword);
     --cs-syn-function: var(--cs-strong-function);
     --cs-syn-type: var(--cs-strong-type);
@@ -231,7 +231,7 @@
 .cs-conflict-lead { color: var(--cs-soft); }
 .cs-conflict-title > svg { color: var(--cs-warning); }
 .cs-conflict-row > .cs-btn { max-width: 220px; }
-.cs-conflict-row > .cs-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.cs-conflict-row > .cs-btn > span { overflow-x: clip; text-overflow: ellipsis; } /* hidden would also cut the feet of the letters off */
 .cs-conflict-side { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cs-side); }
 .cs-conflict-side.is-both { background: linear-gradient(90deg, var(--cs-add) 50%, var(--cs-info) 50%); }
 .cs-conflict-side.is-compare { display: none; }
@@ -272,11 +272,11 @@
 .cs-conflict-compare-body > .cm-mergeView { height: 100%; }
 .cs-conflict-compare-body .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--cs-line); }
 .code-studio .cs-conflict-compare-body :is(.cm-merge-a, .cm-merge-b) .cm-changedLine { background: var(--cs-side-soft); }
-.code-studio .cs-conflict-compare-body .cm-deletedChunk { background: var(--cs-add-soft); }
+.code-studio .cs-conflict-compare-body .cm-deletedChunk { padding-left: 0; background: var(--cs-add-soft); }
 .code-studio .cs-conflict-compare-body .cm-merge-a { --cs-side: var(--cs-add); --cs-side-soft: var(--cs-add-soft); }
 .code-studio .cs-conflict-compare-body .cm-merge-b { --cs-side: var(--cs-info); --cs-side-soft: color-mix(in srgb, var(--cs-info) 9%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-changedText { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--cs-add) 26%, transparent); }
+.code-studio .cs-conflict-compare-body .cm-changedText { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 21%, transparent); }
+.code-studio .cs-conflict-compare-body .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--cs-add) 21%, transparent); }
 .code-studio .cs-conflict-compare-body .cm-lineNumbers .cm-gutterElement { min-width: 34px; padding: 0 10px 0 6px; }
 .code-studio .cs-conflict-compare-body .cm-content { padding-left: 8px; }
 .code-studio .cs-conflict-compare-body .cm-changeGutter { width: 3px; padding: 0; }
