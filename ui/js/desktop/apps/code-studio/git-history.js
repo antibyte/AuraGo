@@ -12,7 +12,7 @@
     }
 
     registerView({
-        id: 'git-history', dock: 'bottom', order: 5, icon: 'git-history',
+        id: 'git-history', dock: 'bottom', order: 40, icon: 'git-history',
         title: () => tr('codeStudio.gitHistory', 'History'),
         mount(host) {
             buildGitHistory(host);

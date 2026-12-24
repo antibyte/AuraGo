@@ -172,22 +172,34 @@
     }
 
     function copyTextToClipboard(text) {
-        const value = String(text || '');
-        const done = () => flashStatus(tr('desktop.copied', 'Copied'));
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(value).then(bind(done)).catch(() => {});
-            return;
-        }
+        const instance = state;
+        writeClipboardText(String(text || ''), document.activeElement).then(copied => {
+            if (isLiveInstance(instance)) runWithInstance(instance, () => flashClipboard(copied));
+        });
+    }
+
+    function flashClipboard(copied) {
+        flashStatus(copied ? tr('desktop.copied', 'Copied!') : tr('codeStudio.copyFailed', 'The browser does not allow copying here'));
+    }
+
+    // True when the text is in the clipboard. A page without a secure connection has only the old way, which needs a field with
+    // the focus; back is the element that gets it again.
+    async function writeClipboardText(text, back) {
         try {
-            const area = document.createElement('textarea');
-            area.value = value;
-            area.setAttribute('readonly', '');
-            area.style.position = 'fixed';
-            area.style.opacity = '0';
-            document.body.appendChild(area);
-            area.select();
-            document.execCommand('copy');
-            area.remove();
-            done();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
         } catch (_) {}
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.readOnly = true;
+        area.style.cssText = 'position:fixed;top:0;opacity:0';
+        document.body.append(area);
+        area.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        area.remove();
+        if (back && back.isConnected) back.focus({ preventScroll: true });
+        return copied;
     }

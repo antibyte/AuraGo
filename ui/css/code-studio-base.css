@@ -430,7 +430,7 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 .cs-field > ::placeholder { color: var(--cs-muted); opacity: 1; }
 .cs-field:hover:not(:disabled) { border-color: var(--cs-faint); }
 
-.cs-field:is(input, select, textarea):focus-visible,
+.desktop-body .cs-field:is(input, select, textarea):focus-visible,
 .cs-field:focus-within:has(> :is(input, textarea):focus) {
     border-color: var(--cs-focus);
     outline: 1px solid var(--cs-focus);

@@ -99,7 +99,6 @@
             ws: null,
             terminalSessions: [],
             activeTerminalSession: 0,
-            terminalFitScheduled: false,
             problems: [],
             diagnosticsRunning: false,
             diagnosticsRequest: null,
@@ -574,22 +573,14 @@
         cover.querySelector('[data-retry]').addEventListener('click', bind(() => render(state.root, state.windowId, state.context || {})));
     }
 
-    // Brings the terminal to the front and returns the session to write into: the given one, the one in front or a new one.
-    // A shell that has ended, for example after a restart of the container, is started again.
+    // Brings the terminal to the front and returns the session to write into: the given one, else one where nothing runs and
+    // nothing is typed, else a new one. A shell that has ended, for example after a restart of the container, is started again.
     function focusRunTerminal(session) {
         showView('terminal');
-        if (!activeTerminalSession()) addTerminalSession();
-        const terminal = session && state.terminalSessions.includes(session) ? session : activeTerminalSession();
-        if (!terminal) return null;
-        const index = state.terminalSessions.indexOf(terminal);
-        if (terminal.ws && terminal.ws.readyState > WebSocket.OPEN) {
-            state.activeTerminalSession = index;
-            restartTerminalSession();
-        } else if (index !== state.activeTerminalSession) {
-            switchTerminalSession(index);
-        } else if (terminal.term && typeof terminal.term.focus === 'function') {
-            terminal.term.focus();
-        }
+        const terminal = session && state.terminalSessions.includes(session) ? session : terminalForRun();
+        if (!terminal) addTerminalSession();
+        else if (terminal.status === 'closed') restartTerminalSession(terminal);
+        else switchTerminalSession(state.terminalSessions.indexOf(terminal));
         return activeTerminalSession();
     }
 
@@ -4256,12 +4247,25 @@
             setText(title, heading);
             setAttribute(title, 'title', heading);
         } else {
-            syncChildren(head.querySelector('[role="tablist"]'), viewDefinitions(dock).map(view => ({ key: view.id, view, active: view.id === id })), createDockTab, updateDockTab);
+            const tabs = head.querySelector('[role="tablist"]');
+            syncChildren(tabs, viewDefinitions(dock).map(view => ({ key: view.id, view, active: view.id === id })), createDockTab, updateDockTab);
+            showActiveDockTab(tabs, id);
         }
         const mounted = id && state.views.get(id);
         const actions = mounted && mounted.handle && state.phase === 'ready' ? mounted.handle.actions() : [];
         syncChildren(head.querySelector('.cs-dock-actions'), actions.map(action => ({ key: `${id}:${action.id}`, action, view: id })), createDockAction, updateDockAction);
         head.querySelector('[data-dock-close]').hidden = dock !== 'bottom' && !overlay;
+    }
+
+    // In a narrow window not all tabs fit. Once for each choice, so that scrolling by hand stays.
+    function showActiveDockTab(tabs, id) {
+        const tab = tabs.querySelector('.is-active');
+        if (!tab || !tabs.clientWidth || tabs.dataset.shown === `${id} ${tabs.clientWidth}`) return;
+        tabs.dataset.shown = `${id} ${tabs.clientWidth}`;
+        const view = tabs.getBoundingClientRect();
+        const box = tab.getBoundingClientRect();
+        if (box.left < view.left || box.width > view.width) tabs.scrollLeft += box.left - view.left;
+        else if (box.right > view.right) tabs.scrollLeft += box.right - view.right;
     }
 
     function buildDockHead(head, dock) {
@@ -4776,24 +4780,36 @@
     }
 
     function copyTextToClipboard(text) {
-        const value = String(text || '');
-        const done = () => flashStatus(tr('desktop.copied', 'Copied'));
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(value).then(bind(done)).catch(() => {});
-            return;
-        }
+        const instance = state;
+        writeClipboardText(String(text || ''), document.activeElement).then(copied => {
+            if (isLiveInstance(instance)) runWithInstance(instance, () => flashClipboard(copied));
+        });
+    }
+
+    function flashClipboard(copied) {
+        flashStatus(copied ? tr('desktop.copied', 'Copied!') : tr('codeStudio.copyFailed', 'The browser does not allow copying here'));
+    }
+
+    // True when the text is in the clipboard. A page without a secure connection has only the old way, which needs a field with
+    // the focus; back is the element that gets it again.
+    async function writeClipboardText(text, back) {
         try {
-            const area = document.createElement('textarea');
-            area.value = value;
-            area.setAttribute('readonly', '');
-            area.style.position = 'fixed';
-            area.style.opacity = '0';
-            document.body.appendChild(area);
-            area.select();
-            document.execCommand('copy');
-            area.remove();
-            done();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
         } catch (_) {}
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.readOnly = true;
+        area.style.cssText = 'position:fixed;top:0;opacity:0';
+        document.body.append(area);
+        area.select();
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch (_) {}
+        area.remove();
+        if (back && back.isConnected) back.focus({ preventScroll: true });
+        return copied;
     }
 
 ;
@@ -14853,7 +14869,7 @@
     }
 
     registerView({
-        id: 'git-history', dock: 'bottom', order: 5, icon: 'git-history',
+        id: 'git-history', dock: 'bottom', order: 40, icon: 'git-history',
         title: () => tr('codeStudio.gitHistory', 'History'),
         mount(host) {
             buildGitHistory(host);
@@ -17020,25 +17036,269 @@
     });
 
 ;
+/* ui/js/desktop/apps/code-studio/terminal-model.js */
+// What the terminal has to work out, without a page around it: addresses and files in a line of output, whether the shell
+// waits at its prompt, and what may be pasted. Pure functions, see terminal-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTerminalModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    /* ---- Links ---- */
+
+    const WEB = /\bhttps?:\/\/[^\s<>"'`]+/gi;
+    // A name of a file, and behind it the place: :12:5, (12,5) or the words of a Python traceback.
+    const PLACE = /((?:file:\/\/)?[^\s"'`()<>[\]{}:,;|=*?!&$]+)(?::(\d+)(?::(\d+))?|\((\d+)(?:,\s*(\d+))?\)|", line (\d+))?/g;
+    const NAMED = /[^/.]\.[a-z][a-z0-9_+-]{0,11}$/i;
+
+    // Punctuation behind an address belongs to the sentence, a bracket only when it was opened inside the address.
+    function trimAddress(address) {
+        let text = address;
+        for (;;) {
+            const last = text[text.length - 1];
+            const open = { ')': '(', ']': '[', '}': '{' }[last];
+            if (/[.,;:!?]/.test(last) || (open && text.split(last).length > text.split(open).length)) text = text.slice(0, -1);
+            else return text;
+        }
+    }
+
+    // [{ start, end, url }] and [{ start, end, path, line, column }] in the order of the text. line is 0 without a place.
+    // Whether the file exists is for the caller to find out.
+    function findLinks(text) {
+        const links = [];
+        for (const match of text.matchAll(WEB)) {
+            const url = trimAddress(match[0]);
+            if (/^https?:\/\/[^/]/i.test(url)) links.push({ start: match.index, end: match.index + url.length, url });
+        }
+        for (const match of text.matchAll(PLACE)) {
+            const start = match.index;
+            if (links.some(link => link.url && start < link.end && start + match[0].length > link.start)) continue;
+            const line = Number(match[2] || match[4] || match[6] || 0);
+            const path = line ? match[1] : match[1].replace(/\.+$/, '');
+            if (!line && !path.includes('/') && !NAMED.test(path)) continue;
+            if (!/[^./~\\-]/.test(path) || path.length > 1024) continue;
+            links.push({ start, end: start + (line ? match[0].length : path.length), path, line, column: Number(match[3] || match[5] || 0) });
+        }
+        return links.sort((a, b) => a.start - b.start);
+    }
+
+    function joinPath(base, path) {
+        const parts = [];
+        for (const part of `${base}/${path}`.split('/')) {
+            if (part === '..') {
+                if (!parts.length) return '';
+                parts.pop();
+            } else if (part && part !== '.') parts.push(part);
+        }
+        return parts.join('/');
+    }
+
+    const namesOf = new WeakMap();
+
+    function filesNamed(files, name) {
+        if (!namesOf.has(files)) {
+            const names = new Map();
+            files.forEach(file => {
+                const key = file.slice(file.lastIndexOf('/') + 1);
+                if (names.has(key)) names.get(key).push(file);
+                else names.set(key, [file]);
+            });
+            namesOf.set(files, names);
+        }
+        return namesOf.get(files).get(name) || [];
+    }
+
+    // The files a printed name can mean. files: all names from the project root on. base: the folder the program ran in, when
+    // it is known. roots: what stands before those names on the computer. A tool prints names from its own folder, which
+    // nobody can know for sure, so a name that ends the same way counts as well.
+    function resolveFile(printed, { files, base = '', roots = [] }) {
+        const path = printed.replace(/^file:\/\//, '').replace(/\\/g, '/');
+        const exists = name => !!name && filesNamed(files, name.slice(name.lastIndexOf('/') + 1)).includes(name);
+        if (path.startsWith('/') || path.startsWith('~/')) {
+            const root = roots.find(entry => entry && path.startsWith(entry.replace(/\/+$/, '') + '/'));
+            const inside = root ? joinPath('', path.slice(root.replace(/\/+$/, '').length)) : '';
+            return exists(inside) ? [inside] : [];
+        }
+        const clean = joinPath('', path.replace(/^(?:\.\.?\/)+/, ''));
+        const diff = /^[ab]\//.test(path) ? path.slice(2) : '';
+        const direct = [joinPath(base, path), joinPath('', path), joinPath(base, diff), diff].find(exists);
+        if (direct) return [direct];
+        const last = clean.slice(clean.lastIndexOf('/') + 1);
+        return last ? filesNamed(files, last).filter(file => file.endsWith('/' + clean)) : [];
+    }
+
+    /* ---- Pasting ---- */
+
+    // Text for the shell: no control characters, which could end the frame of a paste or press keys, and no line break at the
+    // end, which would run a command before anyone has seen it.
+    function cleanPaste(text) {
+        const clean = String(text || '').replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '').replace(/\n$/, '');
+        return { text: clean, lines: clean ? clean.split('\n').length : 0 };
+    }
+
+    // A command that is typed for someone else to start: one line without control characters.
+    function plainCommand(text) {
+        const command = String(text || '').trim();
+        return command && command.length <= 8192 && !/[\x00-\x1f\x7f-\x9f]/.test(command) ? command : '';
+    }
+
+    // The server takes frames up to a size. Pairs of surrogates stay together.
+    function splitFrames(text, size = 16000) {
+        const frames = [];
+        for (let at = 0; at < text.length;) {
+            let end = Math.min(text.length, at + size);
+            const code = text.charCodeAt(end - 1);
+            if (end < text.length && code >= 0xd800 && code < 0xdc00) end -= 1;
+            frames.push(text.slice(at, end));
+            at = end;
+        }
+        return frames;
+    }
+
+    /* ---- Is something running? ---- */
+
+    // The shell tells nobody when a program starts or ends. What can be seen: the prompt that stands before the cursor when
+    // someone begins to type, the Enter key, and a prompt of the same kind when the output rests.
+    const PROMPT_END = /[$#%>\u276f\u279c]\s*$/;
+
+    function promptShape(prompt) {
+        return prompt.replace(/\([^()]*\)/g, '()').replace(/(?:~|\.{0,2}\/)[^\s:$#>%\])]*|~/g, '/').replace(/\d+/g, '0').trimEnd();
+    }
+
+    // Folder, branch, time and exit code may have changed.
+    function samePrompt(known, line) {
+        const a = promptShape(known);
+        const b = promptShape(line);
+        if (!a || !b) return false;
+        if (a === b) return true;
+        if (a.length < 3) return false;
+        if (b.endsWith(a) || b.startsWith(a)) return true;
+        const head = text => text.split(/[\s:]/)[0];
+        return head(a).length > 2 && head(a) === head(b) && a.at(-1) === b.at(-1) && PROMPT_END.test(a);
+    }
+
+    // Answers of the terminal to the program and focus reports are no keys.
+    const TERMINAL_ANSWER = /^\x1b(?:\[[?>]?[\d;]*[cRnty]|\[[IO]|[\]P])/;
+
+    function newActivity() {
+        return { prompt: '', typing: false, running: false, command: '', keys: '', answered: false };
+    }
+
+    // The typed line as the keys alone tell it: null after a key that lets the shell change the line, such as Tab or an arrow.
+    function typedKeys(before, keys) {
+        if (before === null) return null;
+        return Array.from(keys).reduce((line, key) => (line === null || /[\x00-\x1f]/.test(key) ? null : key === '\x7f' ? line.slice(0, -1) : line + key), before);
+    }
+
+    // line: the text before the cursor when the keys go out. True when a program starts.
+    function activityInput(activity, data, line) {
+        if (activity.running || TERMINAL_ANSWER.test(data)) return false;
+        if (!activity.typing) {
+            activity.prompt = line;
+            activity.typing = true;
+            activity.keys = '';
+        }
+        if (data.startsWith('\x1b[200~')) {
+            activity.keys = null;
+            return false;
+        }
+        if (data.includes('\x03')) {
+            activity.typing = false;
+            return false;
+        }
+        const enter = data.search(/[\r\n]/);
+        activity.keys = typedKeys(activity.keys, enter < 0 ? data : data.slice(0, enter));
+        if (enter < 0) return false;
+        // The screen may be behind the keys, so it is only asked when they do not tell.
+        const typed = activity.keys !== null ? activity.keys : line.startsWith(activity.prompt) ? line.slice(activity.prompt.length) : '';
+        Object.assign(activity, { running: true, answered: false, command: typed.replace(/[\x00-\x1f\x7f]/g, '').trim() });
+        return true;
+    }
+
+    // A shell without a screen shows no prompt of its own and does not tell when a program ends. Only half a line is known.
+    function activityLine(activity, data) {
+        const rest = data.split(/[\r\n\x03]/);
+        activity.keys = typedKeys(rest.length > 1 ? '' : activity.keys, rest.at(-1));
+        activity.typing = true;
+    }
+
+    function activityOutput(activity, hasLineBreak) {
+        if (activity.running && hasLineBreak) activity.answered = true;
+    }
+
+    // The output rests and line stands before the cursor. True when the program has ended.
+    function activityRest(activity, line, fullScreen) {
+        if (!activity.running || !activity.answered || fullScreen) return false;
+        if (!(activity.prompt.trim() ? samePrompt(activity.prompt, line) : PROMPT_END.test(line))) return false;
+        activity.running = false;
+        activity.typing = false;
+        return true;
+    }
+
+    // Does the shell wait for a command? For text that must not be typed before the prompt is there.
+    function endsWithPrompt(line) {
+        return PROMPT_END.test(line);
+    }
+
+    /* ---- Sessions ---- */
+
+    // One more than the highest, so that a new shell never gets the name of one that is open and the list stays in order.
+    function nextNumber(used) {
+        return Math.max(0, ...used) + 1;
+    }
+
+    return {
+        findLinks, resolveFile, cleanPaste, plainCommand, splitFrames,
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
+    };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/terminal.js */
+    // The terminal of the bottom dock: its view, its sessions and what is written into them. A session is one shell in the
+    // container or on the SSH host and its screen:
+    //   id, number, name          the name only after renaming, before that it is called by its number
+    //   group, share              sessions of one group stand side by side, share is the part of the width
+    //   term, pane, fitAddon      the screen. It stays when the connection ends.
+    //   ws, status, end           'connecting', 'open' or 'closed', and why (terminal-connection.js)
+    //   lineMode                  a shell without a screen: each line is a command, nothing can be stopped
+    //   activity, waiting         what runs (terminal-model.js), and text that waits for the first prompt
+    //
+    // For the other parts of the studio, besides the functions around sessions:
+    //   addTerminalItem()         a row of its own in the list, such as a started configuration (terminal-list.js)
+    //   prepareInTerminal(text)   types a command that someone else starts with Enter (terminal-input.js)
+    //   terminalForRun()          a shell in which nothing runs (terminal-commands.js)
+    //   terminalOptions()         for another screen that looks like these; it belongs into an element .code-studio-terminal
+
+    const TERMINAL_MODEL = window.CodeStudioTerminalModel;
+    const TERMINAL_SCROLLBACK = 10000;
+    const TERMINAL_FONT = 12.5;     // px beside code of the usual size
+    const TERMINAL_SHOW_RUN_MS = 200;
+    const TERMINAL_REST_MS = 40;
+
+    let terminalSessionIds = 0;
+
     function shellName(index) {
         return tr('codeStudio.shell_n', 'Shell {{n}}', { n: index + 1 });
     }
 
-    // The view: the screens of all sessions lie in one host, the list beside it appears with the second session. A session
-    // starts when the terminal is shown for the first time or when something is run, not before.
+    function terminalName(session) {
+        return session.name || shellName(session.number - 1);
+    }
+
     function mountTerminalView(host) {
         host.classList.add('code-studio-terminal');
         host.dataset.terminal = '';
         host.innerHTML = `<div class="cs-terminal-main">
                 <div class="cs-terminal-screen" data-terminal-screen></div>
-                <div class="cs-terminal-note" data-terminal-state role="status" hidden></div>
                 <div class="cs-empty" data-terminal-empty hidden></div>
             </div>
-            <div class="cs-terminal-list" data-terminal-list role="tablist" aria-orientation="vertical" aria-label="${esc(tr('codeStudio.panelTerminal', 'Terminal'))}" hidden></div>`;
-        const list = host.querySelector('[data-terminal-list]');
-        list.addEventListener('keydown', bind(event => moveInToolbar(event, list, '[role="tab"]', true)));
-        wireTerminalObserver(host);
+            <div class="cs-terminal-list" data-terminal-list role="tablist" aria-orientation="vertical" aria-label="${esc(tr('codeStudio.terminalList', 'Open terminals'))}" hidden></div>`;
+        wireTerminalList(host.querySelector('[data-terminal-list]'));
+        wireTerminalSize(host.querySelector('.cs-terminal-main'));
         startTerminal();
         renderTerminal();
         return {
@@ -17047,113 +17307,38 @@
                 renderTerminal();
                 scheduleTerminalFit();
             },
-            focus() {
-                const session = activeTerminalSession();
-                if (session && session.term) session.term.focus();
-            },
-            actions: () => [
-                { id: 'stop', icon: 'stop', title: tr('codeStudio.stop', 'Stop') + ' (' + shortcutText('Ctrl+C') + ')', disabled: !canWrite() || !state.runSession, run: stopTerminalRun },
-                { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') }
-            ]
+            focus: focusTerminal,
+            actions: terminalActions
         };
     }
 
-    // Connects the first session once the workspace is known and the terminal is on screen.
+    // Stop is there while something runs, before the others, so that they keep their place.
+    function terminalActions() {
+        const more = tr('codeStudio.terminalMore', 'More for the terminal');
+        return [
+            state.runSession && canWrite() && { id: 'stop', icon: 'stop', title: tr('codeStudio.stop', 'Stop') + ' (' + shortcutText('Ctrl+C') + ')', run: stopTerminalRun },
+            { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
+            { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
+            { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
+        ];
+    }
+
+    // The first session starts when the terminal is on screen for the first time, not before.
     function startTerminal() {
         if (!state.booted || !canWrite() || state.terminalSessions.length || !viewIsVisible('terminal')) return;
-        connectTerminal();
+        state.activeTerminalSession = 0;
+        state.terminalSessions = [newTerminalSession()];
+        connectTerminalSession(0, true);
     }
 
-    function renderTerminal() {
-        const view = viewHost('terminal');
-        if (!view) return;
-        const sessions = state.terminalSessions;
-        const list = view.querySelector('[data-terminal-list]');
-        const active = activeTerminalSession();
-        syncChildren(list, sessions.map((session, index) => ({ key: String(session.id), session, index })), ({ session }) => {
-            const row = document.createElement('div');
-            row.className = 'cs-row cs-terminal-row';
-            row.setAttribute('role', 'tab');
-            row.innerHTML = `<span class="cs-terminal-row-icon"></span><span class="cs-row-label"></span><button type="button" class="cs-iconbtn is-small" data-terminal-close tabindex="-1">${csIcon('close', 12)}</button>`;
-            const at = () => state.terminalSessions.indexOf(session);
-            row.addEventListener('click', bind(event => {
-                if (event.target.closest('[data-terminal-close]')) closeTerminalSession(at());
-                else switchTerminalSession(at());
-            }));
-            row.addEventListener('keydown', bind(event => {
-                if (event.key === 'Delete') closeTerminalSession(at());
-                else if (event.key === 'Enter' || event.key === ' ') switchTerminalSession(at());
-                else return;
-                event.preventDefault();
-            }));
-            return row;
-        }, (row, { session, index }) => {
-            const name = workspaceTerminalLabel(session.name || shellName(index));
-            row.dataset.terminalTab = String(index);
-            setAttribute(row, 'aria-selected', String(session === active));
-            row.tabIndex = session === active ? 0 : -1;
-            setIcon(row.querySelector('.cs-terminal-row-icon'), session === state.runSession ? 'run' : 'terminal', 14);
-            setText(row.querySelector('.cs-row-label'), name);
-            setAttribute(row, 'title', name);
-            const close = row.querySelector('[data-terminal-close]');
-            setAttribute(close, 'title', tr('codeStudio.closeTerminal', 'Close {{name}}', { name }));
-            setAttribute(close, 'aria-label', tr('codeStudio.closeTerminal', 'Close {{name}}', { name }));
-        });
-        list.hidden = sessions.length < 2;
-        renderTerminalNote(view, active);
-        refreshHeads();
-    }
+    /* ---- Sessions ---- */
 
-    // Says what is wrong when nobody would get an answer: read-only desktop, no session, a shell that has ended.
-    function renderTerminalNote(view, session) {
-        const empty = view.querySelector('[data-terminal-empty]');
-        const note = view.querySelector('[data-terminal-state]');
-        const status = session && session.statusKey;
-        const closed = status === 'codeStudio.stopped' || status === 'codeStudio.terminalUnavailable';
-        const text = !session ? '' : status ? tr(status) : '';
-        note.hidden = !session || !status || status === 'codeStudio.running';
-        note.dataset.state = terminalStateName(status);
-        if (note.dataset.shown !== text + closed) {
-            note.dataset.shown = text + closed;
-            note.innerHTML = `<span>${esc(text)}</span>`;
-            if (closed) {
-                const again = studioButton('cs-btn is-small', restartTerminalSession);
-                again.textContent = tr('codeStudio.terminalReconnect', 'Connect again');
-                note.append(again);
-            }
-        }
-        const reason = !canWrite() ? tr('codeStudio.terminalReadOnly', 'Read-only: the terminal is switched off.')
-            : !session && state.booted ? tr('codeStudio.terminalNone', 'No terminal is open.') : '';
-        empty.hidden = !reason;
-        if (empty.dataset.shown === reason) return;
-        empty.dataset.shown = reason;
-        empty.innerHTML = csIcon(canWrite() ? 'terminal' : 'lock', 28) + `<div class="cs-empty-hint">${esc(reason)}</div>`;
-        if (!canWrite()) return;
-        const actions = document.createElement('div');
-        actions.className = 'cs-empty-actions';
-        const add = studioButton('cs-btn', addTerminalSession);
-        add.textContent = tr('codeStudio.newTerminal', 'New Terminal');
-        actions.append(add);
-        empty.append(actions);
-    }
-
-    function wireTerminalObserver(terminal) {
-        if (typeof ResizeObserver !== 'function') return;
-        const observer = new ResizeObserver(bind(() => scheduleTerminalFit()));
-        observer.observe(terminal.querySelector('[data-terminal-screen]'));
-        registerDisposer(() => observer.disconnect());
-    }
-
-    function scheduleTerminalFit() {
-        const instance = state;
-        if (!instance || instance.terminalFitScheduled) return;
-        instance.terminalFitScheduled = true;
-        const run = bindInstance(instance, () => {
-            instance.terminalFitScheduled = false;
-            refitTerminal();
-        });
-        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run);
-        else setTimeout(run, 16);
+    function newTerminalSession(group) {
+        const id = ++terminalSessionIds;
+        return {
+            id, group: group || id, number: TERMINAL_MODEL.nextNumber(state.terminalSessions.map(session => session.number)), name: '', share: 1,
+            term: null, ws: null, status: '', end: null, lineMode: false, ready: false, waiting: [], activity: TERMINAL_MODEL.newActivity()
+        };
     }
 
     function activeTerminalSession() {
@@ -17161,24 +17346,366 @@
         return sessions[state.activeTerminalSession || 0] || null;
     }
 
+    // The names the rest of the studio knows for the session with the keyboard.
     function syncTerminalAliases() {
         const session = activeTerminalSession();
         state.terminal = session?.term || null;
         state.ws = session?.ws || null;
         state.fitAddon = session?.fitAddon || null;
+        syncTerminalRun();
     }
 
-    function terminalStateName(key) {
-        if (key === 'codeStudio.running') return 'running';
-        if (key === 'codeStudio.terminalLineMode') return 'line';
-        if (key === 'codeStudio.terminalUnavailable') return 'error';
-        return 'stopped';
+    function terminalFont() {
+        return getComputedStyle(studioRoot()).getPropertyValue('--cs-mono-font').trim() || 'monospace';
     }
 
-    function terminalSessionStatus(session, key) {
-        session.statusKey = key;
-        const view = viewHost('terminal');
-        if (view && session === activeTerminalSession()) renderTerminalNote(view, session);
+    // It follows the size of the code: the keys for it work here as well.
+    function terminalFontSize() {
+        return Math.round(TERMINAL_FONT * clampEditorFontSize(state.editorFontSize) / DEFAULT_EDITOR_FONT_SIZE * 2) / 2;
+    }
+
+    // What programs print is as quiet as the rest of the dock. The cursor and bold white stand out.
+    function terminalColors() {
+        return { ...terminalTheme(), foreground: resolveColor('--cs-soft') };
+    }
+
+    function terminalOptions() {
+        return {
+            cursorBlink: true, fontFamily: terminalFont(), fontSize: terminalFontSize(), lineHeight: 1.15,
+            scrollback: TERMINAL_SCROLLBACK, theme: terminalColors(), minimumContrastRatio: 4.5, // Programs combine the colours freely.
+            allowProposedApi: true, // The marks of the search need it.
+            linkHandler: terminalLinkHandler()
+        };
+    }
+
+    // quiet: it started by itself or was chosen in the list, so the keyboard stays where it is.
+    function connectTerminalSession(index, quiet) {
+        const screen = shellPart('[data-terminal-screen]');
+        const session = state.terminalSessions[index];
+        if (!canWrite() || !screen || !session) return;
+        if (!window.Terminal) {
+            session.status = 'closed';
+            session.end = { kind: 'missing' };
+            renderTerminal();
+            return;
+        }
+        if (!session.term) createTerminalScreen(session, screen);
+        renderTerminal();
+        fitTerminal(session); // The shell starts in its final size.
+        openTerminalSocket(session);
+        mountActiveTerminalSession(session, quiet);
+    }
+
+    function createTerminalScreen(session, screen) {
+        const instance = state;
+        const term = new window.Terminal(terminalOptions());
+        const pane = createTerminalPane(session);
+        let terminalDisposed = false;
+        session.term = term;
+        session.pane = pane;
+        screen.appendChild(pane);
+        session.dispose = () => {
+            if (terminalDisposed) return;
+            terminalDisposed = true;
+            unregister();
+            if (instance.terminalFind && instance.terminalFind.term === term) runWithInstance(instance, () => closeTerminalFind());
+            dropTerminalSocket(session);
+            term.dispose();
+            pane.remove();
+        };
+        const unregister = registerDisposer(session.dispose);
+        if (window.FitAddon && window.FitAddon.FitAddon) {
+            session.fitAddon = new window.FitAddon.FitAddon();
+            term.loadAddon(session.fitAddon);
+        }
+        term.open(pane.querySelector('.cs-terminal-host'));
+        term.write('\x1b[?47l'); // "The normal screen", which it has: xterm draws the cursor from then on, not only after the first focus.
+        wireTerminalInput(session);
+        term.registerLinkProvider(terminalLinkProvider(session));
+        measureTerminalFont(term);
+    }
+
+    // The letters are measured when the screen is built. A font that arrives later would stand in the wrong raster.
+    function measureTerminalFont(term) {
+        const { fontFamily, fontSize } = term.options;
+        const font = `${fontSize}px ${fontFamily}`;
+        if (!document.fonts || document.fonts.check(font)) return;
+        document.fonts.load(font).then(bind(() => {
+            if (!term.element || !term.element.isConnected) return;
+            term.options.fontFamily = 'monospace';
+            term.options.fontFamily = fontFamily;
+            scheduleTerminalFit();
+        }), () => {});
+    }
+
+    // The next session on screen. An added row that was shown gives way.
+    function setActiveTerminal(index) {
+        hideTerminalItem(activeTerminalItem());
+        state.activeTerminalItem = '';
+        state.activeTerminalSession = index;
+        syncTerminalAliases();
+    }
+
+    function switchTerminalSession(index, quiet) {
+        const session = state.terminalSessions[index];
+        if (!session) return;
+        setActiveTerminal(index);
+        renderTerminal();
+        mountActiveTerminalSession(session, quiet);
+    }
+
+    function mountActiveTerminalSession(session, quiet) {
+        syncTerminalAliases();
+        if (!session || !session.term || !viewIsVisible('terminal')) return;
+        fitTerminals();
+        if (!quiet) session.term.focus();
+    }
+
+    function addTerminalSession() {
+        if (!canWrite()) return;
+        if (!viewIsVisible('terminal')) {
+            const started = state.terminalSessions.length;
+            showView('terminal');
+            if (!started && state.terminalSessions.length) { focusView('terminal'); return; } // Showing it opened the first one.
+        }
+        insertTerminalSession(state.terminalSessions.length, 0);
+    }
+
+    // Another shell beside the active one.
+    function splitTerminalSession() {
+        const active = activeTerminalSession();
+        if (!active || !canWrite()) return;
+        insertTerminalSession(state.activeTerminalSession + 1, active.group);
+    }
+
+    function insertTerminalSession(index, group) {
+        state.terminalSessions.splice(index, 0, newTerminalSession(group));
+        setActiveTerminal(index);
+        connectTerminalSession(index);
+    }
+
+    // A new shell on the screen of one that has ended.
+    function restartTerminalSession(session = activeTerminalSession()) {
+        const index = state.terminalSessions.indexOf(session);
+        if (index < 0 || !canWrite()) return;
+        setActiveTerminal(index);
+        connectTerminalSession(index);
+    }
+
+    function closeTerminalSession(index, quiet) {
+        const session = state.terminalSessions[index];
+        if (!session) return;
+        const active = activeTerminalSession();
+        if (session.dispose) session.dispose();
+        state.terminalSessions.splice(index, 1);
+        const sessions = state.terminalSessions;
+        const beside = [index, index - 1].find(at => sessions[at] && sessions[at].group === session.group);
+        const next = active !== session ? sessions.indexOf(active) : beside === undefined ? Math.min(index, sessions.length - 1) : beside;
+        if (next >= 0 && !activeTerminalItem()) {
+            switchTerminalSession(next, quiet);
+            return;
+        }
+        state.activeTerminalSession = Math.max(0, next);
+        syncTerminalAliases();
+        renderTerminal();
+        if (!quiet && next < 0) focusTerminal();
+    }
+
+    /* ---- What is typed ---- */
+
+    // The text before the cursor, over all rows of a long line.
+    function terminalLine(session) {
+        const buffer = session.term.buffer.active;
+        let row = buffer.baseY + buffer.cursorY;
+        const line = buffer.getLine(row);
+        let text = line ? line.translateToString(false, 0, buffer.cursorX) : '';
+        while (row > 0 && buffer.getLine(row)?.isWrapped) {
+            row -= 1;
+            text = buffer.getLine(row).translateToString(false) + text;
+        }
+        return text;
+    }
+
+    function sendTerminalText(session, text) {
+        const { ws } = session;
+        if (!canWrite() || !ws || ws.readyState !== WebSocket.OPEN) return;
+        if (!session.activity.running) session.leaving = text === '\x04';
+        if (session.lineMode) TERMINAL_MODEL.activityLine(session.activity, text);
+        else if (TERMINAL_MODEL.activityInput(session.activity, text, terminalLine(session))) terminalProgramStarted(session);
+        // Binary frames: a text frame on this socket is a message to the server.
+        TERMINAL_MODEL.splitFrames(text).forEach(data => ws.send(new TextEncoder().encode(data)));
+    }
+
+    // Text of the studio, not of the keyboard. In a shell that is only starting it waits for the prompt: typed before, it
+    // would stand on the screen twice.
+    function writeTerminalBytes(bytes, session) {
+        if (!canWrite() || !session || !session.ws || session.ws.readyState > WebSocket.OPEN || !state.terminalSessions.includes(session)) return;
+        const text = bytes instanceof Uint8Array ? new TextDecoder().decode(bytes) : String(bytes);
+        if (session.ready) sendTerminalText(session, text);
+        else session.waiting.push(text);
+        syncTerminalRun();
+    }
+
+    function terminalIsReady(session) {
+        if (session.ready) return;
+        session.ready = true;
+        clearTimeout(session.readyTimer);
+        session.waiting.splice(0).forEach(text => sendTerminalText(session, text));
+        syncTerminalRun();
+    }
+
+    function stopTerminalRun() {
+        const session = state && state.runSession;
+        if (!session) return;
+        if (session.waiting.length) {
+            session.waiting = [];
+            terminalRunChanged(session);
+        } else writeTerminalBytes(new Uint8Array([0x03]), session);
+    }
+
+    // A message of the studio in the terminal. Without one it goes where it can be read later.
+    function writeTerminalLine(line, session = activeTerminalSession()) {
+        if (session && !state.terminalSessions.includes(session)) return;
+        if (session && session.term) String(line || '').split('\n').forEach(part => session.term.writeln(part));
+        else if (line) appendOutput(line, tr('codeStudio.title', 'Code Studio'));
+    }
+
+    /* ---- What runs ---- */
+
+    function terminalIsBusy(session) {
+        return !session.lineMode && (session.activity.running || session.waiting.length > 0);
+    }
+
+    // runSession is the session that "Stop" means: the one with the keyboard, else the one that started last.
+    function syncTerminalRun() {
+        const active = activeTerminalSession();
+        const busy = state.terminalSessions.filter(terminalIsBusy).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+        state.runSession = busy.includes(active) ? active : busy[0] || null;
+    }
+
+    // Most commands are over before anyone could stop them. Only what lasts longer changes the view.
+    function terminalProgramStarted(session) {
+        session.startedAt = performance.now();
+        session.leaving = /^(?:exit|logout)\b/.test(session.activity.command);
+        syncTerminalRun();
+        clearTimeout(session.runTimer);
+        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) renderTerminal(); }), TERMINAL_SHOW_RUN_MS);
+    }
+
+    function terminalRunChanged(session) {
+        clearTimeout(session.runTimer);
+        syncTerminalRun();
+        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running...')) renderStatus();
+        renderTerminal();
+    }
+
+    // The screen draws later than the data comes in, so the prompt is looked for when it has drawn and nothing follows.
+    function terminalOutput(session, data) {
+        const { term, ws } = session;
+        const lineBreak = typeof data === 'string' ? data.includes('\n') : data.includes(10);
+        term.write(data, bind(() => {
+            if (session.ws !== ws) return;
+            TERMINAL_MODEL.activityOutput(session.activity, lineBreak);
+            clearTimeout(session.restTimer);
+            session.restTimer = setTimeout(bind(() => { if (session.ws === ws && term.element) terminalRests(session); }), TERMINAL_REST_MS);
+        }));
+    }
+
+    function terminalRests(session) {
+        const line = terminalLine(session);
+        const fullScreen = session.term.buffer.active.type === 'alternate';
+        if (TERMINAL_MODEL.activityRest(session.activity, line, fullScreen)) terminalRunChanged(session);
+        if (line.trim()) terminalIsReady(session);
+    }
+
+    /* ---- The view ---- */
+
+    // The keys of a view are those of the command that shows it, read when they are needed.
+    function viewShortcutOf(id, command) {
+        const view = viewDefinition(id);
+        if (view) Object.defineProperty(view, 'shortcut', { get: () => (commandTable.get(command) || {}).shortcut || '' });
+    }
+
+    registerView({
+        id: 'terminal', dock: 'bottom', order: 10, icon: 'terminal',
+        title: () => tr('codeStudio.panelTerminal', 'Terminal'),
+        mount: mountTerminalView
+    });
+    viewShortcutOf('terminal', 'panel-terminal');
+
+    on('settings', payload => {
+        if (!payload || payload.source !== 'theme' || !state.terminalSessions.length) return;
+        const theme = terminalColors();
+        const fontFamily = terminalFont();
+        state.terminalSessions.forEach(({ term }) => { if (term) Object.assign(term.options, { theme, fontFamily }); });
+        scheduleTerminalFit();
+        refreshTerminalFind();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-connection.js */
+    // The connection of a terminal session: keystrokes go out as binary frames, a new size as a text frame. When it ends, the
+    // screen stays and the note below it says why and what helps. A new connection is a new shell.
+
+    const TERMINAL_CONNECTING_MS = 400;     // before that a waiting state would only flicker
+    const TERMINAL_PROMPT_MS = 1500;        // the longest wait for the first prompt
+    const TERMINAL_RECONNECT_MS = 900;
+    const TERMINAL_RECONNECT_PAUSE = 60000; // a second end within that time is no change of settings
+
+    function openTerminalSocket(session) {
+        const instance = state;
+        const { term } = session;
+        const again = session.status === 'closed';
+        dropTerminalSocket(session);
+        Object.assign(session, {
+            status: 'connecting', connectingAt: performance.now(), end: null, lineMode: false, ready: false, leaving: false, lastCols: term.cols, lastRows: term.rows,
+            activity: TERMINAL_MODEL.newActivity()
+        });
+        if (again) terminalStartsAgain(term);
+        const { cols, rows } = term;
+        const ws = new WebSocket(workspaceSocketURL(`/api/code-studio/terminal?cols=${cols}&rows=${rows}`, instance));
+        const mine = fn => bindInstance(instance, event => { if (session.ws === ws) fn(event); });
+        ws.binaryType = 'arraybuffer';
+        session.ws = ws;
+        syncTerminalAliases();
+        renderTerminalNote(session, again);
+        session.noteTimer = setTimeout(bind(() => { if (session.ws === ws && session.status === 'connecting') renderTerminalNote(session, true); }), TERMINAL_CONNECTING_MS);
+        ws.onopen = mine(() => {
+            session.status = 'open';
+            session.dataSubscription = term.onData(bindInstance(instance, data => sendTerminalText(session, data)));
+            session.byteSubscription = term.onBinary(bindInstance(instance, data => {
+                if (canWrite() && ws.readyState === WebSocket.OPEN) ws.send(Uint8Array.from(data, char => char.charCodeAt(0)));
+            }));
+            session.readyTimer = setTimeout(bind(() => { if (session.ws === ws) terminalIsReady(session); }), TERMINAL_PROMPT_MS);
+            renderTerminalNote(session);
+            sendTerminalResize(session);
+        });
+        ws.onmessage = mine(event => {
+            if (event.data instanceof ArrayBuffer) {
+                terminalOutput(session, new Uint8Array(event.data));
+                return;
+            }
+            const text = String(event.data);
+            if (text === '{"type":"line"}') {
+                session.lineMode = true;
+                term.options.convertEol = true;
+                terminalIsReady(session);
+                renderTerminal();
+                return;
+            }
+            terminalOutput(session, text);
+        });
+        ws.onclose = mine(event => terminalClosed(session, event));
+    }
+
+    // The programs of the old shell may have left the screen in a state of theirs. Leaving a full screen also puts the cursor
+    // back to where it was before, so that is only for one that is open.
+    function terminalStartsAgain(term) {
+        const reset = (term.buffer.active.type === 'alternate' ? '\x1b[?1049l' : '') + '\x1b[!p\x1b[?25h\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1006l\x1b[?2004l\x1b[0m';
+        const time = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'short' }).format(new Date());
+        term.options.convertEol = false;
+        term.options.cursorBlink = true;
+        term.write(`${reset}\r\n\x1b[2m${tr('codeStudio.terminalStarted', 'New shell, {{time}}', { time })}\x1b[0m\r\n`);
     }
 
     function endTerminalSocket(ws) {
@@ -17191,262 +17718,1226 @@
         }
     }
 
-    // A session that is still connecting gets the text as soon as it is open.
-    function writeTerminalBytes(bytes, session) {
-        if (!canWrite() || !session || !state.terminalSessions.includes(session)) return;
-        const ws = session.ws;
-        if (!ws || typeof WebSocket === 'undefined') return;
-        if (ws.readyState === WebSocket.CONNECTING) {
-            session.waiting = [...(session.waiting || []), bytes];
-            return;
+    function dropTerminalInput(session) {
+        ['noteTimer', 'readyTimer', 'restTimer', 'runTimer', 'sizeTimer', 'retryTimer'].forEach(timer => clearTimeout(session[timer]));
+        ['dataSubscription', 'byteSubscription'].forEach(name => {
+            if (session[name]) session[name].dispose();
+            session[name] = null;
+        });
+    }
+
+    function dropTerminalSocket(session) {
+        dropTerminalInput(session);
+        if (session.ws) {
+            session.ws.onopen = session.ws.onmessage = session.ws.onclose = null;
+            endTerminalSocket(session.ws);
         }
-        if (ws.readyState !== WebSocket.OPEN) return;
-        const payload = bytes instanceof Uint8Array ? bytes : new TextEncoder().encode(String(bytes));
-        try { ws.send(payload); } catch (_) {}
-    }
-
-    function stopTerminalRun() {
-        const session = state && state.runSession;
-        if (!session) return;
-        writeTerminalBytes(new Uint8Array([0x03]), session);
-    }
-
-    function refitTerminal() {
-        if (!viewIsVisible('terminal')) return; // A hidden screen has no size and would shrink the shell to nothing.
-        const session = activeTerminalSession();
-        const fitAddon = (session && session.fitAddon) || state.fitAddon;
-        if (!fitAddon) return;
-        const screen = shellPart('[data-terminal-screen]');
-        if (!screen || !screen.clientHeight || !screen.clientWidth) return;
-        try { fitAddon.fit(); } catch (_) { return; }
-        sendTerminalResize(session);
+        session.ws = null;
     }
 
     function sendTerminalResize(session) {
-        const term = (session && session.term) || state.terminal;
-        const ws = (session && session.ws) || state.ws;
-        if (!term || !ws || typeof WebSocket === 'undefined' || ws.readyState !== WebSocket.OPEN) return;
-        const cols = Number(term.cols) || 0;
-        const rows = Number(term.rows) || 0;
-        if (!cols || !rows) return;
-        if (session && session.lastCols === cols && session.lastRows === rows) return;
-        if (session) {
-            session.lastCols = cols;
-            session.lastRows = rows;
+        const { term, ws } = session;
+        if (!term || !ws || ws.readyState !== WebSocket.OPEN) return;
+        const { cols, rows } = term;
+        if (session.lastCols === cols && session.lastRows === rows) return;
+        session.lastCols = cols;
+        session.lastRows = rows;
+        ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+    }
+
+    /* ---- The end of a connection ---- */
+
+    // kind: 'left' the shell was ended here, 'lost' it was connected before, 'unreachable' it never was, 'signed-out',
+    // 'refused' and 'settings' as the server said. text: what is known beyond that.
+    function terminalClosed(session, event) {
+        const { cause } = lspCloseMeaning(event.code, event.reason);
+        const wasOpen = session.status === 'open';
+        const kind = cause === 'signed-out' || cause === 'settings' ? cause : event.code === 4403 ? 'refused' : session.leaving ? 'left' : wasOpen ? 'lost' : 'unreachable';
+        dropTerminalInput(session);
+        Object.assign(session, { status: 'closed', waiting: [], activity: TERMINAL_MODEL.newActivity(), end: { kind, text: kind === 'refused' ? lspCauseText(cause) : '' } });
+        session.term.options.cursorBlink = false;
+        session.term.write('\x1b[?25l');
+        if (kind === 'settings') terminalComesBack(session);
+        terminalRunChanged(session);
+        workspaceTerminalClosed(); // A closed remote shell may mean a broken SSH connection.
+        if ((kind === 'lost' || kind === 'unreachable') && !workspaceIsRemote()) askWhyTerminalClosed(session);
+    }
+
+    // The settings of the server have changed: that is no reason to stay away, but only once.
+    function terminalComesBack(session) {
+        if (Date.now() - (session.retriedAt || 0) < TERMINAL_RECONNECT_PAUSE) return;
+        session.retriedAt = Date.now();
+        session.end.returns = true;
+        session.retryTimer = setTimeout(bind(() => {
+            if (!state.terminalSessions.includes(session) || session.status !== 'closed' || !canWrite()) return;
+            openTerminalSocket(session);
+        }), TERMINAL_RECONNECT_MS);
+    }
+
+    // A connection that breaks gives no reason, and one that is refused gives none either.
+    async function askWhyTerminalClosed(session) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const { end } = session;
+        let text = '';
+        try {
+            const info = (await ask(() => apiClient.status()) || {}).code_studio || {};
+            if (info.enabled === false) text = lspCauseText('studio-off');
+            else if (info.running === false) text = tr('codeStudio.terminalNoContainer', 'The container is not running');
+        } catch (err) {
+            if (err.code === 'workspace_changed') return;
+            if (err.status === 401) end.kind = 'signed-out';
+            else text = err.status ? String(err.message || '') : tr('codeStudio.terminalNoServer', 'AuraGo does not answer');
         }
-        try { ws.send(JSON.stringify({ type: 'resize', cols, rows })); } catch (_) {}
+        if (session.end !== end || !ask.here()) return;
+        end.text = text;
+        runWithInstance(instance, () => renderTerminalNote(session));
     }
 
-    let terminalSessionIds = 0;
-
-    function newTerminalSession(index) {
-        return { id: ++terminalSessionIds, name: shellName(index), term: null, ws: null, statusKey: '' };
+    function terminalEndText({ kind, text, returns }) {
+        switch (kind) {
+            case 'left': return tr('codeStudio.terminalLeft', 'The shell has ended.');
+            case 'signed-out': return tr('codeStudio.terminalSignedOut', 'You are signed out.');
+            case 'missing': return tr('codeStudio.terminalUnavailable', 'Terminal unavailable');
+            case 'settings': return returns ? tr('codeStudio.terminalReturns', 'The settings were changed. Connecting again…') : tr('codeStudio.terminalSettings', 'The settings were changed.');
+            default: {
+                const what = kind === 'lost' ? tr('codeStudio.terminalLost', 'No longer connected') : tr('codeStudio.terminalRefused', 'No connection');
+                return text ? `${what}: ${text}` : what;
+            }
+        }
     }
 
-    function connectTerminal() {
+    // The note below the screen: { text, tone, busy, actions: [{ id, label, kind, run }] }, null when there is nothing to say.
+    function terminalNotice(session, waited) {
+        const connect = (kind, label) => ({ id: 'connect', kind, label: label || tr('codeStudio.terminalConnect', 'Connect'), run: () => restartTerminalSession(session) });
+        if (session.status === 'connecting') {
+            const text = workspaceIsRemote() ? tr('codeStudio.terminalConnectingTo', 'Connecting to {{host}}…', { host: workspaceHostLabel() }) : tr('codeStudio.terminalConnecting', 'Connecting…');
+            return waited ? { text, tone: 'muted', busy: true, actions: [] } : null;
+        }
+        if (session.status === 'closed' && session.end) {
+            const { kind, returns } = session.end;
+            const signIn = { id: 'sign-in', kind: 'primary', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage };
+            return {
+                text: terminalEndText(session.end), tone: ['left', 'settings'].includes(kind) ? 'muted' : 'warning', busy: !!returns,
+                actions: kind === 'missing' || returns ? [] : kind === 'signed-out' ? [signIn, connect('')]
+                    : [connect('primary', kind === 'left' ? tr('codeStudio.terminalNewShell', 'Start again') : '')]
+            };
+        }
+        if (session.lineMode) {
+            const text = tr('codeStudio.terminalLineMode', 'Line mode') + ': ' + tr('codeStudio.terminalLineModeText', 'each line runs as a command of its own. Programs with a screen of their own do not work here.');
+            return { text, tone: 'muted', busy: false, actions: [] };
+        }
+        return null;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-view.js */
+    // What the terminal shows: the screens beside each other, the note below each of them, and their size. The screens stay in
+    // the page and are only hidden, so nothing has to be drawn again. The list is in terminal-list.js.
+
+    const TERMINAL_PANE_MIN = 190;   // px, narrower than that a split shows only the pane with the keyboard
+    const TERMINAL_MIN_COLS = 10;
+    const TERMINAL_MIN_ROWS = 2;
+    const TERMINAL_LONG = 3000;      // rows, from here on a new width takes long enough to wait for the end of the dragging
+
+    function renderTerminal() {
+        const view = viewHost('terminal');
+        if (!view) return;
+        renderTerminalList(view.querySelector('[data-terminal-list]'));
+        renderTerminalPanes();
+        state.terminalSessions.forEach(session => renderTerminalNote(session, true));
+        renderTerminalEmpty(view.querySelector('[data-terminal-empty]'));
+        refreshHeads();
+    }
+
+    function focusTerminal() {
+        const item = activeTerminalItem();
+        const session = activeTerminalSession();
+        if (item) callTerminalItem(item, 'focus');
+        else if (session && session.term) session.term.focus();
+        else {
+            const button = shellPart('[data-terminal-empty] button');
+            if (button) button.focus();
+        }
+    }
+
+    /* ---- Panes ---- */
+
+    function createTerminalPane(session) {
+        const pane = document.createElement('div');
+        pane.className = 'cs-terminal-pane';
+        pane.dataset.terminalPane = session.id;
+        pane.innerHTML = '<div class="cs-terminal-sash" role="separator" aria-orientation="vertical" tabindex="0" hidden></div><div class="cs-terminal-host"></div><div class="cs-terminal-note" data-terminal-state role="status" hidden></div>';
+        const sash = pane.firstElementChild;
+        sash.setAttribute('aria-label', tr('codeStudio.terminalResize', 'Size of the two terminals'));
+        sash.title = tr('codeStudio.resizeHint', 'Drag to resize. Double-click for the standard size.');
+        wireTerminalSash(sash, session);
+        pane.addEventListener('focusin', bind(() => {
+            const index = state.terminalSessions.indexOf(session);
+            if (index < 0 || index === state.activeTerminalSession) return;
+            state.activeTerminalSession = index;
+            syncTerminalAliases();
+            renderTerminal();
+        }));
+        return pane;
+    }
+
+    function terminalGroup(session = activeTerminalSession()) {
+        return session ? state.terminalSessions.filter(other => other.group === session.group) : [];
+    }
+
+    // Is there room for this many screens side by side?
+    function terminalFits(count) {
         const screen = shellPart('[data-terminal-screen]');
-        if (!screen || !canWrite()) return;
-        if (!window.Terminal) {
-            screen.textContent = tr('codeStudio.terminalUnavailable', 'Terminal unavailable');
-            return;
-        }
-        state.terminalSessions = [newTerminalSession(0)];
-        state.activeTerminalSession = 0;
-        connectTerminalSession(0, true);
+        return count < 2 || (!!screen && screen.clientWidth >= count * TERMINAL_PANE_MIN);
     }
 
-    function terminalOptions() {
-        const font = getComputedStyle(studioRoot()).getPropertyValue('--cs-mono-font').trim();
+    function shownTerminals() {
+        const active = activeTerminalSession();
+        if (!active || activeTerminalItem()) return [];
+        const group = terminalGroup(active);
+        return terminalFits(group.length) ? group : [active];
+    }
+
+    function renderTerminalPanes() {
+        const shown = shownTerminals();
+        state.terminalSessions.forEach((session, index) => {
+            const { pane } = session;
+            if (!pane) return;
+            const visible = shown.includes(session);
+            if (pane.hidden === visible) pane.hidden = !visible;
+            pane.style.order = index;
+            pane.style.flexGrow = shown.length > 1 ? session.share : 1;
+            pane.firstElementChild.hidden = !visible || session === shown[0];
+            pane.classList.toggle('is-quiet', shown.length > 1 && index !== state.activeTerminalSession);
+        });
+    }
+
+    // Like the divider of the editors: drag, arrow keys (more with Shift), Enter or a double click for equal parts.
+    function wireTerminalSash(sash, session) {
+        const pair = () => {
+            const shown = shownTerminals();
+            const at = shown.indexOf(session);
+            return at > 0 ? [shown[at - 1], session] : null;
+        };
+        const move = (left, right, width, total) => {
+            const wanted = Math.max(TERMINAL_PANE_MIN / 2, Math.min(total - TERMINAL_PANE_MIN / 2, width));
+            const share = left.share + right.share;
+            left.share = share * wanted / total;
+            right.share = share - left.share;
+            renderTerminalPanes();
+            scheduleTerminalFit();
+        };
+        const widths = ([left, right]) => ({ left: left.pane.offsetWidth, total: left.pane.offsetWidth + right.pane.offsetWidth });
+        let drag = null;
+        sash.addEventListener('pointerdown', bind(event => {
+            const sides = pair();
+            if (event.button || !sides) return;
+            event.preventDefault();
+            sash.setPointerCapture(event.pointerId);
+            drag = { id: event.pointerId, from: event.clientX, sides, ...widths(sides) };
+        }));
+        sash.addEventListener('pointermove', bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            sash.classList.add('dragging');
+            move(...drag.sides, drag.left + event.clientX - drag.from, drag.total);
+        }));
+        const end = event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            drag = null;
+            sash.classList.remove('dragging');
+        };
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => sash.addEventListener(type, end));
+        const even = () => {
+            shownTerminals().forEach(other => { other.share = 1; });
+            renderTerminalPanes();
+            scheduleTerminalFit();
+        };
+        sash.addEventListener('dblclick', bind(even));
+        sash.addEventListener('keydown', bind(event => {
+            const sides = pair();
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!sides || (!step && event.key !== 'Enter') || event.altKey || event.ctrlKey || event.metaKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const { left, total } = widths(sides);
+            if (step) move(...sides, left + step * (event.shiftKey ? RESIZE_STEP_LARGE : RESIZE_STEP), total);
+            else even();
+        }));
+    }
+
+    /* ---- Notes ---- */
+
+    function renderTerminalNote(session, waited) {
+        const host = session.pane && session.pane.querySelector('[data-terminal-state]');
+        if (!host) return;
+        const connecting = session.status === 'connecting';
+        const note = terminalNotice(session, waited && (!connecting || !host.hidden || performance.now() - (session.connectingAt || 0) >= TERMINAL_CONNECTING_MS));
+        const shown = note ? [note.text, note.tone, note.busy, ...note.actions.map(action => action.label)].join('\n') : '';
+        if (host.dataset.shown === shown) return;
+        const focused = host.contains(document.activeElement);
+        host.dataset.shown = shown;
+        host.hidden = !note;
+        host.replaceChildren();
+        if (note) {
+            const icon = document.createElement('span');
+            if (note.busy) icon.className = 'cs-loader';
+            else {
+                icon.className = 'cs-terminal-note-icon';
+                icon.dataset.csTone = note.tone;
+                icon.innerHTML = csIcon(note.tone === 'warning' ? 'warning' : 'info', 14);
+            }
+            const text = document.createElement('span');
+            text.className = 'cs-terminal-note-text';
+            text.textContent = note.text;
+            if (note.tone === 'muted') text.dataset.csTone = 'muted';
+            host.append(icon, text, ...note.actions.map(action => {
+                const button = studioButton(`cs-btn is-small${action.kind === 'primary' ? ' is-primary' : ''}`, action.run);
+                button.dataset.terminalAction = action.id;
+                button.textContent = action.label;
+                return button;
+            }));
+        }
+        if (focused) (host.querySelector('button') || session.term.textarea).focus();
+        scheduleTerminalFit();
+    }
+
+    // Nothing to show: the desktop is read-only, or the last terminal was closed.
+    function renderTerminalEmpty(empty) {
+        const reason = activeTerminalItem() ? '' : !canWrite() ? tr('codeStudio.terminalReadOnly', 'Read-only: the terminal is switched off.')
+            : state.terminalSessions.length || !state.booted ? '' : tr('codeStudio.terminalNone', 'No terminal is open.');
+        empty.hidden = !reason;
+        if (empty.dataset.shown === reason) return;
+        empty.dataset.shown = reason;
+        empty.innerHTML = csIcon(canWrite() ? 'terminal' : 'lock', 28) + `<div class="cs-empty-hint">${esc(reason)}</div>`;
+        if (!canWrite()) return;
+        const actions = document.createElement('div');
+        actions.className = 'cs-empty-actions';
+        const add = studioButton('cs-btn', () => runCommand('new-terminal'));
+        add.textContent = tr('codeStudio.newTerminal', 'New Terminal');
+        actions.append(add);
+        empty.append(actions);
+    }
+
+    /* ---- Size ---- */
+
+    function wireTerminalSize(main) {
+        const instance = state;
+        const sizes = new ResizeObserver(bind(() => {
+            renderTerminalPanes(); // A split may need more room than there is now, or fit again.
+            scheduleTerminalFit();
+        }));
+        sizes.observe(main);
+        // Zoom of the code writes its size on the root of the window.
+        const zoom = new MutationObserver(bindInstance(instance, () => {
+            const fontSize = terminalFontSize();
+            state.terminalSessions.forEach(({ term }) => {
+                if (!term || term.options.fontSize === fontSize) return;
+                term.options.fontSize = fontSize;
+                scheduleTerminalFit();
+            });
+        }));
+        zoom.observe(studioRoot(), { attributes: true, attributeFilter: ['style'] });
+        registerDisposer(() => {
+            sizes.disconnect();
+            zoom.disconnect();
+        });
+    }
+
+    function scheduleTerminalFit() {
+        const instance = state;
+        if (!instance) return;
+        const long = shownTerminals().some(({ term }) => term && term.buffer.active.length > TERMINAL_LONG);
+        if (instance.terminalFitTimer && !long) return;
+        clearTimeout(instance.terminalFitTimer);
+        const run = bindInstance(instance, () => {
+            instance.terminalFitTimer = 0;
+            fitTerminals();
+        });
+        instance.terminalFitTimer = setTimeout(run, long ? 90 : 16);
+    }
+
+    function fitTerminals() {
+        if (viewIsVisible('terminal')) shownTerminals().forEach(fitTerminal);
+    }
+
+    // A hidden or tiny screen says nothing about the size the shell should have.
+    function fitTerminal(session) {
+        const { fitAddon, term, pane } = session;
+        if (!fitAddon || !pane || pane.hidden || !pane.offsetWidth) return;
+        const size = fitAddon.proposeDimensions();
+        if (!size || !(size.cols >= TERMINAL_MIN_COLS) || !(size.rows >= TERMINAL_MIN_ROWS)) return;
+        if (size.cols !== term.cols || size.rows !== term.rows) term.resize(size.cols, size.rows);
+        clearTimeout(session.sizeTimer);
+        session.sizeTimer = setTimeout(bind(() => sendTerminalResize(session)), 60); // Dragging must not flood the shell.
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-list.js */
+    // The list beside the screens. It appears with the second terminal, or with the first row another part adds:
+    //
+    //   const row = addTerminalItem({
+    //     id, order                      rows with a lower order stand first, all of them above the terminals
+    //     sign                           name of an icon, 'loading' for a spinner
+    //     label, title                   text, and the text of the tooltip
+    //     trailing, tone                 short text at the end of the row, and its colour: 'success', 'warning', 'danger'
+    //     menu()                         items for its context menu
+    //     mount(host)                    builds its screen, called when it is shown for the first time
+    //     show(), hide(), focus()        its screen comes, goes, gets the keyboard
+    //     search()                       { term, host }: the xterm to search in, and the element the search bar floats in
+    //     close(), closeLabel            what the cross and Delete do, without close() there is no cross
+    //     dispose()                      it is removed, or the window closes
+    //   })
+    //   row.update({ label, ... })   row.remove()   showTerminalItem(id, { focus: true })
+
+    function terminalItems() {
+        if (!state.terminalItems) state.terminalItems = [];
+        return state.terminalItems;
+    }
+
+    function activeTerminalItem() {
+        return (state.activeTerminalItem && terminalItems().find(item => item.id === state.activeTerminalItem)) || null;
+    }
+
+    function callTerminalItem(item, name, ...args) {
+        const fn = item[name];
+        return callExtension(`${name}() of terminal row "${item.id}"`, fn && fn.bind(item), undefined, ...args);
+    }
+
+    function addTerminalItem(definition) {
+        const instance = state;
+        const list = terminalItems();
+        const item = Object.assign({ order: 0, sign: 'run', label: '' }, definition);
+        const live = fn => (...args) => (isLiveInstance(instance) && list.includes(item) ? runWithInstance(instance, () => fn(...args)) : undefined);
+        const dispose = () => {
+            callTerminalItem(item, 'dispose');
+            if (item.host) item.host.remove();
+        };
+        const unregister = registerDisposer(() => runWithInstance(instance, dispose));
+        list.push(item);
+        list.sort((a, b) => a.order - b.order);
+        renderTerminal();
         return {
-            cursorBlink: true, convertEol: true, fontFamily: font || 'monospace', fontSize: 12.5, lineHeight: 1.15,
-            theme: terminalTheme(), minimumContrastRatio: 4.5 // Programs combine the colours freely.
+            update: live(changes => {
+                Object.assign(item, changes, { id: item.id });
+                renderTerminal();
+            }),
+            remove: live(() => {
+                const shown = activeTerminalItem() === item;
+                unregister();
+                dispose();
+                list.splice(list.indexOf(item), 1);
+                if (shown) state.activeTerminalItem = '';
+                startTerminal();
+                renderTerminal();
+                fitTerminals();
+            })
         };
     }
 
-    // quiet: it started by itself, so the keyboard stays where it is.
-    function connectTerminalSession(index, quiet) {
-        const screen = shellPart('[data-terminal-screen]');
-        if (!canWrite() || !screen || !window.Terminal) return;
-        const session = state.terminalSessions[index];
-        if (!session) return;
-        try {
-            const term = new window.Terminal(terminalOptions());
-            const instance = state;
-            let terminalDisposed = false;
-            let unregister = () => {};
-            const pane = document.createElement('div');
-            pane.className = 'cs-terminal-pane';
-            screen.appendChild(pane);
-            session.pane = pane;
-            session.dispose = () => {
-                if (terminalDisposed) return;
-                terminalDisposed = true;
-                unregister();
-                if (session.dataSubscription) session.dataSubscription.dispose();
-                session.dataSubscription = null;
-                if (session.ws) {
-                    session.ws.onopen = session.ws.onmessage = session.ws.onerror = session.ws.onclose = null;
-                    endTerminalSocket(session.ws);
-                }
-                session.ws = null;
-                term.dispose();
-                pane.remove();
-            };
-            unregister = registerDisposer(session.dispose);
-            if (window.FitAddon && window.FitAddon.FitAddon) {
-                const fitAddon = new window.FitAddon.FitAddon();
-                term.loadAddon(fitAddon);
-                session.fitAddon = fitAddon;
-            }
-            term.open(pane);
-            session.term = term;
-            const fitTarget = session.fitAddon;
-            if (fitTarget) fitTarget.fit();
-            term.writeln(tr('codeStudio.title', 'Code Studio') + ' - ' + shellName(index) + workspaceTerminalBanner());
-            const ws = new WebSocket(workspaceSocketURL('/api/code-studio/terminal', instance)); // Ws=<id>
-            ws.binaryType = 'arraybuffer';
-            session.ws = ws;
-            syncTerminalAliases();
-            ws.onopen = bindInstance(instance, () => {
-                if (!state.terminalSessions.includes(session)) return;
-                terminalSessionStatus(session, session.lineMode ? 'codeStudio.terminalLineMode' : 'codeStudio.running');
-                const termDataDispose = term.onData(bindInstance(instance, data => {
-                    if (!canWrite() || ws.readyState !== WebSocket.OPEN) return;
-                    ws.send(new TextEncoder().encode(data));
-                }));
-                if (termDataDispose && typeof termDataDispose.dispose === 'function') {
-                    session.dataSubscription = termDataDispose;
-                }
-                sendTerminalResize(session);
-                (session.waiting || []).forEach(text => writeTerminalBytes(text, session));
-                session.waiting = null;
-            });
-            ws.onmessage = bindInstance(instance, event => {
-                if (terminalDisposed) return;
-                if (event.data instanceof ArrayBuffer) {
-                    term.write(new Uint8Array(event.data));
-                    return;
-                }
-                const text = String(event.data);
-                if (!session.lineMode && text === '{"type":"line"}') {
-                    session.lineMode = true;
-                    terminalSessionStatus(session, 'codeStudio.terminalLineMode');
-                    return;
-                }
-                term.write(text);
-            });
-            ws.onerror = bindInstance(instance, () => {
-                terminalSessionStatus(session, 'codeStudio.terminalUnavailable');
-            });
-            ws.onclose = bindInstance(instance, () => {
-                if (session.dataSubscription) session.dataSubscription.dispose();
-                session.dataSubscription = null;
-                terminalSessionStatus(session, 'codeStudio.stopped');
-                workspaceTerminalClosed(); // A closed remote shell may mean a broken SSH connection
-            });
-            renderTerminal();
-            mountActiveTerminalSession(session, quiet);
-        } catch (err) {
-            if (session.dispose) session.dispose();
-            terminalSessionStatus(session, 'codeStudio.terminalUnavailable');
+    function showTerminalItem(id, { focus = false } = {}) {
+        const item = terminalItems().find(entry => entry.id === id);
+        if (!item) return;
+        const before = activeTerminalItem();
+        showView('terminal');
+        const main = shellPart('.cs-terminal-main');
+        if (!main) return;
+        if (before && before !== item) hideTerminalItem(before);
+        state.activeTerminalItem = id;
+        closeTerminalFind();
+        if (!item.host) {
+            item.host = document.createElement('div');
+            item.host.className = 'cs-terminal-item';
+            main.append(item.host);
+            callTerminalItem(item, 'mount', item.host);
         }
-    }
-
-    function switchTerminalSession(index) {
-        const session = state.terminalSessions[index];
-        if (!session) return;
-        state.activeTerminalSession = index;
+        item.host.hidden = false;
         renderTerminal();
-        mountActiveTerminalSession(session);
+        callTerminalItem(item, 'show');
+        if (focus) callTerminalItem(item, 'focus');
     }
 
-    function mountActiveTerminalSession(session, quiet) {
-        state.terminalSessions.forEach(item => {
-            if (item.pane) item.pane.hidden = item !== session;
-        });
-        if (session && session.term && session.pane?.isConnected && viewIsVisible('terminal')) {
-            if (session.fitAddon) session.fitAddon.fit();
-            if (!quiet) session.term.focus();
-        }
-        syncTerminalAliases();
-        sendTerminalResize(session);
+    function hideTerminalItem(item) {
+        if (!item || !item.host || item.host.hidden) return;
+        item.host.hidden = true;
+        callTerminalItem(item, 'hide');
     }
 
-    function addTerminalSession() {
-        if (!canWrite()) return;
-        if (!viewIsVisible('terminal')) {
-            const started = state.terminalSessions.length;
-            showView('terminal');
-            if (!started && state.terminalSessions.length) { focusView('terminal'); return; } // Showing it opened the first one.
-        }
-        const index = state.terminalSessions.length;
-        state.terminalSessions.push(newTerminalSession(index));
-        state.activeTerminalSession = index;
-        connectTerminalSession(index);
+    /* ---- Rows ---- */
+
+    // All rows as the list shows them. The number of a terminal is its place in state.terminalSessions.
+    function terminalRows() {
+        const item = activeTerminalItem();
+        const sessions = state.terminalSessions;
+        return [
+            ...terminalItems().map(entry => ({ key: `item:${entry.id}`, item: entry, active: entry === item })),
+            ...sessions.map((session, index) => {
+                const same = at => sessions[at] && sessions[at].group === session.group;
+                const split = same(index - 1) ? (same(index + 1) ? 'middle' : 'last') : same(index + 1) ? 'first' : null;
+                return { key: `shell:${session.id}`, session, index, split, active: !item && index === state.activeTerminalSession };
+            })
+        ];
     }
 
-    // A new shell in the place of one that has ended.
-    function restartTerminalSession() {
-        const index = state.activeTerminalSession || 0;
-        const session = state.terminalSessions[index];
-        if (!session || !canWrite()) return;
-        if (session.dispose) session.dispose();
-        if (state.runSession === session) state.runSession = null;
-        state.terminalSessions[index] = Object.assign(newTerminalSession(index), { name: session.name });
-        connectTerminalSession(index);
+    function wireTerminalList(list) {
+        list.addEventListener('keydown', bind(event => onTerminalListKey(event, list)));
+        list.addEventListener('contextmenu', bind(event => {
+            const row = terminalRowOf(event.target);
+            if (!row || event.target.closest('input')) return;
+            event.preventDefault();
+            const items = () => (row.item ? callTerminalItem(row.item, 'menu') || [] : terminalRowMenu(row.session));
+            openMenu(event, items, { label: row.item ? row.item.label : terminalName(row.session) });
+        }));
     }
 
-    function closeTerminalSession(index) {
-        const session = state.terminalSessions[index];
-        if (!session) return;
-        const active = activeTerminalSession();
-        if (session && session.dispose) session.dispose();
-        state.terminalSessions.splice(index, 1);
-        if (state.runSession === session) state.runSession = null;
-        if (!state.terminalSessions.length) {
-            state.activeTerminalSession = 0;
-            syncTerminalAliases();
-            renderTerminal();
-        } else {
-            state.activeTerminalSession = active !== session ? state.terminalSessions.indexOf(active) : Math.min(index, state.terminalSessions.length - 1);
-            switchTerminalSession(state.activeTerminalSession);
-        }
+    function terminalRowOf(target) {
+        const element = target.closest('.cs-terminal-row');
+        return element ? terminalRows().find(row => row.key === element.dataset.key) : null;
     }
 
-    function writeTerminalLine(line, session = activeTerminalSession()) {
-        if (session && !state.terminalSessions.includes(session)) return;
-        if (session && session.term) {
-            String(line || '').split('\n').forEach(part => session.term.writeln(part));
+    function openTerminalRow(row, quiet) {
+        if (row.item) {
+            showTerminalItem(row.item.id, { focus: !quiet });
             return;
         }
-        // Without a terminal the message goes where it can be read later.
-        if (line) appendOutput(line, tr('codeStudio.title', 'Code Studio'));
+        switchTerminalSession(row.index, quiet);
     }
 
-    registerView({
-        id: 'terminal', dock: 'bottom', order: 10, icon: 'terminal', shortcut: 'Ctrl+J',
-        title: () => tr('codeStudio.panelTerminal', 'Terminal'),
-        mount: mountTerminalView
-    });
+    function closeTerminalRow(row, quiet) {
+        if (row.item) callTerminalItem(row.item, 'close');
+        else closeTerminalSession(row.index, quiet);
+    }
 
-    on('settings', payload => {
-        if (!payload || payload.source !== 'theme') return;
-        const theme = state.terminalSessions.length ? terminalTheme() : null;
-        state.terminalSessions.forEach(session => { if (session.term) session.term.options.theme = theme; });
-    });
+    // The arrow keys show the next one and stay in the list, Enter goes into it.
+    function onTerminalListKey(event, list) {
+        const row = terminalRowOf(event.target);
+        if (!row || event.target.closest('input') || event.altKey || event.ctrlKey || event.metaKey) return;
+        const rows = terminalRows();
+        const at = rows.findIndex(other => other.key === row.key);
+        const next = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: rows.length - 1 }[event.key];
+        const onRow = event.target.matches('.cs-terminal-row');
+        const focusRow = () => {
+            const active = list.querySelector('[aria-selected="true"]');
+            if (active && !list.hidden) active.focus();
+            else focusTerminal();
+        };
+        if (next !== undefined) {
+            if (rows[next]) openTerminalRow(rows[next], true);
+            focusRow();
+        } else if (onRow && (event.key === 'Enter' || event.key === ' ')) openTerminalRow(row);
+        else if (event.key === 'Delete') {
+            closeTerminalRow(row, true);
+            focusRow();
+        } else if (event.key === 'F2' && row.session) renameTerminal(row.session);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    function renderTerminalList(list) {
+        const rows = terminalRows();
+        syncChildren(list, rows, createTerminalRow, updateTerminalRow);
+        list.hidden = !terminalItems().length && rows.length < 2;
+    }
+
+    function createTerminalRow({ key, item }) {
+        const row = document.createElement('div');
+        row.className = 'cs-row cs-terminal-row';
+        row.setAttribute('role', 'tab');
+        row.innerHTML = `<span class="cs-terminal-row-icon"></span><span class="cs-row-label"></span><span class="cs-row-end cs-terminal-row-end"></span><button type="button" class="cs-iconbtn is-small" data-terminal-close tabindex="-1">${csIcon('close', 12)}</button>`;
+        const current = () => terminalRows().find(other => other.key === key);
+        row.addEventListener('click', bind(event => {
+            const now = current();
+            if (!now || event.target.closest('input')) return;
+            if (event.target.closest('[data-terminal-close]')) closeTerminalRow(now);
+            else openTerminalRow(now);
+        }));
+        if (!item) row.addEventListener('dblclick', bind(event => {
+            const now = current();
+            if (now && !event.target.closest('button, input')) renameTerminal(now.session);
+        }));
+        // The middle button closes, as with the tabs.
+        row.addEventListener('mousedown', event => { if (event.button === 1) event.preventDefault(); });
+        row.addEventListener('auxclick', bind(event => { if (event.button === 1 && current()) closeTerminalRow(current()); }));
+        return row;
+    }
+
+    function updateTerminalRow(row, { item, session, index, split, active }) {
+        const busy = !!session && terminalIsBusy(session);
+        const program = busy ? session.activity.command : '';
+        const name = item ? item.label : terminalName(session);
+        const place = session && workspaceIsRemote() ? workspaceHostLabel() : '';
+        const sign = item ? item.sign : session.status === 'closed' ? 'warning' : busy ? 'run' : 'terminal';
+        const icon = row.querySelector('.cs-terminal-row-icon');
+        const end = row.querySelector('.cs-terminal-row-end');
+        const close = row.querySelector('[data-terminal-close]');
+        const closeText = item ? item.closeLabel || tr('codeStudio.closeTerminal', 'Close {{name}}', { name }) : tr('codeStudio.closeTerminal', 'Close {{name}}', { name });
+        setAttribute(row, 'data-terminal-tab', session ? index : null);
+        setAttribute(row, 'data-terminal-item', item ? item.id : null);
+        setAttribute(row, 'data-split', split);
+        setAttribute(row, 'aria-selected', String(active));
+        row.tabIndex = active ? 0 : -1;
+        icon.classList.toggle('cs-loader', sign === 'loading');
+        setIcon(icon, sign === 'loading' ? '' : sign, 14);
+        setAttribute(icon, 'data-cs-tone', item ? item.tone || null : busy ? 'success' : null);
+        if (!row.querySelector('.cs-terminal-rename')) setText(row.querySelector('.cs-row-label'), name);
+        setText(end, item ? String(item.trailing || '') : place);
+        setAttribute(end, 'data-cs-tone', item && item.tone || null);
+        setAttribute(row, 'title', item ? item.title || name : [place ? `${place}: ${name}` : name, program || (session.status === 'closed' && session.end ? terminalEndText(session.end) : '')].filter(Boolean).join('\n'));
+        close.hidden = !!item && typeof item.close !== 'function';
+        setAttribute(close, 'title', closeText);
+        setAttribute(close, 'aria-label', closeText);
+    }
+
+    /* ---- Renaming ---- */
+
+    function renameTerminal(session = activeTerminalSession()) {
+        const list = shellPart('[data-terminal-list]');
+        const row = list && !list.hidden && session ? list.querySelector(`[data-key="shell:${session.id}"]`) : null;
+        if (!row || row.querySelector('.cs-terminal-rename')) return;
+        const label = row.querySelector('.cs-row-label');
+        const input = document.createElement('input');
+        input.className = 'cs-field cs-terminal-rename';
+        input.value = terminalName(session);
+        input.maxLength = 60;
+        input.spellcheck = false;
+        input.setAttribute('aria-label', tr('codeStudio.terminalName', 'Name of the terminal'));
+        label.hidden = true;
+        label.after(input);
+        let done = false;
+        const finish = (save, focus) => {
+            if (done) return;
+            done = true;
+            const name = input.value.replace(/\s+/g, ' ').trim();
+            if (save) session.name = name === shellName(session.number - 1) ? '' : name;
+            input.remove();
+            label.hidden = false;
+            renderTerminal();
+            if (focus) row.focus();
+        };
+        input.addEventListener('keydown', bind(event => {
+            event.stopPropagation();
+            if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
+            event.preventDefault();
+            finish(event.key === 'Enter', true);
+        }));
+        input.addEventListener('blur', bind(() => finish(true, false)));
+        input.focus();
+        input.select();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-links.js */
+    // Links in the output: web addresses, and files of the project with their place. They open with Ctrl or Command and a click,
+    // on a touch screen with a tap, and from the context menu, because a plain click belongs to selecting. A screen that is
+    // no session passes { term, pane, base }: base is the folder its program runs in, from the project root on.
+
+    const TERMINAL_LINK_ROWS = 40;   // rows of one long line that are read at most
+
+    function terminalLinkProvider(screen) {
+        const instance = state;
+        return {
+            provideLinks(row, done) {
+                if (!isLiveInstance(instance)) {
+                    done(undefined);
+                    return;
+                }
+                const { text, cells } = terminalRowText(screen.term, row - 1);
+                const found = TERMINAL_MODEL.findLinks(text).filter(link => cells[link.start] && cells[link.end - 1]);
+                const give = () => done(runWithInstance(instance, () => found.map(link => terminalLink(screen, link, text, cells)).filter(Boolean)));
+                // The names of the files are fetched once somebody points at one.
+                if (!found.some(link => link.path) || runWithInstance(instance, projectFiles).length) give();
+                else runAsyncStep(instance, () => refreshProjectIndex()).then(give, give);
+            }
+        };
+    }
+
+    // The whole line a row belongs to, and the place of each character on the screen.
+    function terminalRowText(term, row) {
+        const buffer = term.buffer.active;
+        const cells = [];
+        let text = '';
+        let from = row;
+        while (from > 0 && row - from < TERMINAL_LINK_ROWS && buffer.getLine(from)?.isWrapped) from -= 1;
+        for (let y = from; y < row + TERMINAL_LINK_ROWS; y += 1) {
+            const line = buffer.getLine(y);
+            if (!line || (y > from && !line.isWrapped)) break;
+            for (let x = 0; x < Math.min(line.length, term.cols); x += 1) {
+                const cell = line.getCell(x);
+                if (!cell.getWidth()) continue; // the second half of a wide character
+                const chars = cell.getChars() || ' ';
+                text += chars;
+                for (let unit = 0; unit < chars.length; unit += 1) cells.push({ x: x + 1, y: y + 1 });
+            }
+        }
+        return { text, cells };
+    }
+
+    function terminalLink(screen, link, text, cells) {
+        const files = link.path ? terminalFiles(link, screen.base) : [];
+        if (link.path && !files.length) return null;
+        const instance = state;
+        const shown = text.slice(link.start, link.end);
+        const open = event => runWithInstance(instance, () => (link.url ? openWebAddress(link.url) : openTerminalPlace(event, files, link)));
+        return {
+            text: shown,
+            range: { start: cells[link.start], end: cells[link.end - 1] },
+            activate: event => { if (terminalLinkWanted(event)) open(event); },
+            hover: () => runWithInstance(instance, () => markTerminalLink(screen, { url: link.url, text: link.url || shown, open })),
+            leave: () => markTerminalLink(screen, null)
+        };
+    }
+
+    // An address a program has put behind its own words. xterm lets nothing but http and https through.
+    function terminalLinkHandler() {
+        const instance = state;
+        const screenOf = event => state.terminalSessions.find(({ pane }) => pane && pane.contains(event.target));
+        return {
+            allowNonHttpProtocols: false,
+            activate: (event, url) => { if (terminalLinkWanted(event)) runWithInstance(instance, () => openWebAddress(url)); },
+            // Its words may say something else, so the tooltip names the address.
+            hover: (event, url) => runWithInstance(instance, () => markTerminalLink(screenOf(event), { url, text: url, open: () => openWebAddress(url) })),
+            leave: event => runWithInstance(instance, () => markTerminalLink(screenOf(event), null))
+        };
+    }
+
+    function terminalLinkWanted(event) {
+        return event.ctrlKey || event.metaKey || window.matchMedia('(hover: none)').matches;
+    }
+
+    function markTerminalLink(screen, link) {
+        if (!screen || !screen.pane) return;
+        screen.link = link;
+        setAttribute(screen.pane, 'title', link ? `${link.text}\n${tr('codeStudio.linkHint', '{{keys}} opens it', { keys: shortcutText('Ctrl+Click') })}` : null);
+    }
+
+    // For the context menu: the link the pointer stands on.
+    function terminalLinkUnder(screen) {
+        return screen.link || null;
+    }
+
+    function openWebAddress(url) {
+        if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // Names from the project root on. A file with a place that the list of files leaves out, such as one Git ignores, still
+    // opens when its name is complete.
+    function terminalFiles({ path, line }, base = '') {
+        const workspace = activeWorkspace();
+        const roots = [WORKSPACE_ROOT, workspace.root, WS_MODEL.displayRoot(workspace)];
+        const files = projectFiles();
+        const known = TERMINAL_MODEL.resolveFile(path, { files, base, roots });
+        const name = path.replace(/^file:\/\//, '');
+        if (known.length || !line || !name.includes('/') || /(?:^|\/)\.\.(?:\/|$)/.test(name)) return known;
+        const root = roots.find(entry => entry && name.startsWith(entry.replace(/\/+$/, '') + '/'));
+        const inside = root ? name.slice(root.replace(/\/+$/, '').length + 1) : /^[~/]/.test(name) ? '' : [base, name.replace(/^\.\//, '')].filter(Boolean).join('/');
+        return /[^/]\.[a-z]\w*$/i.test(inside) ? [inside] : [];
+    }
+
+    function openTerminalPlace(event, files, { line, column }) {
+        const go = file => {
+            const path = desktopToCodeStudioPath(file);
+            return line ? openSearchResult(path, line, column || 1) : openFile(path, true);
+        };
+        if (files.length === 1) return go(files[0]);
+        return openMenu(event, files.slice(0, 30).map(file => ({ label: baseName(file), badge: file, hint: file.slice(0, -baseName(file).length - 1), run: () => go(file) })), {
+            label: tr('codeStudio.openPlace', 'Open the place')
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-input.js */
+    // Keys, clipboard and mouse in the terminal. Ctrl+C copies a selection and interrupts without one, Ctrl+V pastes. A program
+    // that fills the screen gets both keys, as in every terminal; Ctrl+Shift+C and Ctrl+Shift+V always belong to the
+    // clipboard. What a program prints can never reach the clipboard: xterm has no handler for that sequence (OSC 52).
+
+    const TERMINAL_PASTE_SHOWN = 12;     // lines of a paste the question shows
+
+    function wireTerminalInput(session) {
+        const { term, pane } = session;
+        const instance = state;
+        const host = pane.querySelector('.cs-terminal-host');
+        term.attachCustomKeyEventHandler(event => runWithInstance(instance, () => terminalKey(session, event)));
+        // Before xterm, which would send several lines without asking.
+        host.addEventListener('paste', bind(event => {
+            event.preventDefault();
+            event.stopPropagation();
+            pasteIntoTerminal(session, event.clipboardData ? event.clipboardData.getData('text/plain') : '');
+        }), true);
+        host.addEventListener('contextmenu', bind(event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const link = terminalLinkUnder(session);
+            openMenu(event, () => terminalScreenMenu(session, link), { label: tr('codeStudio.panelTerminal', 'Terminal'), returnFocus: term.textarea });
+        }));
+    }
+
+    // The answer tells xterm whether the key is for the shell.
+    function terminalKey(session, event) {
+        const { term } = session;
+        const env = studioKeyboard();
+        const is = shortcut => window.CodeStudioShortcutKeys.matches(event, shortcut, env);
+        const fullScreen = term.buffer.active.type === 'alternate';
+        const take = run => {
+            if (event.type !== 'keydown') return false;
+            event.preventDefault();
+            run();
+            return false;
+        };
+        if (is('Ctrl+Shift+C') || (is('Ctrl+C') && term.hasSelection())) return take(() => copyTerminalSelection(session));
+        if (is('Ctrl+F') && !fullScreen) return take(openTerminalFind);
+        if (session.status === 'closed') return terminalKeyWhenClosed(session, event);
+        // Without a word of xterm the browser starts the paste itself, and that needs no permission.
+        if (is('Ctrl+Shift+V')) return false;
+        return is('Ctrl+V') ? fullScreen && !env.mac : true;
+    }
+
+    // Without a shell the keys are free again: Enter connects, Tab goes on to the buttons of the note.
+    function terminalKeyWhenClosed(session, event) {
+        if (event.type === 'keydown' && event.key === 'Enter' && !event.ctrlKey && !event.altKey && !event.metaKey && session.end && !session.end.returns) {
+            event.preventDefault();
+            restartTerminalSession(session);
+        }
+        return false;
+    }
+
+    /* ---- Clipboard ---- */
+
+    async function copyTerminalSelection(session) {
+        const instance = state;
+        const { term } = session;
+        const text = term.getSelection();
+        if (!text) return;
+        const copied = await writeClipboardText(text, term.textarea);
+        if (!isLiveInstance(instance)) return;
+        if (copied) term.clearSelection();
+        runWithInstance(instance, () => flashClipboard(copied));
+    }
+
+    // For the menu. Only the keyboard may read the clipboard without a permission.
+    async function pasteFromClipboard(session) {
+        const instance = state;
+        let text = null;
+        try { text = await navigator.clipboard.readText(); } catch (_) {}
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            if (text !== null) pasteIntoTerminal(session, text);
+            else flashStatus(tr('codeStudio.pasteFailed', 'The browser does not allow it here. Use {{keys}}.', { keys: shortcutText('Ctrl+V') }));
+            session.term.focus();
+        });
+    }
+
+    // A shell that knows pasted text shows several lines and waits for Enter. Any other would run each line at once, so there
+    // the user is asked before.
+    async function pasteIntoTerminal(session, raw) {
+        const instance = state;
+        const { term } = session;
+        const { text, lines } = TERMINAL_MODEL.cleanPaste(raw);
+        if (!text || !canWrite() || session.status !== 'open') return;
+        if (lines > 1 && !term.modes.bracketedPasteMode) {
+            const shown = text.split('\n').slice(0, TERMINAL_PASTE_SHOWN);
+            const answer = await askChoice({
+                title: tr('codeStudio.pasteLinesTitle', 'Paste {{count}} lines?', { count: formatNumber(lines) }),
+                message: tr('codeStudio.pasteLinesText', 'Here every line runs at once, without Enter.'),
+                details: lines > shown.length ? [...shown, '…'] : shown,
+                choices: [{ id: 'paste', kind: 'primary', label: tr('codeStudio.paste', 'Paste') }]
+            });
+            if (answer !== 'paste' || !isLiveInstance(instance) || !canWrite(instance)) return;
+        }
+        term.scrollToBottom();
+        term.paste(text);
+        term.focus();
+    }
+
+    // Types the command and leaves Enter to the user. Text with control characters is refused, since a line break among them
+    // would run it. True when it stands there.
+    async function prepareInTerminal(text) {
+        const instance = state;
+        const command = TERMINAL_MODEL.plainCommand(text);
+        if (!command || !canWrite()) return false;
+        showView('terminal');
+        const free = terminalForRun();
+        if (!free) addTerminalSession();
+        else if (free.status === 'closed') restartTerminalSession(free);
+        else switchTerminalSession(state.terminalSessions.indexOf(free));
+        const session = activeTerminalSession();
+        if (!session || !session.ws) return false;
+        writeTerminalBytes(command, session);
+        runWithInstance(instance, focusTerminal);
+        return true;
+    }
+
+    /* ---- Menus ---- */
+
+    function terminalScreenMenu(session, link) {
+        const { term } = session;
+        const open = session.status === 'open' && canWrite();
+        const items = [
+            { label: tr('desktop.copy', 'Copy'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), disabled: !term.hasSelection(), run: () => copyTerminalSelection(session) },
+            { label: tr('codeStudio.paste', 'Paste'), icon: 'paste', shortcut: shortcutText('Ctrl+V'), disabled: !open, run: () => pasteFromClipboard(session) },
+            { label: tr('codeStudio.selectAll', 'Select All'), run: () => term.selectAll() },
+            { type: 'separator' },
+            ...terminalCommandMenu(['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
+        ];
+        return link ? [{ label: link.url ? tr('codeStudio.openLink', 'Open the address') : tr('codeStudio.openPlace', 'Open the place'), icon: link.url ? 'external' : 'file', hint: link.text, run: event => link.open(event) }, { type: 'separator' }, ...items] : items;
+    }
+
+    // The button at the end of the head.
+    function terminalMenu() {
+        return terminalCommandMenu(['terminal-find', 'terminal-clear', '-', 'terminal-rename', 'terminal-close']);
+    }
+
+    function terminalRowMenu(session) {
+        const index = () => state.terminalSessions.indexOf(session);
+        const show = () => { if (index() !== state.activeTerminalSession || activeTerminalItem()) switchTerminalSession(index()); };
+        return [
+            { label: tr('codeStudio.rename', 'Rename'), icon: 'rename', shortcut: 'F2', run: () => renameTerminal(session) },
+            { label: tr('codeStudio.terminalSplit', 'Split Terminal'), icon: 'split-right', disabled: !canSplitTerminal(session), reason: whyNotSplitTerminal(session), run: () => { show(); splitTerminalSession(); } },
+            { type: 'separator' },
+            { label: tr('desktop.close', 'Close'), icon: 'close', shortcut: shortcutText('Delete'), run: () => closeTerminalSession(index()) }
+        ];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-find.js */
+    // Search in the output of a terminal: the bar of the editor, over the screen with the keyboard. What was printed last is
+    // the most likely thing to look for, so the search begins at the end and Enter goes up.
+
+    const TERMINAL_FIND_LIMIT = 1000;    // from here on the addon marks nothing more and knows no position
+    // Button in the field: the option of the addon, icon, and its key together with Alt.
+    const TERMINAL_FIND_OPTIONS = { caseSensitive: ['case', 'KeyC'], wholeWord: ['whole-word', 'KeyW'], regex: ['regex', 'KeyR'] };
+    const terminalSearchAddons = new WeakMap();
+
+    // What there is to search in: { term, host }.
+    function terminalFindScreen() {
+        const item = activeTerminalItem();
+        if (item) return typeof item.search === 'function' ? callTerminalItem(item, 'search') || null : null;
+        const session = activeTerminalSession();
+        return session && session.term ? { term: session.term, host: session.pane } : null;
+    }
+
+    function openTerminalFind() {
+        const screen = terminalFindScreen();
+        if (!screen || !window.SearchAddon) return;
+        const selected = screen.term.getSelection();
+        let find = state.terminalFind;
+        if (!find || find.term !== screen.term) {
+            closeTerminalFind();
+            find = state.terminalFind = { ...screen, options: {}, ...(state.terminalFindLast || {}), index: -1, count: 0 };
+            find.bar = createTerminalFindBar(find);
+            screen.host.append(find.bar);
+            find.results = terminalSearch(find.term).onDidChangeResults(bind(({ resultIndex, resultCount }) => {
+                find.index = resultIndex;
+                find.count = resultCount;
+                renderTerminalFind(find);
+            }));
+        }
+        if (selected && !selected.includes('\n') && selected.trim()) find.query = selected.trim();
+        const input = find.bar.querySelector('input');
+        input.value = find.query || '';
+        input.focus();
+        input.select();
+        findInTerminal('type');
+    }
+
+    function closeTerminalFind(back) {
+        const find = state.terminalFind;
+        if (!find) return;
+        state.terminalFind = null;
+        state.terminalFindLast = { query: find.query, options: find.options };
+        find.results.dispose();
+        find.bar.remove();
+        if (!find.term.element) return;
+        terminalSearch(find.term).clearDecorations();
+        if (back) find.term.focus();
+    }
+
+    function terminalSearch(term) {
+        if (!terminalSearchAddons.has(term)) {
+            const addon = new window.SearchAddon.SearchAddon({ highlightLimit: TERMINAL_FIND_LIMIT });
+            term.loadAddon(addon);
+            terminalSearchAddons.set(term, addon);
+        }
+        return terminalSearchAddons.get(term);
+    }
+
+    // where: 'up', 'down', or 'type' for the nearest place while the text changes.
+    function findInTerminal(where) {
+        const find = state.terminalFind;
+        if (!find || !find.term.element) return;
+        const addon = terminalSearch(find.term);
+        find.invalid = false;
+        if (find.options.regex) try { RegExp(find.query); } catch (_) { find.invalid = true; }
+        if (!find.query || find.invalid) {
+            addon.clearDecorations();
+            find.term.clearSelection();
+            find.count = 0;
+            renderTerminalFind(find);
+            return;
+        }
+        const mark = resolveColor('--cs-find');
+        const active = resolveColor('--cs-find-active');
+        const border = resolveColor('--cs-warning');
+        const options = {
+            ...find.options, incremental: where === 'type',
+            decorations: { matchBackground: mark, matchOverviewRuler: border, activeMatchBackground: active, activeMatchBorder: border, activeMatchColorOverviewRuler: border }
+        };
+        const found = where === 'down' ? addon.findNext(find.query, options) : addon.findPrevious(find.query, options);
+        if (!found) find.count = 0;
+        renderTerminalFind(find);
+    }
+
+    // The colours of the marks are part of them.
+    function refreshTerminalFind() {
+        if (!state.terminalFind) return;
+        terminalSearch(state.terminalFind.term).clearDecorations();
+        findInTerminal('type');
+    }
+
+    /* ---- The bar ---- */
+
+    function createTerminalFindBar(find) {
+        const bar = document.createElement('div');
+        const button = (hook, icon, label, keys) => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(`${label} (${shortcutText(keys)})`)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
+        const label = tr('codeStudio.terminalFind', 'Find in Terminal');
+        const words = { caseSensitive: tr('codeStudio.findCase', 'Match case'), wholeWord: tr('codeStudio.findWholeWord', 'Match whole word'), regex: tr('codeStudio.findRegex', 'Use regular expression') };
+        bar.className = 'cs-find-widget cs-terminal-find';
+        bar.dataset.terminalFind = '';
+        bar.setAttribute('role', 'search');
+        bar.setAttribute('aria-label', label);
+        bar.innerHTML = `<div class="cs-field"><input type="text" placeholder="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" aria-label="${esc(label)}" spellcheck="false" autocomplete="off" autocapitalize="off">${
+            Object.entries(TERMINAL_FIND_OPTIONS).map(([id, [icon, code]]) => button(`data-terminal-find-option="${id}" aria-pressed="false"`, icon, words[id], 'Alt+' + code.slice(3))).join('')}</div>
+            <span class="cs-find-count" role="status"></span>
+            <div class="cs-find-steps">${button('data-terminal-find-step="up"', 'up', tr('codeStudio.findPrevious', 'Previous match'), 'Enter')}${button('data-terminal-find-step="down"', 'down', tr('codeStudio.findNext', 'Next match'), 'Shift+Enter')}</div>
+            ${button('data-terminal-find-close', 'close', tr('desktop.close', 'Close'), 'Escape')}`;
+        const input = bar.querySelector('input');
+        const toggle = id => {
+            find.options = { ...find.options, [id]: !find.options[id] };
+            findInTerminal('type');
+        };
+        input.addEventListener('input', bind(() => {
+            find.query = input.value;
+            findInTerminal('type');
+        }));
+        bar.addEventListener('click', bind(event => {
+            const pressed = event.target.closest('button');
+            if (!pressed) return;
+            const { terminalFindOption, terminalFindStep } = pressed.dataset;
+            if (terminalFindOption) toggle(terminalFindOption);
+            else if (terminalFindStep) findInTerminal(terminalFindStep);
+            else closeTerminalFind(true);
+        }));
+        bar.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+            const option = event.altKey && !event.ctrlKey && !event.metaKey && Object.keys(TERMINAL_FIND_OPTIONS).find(id => TERMINAL_FIND_OPTIONS[id][1] === event.code);
+            if (event.key === 'Escape') closeTerminalFind(true);
+            else if (option) toggle(option);
+            else if (plain && event.key === 'Enter' && event.target === input) findInTerminal(event.shiftKey ? 'down' : 'up');
+            else if (plain && event.key === 'F3') findInTerminal(event.shiftKey ? 'up' : 'down');
+            else if (window.CodeStudioShortcutKeys.matches(event, 'Ctrl+F', studioKeyboard())) input.select();
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+        const width = new ResizeObserver(() => bar.classList.toggle('is-narrow', bar.parentElement && bar.parentElement.clientWidth < 340));
+        width.observe(find.host);
+        return bar;
+    }
+
+    function terminalFindLabel({ query, invalid, count, index }) {
+        if (!query) return '';
+        if (invalid) return tr('codeStudio.findInvalid', 'Not valid');
+        if (!count) return tr('codeStudio.findNoResults', 'No results');
+        const total = formatNumber(count) + (count >= TERMINAL_FIND_LIMIT ? '+' : '');
+        return index >= 0 ? tr('codeStudio.findCounter', '{{current}} of {{total}}', { current: formatNumber(index + 1), total }) : tr('codeStudio.findMany', '{{count}} matches', { count: total });
+    }
+
+    function renderTerminalFind(find) {
+        const { bar, query, options, invalid, count } = find;
+        const label = bar.querySelector('.cs-find-count');
+        setText(label, terminalFindLabel(find));
+        label.classList.toggle('is-empty', !!query && !count);
+        setAttribute(bar.querySelector('input'), 'aria-invalid', invalid ? 'true' : null);
+        bar.querySelectorAll('[data-terminal-find-step]').forEach(button => { button.disabled = !count; });
+        bar.querySelectorAll('[data-terminal-find-option]').forEach(button => {
+            const on = !!options[button.dataset.terminalFindOption];
+            button.classList.toggle('is-active', on);
+            setAttribute(button, 'aria-pressed', String(on));
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/terminal-commands.js */
+    // Commands of the terminal, and what the rest of the studio asks it: where may a command run, and may the shells end?
+
+    const terminalScreenMissing = () => tr('codeStudio.terminalNone', 'No terminal is open.');
+
+    function whyNotSplitTerminal(session = activeTerminalSession()) {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (!session || activeTerminalItem()) return terminalScreenMissing();
+        return terminalFits(terminalGroup(session).length + 1) ? '' : tr('codeStudio.terminalSplitNarrow', 'There is not enough room beside it');
+    }
+
+    function canSplitTerminal(session) {
+        return !whyNotSplitTerminal(session);
+    }
+
+    function clearTerminal(session = activeTerminalSession()) {
+        if (!session || !session.term) return;
+        session.term.clear(); // The line with the prompt stays.
+        session.term.focus();
+    }
+
+    registerStudioCommands('run', [
+        ['terminal-split', () => tr('codeStudio.terminalSplit', 'Split Terminal'), {
+            icon: 'split-right', writes: true, words: ['second shell', 'side by side', 'terminal split', 'terminal teilen', 'zweite konsole', 'nebeneinander'],
+            when: () => viewIsVisible('terminal') && canSplitTerminal(), why: () => whyNotSplitTerminal() || terminalScreenMissing(), run: () => splitTerminalSession()
+        }],
+        ['terminal-find', () => tr('codeStudio.terminalFind', 'Find in Terminal'), {
+            icon: 'search', words: ['find in terminal', 'search output', 'im terminal suchen', 'ausgabe durchsuchen'],
+            when: () => viewIsVisible('terminal') && !!terminalFindScreen(), why: () => terminalScreenMissing(), run: () => openTerminalFind()
+        }],
+        ['terminal-clear', () => tr('codeStudio.terminalClear', 'Clear Terminal'), {
+            icon: 'trash', words: ['clear terminal', 'cls', 'clear screen', 'terminal leeren', 'bildschirm leeren'],
+            when: () => viewIsVisible('terminal') && !!activeTerminalSession() && !activeTerminalItem(), why: () => terminalScreenMissing(), run: () => clearTerminal()
+        }],
+        ['terminal-rename', () => tr('codeStudio.terminalRename', 'Rename Terminal'), {
+            icon: 'rename', words: ['rename terminal', 'name shell', 'terminal umbenennen', 'konsole benennen'],
+            when: () => viewIsVisible('terminal') && !activeTerminalItem() && state.terminalSessions.length > 1,
+            why: () => tr('codeStudio.terminalOnlyOne', 'Names help from the second terminal on'), run: () => renameTerminal()
+        }],
+        ['terminal-close', () => tr('codeStudio.terminalClose', 'Close Terminal'), {
+            icon: 'close', words: ['kill terminal', 'close terminal', 'end shell', 'terminal schließen', 'konsole beenden'],
+            when: () => viewIsVisible('terminal') && !!activeTerminalSession() && !activeTerminalItem(), why: () => terminalScreenMissing(), run: () => closeTerminalSession(state.activeTerminalSession)
+        }]
+    ]);
+
+    // Ctrl+F belongs to the terminal only while it has the keyboard, so it is no shortcut of the studio but stands in the menus.
+    function terminalCommandMenu(ids) {
+        return commandMenu(ids).map(item => (item.id === 'terminal-find' ? { ...item, shortcut: shortcutText('Ctrl+F') } : item));
+    }
+
+    // Half a command somebody has typed is not to be continued by another one.
+    function terminalHasText(session) {
+        const { activity } = session;
+        if (!activity.typing) return false;
+        return activity.keys === null ? terminalLine(session).trim() !== activity.prompt.trim() : activity.keys !== '';
+    }
+
+    // The session a command may be typed into: the active one, else another one where nothing runs, else one whose connection
+    // has ended, for restartTerminalSession(). null when a new one is needed.
+    function terminalForRun() {
+        const active = activeTerminalSession();
+        const sessions = [active, ...state.terminalSessions.filter(session => session !== active)].filter(session => session && session.term);
+        return sessions.find(session => session.status !== 'closed' && !terminalIsBusy(session) && !terminalHasText(session)) || sessions.find(session => session.status === 'closed') || null;
+    }
+
+    // The window is about to leave its workspace and with it the shells. True when nothing runs in them or the user agrees.
+    async function terminalSettle(target, next) {
+        const busy = target.terminalSessions.filter(terminalIsBusy);
+        if (!busy.length) return true;
+        const answer = await runWithInstance(target, () => askChoice({
+            title: busy.length === 1 ? tr('codeStudio.terminalEndOne', 'End the running program?') : tr('codeStudio.terminalEndMany', 'End {{count}} running programs?', { count: formatNumber(busy.length) }),
+            message: tr('codeStudio.terminalEndText', '{{workspace}} is opened next. What runs in the terminal of this workspace ends with it.', { workspace: workspaceDisplayLabel(next) }),
+            details: busy.map(session => [terminalName(session), session.activity.command].filter(Boolean).join(': ')),
+            choices: [{ id: 'end', kind: 'danger', label: tr('codeStudio.terminalEnd', 'End and open') }]
+        }));
+        return answer === 'end' && isLiveInstance(target);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/problems-model.js */
+// The rows of the problem list and the lines of the output, worked out without a page. Pure functions, see
+// problems-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioProblemsModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const KINDS = ['error', 'warning', 'info'];
+
+    // How many there are of each kind. What concerns the whole workspace counts as well.
+    function countKinds(problems) {
+        const counts = { error: 0, warning: 0, info: 0 };
+        problems.forEach(problem => { counts[problem.severity] += 1; });
+        return counts;
+    }
+
+    // Every word has to be in the message, the name of the file or the source.
+    function matchesFilter(problem, label, words) {
+        if (!words.length) return true;
+        const text = `${problem.message}\n${label}\n${problem.source}`.toLowerCase();
+        return words.every(word => text.includes(word));
+    }
+
+    // Flat rows for the list: the head of a file, then its problems by line. What belongs to no file comes first.
+    //   problems    as in state.problems
+    //   label       (file) => its name from the project root on, '' for the workspace
+    //   query       text of the filter
+    //   hidden      kinds that are switched off
+    //   folded      files that are folded
+    // Keys stay the same while lines move, so the row with the focus is still that problem after typing above it.
+    function problemRows({ problems, label, query = '', hidden = new Set(), folded = new Set() }) {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const groups = new Map();
+        let shown = 0;
+        problems.forEach(problem => {
+            const name = label(problem.file);
+            if (hidden.has(problem.severity) || !matchesFilter(problem, name, words)) return;
+            if (!groups.has(name)) groups.set(name, { name, path: name ? problem.file : '', items: [] });
+            groups.get(name).items.push(problem);
+            shown += 1;
+        });
+        const order = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+        const rows = Array.from(groups.values()).sort((a, b) => order(a.name, b.name)).flatMap(group => {
+            const open = !folded.has(group.name);
+            const head = { key: `file|${group.name}`, kind: 'file', name: group.name, path: group.path, open, counts: countKinds(group.items), count: group.items.length };
+            if (!open) return [head];
+            const seen = new Map();
+            const items = group.items.slice().sort((a, b) => a.line - b.line || a.column - b.column || KINDS.indexOf(a.severity) - KINDS.indexOf(b.severity));
+            return [head, ...items.map(problem => {
+                const same = `${group.name}|${problem.source}|${problem.message}`;
+                const number = seen.get(same) || 0;
+                seen.set(same, number + 1);
+                return { key: `${same}|${number}`, kind: 'problem', name: group.name, problem };
+            })];
+        });
+        return { rows, shown };
+    }
+
+    /* ---- Output ---- */
+
+    // Colours and cursor movements, as programs send them to a terminal.
+    const TERMINAL_CODES = /\x1b\[[0-?]*[ -\/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[ -\/]*[0-~]/g;
+
+    // The lines of a piece of output as plain text. Of a line that writes over itself, such as a progress bar, the last
+    // state counts. A line break at the end begins no new line.
+    function outputLines(text) {
+        const plain = String(text === null || text === undefined ? '' : text).replace(TERMINAL_CODES, '').replace(/\r+\n/g, '\n').replace(/\n+$/, '');
+        if (!plain) return [];
+        return plain.split('\n').map(line => (line.replace(/\r+$/, '').split('\r').pop() || '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''));
+    }
+
+    return { KINDS, countKinds, problemRows, outputLines };
+});
 
 ;
 /* ui/js/desktop/apps/code-studio/output.js */
-    // The output of checks and formatters, as a view of the bottom dock.
-    const MAX_OUTPUT_LINES = 500;
+    // The output of checks and formatters, as a view of the bottom dock. An entry of state.outputLines is one line:
+    // { id, text, source, at, first }. first begins what one call has brought, and only there the time and the source stand.
+    const MAX_OUTPUT_LINES = 5000;
+
+    let outputLineIds = 0;
 
     function appendOutput(text, source) {
         const entries = state.outputLines;
-        String(text == null ? '' : text).split('\n').forEach(line => {
-            if (!line && !entries.length) return;
-            entries.push({ text: line, source: source || '' });
-        });
-        while (entries.length > MAX_OUTPUT_LINES) entries.shift();
+        const at = Date.now();
+        window.CodeStudioProblemsModel.outputLines(text).forEach((line, index) => entries.push({ id: ++outputLineIds, text: line, source: source || '', at, first: index === 0 }));
+        if (entries.length > MAX_OUTPUT_LINES) entries.splice(0, entries.length - MAX_OUTPUT_LINES);
         if (viewIsVisible('output')) {
             renderOutputPanel();
             refreshHeads();
@@ -17459,39 +18950,127 @@
         refreshHeads();
     }
 
+    // Lines are only added and taken away at the top, so a selection in them survives. The view follows the output while its
+    // end is in sight.
     function renderOutputPanel() {
         const panel = viewHost('output');
         if (!panel) return;
+        const list = panel.querySelector('[data-output-list]');
         const entries = state.outputLines;
-        panel.innerHTML = entries.length
-            ? entries.map(entry => `<div class="cs-output-line"><span class="cs-output-source">${esc(entry.source)}</span><span class="cs-output-text">${esc(entry.text)}</span></div>`).join('')
-            : `<div class="cs-empty">${csIcon('output', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.noOutput', 'No output yet. Run the program or the checks to see its output here.'))}</div></div>`;
-        panel.scrollTop = panel.scrollHeight;
+        const atEnd = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 24;
+        const kept = entries.length ? entries[0].id : Infinity;
+        while (list.firstChild && Number(list.firstChild.dataset.line) < kept) list.firstChild.remove();
+        const last = list.lastChild ? Number(list.lastChild.dataset.line) : 0;
+        const added = document.createDocumentFragment();
+        entries.forEach(entry => { if (entry.id > last) added.append(createOutputLine(entry)); });
+        const grows = added.childNodes.length > 0;
+        list.append(added);
+        list.hidden = !entries.length;
+        panel.querySelector('[data-output-empty]').hidden = entries.length > 0;
+        if (grows && atEnd) panel.scrollTop = panel.scrollHeight;
+    }
+
+    function createOutputLine({ id, text, source, at, first }) {
+        const line = document.createElement('div');
+        line.className = `cs-output-line${first ? ' is-first' : ''}`;
+        line.dataset.line = id;
+        line.innerHTML = '<span class="cs-output-time"></span><span class="cs-output-source"></span><span class="cs-output-text"></span>';
+        const [time, from, words] = line.children;
+        if (first) {
+            time.textContent = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'medium' }).format(at);
+            from.textContent = from.title = source;
+        }
+        let done = 0;
+        TERMINAL_MODEL.findLinks(text).forEach(link => {
+            if (!link.url && !link.line) return;
+            const button = document.createElement('a');
+            button.className = 'cs-output-link';
+            button.textContent = text.slice(link.start, link.end);
+            button.csLink = link;
+            words.append(text.slice(done, link.start), button);
+            done = link.end;
+        });
+        words.append(text.slice(done));
+        return line;
+    }
+
+    function openOutputLink(event) {
+        const element = event.target.closest('.cs-output-link');
+        if (!element || String(document.getSelection())) return;
+        const link = element.csLink;
+        const files = link.url ? [] : terminalFiles(link);
+        if (link.url) openWebAddress(link.url);
+        else if (files.length) openTerminalPlace(event, files, link);
+        else flashStatus(tr('codeStudio.placeUnknown', '{{name}} is not in this project', { name: link.path }));
+    }
+
+    function outputMenu() {
+        const selected = String(document.getSelection());
+        const text = () => state.outputLines.map(entry => entry.text).join('\n');
+        return [
+            { label: tr('desktop.copy', 'Copy'), icon: 'copy', disabled: !selected, run: () => copyTextToClipboard(selected) },
+            { label: tr('codeStudio.copyAll', 'Copy everything'), icon: 'copy', disabled: !state.outputLines.length, run: () => copyTextToClipboard(text()) },
+            { type: 'separator' },
+            { label: tr('codeStudio.clearPanel', 'Clear'), icon: 'trash', disabled: !state.outputLines.length, run: clearOutput }
+        ];
     }
 
     registerView({
-        id: 'output', dock: 'bottom', order: 30, icon: 'output', shortcut: 'Ctrl+Shift+U',
+        id: 'output', dock: 'bottom', order: 30, icon: 'output',
         title: () => tr('codeStudio.panelOutput', 'Output'),
         mount(host) {
+            const label = tr('codeStudio.panelOutput', 'Output');
             host.classList.add('cs-scroll');
             host.dataset.outputPanel = '';
+            host.innerHTML = `<div class="cs-output-list" data-output-list role="log" tabindex="0" aria-label="${esc(label)}" hidden></div>
+                <div class="cs-empty" data-output-empty>${csIcon('output', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.outputEmpty', 'What checks and formatters print appears here.'))}</div></div>`;
+            const list = host.querySelector('[data-output-list]');
+            list.addEventListener('click', bind(openOutputLink));
+            list.addEventListener('keydown', bind(event => {
+                if (event.key !== 'Escape' || event.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                focusEditor();
+            }));
+            host.addEventListener('contextmenu', bind(event => {
+                event.preventDefault();
+                openMenu(event, outputMenu(), { label });
+            }));
             renderOutputPanel();
             return {
                 update: renderOutputPanel,
-                actions: () => [{ id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.outputLines.length, run: clearOutput }]
+                focus() {
+                    if (list.hidden) focusDockHead(host);
+                    else list.focus({ preventScroll: true });
+                },
+                actions: () => [
+                    { id: 'copy', icon: 'copy', title: tr('codeStudio.copyAll', 'Copy everything'), disabled: !state.outputLines.length, run: () => copyTextToClipboard(state.outputLines.map(entry => entry.text).join('\n')) },
+                    { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.outputLines.length, run: clearOutput }
+                ]
             };
         }
     });
+    viewShortcutOf('output', 'panel-output');
+
+    // A view without anything to work on: the keyboard goes to the view itself, from where Tab goes on.
+    function focusDockHead(host) {
+        if (!host.hasAttribute('tabindex')) host.tabIndex = -1;
+        host.focus({ preventScroll: true });
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/problems.js */
     // Problem tracking. Diagnostics come from two places: cheap client side checks that run
     // while the user types, and a real project check that runs the toolchain inside the
     // container. Both end up in the same list so the panel, the inline squiggles and the
-    // status bar counters always agree.
+    // status bar counters always agree. The panel is in problems-view.js.
+    //
+    // What another part runs feeds the list the same way: setProblems([...others, ...parseDiagnosticOutput(text, source, base)]),
+    // with a source of its own and the folder it ran in as base.
 
     const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'rust', 'css'];
-    const MAX_PROBLEMS = 500;
+    const MAX_PROBLEMS = 5000;
+    const CHECK_WAIT_MS = 200;
     // Sources of the cheap client side checks. They are replaced whenever the
     // document changes, so they must not collide with the container checks.
     const CLIENT_PROBLEM_SOURCES = ['syntax', 'json'];
@@ -17559,6 +19138,7 @@
     }
 
     function clearProblems() {
+        state.failedCheck = '';
         setProblems([]);
     }
 
@@ -17606,62 +19186,6 @@
             return view.textarea.value.slice(0, view.textarea.selectionStart).split('\n').length;
         }
         return 1;
-    }
-
-    function renderProblemsPanel() {
-        const panel = viewHost('problems');
-        if (!panel) return;
-        const problems = state.problems;
-        if (!problems.length) {
-            panel.innerHTML = `<div class="cs-empty">${csIcon('success', 28)}<div class="cs-empty-hint">${esc(state.diagnosticsRunning
-                ? tr('codeStudio.diagnosticsRunning', 'Checking...')
-                : tr('codeStudio.noProblems', 'No problems have been detected in the workspace.'))}</div></div>`;
-            return;
-        }
-        const counts = problemCounts();
-        const groups = [];
-        problems.forEach(problem => {
-            const key = problem.file || tr('codeStudio.problemWorkspace', 'Workspace');
-            let group = groups.find(item => item.key === key);
-            if (!group) {
-                group = { key, label: key, items: [] };
-                groups.push(group);
-            }
-            group.items.push(problem);
-        });
-        const summary = `<div class="cs-problems-summary">
-            <span class="cs-problems-count error">${esc(tr('codeStudio.problemErrors', '{{count}} errors', { count: counts.errors }))}</span>
-            <span class="cs-problems-count warning">${esc(tr('codeStudio.problemWarnings', '{{count}} warnings', { count: counts.warnings }))}</span>
-        </div>`;
-        const body = groups.map((group, groupIndex) => `
-            <div class="cs-problems-group">
-                <button type="button" class="cs-problems-file" data-problem-group="${groupIndex}">
-                    <span class="cs-problems-caret">${csIcon('chevron-down', 12)}</span>
-                    <span>${esc(group.label)}</span>
-                    <span class="cs-problems-file-count">${esc(String(group.items.length))}</span>
-                </button>
-                ${group.items.map((problem, index) => `
-                    <button type="button" class="cs-problem cs-problem-${esc(problem.severity)}" data-problem-index="${groupIndex}|${index}">
-                        <span class="cs-problem-icon">${csIcon(problem.severity, 14)}</span>
-                        <span class="cs-problem-message">${esc(problem.message)}</span>
-                        ${problem.source ? `<span class="cs-problem-source">${esc(problem.source)}</span>` : ''}
-                    </button>`).join('')}
-            </div>`).join('');
-        panel.innerHTML = summary + body;
-        panel.querySelectorAll('[data-problem-group]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const group = btn.closest('.cs-problems-group');
-                if (group) group.classList.toggle('collapsed');
-            }));
-        });
-        panel.querySelectorAll('[data-problem-index]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const [groupIndex, index] = btn.dataset.problemIndex.split('|').map(Number);
-                const group = groups[groupIndex];
-                const problem = group && group.items[index];
-                if (problem) jumpToProblem(problem);
-            }));
-        });
     }
 
     async function jumpToProblem(problem) {
@@ -17976,33 +19500,48 @@
         });
         const request = Symbol();
         target.diagnosticsRequest = request;
+        // The list says that it waits only when it takes a moment.
+        const waiting = setTimeout(bindInstance(target, renderProblemsPanel), CHECK_WAIT_MS);
         try {
             const result = await apiClient.exec(plan.command, WORKSPACE_ROOT, 180);
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
             runWithInstance(target, () => {
-                const output = [result && result.output ? result.output : ''].join('\n');
-                appendOutput(output, plan.source);
+                const output = String(result && result.output || '');
+                const failed = !!result && Number(result.exit_code) > 0;
+                appendOutput(output.trim() ? output : failed ? tr('codeStudio.checkExit', 'Ended with exit code {{code}} and without a message.', { code: result.exit_code }) : tr('codeStudio.checkSilent', 'Finished without a message.'), plan.source);
                 const parsed = parseDiagnosticOutput(output, plan.source, WORKSPACE_ROOT);
                 const others = (state.problems || []).filter(problem => problem.source !== plan.source);
+                clearTimeout(waiting);
                 state.diagnosticsRunning = false;
+                state.failedCheck = failed && !parsed.length ? plan.source : '';
                 setProblems([...others, ...parsed]);
                 state.lastDiagnosticsAt = Date.now();
                 refreshHeads();
-                const counts = problemCounts();
-                flashStatus(tr('codeStudio.diagnosticsDone', '{{errors}} errors, {{warnings}} warnings', {
-                    errors: counts.errors,
-                    warnings: counts.warnings
-                }));
+                // What was found stands in the list and in the status bar already.
+                if (state.failedCheck) flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
+                else if (!parsed.length) flashStatus(tr('codeStudio.checkClean', '{{name}}: no problems found', { name: plan.source }));
+                else renderStatus();
             });
         } catch (err) {
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
             runWithInstance(target, () => {
+                clearTimeout(waiting);
                 state.diagnosticsRunning = false;
+                renderProblemsPanel();
                 refreshHeads();
                 showOperationError(err);
             });
         }
     }
+
+    // What a check still finds out belongs to the workspace it began in.
+    on('workspace', () => {
+        state.diagnosticsRequest = null;
+        state.diagnosticsRunning = false;
+        state.failedCheck = '';
+        state.problemsChoice = null;
+        renderProblemsPanel();
+    });
 
     // --- Inline decorations --------------------------------------------------------
 
@@ -18042,26 +19581,321 @@
         } catch (_) {}
     }
 
-    registerView({
-        id: 'problems', dock: 'bottom', order: 20, icon: 'problems', shortcut: 'Ctrl+Shift+M',
-        title: () => tr('codeStudio.panelProblems', 'Problems'),
-        badge: () => problemCounts().errors + problemCounts().warnings,
-        mount(host) {
-            host.classList.add('cs-scroll');
-            host.dataset.problemsPanel = '';
+;
+/* ui/js/desktop/apps/code-studio/problems-view.js */
+    // The problem list of the bottom dock: a filter with a switch for each kind, and below it the problems by file. The rows
+    // come from problems-model.js, the problems themselves from problems.js.
+
+    const PROBLEM_KINDS = {
+        error: { icon: 'error', one: () => tr('codeStudio.oneError', '1 error'), many: count => tr('codeStudio.countErrors', '{{count}} errors', { count }) },
+        warning: { icon: 'warning', one: () => tr('codeStudio.oneWarning', '1 warning'), many: count => tr('codeStudio.countWarnings', '{{count}} warnings', { count }) },
+        info: { icon: 'info', one: () => tr('codeStudio.oneHint', '1 hint'), many: count => tr('codeStudio.countHints', '{{count}} hints', { count }) }
+    };
+
+    // What the user has chosen in the list. It lasts as long as the window.
+    function problemsChoice() {
+        if (!state.problemsChoice) state.problemsChoice = { query: '', hidden: new Set(), folded: new Set() };
+        return state.problemsChoice;
+    }
+
+    function problemFileLabel(file) {
+        return !file || file === WORKSPACE_ROOT ? '' : searchResultLabel(file);
+    }
+
+    function mountProblemsView(host) {
+        host.classList.add('cs-problems');
+        host.dataset.problemsPanel = '';
+        const filter = tr('codeStudio.problemsFilter', 'Filter problems');
+        host.innerHTML = `<div class="cs-problems-bar" data-problems-bar>
+                <div class="cs-field">${csIcon('filter', 14)}<input type="text" data-problems-filter placeholder="${esc(filter)}" aria-label="${esc(filter)}" spellcheck="false" autocomplete="off" autocapitalize="off"><button type="button" class="cs-iconbtn is-small" data-problems-filter-clear title="${esc(tr('codeStudio.clearFilter', 'Clear the filter'))}" aria-label="${esc(tr('codeStudio.clearFilter', 'Clear the filter'))}" hidden>${csIcon('close', 12)}</button></div>
+                <div class="cs-problems-kinds" role="group" aria-label="${esc(tr('codeStudio.problemsKinds', 'Kinds that are shown'))}">${Object.entries(PROBLEM_KINDS).map(([kind, { icon }]) =>
+                    `<button type="button" class="cs-btn is-ghost is-small cs-problems-kind" data-problems-kind="${kind}">${csIcon(icon, 14)}<span></span></button>`).join('')}</div>
+            </div>
+            <div class="cs-problems-scroll cs-scroll">
+                <div class="cs-search-list cs-problems-list" role="treegrid" aria-label="${esc(tr('codeStudio.panelProblems', 'Problems'))}"></div>
+                <div class="cs-problems-cut" data-problems-cut hidden></div>
+            </div>
+            <div class="cs-empty" data-problems-empty hidden></div>`;
+        const input = host.querySelector('[data-problems-filter]');
+        const changed = query => {
+            problemsChoice().query = query;
             renderProblemsPanel();
-            return {
-                update: renderProblemsPanel,
-                actions: () => [
-                    {
-                        id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
-                        title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
-                    },
-                    { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.problems.length, run: clearProblems }
-                ]
-            };
+        };
+        input.addEventListener('input', bind(() => changed(input.value)));
+        input.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            if (event.key === 'ArrowDown' && state.problemsList.items.length) state.problemsList.focus(0);
+            else if (event.key === 'Escape' && input.value) changed('');
+            else if (event.key === 'Escape') focusEditor();
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+        host.querySelector('[data-problems-filter-clear]').addEventListener('click', bind(() => {
+            changed('');
+            input.focus();
+        }));
+        host.querySelectorAll('[data-problems-kind]').forEach(button => button.addEventListener('click', bind(() => {
+            const { hidden } = problemsChoice();
+            if (!hidden.delete(button.dataset.problemsKind)) hidden.add(button.dataset.problemsKind);
+            renderProblemsPanel();
+        })));
+        const list = state.problemsList = createRowList(host.querySelector('.cs-problems-list'), {
+            scroller: host.querySelector('.cs-problems-scroll'),
+            sticky: item => item.kind === 'file',
+            create: createProblemRow,
+            update: updateProblemRow,
+            activate: item => (item.kind === 'file' ? foldProblems(item) : jumpToProblem(item.problem)),
+            menu: (event, item) => openMenu(event, () => problemRowMenu(item)),
+            key: onProblemKey,
+            leave: step => { if (step < 0) input.focus(); },
+            emptied: () => input.focus()
+        });
+        renderProblemsPanel();
+        return {
+            update: renderProblemsPanel,
+            focus() {
+                if (list.items.length) list.focus(list.active);
+                else if (!host.querySelector('[data-problems-bar]').hidden) input.focus();
+                else (host.querySelector('[data-problems-empty] button') || host).focus({ preventScroll: true });
+            },
+            actions: problemsActions,
+            dispose: () => list.dispose()
+        };
+    }
+
+    function problemsActions() {
+        const { rows } = problemsShown();
+        const heads = rows.filter(row => row.kind === 'file');
+        const folded = heads.length > 0 && heads.every(row => !row.open);
+        const fold = folded ? tr('codeStudio.expandAll', 'Expand all') : tr('codeStudio.collapseAll', 'Collapse all');
+        return [
+            {
+                id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
+                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
+            },
+            {
+                id: 'fold', icon: folded ? 'expand-all' : 'collapse-all', title: fold, disabled: !heads.length,
+                run() {
+                    problemsChoice().folded = new Set(folded ? [] : heads.map(row => row.name));
+                    renderProblemsPanel();
+                }
+            },
+            { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.problems.length, run: clearProblems }
+        ];
+    }
+
+    function problemsShown() {
+        return window.CodeStudioProblemsModel.problemRows({ problems: state.problems || [], label: problemFileLabel, ...problemsChoice() });
+    }
+
+    /* ---- Rows ---- */
+
+    function createProblemRow(item) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        if (item.kind === 'file') {
+            row.className = 'cs-row cs-search-file';
+            row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span>${item.path ? fileBadge(item.path) : ''}<strong></strong><span class="cs-row-label"></span></span><span class="cs-count" role="gridcell"></span>`;
+            return row;
         }
+        row.className = 'cs-row cs-problem';
+        row.innerHTML = `<span class="cs-problem-icon"></span><span class="cs-problem-message" role="gridcell"></span><span class="cs-problem-source" role="gridcell"></span><span class="cs-problem-actions" role="gridcell"></span><span class="cs-problem-place" role="gridcell"></span>`;
+        if (LSP_ACT_SOURCES.has(item.problem.source)) {
+            const title = tr('codeStudio.problemFix', 'Quick fix');
+            const fix = studioButton('cs-iconbtn is-small', event => {
+                const { key } = event.currentTarget.closest('[data-row]').dataset;
+                fixProblem(state.problemsList.items.find(entry => entry.key === key));
+            });
+            fix.innerHTML = csIcon('quick-fix', 14);
+            fix.dataset.problemFix = '';
+            fix.tabIndex = -1;
+            fix.setAttribute('aria-label', title);
+            row.querySelector('.cs-problem-actions').append(fix);
+        }
+        return row;
+    }
+
+    function updateProblemRow(row, item) {
+        setAttribute(row, 'aria-level', item.kind === 'file' ? 1 : 2);
+        if (item.kind === 'file') {
+            const folder = item.name.includes('/') ? item.name.slice(0, item.name.lastIndexOf('/')) : '';
+            setAttribute(row, 'aria-expanded', String(item.open));
+            setAttribute(row, 'title', item.name || null);
+            drawFileName(row.querySelector('strong'), item.name ? baseName(item.name) : tr('codeStudio.problemWorkspace', 'Workspace'));
+            setText(row.querySelector('.cs-row-label'), folder);
+            setText(row.querySelector('.cs-count'), formatNumber(item.count));
+            setAttribute(row.querySelector('.cs-count'), 'title', problemKindsText(item.counts));
+            return;
+        }
+        const { problem } = item;
+        const place = item.name ? `${problem.line}:${problem.column}` : '';
+        const icon = row.querySelector('.cs-problem-icon');
+        setAttribute(row, 'data-severity', problem.severity);
+        setIcon(icon, PROBLEM_KINDS[problem.severity].icon, 14);
+        setAttribute(icon, 'title', { error: tr('codeStudio.problemError', 'Error'), warning: tr('codeStudio.problemWarning', 'Warning'), info: tr('codeStudio.problemHint', 'Hint') }[problem.severity]);
+        setText(row.querySelector('.cs-problem-message'), problem.message);
+        setText(row.querySelector('.cs-problem-source'), problem.source);
+        setText(row.querySelector('.cs-problem-place'), place);
+        setAttribute(row, 'title', [problem.message, [item.name && `${item.name}:${place}`, problem.source].filter(Boolean).join('  ')].filter(Boolean).join('\n'));
+        const fix = row.querySelector('[data-problem-fix]');
+        if (!fix) return;
+        const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        fix.disabled = !!reason;
+        setAttribute(fix, 'title', [tr('codeStudio.problemFix', 'Quick fix'), reason].filter(Boolean).join('\n'));
+    }
+
+    function foldProblems(item, open = !item.open) {
+        const { folded } = problemsChoice();
+        if (open) folded.delete(item.name);
+        else folded.add(item.name);
+        renderProblemsPanel();
+    }
+
+    // Like in a tree: Left folds or goes to the head, Right unfolds.
+    function onProblemKey(event, item, index) {
+        if (event.altKey || event.shiftKey) return false;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && item.problem && !String(document.getSelection())) {
+            copyTextToClipboard(problemText(item));
+            return true;
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key === '.' && item.problem && LSP_ACT_SOURCES.has(item.problem.source)) {
+            fixProblem(item);
+            return true;
+        }
+        if (event.ctrlKey || event.metaKey) return false;
+        if (event.key === 'Escape') {
+            shellPart('[data-problems-filter]').focus();
+            return true;
+        }
+        if (event.key === ' ' && item.kind === 'file') {
+            foldProblems(item);
+            return true;
+        }
+        if (event.key === 'ArrowLeft') {
+            if (item.kind === 'file' && item.open) foldProblems(item, false);
+            else if (item.kind !== 'file') state.problemsList.focus(state.problemsList.items.findLastIndex((entry, at) => at < index && entry.kind === 'file'));
+            return true;
+        }
+        if (event.key === 'ArrowRight' && item.kind === 'file' && !item.open) {
+            foldProblems(item, true);
+            return true;
+        }
+        return false;
+    }
+
+    function problemText({ name, problem }) {
+        return `${name ? `${name}:${problem.line}:${problem.column}: ` : ''}${problem.message}`;
+    }
+
+    function problemRowMenu(item) {
+        if (item.kind === 'file') {
+            return [
+                { label: item.open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.expand', 'Expand'), run: () => foldProblems(item) },
+                { label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', disabled: !item.name, run: () => copyTextToClipboard(item.name) }
+            ];
+        }
+        const { problem } = item;
+        const fixable = LSP_ACT_SOURCES.has(problem.source);
+        return [
+            { label: tr('codeStudio.openPlace', 'Open the place'), icon: 'file', disabled: !item.name, run: () => jumpToProblem(problem) },
+            {
+                label: tr('codeStudio.problemFix', 'Quick fix'), icon: 'quick-fix', shortcut: shortcutText('Ctrl+.'), disabled: !fixable || !canWrite(),
+                reason: !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : fixable ? '' : tr('codeStudio.problemFixNone', 'Only for problems of a language server'), run: () => fixProblem(item)
+            },
+            { type: 'separator' },
+            { label: tr('codeStudio.copyMessage', 'Copy message'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), run: () => copyTextToClipboard(problemText(item)) }
+        ];
+    }
+
+    // The corrections of a language server open where the problem is.
+    async function fixProblem(item) {
+        const instance = state;
+        if (!item || !item.problem || !canWrite()) return;
+        await jumpToProblem(item.problem);
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => { if (activeTab() && activeTab().path === item.problem.file) lspQuickFixCommand(); });
+    }
+
+    /* ---- The view around the rows ---- */
+
+    function problemKindsText(counts) {
+        return Object.entries(PROBLEM_KINDS).filter(([kind]) => counts[kind]).map(([kind, words]) => (counts[kind] === 1 ? words.one() : words.many(formatNumber(counts[kind])))).join(', ');
+    }
+
+    function renderProblemsPanel() {
+        const panel = viewHost('problems');
+        const list = state.problemsList;
+        if (!panel || !list || !panel.contains(panel.querySelector('.cs-problems-list'))) return;
+        const { query, hidden } = problemsChoice();
+        const problems = state.problems || [];
+        const counts = window.CodeStudioProblemsModel.countKinds(problems);
+        const { rows } = problemsShown();
+        panel.querySelector('[data-problems-bar]').hidden = !problems.length;
+        const input = panel.querySelector('[data-problems-filter]');
+        if (input.value !== query) input.value = query;
+        panel.querySelector('[data-problems-filter-clear]').hidden = !query;
+        panel.querySelectorAll('[data-problems-kind]').forEach(button => {
+            const kind = button.dataset.problemsKind;
+            const count = counts[kind];
+            setText(button.querySelector('span'), formatNumber(count));
+            setAttribute(button, 'aria-pressed', String(!hidden.has(kind)));
+            button.classList.toggle('is-none', !count);
+            const words = count === 1 ? PROBLEM_KINDS[kind].one() : PROBLEM_KINDS[kind].many(formatNumber(count));
+            setAttribute(button, 'aria-label', words);
+            setAttribute(button, 'title', `${words}\n${hidden.has(kind) ? tr('codeStudio.problemsShow', 'Hidden. Click to show them') : tr('codeStudio.problemsHide', 'Click to hide them')}`);
+        });
+        list.set(rows);
+        panel.querySelector('.cs-problems-scroll').hidden = !rows.length;
+        const cut = panel.querySelector('[data-problems-cut]');
+        cut.hidden = problems.length < MAX_PROBLEMS;
+        setText(cut, cut.hidden ? '' : tr('codeStudio.problemsCut', 'Only the first {{count}} are listed.', { count: formatNumber(MAX_PROBLEMS) }));
+        renderProblemsEmpty(panel.querySelector('[data-problems-empty]'), !rows.length, problems.length > 0);
+        if (viewIsVisible('problems')) refreshHeads();
+    }
+
+    // Nothing in the list: because nothing is wrong, because it is being checked, or because the filter hides everything.
+    function renderProblemsEmpty(empty, shown, filtered) {
+        const checking = !!state.diagnosticsRunning;
+        const why = !shown ? '' : filtered ? 'filter' : checking ? 'checking' : state.failedCheck ? `failed ${state.failedCheck}` : commandAvailable('run-checks') ? 'none' : 'locked';
+        empty.hidden = !shown;
+        if (empty.dataset.shown === why) return;
+        empty.dataset.shown = why;
+        const inside = empty.contains(document.activeElement);
+        const page = (icon, text) => { empty.innerHTML = `${icon}<div class="cs-empty-hint">${esc(text)}</div>`; };
+        const action = (label, run) => {
+            const actions = document.createElement('div');
+            const button = studioButton('cs-btn is-small', run);
+            actions.className = 'cs-empty-actions';
+            button.textContent = label;
+            actions.append(button);
+            empty.append(actions);
+        };
+        if (why === 'filter') {
+            page(csIcon('filter', 28), tr('codeStudio.problemsFiltered', 'The filter hides all problems'));
+            action(tr('codeStudio.clearFilter', 'Clear the filter'), () => {
+                Object.assign(problemsChoice(), { query: '', hidden: new Set() });
+                renderProblemsPanel();
+                focusView('problems');
+            });
+        } else if (why === 'checking') page('<span class="cs-loader"></span>', tr('codeStudio.diagnosticsRunning', 'Checking...'));
+        else if (state.failedCheck && why) {
+            page(csIcon('warning', 28), tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
+            action(tr('codeStudio.panelOutput', 'Output'), () => showView('output', { focus: true }));
+        } else if (why) {
+            page(csIcon('success', 28), tr('codeStudio.problemsNone', 'No problems found'));
+            if (why === 'none') action(commandLabel('run-checks'), () => runCommand('run-checks'));
+        } else empty.replaceChildren();
+        if (inside) (empty.querySelector('button') || viewHost('problems')).focus({ preventScroll: true });
+    }
+
+    registerView({
+        id: 'problems', dock: 'bottom', order: 20, icon: 'problems',
+        title: () => tr('codeStudio.panelProblems', 'Problems'),
+        badge: () => { const { errors, warnings } = problemCounts(); return errors + warnings ? formatNumber(errors + warnings) : ''; },
+        mount: mountProblemsView
     });
+    viewShortcutOf('problems', 'panel-problems');
 
 ;
 /* ui/js/desktop/apps/code-studio/workspace-model.js */
@@ -18574,10 +20408,6 @@
         return command.replaceAll("'" + WORKSPACE_ROOT, "'" + (root === '/' ? '' : root).replaceAll("'", "'\"'\"'"));
     }
 
-    function workspaceTerminalLabel(name) { return workspaceIsRemote() ? workspaceHostLabel() + ' · ' + name : name; }
-    function workspaceTerminalBanner() {
-        return workspaceIsRemote() ? ' (' + workspaceHostLabel() + ':' + WS_MODEL.displayRoot(activeWorkspace()) + ')' : '';
-    }
     function workspaceToast(message) {
         const notify = state && state.context && state.context.notify;
         if (typeof notify === 'function') notify({ title: tr('codeStudio.title', 'Code Studio'), message });
@@ -18906,6 +20736,7 @@
         target.workspaceSwitching = true;
         try {
             if (!await workspaceSettleTabs(target, next)) return false;
+            if (!await terminalSettle(target, next)) return false;
             if (next.kind === 'ssh' && !options.connected) {
                 runWithInstance(target, () => { target.workspaceSwitchTarget = next.id; workspaceRenderChrome(); });
                 try {
@@ -24089,10 +25920,10 @@
             const { errors, warnings } = problemCounts();
             if (!errors && !warnings) return null;
             const parts = [];
-            if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: errors }));
-            if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: warnings }));
+            if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: formatNumber(errors) }));
+            if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: formatNumber(warnings) }));
             return {
-                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), short: String(errors || warnings), title: commandTitle('panel-problems'),
+                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), short: formatNumber(errors || warnings), title: commandTitle('panel-problems'),
                 className: 'cs-status-problems', run: () => runCommand('panel-problems')
             };
         }
@@ -24775,7 +26606,7 @@
             'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-references', '?git-file-history', '?reveal-file', '-',
             'next-problem', 'previous-problem', '?search-next', '?search-previous']],
-        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal']]
+        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 
     function commandLabel(id) {

@@ -108,10 +108,6 @@
         return command.replaceAll("'" + WORKSPACE_ROOT, "'" + (root === '/' ? '' : root).replaceAll("'", "'\"'\"'"));
     }
 
-    function workspaceTerminalLabel(name) { return workspaceIsRemote() ? workspaceHostLabel() + ' · ' + name : name; }
-    function workspaceTerminalBanner() {
-        return workspaceIsRemote() ? ' (' + workspaceHostLabel() + ':' + WS_MODEL.displayRoot(activeWorkspace()) + ')' : '';
-    }
     function workspaceToast(message) {
         const notify = state && state.context && state.context.notify;
         if (typeof notify === 'function') notify({ title: tr('codeStudio.title', 'Code Studio'), message });
@@ -440,6 +436,7 @@
         target.workspaceSwitching = true;
         try {
             if (!await workspaceSettleTabs(target, next)) return false;
+            if (!await terminalSettle(target, next)) return false;
             if (next.kind === 'ssh' && !options.connected) {
                 runWithInstance(target, () => { target.workspaceSwitchTarget = next.id; workspaceRenderChrome(); });
                 try {

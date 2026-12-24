@@ -94,7 +94,6 @@
             ws: null,
             terminalSessions: [],
             activeTerminalSession: 0,
-            terminalFitScheduled: false,
             problems: [],
             diagnosticsRunning: false,
             diagnosticsRequest: null,
@@ -569,22 +568,14 @@
         cover.querySelector('[data-retry]').addEventListener('click', bind(() => render(state.root, state.windowId, state.context || {})));
     }
 
-    // Brings the terminal to the front and returns the session to write into: the given one, the one in front or a new one.
-    // A shell that has ended, for example after a restart of the container, is started again.
+    // Brings the terminal to the front and returns the session to write into: the given one, else one where nothing runs and
+    // nothing is typed, else a new one. A shell that has ended, for example after a restart of the container, is started again.
     function focusRunTerminal(session) {
         showView('terminal');
-        if (!activeTerminalSession()) addTerminalSession();
-        const terminal = session && state.terminalSessions.includes(session) ? session : activeTerminalSession();
-        if (!terminal) return null;
-        const index = state.terminalSessions.indexOf(terminal);
-        if (terminal.ws && terminal.ws.readyState > WebSocket.OPEN) {
-            state.activeTerminalSession = index;
-            restartTerminalSession();
-        } else if (index !== state.activeTerminalSession) {
-            switchTerminalSession(index);
-        } else if (terminal.term && typeof terminal.term.focus === 'function') {
-            terminal.term.focus();
-        }
+        const terminal = session && state.terminalSessions.includes(session) ? session : terminalForRun();
+        if (!terminal) addTerminalSession();
+        else if (terminal.status === 'closed') restartTerminalSession(terminal);
+        else switchTerminalSession(state.terminalSessions.indexOf(terminal));
         return activeTerminalSession();
     }
 

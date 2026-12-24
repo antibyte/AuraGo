@@ -6378,7 +6378,7 @@ registration lives in `internal/desktop/types.go`.
   `{"type":"resize","cols","rows"}` as a text frame, only for a new size and never for a hidden or tiny screen.
   Closing a shell or the window sends `{"type":"end"}` before `close()`. A server text frame `{"type":"line"}`
   marks a shell without a screen (`session.lineMode`): nothing can be stopped there. F5 and Run save through the
-  tab queue, then write the command and a newline as one binary frame to the terminal in front. They do not call
+  tab queue, then write the command and a newline as one binary frame to a terminal where nothing runs or is typed. They do not call
   `POST /api/code-studio/exec`. A file without a runner (`codeStudio.noRunner`) does not write to the terminal.
   Runners are `go`, `python`, `.js`/`.mjs`, `.c`, and `rust`.
 - Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and

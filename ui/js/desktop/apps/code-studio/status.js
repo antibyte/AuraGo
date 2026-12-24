@@ -76,10 +76,10 @@
             const { errors, warnings } = problemCounts();
             if (!errors && !warnings) return null;
             const parts = [];
-            if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: errors }));
-            if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: warnings }));
+            if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: formatNumber(errors) }));
+            if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: formatNumber(warnings) }));
             return {
-                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), short: String(errors || warnings), title: commandTitle('panel-problems'),
+                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), short: formatNumber(errors || warnings), title: commandTitle('panel-problems'),
                 className: 'cs-status-problems', run: () => runCommand('panel-problems')
             };
         }

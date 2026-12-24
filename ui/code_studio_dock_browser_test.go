@@ -612,3 +612,44 @@ func TestCodeStudioProblemsAndOutputBrowser(t *testing.T) {
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
+
+// A program that runs is left alone: a run looks for a free shell, and leaving the workspace asks first.
+func TestCodeStudioTerminalKeepsRunningProgramsBrowser(t *testing.T) {
+	d := newCodeStudioDock(t)
+
+	d.step("a run takes another shell while something runs, and the same one when it is free", `async()=>{
+		await CodeStudioApp.openFile('/workspace/main.go',true);
+		await lab.wait('the file',()=>csState().openTabs[0]?.view);
+		lab.command('run-current');
+		await lab.wait('the run',()=>dockShells[0].program);
+		dockShells[0].prompt();
+		await lab.wait('its end',()=>!lab.stop());
+		lab.command('run-current');
+		await lab.wait('the second run',()=>dockShells[0].program);
+		const same=dockShells.length===1,sent=dockShells[0].sent.length;
+		lab.command('run-current');
+		await lab.wait('a shell of its own',()=>dockShells.length===2&&dockShells[1].program);
+		return {ok:same&&dockShells[0].sent.length===sent&&lab.stop(),same,shells:dockShells.length};
+	}`)
+	d.step("half a command somebody has typed is not continued", `async()=>{
+		dockShells.forEach(s=>s.prompt());
+		await lab.wait('the end of both',()=>!lab.stop());
+		csState().terminalSessions.forEach(s=>s.term.input('git comm'));
+		lab.command('run-current');
+		await lab.wait('a third shell',()=>dockShells.length===3&&dockShells[2].program);
+		return {ok:dockShells.slice(0,2).every(s=>s.line==='git comm')};
+	}`)
+	d.step("another workspace asks before the programs end", `async()=>{
+		const go=()=>CodeStudioApp.command('switchWorkspace',['ws-1',{connected:true,workspace:{id:'ws-1',kind:'ssh',device_name:'Build box',host:'10.0.0.5',port:22,user:'dev',root:'/home/dev',capabilities:{git:true,grep:true,lsp:{}}}}]);
+		const open=()=>dockShells.filter(s=>s.readyState===1).length;
+		let left=go();
+		const box=await lab.wait('the question',lab.dialog),text=box.innerText;
+		[...box.querySelectorAll('button')].find(b=>!b.matches('.is-danger,.is-primary')&&b.innerText.trim()).click();
+		const stayed=await left===false&&csState().workspaceId!=='ws-1'&&open()===3;
+		left=go();
+		(await lab.wait('the question',lab.dialog)).querySelector('.is-danger').click();
+		const went=await left;
+		return {ok:text.includes('10.0.0.5')&&/go run/.test(text)&&stayed&&went===true&&csState().workspaceId==='ws-1'&&dockShells.slice(0,3).every(s=>s.readyState>1),text,stayed,went};
+	}`)
+	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
+}
