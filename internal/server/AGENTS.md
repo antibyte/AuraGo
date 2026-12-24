@@ -1663,7 +1663,8 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   credentials. `server.preview_domain` prepares hosts; `preview_enabled` stays
   off until the acceptance procedure in `documentation/preview-isolation.md`.
   No shared-origin fallback after activation. Verify `TestPreviewGateway*`.
-- Desktop HTML, script inlining and fallback file serving all use rooted opens.
+- Desktop HTML, script inlining and fallback file serving all use rooted opens;
+  signed apps are read through the checked `desktopFileReader` instead.
   A prior path/integrity check does not authorize a later unrooted read. Preserve
   contained links and verify `TestDesktopHTMLServingContainsSymlinks` under Linux.
 
