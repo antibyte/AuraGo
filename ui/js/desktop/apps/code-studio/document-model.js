@@ -145,7 +145,7 @@
     /* ---- Crumbs ---- */
 
     // The symbols around a line, from the outside in. Every symbol has { name, kind, line, level } and reaches to the next
-    // one that is not deeper.
+    // one that is not deeper, or to its endLine when that is known.
     function symbolPath(symbols, line) {
         const path = [];
         for (const symbol of Array.isArray(symbols) ? symbols : []) {
@@ -154,7 +154,7 @@
             while (path.length && (Number(path[path.length - 1].level) || 0) >= level) path.pop();
             path.push(symbol);
         }
-        return path;
+        return path.filter(symbol => !symbol.endLine || symbol.endLine >= line);
     }
 
     // How the lines of a text begin: { tabs: true }, { tabs: false, size: 2 } or null when they do not say. The size is the step

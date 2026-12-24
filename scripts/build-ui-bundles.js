@@ -345,6 +345,8 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/files-view.js',
       'ui/js/desktop/apps/code-studio/files-sections.js',
       'ui/js/desktop/apps/code-studio/outline.js',
+      'ui/js/desktop/apps/code-studio/symbols-model.js',
+      'ui/js/desktop/apps/code-studio/symbols.js',
       'ui/js/desktop/apps/code-studio/timeline.js',
       'ui/js/desktop/apps/code-studio/search-model.js',
       'ui/js/desktop/apps/code-studio/search.js',

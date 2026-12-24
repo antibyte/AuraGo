@@ -1,5 +1,6 @@
-    // The outline of the active file below the tree. The scanner only knows how declarations look in the languages the studio
-    // can edit, so it works at once and without a language server. The breadcrumbs and the palette use its symbols too.
+    // The outline of the active file below the tree, and the scan of a text for its symbols. The scan only knows how declarations
+    // look in the languages the studio can edit, so it works at once and without a language server. Whoever needs the symbols
+    // of a tab asks symbolsOfTab() in symbols.js, which has those of the server as well.
 
     const JAVASCRIPT_RULES = [
         { kind: 'function', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/ },
@@ -8,16 +9,20 @@
         { kind: 'variable', regex: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)/ }
     ];
 
+    // A method of a class: its parentheses close before the brace, which tells it from a call with a function in it.
+    const JAVASCRIPT_METHOD = { kind: 'function', regex: /^\s+(?:(?:public|private|protected|static|override|async|get|set)\s+)*\*?\s*(?!(?:if|for|while|switch|catch|with|function|return)\b)(#?[A-Za-z_$][\w$]*)\s*(?:<[^>]*>\s*)?\((?:[^()]|\([^()]*\))*\)\s*(?::[^{};=]+)?\{/ };
+
     const TYPESCRIPT_RULES = [
         ...JAVASCRIPT_RULES,
         { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?interface\s+([A-Za-z_$][\w$]*)/ },
         { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?type\s+([A-Za-z_$][\w$]*)/ },
-        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ }
+        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ },
+        JAVASCRIPT_METHOD
     ];
 
     const OUTLINE_RULES = {
-        javascript: JAVASCRIPT_RULES,
-        jsx: JAVASCRIPT_RULES,
+        javascript: [...JAVASCRIPT_RULES, JAVASCRIPT_METHOD],
+        jsx: [...JAVASCRIPT_RULES, JAVASCRIPT_METHOD],
         typescript: TYPESCRIPT_RULES,
         tsx: TYPESCRIPT_RULES,
         python: [
@@ -30,7 +35,10 @@
             { kind: 'variable', regex: /^\s*(?:const|var)\s+([A-Za-z_][\w]*)/ }
         ],
         c: [
-            { kind: 'function', regex: /^\s*(?:static\s+|inline\s+|extern\s+)*[A-Za-z_][\w\s*]*?\b([A-Za-z_][\w]*)\s*\([^;]*\)\s*\{?\s*$/ },
+            { kind: 'class', regex: /^\s*(?:template\s*<[^>]*>\s*)?class\s+([A-Za-z_]\w*)[^;]*$/ },
+            { kind: 'type', regex: /^\s*(?:typedef\s+)?(?:struct|union|enum(?:\s+class)?)\s+([A-Za-z_]\w*)[^;()]*$/ },
+            { kind: 'module', regex: /^\s*namespace\s+([A-Za-z_][\w:]*)/ },
+            { kind: 'function', regex: /^\s*(?!(?:else|return|case|goto|new|delete|throw)\b)(?:[A-Za-z_][\w:<>,*&\s]*?[\s*&])(?!(?:if|for|while|switch|catch|return|sizeof)\b)(?:[A-Za-z_]\w*::)*(~?[A-Za-z_]\w*)\s*\([^;{]*\)\s*(?:(?:const|noexcept|override|final)\s*)*(?:\{.*)?$/ },
             { kind: 'type', regex: /^\s*typedef\s+.*\b([A-Za-z_][\w]*)\s*;/ },
             { kind: 'variable', regex: /^\s*(?:#define\s+)([A-Za-z_][\w]*)/ }
         ],
@@ -58,6 +66,8 @@
         ]
     };
 
+    OUTLINE_RULES.cpp = OUTLINE_RULES.c;
+
     function outlineLanguage(tab) {
         if (!tab) return '';
         const language = tab.language || languageForPath(tab.path);
@@ -83,13 +93,13 @@
             const level = language === 'python' ? indentLevel(raw) : depth;
             for (const rule of rules) {
                 const match = rule.regex.exec(raw);
-                if (!match) continue;
+                if (!match || match[1] === '_') continue;
                 symbols.push({
                     name: match[1],
                     kind: rule.kind,
                     sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
                     line: index + 1,
-                    column: raw.length - raw.trimStart().length + 1,
+                    column: raw.indexOf(match[1], raw.length - raw.trimStart().length) + 1,
                     level: Math.max(0, level)
                 });
                 break;
@@ -132,13 +142,15 @@
     }
 
     function outlineSymbolSign(kind) {
-        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', heading: '#' }[kind] || '·';
+        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v', module: '{}', heading: '#' }[kind] || '·';
     }
 
     // struct, interface or enum: the letter tells types apart at a glance.
     function outlineTypeSign(raw) {
-        const word = /\b(struct|interface|trait|enum)\b/i.exec(raw.split('{')[0]);
-        return word ? { s: 'S', i: 'I', t: 'I', e: 'E' }[word[1][0].toLowerCase()] : '';
+        const head = raw.split(/[{=]/)[0];
+        const word = /\b(struct|interface|trait|enum)\b/i.exec(head);
+        // TYPE in WasBas is a struct. In Go and TypeScript "type" is followed by anything, and written small.
+        return word ? { s: 'S', i: 'I', t: 'I', e: 'E' }[word[1][0].toLowerCase()] : (/^\s*(?:\w+\s+)*T(?:YPE|ype)\s+\w+\s*$/.test(head) ? 'S' : '');
     }
 
     // The rows of the list. What is declared inside of functions is no part of an overview; the keys of a JSON file are. A row
@@ -209,13 +221,27 @@
         const rows = source ? outlineRows(symbolsOfTab(tab), outlineLanguage(tab)) : [];
         const path = source ? tab.path : '';
         const other = outline.path !== path;
+        const place = other ? null : outlinePlace();
         if (other) outline.scroller.scrollTop = 0;
         Object.assign(outline, { rows, path, current: outlineAtCaret(rows) });
         outline.list.set(rows);
+        const now = place ? rows.findIndex(row => row.key === place.key) : -1;
+        if (now >= 0 && now !== place.index) outline.scroller.scrollTop = place.top + (now - place.index) * place.height;
         const note = outline.scroller.querySelector('.cs-files-note');
         note.hidden = !!rows.length;
         setText(note, rows.length ? '' : source ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
         if (other) showCurrentSymbol();
+    }
+
+    // The first visible row of a list that was scrolled. The answer of a server has rows that the scan did not find, and they
+    // must not push away what somebody is reading.
+    function outlinePlace() {
+        const { rows, scroller } = state.outline;
+        const row = scroller.querySelector('[data-row]');
+        const height = row ? row.offsetHeight : 0;
+        const top = scroller.scrollTop;
+        const index = height && top ? Math.floor(top / height) : -1;
+        return rows[index] ? { key: rows[index].key, index, top, height } : null;
     }
 
     // The row of the symbol the cursor is in: the innermost one that has a row.
@@ -266,6 +292,7 @@
     }
 
     on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleOutline(); });
+    on('symbols', ({ tab }) => { if (tab === activeTab()) renderOutline(); });
     ['selection', 'editor-focus'].forEach(event => on(event, ({ tab }) => {
         if (tab !== activeTab()) return;
         clearTimeout(state.outlineCaretTimer);

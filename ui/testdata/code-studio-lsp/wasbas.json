@@ -1,0 +1,342 @@
+{
+ "path": "/workspace/games/orbit.bas",
+ "text": "REM A small orbit game\nDIM speed AS DOUBLE\nspeed = 2.5\n\nTYPE Ship\n  name AS STRING\n  fuel AS DOUBLE\nEND TYPE\n\nFUNCTION Burn(ship AS Ship, seconds AS DOUBLE) AS DOUBLE\n  ship.fuel = ship.fuel - seconds * speed\n  RETURN ship.fuel\nEND FUNCTION\n\nSUB Report(ship AS Ship)\n  PRINT ship.name; Burn(ship, 2)\nEND SUB\n\nDIM iss AS Ship\niss.name = \"ISS\"\niss.fuel = 100\nReport(iss)\nPRINT Burn(iss, 3)\n",
+ "server": "wasbas-lsp",
+ "capabilities": {
+  "definitionProvider": true,
+  "documentSymbolProvider": true,
+  "hoverProvider": true,
+  "referencesProvider": true,
+  "textDocumentSync": {
+   "change": 1,
+   "openClose": true,
+   "save": {
+    "includeText": false
+   }
+  }
+ },
+ "hintMethod": "",
+ "asked": [],
+ "documentSymbol": [
+  {
+   "name": "Ship",
+   "detail": "Ship",
+   "kind": 23,
+   "range": {
+    "start": {
+     "line": 4,
+     "character": 5
+    },
+    "end": {
+     "line": 6,
+     "character": 6
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 4,
+     "character": 5
+    },
+    "end": {
+     "line": 4,
+     "character": 9
+    }
+   },
+   "children": [
+    {
+     "name": "name",
+     "detail": "String",
+     "kind": 8,
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 2
+      },
+      "end": {
+       "line": 5,
+       "character": 6
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 5,
+       "character": 2
+      },
+      "end": {
+       "line": 5,
+       "character": 6
+      }
+     }
+    },
+    {
+     "name": "fuel",
+     "detail": "Double",
+     "kind": 8,
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 2
+      },
+      "end": {
+       "line": 6,
+       "character": 6
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 6,
+       "character": 2
+      },
+      "end": {
+       "line": 6,
+       "character": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Burn",
+   "detail": "Function(Ship, Double) As Double",
+   "kind": 12,
+   "range": {
+    "start": {
+     "line": 9,
+     "character": 9
+    },
+    "end": {
+     "line": 9,
+     "character": 35
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 9,
+     "character": 9
+    },
+    "end": {
+     "line": 9,
+     "character": 13
+    }
+   },
+   "children": [
+    {
+     "name": "ship",
+     "detail": "Ship",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 14
+      },
+      "end": {
+       "line": 9,
+       "character": 18
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 9,
+       "character": 14
+      },
+      "end": {
+       "line": 9,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "seconds",
+     "detail": "Double",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 28
+      },
+      "end": {
+       "line": 9,
+       "character": 35
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 9,
+       "character": 28
+      },
+      "end": {
+       "line": 9,
+       "character": 35
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Report",
+   "detail": "Sub(Ship)",
+   "kind": 12,
+   "range": {
+    "start": {
+     "line": 14,
+     "character": 4
+    },
+    "end": {
+     "line": 14,
+     "character": 15
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 14,
+     "character": 4
+    },
+    "end": {
+     "line": 14,
+     "character": 10
+    }
+   },
+   "children": [
+    {
+     "name": "ship",
+     "detail": "Ship",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 11
+      },
+      "end": {
+       "line": 14,
+       "character": 15
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 14,
+       "character": 11
+      },
+      "end": {
+       "line": 14,
+       "character": 15
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "speed",
+   "detail": "Double",
+   "kind": 13,
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 4
+    },
+    "end": {
+     "line": 1,
+     "character": 9
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 1,
+     "character": 4
+    },
+    "end": {
+     "line": 1,
+     "character": 9
+    }
+   }
+  },
+  {
+   "name": "iss",
+   "detail": "Ship",
+   "kind": 13,
+   "range": {
+    "start": {
+     "line": 18,
+     "character": 4
+    },
+    "end": {
+     "line": 18,
+     "character": 7
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 18,
+     "character": 4
+    },
+    "end": {
+     "line": 18,
+     "character": 7
+    }
+   }
+  }
+ ],
+ "workspaceSymbol": {
+  "error": {
+   "code": -32601,
+   "message": "method not found: workspace/symbol"
+  }
+ },
+ "references": [
+  {
+   "uri": "file:///workspace/games/orbit.bas",
+   "range": {
+    "start": {
+     "line": 15,
+     "character": 19
+    },
+    "end": {
+     "line": 15,
+     "character": 23
+    }
+   }
+  },
+  {
+   "uri": "file:///workspace/games/orbit.bas",
+   "range": {
+    "start": {
+     "line": 22,
+     "character": 6
+    },
+    "end": {
+     "line": 22,
+     "character": 10
+    }
+   }
+  }
+ ],
+ "implementation": {
+  "error": {
+   "code": -32601,
+   "message": "method not found: textDocument/implementation"
+  }
+ },
+ "typeDefinition": {
+  "error": {
+   "code": -32601,
+   "message": "method not found: textDocument/typeDefinition"
+  }
+ },
+ "prepareCallHierarchy": {
+  "error": {
+   "code": -32601,
+   "message": "method not found: textDocument/prepareCallHierarchy"
+  }
+ },
+ "hierarchyNowhere": {
+  "error": {
+   "code": -32601,
+   "message": "method not found: textDocument/prepareCallHierarchy"
+  }
+ },
+ "implementationNowhere": {
+  "error": {
+   "code": -32601,
+   "message": "method not found: textDocument/implementation"
+  }
+ }
+}

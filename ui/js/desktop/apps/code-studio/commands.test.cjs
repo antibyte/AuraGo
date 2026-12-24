@@ -97,15 +97,16 @@ test('the keys the brief names', () => {
     assert.equal(tab['close-tab'], 'Alt+W');
     assert.equal(tab['panel-terminal'], 'Control+`');
     assert.equal(tab['command-palette'], 'Ctrl+Shift+P F1');
-    assert.equal(tab['go-to-project-symbol'], '', 'Ctrl+T belongs to the browser');
+    assert.equal(tab['go-to-project-symbol'], 'Alt+T', 'Ctrl+T belongs to the browser');
     const app = keysOf({ app: true });
     assert.equal(app['new-file'], 'Ctrl+Alt+N Ctrl+N');
     assert.equal(app['close-tab'], 'Alt+W Ctrl+W');
     assert.equal(app['reopen-tab'], 'Alt+Shift+T Ctrl+Shift+T');
-    assert.equal(app['go-to-project-symbol'], 'Ctrl+T');
+    assert.equal(app['go-to-project-symbol'], 'Alt+T Ctrl+T');
     assert.equal(keysOf({ browser: 'firefox' })['command-palette'], 'F1', 'Ctrl+Shift+P opens a private window');
     // Command+H hides an application, and Option with the arrows moves by words.
     const mac = keysOf({ mac: true });
     assert.equal(mac.replace, 'Ctrl+Alt+F');
+    assert.equal(mac['go-to-project-symbol'], 'Control+Alt+T', 'Option+T types a character');
     assert.equal(mac['navigate-back'], 'Control+-');
 });

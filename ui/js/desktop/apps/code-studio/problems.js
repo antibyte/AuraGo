@@ -6,7 +6,7 @@
     // What another part runs feeds the list the same way: setProblems([...others, ...parseDiagnosticOutput(text, source, base)]),
     // with a source of its own and the folder it ran in as base.
 
-    const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'rust', 'css'];
+    const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'cpp', 'rust', 'css'];
     const MAX_PROBLEMS = 5000;
     const CHECK_WAIT_MS = 200;
     // Sources of the cheap client side checks. They are replaced whenever the

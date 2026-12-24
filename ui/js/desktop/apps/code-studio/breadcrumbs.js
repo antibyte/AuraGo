@@ -112,15 +112,6 @@
         return DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
     }
 
-    // The scan reads the whole file, so one result serves until the text changes.
-    function symbolsOfTab(tab) {
-        const known = tab.symbolScan;
-        if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
-        const symbols = scanDocumentSymbols(tab);
-        tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
-        return symbols;
-    }
-
     function scheduleBreadcrumbs() {
         const instance = state;
         clearTimeout(instance.crumbTimer);
@@ -130,6 +121,7 @@
     on('selection', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
     on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
     on('editor-focus', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
+    on('symbols', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
 
     /* ---- Menus ---- */
 
@@ -157,7 +149,7 @@
         let input = null;
         let list = null;
         const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
-                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`;
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span>${symbol.container && (input.value || !symbol.level) ? `<span class="cs-symbol-holder">${esc(symbol.container)}</span>` : ''}<span class="cs-symbol-line">${symbol.line}</span></button>`;
         // Draws the rows around one of them, with room for the others above and below.
         const draw = middle => {
             first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));

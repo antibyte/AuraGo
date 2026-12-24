@@ -160,7 +160,9 @@
         }],
         ['go-to-file', () => tr('codeStudio.goToFile', 'Go to File…'), { icon: 'file', shortcut: 'Ctrl+P', run: () => openCommandSearch('') }],
         ['go-to-symbol', () => tr('codeStudio.goToFileSymbol', 'Go to Symbol in File…'), { icon: 'symbol', shortcut: 'Ctrl+Shift+O', needsFile: true, run: () => openGoToSymbol() }],
-        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), { icon: 'symbol', shortcut: 'Ctrl+T', run: () => openCommandSearch('#') }],
+        ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), {
+            icon: 'symbol', shortcut: 'Alt+T', moreShortcuts: ['Ctrl+T'], mac: ['Control+Alt+T', 'Ctrl+T'], run: () => openCommandSearch('#')
+        }],
         ['go-to-line', () => tr('codeStudio.goToLineMenu', 'Go to Line…'), { icon: 'goto-line', shortcut: 'Ctrl+G', mac: 'Control+G', needsFile: true, run: () => openGoToLine() }],
         ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', needsFile: true, run: () => lspFindReferencesCommand() }],
         ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(1) }],

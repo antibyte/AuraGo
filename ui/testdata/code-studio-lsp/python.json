@@ -1,0 +1,595 @@
+{
+ "path": "/workspace/scripts/seed.py",
+ "text": "\"\"\"Fill the API with a few well known satellites.\"\"\"\nimport json\nimport urllib.request\n\nSATELLITES = [\n    {\"id\": \"iss\", \"name\": \"ISS\", \"altitude_km\": 418},\n    {\"id\": \"hubble\", \"name\": \"Hubble\", \"altitude_km\": 535},\n]\n\n\ndef seed(base: str = \"http://localhost:8080\") -> int:\n    for sat in SATELLITES:\n        body = json.dumps(sat).encode()\n        req = urllib.request.Request(f\"{base}/api/satellites\", data=body, method=\"POST\")\n        urllib.request.urlopen(req)\n    return len(SATELLITES)\n\n\nif __name__ == \"__main__\":\n    print(f\"seeded {seed()} satellites\")\n",
+ "server": "python",
+ "capabilities": {
+  "textDocumentSync": 2,
+  "definitionProvider": {
+   "workDoneProgress": true
+  },
+  "typeDefinitionProvider": {
+   "workDoneProgress": true
+  },
+  "referencesProvider": {
+   "workDoneProgress": true
+  },
+  "documentSymbolProvider": {
+   "workDoneProgress": true
+  },
+  "workspaceSymbolProvider": {
+   "workDoneProgress": true
+  },
+  "hoverProvider": {
+   "workDoneProgress": true
+  },
+  "renameProvider": {
+   "prepareProvider": true,
+   "workDoneProgress": true
+  },
+  "callHierarchyProvider": true
+ },
+ "hintMethod": "",
+ "asked": [
+  {
+   "method": "workspace/configuration",
+   "params": {
+    "items": [
+     {
+      "scopeUri": "file:///workspace",
+      "section": "python"
+     }
+    ]
+   }
+  },
+  {
+   "method": "workspace/configuration",
+   "params": {
+    "items": [
+     {
+      "scopeUri": "file:///workspace",
+      "section": "pyright"
+     }
+    ]
+   }
+  }
+ ],
+ "documentSymbol": [
+  {
+   "name": "SATELLITES",
+   "kind": 14,
+   "range": {
+    "start": {
+     "line": 4,
+     "character": 0
+    },
+    "end": {
+     "line": 4,
+     "character": 10
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 4,
+     "character": 0
+    },
+    "end": {
+     "line": 4,
+     "character": 10
+    }
+   },
+   "children": []
+  },
+  {
+   "name": "seed",
+   "kind": 12,
+   "range": {
+    "start": {
+     "line": 10,
+     "character": 0
+    },
+    "end": {
+     "line": 15,
+     "character": 26
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 10,
+     "character": 4
+    },
+    "end": {
+     "line": 10,
+     "character": 8
+    }
+   },
+   "children": [
+    {
+     "name": "base",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 10,
+       "character": 9
+      },
+      "end": {
+       "line": 10,
+       "character": 44
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 10,
+       "character": 9
+      },
+      "end": {
+       "line": 10,
+       "character": 44
+      }
+     },
+     "children": []
+    },
+    {
+     "name": "sat",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 11,
+       "character": 8
+      },
+      "end": {
+       "line": 11,
+       "character": 11
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 11,
+       "character": 8
+      },
+      "end": {
+       "line": 11,
+       "character": 11
+      }
+     },
+     "children": []
+    },
+    {
+     "name": "body",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 12
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 12
+      }
+     },
+     "children": []
+    },
+    {
+     "name": "req",
+     "kind": 13,
+     "range": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 11
+      }
+     },
+     "selectionRange": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 11
+      }
+     },
+     "children": []
+    }
+   ]
+  }
+ ],
+ "workspaceSymbol": [
+  {
+   "name": "seed",
+   "kind": 12,
+   "location": {
+    "uri": "file:///workspace/scripts/seed.py",
+    "range": {
+     "start": {
+      "line": 10,
+      "character": 4
+     },
+     "end": {
+      "line": 10,
+      "character": 8
+     }
+    }
+   }
+  }
+ ],
+ "references": [
+  {
+   "uri": "file:///workspace/scripts/seed.py",
+   "range": {
+    "start": {
+     "line": 19,
+     "character": 20
+    },
+    "end": {
+     "line": 19,
+     "character": 24
+    }
+   }
+  }
+ ],
+ "implementation": {
+  "error": {
+   "code": -32601,
+   "message": "Unhandled method textDocument/implementation"
+  }
+ },
+ "typeDefinition": [
+  {
+   "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/urllib/request.pyi",
+   "range": {
+    "start": {
+     "line": 119,
+     "character": 6
+    },
+    "end": {
+     "line": 119,
+     "character": 13
+    }
+   }
+  },
+  {
+   "uri": "file:///usr/lib/python3.11/urllib/request.py",
+   "range": {
+    "start": {
+     "line": 316,
+     "character": 6
+    },
+    "end": {
+     "line": 316,
+     "character": 13
+    }
+   }
+  }
+ ],
+ "prepareCallHierarchy": [
+  {
+   "name": "seed",
+   "kind": 12,
+   "detail": "(seed.py)",
+   "uri": "file:///workspace/scripts/seed.py",
+   "range": {
+    "start": {
+     "line": 10,
+     "character": 4
+    },
+    "end": {
+     "line": 10,
+     "character": 8
+    }
+   },
+   "selectionRange": {
+    "start": {
+     "line": 10,
+     "character": 4
+    },
+    "end": {
+     "line": 10,
+     "character": 8
+    }
+   }
+  }
+ ],
+ "incomingCalls": [
+  {
+   "from": {
+    "name": "(module) seed.py",
+    "kind": 2,
+    "uri": "file:///workspace/scripts/seed.py",
+    "range": {
+     "start": {
+      "line": 0,
+      "character": 0
+     },
+     "end": {
+      "line": 0,
+      "character": 0
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 0,
+      "character": 0
+     },
+     "end": {
+      "line": 0,
+      "character": 0
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 19,
+      "character": 20
+     },
+     "end": {
+      "line": 19,
+      "character": 24
+     }
+    }
+   ]
+  }
+ ],
+ "outgoingCalls": [
+  {
+   "to": {
+    "name": "encode",
+    "kind": 6,
+    "detail": "class str (builtins.pyi) · Standard library",
+    "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/builtins.pyi",
+    "range": {
+     "start": {
+      "line": 508,
+      "character": 8
+     },
+     "end": {
+      "line": 508,
+      "character": 14
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 508,
+      "character": 8
+     },
+     "end": {
+      "line": 508,
+      "character": 14
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 12,
+      "character": 31
+     },
+     "end": {
+      "line": 12,
+      "character": 37
+     }
+    }
+   ]
+  },
+  {
+   "to": {
+    "name": "dumps",
+    "kind": 12,
+    "detail": "(__init__.pyi) · Standard library",
+    "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/json/__init__.pyi",
+    "range": {
+     "start": {
+      "line": 10,
+      "character": 4
+     },
+     "end": {
+      "line": 10,
+      "character": 9
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 10,
+      "character": 4
+     },
+     "end": {
+      "line": 10,
+      "character": 9
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 12,
+      "character": 20
+     },
+     "end": {
+      "line": 12,
+      "character": 25
+     }
+    }
+   ]
+  },
+  {
+   "to": {
+    "name": "Request",
+    "kind": 5,
+    "detail": "(request.pyi) · Standard library",
+    "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/urllib/request.pyi",
+    "range": {
+     "start": {
+      "line": 119,
+      "character": 6
+     },
+     "end": {
+      "line": 119,
+      "character": 13
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 119,
+      "character": 6
+     },
+     "end": {
+      "line": 119,
+      "character": 13
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 13,
+      "character": 29
+     },
+     "end": {
+      "line": 13,
+      "character": 36
+     }
+    }
+   ]
+  },
+  {
+   "to": {
+    "name": "urlopen",
+    "kind": 12,
+    "detail": "(request.pyi) · Standard library",
+    "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/urllib/request.pyi",
+    "range": {
+     "start": {
+      "line": 68,
+      "character": 8
+     },
+     "end": {
+      "line": 68,
+      "character": 15
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 68,
+      "character": 8
+     },
+     "end": {
+      "line": 68,
+      "character": 15
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 14,
+      "character": 23
+     },
+     "end": {
+      "line": 14,
+      "character": 30
+     }
+    }
+   ]
+  },
+  {
+   "to": {
+    "name": "urlopen",
+    "kind": 12,
+    "detail": "(request.pyi) · Standard library",
+    "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/urllib/request.pyi",
+    "range": {
+     "start": {
+      "line": 83,
+      "character": 8
+     },
+     "end": {
+      "line": 83,
+      "character": 15
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 83,
+      "character": 8
+     },
+     "end": {
+      "line": 83,
+      "character": 15
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 14,
+      "character": 23
+     },
+     "end": {
+      "line": 14,
+      "character": 30
+     }
+    }
+   ]
+  },
+  {
+   "to": {
+    "name": "len",
+    "kind": 12,
+    "detail": "(builtins.pyi) · Standard library",
+    "uri": "file:///usr/local/lib/node_modules/pyright/dist/typeshed-fallback/stdlib/builtins.pyi",
+    "range": {
+     "start": {
+      "line": 1826,
+      "character": 4
+     },
+     "end": {
+      "line": 1826,
+      "character": 7
+     }
+    },
+    "selectionRange": {
+     "start": {
+      "line": 1826,
+      "character": 4
+     },
+     "end": {
+      "line": 1826,
+      "character": 7
+     }
+    }
+   },
+   "fromRanges": [
+    {
+     "start": {
+      "line": 15,
+      "character": 11
+     },
+     "end": {
+      "line": 15,
+      "character": 14
+     }
+    }
+   ]
+  }
+ ],
+ "hierarchyNowhere": null,
+ "implementationNowhere": {
+  "error": {
+   "code": -32601,
+   "message": "Unhandled method textDocument/implementation"
+  }
+ }
+}

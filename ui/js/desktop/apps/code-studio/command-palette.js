@@ -171,13 +171,16 @@
         session.symbolError = '';
         session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
         clearTimeout(session.symbolTimer);
+        if (session.symbolAsk) session.symbolAsk.abort();
         if (!session.symbolsPending) return;
         session.symbolTimer = setTimeout(bind(async () => {
             if (palette !== session || session.symbolsRunning) return;
             session.symbolsRunning = true;
             while (palette === session && session.symbolsPending) {
                 const asked = session.query.text;
-                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked)).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: err.message }));
+                const ask = session.symbolAsk = new AbortController();
+                const came = bindInstance(session.owner, () => { if (palette === session && session.query.text === asked) updatePalette(false); });
+                const error = await runAsyncStep(session.owner, () => lookUpProjectSymbols(asked, { signal: ask.signal, came })).then(() => '', err => tr('codeStudio.symbolsFailed', 'The project could not be searched: {{reason}}', { reason: err.message }));
                 if (palette !== session || !isLiveInstance(session.owner)) return;
                 if (session.query.text !== asked) continue;
                 session.symbolsPending = false;

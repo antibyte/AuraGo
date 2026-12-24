@@ -151,38 +151,33 @@ END
         return `(^|[^A-Za-z0-9_$])(${DEFINES.join('|')})[*]?[[:space:]]+([(][^)]*[)][[:space:]]*)?${name}|^[A-Za-z_][A-Za-z0-9_ *]*[ *]${name}[[:space:]]*[(]`;
     }
 
-    // "func (s *Store) Put(" belongs to Store.
-    function receiverOf(line) {
-        const match = /^\s*func\s+\(\s*(?:[A-Za-z_]\w*\s+)?\*?\s*([A-Za-z_]\w*)/.exec(line);
-        return match ? match[1] : '';
-    }
-
-    // hits: the answer of the search. rulesFor(path) returns the rules of the outline: [{ kind, regex }].
-    function symbolsFromHits(hits, rulesFor) {
+    // hits: the answer of the search. rulesFor(path) returns the rules of the outline: [{ kind, regex }]. containerOf(line) and
+    // signOf(line) say what a line belongs to and which letter a type has.
+    function symbolsFromHits(hits, rulesFor, { containerOf, signOf }) {
         const symbols = [];
         (hits || []).forEach(hit => {
             const line = String(hit.preview || '');
             for (const rule of rulesFor(hit.path) || []) {
                 const match = rule.regex.exec(line);
                 if (!match) continue;
-                symbols.push({ name: match[1], kind: rule.kind, container: receiverOf(line), path: hit.path, line: hit.line, column: Math.max(1, line.indexOf(match[1]) + 1) });
+                symbols.push({ name: match[1], kind: rule.kind, sign: rule.kind === 'type' ? signOf(line) : '', container: containerOf(line), path: hit.path, line: hit.line, column: Math.max(1, line.indexOf(match[1]) + 1) });
                 break;
             }
         });
         return symbols;
     }
 
-    const LSP_KINDS = { 5: 'class', 6: 'function', 9: 'function', 12: 'function', 10: 'type', 11: 'type', 23: 'type', 26: 'type' };
-
-    // The answer of workspace/symbol. gopls writes "Store.Put" into the name and the package into the container.
-    function symbolsFromServer(list, pathForUri) {
+    // The answer of workspace/symbol. gopls writes "Store.Put" into the name and the package into the container. kindOf(kind)
+    // returns [kind, sign] as in symbols-model.js.
+    function symbolsFromServer(list, pathForUri, kindOf) {
         return (Array.isArray(list) ? list : []).map(item => {
             const path = item && item.location && pathForUri(item.location.uri);
             const start = path && item.location.range && item.location.range.start;
             if (!start || !item.name) return null;
             const parts = String(item.name).replace(/\(.*$/, '').split('.');
             const name = parts.pop();
-            return { name, kind: LSP_KINDS[item.kind] || 'variable', container: parts.pop() || '', path, line: start.line + 1, column: start.character + 1 };
+            const [kind, sign] = kindOf(item.kind);
+            return { name, kind, sign, container: parts.pop() || '', path, line: start.line + 1, column: start.character + 1 };
         }).filter(Boolean);
     }
 
