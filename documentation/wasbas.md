@@ -6,15 +6,25 @@ WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (Was
 
 In the AuraGo IDE, choose **Create with agent** on the welcome screen, in the project sidebar or through the command palette (Ctrl+Shift+P). This requires administrator access, a writable desktop and a configured model. Describe what the program should do, including its inputs and expected results. For example, try “Make a multiplication quiz with five questions, a running score and a restart button.”
 
+Leave the provider on **Default** to use the configured route. To pin a provider for this program, select a configured chat provider. Choose a suggested model or enter a model ID supported by that provider. The selection applies to the whole request, including any correction. It leaves the global configuration unchanged.
+
 Select **Generate program**. The dialog closes and `src/main.bas` opens in a read-only editor. The activity indicator stays visible while the agent writes and the compiler checks the result. Lines appear as the model returns source. Scroll up to read earlier lines. Cancel to return to the previous project.
 
-The configured model receives your description. Omit credentials and private information. The agent has no tools or access to the open project or private chat. A request can use up to 28,672 output tokens including reasoning on large models. The configured routes may allow fewer. AuraGo compiles the returned BASIC in memory and allows one correction. A compiler failure can send the draft and diagnostics back to the model. An output cutoff clears the preview and requests a shorter program using the original description. Both attempts can incur charges. Cancelling stops further work but a provider may already have processed a request.
+The selected model receives your description. Omit credentials and private information. When Game Maker is enabled, leave **Search Game Maker assets when needed** checked to let the model request one batch of up to six searches of the bundled asset packs. It receives matching names, paths and loading details. It has no access to the open project, private chat or general agent tools. A request can use up to 28,672 output tokens including reasoning on large models. The configured routes may allow fewer. AuraGo compiles the returned BASIC in memory and allows one correction. A compiler failure can send the draft and diagnostics back to the model. An output cutoff clears the preview and requests a shorter program using the original description. An asset search and the two code attempts can result in up to three billable model calls. Cancelling stops further work but a provider may already have processed a request.
 
-If generation fails, the dialog reopens with your description. For an output limit, request a smaller program or select a model with a higher output limit in Settings. For a context limit, shorten the description or select a model with a larger context window.
+If generation fails, the dialog reopens with your description. For an output limit, request a smaller program or select a model with a higher output limit in the dialog. For a context limit, shorten the description or select a model with a larger context window.
 
 A successful build opens for editing automatically when the project is unchanged and no review is pending. With unsaved work or sensitive calls, review the file and choose **Open in editor**. Check any flagged host services, storage, network access, speech synthesis, camera or microphone calls before acknowledging them. Acknowledgement grants no runtime permissions. A successful build alone cannot verify that a program is correct or safe.
 
 The IDE asks before discarding unsaved changes. The new program opens as an editable, unsaved preview. Use **Run** to start it and **Ctrl+S** to save it under a new project name. Generation is available inside AuraGo only. Exported programs do not include the generator.
+
+## Insert a Game Maker asset
+
+Open a project or a preview and choose **Insert asset** beside the editor tabs. Pick 2D, 3D or sound, then search by name or tag. Try `explosion`, `airliner` or `forest`. Add an action and direction to find a particular animation, for example `boar hit up-right`. Select a result to see its loading code. You can listen to a sound before inserting it.
+
+WasBas copies the PNG, GLB or WAV and its pack license into `assets/`. The editor inserts a working `LoadImage`, `LoadMesh` or `LoadSound` assignment with a comment naming the asset and pack. Multi-frame images also get `SetFrames`. Repeated insertions reuse identical files and give each handle a distinct name. Changed files are protected. Undo removes the inserted code and leaves the files available to other code.
+
+Generated programs bring along the assets they reference from the search. An unsaved preview keeps these files and any manual additions in memory. Save the preview to write them to the new project. Export or install directly from either a preview or a saved project. Imported assets and license notices stay selected automatically. A missing referenced catalog file or pack license blocks export. The player reads the packaged files offline without Game Maker. The export limits are 16 MiB per file and 64 MiB total.
 
 ## Install on the virtual desktop
 

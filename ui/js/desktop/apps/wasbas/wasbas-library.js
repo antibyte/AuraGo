@@ -5,7 +5,7 @@
     const pinsKey = 'aurago.wasbas.pinned.v1';
 
     IDE.createLibrary = function ({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
-        act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept }) {
+        act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept, assetRoot, layout, getEditor }) {
         const util = IDE.projectUtil;
         const list = nodes.projects;
         const controller = new AbortController();
@@ -102,12 +102,180 @@
                 if (!files.some(f => f.path === util.MANIFEST)) {
                     files.push({ path: util.MANIFEST, text: JSON.stringify({ entry: p.entry }, null, 2) + '\n' });
                 }
-                const result = await projects.copyExample({ files, assets: p.gallery?.assets }, name);
+                const result = await projects.copyExample({ files, assets: p.gallery?.assets }, name, p.assets);
                 if (state.disposed) return;
                 if (state.project === p) kept(result.root, result.versions, files);
                 flash(t('wasbas.project.created', { name: util.basename(result.root) }));
                 await refresh();
             });
+        }
+
+        // Use the active selection line, preserving existing code and avoiding
+        // collisions with case-insensitive BASIC names in all project buffers.
+        function assetCode(item) {
+            const base = 'gm' + item.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
+            const used = new Set(projectFiles().files.flatMap(f => f.text.toLowerCase().match(/[a-z_]\w*/g) || []));
+            let handle = base;
+            for (let n = 2; used.has(handle.toLowerCase()); n++) handle = base + n;
+            const rate = item.frames > 1 && item.fps ? ' · ' + item.fps + ' fps' : '';
+            const note = (item.name + ' · ' + item.pack + rate).replace(/[\r\n]/g, ' ');
+            const code = 'Dim ' + handle + ' As Integer = ' + item.loader + '("' + item.path + '")';
+            return code + "  ' " + note + (item.frames > 1 ? '\nSetFrames ' + handle + ', ' + item.width + ', ' + item.height : '');
+        }
+
+        function insertAsset() {
+            if (readonly || !state.current || !getEditor() || state.disposed || busy) return;
+            const project = state.project, path = state.current, token = state.token;
+            const target = assetRoot();
+            if (!project || (!project.preview && !target)) return;
+            const dialog = document.createElement('dialog');
+            const local = key => t('wasbas.assets.' + key);
+            dialog.className = 'wb-agent wb-catalog';
+            dialog.setAttribute('aria-label', local('insert'));
+            dialog.innerHTML = '<header><h2>' + esc(local('insert')) + '</h2><span>Game Maker Studio</span></header>' +
+                '<div class="wb-catalog-tools"><div class="wb-actions">' +
+                [['2d', '2D'], ['3d', '3D'], ['sound', local('sound')]].map(([key, title]) =>
+                    '<button type="button" class="wb-btn" data-kind="' + key + '">' + esc(title) + '</button>').join('') +
+                '</div><input type="search" maxlength="100" aria-label="' + esc(local('search')) + '" placeholder="' + esc(local('search')) + '"></div>' +
+                '<div class="wb-catalog-grid"></div><div class="wb-catalog-pager"><button class="wb-btn" data-prev>' + esc(t('wasbas.search.previous')) +
+                '</button><p role="status"></p><button class="wb-btn" data-next>' + esc(t('wasbas.search.next')) + '</button></div>' +
+                '<pre dir="ltr"></pre><div class="wb-actions"><button class="wb-btn" data-close>' + esc(t('wasbas.export.cancel')) +
+                '</button><button class="wb-btn" data-variant="primary" data-insert disabled>' + esc(local('insert')) + '</button></div>';
+            const find = sel => dialog.querySelector(sel);
+            const input = find('input'), grid = find('.wb-catalog-grid'), result = find('p'), code = find('pre');
+            const insert = find('[data-insert]'), prev = find('[data-prev]'), next = find('[data-next]');
+            const kinds = [...dialog.querySelectorAll('[data-kind]')];
+            const session = new AbortController();
+            const { signal } = session;
+            let search, timer, kind = '2d', offset = 0, selected, copying = false;
+            const post = (name, body, signal) => ctx.api('/api/wasbas/library/' + name,
+                { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            const active = () => !signal.aborted && !state.disposed && state.project === project && state.token === token && state.current === path;
+
+            function finish() {
+                if (signal.aborted) return;
+                session.abort();
+                search?.abort();
+                clearTimeout(timer);
+                controller.signal.removeEventListener('abort', finish);
+                dialog.close();
+                dialog.remove();
+            }
+
+            function card(item) {
+                const tile = document.createElement('div');
+                const button = document.createElement('button');
+                const title = document.createElement('strong');
+                const pack = document.createElement('small');
+                title.textContent = item.name;
+                pack.textContent = item.pack + (item.frames > 1 ? ' · ×' + item.frames : '');
+                const url = '/api/wasbas/library/preview?path=' + encodeURIComponent(item.path);
+                if (kind === 'sound') {
+                    const audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.preload = 'none';
+                    audio.src = url;
+                    audio.onplay = () => {
+                        for (const other of grid.querySelectorAll('audio')) if (other !== audio) other.pause();
+                        button.click();
+                    };
+                    tile.append(audio);
+                } else {
+                    const image = document.createElement('img');
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    image.src = url;
+                    button.append(image);
+                }
+                button.append(title, pack);
+                button.setAttribute('aria-pressed', 'false');
+                button.onclick = () => {
+                    if (copying) return;
+                    grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+                    button.setAttribute('aria-pressed', 'true');
+                    selected = item;
+                    code.textContent = assetCode(item);
+                    insert.disabled = false;
+                };
+                tile.prepend(button);
+                return tile;
+            }
+
+            function refresh(start, delay = 0) {
+                if (copying) return;
+                clearTimeout(timer);
+                search?.abort();
+                offset = start;
+                selected = null;
+                code.textContent = '';
+                grid.replaceChildren();
+                grid.dataset.kind = kind;
+                prev.disabled = next.disabled = insert.disabled = true;
+                result.textContent = t('wasbas.run.loading');
+                for (const el of kinds) el.setAttribute('aria-pressed', String(el.dataset.kind === kind));
+                const request = search = new AbortController();
+                timer = setTimeout(async () => {
+                    try {
+                        const reply = await post('search', { kind, query: input.value.trim(), offset }, request.signal);
+                        if (request.signal.aborted) return;
+                        const items = reply.items || [];
+                        grid.replaceChildren(...items.map(card));
+                        grid.scrollTop = 0;
+                        prev.disabled = offset === 0;
+                        next.disabled = offset + items.length >= reply.total;
+                        result.textContent = items.length ? (offset + 1) + '–' + (offset + items.length) + ' / ' + reply.total : t('wasbas.layout.none');
+                    } catch (err) {
+                        if (!request.signal.aborted) result.textContent = local('unavailable');
+                    }
+                }, delay);
+            }
+
+            insert.onclick = async () => {
+                if (copying || !selected || !active()) return;
+                copying = true;
+                insert.disabled = input.disabled = true;
+                result.textContent = t('wasbas.run.loading');
+                try {
+                    const data = await post('file', { path: selected.path }, signal);
+                    if (!active()) return finish();
+                    const files = util.catalogAssets(data.assets);
+                    if (!files.has(selected.path)) throw new Error('incomplete import');
+                    if (target) {
+                        await projects.importAssets(target, files, signal);
+                    } else {
+                        const combined = new Map([...(project.assets || []), ...files]);
+                        let total = 0;
+                        for (const bytes of combined.values()) total += bytes.byteLength;
+                        if (total > 64 * 1024 * 1024) throw new Error('asset limit');
+                        project.assets = combined;
+                    }
+                    if (!active()) return finish();
+                    const source = assetCode(selected);
+                    finish();
+                    layout.editor();
+                    getEditor().insertLines(source);
+                    flash(t('wasbas.assets.added', { path: selected.path }));
+                } catch (err) {
+                    if (signal.aborted) return;
+                    result.textContent = err.code === 'exists' ? projectErrorText(err) : local('failed');
+                    copying = insert.disabled = input.disabled = false;
+                }
+            };
+            for (const el of kinds) el.onclick = () => { if (!copying) { kind = el.dataset.kind; refresh(0); } };
+            prev.onclick = () => refresh(Math.max(0, offset - 12));
+            next.onclick = () => refresh(offset + 12);
+            input.oninput = () => refresh(0, 180);
+            find('[data-close]').onclick = finish;
+            dialog.oncancel = event => { event.preventDefault(); finish(); };
+            dialog.onkeydown = event => {
+                if (event.key === 'F5' || (event.ctrlKey || event.metaKey) && /^[ps]$/i.test(event.key)) event.preventDefault();
+                event.stopPropagation();
+            };
+            controller.signal.addEventListener('abort', finish, { once: true });
+            root.append(dialog);
+            dialog.showModal();
+            input.focus();
+            refresh(0);
         }
 
         async function manage(row, action) {
@@ -177,6 +345,6 @@
             }
         }, options);
         root.addEventListener('pointerdown', event => { if (!list.contains(event.target)) close(); }, options);
-        return { refresh, mark, keep, dispose: () => controller.abort() };
+        return { refresh, mark, keep, insertAsset, dispose: () => controller.abort() };
     };
 })();

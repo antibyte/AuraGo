@@ -427,6 +427,21 @@
             getText: () => view.state.doc.toString(),
             setText,
             appendPreview,
+            insertLines(code) {
+                if (destroyed || readonly) return;
+                const cursor = view.state.selection.main.head;
+                const line = view.state.doc.lineAt(cursor);
+                const indent = line.text.match(/^\s*/)[0];
+                const block = code.split('\n').map(s => indent + s).join('\n');
+                const after = cursor === line.to && line.text.trim();
+                const blank = !line.text.trim();
+                const from = after ? line.to : line.from;
+                const insert = after ? '\n' + block : block + (blank ? '' : '\n');
+                view.dispatch({ changes: { from, to: blank ? line.to : from, insert },
+                    selection: { anchor: from + block.length + (after ? 1 : 0) },
+                    scrollIntoView: true, userEvent: 'input' });
+                view.focus();
+            },
             getPath: () => path,
             command(name) {
                 if (destroyed) return;

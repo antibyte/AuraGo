@@ -4,14 +4,15 @@
     'use strict';
 
     const path = 'src/main.bas';
+    let nextListID = 0;
 
     // The desktop JSON API consumes response bodies. Read this POST directly
     // for the server's one-JSON-object-per-event stream, including split UTF-8.
-    async function generate(prompt, signal, progress) {
+    async function generate(request, signal, progress) {
         const response = await fetch('/api/wasbas/generate', {
             method: 'POST', credentials: 'same-origin', cache: 'no-store', signal,
             headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-            body: JSON.stringify({ prompt })
+            body: JSON.stringify(request)
         });
         if (!response.ok) {
             const err = new Error('generation failed');
@@ -22,14 +23,19 @@
         if (!response.headers.get('Content-Type')?.startsWith('text/event-stream')) return response.json();
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
-        let pending = '';
+        // A terminal draft can carry several binary files. Join fragments
+        // once per line instead of rescanning every accumulated byte.
+        const pending = [];
         try {
             for (;;) {
                 const { done, value } = await reader.read();
                 if (done) throw Object.assign(new Error('missing result'), { body: { error: 'incomplete' } });
-                const lines = (pending + decoder.decode(value, { stream: true })).split('\n');
-                pending = lines.pop();
-                for (const line of lines) {
+                const lines = decoder.decode(value, { stream: true }).split('\n');
+                for (let i = 0; i < lines.length; i++) {
+                    pending.push(lines[i]);
+                    if (i === lines.length - 1) break;
+                    const line = pending.join('');
+                    pending.length = 0;
                     if (!line.startsWith('data: ')) continue;
                     const event = JSON.parse(line.slice(6));
                     if (event.type === 'error') throw Object.assign(new Error('generation failed'), { body: event });
@@ -52,25 +58,50 @@
         dialog.setAttribute('aria-label', text('create'));
         dialog.innerHTML = '<form>' +
             '<h2>' + esc(text('create')) + '</h2>' +
+            '<div class="wb-agent-route">' +
+            '<label class="wb-export-name">' + esc(text('provider')) + '<select data-agent="provider" disabled></select></label>' +
+            '<label class="wb-export-name">' + esc(text('model')) +
+            '<input type="text" data-agent="model" dir="ltr" autocomplete="off" spellcheck="false" maxlength="256" disabled></label>' +
+            '<datalist></datalist></div>' +
             '<label class="wb-export-name">' + esc(text('description')) +
             '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label>' +
             (window.AuraDictation ? '<div style="justify-self:end">' + window.AuraDictation.buttonMarkup({ target: '[data-agent="prompt"]', scope: 'form' }) + '</div>' : '') +
+            '<label class="wb-agent-consent" hidden><input type="checkbox" data-agent="assets" checked>' + esc(text('useAssets')) + '</label>' +
             '<p data-agent="status" role="status" aria-live="polite" hidden></p>' +
             '<div class="wb-actions">' +
             '<button type="button" class="wb-btn" data-agent="cancel">' + cancel + '</button>' +
             '<button type="submit" class="wb-btn" data-variant="primary" data-agent="submit" disabled>' + esc(text('generate')) + '</button>' +
             '</div></form>';
         const part = name => dialog.querySelector('[data-agent="' + name + '"]');
+        const provider = part('provider');
+        const model = part('model');
+        const suggestions = dialog.querySelector('datalist');
+        suggestions.id = 'wb-agent-models-' + (++nextListID);
+        model.setAttribute('list', suggestions.id);
         const prompt = part('prompt');
         const submit = part('submit');
         const status = part('status');
         let controller = null;
         let ready = false;
+        let routes;
+
+        function updateRoute() {
+            const selected = routes.providers.find(p => p.id === (provider.value || routes.default_provider));
+            model.value = provider.value ? selected?.model || '' : routes.default_model || '';
+            model.placeholder = selected?.model || routes.default_model || '';
+            model.disabled = !selected;
+            suggestions.replaceChildren(...(selected?.models || []).map(id => new Option(id, id)));
+            update();
+        }
+
+        provider.onchange = updateRoute;
+        model.oninput = update;
+        model.onfocus = () => model.select();
         let file = null;
         let editor = null;
 
         function update() {
-            submit.disabled = !ready || !prompt.value.trim();
+            submit.disabled = !ready || !prompt.value.trim() || (!model.value.trim() && !model.placeholder);
         }
 
         function clearPreview() {
@@ -89,6 +120,7 @@
             dialog.remove();
             prompt.value = '';
             ready = false;
+            provider.disabled = model.disabled = true;
         }
 
         function showPrompt(error) {
@@ -106,6 +138,8 @@
 
         function failure(err) {
             const code = err.body?.error;
+            if (code === 'invalid_model') return 'invalidModel';
+            if (code === 'asset_failed') return 'assetFailed';
             if (code === 'withheld') return 'withheld';
             if (code === 'budget_blocked' || code === 'budget_unavailable') return 'budget';
             if (code === 'invalid_output') return 'invalid';
@@ -123,14 +157,28 @@
             if (controller || state.disposed) return;
             controller = new AbortController();
             const { signal } = controller;
+            part('assets').parentElement.hidden = true;
             showPrompt();
             try {
-                const info = await api('/api/wasbas/host/info', { method: 'POST', signal,
+                const info = await api('/api/wasbas/generate/options', { method: 'POST', signal,
                     headers: { 'Content-Type': 'application/json' }, body: '{}' });
                 if (signal.aborted) return;
-                ready = info.capabilities?.includes('agent') === true;
+                routes = info;
+                part('assets').parentElement.hidden = !info.library;
+                const current = provider.value;
+                const previousModel = model.value;
+                provider.replaceChildren();
+                if (info.default_model) {
+                    const main = info.providers.find(p => p.id === info.default_provider);
+                    provider.add(new Option([text('automatic'), main?.name || info.default_provider].filter(Boolean).join(' · '), ''));
+                }
+                for (const p of info.providers) provider.add(new Option(p.name || p.id, p.id));
+                ready = provider.options.length > 0;
+                provider.disabled = !ready;
+                if (current && info.providers.some(p => p.id === current)) provider.value = current;
+                updateRoute();
+                if (current && provider.value === current && previousModel) model.value = previousModel;
                 if (!ready) showPrompt('unavailable');
-                update();
             } catch (err) {
                 if (!signal.aborted) showPrompt(failure(err));
             }
@@ -156,6 +204,10 @@
             root.dataset.agentLive = 'true';
             root.appendChild(file);
             const find = name => file.querySelector('[data-agent="' + name + '"]');
+            if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+                find('activity').querySelector('i').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }],
+                    { duration: 800, iterations: Infinity });
+            }
             find('cancel').onclick = close;
             find('cancel').focus();
             return find;
@@ -166,15 +218,23 @@
             if (!dialog.open || submit.disabled || !controller) return;
             const { signal } = controller;
             const token = state.token;
-            const description = prompt.value.trim();
+            const request = { prompt: prompt.value.trim() };
+            if (provider.value) request.provider_id = provider.value;
+            if (routes.library && !part('assets').checked) request.use_assets = false;
+            const selectedModel = model.value.trim();
+            if (selectedModel && (provider.value || selectedModel !== routes.default_model)) request.model = selectedModel;
             const find = showFile();
             try {
                 const preview = await window.WasBasIDE.createEditor(find('source'), { t, readonly: true, preview: true });
                 if (signal.aborted) { preview.destroy(); return; }
                 editor = preview;
                 editor.setText('', path);
-                const draft = await generate(description, signal, event => {
-                    if (event.type === 'retry') {
+                const draft = await generate(request, signal, event => {
+                    if (event.type === 'searching') {
+                        find('phase').textContent = text('searching');
+                    } else if (event.type === 'writing') {
+                        find('phase').textContent = '';
+                    } else if (event.type === 'retry') {
                         editor.setText('', path);
                         find('phase').textContent = text('retry');
                     } else if (event.type === 'checking') {
@@ -199,7 +259,7 @@
                     if (accept.disabled || signal.aborted) return;
                     accept.disabled = true;
                     try {
-                        const opened = await openSource({ title: text('title'), files: [{ path, text: draft.source }] }, true);
+                        const opened = await openSource({ title: text('title'), files: [{ path, text: draft.source }], assets: draft.assets }, true);
                         if (signal.aborted) return;
                         if (opened) close();
                         else accept.disabled = false;

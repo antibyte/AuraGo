@@ -53,20 +53,22 @@ func (s *wasbasGenerationStream) send(event wasbasGenerationEvent) {
 }
 
 func (s *wasbasGenerationStream) begin(attempt int) {
-	if attempt == 0 {
+	if !s.started {
 		s.w.Header().Set("Content-Type", "text/event-stream")
 		s.w.Header().Set("Cache-Control", "no-store")
 		s.w.Header().Set("X-Accel-Buffering", "no")
 		s.started = true
-		s.send(wasbasGenerationEvent{Type: "writing"})
-		return
 	}
 	s.bytes = 0
 	s.inCode, s.thinking = false, false
 	s.last = time.Time{}
 	s.line.Reset()
 	s.batch.Reset()
-	s.send(wasbasGenerationEvent{Type: "retry"})
+	stage := "writing"
+	if attempt > 0 {
+		stage = "retry"
+	}
+	s.send(wasbasGenerationEvent{Type: stage})
 }
 
 var wasbasReasoningTag = regexp.MustCompile(`(?i)</?(?:think|thinking|reasoning)>`)
@@ -97,7 +99,7 @@ func (s *wasbasGenerationStream) receive(delta string) {
 		}
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "```") {
-			s.inCode = !s.inCode
+			s.inCode = !s.inCode && !strings.EqualFold(trimmed, "```json")
 			continue
 		}
 		if !s.inCode && !wasbasSourceStart.MatchString(trimmed) {

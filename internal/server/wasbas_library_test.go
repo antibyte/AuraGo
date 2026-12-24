@@ -1,0 +1,241 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"aurago/internal/config"
+	"aurago/internal/gamemaker"
+	openai "github.com/sashabaranov/go-openai"
+)
+
+func wasbasWithLibrary(t *testing.T, s *Server) *wasbasLibrary {
+	t.Helper()
+	dir := t.TempDir()
+	gm, err := gamemaker.NewService(gamemaker.Options{DBPath: filepath.Join(dir, "gm.db"), WorkspacePath: filepath.Join(dir, "workspace"), Enabled: true, ReadOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { gm.Close() })
+	s.Cfg.GameMaker.Enabled = true
+	s.GameMaker = gm
+	return &wasbasLibrary{server: s}
+}
+
+func wasbasLibraryPost(s *Server, path, body string) *httptest.ResponseRecorder {
+	return serveWasBas(s, "POST", "/api/wasbas/"+path, body, map[string]string{"Origin": "http://example.com"})
+}
+
+func TestWasBasLibrary(t *testing.T) {
+	s := wasbasGeneratorServer(t, nil)
+	l := wasbasWithLibrary(t, s)
+	idx, err := l.catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, a := range idx.items {
+		counts[a.Kind]++
+	}
+	t.Logf("available catalog entries: %v", counts)
+	for _, test := range []struct{ kind, query, loader string }{
+		{"2d", "explosion", "LoadImage"}, {"2d", "isometric bird", "LoadImage"},
+		{"2d", "animals-boar-hit-up-right", "LoadImage"},
+		{"3d", "airliner", "LoadMesh"}, {"sound", "forest-day", "LoadSound"},
+	} {
+		t.Run(test.query, func(t *testing.T) {
+			q := wasbasAssetQuery{test.kind, test.query}
+			matches, n := idx.find(q, 0, 12)
+			if n < 1 || matches[0].Loader != test.loader {
+				t.Fatalf("%+v: %d", q, n)
+			}
+			a := matches[0]
+			t.Logf("asset %s (%s)", a.Path, a.Pack)
+			data, mime, err := a.read(s.GameMaker, true)
+			if err != nil || len(data) == 0 || mime == "" {
+				t.Fatalf("preview %s: %v", a.Name, err)
+			}
+			files, err := l.files([]*wasbasAsset{a, a})
+			if err != nil || len(files) != 2 || len(files[a.Path]) == 0 || len(files[a.notice]) == 0 {
+				t.Fatalf("copy %s: %v", a.Name, err)
+			}
+			if test.kind == "2d" {
+				conf, err := png.DecodeConfig(bytes.NewReader(files[a.Path]))
+				if err != nil || conf.Width != a.Frames*a.Width || conf.Height != a.Height {
+					t.Fatal("wrong sprite dimensions")
+				}
+				if test.query == "animals-boar-hit-up-right" {
+					if a.Frames != 6 || a.FPS != 13 || a.rects[0].Atlas == a.rects[3].Atlas {
+						t.Fatal("missing atlas pages")
+					}
+					img, err := png.Decode(bytes.NewReader(files[a.Path]))
+					if err != nil {
+						t.Fatal(err)
+					}
+					// The first three frames are on page zero, the next two
+					// on page one. The final pose is the first frame again.
+					page, err := s.GameMaker.AssetPackFile(a.packID, a.rects[3].Atlas)
+					if err != nil {
+						t.Fatal(err)
+					}
+					other, err := png.Decode(bytes.NewReader(page))
+					if err != nil {
+						t.Fatal(err)
+					}
+					var changed bool
+					for y := 0; y < a.Height; y++ {
+						for x := 0; x < a.Width; x++ {
+							if img.At(x, y) != img.At(x+5*a.Width, y) {
+								t.Fatal("out of order clip")
+							}
+							if img.At(x+3*a.Width, y) != other.At(a.rects[3].X+x, a.rects[3].Y+y) {
+								t.Fatal("wrong atlas page")
+							}
+							if img.At(x, y) != img.At(x+3*a.Width, y) {
+								changed = true
+							}
+						}
+					}
+					if !changed {
+						t.Fatal("missing pose from second page")
+					}
+				}
+				if test.query == "explosion" && a.Frames < 2 {
+					t.Fatal("animation flattened")
+				}
+			}
+		})
+	}
+	r := wasbasLibraryPost(s, "library/search", `{"kind":"2d","query":"interceptor"}`)
+	if r.Code != 200 || !strings.Contains(r.Body.String(), "LoadImage") {
+		t.Fatalf("search: %d %.150s", r.Code, r.Body.String())
+	}
+	for _, body := range []string{`{"path":"../config.yaml"}`, `{"path":"runtime/aurago-effects-3d-1.js"}`, `{"path":"assets/gm-not-a-result.wav"}`} {
+		wantWasBasError(t, wasbasLibraryPost(s, "library/file", body), 404, "not_found")
+	}
+	s.Cfg.GameMaker.Enabled = false
+	if _, err := l.catalog(); err == nil {
+		t.Fatal("cached catalog bypassed policy")
+	}
+	wantWasBasError(t, wasbasLibraryPost(s, "library/search", `{"kind":"3d"}`), 503, "library_unavailable")
+}
+
+func TestWasBasGenerateModelSelection(t *testing.T) {
+	var seen []string
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/chat/completions" {
+			http.NotFound(w, r)
+			return
+		}
+		var req openai.ChatCompletionRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		seen = append(seen, req.Model)
+		code := "Print missingValue"
+		if len(seen) == 2 {
+			code = "Print 42"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":%q},"finish_reason":"stop"}]}`, code)
+	}))
+	defer provider.Close()
+	s := wasbasGeneratorServer(t, func(context.Context, openai.ChatCompletionRequest) (string, error) {
+		t.Fatal("pinned model fell through to default")
+		return "", nil
+	})
+	s.Cfg.Providers = []config.ProviderEntry{{ID: "testchat", Type: "openai", Model: "default-chat", Name: "Studio", BaseURL: provider.URL + "/v1", APIKey: "private-fixture-key"}, {ID: "reserved", Type: "openai", Model: "reserved-model", Usage: config.ProviderUsageDecisions}}
+	opts := wasbasLibraryPost(s, "generate/options", "{}")
+	if opts.Code != 200 || !strings.Contains(opts.Body.String(), "testchat") || strings.Contains(opts.Body.String(), "reserved-model") || strings.Contains(opts.Body.String(), "private-fixture") || strings.Contains(opts.Body.String(), provider.URL) {
+		t.Fatalf("bad provider options %d", opts.Code)
+	}
+	for _, body := range []string{`{"prompt":"x","provider_id":"reserved"}`, `{"prompt":"x","provider_id":"unknown"}`, `{"prompt":"x","provider_id":"testchat","model":"../../bad"}`} {
+		wantWasBasError(t, generateWasBas(s, body), 400, "invalid_model")
+	}
+	rr := generateWasBas(s, `{"prompt":"print","provider_id":"testchat","model":"selected-chat"}`)
+	if rr.Code != 200 || strings.Join(seen, ",") != "selected-chat,selected-chat" || s.Cfg.LLM.Model != "test" || s.Cfg.Providers[0].Model != "default-chat" {
+		t.Fatalf("route: %d %v %.90s", rr.Code, seen, rr.Body.String())
+	}
+}
+
+func TestWasBasGenerateAssetTool(t *testing.T) {
+	var calls int
+	var image, mesh, sound string
+	s := wasbasGeneratorServer(t, func(_ context.Context, req openai.ChatCompletionRequest) (string, error) {
+		calls++
+		if len(req.Tools) > 0 || len(req.Messages) != 2 {
+			t.Fatal("expected scoped request")
+		}
+		if calls == 1 {
+			if !strings.Contains(req.Messages[0].Content, "wasbas_search_assets") {
+				t.Fatal("missing asset tool")
+			}
+			return `{"wasbas_search_assets":[{"kind":"2d","query":"interceptor"},{"kind":"3d","query":"airliner"},{"kind":"sound","query":"forest-day"}]}`, nil
+		}
+		for _, path := range []string{image, mesh, sound} {
+			if !strings.Contains(req.Messages[1].Content, path) {
+				t.Fatalf("missing catalog result %s", path)
+			}
+		}
+		return fmt.Sprintf("Dim spriteID As Integer = LoadImage(%q)\nDim meshID As Integer = LoadMesh(%q)\nDim soundID As Integer = LoadSound(%q)", image, mesh, sound), nil
+	})
+	l := wasbasWithLibrary(t, s)
+	idx, err := l.catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, q := range []wasbasAssetQuery{{"2d", "interceptor"}, {"3d", "airliner"}, {"sound", "forest-day"}} {
+		a, n := idx.find(q, 0, 1)
+		if n == 0 {
+			t.Fatal("empty result", q)
+		}
+		*([]*string{&image, &mesh, &sound}[i]) = a[0].Path
+	}
+	rr := generateWasBas(s, wasbasGeneratorBody)
+	if rr.Code != 200 {
+		t.Fatalf("generation %d %.150s", rr.Code, rr.Body.String())
+	}
+	var reply wasbasDraft
+	decodeWasBasBody(t, rr, &reply)
+	if calls != 2 || len(reply.Assets) != 6 || len(reply.Assets[image]) == 0 || len(reply.Assets[mesh]) == 0 || len(reply.Assets[sound]) == 0 {
+		t.Fatalf("wrong selection or retry count: %d calls %d files", calls, len(reply.Assets))
+	}
+}
+
+func TestWasBasGenerateAssetScope(t *testing.T) {
+	const call = `{"wasbas_search_assets":[{"kind":"2d","query":"explosion"}]}`
+	if wasbasSearchRequest("```json\n"+call+"\n```") != call || wasbasSearchRequest("Print 42\n"+call) != "" {
+		t.Fatal("ambiguous search boundary")
+	}
+	s := wasbasGeneratorServer(t, func(_ context.Context, req openai.ChatCompletionRequest) (string, error) {
+		if strings.Contains(req.Messages[0].Content, "wasbas_search_assets") {
+			t.Error("search tool enabled after opt-out")
+		}
+		return "Print 42", nil
+	})
+	l := wasbasWithLibrary(t, s)
+	if rr := generateWasBas(s, `{"prompt":"Draw the sunset","use_assets":false}`); rr.Code != 200 {
+		t.Fatalf("opt out %d", rr.Code)
+	}
+	tool := wasbasAssetTool{library: l}
+	if _, err := tool.search(`{"wasbas_search_assets":[{"kind":"workspace","query":"file"}]}`); err == nil {
+		t.Fatal("accepted out-of-scope search")
+	}
+	if _, err := tool.search(call); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tool.collect(`Dim meshID As Integer = LoadMesh("assets/gm-not-a-result.glb")`); err == nil {
+		t.Fatal("accepted guessed catalog path")
+	}
+	if files, err := tool.collect("Print 42"); err != nil || len(files) != 0 {
+		t.Fatal("unused results leaked into draft")
+	}
+}
