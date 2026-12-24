@@ -39,7 +39,7 @@ function load(answer) {
         const lspActFailure = (label, err) => label + ': ' + err.message, lspActReadOnlyText = () => 'read-only';
         const searchResultLabel = path => path, canWrite = () => true, tr = key => key, reloadCleanTabFromDisk = async () => {};
         ${part('document-files.js', '    // Paths are the same in every workspace.', '    /* ---- Reading ---- */')}
-        ${part('lsp-actions.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer and stay unsaved.')}
+        ${part('lsp-apply.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer and stay unsaved.')}
         const isVirtualTab = () => false, scheduleGitRefresh = () => sent.push('git ' + state.windowId);
         ${part('documents.js', '    async function mutatePath(', '    async function openFileFromDialog(')}
         return {

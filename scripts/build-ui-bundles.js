@@ -397,12 +397,20 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/workspace-connect.js',
       'ui/js/desktop/apps/code-studio/workspace-connect-form.js',
       'ui/js/desktop/apps/code-studio/workspace-connect-folders.js',
-      // Language servers: lsp-actions.js pushes into lists of lsp.js while it loads
+      // Language servers: the parts after lsp-editor.js push into its list and into the one of lsp-transport.js while they load
       'ui/js/desktop/apps/code-studio/lsp-protocol.js',
+      'ui/js/desktop/apps/code-studio/lsp-config.js',
       'ui/js/desktop/apps/code-studio/lsp.js',
+      'ui/js/desktop/apps/code-studio/lsp-transport.js',
+      'ui/js/desktop/apps/code-studio/lsp-workspace.js',
+      'ui/js/desktop/apps/code-studio/lsp-editor.js',
       'ui/js/desktop/apps/code-studio/lsp-status.js',
       'ui/js/desktop/apps/code-studio/lsp-edits.js',
       'ui/js/desktop/apps/code-studio/lsp-actions.js',
+      'ui/js/desktop/apps/code-studio/lsp-apply.js',
+      'ui/js/desktop/apps/code-studio/lsp-references.js',
+      'ui/js/desktop/apps/code-studio/lsp-rename.js',
+      'ui/js/desktop/apps/code-studio/lsp-fixes.js',
       // Preview, running, and what is built from the registries
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
