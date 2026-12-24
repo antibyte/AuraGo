@@ -8,8 +8,8 @@ opens only files that were published that way.
 
 - `app.js` builds the window with the desktop SDK (`AuraDesktop`): its controls, menus
   and files.
-- `index.html` has the styles as well. The window of an app loads its page and its
-  scripts, but no other files of the project.
+- `style.css` has what the styles of the desktop do not have. `index.html` loads it and
+  the scripts; pictures of the project work the same way.
 - `checklist.js` works on the Markdown text and knows nothing about the window, so it is
   easy to test.
 - `manifest.json` describes the app: its name, its icon and what it may do.

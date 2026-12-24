@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -180,6 +181,19 @@ func TestDesktopAppPassesItsTests(t *testing.T) {
 	manifest, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil || !json.Valid(manifest) {
 		t.Fatalf("manifest: %v %s", err, manifest)
+	}
+	page, err := os.ReadFile(filepath.Join(dir, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := regexp.MustCompile(`(?:href|src)="([^/"][^"]*)"`).FindAllSubmatch(page, -1)
+	if len(own) != 3 {
+		t.Errorf("the page loads %q", own)
+	}
+	for _, file := range own {
+		if _, err := os.Stat(filepath.Join(dir, string(file[1]))); err != nil {
+			t.Errorf("the page loads a file that is not there: %v", err)
+		}
 	}
 	node := tool(t, "node")
 	if out := run(t, dir, nil, node, "--test"); !strings.Contains(out, "fail 0") || strings.Contains(out, "pass 0") {

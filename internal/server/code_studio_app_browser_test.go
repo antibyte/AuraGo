@@ -133,6 +133,9 @@ func TestCodeStudioDesktopAppInABrowser(t *testing.T) {
 
 	app := open()
 	shows(app, "Nothing to do")
+	step("use the style sheet of the template", func() {
+		app.Timeout(time.Minute).MustWait(`() => getComputedStyle(document.querySelector('.ad-panel')).alignContent === 'start'`)
+	})
 	step("add two items", func() {
 		for _, item := range []string{"Milk", "Bread & <b>butter</b>"} {
 			app.MustElement("form input").MustInput(item)
@@ -155,13 +158,16 @@ func TestCodeStudioDesktopAppInABrowser(t *testing.T) {
 	file("# Shopping\n\n- [ ] Bread & <b>butter</b>\n")
 
 	// A changed page runs only after it was published again.
-	index := filepath.Join(p.dir, "Apps", "shopping", "index.html")
-	html, err := os.ReadFile(index)
-	if err != nil {
-		t.Fatal(err)
+	for name, change := range map[string][2]string{
+		"index.html": {"</body>", `<link rel="stylesheet" href="css/own.css"><img id="own" src="img/own.svg" alt=""></body>`},
+		"style.css":  {".new-item {", "body { color: rgb(1, 2, 3); }\n\n.new-item {"},
+	} {
+		content, err := os.ReadFile(filepath.Join(p.dir, "Apps", "shopping", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.write(t, "Apps/shopping/"+name, strings.Replace(string(content), change[0], change[1], 1))
 	}
-	changed := strings.Replace(string(html), "</style>", "body { color: rgb(1, 2, 3); }\n</style>\n<link rel=\"stylesheet\" href=\"css/own.css\">", 1)
-	p.write(t, "Apps/shopping/index.html", strings.Replace(changed, "</body>", `<img id="own" src="img/own.svg" alt=""></body>`, 1))
 	// Files of its own, in folders. The page has an origin of its own and no cookie.
 	p.write(t, "Apps/shopping/css/own.css", "body { outline: 3px solid rgb(4, 5, 6); }\n")
 	p.write(t, "Apps/shopping/img/own.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="7" height="5"></svg>`)

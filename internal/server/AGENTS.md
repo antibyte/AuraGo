@@ -970,8 +970,9 @@ Server-owned HTTP and cross-component integration contracts.
   New ones need the consent of the user: `POST` refuses them with
   `app_permissions_new` unless its `permissions` name them. Verify
   `TestCodeStudioProjectPublish*`.
-  Its styles are in `index.html`: the sandboxed frame of an app has no session, so
-  `/files/desktop/` answers 401 for its other files while the login is on. Verify
+  Its page loads `style.css` and the scripts by relative names. The sandboxed frame
+  has no session: the ticket in its address opens what was published and nothing else
+  (`desktop_app_ticket.go`). Verify `TestDesktopAppPassesItsTests` and
   `TestCodeStudioDesktopApp*`, in a browser with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - `POST clone` is a run. Only the address and the folder are arguments; the script
   and everything else travel in `Env`. Never put a login in the address, a name,
