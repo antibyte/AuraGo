@@ -187,7 +187,7 @@ func TestCodeStudioTerminalSwitchPreservesMountedSession(t *testing.T) {
 	source := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, marker := range []string{
 		"function mountActiveTerminalSession(session, quiet)",
-		"mountActiveTerminalSession(session);",
+		"mountActiveTerminalSession(session, quiet);",
 		"renderTerminal();",
 		"function connectTerminalSession(index, quiet)",
 		"connectTerminalSession(index);",

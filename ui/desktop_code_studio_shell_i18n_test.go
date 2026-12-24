@@ -10,10 +10,9 @@ import (
 func TestDesktopCodeStudioShellI18n(t *testing.T) {
 	t.Parallel()
 
-	terminal := readDesktopAssetText(t, "js/desktop/apps/code-studio/terminal.js")
+	terminal := codeStudioTerminalParts(t)
 	for _, want := range []string{
 		"tr('codeStudio.shell_n', 'Shell {{n}}', { n: index + 1 })",
-		"tr('codeStudio.title', 'Code Studio') + ' - ' + shellName(index)",
 	} {
 		if !strings.Contains(terminal, want) {
 			t.Fatalf("code studio terminal i18n missing marker %q", want)
@@ -80,10 +79,20 @@ func TestDesktopCodeStudioShellI18n(t *testing.T) {
 	}
 }
 
+// codeStudioTerminalParts returns the source of the terminal, which lies in several parts.
+func codeStudioTerminalParts(t *testing.T) string {
+	t.Helper()
+	var source strings.Builder
+	for _, part := range []string{"terminal", "terminal-connection", "terminal-view", "terminal-list", "terminal-commands", "terminal-input", "terminal-links", "terminal-find"} {
+		source.WriteString(readDesktopAssetText(t, "js/desktop/apps/code-studio/"+part+".js"))
+	}
+	return source.String()
+}
+
 func TestDesktopCodeStudioTerminalFrames(t *testing.T) {
 	t.Parallel()
 
-	terminal := readDesktopAssetText(t, "js/desktop/apps/code-studio/terminal.js")
+	terminal := codeStudioTerminalParts(t)
 	for _, want := range []string{
 		"ws.send(new TextEncoder().encode(data))",
 		"ws.send(JSON.stringify({ type: 'resize', cols, rows }))",

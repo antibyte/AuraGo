@@ -241,7 +241,7 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 | CodeMirror 6 (bundled) | `ui/js/vendor/codemirror-bundle.esm.js` | MIT | https://codemirror.net / https://github.com/codemirror/dev |
 | xterm.js | `ui/js/vendor/xterm.min.js`, `ui/css/xterm.css` | MIT | https://github.com/xtermjs/xterm.js |
 | xterm-addon-fit | `ui/js/vendor/xterm-addon-fit.min.js` | MIT | https://github.com/xtermjs/xterm.js |
-| xterm-addon-search 0.16.0 | `ui/js/vendor/xterm-addon-search.min.js` (Quick Connect find bar) | MIT | https://github.com/xtermjs/xterm.js |
+| xterm-addon-search 0.16.0 | `ui/js/vendor/xterm-addon-search.min.js` (find bars of Quick Connect and Code Studio) | MIT | https://github.com/xtermjs/xterm.js |
 | xterm-addon-webgl 0.19.0 | `ui/js/vendor/xterm-addon-webgl.min.js` | MIT | https://github.com/xtermjs/xterm.js |
 | PDF.js 6.5.438 | `ui/js/vendor/pdf.min.js`, `ui/js/vendor/pdf.worker.min.js` | Apache-2.0 | https://github.com/mozilla/pdf.js |
 | hls.js v1.7.5 | `ui/js/vendor/hls.min.js` | Apache-2.0 | https://github.com/video-dev/hls.js |

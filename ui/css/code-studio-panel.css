@@ -1,73 +1,176 @@
 /* Code Studio: the views of the bottom dock: terminal, problems, references, output. */
 
+/* The desktop draws a ring around every focused control, which the edges of a list would cut. Here it lies inside. */
+.cs-view:is(.cs-problems, .code-studio-terminal) .cs-row:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
 /* ---- Terminal ------------------------------------------------------------------------------------------------------- */
 
 .cs-view.code-studio-terminal { flex-direction: row; }
-.cs-terminal-main { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.cs-terminal-screen { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-
-/* All screens lie on top of each other and keep their size, so that none has to be drawn again. */
-.cs-terminal-pane { position: absolute; inset: 2px 4px 4px 14px; }
-.cs-terminal-pane .xterm-viewport { background: transparent !important; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-terminal-main { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.cs-terminal-screen { display: flex; flex: 1; min-height: 0; }
 .cs-terminal-main > .cs-empty { position: absolute; inset: 0; background: var(--cs-isle); }
+
+/* A screen: the sash to the one before it, the letters, and a note below them. The outer distance is around the letters, since
+   their raster is measured from the box they lie in. */
+.cs-terminal-pane { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.cs-terminal-host { flex: 1; min-height: 0; margin: 4px 4px 4px 14px; overflow: hidden; }
+.cs-terminal-host .xterm-viewport { background: transparent !important; }
+
+/* Which of two screens has the keyboard is shown as in the editors. */
+.cs-terminal-screen:has(> .is-quiet) > .cs-terminal-pane:not(.is-quiet)::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--cs-accent);
+    pointer-events: none;
+}
+
+.cs-terminal-sash { position: absolute; z-index: 3; top: 0; bottom: 0; left: -2px; width: 5px; cursor: col-resize; touch-action: none; }
+.cs-terminal-sash::before { content: ""; position: absolute; inset: 0 -3px; }
+.cs-terminal-sash::after { content: ""; position: absolute; inset: 0 2px; background: var(--cs-line); transition: background-color var(--cs-transition-fast); }
+.desktop-body .cs-terminal-sash:focus-visible { outline: 0; }
+.cs-terminal-sash:is(:hover, .dragging)::after { background: var(--cs-accent); }
+.cs-terminal-sash:focus-visible::after { background: var(--cs-focus); }
+.cs-terminal-sash:is(:focus-visible, .dragging)::after { inset: 0 1px; }
 
 .cs-terminal-note {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 6px 14px 8px;
-    color: var(--cs-muted);
-    font-size: var(--cs-ui-small);
+    gap: 4px 8px;
+    min-height: 34px;
+    box-sizing: border-box;
+    padding: 4px 8px 4px 14px;
+    border-top: 1px solid var(--cs-line);
+    color: var(--cs-soft);
 }
 
-.cs-terminal-note[data-state="error"] { color: var(--cs-danger); }
+.cs-terminal-note-icon { display: grid; flex: none; }
+.cs-terminal-note-text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* The screen of a row another part has added. */
+.cs-terminal-item { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.cs-terminal-main:has(> .cs-terminal-item:not([hidden])) > .cs-terminal-screen { display: none; }
+
+.code-studio-terminal :is(.cs-terminal-list, .cs-terminal-pane, .cs-terminal-item, .cs-terminal-sash, .cs-terminal-note, .cs-empty, .cs-row-label, .cs-iconbtn)[hidden] { display: none; }
+
+/* The bar of the editor without its first column. */
+.cs-terminal-find { top: 4px; grid-template-columns: minmax(146px, 230px) minmax(64px, auto) auto auto; padding-left: 5px; }
+.cs-terminal-find.is-narrow { grid-template-columns: minmax(0, 1fr) auto; }
+.cs-terminal-find.is-narrow > .cs-find-count { grid-area: 2 / 1; }
+.cs-terminal-find.is-narrow > .cs-find-steps { grid-area: 2 / 1 / 3 / 3; }
+.cs-terminal-find.is-narrow > [data-terminal-find-close] { grid-area: 1 / 2; }
+
+/* ---- The list beside it ---- */
 
 .cs-terminal-list {
     flex: none;
+    box-sizing: border-box;
     width: 190px;
     padding: 4px 6px;
     overflow: hidden auto;
     border-left: 1px solid var(--cs-line);
     scrollbar-width: thin;
+    scrollbar-color: var(--cs-line-2) transparent;
 }
 
-.cs-terminal-row { gap: 8px; padding-right: 3px; }
-.cs-terminal-row-icon { display: grid; flex: none; color: var(--cs-muted); }
-.cs-terminal-row .cs-iconbtn { width: 18px; height: 18px; opacity: 0; }
-.cs-terminal-row:is(:hover, :focus-visible) .cs-iconbtn,
-.cs-terminal-row .cs-iconbtn:focus-visible { opacity: 1; }
+.cs-terminal-row { position: relative; gap: 8px; }
+.cs-terminal-row > .cs-row-label { flex: 1 1 auto; }
+.cs-terminal-row-icon { display: grid; flex: none; width: 14px; }
+.cs-terminal-row-icon:not([data-cs-tone]) { color: var(--cs-muted); }
+.cs-terminal-row-end { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); text-overflow: ellipsis; }
+/* A host gives way before the name does, a port does not. */
+.cs-terminal-row[data-terminal-tab] > .cs-terminal-row-end { flex-shrink: 1000; }
+.cs-terminal-row-end:empty,
+.cs-terminal-rename ~ .cs-terminal-row-end { display: none; }
+.cs-terminal-rename.cs-field { flex: 1; min-height: 20px; height: calc(var(--cs-row) - 4px); margin: 0 -4px 0 -6px; padding: 0 5px; }
 
+/* The ring every field in a window gets would lie around the one of the field. */
+.desktop-body .cs-terminal-rename:focus-visible { outline: 1px solid var(--cs-focus); }
+
+/* The cross stands where the end of the row was, so nothing moves when it appears. */
+.cs-terminal-row > .cs-iconbtn { position: absolute; top: 2px; right: 3px; bottom: 2px; width: 20px; height: auto; background: var(--cs-hover); opacity: 0; }
+.cs-terminal-row[aria-selected="true"] > .cs-iconbtn { background: var(--cs-active); }
+.cs-terminal-row > .cs-iconbtn:hover:not(:disabled) { background: var(--cs-line-2); }
+.cs-terminal-row:is(:hover, :focus-visible) > .cs-iconbtn { opacity: 1; }
+.cs-terminal-row:is(:hover, :focus-visible):has(> .cs-iconbtn:not([hidden])) > .cs-terminal-row-end { visibility: hidden; }
+
+/* A bracket in front of those that stand side by side. */
+.cs-terminal-row[data-split]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 3px; border-left: 1px solid var(--cs-faint); }
+.cs-terminal-row[data-split="first"]::before { top: 50%; border-top: 1px solid var(--cs-faint); }
+.cs-terminal-row[data-split="last"]::before { bottom: 50%; border-bottom: 1px solid var(--cs-faint); }
+
+/* In a narrow window the names stand above the screen, which keeps the whole width. */
 @container code-studio (width < 640px) {
-    .cs-terminal-list { width: 130px; }
+    .cs-view.code-studio-terminal { flex-direction: column; }
+    .cs-terminal-list { display: flex; order: -1; gap: 2px; width: auto; padding: 0 6px 4px; overflow: auto hidden; border-bottom: 1px solid var(--cs-line); border-left: 0; }
+    .cs-terminal-row { flex: none; width: auto; max-width: 60%; }
+    .cs-terminal-row[data-split]::before { display: none; }
 }
 
 @media (hover: none) {
-    .cs-terminal-row .cs-iconbtn { width: 32px; height: 32px; opacity: 1; }
+    .cs-terminal-row { padding-right: 0; }
+    .cs-terminal-row:is(:hover, :focus-visible):has(> .cs-iconbtn) > .cs-terminal-row-end { visibility: visible; }
+    .cs-problem-actions { opacity: 1; }
+    .cs-problem-actions:not(:empty) > .cs-iconbtn { width: 32px; }
+    .cs-terminal-row > .cs-iconbtn { position: static; width: 32px; height: 32px; background: none; opacity: 1; }
 }
 
-/* ---- Lists of places: problems and references ------------------------------------------------------------------------ */
-
-.cs-problems-summary,
-.cs-references-summary {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 14px;
-    padding: 2px 14px 6px;
-    color: var(--cs-muted);
-    font-size: var(--cs-ui-small);
+@media (pointer: coarse) {
+    .cs-terminal-sash::before { inset: 0 -9px; }
 }
 
-.cs-problems-count.error { color: var(--cs-danger); }
-.cs-problems-count.warning { color: var(--cs-warning); }
-.cs-problems-group,
+/* ---- Problems ------------------------------------------------------------------------------------------------------- */
+
+.cs-problems-bar { display: flex; flex: none; align-items: center; gap: 8px; padding: 2px 10px 6px; }
+.cs-problems-bar > .cs-field { flex: 0 1 300px; padding-right: 3px; }
+.cs-problems-bar > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-problems-bar > .cs-field > .cs-iconbtn { margin-right: 0; }
+.cs-problems :is(.cs-problems-bar, .cs-problems-scroll, .cs-problems-cut, .cs-empty, .cs-iconbtn)[hidden] { display: none; }
+.cs-problems-kinds { display: flex; flex: none; gap: 2px; }
+.cs-problems-kind { gap: 5px; font-variant-numeric: tabular-nums; }
+.cs-problems-kind[aria-pressed="true"]:not(.is-none) { color: var(--cs-soft); }
+.cs-problems-kind[aria-pressed="false"] { opacity: 0.6; text-decoration: line-through; }
+
+/* Nothing to worry about has no colour. */
+.cs-problems-kind:not(.is-none)[data-problems-kind="error"] > svg,
+.cs-problem[data-severity="error"] > .cs-problem-icon { color: var(--cs-danger); }
+.cs-problems-kind:not(.is-none)[data-problems-kind="warning"] > svg,
+.cs-problem[data-severity="warning"] > .cs-problem-icon { color: var(--cs-warning); }
+.cs-problems-kind:not(.is-none)[data-problems-kind="info"] > svg,
+.cs-problem[data-severity="info"] > .cs-problem-icon { color: var(--cs-info); }
+
+.cs-problems-scroll { flex: 1; padding: 0 6px 8px; scroll-padding: var(--cs-row) 0 8px; }
+.cs-problems-list > .cs-problem { gap: 7px; padding-left: 24px; }
+.cs-problem-icon { display: grid; flex: none; }
+.cs-problem-message { flex: 0 1 auto; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+.cs-problem-source { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-problem-place { flex: none; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
+.cs-problems-cut { padding: 6px 8px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+/* Long messages are shown in full as long as the list is short enough to have rows of different heights. */
+.cs-problems-list:not(.is-windowed) > .cs-problem { align-items: baseline; height: auto; min-height: var(--cs-row); padding-block: 2px; }
+.cs-problems-list:not(.is-windowed) > .cs-problem > .cs-problem-icon { align-self: flex-start; margin-top: 2px; }
+.cs-problems-list:not(.is-windowed) > .cs-problem > .cs-problem-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The place of the button is always kept, so nothing moves when it appears. */
+.cs-problem-actions { display: flex; flex: none; align-self: flex-start; min-width: 20px; margin-left: auto; opacity: 0; }
+.cs-problem-actions > .cs-iconbtn { width: 20px; height: calc(var(--cs-row) - 6px); }
+.cs-problem:is(:hover, :focus-within) > .cs-problem-actions { opacity: 1; }
+
+@container code-studio (width < 640px) {
+    .cs-problems-bar > .cs-field { flex: 1 1 0; }
+    .cs-problem-source { display: none; }
+}
+
+/* ---- References ----------------------------------------------------------------------------------------------------- */
+
+.cs-references-summary { display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 2px 14px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-references-group { display: flex; flex: none; flex-direction: column; padding: 0 6px; }
 
-.cs-problems-file,
 .cs-references-file,
-.cs-problem,
 .cs-reference {
     display: flex;
     flex: none;
@@ -87,15 +190,11 @@
     cursor: pointer;
 }
 
-:is(.cs-problems-file, .cs-references-file, .cs-problem, .cs-reference):hover { background: var(--cs-hover); color: var(--cs-text); }
-:is(.cs-problems-file, .cs-references-file, .cs-problem, .cs-reference):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
-.cs-problems-file,
+:is(.cs-references-file, .cs-reference):hover { background: var(--cs-hover); color: var(--cs-text); }
+:is(.cs-references-file, .cs-reference):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-references-file { color: var(--cs-text); }
-.cs-problems-caret { display: grid; color: var(--cs-muted); transition: transform var(--cs-transition-fast); }
-.cs-problems-group.collapsed .cs-problems-caret { transform: rotate(-90deg); }
-.cs-problems-group.collapsed .cs-problem { display: none; }
+.cs-references-file strong { min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 
-.cs-problems-file-count,
 .cs-references-count {
     flex: none;
     padding: 0 5px;
@@ -106,26 +205,34 @@
     font-variant-numeric: tabular-nums;
 }
 
-.cs-problem { padding: 2px 8px 2px 26px; }
 .cs-reference { padding-left: 26px; }
-.cs-problem-icon { display: grid; flex: none; }
-.cs-problem-error .cs-problem-icon { color: var(--cs-danger); }
-.cs-problem-warning .cs-problem-icon { color: var(--cs-warning); }
-.cs-problem-info .cs-problem-icon { color: var(--cs-info); }
-.cs-problem-message { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.cs-problem-source { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); }
-
-.cs-references-file strong { min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .cs-reference .cs-search-line { flex: none; min-width: 32px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-mono-font); text-align: right; }
 .cs-reference code { flex: 1; min-width: 0; overflow: hidden; color: inherit; font: 400 12px/1.4 var(--cs-mono-font); text-overflow: ellipsis; white-space: pre; }
 .cs-reference mark { border-radius: 2px; background: var(--cs-selection-strong); color: inherit; }
 .cs-empty.cs-references-error { color: var(--cs-danger); }
+
 :is([data-view="problems"], [data-view="references"], [data-view="output"]) > .cs-empty { flex: 1; }
 
 /* ---- Output --------------------------------------------------------------------------------------------------------- */
 
-.cs-view[data-view="output"] { padding: 2px 0 8px; }
-.cs-output-line { display: flex; flex: none; gap: 12px; padding: 0 14px; color: var(--cs-soft); font: 400 12px/18px var(--cs-mono-font); }
+.cs-view[data-view="output"] { scroll-padding: 8px 0; }
+.cs-output-list { padding: 4px 0 8px; outline-offset: -2px; }
+.cs-view[data-view="output"] > [hidden] { display: none; }
+.cs-output-line { display: flex; gap: 12px; padding: 0 14px; color: var(--cs-soft); font: 400 12px/18px var(--cs-mono-font); }
 .cs-output-line:hover { background: var(--cs-hover); }
-.cs-output-source { flex: none; min-width: 72px; color: var(--cs-muted); }
-.cs-output-text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.cs-output-line.is-first:not(:first-child) { margin-top: 6px; }
+.cs-output-time,
+.cs-output-source { flex: none; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; user-select: none; }
+.cs-output-time { width: 8.5ch; font-variant-numeric: tabular-nums; }
+.cs-output-source { width: 12ch; }
+.cs-output-text { flex: 1; min-width: 0; min-height: 18px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.cs-output-link { color: inherit; text-decoration: underline var(--cs-line-2); text-underline-offset: 3px; cursor: pointer; }
+.cs-output-link:hover { color: var(--cs-info); text-decoration: underline; }
+.desktop-body .cs-output-link:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); }
+
+/* Without room for the columns, time and source stand above what they belong to. */
+@container code-studio (width < 640px) {
+    .cs-output-line { flex-wrap: wrap; gap: 0 10px; }
+    .cs-output-line:not(.is-first) > :is(.cs-output-time, .cs-output-source) { display: none; }
+    .cs-output-text { flex-basis: 100%; }
+}
