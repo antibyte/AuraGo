@@ -118,10 +118,10 @@
     .cs-start .cs-kbd { display: none; }
 }
 
-/* Home is where this page is. */
+/* Home is where this page is. The bar stands at one place only: a view that is open beside the page has it. */
 .code-studio:has([data-start-page]) .cs-rail-btn[data-activity="home"] { background: var(--cs-isle); color: var(--cs-text); }
 
-.code-studio:has([data-start-page]) .cs-rail-btn[data-activity="home"]::before {
+.code-studio:has([data-start-page]):not(:has(.cs-rail-btn.is-active)) .cs-rail-btn[data-activity="home"]::before {
     content: "";
     position: absolute;
     top: 9px;

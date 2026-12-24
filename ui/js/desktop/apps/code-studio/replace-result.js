@@ -30,7 +30,7 @@
         state.projectReplaceReport = report;
         const summary = replaceSummary(report);
         const unsaved = report.buffers ? tr('codeStudio.replaceUnsavedNote', '{{count}} open files were changed in the editor and are not saved yet.', { count: report.buffers }) : '';
-        const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', '{{count}} files were left out.', { count: report.skipped.length }) : '';
+        const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', 'Files left out: {{count}}.', { count: report.skipped.length }) : '';
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
         }

@@ -87,7 +87,7 @@
         return [
             {
                 id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
-                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
+                title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking…') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
             },
             {
                 id: 'fold', icon: folded ? 'expand-all' : 'collapse-all', title: fold, disabled: !heads.length,
@@ -277,7 +277,7 @@
         if (empty.dataset.shown === why) return;
         empty.dataset.shown = why;
         const inside = empty.contains(document.activeElement);
-        const page = (icon, text) => { empty.innerHTML = `${icon}<div class="cs-empty-hint">${esc(text)}</div>`; };
+        const page = (icon, text) => { empty.innerHTML = emptyPageParts(icon, '', text); };
         const action = (label, run) => {
             const actions = document.createElement('div');
             const button = studioButton('cs-btn is-small', run);
@@ -287,18 +287,18 @@
             empty.append(actions);
         };
         if (why === 'filter') {
-            page(csIcon('filter', 28), tr('codeStudio.problemsFiltered', 'The filter hides all problems'));
+            page('filter', tr('codeStudio.problemsFiltered', 'The filter hides all problems'));
             action(tr('codeStudio.clearFilter', 'Clear the filter'), () => {
                 Object.assign(problemsChoice(), { query: '', hidden: new Set() });
                 renderProblemsPanel();
                 focusView('problems');
             });
-        } else if (why === 'checking') page('<span class="cs-loader"></span>', tr('codeStudio.diagnosticsRunning', 'Checking...'));
+        } else if (why === 'checking') empty.innerHTML = `<span class="cs-loader" aria-hidden="true"></span><div class="cs-empty-hint">${esc(tr('codeStudio.diagnosticsRunning', 'Checking…'))}</div>`;
         else if (state.failedCheck && why) {
-            page(csIcon('warning', 28), tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
+            page('warning', tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
             action(tr('codeStudio.panelOutput', 'Output'), () => showView('output', { focus: true }));
         } else if (why) {
-            page(csIcon('success', 28), tr('codeStudio.problemsNone', 'No problems found'));
+            page('success', tr('codeStudio.problemsNone', 'No problems found'));
             if (why === 'none') action(commandLabel('run-checks'), () => runCommand('run-checks'));
         } else empty.replaceChildren();
         if (inside) (empty.querySelector('button') || viewHost('problems')).focus({ preventScroll: true });

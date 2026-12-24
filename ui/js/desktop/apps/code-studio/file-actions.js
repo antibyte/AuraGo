@@ -10,14 +10,6 @@
         return false;
     }
 
-    // Why something did not work with files, in plain words where the reason is known.
-    function fileErrorText(err) {
-        const kind = DOC.saveErrorKind(err);
-        if (['connection', 'offline', 'signed-out', 'locked', 'access', 'disk-full'].includes(kind)) return saveFailureReason({ saveError: kind });
-        if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
-        return err && err.message || String(err);
-    }
-
     // The server did it, but the window has changed to another workspace since.
     function sayDoneBefore(target, err, text) {
         if (err.code === 'workspace_changed' && err.sent && isLiveInstance(target)) runWithInstance(target, () => showNotice({ text }));
@@ -226,7 +218,7 @@
             closeTabsOf(gone);
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: fileErrorText(failed[0].error) }) : '',
+                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
@@ -280,7 +272,7 @@
             return Promise.resolve();
         }
         return exportDesktopFile({ path: entry.path, name: entry.name || baseName(entry.path), url }).catch(err => {
-            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: fileErrorText(err), tone: 'danger' }));
+            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: errorText(err), tone: 'danger' }));
         });
     }
 

@@ -569,9 +569,6 @@
 .desktop-body[data-theme="lollipop"] .vd-button-primary { border-color: #A0125A; background: var(--vd-accent); color: #fff; }
 .desktop-body[data-theme="lollipop"] .vd-button-primary:hover { background: #A0125A; }
 
-/* ---- App tokens: Code Studio paints --cs-accent-contrast on the raw accent; this skin's contrast colour applies. ---- */
-.desktop-body[data-theme="lollipop"] .code-studio { --cs-accent-contrast: var(--vd-accent-contrast); }
-
 /* ---- Motion: durations stay 20 ms under the fallback timers of the theme registry. ---- */
 /* The shell ends a motion on the first transitionend of the window as well; focus-state transitions of the
    window itself would cut the jelly short, so they pause while it moves. */

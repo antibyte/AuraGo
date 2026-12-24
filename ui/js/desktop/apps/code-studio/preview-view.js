@@ -223,7 +223,7 @@
         stage.dataset.status = status === 'loading' && preview.painted ? 'reloading' : status;
         setAttribute(stage, 'aria-busy', String(status === 'loading'));
         previewPart('[data-hp-action="reload"]').classList.toggle('is-busy', status === 'loading');
-        setText(previewPart('[data-hp-loading-text]'), status === 'loading' ? tr('codeStudio.previewLoading', 'Loading preview...') : '');
+        setText(previewPart('[data-hp-loading-text]'), status === 'loading' ? tr('codeStudio.previewLoading', 'Loading preview…') : '');
         renderPreviewCard();
         applyPreviewViewport();
     }

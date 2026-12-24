@@ -171,7 +171,7 @@
         host.hidden = !clean;
         if (!clean) return;
         const [last] = state.gitLog;
-        const html = `${csIcon(last ? 'success' : 'git', 24)}<div class="cs-empty-title">${esc(last ? tr('codeStudio.gitCleanTitle', 'Everything is committed') : tr('codeStudio.gitEmpty', 'No commits yet'))}</div>`
+        const html = `${csIcon(last ? 'success' : 'git', 28)}<div class="cs-empty-title">${esc(last ? tr('codeStudio.gitCleanTitle', 'Everything is committed') : tr('codeStudio.gitEmpty', 'No commits yet'))}</div>`
             + (last ? `<button type="button" class="cs-btn is-ghost cs-git-last" title="${esc(tr('codeStudio.gitShowCommit', 'Show commit'))}"><span>${esc(last.message || '')}</span><small>${esc(gitRelativeDate(last.date))}</small></button>`
                 : `<div class="cs-empty-hint">${esc(tr('codeStudio.gitEmptyHint', 'Create a file, it will appear here.'))}</div>`);
         if (host.csHtml === html) return;

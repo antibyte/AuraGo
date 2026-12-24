@@ -175,7 +175,7 @@
         empty.hidden = !reason;
         if (empty.dataset.shown === reason) return;
         empty.dataset.shown = reason;
-        empty.innerHTML = csIcon(canWrite() ? 'terminal' : 'lock', 28) + `<div class="cs-empty-hint">${esc(reason)}</div>`;
+        empty.innerHTML = emptyPageParts(canWrite() ? 'terminal' : 'lock', '', reason);
         if (!canWrite()) return;
         const actions = document.createElement('div');
         actions.className = 'cs-empty-actions';

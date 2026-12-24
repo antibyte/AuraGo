@@ -4,7 +4,7 @@
 .cs-git [hidden] { display: none; }
 .cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .cs-git-top { flex: none; }
-.cs-git-page { display: grid; flex: 1; align-content: center; min-height: 0; overflow: auto; }
+.cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
 
 /* The desktop and some themes draw the ring around a focused control, where the edge of a view or the head of a section would
@@ -101,7 +101,7 @@
 .cs-git-filter-row > .cs-field { gap: 6px; }
 .cs-git-filter-row svg { flex: none; color: var(--cs-muted); }
 .cs-git-clean { border-top: 1px solid var(--cs-line); padding: 34px 18px; }
-.cs-git-clean > svg { width: 24px; height: 24px; color: var(--cs-success); }
+.cs-git-clean > svg { color: var(--cs-success); }
 .cs-git-last.cs-btn { max-width: 100%; font-weight: 400; }
 .cs-git-last > span { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 .cs-git-last > small { flex: none; font-size: var(--cs-ui-small); }

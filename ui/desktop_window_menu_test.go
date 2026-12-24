@@ -403,7 +403,8 @@ func readDesktopAssetText(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
-	text := string(data)
+	// A checkout on Windows may have CRLF line ends; what ships is LF.
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
 	if strings.Contains(text, "loadBundle(") {
 		for _, line := range strings.Split(text, "\n") {
 			line = strings.TrimSpace(line)
