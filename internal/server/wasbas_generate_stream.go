@@ -28,6 +28,7 @@ type wasbasGenerationStream struct {
 	line     strings.Builder
 	batch    strings.Builder
 	last     time.Time
+	activity time.Time
 	inCode   bool
 	thinking bool
 }
@@ -62,6 +63,7 @@ func (s *wasbasGenerationStream) begin(attempt int) {
 	s.bytes = 0
 	s.inCode, s.thinking = false, false
 	s.last = time.Time{}
+	s.activity = time.Time{}
 	s.line.Reset()
 	s.batch.Reset()
 	stage := "writing"
@@ -69,6 +71,15 @@ func (s *wasbasGenerationStream) begin(attempt int) {
 		stage = "retry"
 	}
 	s.send(wasbasGenerationEvent{Type: stage})
+}
+
+// Keep the editor informed even when the provider is emitting only private
+// reasoning or a structured search request. Never send that text to the UI.
+func (s *wasbasGenerationStream) progress() {
+	if !s.failed && time.Since(s.activity) >= 5*time.Second && time.Since(s.last) >= 5*time.Second {
+		s.activity = time.Now()
+		s.send(wasbasGenerationEvent{Type: "activity"})
+	}
 }
 
 var wasbasReasoningTag = regexp.MustCompile(`(?i)</?(?:think|thinking|reasoning)>`)

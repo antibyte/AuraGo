@@ -17,6 +17,8 @@ func TestWasBasGenerateBrowser(t *testing.T) {
 		t.Skip("requires Chrome")
 	}
 	var calls atomic.Int32
+	early := make(chan string, 1)
+	early <- "private planning marker"
 	finish := make(chan struct{})
 	cancelled := make(chan struct{})
 	s := wasbasGeneratorServer(t, nil)
@@ -30,6 +32,7 @@ func TestWasBasGenerateBrowser(t *testing.T) {
 		stream := &wasbasTestStream{ctx: ctx, finish: openai.FinishReasonStop, chunks: []string{"Print \"From the agent\"\n' </textarea><img id=unsafe>\n"}}
 		switch n {
 		case 1:
+			stream.prelude = early
 			stream.wait = finish
 		case 2:
 			stream.chunks = []string{"SaveData \"result\", \"42\"\n"}
@@ -52,6 +55,16 @@ func TestWasBasGenerateBrowser(t *testing.T) {
 	page.MustEval(`()=>auditTest.openApp('wasbas')`)
 	click("[data-wb=generate-start]")
 	describe("Make a greeting")
+	// No source exists yet. The user can distinguish live model output
+	// from waiting for the first packet without seeing private content.
+	wbnbWait(t, page, "model activity before BASIC", `()=>{
+		const pane=document.querySelector('.wb-agent-file');
+		return pane?.querySelector('[data-agent=phase]')?.textContent===fixtureWords['wasbas.agent.active'] &&
+			pane.querySelector('[data-agent=elapsed]').textContent!=='0:00' &&
+			!pane.textContent.includes('private planning marker') &&
+			!pane.querySelector('[data-agent=source] .cm-content').textContent.trim();
+	}`)
+	close(early)
 	// The provider cannot send its finish marker until the editor displays
 	// real source. Buffered responses or a simulated typing effect fail here.
 	wbnbWait(t, page, "live source", `()=>document.querySelector('[data-agent=source] .cm-content')?.textContent.includes('From the agent')`)
@@ -59,6 +72,7 @@ func TestWasBasGenerateBrowser(t *testing.T) {
 		const activity=document.querySelector('[data-agent=activity]');
 		return !document.querySelector('dialog.wb-agent[open], #unsafe, .wb-project-row, .wb-tab[data-dirty=true]') &&
 			activity.offsetWidth>0 && activity.textContent.includes(fixtureWords['wasbas.agent.working']) && !!activity.querySelector('i') &&
+			activity.textContent.includes(fixtureWords['wasbas.agent.writing']) &&
 			document.querySelector('.wb-agent-file .wb-tab').textContent==='src/main.bas' &&
 			document.querySelector('[data-agent=source] .cm-content').getAttribute('contenteditable')==='false' &&
 			document.querySelector('.wb-app').dataset.exitSeq==='0';

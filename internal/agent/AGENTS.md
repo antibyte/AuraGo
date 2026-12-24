@@ -1004,6 +1004,9 @@ Tools are defined in `internal/tools/`:
   nil keeps the provider default.
   Tool-free `StreamText` callers can use `OnTextDelta` for transient previews.
   Forward only assistant content, never separate reasoning or tool fields.
+  `OnStreamActivity` runs on the reader for measured output, including private
+  thinking, with no payload. Empty keepalives and finish markers alone do
+  not count. Check `TestWasBasGenerateStreamDeadline` in the server package.
   Callers filter inline markup and may apply only the completed, checked result.
   Verify `TestMinimalLoopStepFunStreamBudgetAndPrivateReasoning`.
 
