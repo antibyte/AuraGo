@@ -201,7 +201,7 @@ export async function createCity(host, options) {
   const lifeLoad = (id, lod) => catalog3.has(id) ? model(id, lod, 'v3') : Promise.reject(Error('Kit v3 design missing: ' + id));
   const gulls = createGulls({ group: world, load: lifeLoad });
   // Sea life: plain GLBs from the System World, chat and abyss kits, loaded after first display (outside the byte accounting); a failed load leaves the sea empty.
-  const seaLoader = new GLTFLoader(), sealife = createSealife({ group: world, water: nature.seaLight, load: (folder, file) => seaLoader.loadAsync(options.resourceURL('/3d/' + folder + file)).then(gltf => gltf.scene) });
+  const seaLoader = new GLTFLoader(), sealife = createSealife({ group: world, water: nature.seaLight, wake: nature.wake.uniforms, load: (folder, file) => seaLoader.loadAsync(options.resourceURL('/3d/' + folder + file)).then(gltf => gltf.scene) });
   // The harbour craft come from the island's own kit, on the city's materials.
   async function islandBoat(id, lod) { return (await city.kit.load(id, lod, { world: true })).root; }
   async function model(id, lod, kit = 'v1') {
@@ -761,7 +761,7 @@ export async function createCity(host, options) {
     interact(){experience.interact();},socialAction:experience.socialAction,
     visit(id){setMode('street');experience.visit(id);settleCamera();},enter(id){setMode('street');experience.destination(id);settleCamera();},
     // Jump to the harbour or an island by the sea ('harbour' | 'light' | 'palms' | 'bank' | 'ruin').
-    goTo(id){cancelTour(); if(mode!=='street') setMode('street'); else if(visit.active()) experience.release(); else experience.endRide(); visit.goTo(id);},
+    goTo(id){cancelTour(); if(mode!=='street') setMode('street'); else if(visit.active()) experience.release(); else experience.endRide(); visit.goTo(id,true);},
     toggleView(){visit.toggleView();},
     leaveScreen(){experience.release('screen');},
     // The rectangle glass `id` covers right now, in pixels of the canvas host; null when there is no such glass.

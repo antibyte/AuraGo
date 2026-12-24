@@ -111,6 +111,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
   // `last`: this advance ended the visit and still hands out its picture. `jumped`: the next picture is a cut.
   let aboard = false, engine = false, last = false, jumped = false, gone = false;
   let lookYaw = 0, lookPitch = 0, walkY = 0;
+  const home = { yaw: harbour.step.yaw, pitch: 0 };
   let seats = null; // sysworld-isle-view.js: bench, lounger, telescope
   const pose = { position: { x: 0, y: 0, z: 0 }, quaternion: [0, 0, 0, 1], fov: STREET_LENS, cut: false };
   const start = { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], yaw: 0, pitch: 0 };
@@ -164,7 +165,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
     if (q !== pose.quaternion) for (let i = 0; i < 4; i++) pose.quaternion[i] = q[i];
     pose.fov = fov;
   }
-  const showStand = () => show(stand.x, stand.y, stand.z, look4(qa, stand.yaw, 0), STREET_LENS);
+  const showStand = () => show(stand.x, stand.y, stand.z, look4(qa, stand.yaw, mode === 'arriving' ? home.pitch : 0), STREET_LENS);
 
   // The picture as it is now: where a movement starts.
   function capture() {
@@ -253,7 +254,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
   function arrive(b) {
     at = from = b; goal = null; aboard = engine = tied = false; hintLeft = 0; phase = '';
     lookYaw = b.step.yaw; lookPitch = 0;
-    if (b === harbour) { mode = 'off'; last = true; }
+    if (b === harbour) { mode = 'off'; last = true; home.yaw = b.step.yaw; home.pitch = 0; }
     else mode = 'island';
   }
 
@@ -375,7 +376,8 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
     emit();
   }
 
-  function goTo(id) {
+  // `toBoat`: someone who asks for the harbour wants the boat before them; coming home by water one looks at the city.
+  function goTo(id, toBoat) {
     const b = berth(id);
     if (!b || gone) return;
     seats?.drop();
@@ -383,9 +385,10 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
     at = from = b; goal = null; aboard = engine = tied = false; hintLeft = 0; phase = '';
     camera.reset();
     standAt(b);
+    if (b === harbour) { home.yaw = stand.yaw += toBoat ? Math.PI : 0; home.pitch = toBoat ? -.42 : 0; }
     showStand();
     jumped = true;
-    lookYaw = b.step.yaw; lookPitch = 0;
+    lookYaw = stand.yaw; lookPitch = 0;
     // the quay belongs to the city: hold the picture a moment, so that the city lets go of its visitor and takes them back
     if (b === harbour) { mode = 'arriving'; time = 0; calls = 0; }
     else mode = 'island';
@@ -440,6 +443,8 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
     board, goTo, advance, interact, leave,
     // The seats of the islands (sysworld-isle-view.js) are driven from here; standUp() and zoom() say whether they did something.
     useSeats(view) { seats = view; view.attach(); },
+    // where the city's camera looks when it takes over at the quay
+    home,
     standUp: () => mode === 'island' && !!seats?.stand(),
     zoom: delta => mode === 'island' && !!seats?.zoom(delta),
     look(dx, dy) {

@@ -296,7 +296,10 @@
 
         return {
             unlock: function () {
-                if (audio && audio.context && audio.context.state === 'suspended') audio.context.resume();
+                if (audio && audio.context && audio.context.state === 'suspended') {
+                    // refused when the visitor gets up before the browser has allowed sound
+                    var woken = audio.context.resume(); if (woken && woken.catch) woken.catch(function () { });
+                }
             },
             music: function () {
                 wanted = true;

@@ -6470,6 +6470,8 @@ registration lives in `internal/desktop/types.go`.
     shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
     applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.
     Only the first `ready()` does this.
+  - `.sysworld` is a size container: `desktop-app-sysworld.css` arranges the HUD by width and, below 330 px (a phone held
+    sideways), by height. The app never asks for more height than its window has.
   - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
 - Scene and tiers (`sysworld-scene.js`, `createCity`):
   - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
@@ -6651,6 +6653,8 @@ Residents, society and the visitor (`sysworld-life.js`, `sysworld-navigation.js`
   `craft()` and `circles()` are what the race boat must not sail through.
 - `sysworld-sealife.js` (`FOLDERS`): the sea life. `sysworld-sealife-paths.js` holds the data and the closed-form motion
   with no DOM and no three.js; `sysworld-sealife-shaders.js` (`createSeaMaterials`) reuses the chat's GLSL chunks.
+  Animals below the surface are drawn at its height, so `outsideHull` cuts them out of the race boat's cockpit with the
+  same `swWakeInHull` test as the sea.
   `FOLDERS` maps the kinds to `system-world/sea-life/v1/`, the chat ocean life and the abyss creatures.
 - `sysworld-hologram.js` (`createMemoryHologram`): the memory archive hologram above the archive roof (roof 21 m).
   Artifacts are drawn as canvas text only, never as markup.
@@ -6694,7 +6698,8 @@ Visitor outside the street (the world visit, `sysworld-visit.js`):
 - `createVisit` owns the picture camera in world metres while it is active; `experience.world()` hands that pose to the
   scene, and the plan camera follows it (`rig.toPlan`). Visit states reported through `onChange`: `off`, `boarding`,
   `boat`, `mooring` (docking, then stepping ashore), `island` and `choose`. `choose` is reduced motion: the controls
-  panel lists the islands and "Back to the quay" (`sysworld-controls.js`). `goTo(id)` jumps to a berth at once.
+  panel lists the islands and "Back to the quay" (`sysworld-controls.js`). `goTo(id)` jumps to a berth at once; at the quay the
+  visitor then looks down at the boat (`visit.home`), while coming home by water ends with the view of the city.
 - Keys: W and S throttle (Up and Down too), A and D steer, Shift boosts, V toggles chase and helm (`toggleView`),
   E docks or boards and steps ashore, Escape leaves. Dragging or pointer lock turns the camera. The keys are read in
   `sysworld-scene.js`. A berth offers E within 20 m and under 7 m/s (`voyage.near()`); `sysworld-visit.js` owns the

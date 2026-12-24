@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import * as THREE from 'three';
 import * as P from '../ui/js/desktop/apps/sysworld-sealife-paths.js';
-import {REMAP, WATER, createSeaMaterials} from '../ui/js/desktop/apps/sysworld-sealife-shaders.js';
+import {REMAP, WATER, createSeaMaterials, outsideHull} from '../ui/js/desktop/apps/sysworld-sealife-shaders.js';
 import {FOLDERS, MODELS, createSealife, place} from '../ui/js/desktop/apps/sysworld-sealife.js';
 
 // ---- habitats: outside the island footprint plus 2 m, depth range, counts ----
@@ -72,6 +72,9 @@ assert.ok(REMAP.includes('max(C.y-uSea,0.02)') && REMAP.includes('h/max(C.y-P.y,
 assert.ok(REMAP.includes('0.03+0.02*clamp(6.0-below,0.0,6.0)') && REMAP.includes('1.0+0.01*len'), 'seaClip bias matches remapBias');
 for (const m of REMAP.matchAll(/\/([^;,)]{0,12})/g)) assert.ok(/^(max\(|len)/.test(m[1]) || m[1].startsWith('*'), 'unguarded division in seaClip: /' + m[1]);
 assert.ok(WATER.includes('insideIsle') && (await fs.readFile('ui/js/desktop/apps/sysworld-sealife-shaders.js', 'utf8')).split('insideIsle(vWorldPos)').length === 4, 'every fragment shader discards what lies inside the island'); assert.ok(WATER.includes('max(cosV,0.12)') && WATER.includes('0.45,0.16,0.11') && WATER.includes('pow(T.g,0.7)') && WATER.includes('0.02+0.98*pow(clamp(1.0-cosV,0.0,1.0),5.0)'), 'water look');
+{ // under the race boat nothing is drawn where the sea is cut out of the cockpit
+  const [v, f] = outsideHull(REMAP, 'if(o.a<0.01||insideIsle(vWorldPos))discard;');
+  assert.equal(v.split('vSeaPoint=S-').length, 3, 'the point on the sea reaches the fragment, for animals above and below the surface'); assert.ok(f.includes('swWakeInHull(vSeaPoint)') && f.includes('bool swWakeInHull(')); }
 for (const m of WATER.replace(/\x2f\x2f.*$/gm, '').matchAll(/\/([^;,)]{0,14})/g)) assert.ok(/^max\(/.test(m[1]), 'unguarded division in the water chunk: /' + m[1]);
 
 // ---- leaps ----

@@ -120,6 +120,10 @@ bool swWakeInHull(vec3 p){
   float mid=mix(swHullMid[i],swHullMid[i+1],t),top=mix(swHullTop[i],swHullTop[i+1],t);
   return abs(lz)<mix(mid,top,clamp(ly/0.35,0.0,1.0))-0.04;
 }`;
+// The same cut for whatever is drawn at the height of the surface (the sea life): swWakeInHull(point on the sea).
+export const HULL_CUT_GLSL = `uniform vec4 swWakeHull;${HULL_GLSL}
+`;
+export const hullUniforms = wake => ({ swWakeHull: wake.swWakeHull, swWakeHullY: wake.swWakeHullY, swWakeHullSize: wake.swWakeHullSize });
 
 const waveDefines = count => `#define SW_WAVES ${count}
 const vec4 swSeaDir[8]=vec4[8](${WAVES.map(w => `vec4(${w.dx.toFixed(6)},${w.dz.toFixed(6)},${w.k.toFixed(6)},${w.amplitude.toFixed(5)})`).join(',')});

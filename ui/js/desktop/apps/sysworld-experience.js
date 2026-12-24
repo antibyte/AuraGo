@@ -358,7 +358,7 @@ export function createExperience(scene,options){
     const b=visitorBody();if(b)b.enabled=!on&&!holding();
     if(on)return;
     const step=BERTHS[0].step,{x,z}=step.plan;
-    camera.position.set(x,2.4+groundAt(x,z),z);camera.quaternion.setFromEuler(euler.set(0,step.yaw+landAngle(x,z),0,'YXZ'));seat();
+    camera.position.set(x,2.4+groundAt(x,z),z);camera.quaternion.setFromEuler(euler.set(outing.home?.pitch||0,(outing.home?.yaw??step.yaw)+landAngle(x,z),0,'YXZ'));seat();
   }
   function leaveOuting(cut){if(!outing?.active())return false;outing.leave({cut});visiting=true;syncVisit();return true;}
   // Ends whatever holds the visitor, the world visit included (teleports, mode changes).

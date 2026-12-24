@@ -2,6 +2,7 @@ import {CREATURE_SWIM, CREATURE_COLORS, CREATURE_ALBEDO, JELLY_FN, JELLY_SWIM, J
 import {SEA, ISLAND} from './sysworld-sealife-paths.js';
 import {LAND_GLSL} from './sysworld-land.js';
 import {landActive} from './sysworld-land-view.js';
+import {HULL_CUT_GLSL,hullUniforms} from './sysworld-sea-shaders.js';
 // Sea life materials of the System World. The swim deformation and the procedural colours are the chat's own GLSL
 // (ui/js/chat/ocean-life-shaders.js, pasted in as chunks); what is new is how the animals sit in the city's water:
 //  - The sea is one opaque plane that never changes. A transparent animal below it is drawn where the view ray through each
@@ -236,16 +237,28 @@ export function onIsland(vertexShader) {
     .replace('vec4 mvPosition=viewMatrix*world;', 'vec4 mvPosition=viewMatrix*vec4(world.xyz-vec3(0.0,uSea,0.0),1.0);')
     .replace(centre, centre + 'centre=swSea(centre)-vec3(0.0,uSea,0.0);');
 }
-// water: the atmosphere's live uniform objects (day, dusk, sunDir, sunColor, shallow, sky); clock: {value} of the sea life.
-export function createSeaMaterials(THREE, water, clock) {
+// The race boat's cockpit lies lower than the sea around it. An animal under the boat is drawn at the surface, so it would
+// swim in the footwell: what meets the sea inside the hull is left out, exactly as the sea itself is.
+const CUT = /insideIsle\(vWorldPos\)/g;
+export function outsideHull(vertexShader, fragmentShader) {
+  if (fragmentShader.search(CUT) < 0) return [vertexShader, fragmentShader];
+  const there = 'vSeaPoint=S-vec3(0.0,uSea,0.0);', cross = 'S=C+(P-C)*(h/max(C.y-P.y,h));';
+  return ['varying vec3 vSeaPoint;\n' + vertexShader.replace('vec3 S=P;', 'vec3 S=P;' + there).replace(cross, cross + there),
+    'varying vec3 vSeaPoint;\n' + HULL_CUT_GLSL + fragmentShader.replace(CUT, '$&||(swWakeHullSize.x>0.0&&swWakeInHull(vSeaPoint))')];
+}
+// water: the atmosphere's live uniform objects (day, dusk, sunDir, sunColor, shallow, sky); clock: {value} of the sea life;
+// wake: the uniforms of sysworld-wake.js, for the hull of the race boat (optional).
+export function createSeaMaterials(THREE, water, clock, wake) {
   const fog = { fogColor: { value: new THREE.Color(0x08121e) }, fogDensity: { value: .004 }, fogNear: { value: 1 }, fogFar: { value: 1000 } };
   const common = { uSea: { value: SEA }, uIsle: { value: new THREE.Vector4(ISLAND.x0, ISLAND.x1, ISLAND.z0, ISLAND.z1) }, uTime: clock, uDay: water.day, uDusk: water.dusk, uSunDir: water.sunDir, uSunColor: water.sunColor, uShallow: water.shallow, uSky: water.sky, ...fog };
   const all = [];
   const island = landActive();
   // The land occludes what is under it, so the plan-space island box is switched off (x0 > x1).
   if (island) common.uIsle.value.set(1, -1, 1, -1);
+  const boat = island && wake ? hullUniforms(wake) : null;
   const make = (vertexShader, fragmentShader, extra, options) => {
-    const m = new THREE.ShaderMaterial({ uniforms: { ...common, ...extra }, vertexShader: island ? onIsland(vertexShader) : vertexShader,
+    if (boat) [vertexShader, fragmentShader] = outsideHull(vertexShader, fragmentShader);
+    const m = new THREE.ShaderMaterial({ uniforms: { ...common, ...boat, ...extra }, vertexShader: island ? onIsland(vertexShader) : vertexShader,
       fragmentShader: island ? fragmentShader.replaceAll('cameraPosition-vWorldPos', 'cameraPosition+vec3(0.0,uSea,0.0)-vWorldPos') : fragmentShader, fog: true, transparent: true, ...options }); all.push(m); return m;
   };
   return {
