@@ -299,6 +299,18 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
   (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
   shows nothing for a frame without a box. Verify `TestDesktopSDKContextMenuPositionBrowser`.
+- The shell never sees input inside an app or widget frame. The channel script that the server injects into every
+  such page (`desktopSDKChannelBootstrapScript` in `internal/server/desktop_sdk_channel.go`) reports each real press
+  and Escape as `desktop:context-menu:clear` with `{input:true}`, so pages without the SDK, widgets that belong to
+  no app and published apps are covered too. `closeShellMenus` answers with everything a click on the desktop closes:
+  context, window, start and navigation menu, clock, notification centre, quick settings and window layouts. Add new
+  shell popups there. The same request without the marker is the app's own `contextMenu.clear()` and closes the
+  context menu only.
+- While a context, window or start menu is open, `reportShellMenus` tells every connected frame
+  (`aurago.desktop.context-menu-state`), and the Escape press that closes the menu (keydown, repeats, keyup) is kept
+  from the page; presses always reach it. Call it wherever one of these menus opens or closes. With the keyboard in
+  the shell, `closeTopShellLayer` uses the Escape press before it is relayed to the active app. Verify
+  `TestDesktopSDKContextMenuDismissBrowser` and `TestDesktopShellMenuDismissBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

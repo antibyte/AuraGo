@@ -8,6 +8,12 @@ const desktopSDKChannelMarker = "data-aurago-desktop-sdk-channel"
 // MessageChannel handshake. The capability arrives in the iframe fragment,
 // which browsers never send in HTTP requests or Referer headers. This script
 // is injected only into rooted Desktop app/widget HTML entry documents.
+//
+// The shell draws menus over the frame but never receives input that lands in
+// it, so the script reports every real press and Escape. It runs before any
+// script of the page and needs neither the SDK nor a republished app. While
+// the shell has a menu open, the Escape press that closes it (with its repeats
+// and its keyup) is kept from the page; presses always reach the page.
 const desktopSDKChannelBootstrapScript = `<script data-aurago-desktop-sdk-channel>(function(){
 if(window.__AURAGO_DESKTOP_SDK_CHANNEL__)return;
 var fragment=new URLSearchParams((window.location.hash||'').slice(1));
@@ -15,9 +21,20 @@ var capability=fragment.get('__aurago_sdk_channel')||'';
 var originalHash=fragment.get('__aurago_sdk_original_hash')||'';
 if(!/^[0-9a-f]{64}$/.test(capability))return;
 try{history.replaceState(history.state,'',location.pathname+location.search+originalHash);}catch(_){return;}
-var activePort=null,listeners=[];
+var activePort=null,listeners=[],menuOpen=false,escapeUsed=false;
 var bridge=Object.freeze({onPort:function(handler){if(typeof handler!=='function')return function(){};listeners.push(handler);if(activePort)handler(activePort);return function(){listeners=listeners.filter(function(item){return item!==handler;});};}});
 try{Object.defineProperty(window,'__AURAGO_DESKTOP_SDK_CHANNEL__',{value:bridge,configurable:false,writable:false});}catch(_){return;}
+function reportInput(event){
+if(!event.isTrusted||!activePort)return;
+if(event.type!=='pointerdown'){
+if(event.key!=='Escape')return;
+if(event.type==='keydown')escapeUsed=menuOpen||(event.repeat&&escapeUsed);
+if(escapeUsed){event.preventDefault();event.stopImmediatePropagation();}
+if(event.type==='keyup'){escapeUsed=false;return;}
+}
+try{activePort.postMessage({type:'aurago.desktop.request',action:'desktop:context-menu:clear',payload:{input:true}});}catch(_){}
+}
+['pointerdown','keydown','keyup'].forEach(function(type){window.addEventListener(type,reportInput,true);});
 window.addEventListener('message',function(event){
 if(!event||event.source!==window.parent||!event.origin||event.origin==='null')return;
 var message=event.data;
@@ -26,9 +43,15 @@ if(typeof MessageChannel!=='function')return;
 var channel=new MessageChannel();
 if(activePort)try{activePort.close();}catch(_){}
 activePort=channel.port1;
+menuOpen=false;
+activePort.addEventListener('message',function(event){
+var state=event&&event.data;
+if(state&&state.type==='aurago.desktop.context-menu-state')menuOpen=state.open===true;
+});
 try{event.source.postMessage({type:'aurago.desktop.channel.handshake',capability:capability,challenge:message.challenge},event.origin,[channel.port2]);}
 catch(_){activePort.close();activePort=null;return;}
 listeners.slice().forEach(function(handler){try{handler(activePort);}catch(_){}});
+activePort.start();
 });
 })();</script>`
 
