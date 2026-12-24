@@ -500,6 +500,7 @@
                 '/css/code-studio-notice.css',
                 '/css/code-studio-search.css',
                 '/css/code-studio-git.css',
+                '/css/code-studio-diff.css',
                 '/css/code-studio-editor.css',
                 '/css/code-studio-chrome.css',
                 '/css/code-studio-panel.css',

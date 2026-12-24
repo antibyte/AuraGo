@@ -1,0 +1,213 @@
+    // Fetch, pull, push and publish. Sync does all of it in one go: it fetches, takes in what is new and pushes what is ready.
+    // It asks before the first push to a branch in this window, before publishing, and whenever both sides have moved on.
+
+    const GIT_SYNC_STASH = 'Code Studio sync';
+
+    registerStudioCommands('git', [
+        ['git-sync', () => tr('codeStudio.gitSyncCommand', 'Git: Sync'), { icon: 'sync', writes: true, when: () => ['sync', 'publish'].includes(gitSyncPlan().kind), run: () => synchronizeGit() }],
+        ['git-fetch', () => tr('codeStudio.gitFetchCommand', 'Git: Fetch'), { icon: 'fetch', writes: true, when: () => gitSyncPlan().kind !== 'none', run: () => synchronizeGit({ only: 'fetch' }) }],
+        ['git-pull', () => tr('codeStudio.gitPullCommand', 'Git: Pull'), { icon: 'pull', writes: true, when: () => gitSyncPlan().kind === 'sync', run: () => synchronizeGit({ only: 'pull' }) }],
+        ['git-push', () => tr('codeStudio.gitPushCommand', 'Git: Push'), { icon: 'push', writes: true, when: gitCanPush, run: () => synchronizeGit({ only: 'push' }) }]
+    ]);
+
+    function gitSyncPlan() {
+        const offline = !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.network === 'none';
+        return GIT_MODEL.syncPlan({
+            tracking: state.gitIsRepo ? state.gitReview.tracking : null, branch: state.gitBranch, head: state.gitLog[0] && state.gitLog[0].hash, offline, preferred: state.gitReview.remote
+        });
+    }
+
+    function gitCanPush() {
+        const plan = gitSyncPlan();
+        return ['sync', 'publish'].includes(plan.kind) && !plan.blocked;
+    }
+
+    function gitPushReason() {
+        const plan = gitSyncPlan();
+        if (plan.kind === 'none') return tr('codeStudio.gitNoRemote', 'This repository has no remote.');
+        if (plan.blocked) return tr('codeStudio.gitOffline', 'The container has no network.');
+        return gitCanPush() ? '' : tr('codeStudio.gitNoBranchToPush', 'No branch is checked out that could be pushed.');
+    }
+
+    // The button in the head of the view: what is known to wait, with numbers.
+    function gitSyncAction() {
+        const plan = gitSyncPlan();
+        if (plan.kind === 'none') return null;
+        const running = state.gitReview.syncing;
+        const waiting = `${plan.ahead ? ' ↑' + plan.ahead : ''}${plan.behind ? ' ↓' + plan.behind : ''}`;
+        const { kind, target, remote } = plan;
+        const text = kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : kind === 'fetch' ? tr('codeStudio.gitFetch', 'Fetch') : tr('codeStudio.gitSync', 'Sync') + waiting;
+        const title = kind === 'publish' ? (plan.gone ? tr('codeStudio.gitPublishAgain', '{{target}} is gone on the server. Push to create it again.', { target }) : tr('codeStudio.gitPublishTitle', 'Push this branch as {{target}} for the first time', { target }))
+            : kind === 'fetch' ? tr('codeStudio.gitFetchTitle', 'Look for new commits on {{remote}}', { remote })
+            : waiting ? tr('codeStudio.gitSyncTitle', 'Sync with {{target}}: {{ahead}} to push, {{behind}} to pull', { target, ahead: plan.ahead, behind: plan.behind })
+            : tr('codeStudio.gitSyncEven', 'Sync with {{target}}', { target });
+        const reason = plan.blocked ? gitPushReason() : gitLastingReason();
+        return {
+            id: 'git-sync', text: running || text, title: running || [title, reason].filter(Boolean).join('\n'),
+            disabled: !running && !!reason, run: () => synchronizeGit()
+        };
+    }
+
+    // With several remotes: which one the commands mean.
+    function gitRemoteItems() {
+        const remotes = state.gitReview.tracking && state.gitReview.tracking.remotes || [];
+        if (remotes.length < 2) return [];
+        const { remote } = gitSyncPlan();
+        return [{
+            label: tr('codeStudio.gitRemote', 'Remote repository'), icon: 'remote', hint: remote,
+            items: remotes.map(name => ({ label: name, type: 'radio', checked: name === remote, run: () => {
+                state.gitReview.remote = name;
+                refreshHeads();
+                renderGitCommit();
+            } }))
+        }];
+    }
+
+    function gitPushIsConfirmed(plan, now = false) {
+        const confirmed = state.gitPushes = state.gitPushes || new Set();
+        const key = JSON.stringify([state.workspaceId, state.gitRepository, plan.branch, plan.target]);
+        if (now) confirmed.add(key);
+        return confirmed.has(key);
+    }
+
+    // Which branch goes where was confirmed once in this window. Publishing creates something on a server and always asks.
+    async function confirmGitPush(plan) {
+        const target = state;
+        if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
+        const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
+            : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
+        const answer = await confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' });
+        if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
+        return answer;
+    }
+
+    // only: 'fetch', 'pull' or 'push' for one direction, without it both.
+    async function synchronizeGit({ only = '' } = {}) {
+        if (state.gitReview.moving) return gitWhenFree(() => synchronizeGit({ only }));
+        const target = state;
+        const review = target.gitReview;
+        const start = gitSyncPlan();
+        const live = () => gitOwnerLive(target, review);
+        const inside = fn => runWithInstance(target, fn);
+        if (gitBlockedReason() || start.kind === 'none') return false;
+        if (start.blocked) {
+            showGitNote({ tone: 'warning', text: gitPushReason(), detail: tr('codeStudio.gitOfflineHint', 'Allow network access for Code Studio in the settings of AuraGo.') });
+            return false;
+        }
+        if (only === 'pull' && gitNeedsSave(null, () => synchronizeGit({ only }))) return false;
+        const pushes = only !== 'fetch' && only !== 'pull';
+        // Where both sides have new commits, the question about the merge names the push as well.
+        const asked = pushes && start.push && !start.behind;
+        if (asked && (!await confirmGitPush(start) || !live())) return false;
+        const before = { ahead: start.ahead, behind: 0 };
+        // Every step is a change of its own: afterwards the status is fresh, and the next step goes by it.
+        const step = async (label, execute, options) => {
+            if (!live() || !canWrite(target)) return false;
+            review.syncing = label + '…';
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true }));
+        };
+        const request = (action, plan) => () => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream });
+        try {
+            // A push alone needs no fetch: the server says when it has something newer.
+            if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
+            if (!live()) return false;
+            let plan = inside(gitSyncPlan);
+            if (only === 'fetch' || plan.kind === 'fetch') {
+                inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New on {{target}}: {{count}} commits', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
+                return true;
+            }
+            if (plan.behind && only !== 'push') {
+                before.behind = plan.behind;
+                if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
+                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, pushes) : await pullGitCommits(target, plan, step, request('pull', plan));
+                if (!taken || !live()) return false;
+                plan = inside(gitSyncPlan);
+            }
+            if (pushes && plan.push) {
+                before.ahead = plan.ahead;
+                if (!asked && (!await inside(() => confirmGitPush(plan)) || !live())) return false;
+                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan)) || !live()) return false;
+            } else if (pushes) before.ahead = 0;
+            inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
+            return true;
+        } finally {
+            review.syncing = '';
+            if (isLiveInstance(target)) inside(() => {
+                updateGitControls();
+                renderGitLists();
+            });
+        }
+    }
+
+    function gitSyncResult(plan, { ahead, behind }, pushes) {
+        if (plan.kind === 'publish') return tr('codeStudio.gitPublished', 'Pushed to {{target}}', { target: plan.target });
+        const parts = [behind && tr('codeStudio.gitPulledCount', '{{count}} pulled', { count: behind }), pushes && ahead && tr('codeStudio.gitPushedCount', '{{count}} pushed', { count: ahead })].filter(Boolean);
+        return parts.length ? `${plan.target}: ${parts.join(', ')}` : tr('codeStudio.gitUpToDate', 'Up to date with {{target}}', { target: plan.target });
+    }
+
+    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards.
+    async function pullGitCommits(target, plan, step, pull) {
+        const review = target.gitReview;
+        const inside = fn => runWithInstance(target, fn);
+        const pulling = tr('codeStudio.gitPulling', 'Pulling');
+        if (!target.gitChanges.length) return step(pulling, pull, { files: true });
+        if (gitChangeGroupsOf(target).conflicts.length) {
+            inside(() => showGitNote({ tone: 'warning', text: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') }));
+            return false;
+        }
+        const count = plan.behind === 1 ? tr('codeStudio.gitPullAsideOne', 'One new commit from {{target}}. Your open changes are put aside for a moment and come back after it.', { target: plan.target })
+            : tr('codeStudio.gitPullAside', '{{count}} new commits from {{target}}. Your open changes are put aside for a moment and come back after them.', { count: plan.behind, target: plan.target });
+        const agreed = await inside(() => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }));
+        if (!agreed || !gitOwnerLive(target, review)) return false;
+        let stash = null;
+        if (!await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
+            await apiClient.gitStash({ action: 'save', message: GIT_SYNC_STASH });
+            stash = await runAsyncStep(target, newestGitStash);
+        }, { files: true })) return false;
+        const pulled = await step(pulling, pull, { files: true });
+        const failure = review.note;
+        if (!stash || !gitOwnerLive(target, review)) return pulled;
+        // The changes come back whether pulling worked or not. The stash goes only after they are there.
+        const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
+            await apiClient.gitStash({ action: 'apply', hash: stash.hash });
+            await runAsyncStep(target, () => dropGitStash(stash));
+        }, { files: true });
+        if (!gitOwnerLive(target, review)) return false;
+        if (!back) {
+            inside(() => {
+                setSectionOpen('git-stash', true);
+                renderGitLists();
+                showGitNote({
+                    tone: 'warning', text: tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits'),
+                    detail: tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_MODEL.stashName(stash.message) })
+                });
+            });
+        } else if (!pulled && failure) inside(() => showGitNote(failure));
+        return pulled && back;
+    }
+
+    // Both sides have commits of their own. A merge keeps all of them.
+    async function mergeGitUpstream(target, plan, step, pushes) {
+        const review = target.gitReview;
+        const inside = fn => runWithInstance(target, fn);
+        if (target.gitChanges.length) {
+            inside(() => showGitNote({
+                tone: 'warning', text: tr('codeStudio.gitBothMoved', '{{branch}} and {{target}} both have new commits', { branch: plan.branch, target: plan.target }),
+                detail: tr('codeStudio.gitBothMovedHint', 'Commit or stash your open changes, then they can be merged.'),
+                actions: [{ id: 'stash', icon: 'stash', label: tr('codeStudio.gitStashPut', 'Stash changes'), write: true, run: () => saveGitStash() }]
+            }));
+            return false;
+        }
+        const values = { branch: plan.branch, target: plan.target, ahead: plan.ahead, behind: plan.behind };
+        const agreed = await inside(() => confirmValue(pushes
+            ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
+            : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
+        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
+        if (!agreed || !gitOwnerLive(target, review)) return false;
+        if (pushes) inside(() => gitPushIsConfirmed(plan, true));
+        let conflicts = false;
+        const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => { conflicts = await gitOperationStep(['merge', '--no-edit', plan.upstream]); }, { files: true });
+        return merged && !conflicts;
+    }
+
+    function gitChangeGroupsOf(target) { return runWithInstance(target, gitChangeGroups); }

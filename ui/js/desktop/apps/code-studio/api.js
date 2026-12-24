@@ -122,7 +122,6 @@
             const changes = action === 'create' || action === 'switch' || action === 'delete';
             return gitApi('/api/code-studio/git/branch', null, changes ? { name, action } : undefined);
         },
-        gitLog: (path, count) => gitApi('/api/code-studio/git/log', { path: path || '', count: String(count || 20) }),
         gitGraph: options => gitApi('/api/code-studio/git/graph', options),
         gitStage: paths => gitApi('/api/code-studio/git/stage', null, { paths }),
         gitUnstage: paths => gitApi('/api/code-studio/git/unstage', null, { paths }),

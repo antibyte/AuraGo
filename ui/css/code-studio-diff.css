@@ -1,0 +1,67 @@
+/* Code Studio: the tabs with changes and commits, and the authors beside the lines. */
+
+.cs-diff-view { container: git-review / inline-size; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
+.cs-diff-view > * { flex: none; }
+
+.cs-diff-view-head { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding: 5px 8px 5px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-isle); }
+.cs-diff-view-title { display: flex; align-items: center; gap: 9px; min-width: 0; overflow: hidden; }
+.cs-diff-view-title strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cs-diff-view-title .cs-git-folder { flex: 0 1000 auto; white-space: nowrap; }
+.cs-diff-view-spacer { flex: 1; }
+.cs-git-back.cs-iconbtn { display: none; }
+.cs-diff-view-head > select.cs-field { width: auto; max-width: 190px; height: var(--cs-control-small); }
+.cs-diff-view :is(.cs-diff-view-head, .cs-diff-line, .cs-git-commit-meta) :is(.cs-btn, .cs-iconbtn, .cs-row):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+.cs-diff-nav { display: flex; flex: none; align-items: center; gap: 2px; color: var(--cs-muted); font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
+
+.cs-diff-content { flex: 1 0 auto; min-width: 0; padding: 4px 0 12px; overflow-x: auto; color: var(--cs-syn-plain); font: 400 12.5px/20px var(--cs-code-font); outline: 0; }
+.cs-diff-content > .cs-git-waiting { font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
+.cs-diff-line { display: block; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 14px 0 0; tab-size: 4; white-space: pre; }
+.cs-diff-line.added { background: var(--cs-add-soft); }
+.cs-diff-line.removed { background: var(--cs-del-soft); }
+.cs-diff-line > i { display: inline-block; width: 5ch; margin-right: 1.5ch; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-align: right; user-select: none; }
+
+.cs-diff-line.meta,
+.cs-diff-file { padding-left: 14px; color: var(--cs-muted); font-size: 11.5px; }
+.cs-diff-file { margin-top: 8px; color: var(--cs-text); font-weight: 600; scroll-margin-top: 45px; }
+.cs-diff-file > em { margin-left: 8px; color: var(--cs-muted); font-style: normal; font-weight: 400; }
+
+.cs-diff-line.context { display: flex; align-items: center; gap: 6px; min-height: 30px; margin: 5px 0; padding: 3px 14px; background: var(--cs-raise); color: var(--cs-muted); font-size: 11.5px; outline: 0; scroll-margin-top: 85px; }
+.cs-diff-line.context:is(.is-current, :focus) { box-shadow: inset 2px 0 var(--cs-accent); color: var(--cs-text); }
+.cs-diff-plain { margin: 0 14px; font: inherit; }
+.cs-git-truncated { padding: 8px 14px; color: var(--cs-warning); font: 400 var(--cs-ui-size) var(--cs-ui-font); }
+
+.cs-git-commit-meta { display: grid; gap: 8px; min-width: 0; padding: 14px; border-bottom: 1px solid var(--cs-line); }
+.cs-git-commit-subject { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cs-git-commit-body { margin: 0; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-commit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--cs-soft); }
+.cs-git-commit-facts > span { display: inline-flex; align-items: center; gap: 5px; }
+.cs-git-commit-facts .cs-git-hash { color: var(--cs-soft); font-family: var(--cs-mono-font); }
+.cs-git-commit-files { display: grid; min-width: 0; margin: 2px -6px 0; }
+.cs-git-commit-files-head { padding: 4px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-git-commit-files > .cs-row:disabled { opacity: 1; }
+
+/* ---- Little room ---------------------------------------------------------------------------------------------------- */
+
+@container git-review (width < 520px) {
+    .cs-diff-view-title { flex: 1 0 100%; }
+    .cs-diff-view-spacer { display: none; }
+    .cs-diff-view-head { padding: 5px 8px; }
+    .cs-diff-view-head > select.cs-field { flex: 1; min-width: 0; }
+}
+
+@container git-review (width < 280px) {
+    .cs-diff-line > i { width: 3ch; margin-right: 0.6ch; }
+}
+
+@container code-studio (width < 640px) {
+    .cs-git-back.cs-iconbtn { display: inline-grid; }
+}
+
+/* ---- Who wrote a line ----------------------------------------------------------------------------------------------- */
+
+.code-studio .cm-gutter.cs-blame-gutter { width: 220px; border-right: 1px solid var(--cs-line); cursor: pointer; }
+.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement { padding: 0; }
+.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement:hover { background: var(--cs-hover); }
+.cs-blame-entry { padding: 0 10px; overflow: hidden; color: var(--cs-faint); font-family: var(--cs-ui-font); font-size: 0.88em; text-overflow: ellipsis; white-space: nowrap; }
+.cs-blame-entry.first { color: var(--cs-muted); }
+.cs-blame-entry.uncommitted { font-style: italic; }
