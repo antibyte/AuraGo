@@ -374,11 +374,7 @@
         refreshFindMatches();
     }
 
-    on('editor-focus', () => {
-        syncFindWidget();
-    });
-    // With the focus in the bar, a tab changes without a focused editor.
-    on('editor-mount', () => { if (state.findOpen) requestAnimationFrame(bind(syncFindWidget)); });
+    on('editor-focus', () => syncFindWidget());
 
     on('selection', () => {
         if (!state.findOpen || state.findMoves) return;
