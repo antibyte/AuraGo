@@ -297,43 +297,6 @@ func (h codeStudioHandlers) writeFileTooLarge(w http.ResponseWriter, size int64)
 		"code": "file_too_large", "size": size, "limit": h.maxFileSizeBytes()})
 }
 
-func (h codeStudioHandlers) handleMoveFile(w http.ResponseWriter, r *http.Request) {
-	if h.rejectReadOnly(w) {
-		return
-	}
-	var body struct {
-		OldPath string `json:"old_path"`
-		NewPath string `json:"new_path"`
-	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
-		return
-	}
-	oldPath, err := sanitizeCodeStudioPath(body.OldPath)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	newPath, err := sanitizeCodeStudioPath(body.NewPath)
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	h.keepCodeStudioFile(r.Context(), b, newPath) // moving replaces a file without asking
-	if err := b.Move(r.Context(), oldPath, newPath); err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	h.notifyWorkspaceChange(b.Info().ID, oldPath, newPath)
-	h.moveCodeStudioHistory(r.Context(), b.Info().ID, oldPath, newPath)
-	writeJSON(w, map[string]interface{}{"status": "ok", "old_path": oldPath, "new_path": newPath})
-}
-
 func (h codeStudioHandlers) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 	if h.rejectReadOnly(w) {
 		return

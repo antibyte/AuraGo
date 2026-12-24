@@ -86,10 +86,6 @@ func (b *codeStudioLocalBackend) Write(ctx context.Context, vpath string, conten
 	return nil
 }
 
-func (b *codeStudioLocalBackend) Move(ctx context.Context, from, to string) error {
-	return b.pathOp(ctx, codeStudioPathCommand("move", from, to))
-}
-
 func (b *codeStudioLocalBackend) Delete(ctx context.Context, vpath string) error {
 	return b.pathOp(ctx, codeStudioPathCommand("delete", vpath))
 }

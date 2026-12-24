@@ -39,7 +39,10 @@ type codeStudioBackend interface {
 	Look(ctx context.Context, vpath string, max int64) (codeStudioStanding, error)
 	// Write creates parent directories; an existing file with createOnly returns an error matching errCodeStudioExists.
 	Write(ctx context.Context, vpath string, content []byte, createOnly bool) error
-	Move(ctx context.Context, from, to string) error
+	// Move renames, also into a folder that does not exist yet. What has the new name already
+	// stays, and the error is a codeStudioOccupiedError; with replace it goes, but never a
+	// folder.
+	Move(ctx context.Context, from, to string, replace bool) error
 	Delete(ctx context.Context, vpath string) error
 	Mkdir(ctx context.Context, vpath string) error
 	Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error)

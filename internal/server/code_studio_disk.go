@@ -31,7 +31,7 @@ type codeStudioDisk interface {
 	Mkdir(path string, mode fs.FileMode) error
 	Chmod(path string, mode fs.FileMode) error
 	Symlink(target, path string) error
-	Rename(from, to string) error
+	Rename(from, to string) error // errCodeStudioExists if there is something at to
 }
 
 // codeStudioFileState is what is at a path at one moment. The zero value says that there
@@ -169,9 +169,17 @@ func (d codeStudioRootDisk) Symlink(target, path string) error {
 	return d.root.Symlink(target, filepath.FromSlash(path))
 }
 
+// Rename has no single step that replaces nothing. The lock of withCodeStudioDisk keeps
+// other changes of the desktop away meanwhile, but not a program in the container.
 func (d codeStudioRootDisk) Rename(from, to string) error {
-	if _, err := d.Lstat(to); err == nil && !strings.EqualFold(from, to) {
-		return fs.ErrExist
+	if found, err := d.Lstat(to); err == nil {
+		source, err := d.Lstat(from)
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(from, to) || !os.SameFile(source, found) { // it finds itself where case does not matter
+			return errCodeStudioExists
+		}
 	}
 	return d.root.Rename(filepath.FromSlash(from), filepath.FromSlash(to))
 }
@@ -271,16 +279,12 @@ func (d *codeStudioSFTPDisk) Symlink(target, path string) error {
 	return d.change(path, func(link string) error { return d.files.Symlink(target, link) })
 }
 
-// Rename uses the rename of the SFTP protocol, which replaces nothing.
 func (d *codeStudioSFTPDisk) Rename(from, to string) error {
 	target, err := d.at(to)
 	if err != nil {
 		return err
 	}
-	if _, err := d.files.Lstat(target); err == nil && !strings.EqualFold(from, to) {
-		return fs.ErrExist
-	}
-	return d.change(from, func(source string) error { return d.files.Rename(source, target) })
+	return d.change(from, func(source string) error { return d.files.Move(source, target, false) })
 }
 
 // ---- access ----

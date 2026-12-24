@@ -112,7 +112,7 @@ func (h codeStudioHandlers) handleWriteFile(w http.ResponseWriter, r *http.Reque
 		h.writeSaveError(w, err)
 		return
 	}
-	h.finishCodeStudioSave(w, r, b, path, content)
+	writeJSON(w, h.finishCodeStudioSave(r.Context(), b, path, content))
 }
 
 // saveCodeStudioFile writes content if the file on disk still is what the caller has seen:
@@ -157,7 +157,7 @@ func lookAtReplaceable(ctx context.Context, b codeStudioBackend, path string, ma
 	return found, found.replaceable()
 }
 
-// writeSaveError answers a save or an upload that wrote nothing.
+// writeSaveError answers a save, an upload or a move that changed nothing.
 func (h codeStudioHandlers) writeSaveError(w http.ResponseWriter, err error) {
 	var conflict *codeStudioFileConflict
 	var unreadable codeStudioUnreadableError
@@ -166,7 +166,11 @@ func (h codeStudioHandlers) writeSaveError(w http.ResponseWriter, err error) {
 	case errors.As(err, &conflict):
 		writeCodeStudioConflict(w, "file_changed", conflict)
 	case errors.Is(err, errCodeStudioExists):
-		writeCodeStudioCoded(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "file_exists"})
+		answer := map[string]any{"error": err.Error(), "code": "file_exists"}
+		if occupied := (codeStudioOccupiedError{}); errors.As(err, &occupied) {
+			answer["type"] = occupied.Type
+		}
+		writeCodeStudioCoded(w, http.StatusConflict, answer)
 	case errors.As(err, &unreadable) && !errors.As(err, &coded):
 		h.warnCodeStudioFiles("code studio could not compare a file before a save", "error", err)
 		writeCodeStudioCoded(w, http.StatusConflict, map[string]any{"error": "The file on disk could not be compared. Nothing was written.",
@@ -193,16 +197,18 @@ func (h codeStudioHandlers) warnCodeStudioFiles(message string, args ...any) {
 	}
 }
 
-func (h codeStudioHandlers) finishCodeStudioSave(w http.ResponseWriter, r *http.Request, b codeStudioBackend, path string, content []byte) {
+// finishCodeStudioSave notes the new content and returns the answer.
+func (h codeStudioHandlers) finishCodeStudioSave(ctx context.Context, b codeStudioBackend, path string, content []byte) map[string]any {
 	ws := b.Info().ID
 	h.notifyWorkspaceChange(ws, path)
-	h.recordCodeStudioFile(r.Context(), ws, codehistory.NewVersion{Path: path, RealPath: realCodeStudioPath(r.Context(), b, path),
+	h.recordCodeStudioFile(ctx, ws, codehistory.NewVersion{Path: path, RealPath: realCodeStudioPath(ctx, b, path),
 		Content: content, Source: codehistory.SourceSave}, codeStudioHistorySaveWait)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path, "size": len(content), "sha": codehistory.SHA256(content)})
+	return map[string]any{"status": "ok", "path": path, "size": len(content), "sha": codehistory.SHA256(content)}
 }
 
 // handleUpload is POST /api/code-studio/upload with the form fields path (a folder), file
-// and create_only ("true" refuses to replace a file).
+// and create_only ("true" refuses to replace a file). The answer says what became of the
+// content of a replaced file.
 func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request) {
 	if !h.requirePermission(w, r, desktopScopeWrite) {
 		return
@@ -269,14 +275,16 @@ func (h codeStudioHandlers) writeUploadedFile(w http.ResponseWriter, r *http.Req
 		return
 	}
 	createOnly := r.FormValue("create_only") == "true"
+	var replaced *codeStudioRemoval
 	if !createOnly {
-		h.keepCodeStudioFile(r.Context(), b, path)
+		replaced, _ = h.keepCodeStudioTarget(r.Context(), b, codeStudioRelativePath(path))
 	}
 	if err := b.Write(r.Context(), path, buf.Bytes(), createOnly); err != nil {
 		h.writeSaveError(w, err)
 		return
 	}
-	h.finishCodeStudioSave(w, r, b, path, buf.Bytes())
+	answer := h.finishCodeStudioSave(r.Context(), b, path, buf.Bytes())
+	writeJSON(w, replaced.replacedBy(codehistory.SHA256(buf.Bytes())).in(answer))
 }
 
 // Replace reads the file in one exec and writes it in another. The write compares again
@@ -343,7 +351,7 @@ func (b *codeStudioSSHBackend) Replace(ctx context.Context, vpath string, conten
 			return err
 		}
 		renaming = true
-		return files.do(func(client *sftp.Client) error { return codeStudioSFTPPublish(client, temp, target, true) })
+		return files.do(func(client *sftp.Client) error { return codeStudioSFTPPublish(client, temp, target) })
 	})
 }
 

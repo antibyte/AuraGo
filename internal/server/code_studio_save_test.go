@@ -269,7 +269,12 @@ func TestCodeStudioSaveInTheContainerComparesTwice(t *testing.T) {
 
 func TestCodeStudioUploadKeepsWhatItReplaces(t *testing.T) {
 	b := newCodeStudioHistoryBench(t)
-	upload := func(want int, content, createOnly string) codeStudioHistoryAnswer {
+	type answer struct {
+		codeStudioHistoryAnswer
+		Kept    []codeStudioKeptFile
+		NotKept *codeStudioNotKept `json:"not_kept"`
+	}
+	upload := func(want int, content, createOnly string) answer {
 		t.Helper()
 		var body bytes.Buffer
 		form := multipart.NewWriter(&body)
@@ -285,23 +290,35 @@ func TestCodeStudioUploadKeepsWhatItReplaces(t *testing.T) {
 		req.Header.Set(codeStudioWorkspaceHeader, b.one)
 		rec := httptest.NewRecorder()
 		b.handlers.handleUpload(rec, req)
-		var answer codeStudioHistoryAnswer
+		var answer answer
 		if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil || rec.Code != want {
 			t.Fatalf("upload = %d %s, want %d", rec.Code, rec.Body, want)
 		}
+		if want == http.StatusOK && (answer.Kept == nil || answer.NotKept == nil) {
+			t.Fatalf("a list is missing in %s", rec.Body)
+		}
 		return answer
 	}
-	upload(http.StatusOK, "first", "true")
+	if got := upload(http.StatusOK, "first", "true"); len(got.Kept) != 0 || got.NotKept.Count != 0 {
+		t.Fatalf("a new file = %+v", got)
+	}
 	b.putOnDisk("/home/dev/one/notes.txt", "edited in the terminal")
 	if got := upload(http.StatusConflict, "second", "true"); got.Code != "file_exists" || b.onDisk("/home/dev/one/notes.txt") != "edited in the terminal" {
 		t.Fatalf("create_only = %+v, on disk %q", got, b.onDisk("/home/dev/one/notes.txt"))
 	}
-	if got := upload(http.StatusOK, "second", ""); got.Sha != codehistory.SHA256([]byte("second")) {
+	got, second := upload(http.StatusOK, "second", ""), codehistory.SHA256([]byte("second"))
+	if got.Sha != second || got.NotKept.Count != 0 || len(got.Kept) != 1 || got.Kept[0].Path != "/workspace/notes.txt" || got.Kept[0].SHA != second {
 		t.Fatalf("upload = %+v", got)
 	}
-	list := b.history("/workspace/notes.txt", "save", "baseline", "save")
-	if list.Versions[1].SHA != codehistory.SHA256([]byte("edited in the terminal")) {
-		t.Fatal("the replaced file is not in the history")
+	b.clean()
+	b.readBack(got.Kept[0].ID, "edited in the terminal")
+	b.history("/workspace/notes.txt", "save", "baseline", "save")
+	if got := upload(http.StatusOK, "second", ""); len(got.Kept) != 0 || got.NotKept.Count != 0 {
+		t.Fatalf("the same file once more = %+v", got)
+	}
+	b.putOnDisk("/home/dev/one/notes.txt", "\x00\x01")
+	if got := upload(http.StatusOK, "third", ""); len(got.Kept) != 0 || got.NotKept.Count != 1 || got.NotKept.Reasons["/workspace/notes.txt"] != codeStudioLossBinary {
+		t.Fatalf("over a binary file = %+v", got)
 	}
 	if got := upload(http.StatusRequestEntityTooLarge, strings.Repeat("x", 1<<20+1), ""); got.Code != "file_too_large" || got.Limit != 1<<20 {
 		t.Fatalf("too large = %+v", got)

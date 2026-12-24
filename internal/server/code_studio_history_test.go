@@ -255,7 +255,7 @@ func TestCodeStudioHistoryRoutes(t *testing.T) {
 	// Moving onto a file, or deleting one, that has no versions keeps its content.
 	b.putOnDisk("/home/dev/one/target.go", "target")
 	b.save("/workspace/source.go", "source")
-	b.call(http.StatusOK, b.one, http.MethodPatch, "file", map[string]string{"old_path": "/workspace/source.go", "new_path": "/workspace/target.go"})
+	b.call(http.StatusOK, b.one, http.MethodPatch, "file", map[string]any{"old_path": "/workspace/source.go", "new_path": "/workspace/target.go", "replace": true})
 	if got := b.history("/workspace/target.go", "save", "baseline").Versions[1].SHA; got != codehistory.SHA256([]byte("target")) {
 		t.Fatal("the replaced file is not in the history")
 	}

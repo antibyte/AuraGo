@@ -430,7 +430,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 		if err := b.confine(files, parent); err != nil {
 			return err
 		}
-		mode, existed := os.FileMode(0o644), false
+		mode := os.FileMode(0o644)
 		info, err := files.Lstat(target)
 		switch {
 		case err == nil:
@@ -440,7 +440,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 			if !info.Mode().IsRegular() {
 				return codeStudioBadRequest("target must be a regular file, not a symlink or directory")
 			}
-			mode, existed = info.Mode().Perm(), true
+			mode = info.Mode().Perm()
 		case !codeStudioSFTPNotExist(err):
 			return codeStudioSFTPError(err, vpath)
 		}
@@ -452,7 +452,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 			if err != nil {
 				return err
 			}
-			return codeStudioSFTPPublish(client, temp, target, existed)
+			return codeStudioSFTPPublish(client, temp, target)
 		})
 	})
 }
@@ -499,58 +499,13 @@ func codeStudioSFTPUpload(client *sftp.Client, parent, target string, content []
 	return temp, nil
 }
 
-// codeStudioSFTPPublish uses posix-rename (fallback: remove + rename).
-func codeStudioSFTPPublish(client *sftp.Client, temp, target string, existed bool) error {
-	if client.PosixRename(temp, target) == nil {
-		return nil
-	}
-	if existed {
-		if err := client.Remove(target); err != nil && !codeStudioSFTPNotExist(err) {
-			_ = client.Remove(temp)
-			return codeStudioSFTPError(err, target)
-		}
-	}
-	if err := client.Rename(temp, target); err != nil {
-		if !existed { // otherwise temp is the only copy left
-			_ = client.Remove(temp)
-		}
-		return codeStudioSFTPError(err, target)
-	}
-	return nil
-}
-
-func (b *codeStudioSSHBackend) Move(ctx context.Context, from, to string) error {
-	src, err := b.remote(from)
+// codeStudioSFTPPublish puts the temporary file in the place of target.
+func codeStudioSFTPPublish(client *sftp.Client, temp, target string) error {
+	err := codeStudioSFTPReplace(client, temp, target)
 	if err != nil {
-		return err
+		_ = client.Remove(temp)
 	}
-	dst, err := b.remote(to)
-	if err != nil {
-		return err
-	}
-	if src == b.root {
-		return codeStudioBadRequest("cannot change workspace root")
-	}
-	if dst == b.root {
-		return codeStudioBadRequest("cannot replace workspace root")
-	}
-	return b.sftpDo(ctx, false, func(files codeStudioSFTP) error {
-		if err := b.confine(files, pathpkg.Dir(src)); err != nil {
-			return err
-		}
-		if err := files.MkdirAll(pathpkg.Dir(dst)); err != nil {
-			return codeStudioSFTPError(err, to)
-		}
-		if err := b.confine(files, pathpkg.Dir(dst)); err != nil {
-			return err
-		}
-		return codeStudioSFTPError(files.do(func(client *sftp.Client) error {
-			if client.PosixRename(src, dst) == nil {
-				return nil
-			}
-			return client.Rename(src, dst)
-		}), from)
-	})
+	return codeStudioSFTPError(err, target)
 }
 
 func (b *codeStudioSSHBackend) Delete(ctx context.Context, vpath string) error {

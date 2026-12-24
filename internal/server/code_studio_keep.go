@@ -347,6 +347,14 @@ func (r *codeStudioRemoval) promised() map[string]codehistory.Version {
 	return kept
 }
 
+// replacedBy is the answer for one file that has a known content now.
+func (r *codeStudioRemoval) replacedBy(sha string) codeStudioKept {
+	if r == nil || len(r.paths) == 0 {
+		return newCodeStudioKept()
+	}
+	return r.report(r.promised(), map[string]string{r.paths[0]: sha})
+}
+
 // answer says what can be brought back after the change. gone says that no file is left;
 // otherwise the files are looked at once more.
 func (r *codeStudioRemoval) answer(ctx context.Context, gone bool) codeStudioKept {

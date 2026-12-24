@@ -60,7 +60,7 @@ func TestCodeStudioSSHBackendFiles(t *testing.T) {
 		t.Fatalf("dir probe: %v", err)
 	}
 	must(b.Mkdir(ctx, "/workspace/empty/nested"))
-	must(b.Move(ctx, "/workspace/src/main.go", "/workspace/cmd/app/main.go"))
+	must(b.Move(ctx, "/workspace/src/main.go", "/workspace/cmd/app/main.go", false))
 	if _, err := b.Probe(ctx, "/workspace/cmd/app/main.go"); err != nil {
 		t.Fatal(err)
 	}

@@ -691,6 +691,15 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioDownload*`. On non-Linux hosts,
   `AURAGO_CODE_STUDIO_DOCKER_SMOKE=1` runs the path/race and Go/Node/Python/C
   acceptance in the managed image with no network or host mounts.
+- A move (`code_studio_move.go`) replaces nothing by itself: 409 `file_exists` with the
+  `type` of what is there. With `replace` a file or a link goes, never a folder, and the
+  answer has `kept` and `not_kept` like a delete; an upload that replaces has them, too.
+  Never look and rename in two steps where one is offered: `renameat2` with
+  `RENAME_NOREPLACE` in the container, RENAME of the SFTP protocol over SSH. Another
+  spelling of its own name is free for a file on a host that ignores case. A host without
+  posix-rename gets the old file moved aside, never removed first. Verify
+  `TestCodeStudioMove*`, `TestCodeStudioReplacesWithoutPosixRename`,
+  `TestCodeStudioRootedPaths` (Linux) and `TestCodeStudioUploadKeepsWhatItReplaces`.
 - The Code Studio terminal rejects an empty or foreign `Origin` with HTTP 403
   before the container starts and before the WebSocket upgrade.
   `CheckOrigin` is `desktop.SameHostWebSocketOrigin`. Verify
