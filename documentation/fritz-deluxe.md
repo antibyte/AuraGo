@@ -50,7 +50,7 @@ Playback and WAV download use an authenticated, bounded recording request. Audio
 ## Television
 
 - The arrows below the player step through the filtered channel list and skip unsupported entries. The current station is highlighted in the list. Switching the start layout while watching leaves the player and tuner running.
-- For cable, the AuraGo host needs access to a compatible tuner and FFmpeg. Use the channel list from the box or import its M3U file under DVB-C settings. Only supported DVB-C tuning fields are read. The stream target is the connected router. Refresh the list after a scan.
+- For cable, the AuraGo host needs access to a compatible tuner and FFmpeg. Use the channel list from the box or import its M3U file, from the workspace or this device, under DVB-C settings. Only supported DVB-C tuning fields are read. The stream target is the connected router. Refresh the list after a scan.
 - Existing FRITZ!Box lists with alphabetically sorted tuning fields are corrected when playback starts. Keep your saved list and favorites. If a station fails to start, check for a free tuner and try an unencrypted channel.
 - The AuraGo host needs an IPv4 route to the box, RTSP and returning RTP/UDP traffic on the LAN. The server resolves the configured router name automatically. Container networking can affect reception.
 - HD normally copies video. If the browser cannot decode it, the player releases the tuner and tries that station once with video conversion. Both players remember the choice until the desktop page reloads. SD and **Convert video** use CPU encoding with libx264 from the start. Audio is converted to AAC.

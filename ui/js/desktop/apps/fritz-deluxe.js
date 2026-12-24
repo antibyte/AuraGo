@@ -596,7 +596,7 @@
                  ${a.DVBCEnabled != null && can('X_AVM-DE_Media','SetDVBCEnable') ? toggle('dvbc','',a.DVBCEnabled==='1') : ''}
                  ${a.DVBCEnabled === '1' && can('X_AVM-DE_Media','StationSearch') ? change('scan','',scanning ? 'stop':'start','',scanning ? tr('radio_stop') : f('scan')) : ''}
                  ${a.SearchProgress != null ? e(a.SearchProgress)+' %' : ''}${btn('rescan',e(tr('context_refresh')),'','',readonly())}
-                 <label class="fdx-file">M3U · ${e(tr('file_dialog_import'))}<input type="file" accept=".m3u,.m3u8" data-list ${readonly() ? 'disabled' : ''}></label></div>
+                 <label class="fdx-file">M3U · ${e(tr('file_dialog_import'))}<input type="file" accept=".m3u,.m3u8" data-list data-vd-picker="fritz-deluxe" data-vd-picker-title="M3U · ${e(tr('file_dialog_import'))}" data-vd-picker-path="Documents" ${readonly() ? 'disabled' : ''}></label></div>
                  ${check('convert',f('convert'),readPref('convert','')==='1')}</details>`;
             return `<div class="fdx-viewer"><div><video controls playsinline poster="${images}-movie.svg"></video>
                 <div class="fdx-tools fdx-transport"><b data-playing role="status">${e(f('live'))}</b>

@@ -418,6 +418,12 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	p.MustElement(".fdx [data-do=stop]").MustClick()
 	p.MustElement(".fdx [data-value=cable]").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-do=watch]')?.textContent.includes('Test HD')`)
+	// The channel list import uses the desktop file picker.
+	p.MustElement(".fdx details summary").MustClick()
+	p.MustElement(".fdx .fdx-file").MustClick()
+	waitForJSBool(t, p, `()=>document.querySelector('.vd-file-dialog-title')?.textContent==='M3U · Importieren'`)
+	p.MustElement(".vd-file-dialog-close").MustClick()
+	waitForJSBool(t, p, `()=>!document.querySelector('.vd-file-dialog')`)
 	p.MustEval(`()=>{holdTuning=true}`)
 	p.MustElement(".fdx [data-do=watch]").MustClick()
 	waitForJSBool(t, p, `()=>waiting`)
