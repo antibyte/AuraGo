@@ -5,15 +5,17 @@
     position: fixed;
     z-index: calc(var(--vd-z-modal) + 10);
     inset: 0;
-    background: rgb(6 8 12 / 0.35);
     color: var(--cs-text);
     font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
-    animation: cs-fade-in 100ms ease-out;
 }
+
+/* Only the shade fades in. The panel on it is solid from the first moment. */
+:is(.cs-command-palette-backdrop, .cs-shortcut-overlay)::before { content: ''; position: absolute; inset: 0; background: rgb(6 8 12 / 0.35); animation: cs-fade-in 100ms ease-out; }
 
 /* What changes in here with every letter must not lay out the desktop behind it. */
 .cs-command-palette-backdrop { contain: strict; }
 .cs-shortcut-overlay { z-index: calc(var(--vd-z-modal) + 5); display: grid; place-items: center; }
+.cs-shortcut-modal { position: relative; }
 :is(.cs-command-palette-backdrop, .cs-shortcut-overlay) * { box-sizing: border-box; }
 
 .cs-command-palette,
@@ -154,9 +156,12 @@
     .cs-cp-item.selected { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
-.desktop-body[data-animations="false"] :is(.cs-command-palette-backdrop, .cs-command-palette, .cs-shortcut-overlay, .cs-shortcut-modal) { animation: none; }
+/* A pseudo-element does not work inside of :is(). */
+.desktop-body[data-animations="false"] :is(.cs-command-palette, .cs-shortcut-modal),
+.desktop-body[data-animations="false"] .cs-command-palette-backdrop::before,
+.desktop-body[data-animations="false"] .cs-shortcut-overlay::before { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .cs-command-palette-backdrop,
-    .cs-shortcut-overlay { animation: none; }
+    .cs-command-palette-backdrop::before,
+    .cs-shortcut-overlay::before { animation: none; }
 }
