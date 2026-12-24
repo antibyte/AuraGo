@@ -2012,7 +2012,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-search-results { position: relative; flex: 1; padding: 0 6px 8px; scroll-padding: var(--cs-row) 0 8px; }
 .cs-search-list { position: relative; box-sizing: border-box; }
-.cs-search-list > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+/* With the class of the row, because the rows below set a position too. */
+.cs-search-list > .cs-row[data-row][data-outside="focus"] { position: absolute; right: 0; left: 0; }
 .cs-search-note > .cs-empty { padding-top: 40px; }
 
 .cs-search-list > .cs-row { gap: 0; padding: 0 6px; }
@@ -2110,6 +2111,74 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-cut-name { display: flex; min-width: 0; }
 .cs-cut-name > span { flex: none; white-space: pre; }
 .cs-cut-name > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ui/css/code-studio-todo.css */
+/* Code Studio: the tasks in the code (todo-view.js). The heads of the files and the marks come from code-studio-search.css. */
+
+.cs-tasks :is(.cs-tasks-bar, .cs-tasks-summary, .cs-tasks-hint, .cs-tasks-scroll, .cs-empty, .cs-iconbtn)[hidden] { display: none; }
+.cs-tasks > .cs-empty { flex: 1; }
+.cs-tasks > .cs-empty:focus { outline: none !important; } /* It only holds the keyboard until the list is there. */
+.cs-tasks.cs-view .cs-btn:focus-visible,
+.cs-tasks.cs-view .cs-iconbtn:focus-visible,
+.cs-tasks.cs-view .cs-row:focus-visible,
+.cs-tasks.cs-view .cs-chip:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
+.cs-tasks-bar { display: grid; flex: none; gap: 6px; padding: 0 10px; }
+.cs-tasks-bar > .cs-field { padding-right: 3px; }
+.cs-tasks-bar > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-tasks-bar > .cs-field > .cs-iconbtn { margin-right: 0; }
+
+/* Small letters need more of the colour of the text than signs do. */
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 88%, var(--cs-text)); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="info"] { color: color-mix(in srgb, var(--cs-info) 88%, var(--cs-text)); }
+
+/* The switches for the tags. A tag that is switched off is struck out, one without a task has no colour. */
+.cs-tasks-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.cs-task-chip { gap: 6px; padding: 0 7px; cursor: pointer; }
+.cs-task-chip > b { font: 500 11px/1 var(--cs-mono-font); }
+.cs-task-count { font-variant-numeric: tabular-nums; }
+.cs-task-chip:hover { background: var(--cs-line-2); color: var(--cs-text); }
+.cs-task-chip.is-none > b { color: inherit; }
+.cs-task-chip.is-none,
+.cs-task-chip[aria-pressed="false"] { background: transparent; box-shadow: inset 0 0 0 1px var(--cs-line); color: var(--cs-muted); }
+.cs-task-chip[aria-pressed="false"] > b { color: inherit; text-decoration: line-through; }
+.cs-task-chip:is(.is-none, [aria-pressed="false"]):hover { background: var(--cs-hover); }
+
+.cs-tasks-summary { flex: none; padding: 8px 10px 5px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.35; }
+.cs-tasks-hint { flex: none; padding: 0 10px 6px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.cs-tasks-hint[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+
+/* ---- Rows ----------------------------------------------------------------------------------------------------------- */
+
+.cs-tasks-scroll { flex: 1; padding: 0 6px 8px; scroll-padding: var(--cs-row) 0 8px; }
+.cs-tasks-list > .cs-task { gap: 8px; padding-left: 24px; }
+.cs-task-tag { flex: none; min-width: var(--cs-task-tag, 5ch); font: 500 11px/1.45 var(--cs-mono-font); }
+.cs-task-text { flex: 1; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.cs-task-text > em { color: var(--cs-muted); }
+.cs-task-text > span { color: var(--cs-muted); } /* the author */
+.cs-task-text.is-code { font: 400 12px/1.45 var(--cs-mono-font); }
+.cs-task-line { flex: none; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
+.cs-task.is-active > .cs-task-line,
+.cs-task.is-active > .cs-task-text > span { color: var(--cs-soft); }
+
+@media (pointer: coarse) {
+    .cs-task-chip { height: 32px; padding: 0 11px; }
+}
+
+/* ---- The setting ---------------------------------------------------------------------------------------------------- */
+
+.cs-task-tags-field { display: grid; gap: 4px; width: 260px; max-width: 100%; }
+.cs-task-tags-field input { font-family: var(--cs-mono-font); }
+.cs-task-tags-field > span { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
+.cs-task-tags-field > span:empty { display: none; }
+
+@container cs-settings (max-width: 640px) {
+    .cs-settings-row:has(.cs-task-tags-field) { grid-template-columns: minmax(0, 1fr); }
+    .cs-settings-row:has(.cs-task-tags-field) > .cs-settings-control { justify-content: flex-start; }
+    .cs-settings-row:has(.cs-task-tags-field) .cs-settings-back { position: absolute; top: 4px; right: 0; }
+    .cs-task-tags-field { width: 100%; }
+}
 
 /* ui/css/code-studio-git.css */
 /* Code Studio: the view of source control. The history: code-studio-history.css, tabs with changes: code-studio-diff.css. */
@@ -3549,6 +3618,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-tab.dragging { opacity: 0.45; }
+.cs-tab.is-held { background: var(--cs-active); box-shadow: inset 0 0 0 1.5px var(--cs-accent); color: var(--cs-text); }
+.cs-tab { -webkit-touch-callout: none; } /* A long touch is ours. */
 
 /* Where a dragged tab lands */
 .cs-tab:is(.drop-before, .drop-after)::before {
@@ -3563,6 +3634,80 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-tab.drop-after::before { right: -2px; left: auto; }
+
+/* The zones over the editor while a tab is dragged: a sign for each, and the part of the editor that the tab would cover. */
+.cs-tab-zones { position: absolute; z-index: 12; overflow: hidden; border-radius: inherit; }
+
+.cs-tab-zone-sign {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    color: var(--cs-soft);
+    transform: translate(-50%, -50%);
+}
+
+.cs-tab-zone-sign.is-aim { visibility: hidden; }
+
+.cs-tab-zone {
+    position: absolute;
+    display: grid;
+    box-sizing: border-box;
+    place-items: center;
+    border: 2px solid var(--cs-accent);
+    border-radius: min(8px, var(--cs-corner));
+    background: color-mix(in srgb, var(--cs-accent) 16%, transparent);
+    transition: left var(--cs-transition-fast), top var(--cs-transition-fast), width var(--cs-transition-fast), height var(--cs-transition-fast);
+}
+
+.cs-tab-zone[hidden] { display: none; }
+
+.cs-tab-zone-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: calc(100% - 16px);
+    box-sizing: border-box;
+    padding: 6px 11px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-raise);
+    color: var(--cs-text);
+    font-size: var(--cs-ui-small);
+    line-height: 1.4;
+}
+
+.cs-tab-zone-label > svg { flex: none; }
+.cs-tab-zone-label > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* The tab at the finger */
+.cs-tab-ghost {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: 3px;
+    max-width: 240px;
+    box-sizing: border-box;
+    padding: 7px 12px;
+    border: 1px solid var(--cs-accent);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow, 0 6px 18px rgb(0 0 0 / 0.35));
+    color: var(--cs-text);
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+.cs-tab-ghost > div { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cs-tab-ghost svg { flex: none; }
+.cs-tab-ghost > .cs-tab-ghost-aim { color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-tab-ghost[hidden], .cs-tab-ghost > [hidden], .cs-tab-zone > [hidden] { display: none; }
 
 .cs-tab-tools { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 6px; }
 .cs-tab-tools .cs-iconbtn[aria-pressed="true"] { background: var(--cs-active); color: var(--cs-text); }
@@ -3780,6 +3925,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 .desktop-body .cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-ask-list > li { padding: 2px 12px; overflow: hidden; color: var(--cs-text); text-overflow: ellipsis; white-space: nowrap; }
+.cs-ask-list.is-prose > li { white-space: normal; }
 .cs-ask .cs-modal-actions { flex-flow: row wrap; flex: none; }
 
 /* ui/css/code-studio-panel.css */
@@ -4546,7 +4692,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-row.cs-start-row { gap: 10px; height: max(34px, var(--cs-row)); padding: 0 10px; border-radius: min(8px, var(--cs-corner)); }
 .cs-start-row > b { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--cs-text); font-weight: 500; line-height: 1.45; text-overflow: ellipsis; }
 /* A long name leaves room for what stands behind it. */
-.cs-start-row:has(> .cs-start-detail:not(:empty)) > b { max-width: 70%; }
+.cs-start-row.has-detail > b { max-width: 70%; }
 .cs-start-row.is-plain > b { color: inherit; font-weight: 400; }
 .cs-start-row > .cs-start-detail { flex: 1 10 0; min-width: 0; overflow: hidden; color: var(--cs-muted); line-height: 1.45; text-overflow: ellipsis; }
 .cs-start-detail.is-code { font: 400 11.5px/1.45 var(--cs-mono-font); }
@@ -4555,7 +4701,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-start-sign { display: grid; flex: none; place-items: center; min-width: 16px; }
 .cs-start-sign:not([data-cs-tone]) { color: var(--cs-muted); }
 
-.cs-start-row.is-task > .cs-start-sign { width: 44px; justify-items: start; font: 500 11px/1.45 var(--cs-mono-font); }
+.cs-start-row.is-task > .cs-start-sign { width: auto; min-width: 44px; justify-items: start; font: 500 11px/1.45 var(--cs-mono-font); }
 .cs-start-row.is-task > .cs-start-sign[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 90%, var(--cs-text)); } /* small letters */
 .cs-start-row.is-task > b { flex: 1; color: inherit; font-weight: 400; }
 .cs-start-row.is-task > .cs-start-detail { display: none; }
@@ -4583,9 +4729,9 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 }
 
 /* Home is where this page is. The bar stands at one place only: a view that is open beside the page has it. */
-.code-studio:has([data-start-page]) .cs-rail-btn[data-activity="home"] { background: var(--cs-isle); color: var(--cs-text); }
+.code-studio[data-home] .cs-rail-btn[data-activity="home"] { background: var(--cs-isle); color: var(--cs-text); }
 
-.code-studio:has([data-start-page]):not(:has(.cs-rail-btn.is-active)) .cs-rail-btn[data-activity="home"]::before {
+.code-studio[data-home] .cs-rail-btn[data-activity="home"]::before {
     content: "";
     position: absolute;
     top: 9px;
@@ -4595,6 +4741,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     border-radius: 0 2px 2px 0;
     background: var(--cs-accent);
 }
+
+.code-studio[data-home] .cs-rail-btn.is-active ~ .cs-rail-btn[data-activity="home"]::before { content: none; }
 
 /* ui/css/code-studio-settings.css */
 /* Code Studio: the settings tab and the picker of the colour themes, see js/desktop/apps/code-studio/settings-view.js. */
@@ -4816,8 +4964,9 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-ws-banner {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
     min-height: 34px;
     margin: 0 var(--cs-gap) var(--cs-gap);
     padding: 4px 6px 4px 12px;
@@ -4825,14 +4974,15 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     background: var(--cs-warning-soft);
 }
 
-.cs-ws-banner[data-ws-banner-state="error"] { background: var(--cs-danger-soft); }
-.cs-ws-banner[data-ws-banner-state="connecting"] { background: var(--cs-info-soft); }
-.cs-ws-banner-icon { display: grid; flex: none; color: var(--cs-warning); }
-.cs-ws-banner[data-ws-banner-state="error"] .cs-ws-banner-icon { color: var(--cs-danger); }
-.cs-ws-banner-text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.cs-ws-banner:is([data-ws-banner-state="error"], [data-ws-banner-state="danger"]) { background: var(--cs-danger-soft); }
+.cs-ws-banner:is([data-ws-banner-state="connecting"], [data-ws-banner-state="info"]) { background: var(--cs-info-soft); }
+.cs-ws-banner-icon { display: grid; flex: none; color: color-mix(in srgb, var(--cs-warning) 82%, var(--cs-text)); }
+.cs-ws-banner:is([data-ws-banner-state="error"], [data-ws-banner-state="danger"]) .cs-ws-banner-icon { color: color-mix(in srgb, var(--cs-danger) 82%, var(--cs-text)); }
+.cs-ws-banner:is([data-ws-banner-state="connecting"], [data-ws-banner-state="info"]) .cs-ws-banner-icon { color: color-mix(in srgb, var(--cs-info) 82%, var(--cs-text)); }
+.cs-ws-banner-text { display: flex; flex: 1 1 220px; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
 .cs-ws-banner-text strong { font-weight: 500; overflow-wrap: anywhere; }
 .cs-ws-banner-detail { color: var(--cs-soft); font-variant-numeric: tabular-nums; }
-.cs-ws-banner-actions { display: flex; flex: none; gap: 6px; }
+.cs-ws-banner-actions { display: flex; flex: none; gap: 6px; margin-left: auto; }
 
 .cs-ws-dialog-title { margin: 0; font: 600 15px/1.4 var(--cs-ui-font); }
 
@@ -5001,6 +5151,19 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* The address of a folder keeps its case whatever the theme does to window titles. */
 .desktop-body .vd-window .vd-window-subtitle[data-cs-subtitle] { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ---- The container of the local workspace --------------------------------------------------------------------------- */
+
+.cs-container-page .cs-empty-hint { max-width: 46ch; }
+.cs-container-page > .cs-loader { width: 24px; height: 24px; margin-bottom: 6px; }
+.cs-container-page[data-tone="danger"] > svg { color: var(--cs-danger); }
+.cs-container-page[data-tone="warning"] > svg { color: var(--cs-warning); }
+
+/* Rows that are not coming soon are no promise. */
+.code-studio[data-container-trouble] .cs-skeleton { visibility: hidden; }
+
+/* The settings and other tabs without a file can be used while the workspace is still on its way. */
+.cs-editor:has(> .cs-kind) ~ .cs-editor-cover[data-yields] { display: none; }
 
 /* ui/css/code-studio-preview.css */
 /* Code Studio: the preview of HTML pages. The stage and its frame are created once and stay in place. */

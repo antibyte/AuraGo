@@ -114,7 +114,8 @@
                     settingRow('autoSave', { label: tr('codeStudio.settingsAutoSave', 'Auto save'), hint: tr('codeStudio.settingsAutoSaveHint', 'Writes a changed file one second after the last key.') }, switchSetting('afterDelay', 'off')),
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
-                    settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting())
+                    settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting()),
+                    settingRow('taskTags', { label: taskTagsLabel(), hint: tr('codeStudio.settingsTaskTagsHint', 'Words in comments that mark something to do, with commas between them. Upper and lower case count.') }, taskTagsSetting())
                 ]
             },
             {

@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Linje {{line}}, kol. {{column}}",
   "codeStudio.discard": "Kassér",
   "codeStudio.discardChanges": "Kassér ændringer",
-  "codeStudio.dockerUnavailable": "Docker er ikke tilgængelig. Code Studio kræver Docker.",
   "codeStudio.download": "Download",
   "codeStudio.emptyFolder": "Tom mappe",
   "codeStudio.exitZen": "Afslut Zen-tilstand",

@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "第 {{line}} 行，第 {{column}} 列",
   "codeStudio.discard": "放弃",
   "codeStudio.discardChanges": "放弃更改",
-  "codeStudio.dockerUnavailable": "Docker 不可用。Code Studio 需要 Docker。",
   "codeStudio.download": "下载",
   "codeStudio.emptyFolder": "空文件夹",
   "codeStudio.exitZen": "退出禅模式",

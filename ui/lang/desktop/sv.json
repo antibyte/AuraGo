@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Rad {{line}}, kol. {{column}}",
   "codeStudio.discard": "Förkasta",
   "codeStudio.discardChanges": "Kassera ändringar",
-  "codeStudio.dockerUnavailable": "Docker är inte tillgängligt. Code Studio kräver Docker.",
   "codeStudio.download": "Ladda ner",
   "codeStudio.emptyFolder": "Tom mapp",
   "codeStudio.exitZen": "Avsluta Zen-läge",

@@ -22,7 +22,10 @@
     // keyboard in it is not disturbed. Every other tab brings back the docks that the start page had hidden.
     function startPageStays(editor, tab) {
         if (tab && state.layout) changeLayout(LAYOUT_MODEL.setScene(state.layout, tab.kind === 'start' ? 'start' : ''), { save: false });
-        if (tab || !state.startPage || editor.firstElementChild !== state.startPage.element) return false;
+        if (tab || !state.startPage || editor.firstElementChild !== state.startPage.element) {
+            delete studioRoot().dataset.home;
+            return false;
+        }
         showOpening(false);
         refreshStartPage();
         return true;
@@ -39,6 +42,9 @@
     function placeStartPage(host) {
         const page = state.startPage || (state.startPage = buildStartPage());
         host.append(page.element);
+        // The rail marks "Home" by it. A selector that looks for the page inside the window (":has()") would be checked by
+        // the browser after every change in the window, also after every key.
+        studioRoot().dataset.home = '';
         // An element that was taken out has lost its place and the keyboard.
         page.element.scrollTop = page.top;
         if (page.focused && document.activeElement === document.body) page.focused.focus({ preventScroll: true });
