@@ -85,8 +85,14 @@
 .cs-cp-item-icon:empty { display: none; }
 .cs-cp-item-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* A long folder gives way before the name does. */
-.cs-cp-item-path { flex: 1 100 0; min-width: 0; overflow: hidden; margin-left: -4px; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
+/* A long folder gives way before the name does, but it never vanishes: many files share a name. */
+.cs-cp-item-path { flex: 1 100 0; min-width: 25%; overflow: hidden; margin-left: -4px; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+/* What is too long gives way in the middle: the beginning gets the dots, the ending keeps its place. */
+:is(.cs-cp-item-label, .cs-cp-item-path):has(> .cs-cp-ending) { display: flex; }
+.cs-cp-start, .cs-cp-ending { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.cs-cp-start { min-width: 0; }
+.cs-cp-ending { flex: none; max-width: 100%; }
 .cs-cp-item mark { background: none; color: var(--cs-accent-ink); font: inherit; }
 .desktop-body[data-scheme="light"] .cs-cp-item mark { font-weight: 600; } /* The accent as text is nearly black there. */
 .cs-cp-item[aria-disabled="true"] mark { color: inherit; }
@@ -114,18 +120,19 @@
 .cs-shortcut-modal-head h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-shortcut-modal-head > .cs-field { flex: 0 1 280px; }
 .cs-shortcut-modal-head svg { flex: none; }
-.cs-shortcut-modal-body { flex: 1; min-height: 0; padding: 14px 18px 4px; columns: 2 300px; column-gap: 36px; outline: 0; }
+.cs-shortcut-modal-body { flex: 1; min-height: 0; padding: 14px 18px 4px; outline: 0; }
+.cs-shortcut-columns { columns: 2 300px; column-gap: 36px; } /* Not on the box that scrolls: its height is fixed, and more columns would appear beside it. */
 .cs-shortcut-modal-body:focus-visible { box-shadow: inset 0 0 0 2px var(--cs-focus); }
-.cs-shortcut-section { margin-bottom: 16px; }
-.cs-shortcut-section h4 { margin: 0 0 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); break-after: avoid; }
+.cs-shortcut-section { margin-bottom: 16px; break-inside: avoid; } /* Its title says what the rows belong to. */
+.cs-shortcut-section h4 { margin: 0 0 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
 .cs-shortcut-section dl { margin: 0; }
-.cs-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; break-inside: avoid; }
+.cs-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .cs-shortcut-row dt { min-width: 0; overflow-wrap: anywhere; }
 .cs-shortcut-row dd { display: flex; flex: none; gap: 6px; margin: 0; }
 .cs-shortcut-row mark { background: none; color: var(--cs-accent-ink); }
 .desktop-body[data-scheme="light"] .cs-shortcut-row mark { font-weight: 600; }
 .cs-shortcut-row .is-hit > .cs-kbd { color: var(--cs-accent-ink); }
-.cs-shortcut-empty { margin: 24px 0; color: var(--cs-muted); text-align: center; column-span: all; }
+.cs-shortcut-empty { margin: 24px 0; color: var(--cs-muted); text-align: center; }
 .cs-shortcut-note { flex: none; margin: 0; padding: 9px 18px 10px; border-top: 1px solid var(--cs-line); color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
 /* ---- Phones and touch ------------------------------------------------------------------------------------------------- */

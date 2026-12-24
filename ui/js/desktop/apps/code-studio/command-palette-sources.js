@@ -3,6 +3,8 @@
     //   key             the same row keeps its key while results arrive
     //   run(side)       side: open it next to the present file
     //   go              instead of run: puts this text into the field, the search stays open
+    //   again           instead of run: reads and searches once more
+    //   cut             a name with a folder: what is too long is cut in the middle
     //   sign, label, marks, detail, detailMarks, end, shortcut, title, indent      what is drawn
     //   off             why it cannot run now
     //   line            the line to show in the editor while the row is chosen
@@ -40,7 +42,7 @@
         const inName = words.filter(word => !word.above && PALETTE_MODEL.marks(label, word.part).length);
         const marked = (value, list) => PALETTE_MODEL.marks(value, list.map(word => word.part).join(' '));
         return {
-            key: 'file:' + name, sign: fileBadge(name), label, marks: marked(label, inName), detail: folder, detailMarks: marked(folder, words.filter(word => !inName.includes(word))),
+            key: 'file:' + name, cut: true, sign: fileBadge(name), label, marks: marked(label, inName), detail: folder, detailMarks: marked(folder, words.filter(word => !inName.includes(word))),
             title: name, end: line ? tr('codeStudio.lineNumber', 'Line {{line}}', { line }) : '', run: side => openFound(path, side, line, column)
         };
     }
@@ -140,7 +142,7 @@
         return {
             id: 'symbols', label: tr('codeStudio.symbols', 'Symbols'), total, best: rows.length ? rows[0].score : 0,
             rows: rows.map(({ symbol }) => ({
-                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
+                key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, cut: true, sign: symbolSign(symbol.kind), label: symbol.name, marks: PALETTE_MODEL.marks(symbol.name, word),
                 detail: [symbol.container, codeStudioDesktopPath(symbol.path)].filter(Boolean).join(', '), run: side => openFound(symbol.path, side, symbol.line, symbol.column)
             }))
         };
@@ -216,11 +218,15 @@
     const inTextRow = text => ({ key: 'in-text', sign: csIcon('search', 16), label: tr('codeStudio.searchInText', 'Search for "{{text}}" in the text of all files', { text }), run: () => searchInText(text) });
     const modeRow = (prefix, text, icon, label) => ({ key: 'mode:' + prefix, sign: csIcon(icon, 16), label, go: prefix + text });
 
+    // The list of files is missing, so "nothing found" would claim too much.
+    const listIsMissing = () => { const { files, error, loading } = projectIndex(); return !files && !loading && !!error; };
+
     // Rows that lead on when the groups are empty.
-    function nextSteps(query) {
+    function nextSteps(query, session) {
         const { mode, text } = query;
         if (mode === 'line' || !text) return mode === 'symbols' && isSourceTab(activeTab()) ? [modeRow('#', '', 'symbol', tr('codeStudio.searchProjectSymbols', 'Search the symbols of the whole project'))] : [];
         const rows = [];
+        if (mode === 'project' ? session.symbolError : mode === 'files' && listIsMissing()) rows.push({ key: 'again', again: true, sign: csIcon('refresh', 16), label: tr('codeStudio.searchAgain', 'Try again') });
         if (mode === 'commands') rows.push(modeRow('', text, 'file', tr('codeStudio.searchFileNames', 'Search for "{{text}}" in files and symbols', { text })));
         if (mode === 'symbols') rows.push(modeRow('#', text, 'symbol', tr('codeStudio.searchProjectSymbolsFor', 'Search for "{{text}}" in the whole project', { text })));
         if (mode !== 'commands') rows.push(inTextRow(text));
@@ -279,21 +285,22 @@
         const nothing = groups.every(group => !group.rows.length);
         if (nothing && session.symbolsPending) groups = groups.map(group => (group.id === 'symbols' ? Object.assign(group, { pending: tr('codeStudio.symbolsLoading', 'Searching the project…') }) : group));
         if (nothing && !late) {
-            const steps = nextSteps(query);
-            const empty = groups.map(group => group.empty).find(Boolean) || (text ? tr('codeStudio.nothingFound', 'No file, symbol or command is called that.') : tr('codeStudio.noFilesYet', 'This workspace has no files yet.'));
+            const steps = nextSteps(query, session);
+            const missing = mode === 'files' && listIsMissing() && tr('codeStudio.indexMissingSearch', 'The file list could not be read. Only files you have already seen were searched.');
+            const empty = groups.map(group => group.empty).find(Boolean) || missing || (text ? tr('codeStudio.nothingFound', 'No file, symbol or command is called that.') : tr('codeStudio.noFilesYet', 'This workspace has no files yet.'));
             groups = [{ id: 'none', rows: steps, empty: PALETTE_MODEL.isQuestion(text) ? '' : empty }];
         }
         if (text && ['files', 'commands', 'project'].includes(mode)) groups.push(auraGroup(query));
         return groups.filter(group => group.rows.length || group.pending || group.empty);
     }
 
-    // What the footer says when a list is not whole.
+    // What the footer says when a list is not whole: { text, title }.
     function paletteNote(mode, groups) {
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
-        if (long) return tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() });
-        if (mode !== 'files') return '';
+        if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() }) };
+        if (mode !== 'files') return {};
         const { error, partial, files } = projectIndex();
-        if (!files && error) return tr('codeStudio.indexMissing', 'Only files you have already seen: {{reason}}', { reason: error });
-        if (partial === 'limit') return tr('codeStudio.indexLimit', 'The first {{count}} files', { count: files.count.toLocaleString() });
-        return partial ? tr('codeStudio.indexFolders', 'Not all folders were read') : '';
+        if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };
+        if (partial === 'limit') return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count: files.count.toLocaleString() }) };
+        return partial ? { text: tr('codeStudio.indexFolders', 'Not all folders were read') } : {};
     }

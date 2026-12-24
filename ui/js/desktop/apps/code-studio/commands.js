@@ -6,6 +6,7 @@
     //   moreShortcuts, mac    further shortcuts, and those of a Mac, see shortcut-keys.js
     //   words                 what people call it as well; those of the commands below are in command-words.js
     //   needsFile: true       it works on the open file, so that a person learns why it is grey
+    //   why: () => text       why "when" says no: a key that does nothing looks broken
     //   repeats: true         it runs again and again while its keys are held down
 
     // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the
@@ -22,6 +23,7 @@
         });
     }
 
+    const noTabOpen = () => tr('codeStudio.noTabOpen', 'No tab is open');
     const editorCommand = (name, options) => Object.assign({ needsFile: true, writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
 
     registerStudioCommands('file', [
@@ -36,12 +38,12 @@
         ['workspace-reconnect', () => tr('codeStudio.workspaceReconnect', 'Reconnect'), { icon: 'refresh', when: () => workspaceIsRemote(), run: () => workspaceReconnect() }],
         ['workspace-disconnect', () => tr('codeStudio.workspaceDisconnect', 'Disconnect'), { icon: 'disconnect', when: () => workspaceIsRemote(), run: () => switchWorkspace(WS_MODEL.LOCAL_ID) }],
         ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', run: () => saveCurrentFile() }],
-        ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
+        ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', why: () => tr('codeStudio.noChanges', 'No changes'), when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
             icon: 'mail', writes: true, needsFile: true, when: () => !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
         }],
         ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; return refreshFiles(state.currentPath); } }],
-        ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
+        ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', why: () => tr('codeStudio.noFolderExpanded', 'No folder is expanded'), when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
             icon: 'reveal', needsFile: true, run: () => { showView('files'); return revealInTree(activeTab().path); }
         }],
@@ -54,29 +56,37 @@
 
     registerStudioCommands('tabs', [
         ['switch-tab', () => tr('codeStudio.tabPicker', 'Switch tabs'), {
-            icon: 'tabs', shortcut: 'Ctrl+Shift+E', scope: 'text', when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
+            icon: 'tabs', shortcut: 'Ctrl+Shift+E', scope: 'text', why: noTabOpen, when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
         }],
         ['pin-tab', () => pinTabLabel(activeTab()), { icon: 'pin', needsFile: true, run: () => toggleTabPin() }],
         ['reopen-tab', () => tr('codeStudio.reopenTab', 'Reopen closed tab'), {
-            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', moreShortcuts: ['Ctrl+Shift+T'], scope: 'text', when: () => state.tabNavigation.closed.length > 0, run: () => reopenClosedTab()
+            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', moreShortcuts: ['Ctrl+Shift+T'], scope: 'text', why: () => tr('codeStudio.noClosedTab', 'No tab was closed'),
+            when: () => state.tabNavigation.closed.length > 0, run: () => reopenClosedTab()
         }],
         ['close-tab', () => tr('codeStudio.closeTab', 'Close tab'), {
-            icon: 'close', shortcut: 'Alt+W', moreShortcuts: ['Ctrl+W'], when: () => !!activeTab(), run: () => closeTab(state.activeTabIndex)
+            icon: 'close', shortcut: 'Alt+W', moreShortcuts: ['Ctrl+W'], why: noTabOpen, when: () => !!activeTab(), run: () => closeTab(state.activeTabIndex)
         }],
         ['close-others', () => tr('codeStudio.closeOthers', 'Close others'), {
-            icon: 'close-others', when: () => state.openTabs.some(tab => !tab.pinned && tab !== activeTab()), run: () => closeOtherTabs(state.activeTabIndex)
+            icon: 'close-others', why: () => tr('codeStudio.noOtherTab', 'No other tab is open'), when: () => state.openTabs.some(tab => !tab.pinned && tab !== activeTab()), run: () => closeOtherTabs(state.activeTabIndex)
         }],
-        ['close-saved', () => tr('codeStudio.closeSavedTabs', 'Close saved tabs'), { icon: 'close-saved', when: () => state.openTabs.some(canCloseSavedTab), run: () => closeSavedTabs() }],
-        ['close-all', () => closeAllLabel(), { icon: 'close-all', when: () => state.openTabs.some(tab => !tab.pinned), run: () => closeAllTabs() }]
+        ['close-saved', () => tr('codeStudio.closeSavedTabs', 'Close saved tabs'), {
+            icon: 'close-saved', why: () => tr('codeStudio.noSavedTab', 'No saved tab is open'), when: () => state.openTabs.some(canCloseSavedTab), run: () => closeSavedTabs()
+        }],
+        ['close-all', () => closeAllLabel(), { icon: 'close-all', why: noTabOpen, when: () => state.openTabs.some(tab => !tab.pinned), run: () => closeAllTabs() }]
     ]);
 
+    const nothingSearched = () => tr('codeStudio.nothingSearched', 'Search in the file first');
     registerStudioCommands('edit', [
         ['undo', () => tr('codeStudio.undo', 'Undo'), editorCommand('undo', { icon: 'undo', shortcut: 'Ctrl+Z' })],
         ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y', moreShortcuts: ['Ctrl+Shift+Z'], mac: 'Ctrl+Shift+Z', repeats: true })],
         ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', needsFile: true, run: () => openFindWidget(false) }],
         ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, run: () => openFindWidget(true) }],
-        ['find-next', () => tr('codeStudio.findNext', 'Next match'), { icon: 'change-next', shortcut: 'F3', mac: ['Ctrl+G', 'F3'], repeats: true, when: () => state.findOpen, run: () => refreshFindMatches('next') }],
-        ['find-previous', () => tr('codeStudio.findPrevious', 'Previous match'), { icon: 'change-previous', shortcut: 'Shift+F3', repeats: true, when: () => state.findOpen, run: () => refreshFindMatches('previous') }],
+        ['find-next', () => tr('codeStudio.findNext', 'Next match'), {
+            icon: 'change-next', shortcut: 'F3', mac: ['Ctrl+G', 'F3'], repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('next')
+        }],
+        ['find-previous', () => tr('codeStudio.findPrevious', 'Previous match'), {
+            icon: 'change-previous', shortcut: 'Shift+F3', repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('previous')
+        }],
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
         ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
@@ -117,28 +127,37 @@
         ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), { icon: 'split-right', checked: () => state.splitMode === 'right', run: () => splitEditor('right') }],
         ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), { icon: 'split-down', checked: () => state.splitMode === 'down', run: () => splitEditor('down') }],
         ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
-            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
+            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
         }],
         ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
-        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=', repeats: true, when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1) }],
-        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), { icon: 'zoom-out', shortcut: 'Ctrl+-', repeats: true, when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1) }],
-        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), { icon: 'zoom-reset', shortcut: 'Ctrl+0', when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom() }]
+        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), {
+            icon: 'zoom-in', shortcut: 'Ctrl+=', repeats: true, why: () => tr('codeStudio.zoomLargest', 'The text cannot get larger'), when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1)
+        }],
+        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), {
+            icon: 'zoom-out', shortcut: 'Ctrl+-', repeats: true, why: () => tr('codeStudio.zoomSmallest', 'The text cannot get smaller'), when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1)
+        }],
+        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), {
+            icon: 'zoom-reset', shortcut: 'Ctrl+0', why: () => tr('codeStudio.zoomNormal', 'The text has its normal size'), when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom()
+        }]
     ]);
 
+    const noProblemKnown = () => tr('codeStudio.noProblemKnown', 'No problem is known');
     registerStudioCommands('go', [
         ['navigate-back', () => tr('codeStudio.navigateBack', 'Go back'), {
-            icon: 'back', shortcut: 'Alt+Left', mac: 'Control+-', when: () => state.tabNavigation.back.length > 0, run: () => navigateTabHistory(-1)
+            icon: 'back', shortcut: 'Alt+Left', mac: 'Control+-', why: () => tr('codeStudio.noEarlierPlace', 'No earlier place'), when: () => state.tabNavigation.back.length > 0, run: () => navigateTabHistory(-1)
         }],
         ['navigate-forward', () => tr('codeStudio.navigateForward', 'Go forward'), {
-            icon: 'forward', shortcut: 'Alt+Right', mac: 'Control+Shift+-', when: () => state.tabNavigation.forward.length > 0, run: () => navigateTabHistory(1)
+            icon: 'forward', shortcut: 'Alt+Right', mac: 'Control+Shift+-', why: () => tr('codeStudio.noLaterPlace', 'No later place'), when: () => state.tabNavigation.forward.length > 0, run: () => navigateTabHistory(1)
         }],
         ['go-to-file', () => tr('codeStudio.goToFile', 'Go to File…'), { icon: 'file', shortcut: 'Ctrl+P', run: () => openCommandSearch('') }],
         ['go-to-symbol', () => tr('codeStudio.goToFileSymbol', 'Go to Symbol in File…'), { icon: 'symbol', shortcut: 'Ctrl+Shift+O', needsFile: true, run: () => openGoToSymbol() }],
         ['go-to-project-symbol', () => tr('codeStudio.goToProjectSymbol', 'Go to Symbol in Project…'), { icon: 'symbol', shortcut: 'Ctrl+T', run: () => openCommandSearch('#') }],
         ['go-to-line', () => tr('codeStudio.goToLineMenu', 'Go to Line…'), { icon: 'goto-line', shortcut: 'Ctrl+G', mac: 'Control+G', needsFile: true, run: () => openGoToLine() }],
         ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', needsFile: true, run: () => lspFindReferencesCommand() }],
-        ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', repeats: true, when: () => state.problems.length > 0, run: () => nextProblem(1) }],
-        ['previous-problem', () => tr('codeStudio.previousProblem', 'Previous problem'), { icon: 'change-previous', shortcut: 'Shift+F8', repeats: true, when: () => state.problems.length > 0, run: () => nextProblem(-1) }]
+        ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(1) }],
+        ['previous-problem', () => tr('codeStudio.previousProblem', 'Previous problem'), {
+            icon: 'change-previous', shortcut: 'Shift+F8', repeats: true, why: noProblemKnown, when: () => state.problems.length > 0, run: () => nextProblem(-1)
+        }]
     ]);
 
     registerStudioCommands('run', [
@@ -146,7 +165,9 @@
             icon: 'run', shortcut: 'F5', when: () => runEntryAvailable(selectedRunEntry()), run: () => runSelectedEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
-        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), { icon: 'stop', writes: true, when: () => !!state.runSession, run: () => stopTerminalRun() }],
+        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), {
+            icon: 'stop', writes: true, why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => !!state.runSession, run: () => stopTerminalRun()
+        }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
     ]);
@@ -179,15 +200,20 @@
         return names[category] || '';
     }
 
-    // Why a command is grey. Empty while it can run.
-    function commandReason(id) {
+    // Why a command is grey, as far as it is known. Empty while it can run.
+    function knownReason(id) {
         const command = commandTable.get(id);
         if (!command || commandAvailable(id)) return '';
         const policy = unavailableReason(id);
         if (policy) return policy;
         if (command.writes && !canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         if (command.needsFile && !isSourceTab(activeTab())) return tr('codeStudio.noFileOpen', 'No file open');
-        return tr('codeStudio.notPossibleNow', 'Not possible right now');
+        return command.why ? String(callExtension(`why() of command "${id}"`, command.why, '')) : '';
+    }
+
+    // The same with an answer in every case.
+    function commandReason(id) {
+        return commandTable.has(id) && !commandAvailable(id) ? knownReason(id) || tr('codeStudio.notPossibleNow', 'Not possible right now') : '';
     }
 
     /* ---- Menus ---- */
@@ -227,7 +253,7 @@
             if (!command || (optional && !commandAvailable(id))) return null;
             const item = {
                 id, label: commandLabel(id), shortcut: shortcutText(command.shortcut), icon: options && options.plain ? '' : command.icon,
-                disabled: !commandAvailable(id), reason: unavailableReason(id) || (command.writes && !canWrite() ? commandReason(id) : ''), run: () => runCommand(id)
+                disabled: !commandAvailable(id), reason: knownReason(id), run: () => runCommand(id)
             };
             if (command.checked) {
                 item.type = command.group ? 'radio' : 'checkbox';

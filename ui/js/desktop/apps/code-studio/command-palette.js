@@ -19,11 +19,23 @@
         return html.join('') + esc(text.slice(at));
     }
 
+    // A long name or folder is cut in the middle, because its ending says most. ending: how many characters always stay.
+    function cutText(text, marks, ending) {
+        if (!ending) return markedText(text, marks);
+        const at = text.length - ending;
+        const part = (from, to) => markedText(text.slice(from, to), (marks || []).map(([a, b]) => [Math.max(a, from) - from, Math.min(b, to) - from]).filter(([a, b]) => a < b));
+        return `<span class="cs-cp-start">${part(0, at)}</span><span class="cs-cp-ending">${part(at, text.length)}</span>`;
+    }
+
+    // Of a file name the last letters with the type, of a folder the last one.
+    const nameEnding = (row, text) => (row.cut && text.length > 36 ? 14 : 0);
+    const folderEnding = (row, text) => (row.cut && text.length > 36 ? Math.min(26, text.length - Math.max(0, text.lastIndexOf('/'))) : 0);
+
     function paletteRowHtml(row, index) {
         const end = row.off || row.end;
         return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(row.title)}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
-            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${markedText(row.label, row.marks)}</span>
-            ${row.detail ? `<span class="cs-cp-item-path">${markedText(row.detail, row.detailMarks)}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${esc(end)}</span>` : ''}
+            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row.label, row.marks, nameEnding(row, row.label))}</span>
+            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row.detail, row.detailMarks, folderEnding(row, row.detail))}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${esc(end)}</span>` : ''}
         </div>`;
     }
 
@@ -47,9 +59,9 @@
         palette.element.querySelector('.cs-palette-side').hidden = mode === 'commands' || mode === 'symbols' || mode === 'line';
         const note = paletteNote(mode, groups);
         const noteElement = palette.element.querySelector('[data-cp-note]');
-        setText(noteElement, note);
-        setAttribute(noteElement, 'title', note || null);
-        palette.element.classList.toggle('has-note', !!note);
+        setText(noteElement, note.text);
+        setAttribute(noteElement, 'title', note.title || note.text || null);
+        palette.element.classList.toggle('has-note', !!note.text);
         choosePaletteRow(rows.findIndex(row => row.key === palette.chosen));
         announcePalette();
     }
@@ -175,6 +187,12 @@
         }), 120);
     }
 
+    // Reads the list of files in the background when it is missing or out of date.
+    function readPaletteFiles() {
+        const session = palette;
+        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+    }
+
     // Changes the field, for example with the button of a prefix.
     function setPaletteText(text) {
         palette.input.value = text;
@@ -195,6 +213,10 @@
             drawPalette();
             stepPalette(1);
         } else if (row.go !== undefined) setPaletteText(row.go);
+        else if (row.again) {
+            readPaletteFiles();
+            updatePalette(true);
+        }
         else if (row.run && !row.off) {
             const { owner } = palette;
             closePalette(owner.windowId, true);
@@ -276,8 +298,7 @@
         updatePalette(true);
         session.input.focus();
         session.input.setSelectionRange(query.length, query.length);
-        // A list that is out of date is read again in the background.
-        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+        readPaletteFiles();
         // What comes quickly comes without a notice.
         session.slowTimer = setTimeout(bind(() => { if (palette === session) { session.slow = true; updatePalette(false); } }), 200);
     }
@@ -326,7 +347,7 @@
         box.style.width = width + 'px';
         box.style.left = Math.round(Math.max(12, Math.min(frame.left + (frame.width - width) / 2, window.innerWidth - width - 12))) + 'px';
         box.style.top = Math.round(top) + 'px';
-        box.style.maxHeight = Math.round(Math.max(200, Math.min(560, height - top - 16))) + 'px';
+        box.style.maxHeight = Math.round(Math.max(200, Math.min(580, height - top - 16))) + 'px';
     }
 
     // It grows out of the field in the deck. Where that is not on the screen it only fades in.

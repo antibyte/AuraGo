@@ -15,6 +15,11 @@ function pureModel(name) {
 const KEYS = pureModel('shortcut-keys.js');
 const WORDS = pureModel('command-words.js');
 
+// Nothing that a command could wait for exists here, so its when() says no or fails.
+function canBeGrey(command) {
+    try { return !command.when(); } catch (_) { return true; }
+}
+
 // language: 'en' or 'de'. env: see shortcut-keys.js.
 function loadCommands(language, env) {
     const texts = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../../lang/desktop', language + '.json'), 'utf8'));
@@ -38,7 +43,7 @@ function loadCommands(language, env) {
     return {
         menus: context.menus.map(([id, label, entries]) => ({ id, label: label(), entries: Array.from(entries) })),
         commands: commands.map(command => Object.assign({}, command, {
-            text: command.label(), categoryName: context.categoryName(command.category), words: Array.from(command.words || []),
+            text: command.label(), waits: canBeGrey(command), categoryName: context.categoryName(command.category), words: Array.from(command.words || []),
             shortcuts: [command.shortcut, ...Array.from(command.moreShortcuts || [])].filter(Boolean)
         }))
     };

@@ -67,7 +67,7 @@
             return rows.length ? `<section class="cs-shortcut-section"><h4>${esc(section.title)}</h4><dl>${rows.map(row => `<div class="cs-shortcut-row">
                 <dt>${name(row.label)}</dt><dd>${row.keys.map(keys => `<span${keyHits(row, keys) ? ' class="is-hit"' : ''}>${shortcutKbd(keys)}</span>`).join('')}</dd></div>`).join('')}</dl></section>` : '';
         }).join('');
-        return html || `<p class="cs-shortcut-empty">${esc(tr('codeStudio.noShortcutFound', 'No shortcut fits. The command palette also finds commands without one:'))} ${shortcutKbd(commandTable.get('command-palette').shortcut)}</p>`;
+        return html ? `<div class="cs-shortcut-columns">${html}</div>` : `<p class="cs-shortcut-empty">${esc(tr('codeStudio.noShortcutFound', 'No shortcut fits. The command palette also finds commands without one:'))} ${shortcutKbd(commandTable.get('command-palette').shortcut)}</p>`;
     }
 
     function showShortcutOverlay() {

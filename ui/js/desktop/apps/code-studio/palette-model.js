@@ -247,7 +247,8 @@
             line = Number(place[2]);
             column = Number(place[3] || 0);
         }
-        text = text.split(String.fromCharCode(92)).join('/').replace(/^(?:\.\/|\/workspace\/)+/, '');
+        // "store.go:" is on its way to "store.go:44".
+        text = text.split(String.fromCharCode(92)).join('/').replace(/^(?:\.\/|\/workspace\/)+/, '').replace(/([^:(])[:(]$/, '$1');
         return { mode: 'files', prefix: '', text, line, column };
     }
 

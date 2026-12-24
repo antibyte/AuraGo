@@ -119,7 +119,7 @@ test('files: a place as compilers and logs write it', () => {
     assert.deepEqual(query('/workspace/cmd/orbit/main.go:12:3: undefined: x'), ['files', 'cmd/orbit/main.go', 12, 3]);
     assert.deepEqual(query('src/app.ts(12,5): error TS2304'), ['files', 'src/app.ts', 12, 5]);
     assert.deepEqual(query('"web\\src\\main.ts"'), ['files', 'web/src/main.ts', 0, 0]);
-    assert.deepEqual(query('store.go:'), ['files', 'store.go:', 0, 0]);
+    for (const text of ['store.go', 'store.go:', 'store.go(', 'store.go:4', 'store.go:44:']) assert.equal(query(text)[1], 'store.go', text);
     assert.equal(files(MODEL.parseQuery('internal/store/store.go:44:21').text)[0], 'internal/store/store.go');
 });
 
