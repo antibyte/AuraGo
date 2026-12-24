@@ -138,8 +138,8 @@
         const request = target.pathRequest = Symbol();
         try {
             if (path === WORKSPACE_ROOT) return await refreshFiles(path);
-            const parent = await apiClient.files(parentPath(path));
-            if (!isLiveInstance(target) || target.pathRequest !== request) return;
+            const parent = await runAsyncStep(target, () => apiClient.files(parentPath(path)));
+            if (!parent || !isLiveInstance(target) || target.pathRequest !== request) return;
             const entry = (parent.files || []).find(file => file.path === path);
             if (entry && entry.type === 'directory') await runAsyncStep(target, () => refreshFiles(path));
             else await runAsyncStep(target, () => openFile(path, persist));
@@ -297,14 +297,15 @@
         if (!canWrite(target) || isVirtualTab(file)) return false;
         const tabs = target.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
         if (tabs.some(tab => tab.pathMutation)) return false;
+        const here = sameWorkspace(target);
         tabs.forEach(tab => { tab.pathMutation = true; });
         target.openRequest = null;
         try {
             await Promise.all(tabs.map(tab => tab.pendingSave));
-            if (!canWrite(target)) return false;
-            await operation();
-            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-            return isLiveInstance(target);
+            if (!canWrite(target) || !here()) return false;
+            await runAsyncStep(target, operation);
+            if (here()) runWithInstance(target, scheduleGitRefresh);
+            return here();
         } finally {
             tabs.forEach(tab => { tab.pathMutation = false; });
         }

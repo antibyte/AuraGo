@@ -74,6 +74,12 @@
         return !tab || isVirtualTab(tab) || tab.modified || !!tab.pathMutation || !!tab.pendingSave;
     }
 
+    // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
+    function sameWorkspace(target) {
+        const workspaceId = target.workspaceId;
+        return () => isLiveInstance(target) && target.workspaceId === workspaceId;
+    }
+
     /* ---- Reading ---- */
 
     // { file } with the answer of the server, { gone: true } when a listing confirms that the file does not exist, or
@@ -329,7 +335,8 @@
                 return { error: read.problem.kind };
             }
             if (disk && disk.content === content) return { file: disk }; // The same text is there already.
-            if (disk && !again && disk.content === tab.unconfirmed) return writeTabFile(target, tab, path, text, disk.sha, true); // Our own save.
+            // The tab is gone when the window shows another workspace by now.
+            if (disk && !again && target.openTabs.includes(tab) && disk.content === tab.unconfirmed) return writeTabFile(target, tab, path, text, disk.sha, true); // Our own save.
             return { conflict: { kind: 'changed', sha: body.current_sha, kept: body.kept !== false } };
         }
     }

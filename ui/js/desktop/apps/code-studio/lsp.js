@@ -922,12 +922,13 @@
         const instance = state;
         if (!instance || !instance.lsp || !LSP_LANGUAGES.some(language => lspClientState(language) === 'ready')) return;
         const fallback = instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 }));
+        const here = sameWorkspace(instance);
         Promise.resolve(apiClient.exec(LSP_BRANCH_DIFF_COMMAND, WORKSPACE_ROOT, 30)).then(result => {
-            if (!isLiveInstance(instance)) return;
+            if (!here()) return;
             const changes = lspParseNameStatus(result && result.output);
             runWithInstance(instance, () => lspNotifyFilesChanged(changes.concat(fallback)));
         }, () => {
-            if (isLiveInstance(instance)) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
+            if (here()) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
         });
     }
 

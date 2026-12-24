@@ -6390,6 +6390,9 @@ registration lives in `internal/desktop/types.go`.
   line says so; every other failure keeps the tab with the reason and a way to try again. A save without an answer counts as
   not saved. Verify `TestCodeStudioEditorKeepsFilesSafeBrowser` and
   `node --test ui/js/desktop/apps/code-studio/document-model.test.cjs`.
+- Paths are the same in every workspace. Work that reads or writes after an `await` takes `sameWorkspace(target)` at its start and
+  stops when it says no; `mutatePath()` binds rename and delete to their window. Verify
+  `node --test ui/js/desktop/apps/code-studio/editor-requests.test.cjs`.
 - `askChoice()` in `code-studio/dialogs.js` is the question with several buttons: Cancel is always there, Escape and closing
   the window mean cancel, a destructive choice never has the first focus. `askUnsaved(tabs)` offers save, discard and cancel; when a
   save fails, nothing closes. `trapDialogFocus()` counts only controls that are visible. Verify

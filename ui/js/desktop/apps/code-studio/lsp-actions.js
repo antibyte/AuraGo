@@ -298,6 +298,7 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
+        const here = sameWorkspace(target);
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
         if (!plan.files.length) {
@@ -326,25 +327,30 @@
                     return { applied: false, cancelled: true, reason: 'The user cancelled the edit.' };
                 }
             }
-            report = await lspActApplyFiles(target, plan.files, settings);
+            report = await lspActApplyFiles(target, plan.files, settings, here);
         } finally {
             target.lspActBusy = false;
         }
         report.failures = skipped.concat(report.failures);
+        if (!here()) {
+            report.failures.push(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
+            report.written = []; // They are not files of the workspace the window shows now.
+        }
         if (isLiveInstance(target)) runWithInstance(target, () => lspActFinish(target, report, settings, dialog));
         else if (dialog) dialog.close();
         return report.failures.length ? { applied: false, reason: report.failures.join('\n') } : { applied: true };
     }
 
-    // Files one after the other: one file's failure never stops the others, and what was applied stays applied.
-    async function lspActApplyFiles(target, files, settings) {
+    // Files one after the other: one file's failure never stops the others, and what was applied stays applied. Only a change
+    // of the workspace stops the rest.
+    async function lspActApplyFiles(target, files, settings, here) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
         for (const file of files) {
-            if (!isLiveInstance(target)) break;
+            if (!here()) break;
             const label = searchResultLabel(file.path);
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings);
+                outcome = await lspActApplyFile(target, file, label, settings, here);
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -362,16 +368,16 @@
 
     // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
     // write when something else changed the file in between.
-    async function lspActApplyFile(target, file, label, settings) {
+    async function lspActApplyFile(target, file, label, settings, here) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
         if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
         let read;
         try {
-            read = await apiClient.file(file.path);
+            read = await runAsyncStep(target, () => apiClient.file(file.path));
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
-        if (!isLiveInstance(target)) return { ok: false, message: label };
+        if (!here()) return { ok: false, message: label };
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => lspActOpenTab(file.path));
         if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
@@ -388,13 +394,13 @@
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined);
+            await runAsyncStep(target, () => putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined));
         } catch (err) {
             if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
             return { ok: false, message: lspActFailure(label, err) };
         }
         // A tab opened after the write re-reads the file while its buffer is untouched.
-        const late = isLiveInstance(target) ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
+        const late = here() ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
         return { ok: true, buffer: false };
     }
@@ -576,6 +582,7 @@
     // Line previews come from the open buffer of a file, otherwise from the file API, six files at a time and at most
     // LSP_ACT_PREVIEW_FILES files; the others keep their line numbers.
     async function lspActFillPreviews(target, groups) {
+        const here = sameWorkspace(target);
         const pending = [];
         groups.forEach(group => {
             const text = runWithInstance(target, () => {
@@ -588,13 +595,13 @@
         for (let index = 0; index < pending.length; index += 6) {
             await Promise.all(pending.slice(index, index + 6).map(async group => {
                 try {
-                    const result = await apiClient.file(group.path);
-                    if (result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
+                    const result = await runAsyncStep(target, () => apiClient.file(group.path));
+                    if (here() && result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
                 } catch (_) {
                     // A file that cannot be read keeps its line numbers without a preview.
                 }
             }));
-            if (!isLiveInstance(target)) return;
+            if (!here()) return;
         }
     }
 
