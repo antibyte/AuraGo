@@ -359,6 +359,7 @@ export async function createCity(host, options) {
     experience.endRide(); visitPose = null; posed = false;
     return away;
   }
+  function lockPointer() { if (mode === 'street') return canvas.requestPointerLock(); }
   function setMode(value) {
     const before = mode, away = drop();
     experience.society.suspend();
@@ -438,7 +439,7 @@ export async function createCity(host, options) {
     euler.setFromQuaternion(camera.quaternion); euler.y -= dx * k; euler.x = THREE.MathUtils.clamp(euler.x - dy * k, -1.35, 1.35);
     camera.quaternion.setFromEuler(euler);
   }
-  listen(canvas, 'pointerdown', e => { canvas.focus({ preventScroll: true }); cancelTour(); down = [e.clientX, e.clientY]; dragging = false; if (mode === 'street') canvas.setPointerCapture(e.pointerId); });
+  listen(canvas, 'pointerdown', e => { canvas.focus({ preventScroll: true }); cancelTour(); down = [e.clientX, e.clientY]; dragging = false; if (mode === 'street' && document.pointerLockElement !== canvas) canvas.setPointerCapture(e.pointerId); });
   let hovered = null, hoverAt = -1e9;
   function setHover(id) {
     if (id === hovered) return; hovered = id; canvas.style.cursor = id ? 'pointer' : '';
@@ -465,6 +466,8 @@ export async function createCity(host, options) {
       ray.setFromCamera(pointer, view); const hit = city.pick(ray);
       if (hit) options.onSelect?.(hit.district);
     }
+    // A click while walking takes the mouse back for looking around (Escape or a panel had freed it).
+    if (down && !dragging && mode === 'street' && e.pointerType === 'mouse' && !experience.held() && document.pointerLockElement !== canvas) lockPointer()?.catch?.(() => {});
     down = null;
   });
   listen(canvas, 'pointercancel', () => { down = null; keys.clear(); });
@@ -787,7 +790,7 @@ export async function createCity(host, options) {
     setHologram(texts, source) { hologram.setTexts(texts, source); experience.setMemory(texts); },
     setWorld(snapshot,replay) { experience.setWorld(snapshot,replay); },
     moveKey(key, pressed) { if(pressed) keys.add(key); else keys.delete(key); },
-    lockPointer() { if(mode === 'street') return canvas.requestPointerLock(); },
+    lockPointer,
     project(id) { const d = districts.find(d => d.id === id); if(!d) return null; mapPoint(v.set(d.x,d.height+4,d.z)); const distance = view.position.distanceTo(v); v.project(view); return { x:(v.x+1)*width/2,y:(1-v.y)*height/2,visible:v.z<1 && v.z>-1,distance }; },
     // The frame is read in the same task as the render, so no preserved drawing buffer is needed.
     capture() { if (disposed || failed || !nature.render(scene, view, 0)) return Promise.resolve(null); return new Promise(resolve => canvas.toBlob(resolve, 'image/png')); },

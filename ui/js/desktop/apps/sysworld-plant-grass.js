@@ -96,6 +96,8 @@ export function createGrass({ shared, quality, field, flowers }) {
       // bare patches and thick tufts
       const patch = Math.sin(x * .31 + Math.sin(z * .23) * 2) * Math.sin(z * .27 + Math.sin(x * .19) * 2);
       if (keep > Math.min(1, cover * 1.9) * (.72 + .4 * patch) * density) continue;
+      // no tuft on the very edge of a rock: half of it would stand in the air
+      if (y - Math.min(heightAt(x + .45, z), heightAt(x - .45, z), heightAt(x, z + .45), heightAt(x, z - .45)) > .55) continue;
       const o = base + n * 6;
       pool[o] = x; pool[o + 1] = y - .02; pool[o + 2] = z;
       pool[o + 3] = .65 + size * .6 + cover * .25 + patch * .18;

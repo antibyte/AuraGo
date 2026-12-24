@@ -53,6 +53,10 @@
             inst.mode=mode;inst.city?.setMode(mode);inst.hud.mode(mode);syncVisibility();
             if(mode==='street')inst.city?.canvas.focus({preventScroll:true});
         };
+        // Walking by hand turns the camera with the mouse at once. The browser may refuse (no user gesture, or right after
+        // Escape): then dragging still works, and a click on the scene asks again.
+        inst.mouseLook=()=>{inst.city?.canvas.focus({preventScroll:true});inst.city?.lockPointer()?.catch?.(()=>{});};
+        inst.walk=event=>{inst.setMode('street');if(event?.pointerType!=='touch'&&matchMedia('(any-pointer: fine)').matches)inst.mouseLook();};
         inst.select=(id,move=true)=>{
             if(inst.disposed)return;const e=inst.entities.find(e=>e.id===id);if(!e)return;
             inst.selected=id;inst.hud.select(id);if(move)inst.city?.focus(e.district);
@@ -174,7 +178,7 @@
         inst.cleanup.push(()=>{document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',reduced);io.disconnect();observer.disconnect();detailRequest?.abort();});
         ctx.setWindowMenus?.(windowId,[{id:'view',label:ctx.t('desktop.menu_view'),items:[
             {label:inst.L('sysworld.btn.overview'),icon:'globe',action:()=>inst.setMode('orbit')},
-            {label:inst.L('sysworld.city.street'),icon:'user',action:()=>inst.setMode('street')},
+            {label:inst.L('sysworld.city.street'),icon:'user',action:()=>inst.walk()},
             {label:inst.L('sysworld.city.map'),icon:'map',action:()=>inst.setMode('map')},
             {label:inst.L('sysworld.city.tour'),icon:'play',action:()=>inst.setMode('tour')},
             {type:'separator'},{label:ctx.t('desktop.context_refresh'),icon:'refresh',action:()=>NS().data.refresh()},

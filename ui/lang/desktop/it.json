@@ -7850,7 +7850,7 @@
   "sysworld.city.source": "Fonte",
   "sysworld.city.stale": "Dati obsoleti",
   "sysworld.city.street": "A piedi",
-  "sysworld.city.street_help": "WASD / frecce per muoverti · barra spaziatrice per saltare · trascina per guardare · Esc per tornare",
+  "sysworld.city.street_help": "WASD / frecce per muoverti · barra spaziatrice per saltare · guardati intorno con il mouse · Esc libera il mouse, di nuovo Esc per tornare",
   "sysworld.city.tour": "Visita",
   "sysworld.city.tour_step": "Tappa {{index}} di {{total}}",
   "sysworld.city.unavailable": "Non disponibile",

@@ -1,9 +1,9 @@
 // The heavy, pure parts of building the island (no DOM, no renderer): run in sysworld-nature-worker.js, or here on
 // the main thread where workers are missing (node, a refused worker).
 import { createNoiseTexture } from './sysworld-terrain-textures.js';
-import { buildCliffs, buildSkirt, heightGrid, boxBlur } from './sysworld-terrain-cliffs.js';
+import { buildCliffs, buildSkirt, drawnGround, heightGrid, boxBlur } from './sysworld-terrain-cliffs.js';
 import { computeSeaField } from './sysworld-sea-field.js';
-import { scatterIsland } from './sysworld-plant-scatter.js';
+import { scatterIsland, settle } from './sysworld-plant-scatter.js';
 import { toPlan, CITY } from './sysworld-land.js';
 import { clearOfPaths } from './sysworld-isles.js';
 
@@ -27,7 +27,8 @@ export function prepareIsland({ meta, bin, heights, quality }) {
   const noise = createNoiseTexture();
   const data = noise.image.data;
   noise.dispose();
-  return { noise: data, aux: shapeData(field), skirt: buildSkirt(field), pieces: buildCliffs(meta, bin, field, quality), sea: computeSeaField(meta, heights) };
+  const pieces = buildCliffs(meta, bin, field, quality);
+  return { noise: data, aux: shapeData(field), skirt: buildSkirt(field), pieces, drawn: drawnGround(field, pieces), sea: computeSeaField(meta, heights) };
 }
 
 // The city footprint in world metres, grown by `margin` plan metres.
@@ -40,8 +41,9 @@ export function cityPolygon(margin = 0) {
   };
 }
 
-// Planting of the wild island from copies of the terrain fields (heights in metres, masks as RGBA pixels).
-export function scatterFromFields({ meta, heights, masks, maskSize, quality, seed = 1 }) {
+// Planting of the wild island from copies of the terrain fields (heights in metres, masks as RGBA pixels). The height
+// field decides what grows where; every plant then stands on the ground as it is drawn.
+export function scatterFromFields({ meta, heights, drawn, masks, maskSize, quality, seed = 1 }) {
   const field = heightGrid(meta, heights);
   const heightAt = (x, z) => field.sample(field.data, x, z);
   const normalAt = (x, z) => {
@@ -55,5 +57,5 @@ export function scatterFromFields({ meta, heights, masks, maskSize, quality, see
   };
   // nor on the trails, levelled places and jetties of the small islands
   const city = cityPolygon(), exclude = (x, z) => city(x, z) || !clearOfPaths(x, z);
-  return scatterIsland({ heightAt, maskAt, normalAt, seed, quality, exclude });
+  return settle(scatterIsland({ heightAt, maskAt, normalAt, seed, quality, exclude }), heightAt, (x, z) => field.sample(drawn, x, z));
 }

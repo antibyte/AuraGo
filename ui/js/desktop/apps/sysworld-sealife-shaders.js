@@ -238,13 +238,14 @@ export function onIsland(vertexShader) {
     .replace(centre, centre + 'centre=swSea(centre)-vec3(0.0,uSea,0.0);');
 }
 // The race boat's cockpit lies lower than the sea around it. An animal under the boat is drawn at the surface, so it would
-// swim in the footwell: what meets the sea inside the hull is left out, exactly as the sea itself is.
+// swim in the footwell: what meets the sea inside the hull is left out, exactly as the sea itself is. The same holds for
+// the open gondolas at the quay.
 const CUT = /insideIsle\(vWorldPos\)/g;
 export function outsideHull(vertexShader, fragmentShader) {
   if (fragmentShader.search(CUT) < 0) return [vertexShader, fragmentShader];
   const there = 'vSeaPoint=S-vec3(0.0,uSea,0.0);', cross = 'S=C+(P-C)*(h/max(C.y-P.y,h));';
   return ['varying vec3 vSeaPoint;\n' + vertexShader.replace('vec3 S=P;', 'vec3 S=P;' + there).replace(cross, cross + there),
-    'varying vec3 vSeaPoint;\n' + HULL_CUT_GLSL + fragmentShader.replace(CUT, '$&||(swWakeHullSize.x>0.0&&swWakeInHull(vSeaPoint))')];
+    'varying vec3 vSeaPoint;\n' + HULL_CUT_GLSL + fragmentShader.replace(CUT, '$&||swSeaCut(vSeaPoint)')];
 }
 // water: the atmosphere's live uniform objects (day, dusk, sunDir, sunColor, shallow, sky); clock: {value} of the sea life;
 // wake: the uniforms of sysworld-wake.js, for the hull of the race boat (optional).

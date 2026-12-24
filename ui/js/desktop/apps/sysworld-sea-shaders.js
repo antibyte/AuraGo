@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WAVES } from './sysworld-sea-waves.js';
+import { boats } from './sysworld-island-city-layout.js';
 // GLSL of the sea. SHORE_GLSL is also handed to the terrain material for the wet sand band.
 
 // World-space shore functions: field lookup, the swash run-up and wetness(worldXZ, t).
@@ -120,8 +121,26 @@ bool swWakeInHull(vec3 p){
   float mid=mix(swHullMid[i],swHullMid[i+1],t),top=mix(swHullTop[i],swHullTop[i+1],t);
   return abs(lz)<mix(mid,top,clamp(ly/0.35,0.0,1.0))-0.04;
 }`;
-// The same cut for whatever is drawn at the height of the surface (the sea life): swWakeInHull(point on the sea).
-export const HULL_CUT_GLSL = `uniform vec4 swWakeHull;${HULL_GLSL}
+// The gondolas at the quay are open and their floor lies below the waves: no water inside the hull. The curves are those
+// of gondola() in assets/system-world/island/models/props.py; the other boats have a deck above the sea.
+const GONDOLAS = boats().filter(b => b.asset === 'gondola');
+const GONDOLA_GLSL = `
+const vec4 swGondola[${GONDOLAS.length}]=vec4[${GONDOLAS.length}](${GONDOLAS.map(b => `vec4(${[b.x, b.z, Math.cos(b.yaw), -Math.sin(b.yaw)].map(v => v.toFixed(5)).join(',')})`).join(',')});
+bool swInGondola(vec3 p){
+  for(int i=0;i<${GONDOLAS.length};i++){
+    vec2 off=p.xz-swGondola[i].xy,f=swGondola[i].zw;
+    if(dot(off,off)>11.5)continue;
+    float x=dot(off,f)/3.3,z=abs(dot(off,vec2(-f.y,f.x))),e=abs(x);
+    if(e>1.0)return false;
+    float top=0.42+0.85*pow(e,3.2),keel=-0.16+0.55*pow(e,3.4),s=pow(clamp((p.y-keel)/(top-keel),0.0,1.0),1.0/2.2);
+    return z<0.97*0.62*pow(sin((x*0.48+0.5)*3.14159265),0.55)*(1.0-pow(1.0-s,2.2));
+  }
+  return false;
+}`;
+// The same cut for whatever is drawn at the height of the surface (the sea life): swSeaCut(point on the sea).
+const CUT_GLSL = `${HULL_GLSL}${GONDOLA_GLSL}
+bool swSeaCut(vec3 p){return (swWakeHullSize.x>0.0&&swWakeInHull(p))||swInGondola(p);}`;
+export const HULL_CUT_GLSL = `uniform vec4 swWakeHull;${CUT_GLSL}
 `;
 export const hullUniforms = wake => ({ swWakeHull: wake.swWakeHull, swWakeHullY: wake.swWakeHullY, swWakeHullSize: wake.swWakeHullSize });
 
@@ -258,7 +277,7 @@ void main(){
   float lifted=step(0.004,vSwWorld.y-vSwWave);
   if(lifted>0.5&&ray.y<-0.001&&cameraPosition.y>vSwWave+0.05)P=cameraPosition+ray*((cameraPosition.y-vSwWave)/-ray.y);
   vec3 V=-ray;
-  if(swWakeHullSize.x>0.0&&swWakeInHull(P))discard;
+  if(swSeaCut(P))discard;
 
   vec2 uv=gl_FragCoord.xy/swSeaResolution;
   float depth=texture(swSeaDepth,uv).r;
@@ -627,7 +646,7 @@ export function seaFragmentShader({ waves, ssr, layers, skyGlsl, plainWake = fal
 ${waveDefines(waves)}
 ${SHORE_GLSL}
 ${WAKE_GLSL}
-${HULL_GLSL}
+${CUT_GLSL}
 ${FRAGMENT_PARS}
 ${skyGlsl}
 ${REFLECT}

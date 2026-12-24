@@ -16,7 +16,7 @@
             const node = btn(id, L(key), symbol); delete node.dataset.swAction;
             const travel = id === 'fly' || id === 'ride';
             if (travel) { node.dataset.swTravel = id; node.addEventListener('click', () => inst.travel?.(id)); }
-            else { node.dataset.swMode = id; node.addEventListener('click', () => inst.setMode(id)); }
+            else { node.dataset.swMode = id; node.addEventListener('click', event => id === 'street' ? inst.walk(event) : inst.setMode(id)); }
             modes.append(node); modeButtons[id] = node;
         }
         const slots = {};
@@ -54,7 +54,7 @@
         const help = popover('help', L('sysworld.hud.help'), 'help');
         // Mouse look is for walking and flying with a mouse; CSS shows it there, at the very end of the tools.
         const look = btn('pointer-lock', L('sysworld.city.mouse_look'), 'mouse'); look.classList.add('sw-look'); look.setAttribute('aria-pressed', 'false');
-        look.addEventListener('click', () => { inst.city?.canvas.focus({ preventScroll: true }); inst.city?.lockPointer()?.catch(() => {}); });
+        look.addEventListener('click', () => inst.mouseLook());
         const locked = () => { const on = !!inst.city && document.pointerLockElement === inst.city.canvas; look.classList.toggle('active', on); look.setAttribute('aria-pressed', String(on)); };
         document.addEventListener('pointerlockchange', locked); tools.append(look);
         const keys = el('ul', 'sw-keys');

@@ -25,7 +25,11 @@ export const WIND = /* glsl */`
     swPhase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.9;
   #endif
   float swGust = sin(swTime * 1.7 + position.x * 1.3 + position.y * 0.9 + swPhase) + 0.45 * sin(swTime * 3.3 + position.z * 2.1 + position.y * 2.6 + swPhase * 1.7);
-  transformed += normalize(normal) * (swInfo.z * 0.085 * swGust);
+  // A roof of cloth lies over a lining or a second sheet: it only billows upwards, and both sheets go the same way.
+  vec3 swOut = normalize(normal);
+  float swRoof = smoothstep(0.35, 0.75, abs(swOut.y));
+  swGust = mix(swGust, 0.5 * swGust + 0.725, swRoof) * mix(1.0, sign(swOut.y), swRoof);
+  transformed += swOut * (swInfo.z * 0.085 * swGust);
 }
 #endif`;
 

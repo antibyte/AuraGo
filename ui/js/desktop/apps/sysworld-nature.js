@@ -89,7 +89,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     terrain.setSea({ wetnessGLSL: sea.wetnessGLSL, uniforms: sea.wetnessUniforms });
     post.grab.attach(sea.mesh);
     post.setSky({ horizonTexture: sky.horizonTexture });
-    const rain = createRain({ quality: q, ground: terrain.heightAt, seaHeight: sea.seaHeight, reduced, onThunder });
+    const rain = createRain({ quality: q, ground: terrain.surfaceAt, seaHeight: sea.seaHeight, reduced, onThunder });
     if (floor) rain.setFloor(floor);
     return { sky, post, terrain, sea, rain, plants: null, water: null };
   }
@@ -118,12 +118,12 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     });
     alive();
     report('gardens', .6);
-    const wild = await jobs.run('scatter', { meta: terrain.meta, heights: terrain.heights.slice(), masks: terrain.masks.data.slice(), maskSize: terrain.masks.size, quality: q });
+    const wild = await jobs.run('scatter', { meta: terrain.meta, heights: terrain.heights.slice(), drawn: terrain.drawn.slice(), masks: terrain.masks.data.slice(), maskSize: terrain.masks.size, quality: q });
     alive();
     plants.set(list.length ? wild.concat(list) : wild);
     await rest();
     const inCity = cityPolygon();
-    const fields = { heightAt: terrain.heightAt, normalAt: terrain.normalAt, maskAt: terrain.maskAt, bounds: [-320, -360, 320, 240] };
+    const fields = { heightAt: terrain.surfaceAt, normalAt: terrain.normalAt, maskAt: terrain.maskAt, bounds: [-320, -360, 320, 240] };
     const bare = { x: 0, y: 0, z: 0 };
     plants.addGrass(grassField ? { bounds: fields.bounds, ...grassField(fields) }
       : { ...fields, maskAt: (x, z, out) => (inCity(x, z) ? bare : terrain.maskAt(x, z, out)) });
@@ -243,7 +243,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     get tier() { return tier; },
     get holding() { return holding; },
     wind, haze, sunDirection, seaLight,
-    ground: (x, z) => parts?.terrain.heightAt(x, z) ?? 0,
+    ground: (x, z) => parts?.terrain.surfaceAt(x, z) ?? 0,
     seaHeight: (x, z, t = elapsedNow) => parts?.sea.seaHeight(x, z, t) ?? 0,
     shoreDistance: (x, z) => parts?.sea.shoreDistance(x, z) ?? 0,
     // where rain lands on something higher than the terrain (the city's floors)

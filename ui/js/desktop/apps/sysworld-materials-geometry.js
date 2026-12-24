@@ -43,6 +43,21 @@ function measure(geometry, matrix = null) {
   return { of, list };
 }
 
+// Slabs lie on a level floor the way a mason lays them, straight from above: round floors come as rings, whose own
+// coordinates squeeze the slabs towards the middle and leave a seam where the ring closes.
+function layFlat(geometry, of, list) {
+  const p = geometry.attributes.position, uv = geometry.attributes.uv, out = new Float32Array(p.count * 2);
+  const level = list.map(({ box }) => box.max.y - box.min.y < .1 * Math.max(box.max.x - box.min.x, box.max.z - box.min.z));
+  for (const piece of list) piece.u0 = piece.v0 = Infinity, piece.u1 = piece.v1 = -Infinity;
+  for (let i = 0; i < p.count; i++) {
+    const piece = list[of[i]], u = level[of[i]] ? p.getX(i) : uv.getX(i), v = level[of[i]] ? p.getZ(i) : uv.getY(i);
+    out[i * 2] = u; out[i * 2 + 1] = v;
+    piece.u0 = Math.min(piece.u0, u); piece.u1 = Math.max(piece.u1, u);
+    piece.v0 = Math.min(piece.v0, v); piece.v1 = Math.max(piece.v1, v);
+  }
+  geometry.setAttribute('uv', new THREE.BufferAttribute(out, 2));
+}
+
 // Adds swInfo (and a white COLOR_0 where a mesh has none, or the baked occlusion would read as black).
 export function prepare(geometry, name) {
   if (geometry.userData.swReady) return geometry;
@@ -53,6 +68,7 @@ export function prepare(geometry, name) {
   }
   if (!geometry.attributes.normal) geometry.computeVertexNormals();
   const { of, list } = measure(geometry);
+  if (name === 'paving' && uv) layFlat(geometry, of, list);
   const info = new Float32Array(p.count * 4);
   const cloth = name === 'fabric' || name === 'red';
   for (let i = 0; i < p.count; i++) {

@@ -84,6 +84,18 @@ function toLine(x, z, line) {
   }
   return best;
 }
+// Metres from the nearest thing a visitor can reach or that stands on the ground (trail, levelled place, prop, jetty);
+// 0 on it, Infinity away from the islands. The rock is not broken up there (sysworld-terrain-cliffs.js).
+export function pathDistance(x, z) {
+  const i = isleAt(x, z, 4);
+  if (!i) return Infinity;
+  let best = Infinity;
+  for (const line of i.trails) best = Math.min(best, toLine(x, z, line) - 1.45);
+  for (const list of [i.pads, i.blocks]) for (const [px, pz, r] of list) best = Math.min(best, Math.hypot(x - px, z - pz) - r);
+  const j = JETTIES[ISLES.indexOf(i)], u = (x - j.x) * j.ox + (z - j.z) * j.oz, v = -(x - j.x) * j.oz + (z - j.z) * j.ox;
+  best = Math.min(best, Math.hypot(Math.max(0, -2.5 - u, u - j.length), Math.max(0, Math.abs(v) - 1.4)));
+  return Math.max(0, best);
+}
 // True where wild plants may grow: off the trails, the levelled places, the jetties and the props of the islands.
 export function clearOfPaths(x, z, radius = 0) {
   const i = isleAt(x, z, 4);

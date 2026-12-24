@@ -66,6 +66,17 @@ func verifySystemWorldLiving(t *testing.T, page *rod.Page, dir string) {
 		page.MustElement("[data-world-close]").MustClick()
 		page.MustEval(`()=>{if(document.querySelector('.sw-world').open||document.activeElement!==document.querySelector('.sysworld-gl'))throw Error('Closing exploration must restore walking focus');}`)
 	}
+	// Choosing to walk hands the mouse to the camera at once; freed by a panel or Escape, a click on the scene takes it back.
+	page.MustEval(`()=>{document.querySelector('[data-sw-mode="orbit"]').click();if(document.pointerLockElement)throw Error('The overview keeps the mouse');}`)
+	page.MustElement(`[data-sw-mode="street"]`).MustClick()
+	page.Timeout(5 * time.Second).MustWait(`()=>document.pointerLockElement===document.querySelector('.sysworld-gl')&&document.querySelector('[data-sw-action="pointer-lock"]').getAttribute('aria-pressed')==='true'`)
+	page.MustScreenshot(filepath.Join(dir, "living-walk-mouse.png"))
+	page.MustEval(`()=>document.exitPointerLock()`)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.pointerLockElement===null`)
+	page.Mouse.MustMoveTo(683, 420).MustClick(proto.InputMouseButtonLeft)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.pointerLockElement===document.querySelector('.sysworld-gl')`)
+	page.MustEval(`()=>document.exitPointerLock()`)
+	page.Timeout(5 * time.Second).MustWait(`()=>document.pointerLockElement===null`)
 	// Meet a real resident using the same E/touch controls as the user.
 	page.MustEval(`()=>{document.querySelector('.sw-world').open=true;document.querySelector('[data-world-place="meeting-charge"]').click();}`)
 	// Approach the nearest worker through normal walking and pointer controls;

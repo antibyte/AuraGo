@@ -41,7 +41,8 @@ function fallPath() {
   return points;
 }
 
-export function createBoulders({ field, meta, maskAt, material, depthMaterial, quality = 'high' }) {
+// The height field decides where blocks lie; `ground` is the drawn surface they rest on.
+export function createBoulders({ field, ground, meta, maskAt, material, depthMaterial, quality = 'high' }) {
   const rand = random(0xB01D), count = COUNT[quality] || COUNT.high;
   const group = new THREE.Group();
   group.name = 'sysworld-boulders';
@@ -81,7 +82,10 @@ export function createBoulders({ field, meta, maskAt, material, depthMaterial, q
     if (z < -90 && Math.abs(x) < 50 && !dry(x, z, size)) continue;
     // The harbour basin stays clear.
     if (Math.abs(x) < 110 && z > 55 && z < 190) continue;
-    at.set(x, y + size * (rand() * .3 - .05), z);
+    const lowest = d => Math.min(ground(x, z), ground(x + d, z), ground(x - d, z), ground(x, z + d), ground(x, z - d));
+    // On the brink of a face the drawn rock may lie well below its grid: the block slides down to the next point of it.
+    const brink = lowest(.65), rest = brink < ground(x, z) - .4 - size * .5 ? brink : lowest(size * .45);
+    at.set(x, rest + size * (rand() * .3 - .05), z);
     q.setFromEuler(e.set((rand() - .5) * .8, rand() * 6.283, (rand() - .5) * .8));
     s.set(size * (.8 + rand() * .6), size * (.55 + rand() * .55), size * (.8 + rand() * .6));
     places[placed % shapes.length].push(m.compose(at, q, s).clone());

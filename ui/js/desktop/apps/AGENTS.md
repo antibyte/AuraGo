@@ -6507,6 +6507,8 @@ registration lives in `internal/desktop/types.go`.
     movement keys. A pad button that gets hidden releases its key. On the boat the climb buttons give way to Boost and View (`boat(on)`),
     and the pad steers and throttles with the same W, A, S and D keys. Mouse look is the last dock tool while walking
     (`.sw-look`); no other dock button may move when it appears. Only `--sw-bar-h` is measured.
+    Choosing to walk (`inst.walk`) locks the pointer at once, except for touch. Escape and every panel free it; a click
+    on the scene takes it back, but never while a terminal, cabinet or the phone is held. A refused lock is no error.
   - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
     shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
     applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.
@@ -6600,7 +6602,9 @@ Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.
     (`wakeSize` 320 m square, 512 or 1024 px foam, 384 or 640 px height by tier) that follow the boat. The low tier
     compiles `SW_WAKE_PLAIN`, a plain V from the boat's pose. The scene sets `swWakeLamp` from the boat's `beam`
     (search-light brightness). `swWakeTower` and `swWakeTowerAt` carry the lighthouse's beams (`isleProps.onWater`),
-    which the sea shader lays on the wave flanks; no glitter plane lies over the water. `HULL_GLSL` in `sysworld-sea-shaders.js` carries the hull cut-out of the sea.
+    which the sea shader lays on the wave flanks; no glitter plane lies over the water. `HULL_GLSL` in `sysworld-sea-shaders.js` carries the hull cut-out of the sea,
+    `GONDOLA_GLSL` the one of the open gondolas at the quay (`swSeaCut` is both). A new open boat whose floor lies below
+    the waves (0.2 m at the quay) needs its own cut.
   - `sysworld-boat-spray.js`: the boat's spray, a fixed particle pool whose size is `sprayCounts` by tier (160, 420,
     900, 1600), emitted along the chines and the stern and shaded in its own shader.
 - Light and post: `sysworld-light.js` (`SunLight`) fits and filters the sun's cascades in one depth atlas and needs
@@ -6611,10 +6615,15 @@ Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.
   and the horizon islands; `sysworld-terrain-material.js` is its standard material; `sysworld-terrain-cliffs.js`
   turns the height field into rock; `sysworld-terrain-boulders.js` places fallen blocks; `sysworld-terrain-far.js`
   builds the horizon islands.
+  The drawn rock stands up to several metres off the height field. `terrain.heightAt` decides what belongs where;
+  whatever stands, falls or walks on the ground uses `terrain.surfaceAt` (`drawnGround`, the highest drawn triangle).
+  Near trails, levelled places and props of the small islands (`pathDistance`) the cliffs keep to the height field,
+  because the Blender props are built on it. `scripts/test-system-world-hovering.mjs` fails when something hovers.
 - Plants: `sysworld-plants.js` (`createPlants`) draws instanced levels of detail, far impostors, wind and meadow.
   `sysworld-plant-assets.js` loads `island/plants` and bakes the far impostors. `sysworld-plant-grass.js` keeps
   meadow grass cells in a fixed pool. `sysworld-plant-material.js` holds the vegetation shaders.
-  `sysworld-plant-scatter.js` plants the wild island from the terrain fields, seeded.
+  `sysworld-plant-scatter.js` plants the wild island from the terrain fields, seeded; `settle` then puts each plant on
+  the drawn ground and leaves out those without a footing.
 - Water (`sysworld-water*.js`, `sysworld-waterways.js`): `sysworld-water.js` renders the running fresh water after the
   opaque world, reading `post.grab`. Its parts:
   - `sysworld-water-canals.js`: the two canals (level pools, weir cascades, the mouth into the harbour, petals).
