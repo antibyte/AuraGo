@@ -1115,7 +1115,12 @@
             scripts: ['/js/chat/ocean-aquarium.js']
         },
         'sandstorm': {
-            scripts: ['/js/chat/sandstorm-particles.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/sandstorm-interface.js',
+                '/js/chat/sandstorm-world.js',
+                '/js/chat/sandstorm-scene.js'
+            ]
         },
         'galaxy': {
             scripts: [
@@ -3791,33 +3796,33 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#1d140d',
-                        primaryColor: '#4a3421',
-                        primaryTextColor: '#f0dfc4',
-                        primaryBorderColor: '#d4aa72',
-                        lineColor: '#ddb77f',
-                        secondaryColor: '#372618',
-                        tertiaryColor: '#251912',
-                        mainBkg: '#342315',
-                        secondBkg: '#513823',
-                        tertiaryBkg: '#221710',
-                        clusterBkg: '#2b1d13',
-                        clusterBorder: '#d7af79',
-                        edgeLabelBackground: '#2b1d13',
-                        nodeTextColor: '#f0dfc4',
-                        textColor: '#dcc6a5',
-                        actorBkg: '#4a3421',
-                        actorBorder: '#d8b27c',
-                        actorTextColor: '#fff1dc',
-                        signalColor: '#ddb77f',
-                        signalTextColor: '#fff1dc',
-                        labelBoxBkgColor: '#46301f',
-                        labelBoxBorderColor: '#c79358',
-                        noteBkgColor: '#5c4028',
-                        noteBorderColor: '#e0bf8f',
-                        noteTextColor: '#fff0d8',
-                        activationBorderColor: '#d5ac74',
-                        activationBkgColor: '#422d1c'
+                        background: '#1d0a0c',
+                        primaryColor: '#5a241c',
+                        primaryTextColor: '#ffefd9',
+                        primaryBorderColor: '#ecb862',
+                        lineColor: '#f3bd5e',
+                        secondaryColor: '#7e3016',
+                        tertiaryColor: '#35161a',
+                        mainBkg: '#4a1e1b',
+                        secondBkg: '#6b2f22',
+                        tertiaryBkg: '#2f1213',
+                        clusterBkg: '#35161a',
+                        clusterBorder: '#c98f45',
+                        edgeLabelBackground: '#35161a',
+                        nodeTextColor: '#ffefd9',
+                        textColor: '#f0d3b4',
+                        actorBkg: '#5a241c',
+                        actorBorder: '#ecb862',
+                        actorTextColor: '#fff4e2',
+                        signalColor: '#f3bd5e',
+                        signalTextColor: '#fff4e2',
+                        labelBoxBkgColor: '#4a1e1b',
+                        labelBoxBorderColor: '#c98f45',
+                        noteBkgColor: '#2f4a45',
+                        noteBorderColor: '#62b7a8',
+                        noteTextColor: '#e6fff8',
+                        activationBorderColor: '#ecb862',
+                        activationBkgColor: '#7e3016'
                     }
                 });
                 return;
@@ -5185,7 +5190,7 @@ function chatSetHidden(el, hidden) {
 /* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6802,14 +6807,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         lollipop: '/img/soundscapes/lollipop/manifest.json',
         cyberwar: '/img/soundscapes/cyberwar/manifest.json',
         'retro-crt': '/img/soundscapes/retro-crt/manifest.json',
-        '8bit': '/img/soundscapes/8bit/manifest.json'
+        '8bit': '/img/soundscapes/8bit/manifest.json',
+        sandstorm: '/img/soundscapes/sandstorm/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
     const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
         'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay',
-        'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem'];
+        'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem',
+        'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

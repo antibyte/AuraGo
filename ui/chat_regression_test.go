@@ -982,7 +982,7 @@ func TestChatFrontend_ThemedEdgeTabsStayAnchoredOnHover(t *testing.T) {
 	}
 
 	controlsCSS := string(controlsContent)
-	for _, theme := range []string{"dark-sun", "ocean", "sandstorm", "papyrus"} {
+	for _, theme := range []string{"dark-sun", "ocean", "papyrus"} {
 		for _, marker := range []string{
 			`[data-theme="` + theme + `"] .session-edge-tab:hover`,
 			`[data-theme="` + theme + `"] .session-edge-tab:focus-visible`,
