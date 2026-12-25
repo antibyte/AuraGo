@@ -93,7 +93,8 @@
 
     registerStudioCommands('debug', [
         ['debug-value-here', () => tr('codeStudio.debugValueHere', 'Show the value at the cursor'), {
-            icon: 'variables', when: () => !!debugPlaces() && !debugPlaces().late && activeTab() === tabOfDebugFrame(debugPlaces().frame),
+            icon: 'variables', words: ['inspect value', 'hover value', 'evaluate selection', 'wert anzeigen', 'variable anzeigen'],
+            why: () => debugWaitText() || tr('codeStudio.debugValueElsewhere', 'The program stands in another file'), when: () => !!debugPlaces() && !debugPlaces().late && activeTab() === tabOfDebugFrame(debugPlaces().frame),
             async run() {
                 const tab = activeTab();
                 const view = focusedEditorView(tab);

@@ -8,8 +8,8 @@
 /* All the way to the left. The cells of the gutter cover the code that is moved under them, so the colour lies on their ground. */
 .code-studio .cs-editor .cm-gutter .cm-gutterElement.cs-stop-number { background: linear-gradient(var(--cs-stop-line), var(--cs-stop-line)) var(--cs-isle); }
 .code-studio .cs-editor .cm-gutter .cm-gutterElement.cs-frame-number { background: linear-gradient(var(--cs-frame-line), var(--cs-frame-line)) var(--cs-isle); }
-.code-studio .cs-editor .cm-lineNumbers .cs-stop-number { color: var(--cs-warning); font-weight: 600; }
-.code-studio .cs-editor .cm-lineNumbers .cs-frame-number { color: var(--cs-info); font-weight: 600; }
+.code-studio .cs-editor .cm-lineNumbers .cs-stop-number { color: var(--cs-warning-ink); font-weight: 600; }
+.code-studio .cs-editor .cm-lineNumbers .cs-frame-number { color: var(--cs-info-ink); font-weight: 600; }
 .cs-gutter-signs .cs-stop-number .cs-gutter-sign.cs-gutter-sign { --cs-sign-ground: color-mix(in srgb, var(--cs-warning) 13%, var(--cs-isle)); }
 /* Nobody can say whether this is the line: the program was made of another text. */
 .code-studio .cs-editor .cm-line.cs-stop-line.is-unsure { background: repeating-linear-gradient(135deg, var(--cs-stop-line) 0 6px, transparent 6px 12px); }
