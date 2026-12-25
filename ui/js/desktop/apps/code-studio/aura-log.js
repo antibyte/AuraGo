@@ -38,7 +38,7 @@
         setAttribute(status, 'role', 'status');
         frame.append(log, jump);
         host.append(frame, status);
-        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, height: 0, away: false, drawTimer: 0, textTimer: 0, cost: 0, cards: new Map() });
+        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, height: 0, away: false, drawTimer: 0, textTimer: 0, cost: 0, cards: new Map(), place: null, placeTurn: 0, near: [] });
         watchAuraScroll(state.auraPanel);
     }
 
@@ -70,6 +70,7 @@
             }
             if (panel.follow) log.scrollTop = log.scrollHeight;
             else if (panel.away) log.scrollTop = panel.top;
+            else holdAuraPlace(panel);
             panel.away = false;
             note();
         });
@@ -91,25 +92,76 @@
         jump.hidden = true;
     }
 
-    // Draws and keeps what the reader looks at where it is, also when something above it comes, grows or folds. What stands at the
-    // edge may go with the drawing, so what is around it and below it counts as well.
+    // Draws and keeps what the reader looks at where it is, also when something above it comes, grows or folds. For these frames the
+    // log does it alone: a browser that corrects the same shift as well would move the page by twice of it.
     function keepAuraPlace(draw) {
-        const { log, list, follow } = state.auraPanel;
+        const panel = state.auraPanel;
+        const { log, follow } = panel;
+        if (follow || !log.clientHeight) {
+            draw();
+            return;
+        }
+        log.style.overflowAnchor = 'none';
+        holdAuraPlace(panel); // what has grown since the last drawing
+        const places = auraPlaces(panel);
+        draw();
+        panel.place = places.find(({ at }) => at.isConnected && at.offsetParent) || null;
+        // What comes into sight has only a guess for a height, and gets its real one here instead of in the next frame.
+        for (let round = 0; holdAuraPlace(panel) && round < 6; round += 1) {
+            const fresh = freshAuraTurns(panel);
+            fresh.forEach(turn => turn.classList.add('is-near'));
+            panel.near.push(...fresh);
+        }
+        Object.assign(panel, { top: log.scrollTop, height: log.scrollHeight });
+        const turn = panel.placeTurn += 1;
+        const later = (frames, run) => requestAnimationFrame(() => { if (turn === panel.placeTurn) (frames > 1 ? () => later(frames - 1, run) : run)(); });
+        later(2, () => {
+            panel.near.splice(0).forEach(near => near.classList.remove('is-near'));
+            later(1, () => {
+                panel.place = null;
+                log.style.overflowAnchor = '';
+            });
+        });
+    }
+
+    // What the eye may rest on: the best is what begins in sight, next to the upper edge. Drawing may replace some of it. Where it is
+    // counts from the start of the page, so a reader who scrolls on in the meantime does so. A long conversation comes in many
+    // drawings: the place of the first one stays while it is in sight, because the turns above it are still without their text.
+    function auraPlaces({ log, list, place }) {
         const edge = log.getBoundingClientRect().top;
         const inSight = parent => Array.from(parent.children).filter(child => !AURA_NO_ANCHORS.includes(child.dataset.key)).find(child => child.getBoundingClientRect().bottom > edge + 1);
-        const anchors = [];
-        const add = at => anchors.push({ at, top: at.getBoundingClientRect().top });
-        if (!follow && log.clientHeight) {
-            const first = inSight(list);
-            for (let at = first, depth = 0; at && depth < 4; at = inSight(at), depth += 1) anchors.unshift({ at, top: at.getBoundingClientRect().top });
-            for (let at = first && first.nextElementSibling, count = 0; at && count < 3; at = at.nextElementSibling, count += 1) add(at);
+        const places = [];
+        for (let at = inSight(list), depth = 0; at && depth < 4; at = inSight(at), depth += 1) {
+            for (let next = at, count = 0; next && count < 4; next = next.nextElementSibling, count += 1) places.push({ at: next, top: offsetInAuraLog(log, next), off: next.getBoundingClientRect().top - edge });
         }
-        draw();
-        const anchor = anchors.find(({ at }) => at.isConnected && at.offsetParent);
-        const moved = anchor ? anchor.at.getBoundingClientRect().top - anchor.top : 0;
-        if (Math.abs(moved) < 1) return;
+        const far = ({ off }) => (off < -1 ? 1e6 : 0) + Math.abs(off);
+        places.sort((one, other) => far(one) - far(other));
+        const kept = place && place.at.isConnected ? place.top - log.scrollTop : -1;
+        return kept >= 0 && kept < log.clientHeight ? [place, ...places] : places;
+    }
+
+    function offsetInAuraLog(log, at) {
+        return at.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+    }
+
+    // true: something above has moved the place, and the page with it.
+    function holdAuraPlace({ log, place }) {
+        if (!place || !place.at.isConnected) return false;
+        const top = offsetInAuraLog(log, place.at);
+        const moved = top - place.top;
+        if (Math.abs(moved) < 0.5) return false;
+        place.top = top;
         log.scrollTop += moved;
-        Object.assign(state.auraPanel, { top: log.scrollTop, height: log.scrollHeight });
+        return true;
+    }
+
+    function freshAuraTurns({ log, list }) {
+        const { top, bottom } = log.getBoundingClientRect();
+        return Array.from(list.children).filter(turn => {
+            if (!turn.classList.contains('agent') || turn.classList.contains('is-near')) return false;
+            const place = turn.getBoundingClientRect();
+            return place.bottom > top && place.top < bottom;
+        });
     }
 
     // What a screen reader hears, and nothing else of the stream. Without the panel it stands in the status bar.

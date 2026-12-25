@@ -275,6 +275,10 @@
     scrollbar-color: var(--cs-line-2) transparent;
 }
 
+/* A code block in the middle of a page does not hold the wheel. */
+.cs-scroll .cs-scroll,
+pre.cs-scroll { overscroll-behavior-y: auto; }
+
 /* Everything that can be pressed. Rows keep the ring inside, because their list clips it. */
 .cs-btn,
 .cs-iconbtn,

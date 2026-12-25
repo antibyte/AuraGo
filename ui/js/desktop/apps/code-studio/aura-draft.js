@@ -99,7 +99,8 @@
         });
         turn.windowId = state.windowId;
         if (known) return true;
-        conversation.turns.push(turn);
+        const later = conversation.turns.findIndex(other => (other.at || other.sentAt) > turn.sentAt);
+        conversation.turns.splice(later < 0 ? conversation.turns.length : later, 0, turn);
         if (conversation !== shown && !shown.turns.length) showConversation(conversation); // The server did not know it, so the window had let go of it.
         loadConversation(conversation); // The server may have it after all.
         drawAuraWindows(conversation);

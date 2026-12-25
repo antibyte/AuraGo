@@ -107,6 +107,21 @@ func TestCodeStudioAuraRefusedBrowser(t *testing.T) {
 	lab.idle()
 	lab.is("it stands there once", `au.asked().join()==='Bau das um'&&au.turn().status==='done'`)
 
+	// Refused, and then another one that arrives: after a new load they stand in the order in which they were asked.
+	lab.refusals = []auraLabRefusal{{409, "restore_running"}}
+	lab.write("Davor")
+	lab.keys("\n")
+	lab.idle()
+	turn = lab.task("Danach")
+	turn.say("Gut.")
+	turn.done()
+	lab.idle()
+	lab.do(`await new Promise(r=>setTimeout(r,900))`)
+	lab.again()
+	lab.until("all three in their order", `au.asked().join()==='Bau das um,Davor,Danach'&&au.last().textContent.includes('Gut.')`)
+	lab.click(`au.view().querySelector('[data-end-action="drop"]')`)
+	lab.until("without the one that is not wanted", `au.asked().join()==='Bau das um,Danach'`)
+
 	// A conversation that the server has never got: another one is shown, and the way back is in the list.
 	lab.click(`csRoot().querySelector('[data-view-action="new-chat"]')`)
 	lab.refusals = []auraLabRefusal{{409, "restore_running"}}
@@ -123,7 +138,7 @@ func TestCodeStudioAuraRefusedBrowser(t *testing.T) {
 	lab.until("the message with its way on", `au.asked().join()==='Ganz neu'&&au.last().querySelector('[data-end-action="resend"]')`)
 	lab.click(`csRoot().querySelector('[data-view-action="conversations"]')`)
 	lab.click(`[...document.querySelectorAll('.cs-aura-conversation')].find(e=>e.textContent.includes('Bau das um'))`)
-	lab.until("the first one", `au.asked().join()==='Bau das um'`)
+	lab.until("the first one", `au.asked().join()==='Bau das um,Danach'`)
 
 	// One that is not wanted any more.
 	lab.refusals = []auraLabRefusal{{409, "restore_running"}}
@@ -131,7 +146,7 @@ func TestCodeStudioAuraRefusedBrowser(t *testing.T) {
 	lab.keys("\n")
 	lab.idle()
 	lab.click(`au.last().querySelector('[data-end-action="drop"]')`)
-	lab.is("it is gone, and the keyboard is in the field", `au.asked().join()==='Bau das um'&&document.activeElement===au.box()`)
+	lab.is("it is gone, and the keyboard is in the field", `au.asked().join()==='Bau das um,Danach'&&document.activeElement===au.box()`)
 	lab.do(`await new Promise(r=>setTimeout(r,900))`)
 
 	// Nobody knows how an old one was sent: the button names the way it would go now.
