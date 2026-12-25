@@ -4,6 +4,7 @@
     //   ends, the new one starts. Several tools run one after the other. A second wish takes the place of the first one.
 
     const TEST_SAVE_MS = 400;
+    const TEST_LOOK_ROUNDS = 3;            // A search that began before the change says nothing about it.
     const TEST_NO_CODE = /\.(?:md|markdown|txt|rst|adoc|log|png|jpe?g|gif|svg|webp|ico|pdf)$/i;
 
     /* ---- What a scope means ---- */
@@ -89,12 +90,19 @@
         const instance = state;
         const book = testBook();
         const isSave = reason === 'save';
-        if ((!book.isKnown && !book.error || book.seeks) && canWrite()) {
-            await (book.seeks || findTests());
+        for (let round = 0; round < TEST_LOOK_ROUNDS && runWithInstance(instance, () => testsAreUnread(book, scope)); round += 1) {
+            await runWithInstance(instance, () => book.seeks || book.loading || findTests());
             if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return null;
-            return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
         }
-        return startTests(book, scope, { reveal, isSave });
+        return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
+    }
+
+    // Nothing was read yet, or what is asked for is newer than the list: a project that was made a moment ago.
+    function testsAreUnread(book, scope) {
+        if (!canWrite()) return false;
+        if (!book.isKnown && !book.error || book.seeks) return true;
+        const isByPlace = !scope || !scope.failed && !scope.tests;
+        return isByPlace && !!(book.loading || book.isStale) && !testRequests(scope).length;
     }
 
     function startTests(book, scope, { reveal, isSave }) {

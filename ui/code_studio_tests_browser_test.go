@@ -356,6 +356,21 @@ func TestCodeStudioTestRunEndsBrowser(t *testing.T) {
 		const c=lab.counts();
 		return {ok:c.none===39&&!c.passed&&c.errors===1&&lab.result().querySelector('h3').textContent.startsWith('Go '),c,page:lab.flat(lab.result())};
 	}`)
+
+	d.backend.mu.Lock()
+	d.backend.put("/workspace/beta/go.mod", "module example.com/beta\n\ngo 1.27\n")
+	d.backend.put("/workspace/beta/beta_test.go", "package beta\n\nimport \"testing\"\n\nfunc TestBeta(t *testing.T) {}\n")
+	d.backend.mu.Unlock()
+	d.runs.program("go test -json ./...", csPrints(csGoLines("example.com/beta", "ok TestBeta"), 1, 10*time.Millisecond, 0))
+	d.step("a project that was made a moment ago runs its tests at the first click", `async()=>{
+		await csInner('refreshProjects')({wait:true});
+		const project=csInner('studioProjects')().find(p=>p.dir==='beta');
+		const early=[!!project,lab.book().owners.some(o=>o.dir==='beta')];
+		await csInner('runTests')({project});
+		await lab.over();
+		const runs=lab.book().model.stateOf(lab.node('TestBeta'));
+		return {ok:early[0]&&!early[1]&&runs==='passed'&&lab.stands('TestCount')==='none',early,runs,c:lab.counts()};
+	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
 
