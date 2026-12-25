@@ -4011,8 +4011,11 @@ selects the action.
 
 ### Code Studio API
 
-Git, LSP and workspace functions of the Code Studio app. All routes work in the
-sanitized workspace `/workspace`.
+All routes of this app. They work in the workspace that the header
+`X-Code-Studio-Workspace` or `?ws=` names, without it in the local one. Paths begin with
+`/workspace`. Git routes take a repository in a subfolder with `?repo=`. An API token needs
+Desktop:admin for an SSH workspace. Every refused request returns `{"error", "code"}`;
+`code` stays the same, the text does not.
 
 | Method | Path | Protection | Purpose |
 |--------|------|--------|---------|
@@ -4022,19 +4025,58 @@ sanitized workspace `/workspace`.
 | `GET` | `/api/code-studio/ports` | Desktop:read | Ports that programs of the workspace listen on |
 | `GET` | `/api/code-studio/tools` | Desktop:read | Tools of the workspace, `?refresh=1` looks again |
 | `GET` | `/api/code-studio/drafts/key` | Desktop:write | Key for the drafts that the browser keeps |
+| `POST` | `/api/code-studio/start` | Desktop:write | Gets the container of the local workspace ready; `{"replace": true}` replaces it (then Desktop:admin) |
+| `POST` | `/api/code-studio/container/update` | Desktop:admin | Loads the current image and renews the container |
+| `GET` | `/api/code-studio/runs` | Desktop:read | Lists programs, test runs and clones that were started |
+| `POST` | `/api/code-studio/runs` | Desktop:write | Starts a program (`{"kind", "command", "cwd", "name", "env"}`) |
+| `DELETE` | `/api/code-studio/runs/{id}` | Desktop:write | Forgets a run that has ended, with its output |
+| `POST` | `/api/code-studio/runs/{id}/stop` | Desktop:write | Ends a run with everything it has started |
+| `GET` | `/api/code-studio/runs/{id}/stream?from=` | Desktop:write | WebSocket: output from a byte on, input, size, end |
+| `POST` | `/api/code-studio/ports/{port}/open` | Desktop:write | Issues an isolated address for the port of a program of the workspace |
+| `POST` | `/api/code-studio/projects` | Desktop:write | Creates a project from a template (`{"template", "name", "dir", "git_init"}`) |
+| `GET` | `/api/code-studio/projects/publish?dir=` | Desktop:read | Names the permissions that a desktop app asks for before it is published |
+| `POST` | `/api/code-studio/projects/publish` | Desktop:admin | Publishes a project as a desktop app (`{"dir", "permissions"}`) |
+| `POST` | `/api/code-studio/clone` | Desktop:write | Clones a repository; the answer is a run (`{"url", "dir", "branch"}`) |
+| `GET` | `/api/code-studio/history?path=` | Desktop:read | Lists the kept versions of a file |
+| `GET` | `/api/code-studio/history/{id}` | Desktop:read | Shows a version |
+| `POST` | `/api/code-studio/history/restore` | Desktop:write | Restores a version (`{"id", "expected_sha"}`) |
+| `DELETE` | `/api/code-studio/history?path=` | Desktop:write | Deletes the history of a file, without `path` that of the workspace |
+| `GET` | `/api/code-studio/checkpoints` | Desktop:read | Lists the checkpoints of the workspace, or those of a file (`?path=`) |
+| `POST` | `/api/code-studio/checkpoints` | Desktop:write | Creates a checkpoint before Aura changes files |
+| `GET` | `/api/code-studio/checkpoints/{id}` | Desktop:read | Shows what has changed since a checkpoint; `?path=` for one file |
+| `POST` | `/api/code-studio/checkpoints/{id}/restore` | Desktop:write | Takes files back to this state (`{"paths", "force"}`) |
+| `DELETE` | `/api/code-studio/checkpoints/{id}` | Desktop:write | Deletes a checkpoint |
+| `GET` | `/api/code-studio/conversations` | Desktop:admin | Lists the conversations with Aura in this workspace |
+| `GET` | `/api/code-studio/conversations/{id}` | Desktop:admin | Shows a conversation |
+| `DELETE` | `/api/code-studio/conversations/{id}` | Desktop:write | Deletes a conversation |
+| `POST` | `/api/code-studio/ai/complete` | Desktop:write | Suggests text at the cursor |
+| `POST` | `/api/code-studio/ai/edit` | Desktop:write | Changes selected lines as told |
+| `POST` | `/api/code-studio/ai/commit-message` | Desktop:write | Suggests a commit message for the staged changes |
+| `POST` | `/api/code-studio/ai/review` | Desktop:write | Reviews changes and returns findings with file and line (`{"scope", "base"}`) |
+| `POST` | `/api/code-studio/ai/pull-request` | Desktop:write | Drafts the title and text of a pull request |
+| `GET` | `/api/code-studio/git/repositories` | Desktop:read | Lists the repositories in the workspace |
 | `GET` | `/api/code-studio/git/status` | Desktop:read | Git status of the workspace |
 | `GET` | `/api/code-studio/git/diff` | Desktop:read | Git diff |
 | `POST` | `/api/code-studio/git/programs` | Desktop:write | Allows or refuses the programs that the settings of a repository name (`{"programs_id", "allow"}`) |
 | `POST` | `/api/code-studio/git/commit` | Desktop:write | Creates a commit |
+| `POST` | `/api/code-studio/git/undo-commit` | Desktop:write | Takes back the last commit, the changes stay (`{"head", "branch"}`) |
+| `POST` | `/api/code-studio/git/sync` | Desktop:write | Fetches, pulls, pushes or publishes a branch (`{"action", "remote", "branch", "upstream", "head"}`) |
+| `GET` | `/api/code-studio/git/remote` | Desktop:read | Lists the remotes |
+| `POST` | `/api/code-studio/git/remote` | Desktop:write | Adds, changes or removes a remote (`{"action", "name", "url"}`) |
+| `GET` | `/api/code-studio/git/tag` | Desktop:read | Lists the tags |
+| `POST` | `/api/code-studio/git/tag` | Desktop:write | Creates, deletes or pushes a tag (`{"action", "name", "hash", "message", "remote"}`) |
+| `POST` | `/api/code-studio/git/resolve` | Desktop:write | Resolves the conflict of a file (`{"path", "action"}`: `ours`, `theirs`, `mark`, `delete`) |
 | `GET` | `/api/code-studio/git/branch` | Desktop:read | Lists the branches |
 | `POST` | `/api/code-studio/git/branch` | Desktop:write | Creates, switches or deletes a branch |
 | `POST` | `/api/code-studio/git/identity` | Desktop:write | Sets name and email (`{"name", "email"}`) |
 | `GET` | `/api/code-studio/git/log` | Desktop:read | Commit log |
 | `POST` | `/api/code-studio/git/stage` | Desktop:write | Stages files (`{"paths"}`) |
 | `POST` | `/api/code-studio/git/unstage` | Desktop:write | Removes files from the index (`{"paths"}`) |
+| `POST` | `/api/code-studio/git/stage-content` | Desktop:write | Stages a part of a file (`{"path", "expected_blob", "content"}`) |
 | `POST` | `/api/code-studio/git/discard` | Desktop:write | Discards changes (`{"paths"}`) |
 | `POST` | `/api/code-studio/git/init` | Desktop:write | Initializes a repository |
 | `GET` | `/api/code-studio/git/show` | Desktop:read | Shows an object from the repository |
+| `GET` | `/api/code-studio/git/file?ref=&path=` | Desktop:read | Returns a file exactly as it is in a commit or in the index |
 | `GET` | `/api/code-studio/git/blame` | Desktop:read | Shows the line provenance |
 | `GET` | `/api/code-studio/git/graph` | Desktop:read | Commits with their labels, of all branches or of one (`?branch=`) |
 | `GET` | `/api/code-studio/git/operation` | Desktop:read | The merge, rebase, cherry-pick or revert that waits; `?ref=` compares a branch |
