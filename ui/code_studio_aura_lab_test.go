@@ -35,7 +35,8 @@ type auraLabConversation struct {
 	workspace, id, title string
 	at                   time.Time
 	messages             []map[string]any
-	running              *bool // whether a turn runs in it; nil: this server does not say it
+	running              *bool     // whether a turn runs in it; nil: this server does not say it
+	heldUntil            time.Time // the server still calls it running for a moment after the end was told
 }
 
 type auraLabRefusal struct {
@@ -189,7 +190,7 @@ func (lab *codeStudioAuraLab) conversation(method, workspace, id string, answer 
 		}
 		head := map[string]any{"id": one.id, "title": one.title, "created_at": one.at, "last_active_at": one.at, "message_count": len(one.messages)}
 		if one.running != nil {
-			head["running"] = *one.running
+			head["running"] = *one.running || time.Now().Before(one.heldUntil)
 		}
 		if one.id != id {
 			list = append(list, head)
