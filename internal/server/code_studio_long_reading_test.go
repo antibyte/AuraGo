@@ -124,6 +124,7 @@ func TestCodeStudioLongReadingEndsWithTheLogin(t *testing.T) {
 		for _, event := range []struct {
 			name, code string
 			bearer     bool
+			local      bool // only in the container
 			begin, end func(t *testing.T)
 		}{
 			{name: "logout", code: "unauthorized", end: l.logout},
@@ -139,10 +140,17 @@ func TestCodeStudioLongReadingEndsWithTheLogin(t *testing.T) {
 					t.Fatal(err)
 				}
 			}},
+			// Docker starts no program there from then on.
+			{name: "Docker read-only", code: "docker_readonly", local: true, end: func(*testing.T) {
+				l.configure(func(cfg *config.Config) { cfg.Docker.ReadOnly = true })
+			}},
 		} {
+			if event.local && b.one != codeStudioLocalWorkspaceID {
+				continue
+			}
 			for _, path := range []string{"files/list?path=/workspace", "download?path=/workspace/src"} {
 				t.Run(event.name+"/"+path[:4], func(t *testing.T) {
-					l.configure(func(cfg *config.Config) { cfg.VirtualDesktop.CodeStudio.Enabled = true })
+					l.configure(func(cfg *config.Config) { cfg.VirtualDesktop.CodeStudio.Enabled, cfg.Docker.ReadOnly = true, false })
 					l.login(time.Hour)
 					if event.bearer {
 						token, meta, err := l.TokenManager.Create("studio", []string{desktopScopeAdmin}, nil)
@@ -196,7 +204,7 @@ func TestCodeStudioLongReadingEndsInAWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 		l := newLongReadingTest(t, b)
-		l.configure(func(cfg *config.Config) { cfg.VirtualDesktop.ReadOnly = true })
+		l.configure(func(cfg *config.Config) { cfg.VirtualDesktop.ReadOnly, cfg.Docker.ReadOnly = true, b.one != codeStudioLocalWorkspaceID })
 		reader, meta, err := l.TokenManager.Create("reader", []string{desktopScopeRead}, nil)
 		if err != nil {
 			t.Fatal(err)
