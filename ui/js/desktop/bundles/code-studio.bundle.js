@@ -8889,7 +8889,7 @@
     function tabStateText(tab) {
         if (tab.conflict || tab.saveError) return saveFailureLine(tab);
         if (tabProblem(tab)) return readProblemLine(tab, tab.problem);
-        return tab.modified ? tr('codeStudio.unsavedChanges', 'Unsaved changes') : '';
+        return [tab.modified && tr('codeStudio.unsavedChanges', 'Unsaved changes'), inlineTabText(tab)].filter(Boolean).join('\n');
     }
 
     /* ---- The strip ---- */
@@ -9009,7 +9009,7 @@
         if (!tabs) return;
         // This runs with every key. Nothing below happens before something in the strip is really different.
         const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, isSourceTab(tab) ? '' : studioTabLabel(tab),
-            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind])]);
+            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind, inlineTabText(tab)])]);
         if (tabs.dataset.signature === signature) return;
         tabs.dataset.signature = signature;
         const contexts = tabContexts();
@@ -9044,7 +9044,7 @@
         const note = tabStateText(tab);
         const alert = !!(tab.conflict || tab.saveError);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
-            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem'].filter(Boolean).join(' ');
+            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem', inlineTabText(tab) && 'has-inline'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
         const drag = ['dragging', 'drop-before', 'drop-after'].filter(name => element.classList.contains(name));
         if (element.className !== [names, ...drag].join(' ')) element.className = [names, ...drag].join(' ');
@@ -11192,6 +11192,8 @@
             lspCompartment.of(lspInitial),
             // Everything that is a command of the studio has its keys in shortcuts.js and never gets here.
             cm.keymap && cm.keymap.of([
+                // While the list is open, Tab takes its entry as Enter does.
+                ...(cm.completionKeymap || []).filter(binding => binding.key === 'Enter').map(({ run }) => ({ key: 'Tab', run })),
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
                 ...(cm.defaultKeymap || []).filter(binding => binding.key !== 'Mod-i'), // Free for asking Aura at the caret.
@@ -18429,7 +18431,7 @@
         const tab = activeTab();
         if (tab && tab.diff) return diffFindTarget(tab.diff);
         const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
-        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : null;
+        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : tab && tab.textView || null; // the output of a run
         if (!view) return null;
         if (view.state && state.cmModule) {
             return {
@@ -42593,11 +42595,11 @@
         };
     }
 
-    // Stop is there while something runs, before the others, so that they keep their place.
+    // Stop is there while something runs, before the others, so that they keep their place. A run on the screen has its own.
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
         return [
-            somethingCanStop() && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
+            somethingCanStop() && !RUNS.isActive(shownRun()) && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
@@ -51931,7 +51933,20 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/ghost-model.js */
-// Suggestions while typing: what is asked, what is remembered and when it stays quiet. Pure functions, see ghost-model.test.cjs.
+// Suggestions while typing: what is asked, what is remembered, how one is typed through or taken in parts, and when it stays
+// quiet. Pure functions, see ghost-model.test.cjs. doc is a document of CodeMirror (Text).
+//
+//   buildRequest({ path, language, doc, pos, tabs, ai })   the body for /ai/complete. tabs: [{ path, language, doc, pos, usedAt }],
+//                                          the other open files that a model may see. ai: CodeStudioAIModel
+//   createCache(size)                      { find(path, before, after) -> text | '' | null, put(path, before, after, text) }
+//   follow(ghost, change)                  the rest of a suggestion after somebody has typed, or null
+//   placesOf(ghost)                        [{ at, text }]: where its parts stand, around brackets that the editor has closed itself
+//   changesFor(ghost, length)              { changes, caret } that take all of it, or the first characters of it
+//   nextWord(text)                         how many characters one word further is
+//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: of CodeStudioInlineEditModel
+//   fitsLine(text, rest)                   what of a suggestion can be shown in front of the rest of a line
+//   quiet(facts)                           why nothing is asked, or ''
+//   createPacer()                          when the next question may go out, and how long it is quiet after trouble
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -51940,12 +51955,234 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const PAUSE_MS = 350;
+    const SLOW_PAUSE_MS = 800;
+    const PER_MINUTE = 30;
+    const FAILS = 3;                    // so many in a row make a rest
+    const REST_MS = 60000;
+    const MOST_REST_MS = 600000;
+    const KNOWN_BEFORE = 1500;          // characters that tell a place in a file from another one
+    const KNOWN_AFTER = 500;
+
+    /* ---- The question ---- */
+
+    function buildRequest({ path, language, doc, pos, tabs = [], ai }) {
+        const { LIMITS, SPARE } = ai;
+        const [before, after] = [LIMITS.prefix + SPARE, LIMITS.suffix + SPARE];
+        return {
+            path, language: language || '', prefix: ai.clipBefore(doc.sliceString(Math.max(0, pos - 2 * before), pos), before),
+            suffix: ai.clipAfter(doc.sliceString(pos, Math.min(doc.length, pos + 2 * after)), after), related: relatedFiles(tabs, language, ai)
+        };
+    }
+
+    // Files of the same language first, then those that were used last.
+    function relatedFiles(tabs, language, ai) {
+        const near = tab => (tab.language === language ? 0 : 1);
+        return tabs.filter(tab => tab.doc && tab.doc.length).sort((a, b) => near(a) - near(b) || (b.usedAt || 0) - (a.usedAt || 0))
+            .map(tab => ({ path: tab.path, text: excerptAround(tab.doc, tab.pos || 0, ai.LIMITS.excerpt, ai) })).filter(item => item.text.trim()).slice(0, ai.LIMITS.related);
+    }
+
+    // Whole lines around a place, two thirds of them before it. What is not used on one side goes to the other.
+    function excerptAround(doc, pos, max, ai) {
+        const { from } = doc.lineAt(Math.min(Math.max(0, pos), doc.length));
+        const sliceAfter = room => ai.clipAfter(doc.sliceString(from, Math.min(doc.length, from + 2 * room)), room);
+        const least = ai.countCharacters(sliceAfter(Math.ceil(max / 3)));
+        const before = ai.clipBefore(doc.sliceString(Math.max(0, from - 2 * max), from), max - least);
+        return before + sliceAfter(max - ai.countCharacters(before));
+    }
+
+    /* ---- What is known already ---- */
+
+    // An answer also fits when somebody has typed the start of it in the meantime. '' says that there was nothing to suggest.
+    function createCache(size = 50) {
+        const known = []; // the newest last
+        const cut = (before, after) => [before.slice(-KNOWN_BEFORE), after.slice(0, KNOWN_AFTER)];
+        return {
+            find(path, before, after) {
+                const [head, tail] = cut(before, after);
+                for (let index = known.length - 1; index >= 0; index -= 1) {
+                    const entry = known[index];
+                    if (entry.path !== path || entry.after !== tail) continue;
+                    if (entry.before === head) return entry.text;
+                    const typed = typedOf(entry, head);
+                    if (typed) return entry.text.slice(typed);
+                }
+                return null;
+            },
+            put(path, before, after, text) {
+                const [head, tail] = cut(before, after);
+                const at = known.findIndex(entry => entry.path === path && entry.before === head && entry.after === tail);
+                if (at >= 0) known.splice(at, 1);
+                known.push({ path, before: head, after: tail, text });
+                if (known.length > size) known.shift();
+            }
+        };
+    }
+
+    // How many characters of the text stand at the end of head by now. 0 when head is another place.
+    function typedOf({ before, text }, head) {
+        const whole = before + text;
+        for (let typed = 1; typed < text.length; typed += 1) {
+            if (whole[before.length + typed - 1] === head[head.length - 1] && whole.slice(0, before.length + typed).slice(-KNOWN_BEFORE) === head) return typed;
+        }
+        return 0;
+    }
+
+    /* ---- Typing it, taking it ---- */
+
+    // A suggestion: { pos, text, closed }. closed: brackets and quotes behind the caret that the editor has set by itself while the
+    // text was typed through.
+
+    // change: { pos, before, after }: the caret now, what stands between the place of the suggestion and the caret, and what has come
+    // to stand behind the caret since the suggestion was made.
+    function follow(ghost, { pos, before, after }) {
+        if (!before || !ghost.text.startsWith(before)) return null;
+        const text = ghost.text.slice(before.length);
+        // A bracket that the text does not close stays behind it. With more than one line that place is not in its last one.
+        if (!text || (after && text.includes('\n') && closerAt(text, after) < 0)) return null;
+        return { ...ghost, pos, text, closed: after };
+    }
+
+    const OPENERS = { ')': '(', ']': '[', '}': '{', '>': '<' };
+
+    // Where the text itself closes what is open: the place of `closed` in it, or -1.
+    function closerAt(text, closed) {
+        const sign = closed[0];
+        const opener = OPENERS[sign];
+        let depth = 0;
+        for (let at = 0; at < text.length; at += 1) {
+            if (opener && text[at] === opener) depth += 1;
+            else if (text[at] === sign && depth) depth -= 1;
+            else if (text[at] === sign) return text.startsWith(closed, at) ? at : -1;
+        }
+        return -1;
+    }
+
+    function placesOf({ pos, text, closed = '' }) {
+        const at = closed ? closerAt(text, closed) : -1;
+        if (at < 0) return [{ at: pos, text }];
+        return [{ at: pos, text: text.slice(0, at) }, { at: pos + closed.length, text: text.slice(at + closed.length) }].filter(part => part.text);
+    }
+
+    // length: only so many characters of it. The brackets that are there already are stepped over.
+    function changesFor(ghost, length = ghost.text.length) {
+        const { pos, text, closed = '' } = ghost;
+        const taken = text.slice(0, length);
+        const at = closed ? closerAt(text, closed) : -1;
+        if (at < 0 || length <= at) return { changes: [{ from: pos, insert: taken }], caret: pos + taken.length };
+        const behind = at + closed.length;
+        const [first, second] = [text.slice(0, at), text.slice(behind, Math.max(length, behind))];
+        const changes = [{ from: pos, insert: first }, { from: pos + closed.length, insert: second }].filter(change => change.insert);
+        return { changes, caret: pos + closed.length + first.length + second.length };
+    }
+
+    // The blanks in front and a word, or a run of signs. A line break takes the indentation of the next line along.
+    function nextWord(text) {
+        const [found] = /^(?:\r?\n[ \t]*|[ \t]*(?:[\p{L}\p{N}\p{M}_$]+|[^\s\p{L}\p{N}\p{M}_$]+|))/u.exec(text);
+        return found.length || Math.min(1, text.length);
+    }
+
+    // A suggestion is taken with one key, so one with signs that nobody sees is none, not even its first word. What a model writes can
+    // be steered by a file that goes along.
+    function readAnswer(text, hasHidden) {
+        return hasHidden(text) ? '' : fitsLine(text, '');
+    }
+
+    // More than one line only goes where the line ends.
+    function fitsLine(text, rest) {
+        const value = String(text || '').replace(/\r\n?/g, '\n');
+        const shown = rest.trim() ? value.split('\n', 1)[0] : value;
+        return shown.trim() ? shown.trimEnd() : '';
+    }
+
+    /* ---- When it is quiet ---- */
+
+    // The first that is true. asked: somebody wants one now, whatever the switch says.
+    function quiet({ on, asked, writable, editor, secret, ignored, focus, composing, completion, snippet, carets, empty, folded, typed, before, after, rejected }) {
+        if (!editor) return 'editor';
+        if (!writable) return 'read-only';
+        if (secret) return 'secret';
+        if (ignored) return 'ignored';
+        if (!on && !asked) return 'off';
+        if (!focus) return 'focus';
+        if (composing) return 'composing';
+        if (carets > 1 || !empty) return 'selection';
+        if (completion) return 'completion';
+        if (snippet) return 'snippet';
+        if (folded) return 'folded'; // Nobody would see where the text goes.
+        if (asked) return '';
+        if (!typed) return 'not-typed';
+        if (rejected) return 'rejected';
+        return /[\p{L}\p{N}_$]$/u.test(before) && /^[\p{L}\p{N}_$]/u.test(after) ? 'word' : '';
+    }
+
+    // What the last answers mean for the next question. Times in milliseconds.
+    //   delay()                    the pause after a key
+    //   wait(now, asked)           how long no question may go out: 0, a time, or Infinity until resume()
+    //   sent(now)                  one goes out
+    //   result(kind, now, until)   'ok' | 'slow' | 'limited' | 'hard' | 'failed'; until: for 'limited'
+    //   resume(), changed()        somebody wants to try again; there is another model
+    //   pausedUntil, count, slow   0 | time | Infinity; the questions of this window; the model thinks before it answers
+    function createPacer() {
+        const fresh = { pausedUntil: 0, cause: '', fails: 0, rest: REST_MS };
+        let sent = [];
+        const pacer = {
+            ...fresh, slow: false, count: 0,
+            delay: () => (pacer.slow ? SLOW_PAUSE_MS : PAUSE_MS),
+            wait(now, asked = false) {
+                if (pacer.pausedUntil && pacer.pausedUntil <= now) pacer.pausedUntil = 0;
+                // Who asks for one by hand does not wait for a rest that was only meant to keep it quiet.
+                if (pacer.pausedUntil && !(asked && pacer.cause !== 'limited')) return pacer.pausedUntil - now;
+                sent = sent.filter(time => now - time < 60000);
+                return sent.length < PER_MINUTE ? 0 : 60000 - (now - sent[0]);
+            },
+            sent(now) {
+                sent.push(now);
+                pacer.count += 1;
+            },
+            result(kind, now, until = 0) {
+                if (kind === 'ok' || kind === 'slow') {
+                    pacer.slow = kind === 'slow';
+                    pacer.resume();
+                    return;
+                }
+                if (kind === 'failed') pacer.fails += 1;
+                if (kind === 'failed' && pacer.fails < FAILS) return;
+                pacer.cause = kind;
+                if (kind === 'hard') pacer.pausedUntil = Infinity;
+                else if (kind === 'limited') pacer.pausedUntil = until > now ? until : now + REST_MS;
+                else {
+                    pacer.pausedUntil = now + pacer.rest;
+                    pacer.rest = Math.min(MOST_REST_MS, pacer.rest * 2);
+                    pacer.fails = FAILS - 1; // After the rest one more is enough.
+                }
+            },
+            resume: () => Object.assign(pacer, fresh),
+            changed() {
+                pacer.slow = false;
+                if (pacer.cause === 'hard') pacer.resume();
+            }
+        };
+        return pacer;
+    }
+
+    return { buildRequest, createCache, follow, placesOf, changesFor, nextWord, readAnswer, fitsLine, quiet, createPacer };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/inline-edit-model.js */
-// Ctrl+I: what goes along with an instruction, and what the answer changes. Pure functions, see inline-edit-model.test.cjs.
+// Ctrl+I: what goes along with an instruction, what a proposal changes, and which state the card is in. Pure functions, see
+// inline-edit-model.test.cjs. doc is a document of CodeMirror (Text), lines count from one, hunks from zero.
+//
+//   wholeLines(doc, from, to)        { from, to, first, last } in whole lines, without the line break at the end
+//   functionAround(symbols, line)    the innermost function of symbolsOfTab() that the line lies in, or null
+//   editContext(doc, from, to, ai)   { before, after }: the lines around, as much as the server uses. ai: CodeStudioAIModel
+//   cleanAnswer(text, keepReturns)   the text of a model with the line ends of the editor
+//   newEdit(), step(edit, event)     the states of the card, see below
+//   nextAsk(edit, text, again)       { base, first } of the next request
+//   numbersOf(hunks, original)       { plus, minus } for the card
+//   showHidden(text)                 { text, hidden }: signs that nobody sees become points
+//   hasHidden(text)                  whether there is one in any of its lines
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -51954,12 +52191,138 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    // A selection that ends at the start of a line does not mean that line.
+    function wholeLines(doc, from, to = from) {
+        const [start, end] = [Math.max(0, Math.min(from, to)), Math.min(doc.length, Math.max(from, to))];
+        const first = doc.lineAt(start);
+        let last = doc.lineAt(end);
+        if (last.number > first.number && end === last.from) last = doc.line(last.number - 1);
+        return { from: first.from, to: last.to, first: first.number, last: last.number };
+    }
+
+    function functionAround(symbols, line) {
+        const around = (symbols || []).filter(symbol => symbol.kind === 'function' && symbol.line <= line && symbol.endLine >= line);
+        return around.length ? around.reduce((best, symbol) => (symbol.line >= best.line && symbol.endLine <= best.endLine ? symbol : best)) : null;
+    }
+
+    // The server cuts what surrounds the lines itself. It gets a little more, so that it knows that the file goes on there.
+    function editContext(doc, from, to, ai) {
+        const most = ai.LIMITS.around + ai.SPARE;
+        return {
+            before: ai.clipBefore(doc.sliceString(Math.max(0, from - 2 * most), from), most),
+            after: ai.clipAfter(doc.sliceString(to, Math.min(doc.length, to + 2 * most)), most)
+        };
+    }
+
+    // keepReturns: the file mixes its line ends, and the editor has the "\r" in its text.
+    function cleanAnswer(text, keepReturns = false) {
+        const value = String(text === undefined || text === null ? '' : text);
+        return keepReturns ? value : value.replace(/\r\n?/g, '\n');
+    }
+
+    /* ---- The states ----
+
+       phase      'input'    waits for an instruction
+                  'waiting'  asked: { instruction, base, first } is on its way
+                  'result'   attempts[at] is shown
+                  'stale'    the lines are not those any more that were asked about; the attempts are of the old ones
+       attempts   [{ instruction, base, first, replacement, note }]. base is the text that was sent, first says that it is the one
+                  of the file and not an earlier attempt
+       trouble    null, { kind: 'unchanged', note } or { kind: 'error', error }: what came of the last request
+       original   the text of the lines as they were when they were asked about first */
+
+    function newEdit() {
+        return { phase: 'input', attempts: [], at: -1, asked: null, trouble: null, original: null };
+    }
+
+    const shownAttempt = edit => edit.attempts[edit.at] || null;
+    const settled = edit => ({ ...edit, phase: edit.attempts.length ? 'result' : 'input', asked: null });
+
+    // What makes no sense in a state changes nothing: the same object comes back.
+    //   { type: 'ask', instruction, base, first, original }
+    //   { type: 'answer', replacement, note }, { type: 'fail', error }, { type: 'stop' }
+    //   { type: 'show', step }          another attempt
+    //   { type: 'text', text }          the lines of the range read like this now
+    function step(edit, event) {
+        const waiting = edit.phase === 'waiting';
+        if (event.type === 'ask') {
+            if (waiting) return edit;
+            const kept = edit.phase === 'stale' ? { attempts: [], at: -1 } : {};
+            const original = edit.phase === 'result' ? edit.original : event.original;
+            return { ...edit, ...kept, phase: 'waiting', trouble: null, original, asked: { instruction: event.instruction, base: event.first ? original : event.base, first: !!event.first } };
+        }
+        if (event.type === 'answer' && waiting) {
+            const { replacement, note = '' } = event;
+            if (replacement === edit.asked.base || replacement === edit.original) return { ...settled(edit), trouble: { kind: 'unchanged', note } };
+            const attempts = [...edit.attempts, { ...edit.asked, replacement, note }];
+            return { ...edit, phase: 'result', attempts, at: attempts.length - 1, asked: null, trouble: null };
+        }
+        if (event.type === 'fail' && waiting) return { ...settled(edit), trouble: { kind: 'error', error: event.error } };
+        if (event.type === 'stop' && waiting) return settled(edit);
+        if (event.type === 'show' && edit.phase === 'result') {
+            const at = Math.min(edit.attempts.length - 1, Math.max(0, edit.at + event.step));
+            return at === edit.at ? edit : { ...edit, at, trouble: null };
+        }
+        if (event.type === 'text') return afterEdit(edit, event.text);
+        return edit;
+    }
+
+    function afterEdit(edit, text) {
+        const same = text === edit.original;
+        if (edit.phase === 'input') return edit.trouble && edit.trouble.kind === 'unchanged' && !same ? { ...edit, trouble: null } : edit;
+        // Undo has brought the lines back that the attempts are for.
+        if (edit.phase === 'stale') return same && edit.attempts.length ? { ...edit, phase: 'result' } : edit;
+        return same ? edit : { ...edit, phase: 'stale', asked: null, trouble: null };
+    }
+
+    // Enter goes on from what is shown: a wish such as "shorter" is about the proposal. again: the button for another attempt. It
+    // repeats the question of the attempt that is shown, or asks the new text about the lines of the file.
+    function nextAsk(edit, text, again = false) {
+        const attempt = edit.phase === 'result' ? shownAttempt(edit) : null;
+        if (!attempt) return { base: null, first: true };
+        if (!again) return { base: attempt.replacement, first: false };
+        return text === attempt.instruction && !attempt.first ? { base: attempt.base, first: false } : { base: null, first: true };
+    }
+
+    // hunks: [{ a0, a1, b0, b1 }]. An empty line that gets text has not lost anything.
+    function numbersOf(hunks, original) {
+        const plus = hunks.reduce((sum, hunk) => sum + hunk.b1 - hunk.b0, 0);
+        return { plus, minus: original.trim() || !plus ? hunks.reduce((sum, hunk) => sum + hunk.a1 - hunk.a0, 0) : 0 };
+    }
+
+    // Signs that cannot be seen, and those that turn the direction of the text around, so that code reads differently from what
+    // it is. Also letters that look like a blank, and tags, which have two units each. The text keeps its length, tabs stay.
+    const HIDDEN_CODES = [[0x00, 0x08], [0x0a, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x115f, 0x1160], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069],
+        [0x3164, 0x3164], [0xfeff, 0xfeff], [0xffa0, 0xffa0], [0xfff9, 0xfffc]];
+    const HIDDEN = new RegExp('[' + HIDDEN_CODES.map(codes => codes.map(code => String.fromCharCode(code)).join('-')).join('') + ']|'
+        + String.fromCharCode(0xdb40) + '[' + String.fromCharCode(0xdc00) + '-' + String.fromCharCode(0xdc7f) + ']', 'g');
+    const POINT = String.fromCharCode(0x2022);
+
+    function showHidden(text) {
+        const hidden = [];
+        const shown = String(text).replace(HIDDEN, (sign, at) => {
+            hidden.push([at, at + sign.length]);
+            return POINT.repeat(sign.length);
+        });
+        return { text: shown, hidden };
+    }
+
+    const hasHidden = text => String(text || '').split(/\r\n?|\n/).some(line => line.search(HIDDEN) >= 0);
+
+    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, showHidden, hasHidden };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/selection-bar-model.js */
 // The bar at a selection: when it shows and where. Pure functions, see selection-bar-model.test.cjs.
+//
+//   wantsBar(facts)     whether a selection is worth a bar: { on, writable, editor, secret, focus, composing, card, carets, whole, text }.
+//                       whole: everything is selected. text: the selection, or its beginning when it is long
+//   linesOf(doc, from, to)   { from, to }: the selection without a last line of which nothing is selected
+//   placeBar({ first, last, pane, bar, blocked, dock })   { left, top, side }, or null when it would cover something everywhere.
+//                       All boxes are { left, top, right, bottom } on the screen. first: the first selected line, from where the
+//                       selection begins; last: the last one. pane: what can be seen of the code. blocked: what lies over the code
+//                       already. bar: { width, height }. dock: at the edge of the pane instead of at the selection, for a finger
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -51968,7 +52331,41 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const GAP = 6;
+    const ONE_WORD = /^[\p{L}\p{N}\p{M}_$]*$/u;
+
+    // A double click on a word is done to read it, to copy it or to see where else it stands.
+    function wantsBar({ on, writable, editor, secret, focus, composing, card, carets, whole, text }) {
+        return !!on && !!writable && !!editor && !secret && !!focus && !composing && !card && carets === 1 && !whole && !ONE_WORD.test(text.trim());
+    }
+
+    function linesOf(doc, from, to) {
+        return { from, to: to > from && doc.lineAt(to).from === to ? to - 1 : to };
+    }
+
+    const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+    function placeBar({ first, last, pane, bar, blocked = [], dock = false }) {
+        if (last.bottom <= pane.top || first.top >= pane.bottom || bar.width > pane.right - pane.left) return null;
+        const spot = (side, left, top) => {
+            const [least, most] = [pane.left, pane.right - bar.width];
+            if (top < pane.top || top + bar.height > pane.bottom) return null;
+            const at = Math.max(least, Math.min(left, most));
+            // Beside what is in the way there is often room enough.
+            const tries = [at, ...blocked.flatMap(box => [box.left - GAP - bar.width, box.right + GAP])].filter(x => x >= least && x <= most);
+            const free = tries.find(x => !blocked.some(box => meets({ left: x, right: x + bar.width, top, bottom: top + bar.height }, box)));
+            return free === undefined ? null : { side, left: free, top };
+        };
+        if (dock) {
+            const bottom = pane.bottom - GAP - bar.height;
+            const top = pane.top + GAP;
+            return (last.bottom <= bottom ? spot('bottom', pane.left, bottom) : null) || (first.top >= top + bar.height ? spot('top', pane.left, top) : null);
+        }
+        return (first.top >= pane.top ? spot('above', first.left, first.top - GAP - bar.height) : null)
+            || (last.bottom <= pane.bottom ? spot('below', last.left, last.bottom + GAP) : null);
+    }
+
+    return { wantsBar, linesOf, placeBar };
 });
 
 ;
@@ -52662,47 +53059,2036 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/editor-ghost.js */
-    // The suggestion in grey behind the cursor: when it is asked for, how it is drawn, and the keys that take it.
+    // Suggestions while typing: the grey text behind the caret, when it is asked for, and the keys that take it. What a suggestion is
+    // and when it stays quiet is in ghost-model.js, what the status bar says about it in ghost-status.js.
+    //
+    // state.ghost is what a window knows: the answers so far, the pace, the question that is on its way, and what went wrong. The
+    // suggestion itself is in the editor. It is drawn there and nothing else: it is no part of the file until somebody takes it.
+
+    const GHOST_MODEL = window.CodeStudioGhostModel;
+    const GHOST_BUSY_MS = 1500;
+    const GHOST_IGNORED_MS = 300000;   // Git may be told something else in the meantime.
+    const GHOST_UNCHECKED_MS = 60000;
+    const GHOST_LONGEST_WAIT_MS = 2500;
+    let ghostUses = 0;
+
+    const ghostParts = onceForEditor(cm => {
+        const { Decoration, EditorView, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define(); // { pos, text, closed } or null
+        const tabKey = () => Object.assign(document.createElement('kbd'), { className: 'cs-kbd cs-ghost-key', textContent: 'Tab' });
+        // lines: one, or everything below the first one. last: the key stands at its end.
+        class GhostText extends WidgetType {
+            constructor(lines, block, last) {
+                super();
+                Object.assign(this, { lines, block, last });
+            }
+
+            eq(other) {
+                return other.block === this.block && other.last === this.last && other.lines.join('\n') === this.lines.join('\n');
+            }
+
+            get estimatedHeight() {
+                return this.block ? this.lines.length * 20 : -1;
+            }
+
+            get lineBreaks() {
+                return 0;
+            }
+
+            // A screen reader reads the file. The command ai-suggestion-read is its way to this text.
+            toDOM(view) {
+                const element = document.createElement(this.block ? 'div' : 'span');
+                element.className = this.block ? 'cs-ghost cs-ghost-lines' : 'cs-ghost';
+                element.setAttribute('aria-hidden', 'true');
+                this.updateDOM(element, view);
+                return element;
+            }
+
+            updateDOM(element, view) {
+                if ((element.localName === 'div') !== this.block) return false;
+                const rows = this.lines.map(text => {
+                    const row = document.createElement(this.block ? 'div' : 'span');
+                    row.textContent = text;
+                    // As the editor wraps its own lines, so nothing jumps when it is taken.
+                    const columns = this.block ? wrapIndentColumns(text, view.state.tabSize) : 0;
+                    if (columns) row.style.cssText = `padding-left:${columns}ch;text-indent:-${columns}ch`;
+                    return row;
+                });
+                if (this.last) rows[rows.length - 1].append(tabKey());
+                element.replaceChildren(...rows);
+                return true;
+            }
+
+            // A click on it means the place behind it.
+            ignoreEvent() {
+                return false;
+            }
+        }
+        const draw = (ghost, doc) => {
+            const places = GHOST_MODEL.placesOf(ghost);
+            return Decoration.set(places.flatMap(({ at, text }, index) => {
+                const [first, ...below] = text.split('\n');
+                const last = index === places.length - 1;
+                const row = rowBelow(doc.lineAt(at), doc);
+                return [
+                    (first || (last && !below.length)) && Decoration.widget({ widget: new GhostText([first], false, last && !below.length), side: 2 }).range(at),
+                    below.length && Decoration.widget({ widget: new GhostText(below, true, last), side: row.side, block: true }).range(row.at)
+                ].filter(Boolean);
+            }), true);
+        };
+        const none = { ghost: null, drawn: Decoration.none };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                for (const effect of transaction.effects) {
+                    if (effect.is(set)) return effect.value ? { ghost: effect.value, drawn: draw(effect.value, transaction.newDoc) } : none;
+                }
+                if (!value.ghost) return value;
+                const ghost = nextGhost(value.ghost, transaction);
+                return ghost === value.ghost ? value : ghost ? { ghost, drawn: draw(ghost, transaction.newDoc) } : none;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, field };
+    });
+
+    // The suggestion after a transaction: the rest of it when somebody types it or takes a part of it, null after anything else.
+    function nextGhost(ghost, transaction) {
+        const { main, ranges } = transaction.newSelection;
+        if (!main.empty || ranges.length > 1) return null;
+        if (!transaction.docChanged) return main.head === ghost.pos ? ghost : null;
+        if (transaction.isUserEvent('undo') || transaction.isUserEvent('redo')) return null;
+        const { closed = '' } = ghost;
+        let here = main.head >= ghost.pos;
+        transaction.changes.iterChangedRanges((from, to) => { here = here && from >= ghost.pos && to <= ghost.pos + closed.length; });
+        const { newDoc, startState } = transaction;
+        const behind = newDoc.length - main.head - (startState.doc.length - ghost.pos - closed.length);
+        if (!here || behind < 0) return null;
+        return GHOST_MODEL.follow(ghost, { pos: main.head, before: newDoc.sliceString(ghost.pos, main.head), after: newDoc.sliceString(main.head, main.head + behind) });
+    }
+
+    function ghostOf(view) {
+        const parts = ghostParts();
+        const value = parts && view && view.state && view.state.field ? view.state.field(parts.field, false) : null;
+        return value ? value.ghost : null;
+    }
+
+    function clearGhost(view) {
+        if (ghostOf(view)) view.dispatch({ effects: ghostParts().set.of(null) });
+    }
+
+    /* ---- When ---- */
+
+    // What a window knows about its suggestions.
+    function ghostMemory() {
+        return state.ghost || (state.ghost = {
+            pacer: GHOST_MODEL.createPacer(), cache: GHOST_MODEL.createCache(50), refused: new Map(), // path -> { code, until }
+            timer: 0, control: null, typed: null, rejected: null, error: null, skipped: '', bar: null, model: editorSettings().aiSuggestModel
+        });
+    }
+
+    // Typing and deleting, and the accepted entry of a list. Not what a command, undo, the clipboard or Aura has written.
+    function isTyped(cm, transaction) {
+        const event = transaction.annotation(cm.Transaction.userEvent) || '';
+        if (event !== 'input') return /^input\.(?:type|complete)\b|^delete(?!\.cut)/.test(event);
+        let line = false; // The Enter key says no more than "input".
+        transaction.changes.iterChanges((_fromA, _toA, _fromB, _toB, inserted) => { line = line || (inserted.lines > 1 && !inserted.line(inserted.lines).text.trim()); });
+        return line;
+    }
+
+    // For every transaction, so it has to cost nothing while there is nothing to do.
+    function watchGhost(tab, cm, update) {
+        const { view, startState } = update;
+        const status = cm.completionStatus(update.state);
+        const before = cm.completionStatus(startState);
+        const blurred = update.focusChanged && !view.hasFocus;
+        if (!update.docChanged && !update.selectionSet && !blurred && status === before) return;
+        // Another view of the same file only follows.
+        if (!view.hasFocus && !blurred) return;
+        const memory = ghostMemory();
+        const ghost = ghostOf(view);
+        if (ghost || memory.bar) syncGhostBar(view, ghost);
+        if (update.docChanged) {
+            const typed = update.transactions.filter(transaction => transaction.docChanged).every(transaction => isTyped(cm, transaction));
+            stopGhost(memory);
+            memory.typed = typed ? update.state.doc : null;
+            if (memory.typed && !ghost) planGhost(tab, view);
+        } else if (update.selectionSet || blurred) stopGhost(memory);
+        // The editor is still in the middle of this update.
+        if (ghost && (blurred || (status === 'active' && before !== 'active'))) queueMicrotask(bind(() => clearGhost(view)));
+        // Who types a suggestion through has decided. The list would only take it away with the next letter; Ctrl+Space opens it.
+        else if (ghost && update.docChanged && status) queueMicrotask(() => cm.closeCompletion(view));
+        else if (!ghost && !status && before && !update.docChanged && !blurred && memory.typed === update.state.doc) planGhost(tab, view);
+    }
+
+    function stopGhost(memory) {
+        clearTimeout(memory.timer);
+        memory.timer = 0;
+        const { control } = memory;
+        memory.control = null;
+        if (control) control.abort();
+    }
+
+    function planGhost(tab, view, wait = ghostMemory().pacer.delay()) {
+        if (!editorSettings().aiSuggestions) return;
+        const memory = ghostMemory();
+        clearTimeout(memory.timer);
+        memory.timer = setTimeout(bind(() => askGhost(tab, view)), wait);
+    }
+
+    // Why nothing can be suggested for this file, as a code of the server, or ''. forText: also when it is only about the text
+    // around the caret, which is looked at again with every question.
+    function ghostRefusal(tab, forText = true) {
+        if (holdsCredentials(tab.path, '')) return 'ai_secret_file';
+        const known = ghostMemory().refused.get(tab.path);
+        if (known && known.until > Date.now()) return known.text && !forText ? '' : known.code;
+        if (known) ghostMemory().refused.delete(tab.path);
+        return '';
+    }
+
+    function ghostFacts(tab, view, asked) {
+        const cm = state.cmModule;
+        const memory = ghostMemory();
+        const { doc, selection } = view.state;
+        const { head, empty } = selection.main;
+        const refusal = ghostRefusal(tab, false);
+        const list = cm.completionStatus(view.state); // "pending": it may open in a moment
+        const line = doc.lineAt(head);
+        let folded = false;
+        cm.foldedRanges(view.state).between(line.from, line.to, () => { folded = true; });
+        return {
+            on: editorSettings().aiSuggestions, asked, writable: canWrite() && !view.state.readOnly, editor: isSourceTab(tab) && !tab.problem && view.dom.isConnected,
+            secret: refusal === 'ai_secret_file', ignored: !!refusal && refusal !== 'ai_secret_file', focus: view.hasFocus, composing: view.composing,
+            completion: asked ? list === 'active' : !!list, snippet: cm.hasNextSnippetField(view.state) || cm.hasPrevSnippetField(view.state),
+            carets: selection.ranges.length, empty, folded, typed: memory.typed === doc, rejected: memory.rejected === doc,
+            before: doc.sliceString(Math.max(0, head - 1), head), after: doc.sliceString(head, Math.min(doc.length, head + 1))
+        };
+    }
+
+    /* ---- The question ---- */
+
+    // asked: somebody wants one now. Then the answer "there is none" is said, too. again: the server was busy, and this is the second try.
+    async function askGhost(tab, view, { asked = false, again = false } = {}) {
+        const instance = state;
+        const memory = ghostMemory();
+        const { pacer, cache } = memory;
+        const reason = GHOST_MODEL.quiet(ghostFacts(tab, view, asked));
+        if (reason) {
+            if (asked) tellGhost(ghostReasonText(tab) || tr('codeStudio.ghostNotHere', 'Not possible at this place'));
+            return;
+        }
+        const { doc } = view.state;
+        const { head } = view.state.selection.main;
+        const line = doc.lineAt(head);
+        const rest = doc.sliceString(head, line.to);
+        const place = [tab.path, doc.sliceString(Math.max(0, head - 1500), head), doc.sliceString(head, Math.min(doc.length, head + 500))];
+        const known = cache.find(...place);
+        if (known || (known === '' && !asked)) {
+            if (memory.refused.delete(tab.path)) drawGhostStatus();
+            showGhost(view, GHOST_MODEL.fitsLine(known, rest));
+            return;
+        }
+        const wait = aiState('complete').available ? pacer.wait(Date.now(), asked) : Infinity;
+        if (wait) {
+            if (asked) tellGhost(ghostReasonText(tab) || tr('codeStudio.ghostTooMany', 'Too many questions in a minute. Try again in a moment.'));
+            else if (wait < GHOST_LONGEST_WAIT_MS) planGhost(tab, view, wait);
+            return;
+        }
+        const body = GHOST_MODEL.buildRequest({ path: tab.path, language: tab.language, doc, pos: head, tabs: ghostNeighbours(tab), ai: AI_MODEL });
+        stopGhost(memory);
+        if (holdsCredentials(tab.path, body.prefix + body.suffix)) {
+            memory.refused.set(tab.path, { code: 'ai_secret_file', until: Infinity, text: true });
+            if (asked) tellGhost(ghostReasonText(tab));
+            drawGhostStatus();
+            return;
+        }
+        const control = memory.control = new AbortController();
+        const work = beginAIWork({ kind: 'complete', quiet: true, label: tr('codeStudio.ghostWork', 'Suggestion for {{name}}', { name: baseName(tab.path) }), stop: () => control.abort() });
+        let answer = null;
+        let error = null;
+        pacer.sent(Date.now());
+        try {
+            answer = await aiRequest('complete', body, { signal: control.signal });
+        } catch (err) {
+            error = err;
+        }
+        work.done();
+        if (!isLiveInstance(instance) || memory.control !== control) return;
+        memory.control = null;
+        runWithInstance(instance, () => {
+            const here = view.dom.isConnected && view.state.doc === doc && view.state.selection.main.head === head;
+            if (error) {
+                noteGhostError(tab, error);
+                if (error.code === 'ai_busy' && !again && here) memory.timer = setTimeout(bind(() => askGhost(tab, view, { asked, again: true })), GHOST_BUSY_MS);
+                else if (asked && error.name !== 'AbortError') tellGhost(errorText(error));
+            } else {
+                pacer.result(answer.slow ? 'slow' : 'ok', Date.now());
+                memory.error = null;
+                memory.refused.delete(tab.path);
+                memory.skipped = aiSkippedText(answer.skipped);
+                const text = GHOST_MODEL.readAnswer(answer.text, INLINE_MODEL.hasHidden);
+                cache.put(...place, text);
+                const shown = here && !GHOST_MODEL.quiet(ghostFacts(tab, view, asked)) ? GHOST_MODEL.fitsLine(text, rest) : '';
+                showGhost(view, shown);
+                if (asked && here && !shown) tellGhost(tr('codeStudio.ghostNone', 'No suggestion here'));
+            }
+            drawGhostStatus();
+        });
+    }
+
+    // Other open files of the workspace, as far as a model may see them.
+    function ghostNeighbours(tab) {
+        return state.openTabs.filter(other => other !== tab && isSourceTab(other) && !other.problem && !holdsCredentials(other.path, '')).map(other => ({
+            path: other.path, language: other.language, doc: tabDoc(other), usedAt: other.usedAt, pos: other.view && other.view.state ? other.view.state.selection.main.head : 0
+        }));
+    }
+
+    on('editor-focus', ({ tab }) => { tab.usedAt = ++ghostUses; });
+
+    // A person who asked by hand hears why there is nothing. Nobody else is told anything outside of the status item.
+    function tellGhost(text) {
+        flashStatus(text);
+        sayInStudio(text);
+    }
+
+    function noteGhostError(tab, error) {
+        const { pacer, refused } = ghostMemory();
+        const { code, silent, hard, retryAt } = aiErrorInfo(error, '');
+        if (error.name === 'AbortError' || code === 'workspace_changed' || code === 'ai_busy' || (code === 'ai_file_unchecked' && silent)) return;
+        ghostMemory().error = error;
+        if (code === 'ai_ignored_file' || code === 'ai_secret_file') refused.set(tab.path, { code, until: Date.now() + GHOST_IGNORED_MS });
+        else if (code === 'ai_file_unchecked') refused.set(tab.path, { code, until: Date.now() + GHOST_UNCHECKED_MS });
+        else pacer.result(code === 'ai_rate_limited' ? 'limited' : hard || code === 'unauthorized' ? 'hard' : 'failed', Date.now(), retryAt);
+    }
+
+    function showGhost(view, text) {
+        if (!text) return;
+        view.dispatch({ effects: ghostParts().set.of({ pos: view.state.selection.main.head, text, closed: '' }) });
+        syncGhostBar(view, ghostOf(view));
+        revealGhost(view);
+    }
+
+    // Nobody can take what cannot be seen: near the lower edge the code moves up as far as it takes, but never the line of the caret out of sight.
+    function revealGhost(view) {
+        view.requestMeasure({
+            key: revealGhost,
+            read: bind(() => {
+                const ghost = ghostOf(view);
+                const caret = ghost && view.coordsAtPos(ghost.pos, -1);
+                if (!caret) return 0;
+                const pane = visibleCode(view);
+                const { bar } = ghostMemory();
+                const room = bar ? bar.element.getBoundingClientRect().height + 12 : 4;
+                return Math.min(ghostBottom(view, caret) + room - pane.bottom, caret.top - pane.top - (caret.bottom - caret.top)) / view.scaleY;
+            }),
+            write: bind(by => {
+                if (!(by > 0)) return;
+                view.scrollDOM.scrollTop += Math.ceil(by);
+                const { bar } = ghostMemory();
+                if (bar) bar.update();
+            })
+        });
+    }
+
+    // Where everything that is suggested ends, on the screen.
+    function ghostBottom(view, caret) {
+        return Math.max(caret.bottom, ...Array.from(view.contentDOM.querySelectorAll('.cs-ghost'), element => element.getBoundingClientRect().bottom));
+    }
+
+    /* ---- Taking it ---- */
+
+    // All of it, or one word. false when there is none, so that the key does what it does without suggestions.
+    function takeGhost(view, word = false) {
+        const ghost = ghostOf(view);
+        if (!ghost || view.state.readOnly) return false;
+        const cm = state.cmModule;
+        const { changes, caret } = GHOST_MODEL.changesFor(ghost, word ? GHOST_MODEL.nextWord(ghost.text) : undefined);
+        view.dispatch({
+            changes, selection: { anchor: caret }, userEvent: 'input.complete', scrollIntoView: true, annotations: cm.isolateHistory.of('full')
+        });
+        return true;
+    }
+
+    // It does not come back at this place.
+    function rejectGhost(view) {
+        const ghost = ghostOf(view);
+        if (!ghost) return false;
+        const { doc } = view.state;
+        const memory = ghostMemory();
+        const { path } = tabOfEditor(view) || {};
+        memory.rejected = doc;
+        memory.cache.put(path, doc.sliceString(Math.max(0, ghost.pos - 1500), ghost.pos), doc.sliceString(ghost.pos, Math.min(doc.length, ghost.pos + 500)), '');
+        clearGhost(view);
+        syncGhostBar(view, null);
+        return true;
+    }
+
+    // Before every other use of these keys, but only while there is a suggestion: a list, a snippet and the indentation keep them.
+    function ghostKeys(cm) {
+        const own = run => bind(view => cm.completionStatus(view.state) !== 'active' && run(view));
+        return cm.Prec.highest(cm.keymap.of([
+            { key: 'Tab', run: own(view => takeGhost(view)) },
+            { key: 'Ctrl-ArrowRight', mac: 'Cmd-ArrowRight', run: own(view => takeGhost(view, true)) },
+            { key: 'Escape', run: own(rejectGhost) }
+        ]));
+    }
+
+    registerEditorExtension('suggestions', {
+        order: 3,
+        create: (tab, cm) => [
+            ghostParts(cm).field, ghostKeys(cm),
+            cm.EditorView.updateListener.of(bind(update => watchGhost(tab, cm, update))),
+            // A widget beside the caret breaks the input of Japanese, Chinese and of accents.
+            cm.EditorView.domEventHandlers({
+                compositionstart: bind((_event, view) => {
+                    stopGhost(ghostMemory());
+                    clearGhost(view);
+                }),
+                compositionend: bind((_event, view) => {
+                    ghostMemory().typed = view.state.doc;
+                    setTimeout(bind(() => {
+                        if (view.composing || ghostMemory().control) return;
+                        ghostMemory().typed = view.state.doc;
+                        planGhost(tab, view);
+                    }));
+                })
+            })
+        ]
+    });
+
+    /* ---- A finger has no Tab key ---- */
+
+    function syncGhostBar(view, ghost) {
+        const memory = ghostMemory();
+        const { bar } = memory;
+        if (bar && (!ghost || bar.view !== view)) {
+            bar.close();
+            memory.bar = null;
+        }
+        if (!ghost || !matchMedia('(pointer: coarse)').matches) return;
+        if (memory.bar) {
+            memory.bar.update();
+            return;
+        }
+        memory.bar = Object.assign(openFloatingBar(view, {
+            className: 'cs-ghost-bar', label: tr('codeStudio.ghostBar', 'Suggestion'),
+            items: [
+                { id: 'take', label: tr('codeStudio.ghostTake', 'Take over'), run: () => takeGhost(view) },
+                { id: 'word', label: tr('codeStudio.ghostWord', 'Word'), title: tr('codeStudio.ghostWordHint', 'Take over the next word'), run: () => takeGhost(view, true) },
+                { id: 'reject', label: tr('codeStudio.ghostReject', 'Reject'), icon: 'close', run: () => rejectGhost(view) }
+            ],
+            place: ({ pane, bar: size }) => {
+                const now = ghostOf(view);
+                const caret = now && view.coordsAtPos(now.pos, -1);
+                if (!caret || caret.bottom < pane.top || caret.top > pane.bottom) return null;
+                const below = ghostBottom(view, caret) + 6;
+                // Under everything that is suggested, or else above the line.
+                const top = below + size.height <= pane.bottom ? below : caret.top - 6 - size.height;
+                return { left: Math.max(pane.left, Math.min(caret.left, pane.right - size.width)), top: Math.max(pane.top, top) };
+            }
+        }), { view });
+    }
+
+    /* ---- Around it ---- */
+
+    // Off, another model, another workspace: what was known does not count any more.
+    on('settings', () => {
+        const { ghost } = state;
+        if (!ghost) return;
+        const { aiSuggestions, aiSuggestModel } = editorSettings();
+        if (ghost.model !== aiSuggestModel) {
+            ghost.model = aiSuggestModel;
+            ghost.error = null;
+            ghost.pacer.changed();
+            ghost.cache = GHOST_MODEL.createCache(50);
+        }
+        if (!aiSuggestions) forgetGhosts(ghost);
+        drawGhostStatus();
+    });
+
+    on('workspace', () => {
+        const { ghost } = state;
+        if (!ghost) return;
+        forgetGhosts(ghost);
+        ghost.refused.clear();
+        ghost.cache = GHOST_MODEL.createCache(50);
+        ghost.error = null;
+    });
+
+    function forgetGhosts(memory) {
+        stopGhost(memory);
+        state.openTabs.forEach(tab => editorViewsOf(tab).forEach(clearGhost));
+        if (memory.bar) memory.bar.close();
+        memory.bar = null;
+    }
+
+    function ghostView() {
+        const view = focusedEditorView(activeTab());
+        return view && view.state && ghostParts() && view.state.field(ghostParts().field, false) ? view : null;
+    }
+
+    function ghostPlaceReason() {
+        const tab = activeTab();
+        if (tab && tab.diff) return tr('codeStudio.inlineNotInDiff', 'Not in a comparison. Open the file for it.');
+        if (!isSourceTab(tab) || tab.problem || !ghostView()) return tr('codeStudio.inlineNoFile', 'No file is open that can be changed');
+        return canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+    }
+
+    registerStudioCommands('ai', [
+        ['ai-suggestions-toggle', () => tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), {
+            icon: 'spark', checked: () => editorSettings().aiSuggestions, words: ['ghost text', 'autocomplete', 'copilot', 'inline suggestions', 'vorschläge', 'vervollständigung'],
+            run: () => {
+                const { aiSuggestions } = updateEditorSettings({ aiSuggestions: !editorSettings().aiSuggestions });
+                flashStatus(aiSuggestions ? tr('codeStudio.ghostIsOn', 'Suggestions on') : tr('codeStudio.ghostIsOff', 'Suggestions off'));
+            }
+        }],
+        ['ai-suggest-now', () => tr('codeStudio.ghostNow', 'Suggest something here'), {
+            icon: 'spark', scope: 'editor', writes: true, words: ['ghost text', 'autocomplete', 'complete', 'trigger suggestion', 'vorschlag', 'weiterschreiben'],
+            why: () => ghostPlaceReason() || aiState('complete').reason, when: () => !ghostPlaceReason() && aiState('complete').available,
+            run: () => {
+                const view = ghostView();
+                view.focus();
+                state.cmModule.closeCompletion(view);
+                if (!ghostOf(view)) askGhost(activeTab(), view, { asked: true });
+            }
+        }],
+        ['ai-suggestion-read', () => tr('codeStudio.ghostRead', 'Read the suggestion out'), {
+            icon: 'info', scope: 'editor', words: ['screen reader', 'accessibility', 'ghost text', 'vorlesen', 'bildschirmleser'],
+            why: () => tr('codeStudio.ghostNone', 'No suggestion here'), when: () => !!ghostOf(ghostView()), run: () => sayInStudio(ghostOf(ghostView()).text)
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/ghost-status.js */
-    // The state of the suggestions in the status bar, and why there are none at the moment.
+    // What the status bar says about the suggestions, and the only place that says why there are none: on, off, or a pause with its
+    // reason. A click opens the switch, the model, what goes to it, and the way out of a pause. See editor-ghost.js.
+
+    const GHOST_KEYS = [['Tab', 'ghostTake', 'Take over'], ['Ctrl+Right', 'ghostWord', 'Word'], ['Escape', 'ghostReject', 'Reject']];
+
+    // What stops them now: { text, more, action, file }, or null. file: only in this file. text is short, more a sentence or ''.
+    function ghostTrouble(tab) {
+        const { pacer, error } = ghostMemory();
+        const ready = aiState('complete');
+        if (!ready.available) return { text: ready.reason, more: '', action: ready.action };
+        const now = Date.now();
+        const again = { label: tr('codeStudio.tryAgain', 'Try again'), run: resumeGhosts };
+        if (pacer.pausedUntil === Infinity) {
+            const { text, action } = aiErrorInfo(error, '', { again: resumeGhosts });
+            return { text, more: '', action: action && action.id !== 'again' ? action : null, again };
+        }
+        if (pacer.pausedUntil > now) {
+            const time = new Date(pacer.pausedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const limited = pacer.cause === 'limited';
+            return {
+                text: tr('codeStudio.ghostPauseUntil', 'Pause until {{time}}', { time }), again: limited ? null : again, action: null,
+                more: limited ? tr('codeStudio.ghostLimited', 'There were too many questions.') : errorText(error)
+            };
+        }
+        const code = tab ? ghostRefusal(tab) : '';
+        if (!code) return null;
+        const why = {
+            ai_ignored_file: tr('codeStudio.ghostFileIgnored', 'Not in this file: Git ignores it'), ai_secret_file: tr('codeStudio.ghostFileSecret', 'Not in this file: it looks like login data')
+        }[code];
+        return { text: why || errorText(aiError(code, 409)), more: '', action: null, file: true };
+    }
+
+    // For somebody who has asked by hand.
+    function ghostReasonText(tab) {
+        const trouble = ghostTrouble(tab);
+        return trouble ? [trouble.text, trouble.more].filter(Boolean).join('. ') : '';
+    }
+
+    function resumeGhosts() {
+        const memory = ghostMemory();
+        memory.pacer.resume();
+        memory.error = null;
+        clearAITrouble();
+        drawGhostStatus();
+    }
+
+    registerStatusItem({
+        id: 'suggestions', side: 'right', order: 70,
+        render() {
+            const tab = activeTab();
+            if (!isSourceTab(tab) || !ghostParts()) return null;
+            const on = editorSettings().aiSuggestions;
+            const trouble = on ? ghostTrouble(tab) : null;
+            watchGhostPause(trouble);
+            return {
+                icon: 'spark', short: '', menu: 'dialog', tone: on && !trouble ? 'ai' : 'muted', className: 'cs-status-suggestions', dataset: { ghost: !on ? 'off' : !trouble ? 'on' : trouble.file ? 'file' : 'pause' },
+                text: !on ? tr('codeStudio.ghostIsOff', 'Suggestions off') : !trouble ? tr('codeStudio.ghostIsOn', 'Suggestions on')
+                    : trouble.file ? tr('codeStudio.ghostNoneHere', 'No suggestions here') : tr('codeStudio.ghostPause', 'Suggestions paused'),
+                title: trouble ? trouble.text : tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), run: element => showGhostSettings(element)
+            };
+        }
+    });
+
+    // A pause ends by itself, and then the status bar has to know.
+    function watchGhostPause(trouble) {
+        const memory = ghostMemory();
+        const { pausedUntil } = memory.pacer;
+        if (memory.ends === (trouble ? pausedUntil : 0)) return;
+        clearTimeout(memory.endTimer);
+        memory.ends = trouble ? pausedUntil : 0;
+        if (trouble && pausedUntil && pausedUntil < Infinity) memory.endTimer = setTimeout(bind(drawGhostStatus), pausedUntil - Date.now() + 50);
+    }
+
+    function drawGhostStatus() {
+        renderStatus();
+        const { popover } = ghostMemory();
+        if (popover) popover.draw();
+    }
+
+    /* ---- The popover ---- */
+
+    function showGhostSettings(anchor, { placement = 'top-end', closed } = {}) {
+        const memory = ghostMemory();
+        const make = (tag, className, ...children) => {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.append(...children);
+            return element;
+        };
+        const id = 'cs-ghost-' + state.windowId;
+        const toggle = switchSetting().build({
+            key: 'aiSuggestions', value: () => editorSettings().aiSuggestions, change: value => updateEditorSettings({ aiSuggestions: value }), label: tr('codeStudio.settingsAISuggest', 'Suggestions while you type')
+        });
+        const model = providerSelect({
+            id: 'aiSuggestModel', label: tr('codeStudio.settingsAISuggestModel', 'Language model for suggestions'), standard: tr('codeStudio.settingsLikeAura', 'Same as Aura'),
+            value: () => editorSettings().aiSuggestModel || '', change: value => updateEditorSettings({ aiSuggestModel: value || null })
+        });
+        const field = model.control();
+        const trouble = make('div', 'cs-ghost-trouble', make('p', ''), make('span', 'cs-ghost-ways'));
+        trouble.setAttribute('role', 'status');
+        const cost = make('p', '');
+        const notes = make('p', 'cs-ghost-notes');
+        const count = make('span', '');
+        const keys = make('span', 'cs-ghost-keys', ...GHOST_KEYS.map(([key, name, english]) => make('span', '', make('kbd', 'cs-kbd', shortcutText(key)), tr('codeStudio.' + name, english))));
+        const content = make('div', 'cs-ghost-settings',
+            make('div', 'cs-popover-head', make('span', '', tr('codeStudio.settingsAISuggest', 'Suggestions while you type')), toggle.control()),
+            make('div', 'cs-ghost-body', trouble, cost, make('label', 'cs-ghost-model', make('span', '', tr('codeStudio.ghostModel', 'Language model')), field), notes, keys),
+            make('div', 'cs-popover-foot', count));
+        content.id = id;
+
+        const draw = () => {
+            const stops = ghostTrouble(activeTab());
+            const { pacer, skipped } = memory;
+            const name = aiState('complete').model;
+            toggle.update();
+            model.update();
+            trouble.hidden = !stops;
+            if (stops) {
+                setText(trouble.firstChild, [stops.text, stops.more].filter(Boolean).join('. '));
+                syncChildren(trouble.lastChild, [stops.action, stops.again].filter(Boolean).map((way, index) => ({ key: way.label, way, index })), ({ way }) => {
+                    const button = studioButton('cs-btn is-small', () => button.csRun());
+                    button.textContent = way.label;
+                    return button;
+                }, (button, { way }) => { button.csRun = bind(way.run); });
+                trouble.lastChild.hidden = !trouble.lastChild.childElementCount;
+            }
+            setText(cost, name ? tr('codeStudio.ghostCost', 'With every pause in typing the code around the cursor goes to {{model}}. That costs tokens.', { model: name })
+                : tr('codeStudio.settingsAISuggestHint', 'With every pause the code around the cursor goes to the language model. That costs tokens.'));
+            setText(notes, [pacer.slow && tr('codeStudio.ghostSlow', 'This model thinks before each answer. A fast one fits better for suggestions.'), skipped].filter(Boolean).join('\n'));
+            notes.hidden = !notes.textContent;
+            setText(count, countedText('codeStudio.ghostCount', ['In this session: 1 question', '', 'In this session: {{count}} questions'], pacer.count));
+        };
+        const handle = openPopover(anchor, content, {
+            placement, label: tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), className: 'cs-ghost-popover',
+            onClose: () => {
+                memory.popover = null;
+                if (closed) closed();
+            }
+        });
+        if (!handle) return;
+        memory.popover = { handle, draw };
+        draw();
+        loadAuraProviders();
+    }
+
+    /* ---- The start page ---- */
+
+    const GHOST_HINT_KEY = 'aurago.codeStudio.suggestionsSeen';
+
+    // They are off until somebody wants them, so one line on the start page says that they exist. It goes for good once it was opened.
+    function ghostHint() {
+        let seen = false;
+        let opened = false; // It holds the popover, so it stays as long as that is there.
+        try { seen = !!localStorage.getItem(GHOST_HINT_KEY); } catch (_) { /* no storage: it comes back */ }
+        const button = studioButton('cs-start-hint', () => {
+            try { localStorage.setItem(GHOST_HINT_KEY, '1'); } catch (_) { /* as above */ }
+            opened = true;
+            showGhostSettings(button, { placement: 'bottom-start', closed: () => requestAnimationFrame(bind(() => {
+                [seen, opened] = [true, false];
+                const focused = document.activeElement === button;
+                draw();
+                if (focused) focusStartPage();
+            })) });
+        });
+        button.innerHTML = csIcon('spark', 14);
+        button.append(tr('codeStudio.ghostHint', 'Aura can suggest the next lines while you type'));
+        const draw = bind(() => { button.hidden = !opened && (seen || editorSettings().aiSuggestions || !aiState('complete').available); });
+        draw();
+        on('settings', draw);
+        on('ai', draw);
+        return button;
+    }
+
+    on('ai', ({ kind }) => {
+        const { ghost } = state;
+        if (!ghost) return;
+        // Another feature got an answer, so the way to the model is open again.
+        if (kind === 'state' && ghost.pacer.cause === 'hard' && ghost.pacer.pausedUntil && !state.aiTrouble && aiState('complete').available) ghost.pacer.resume();
+        if (ghost.popover) ghost.popover.draw();
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/inline-edit.js */
-    // Ctrl+I: an instruction for the selected lines, and the answer as a change that is taken or not.
+    // Ctrl+I: an instruction for the selected lines, and the answer as a proposal that is taken or not. The card and the lines are
+    // drawn by inline-edit-card.js, the states are in inline-edit-model.js.
+    //
+    //   startInlineEdit(view, { from, to, instruction, diagnostics, send })
+    //                      asks for an instruction for the text from `from` to `to`, or takes the given one; with send it goes off
+    //                      at once. diagnostics: [{ line, message, source }] that the answer has to solve
+    //   showInlineDiff(view, { from, to, replacement, note, source })
+    //                      the same card without a question to a model: a proposal for the place of the text from `from` to `to`.
+    //                      note: a sentence of the one who made it, source: who that is
+    // Both return false when nothing was opened: the file cannot be changed, or a proposal in this file still waits for a decision.
+    // startInlineEdit() with send returns true only when the task went off. showInlineDiff() says in the status bar why it did not
+    // open; who starts an edit has to say it, or to do something else.
+    //
+    // tab.inlineEdit is the one edit of a file. It outlives the editor: the request goes on in a tab that is not in front, and the
+    // card comes back with it. When the tab closes, the request ends.
 
-    // request: { from, to, instruction, diagnostics, send }. Asks for an instruction for the text from `from` to `to` and changes
-    // it. With send the given instruction goes off at once. diagnostics: [{ line, message, source }] that the answer has to
-    // solve. false: not possible here, nothing was opened.
-    function startInlineEdit(_view, _request) {
-        return false;
+    const INLINE_MODEL = window.CodeStudioInlineEditModel;
+    const INLINE_REMEMBERED = 20;
+
+    // Why no instruction can be given for this tab, or ''.
+    function inlineReason(tab, feature = 'edit') {
+        if (tab && tab.diff) return tr('codeStudio.inlineNotInDiff', 'Not in a comparison. Open the file for it.');
+        if (!isSourceTab(tab) || tab.problem || !editorViewsOf(tab).length) return tr('codeStudio.inlineNoFile', 'No file is open that can be changed');
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (holdsCredentials(tab.path, '')) return errorText(aiError('ai_secret_file', 422));
+        return feature ? aiState(feature).reason : '';
     }
+
+    function startInlineEdit(view, task = {}) {
+        return !(task.send && !inlineTaskFits(view, task)) && openInlineTask(view, task);
+    }
+
+    // Whether a task can go off without anybody looking at it first.
+    function inlineTaskFits(view, { from, to = from, instruction = '' }) {
+        const tab = view && tabOfEditor(view);
+        const { LIMITS, countCharacters } = AI_MODEL;
+        if (!instruction.trim() || countCharacters(instruction) > LIMITS.instruction || inlineReason(tab)) return false;
+        const doc = tabDoc(tab);
+        const lines = INLINE_MODEL.wholeLines(doc, from, to);
+        const selection = doc.sliceString(lines.from, lines.to);
+        return countCharacters(selection) <= LIMITS.selection
+            && !aiRefusal('edit', { path: tab.path, ...INLINE_MODEL.editContext(doc, lines.from, lines.to, AI_MODEL), selection, instruction });
+    }
+
+    // The card opens in any case. What keeps the task from going off stands in it, with the way out.
+    function openInlineTask(view, { from, to = from, instruction = '', diagnostics = [], send = false }) {
+        const edit = openInlineEdit(view, from, to, inlineReason(view && tabOfEditor(view)));
+        if (!edit) return false;
+        const { tab, card: { field } } = edit;
+        Object.assign(edit, { diagnostics, choice: instruction ? null : inlineChoiceOf(edit) });
+        field.value = instruction || tab.inlineDraft || '';
+        if (!instruction) tab.inlineDraft = ''; // The card has it now.
+        showInlineEdit(edit);
+        if (!instruction) field.select();
+        if (send && instruction) {
+            sendInlineEdit(edit);
+            edit.card.stop.focus({ preventScroll: true }); // No keyboard opens on a phone for it.
+        }
+        return true;
+    }
+
+    function showInlineDiff(view, { from, to = from, replacement, note = '', source = '' } = {}) {
+        const tab = view && tabOfEditor(view);
+        const doc = tab && tabDoc(tab);
+        const text = INLINE_MODEL.cleanAnswer(replacement, tab && tab.mixed);
+        const reason = inlineReason(tab, '') || (doc.sliceString(from, to) === text ? tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.') : '');
+        if (reason) flashStatus(reason);
+        const edit = openInlineEdit(view, from, to, reason);
+        if (!edit) return false;
+        const original = doc.sliceString(edit.from, edit.to);
+        edit.source = source;
+        edit.model = INLINE_MODEL.step(INLINE_MODEL.step(edit.model, { type: 'ask', instruction: '', first: true, original }), {
+            type: 'answer', note, replacement: doc.sliceString(edit.from, from) + text + doc.sliceString(to, Math.max(to, edit.to))
+        });
+        showInlineEdit(edit, { focus: false });
+        edit.card.take.focus({ preventScroll: true });
+        return true;
+    }
+
+    // Nothing that waits for a decision is thrown away for another question.
+    function openInlineEdit(view, from, to, reason) {
+        const tab = view && tabOfEditor(view);
+        if (!tab || reason || !inlineParts()) return null;
+        if (tab.inlineEdit && ['waiting', 'result'].includes(tab.inlineEdit.model.phase)) {
+            showInlineEdit(tab.inlineEdit);
+            flashStatus(tr('codeStudio.inlineStillOpen', 'Decide about the open change first'));
+            return null;
+        }
+        if (tab.inlineEdit) endInlineEdit(tab.inlineEdit);
+        closeChangePeek();
+        const lines = INLINE_MODEL.wholeLines(tabDoc(tab), from, to);
+        const edit = tab.inlineEdit = {
+            tab, instance: state, place: view === tab.secondaryView ? 1 : 0, from: lines.from, to: lines.to, model: INLINE_MODEL.newEdit(),
+            diagnostics: [], choice: null, source: '', control: null, startedAt: 0, retryAt: 0, height: 0, held: null, told: ''
+        };
+        buildInlineCard(edit);
+        keepForTab(tab, () => { if (tab.inlineEdit === edit) endInlineEdit(edit); });
+        return edit;
+    }
+
+    // Brings the tab, the card and the keyboard together.
+    function showInlineEdit(edit, { focus = true } = {}) {
+        const { tab, card } = edit;
+        if (!state.openTabs.includes(tab)) return;
+        if (!tabIsShown(tab)) activateTab(state.openTabs.indexOf(tab));
+        drawInlineCard(edit);
+        if (!mountInlineCard(edit)) return;
+        revealInlineCard(edit);
+        if (focus) (edit.model.phase === 'result' ? card.take : card.field).focus({ preventScroll: true });
+    }
+
+    // Takes the card and the request away. The text of the file stays as it is.
+    function endInlineEdit(edit) {
+        const { tab, card, model } = edit;
+        const words = card.field.value.trim();
+        const known = INLINE_MODEL.shownAttempt(model);
+        // Words that were not sent wait for the next time.
+        if (words && !(known && known.instruction === words) && !(state.inlineAsked || []).includes(words)) {
+            if (tab.inlineDraft) rememberInstruction(tab.inlineDraft); // ArrowUp brings it back.
+            tab.inlineDraft = words;
+        }
+        if (edit.control) edit.control.abort();
+        edit.control = null;
+        clearInterval(edit.clock);
+        if (tab.inlineEdit === edit) tab.inlineEdit = null;
+        const inside = card.host.contains(document.activeElement);
+        const view = inlineViewOf(edit);
+        unmountInlineCard(edit);
+        renderTabs();
+        return inside && view ? view : null;
+    }
+
+    /* ---- What it is about ---- */
+
+    // Without a selection an instruction can be about the line or about the function around it.
+    function inlineChoiceOf({ tab, from, to }) {
+        const doc = tabDoc(tab);
+        const line = doc.lineAt(from);
+        if (to > line.to || !codeSelectionEmpty(tab)) return null;
+        const found = INLINE_MODEL.functionAround(symbolsOfTab(tab), line.number);
+        if (!found || found.endLine > doc.lines || found.endLine === found.line) return null;
+        return { chosen: 'line', name: found.name, line: { from: line.from, to: line.to }, function: { from: doc.line(found.line).from, to: doc.line(found.endLine).to } };
+    }
+
+    function codeSelectionEmpty(tab) {
+        const view = focusedEditorView(tab);
+        return !view || !view.state || view.state.selection.main.empty;
+    }
+
+    function chooseInlineRange(edit, chosen) {
+        if (!edit.choice || edit.choice.chosen === chosen) return;
+        edit.choice.chosen = chosen;
+        Object.assign(edit, { from: edit.choice[chosen].from, to: edit.choice[chosen].to });
+        redrawInlineEdit(edit);
+        revealInlineCard(edit);
+        edit.card.field.focus({ preventScroll: true });
+    }
+
+    // Every change of the text goes past here, also in a tab that is not in front.
+    on('file-change', ({ tab, changes }) => {
+        const edit = tab.inlineEdit;
+        const doc = edit && tabDoc(tab);
+        if (!edit) return;
+        if (!changes || !doc) {
+            endInlineEdit(edit);
+            return;
+        }
+        const map = ({ from, to }) => {
+            const [start, end] = [changes.mapPos(from, 1), changes.mapPos(to, -1)];
+            return { from: Math.min(start, end), to: Math.max(start, end) };
+        };
+        const moved = map(edit);
+        const lines = INLINE_MODEL.wholeLines(doc, moved.from, moved.to);
+        const text = lines.from === moved.from && lines.to === moved.to && edit.model.original !== null ? doc.sliceString(moved.from, moved.to) : null;
+        Object.assign(edit, { from: lines.from, to: lines.to });
+        if (edit.choice) Object.assign(edit.choice, { line: map(edit.choice.line), function: map(edit.choice.function) });
+        const known = edit.model;
+        edit.model = INLINE_MODEL.step(known, { type: 'text', text });
+        if (edit.model !== known && known.phase === 'waiting') giveUpInlineRequest(edit);
+        // The editor is still busy with this change.
+        queueMicrotask(bind(() => { if (tab.inlineEdit === edit) redrawInlineEdit(edit); }));
+    });
+
+    // An editor that is built again gets the card back, and a second one beside it none.
+    on('editor-mount', ({ tab }) => {
+        const edit = tab.inlineEdit;
+        if (edit) {
+            drawInlineCard(edit);
+            mountInlineCard(edit);
+        } else editorViewsOf(tab).forEach(clearInlineView);
+    });
+
+    function redrawInlineEdit(edit) {
+        drawInlineCard(edit);
+        mountInlineCard(edit);
+        renderTabs();
+    }
+
+    /* ---- Asking ---- */
+
+    function stepInlineEdit(edit, event) {
+        const { card } = edit;
+        const known = edit.model;
+        const next = INLINE_MODEL.step(known, event);
+        if (next === known) return;
+        edit.model = next;
+        // The words in the field belong to the attempt that is shown, unless somebody has gone on writing.
+        const [before, after] = [known, next].map(INLINE_MODEL.shownAttempt);
+        if (event.type === 'show' && after && before && card.field.value.trim() === before.instruction) {
+            card.field.value = after.instruction;
+            growInlineField(edit);
+        }
+        const inside = card.host.contains(document.activeElement);
+        const typing = document.activeElement === card.field && !!known.asked && card.field.value.trim() !== known.asked.instruction;
+        redrawInlineEdit(edit);
+        if (!inside) return;
+        if (event.type !== 'show') revealInlineCard(edit);
+        if (typing || event.type === 'show') return;
+        (next.phase === 'result' && !next.trouble ? card.take : next.phase === 'waiting' && document.activeElement !== card.field ? card.stop : card.field).focus({ preventScroll: true });
+    }
+
+    async function sendInlineEdit(edit, again = false) {
+        const { tab, card, instance, model } = edit;
+        const instruction = card.field.value.trim();
+        const reason = inlineReason(tab);
+        if (!instruction || model.phase === 'waiting' || edit.retryAt > Date.now() || inlineTooLarge(edit)) {
+            if (!instruction) card.field.focus({ preventScroll: true });
+            return;
+        }
+        if (reason) {
+            flashStatus(reason);
+            return;
+        }
+        const doc = tabDoc(tab);
+        const { base, first } = INLINE_MODEL.nextAsk(model, instruction, again);
+        const original = doc.sliceString(edit.from, edit.to);
+        rememberInstruction(instruction);
+        Object.assign(edit, { choice: null, startedAt: Date.now(), retryAt: 0 });
+        clearInterval(edit.clock);
+        const control = edit.control = new AbortController();
+        stepInlineEdit(edit, { type: 'ask', instruction, base, first, original });
+        edit.clock = setInterval(bindInstance(instance, () => drawInlineCard(edit)), 1000);
+        const work = beginAIWork({
+            kind: 'edit', label: `${baseName(tab.path)}: ${TIMELINE_MODEL.shortTask(instruction)}`, show: () => showInlineEdit(edit),
+            stop: () => stopInlineEdit(edit)
+        });
+        const { asked } = edit.model;
+        const end = event => { if (isLiveInstance(instance) && edit.control === control) runWithInstance(instance, () => finishInlineRequest(edit, event)); };
+        try {
+            const answer = await aiRequest('edit', {
+                path: tab.path, language: tab.language || '', ...INLINE_MODEL.editContext(doc, edit.from, edit.to, AI_MODEL), selection: asked.base, instruction,
+                diagnostics: first ? edit.diagnostics.slice(0, AI_MODEL.LIMITS.problems) : []
+            }, { signal: control.signal });
+            end({ type: 'answer', replacement: INLINE_MODEL.cleanAnswer(answer.replacement, tab.mixed), note: String(answer.note || '').trim() });
+        } catch (err) {
+            end(err.name === 'AbortError' || err.code === 'workspace_changed' ? { type: 'stop' } : { type: 'fail', error: err });
+        } finally {
+            work.done();
+        }
+    }
+
+    function finishInlineRequest(edit, event) {
+        clearInterval(edit.clock);
+        edit.control = null;
+        edit.retryAt = event.type === 'fail' ? aiErrorInfo(event.error, 'edit').retryAt : 0;
+        stepInlineEdit(edit, event);
+        if (!edit.retryAt) return;
+        edit.clock = setInterval(bindInstance(edit.instance, () => {
+            if (edit.retryAt <= Date.now()) clearInterval(edit.clock);
+            drawInlineCard(edit);
+        }), 1000);
+    }
+
+    function giveUpInlineRequest(edit) {
+        clearInterval(edit.clock);
+        const { control } = edit;
+        edit.control = null;
+        if (control) control.abort();
+    }
+
+    // At once: the next request does not wait for the end of this one.
+    function stopInlineEdit(edit) {
+        if (edit.model.phase !== 'waiting') return;
+        giveUpInlineRequest(edit);
+        if (edit.tab.inlineEdit === edit) stepInlineEdit(edit, { type: 'stop' });
+    }
+
+    function rememberInstruction(text) {
+        state.inlineAsked = [text, ...(state.inlineAsked || []).filter(known => known !== text)].slice(0, INLINE_REMEMBERED);
+    }
+
+    /* ---- Taking it, leaving it ---- */
+
+    // One step of undo with only the parts that differ, so that breakpoints and folds beside them stay where they are.
+    function takeInlineEdit(edit) {
+        const { tab, model } = edit;
+        const attempt = model.phase === 'result' ? INLINE_MODEL.shownAttempt(model) : null;
+        if (!attempt) return false;
+        if (!canWrite()) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+            return false;
+        }
+        // A proposal that nobody sees is shown first.
+        if (!inlineEditInSight(edit)) {
+            showInlineEdit(edit);
+            return false;
+        }
+        const { from, to } = edit;
+        const cm = state.cmModule;
+        const [before, after] = [model.original, attempt.replacement].map(text => cm.Text.of(text.split('\n')));
+        const { length } = tabDoc(tab);
+        // Lines that shall go take their line break along.
+        const changes = after.length ? docChanges(before, after).map(change => ({ ...change, from: from + change.from, to: from + change.to }))
+            : [{ from: to === length ? Math.max(0, from - 1) : from, to: Math.min(length, to + 1), insert: '' }];
+        const numbers = inlineNumbers(edit).text;
+        const view = inlineViewOf(edit);
+        const { head } = view.state.selection.main;
+        endInlineEdit(edit);
+        applyTabChanges(tab, changes, 'input.ai');
+        // Who has gone on somewhere else finds the caret there.
+        if (head >= from && head <= to) {
+            const last = changes.reduce((end, change) => Math.max(end, change.to), from);
+            view.dispatch({ selection: { anchor: cm.ChangeSet.of(changes, length).mapPos(last, 1) }, scrollIntoView: true, userEvent: 'select' });
+        }
+        view.focus();
+        sayInStudio(tr('codeStudio.inlineTaken', 'Taken over: {{numbers}}', { numbers }));
+        return true;
+    }
+
+    // Escape means the innermost thing: the request, the proposal, the card.
+    function escapeInlineEdit(edit) {
+        if (edit.model.phase === 'waiting') {
+            stopInlineEdit(edit);
+            return true;
+        }
+        const view = inlineViewOf(edit);
+        endInlineEdit(edit);
+        if (view) view.focus();
+        return true;
+    }
+
+    function onInlineKey(edit, event) {
+        const { field } = edit.card;
+        const typing = event.target === field;
+        const word = event.ctrlKey || event.metaKey;
+        if (event.isComposing) return;
+        const plain = !word && !event.shiftKey && !event.altKey;
+        if (event.key === 'Escape') escapeInlineEdit(edit);
+        else if (event.key === 'Enter' && word && edit.model.phase === 'result' && !inlineWish(edit)) takeInlineEdit(edit);
+        else if (event.key === 'Enter' && (word || (typing && plain))) sendInlineEdit(edit, !inlineWish(edit));
+        else if (typing && word && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'i') field.select();
+        else if (!typing && !word && !event.altKey && event.key.length === 1 && event.key !== ' ' && edit.model.phase !== 'waiting') {
+            // Who goes on writing after an answer means the next instruction. The sign itself lands in the field.
+            field.focus({ preventScroll: true });
+            field.select();
+            return;
+        } else if (!(typing && plain && ['ArrowUp', 'ArrowDown'].includes(event.key) && recallInstruction(edit, event.key === 'ArrowUp' ? 1 : -1))) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    // What is in the field and was not asked yet, or ''.
+    function inlineWish({ card, model }) {
+        const words = card.field.value.trim();
+        const known = INLINE_MODEL.shownAttempt(model);
+        return known && known.instruction === words ? '' : words;
+    }
+
+    // The arrow keys bring earlier instructions back, while the field is empty or shows one of them.
+    function recallInstruction(edit, step) {
+        const { field } = edit.card;
+        const known = state.inlineAsked || [];
+        const at = known.indexOf(field.value);
+        if (!known.length || (field.value && at < 0)) return false;
+        const next = at + step;
+        if (next < -1 || next >= known.length) return false;
+        field.value = next < 0 ? '' : known[next];
+        growInlineField(edit);
+        drawInlineCard(edit);
+        return true;
+    }
+
+    // While the card is open in an editor, two keys of the editor are about it, wherever the caret is.
+    function inlineKeys(tab, cm) {
+        const own = run => bind(view => {
+            const edit = tab.inlineEdit;
+            return !!edit && view.csInline === edit && run(edit, view);
+        });
+        return cm.Prec.highest(cm.keymap.of([
+            { key: 'Mod-Enter', run: own(edit => (edit.model.phase === 'result' ? takeInlineEdit(edit) || true : false)) },
+            { key: 'Escape', run: own((edit, view) => (cm.completionStatus(view.state) || !view.state.selection.main.empty && view.state.selection.ranges.length > 1 ? false : escapeInlineEdit(edit))) }
+        ]));
+    }
+
+    /* ---- What the card says ---- */
+
+    function inlineTooLarge(edit) {
+        const { from, to, tab, model } = edit;
+        if (model.phase === 'result' || to - from <= AI_MODEL.LIMITS.selection) return 0;
+        const count = AI_MODEL.countCharacters(tabDoc(tab).sliceString(from, to));
+        return count > AI_MODEL.LIMITS.selection ? count : 0;
+    }
+
+    function inlineNumbers(edit) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        const view = inlineViewOf(edit);
+        const hunks = attempt && (view ? inlineHunks(edit, attempt, view) : attempt.drawn && attempt.drawn.hunks);
+        const { plus, minus } = hunks ? INLINE_MODEL.numbersOf(hunks, edit.model.original) : { plus: 0, minus: 0 };
+        return { plus, minus, text: inlineNumbersText(plus, minus) };
+    }
+
+    function inlineNumbersText(plus, minus) {
+        return [plus && countedText('codeStudio.inlinePlus', ['1 new line', '1 new line', '{{count}} new lines'], plus), minus && countedText('codeStudio.inlineMinus', ['1 old line gone', '1 old line gone', '{{count}} old lines gone'], minus)]
+            .filter(Boolean).join(', ');
+    }
+
+    function inlineRangeText({ tab, from, to }) {
+        const doc = tabDoc(tab);
+        if (!doc) return '';
+        const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
+        return first === last ? tr('codeStudio.inlineLine', 'Line {{line}}', { line: formatNumber(first) }) : tr('codeStudio.inlineLines', 'Lines {{from}} to {{to}}', { from: formatNumber(first), to: formatNumber(last) });
+    }
+
+    // Everything that drawInlineCard() writes, out of the state.
+    function inlineFace(edit) {
+        const { model, card, source, choice } = edit;
+        const { phase, trouble } = model;
+        const attempt = INLINE_MODEL.shownAttempt(model);
+        const range = inlineRangeText(edit);
+        const blank = edit.from === edit.to;
+        const wish = inlineWish(edit);
+        const waiting = phase === 'waiting';
+        const result = phase === 'result';
+        const large = inlineTooLarge(edit);
+        const writing = tr('codeStudio.inlineWriting', 'Aura is writing\u2026');
+        const face = {
+            label: tr('codeStudio.inlineLabel', 'Change with Aura: {{range}}', { range }), range: phase === 'input' && !choice || phase === 'stale' ? range : '',
+            placeholder: attempt ? tr('codeStudio.inlineRefine', 'What else should be different?') : blank ? tr('codeStudio.inlineInsert', 'What should be written here?') : tr('codeStudio.inlineAsk', 'What should change?'),
+            close: waiting ? tr('codeStudio.stop', 'Stop') : result ? tr('codeStudio.inlineReject', 'Reject') : tr('desktop.close', 'Close'),
+            choice: phase === 'input' && choice ? [
+                { id: 'line', label: inlineRangeText({ tab: edit.tab, ...choice.line }), chosen: choice.chosen === 'line' },
+                { id: 'function', label: tr('codeStudio.inlineFunction', 'Function {{name}}', { name: choice.name }), chosen: choice.chosen === 'function' }
+            ] : null,
+            say: '', tone: '', way: null, told: '', time: '', numbers: null, tries: null, buttons: {}
+        };
+        const again = { text: tr('codeStudio.inlineAgain', 'Another try'), title: tr('codeStudio.inlineAgainHint', 'Asks once more, from the lines as they are in the file') };
+        const send = { text: attempt ? tr('codeStudio.inlineRefineNow', 'Refine') : blank ? tr('codeStudio.inlineInsertNow', 'Write') : tr('codeStudio.inlineSend', 'Change'), title: shortcutText('Enter'), reason: '' };
+        if (large) {
+            Object.assign(face, {
+                tone: 'warning', way: { label: tr('codeStudio.aiAskInstead', 'Ask in the panel'), run: () => askInlineInPanel(edit) },
+                say: tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) })
+            });
+        } else if (phase === 'stale') face.say = face.told = tr('codeStudio.inlineStale', 'These lines have changed in the meantime.');
+        else if (trouble && trouble.kind === 'unchanged') face.say = face.told = [tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.'), trouble.note].filter(Boolean).join(' ');
+        else if (trouble) {
+            const error = edit.retryAt ? Object.assign(Object.create(trouble.error), { retryAfter: Math.max(0, Math.ceil((edit.retryAt - Date.now()) / 1000)) }) : trouble.error;
+            const info = aiErrorInfo(error, 'edit', { ask: () => askInlineInPanel(edit) });
+            // A screen reader hears the first count and not every second of it.
+            Object.assign(face, { tone: 'danger', say: info.text, told: errorText(trouble.error), way: info.action });
+        } else if (result) face.say = [source, attempt.note].filter(Boolean).join(': ');
+        send.reason = again.reason = edit.retryAt > Date.now() ? face.say : '';
+        if (waiting) {
+            Object.assign(face, { time: `${writing} ${auraDuration(Date.now() - edit.startedAt)}`, told: writing });
+            face.buttons.stop = { text: tr('codeStudio.stop', 'Stop'), title: shortcutText('Escape') };
+        } else if (result) {
+            face.numbers = inlineNumbers(edit);
+            if (!trouble) face.told = tr('codeStudio.inlineReady', 'Ready: {{numbers}}', { numbers: face.numbers.text });
+            if (model.attempts.length > 1) face.tries = { text: `${formatNumber(model.at + 1)}/${formatNumber(model.attempts.length)}`, first: !model.at, last: model.at === model.attempts.length - 1 };
+            if (attempt.instruction || wish) face.buttons.again = again;
+            if (wish) face.buttons.send = send;
+            face.buttons.take = {
+                text: tr('codeStudio.inlineTake', 'Take over'), title: shortcutText('Ctrl+Enter'), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
+            };
+        } else if (phase === 'stale') face.buttons.again = again;
+        else {
+            if (trouble) send.text = again.text;
+            if (!send.reason && !large && !card.field.value.trim()) send.reason = tr('codeStudio.inlineNothing', 'Say first what should change');
+            if (!large) face.buttons.send = send;
+        }
+        return face;
+    }
+
+    function askInlineInPanel(edit) {
+        const { field } = edit.card;
+        const text = field.value.trim();
+        const attachment = inlineAttachment(edit.tab, edit);
+        field.value = ''; // The panel has it.
+        endInlineEdit(edit);
+        askAura({ text, mode: 'agent', attachments: [attachment] });
+    }
+
+    // Lines of a file for askAura().
+    function inlineAttachment(tab, { from, to }) {
+        const doc = tabDoc(tab);
+        return { kind: 'range', path: tab.path, from: doc.lineAt(from).number, to: doc.lineAt(to).number, label: `${baseName(tab.path)}, ${inlineRangeText({ tab, from, to })}`, text: doc.sliceString(from, to) };
+    }
+
+    // A tab whose card cannot be seen says that something waits there. '' without.
+    function inlineTabText(tab) {
+        const { model } = tab.inlineEdit || {};
+        if (!model || tabIsShown(tab)) return '';
+        return model.phase === 'waiting' ? tr('codeStudio.inlineWriting', 'Aura is writing\u2026') : model.phase === 'result' ? tr('codeStudio.inlineWaits', 'A proposal of Aura waits here') : '';
+    }
+
+    /* ---- The key ---- */
+
+    // For the selection of the editor with the keyboard, or the line of its caret. An open card gets the keyboard; while it still
+    // waits for its first instruction, it goes along to another selection.
+    function editWithAura() {
+        const tab = activeTab();
+        const view = focusedEditorView(tab);
+        const edit = tab.inlineEdit;
+        const { from, to, empty } = view.state.selection.main;
+        if (!edit) return startInlineEdit(view, { from, to });
+        const lines = INLINE_MODEL.wholeLines(view.state.doc, from, to);
+        const moves = view.hasFocus && edit.model.phase === 'input' && !edit.model.trouble && (!empty || lines.from > edit.to || lines.to < edit.from);
+        if (moves) {
+            Object.assign(edit, { from: lines.from, to: lines.to, place: view === tab.secondaryView ? 1 : 0, diagnostics: [] });
+            edit.choice = inlineChoiceOf(edit);
+        }
+        showInlineEdit(edit);
+        return true;
+    }
+
+    registerStudioCommands('ai', [
+        ['ai-edit', () => tr('codeStudio.aiEdit', 'Change with Aura'), {
+            icon: 'ai-edit', shortcut: 'Ctrl+I', scope: 'text', writes: true, words: ['inline edit', 'edit code', 'rewrite', 'generate code', 'instruction', 'copilot', 'umschreiben', 'code schreiben', 'anweisung'],
+            why: () => inlineReason(activeTab()), when: () => !inlineReason(activeTab()), run: () => editWithAura()
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/inline-edit-card.js */
-    // The card of Ctrl+I below the lines it is about.
+    // The card of Ctrl+I, and how a proposal stands in the text: the old lines red, the new ones green below them.
+    //
+    // The card is no part of the text. It hangs in the scrolled area of the editor, over a gap that a block widget keeps free above
+    // the first line. CodeMirror takes widgets away that are out of sight, and the focus and the typed words would go with them;
+    // the card stays. The new lines are drawn and nothing else: until the proposal is taken, the file is what it was for saving,
+    // for the language servers and for undo.
+    //
+    //   buildInlineCard(edit)       the elements, once for each edit; drawInlineCard(edit) writes what the state says
+    //   mountInlineCard(edit)       puts them into the editor of the edit and draws the lines; also after a change of either
+    //   unmountInlineCard(edit)     takes both away
+    //   revealInlineCard(edit)      scrolls so that the card can be read, below the lines that stay at the top
 
-    // change: { from, to, replacement, note, source }. The same card without a question to a model: shows replacement in place of
-    // the text from `from` to `to`, to be taken or not. note: a sentence of the one who made it, source: who that is. false: not
-    // possible here, nothing was opened.
-    function showInlineDiff(_view, _change) {
-        return false;
+    const INLINE_MOST_ROWS = 1500; // of one part. More new lines are counted, not shown.
+    const INLINE_CONTEXT = 200;    // lines in front that are read for the colours
+    const INLINE_ROOM = { most: 720, right: 14, above: 5, below: 7 };
+
+    // The place of a row below a line: { at, side }. It stands in front of the next line and never behind this one, because CodeMirror
+    // reads no line break where a row stands behind a line, and the next key in that line would delete it. After the last line
+    // there is none to lose.
+    function rowBelow(line, doc, order = 0) {
+        return line.number < doc.lines ? { at: line.to + 1, side: order - 9400 } : { at: line.to, side: order + 1 };
+    }
+
+    const inlineParts = onceForEditor(cm => {
+        const { Decoration, EditorView, GutterMarker, RangeSet, StateEffect, StateField, WidgetType } = cm;
+        const show = StateEffect.define(); // { from, to, height, hunks } of inlineDrawing(), or null
+        class Gap extends WidgetType {
+            constructor(height) {
+                super();
+                this.height = height;
+            }
+
+            eq(other) {
+                return other.height === this.height;
+            }
+
+            get estimatedHeight() {
+                return this.height;
+            }
+
+            toDOM() {
+                const element = document.createElement('div');
+                element.className = 'cs-inline-gap';
+                element.style.height = this.height + 'px';
+                return element;
+            }
+
+            updateDOM(element) {
+                element.style.height = this.height + 'px';
+                return true;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        class NewRow extends WidgetType {
+            constructor(row, place) {
+                super();
+                this.row = row;
+                this.place = place;
+            }
+
+            eq(other) {
+                return other.row.look === this.row.look && other.place === this.place;
+            }
+
+            get estimatedHeight() {
+                return this.row.height;
+            }
+
+            toDOM() {
+                return drawInlineRow(this.row);
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const beside = name => new class extends GutterMarker { elementClass = name; }();
+        const [besideRange, besideOld, besideNew] = ['cs-inline-range', 'cs-inline-old', 'cs-inline-new'].map(beside);
+        const [rangeLine, oldLine] = ['cs-inline-range', 'cs-inline-old'].map(name => Decoration.line({ class: name }));
+        const oldPart = Decoration.mark({ class: 'cs-inline-part' });
+        const none = { place: -1, drawn: Decoration.none, beside: RangeSet.empty };
+        const draw = ({ from, to, height, hunks }, doc) => {
+            const first = doc.lineAt(from).number;
+            const last = doc.lineAt(to).number;
+            const drawn = [Decoration.widget({ widget: new Gap(height), block: true, side: -9500 }).range(from)];
+            const gutter = [];
+            const mark = (from0, to0, look, sign) => {
+                for (let line = first + from0; line < first + to0; line += 1) {
+                    const start = doc.line(line).from;
+                    drawn.push(look.range(start));
+                    gutter.push(sign.range(start));
+                }
+            };
+            if (!hunks) mark(0, last - first + 1, rangeLine, besideRange);
+            (hunks || []).forEach(({ a0, a1, rows, parts }) => {
+                if (from < to) mark(a0, a1, oldLine, besideOld); // An empty line that gets text loses nothing.
+                parts.forEach(([start, end]) => drawn.push(oldPart.range(from + start, from + end)));
+                // Below the last old line. What comes in front of all lines lies between the gap and the first of them.
+                rows.forEach((row, index) => {
+                    const { at, side } = a1 ? rowBelow(doc.line(first + a1 - 1), doc, index) : { at: from, side: index - 9400 };
+                    drawn.push(Decoration.widget({ widget: new NewRow(row, index), block: true, side }).range(at));
+                });
+            });
+            return { place: from, drawn: Decoration.set(drawn, true), beside: RangeSet.of(gutter, true) };
+        };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value !== none) {
+                    next = { place: transaction.changes.mapPos(value.place, 1), drawn: value.drawn.map(transaction.changes), beside: value.beside.map(transaction.changes) };
+                }
+                transaction.effects.forEach(effect => { if (effect.is(show)) next = effect.value ? draw(effect.value, transaction.newDoc) : none; });
+                return next;
+            },
+            provide: own => [EditorView.decorations.from(own, value => value.drawn), cm.gutterLineClass.from(own, value => value.beside)]
+        });
+        // The place of the gap in the text, null while its line is folded away.
+        const gapOf = view => {
+            const { place } = view.state.field(field, false) || none;
+            const block = place < 0 ? null : view.lineBlockAt(Math.min(place, view.state.doc.length));
+            const blocks = block ? (Array.isArray(block.type) ? block.type : [block]) : [];
+            return blocks.find(part => part.widget instanceof Gap) || null;
+        };
+        // How much of the upper edge the lines that stay there will cover, wherever it is scrolled to.
+        const topRoom = view => Math.max(stickyHeight(view), ...view.state.facet(EditorView.scrollMargins).map(margin => (margin(view) || {}).top || 0));
+        const follow = EditorView.updateListener.of(update => {
+            const { view } = update;
+            if (!view.csInline) return;
+            if (update.docChanged || update.selectionSet) holdInlineSelection(view, update.changes);
+            if (update.geometryChanged || update.viewportChanged) placeInlineCard(view);
+        });
+        return { show, field, none, gapOf, topRoom, extension: [field, cm.gutterWidgetClass.of((_view, widget) => (widget instanceof NewRow ? besideNew : null)), follow] };
+    });
+
+    registerEditorExtension('inline-edit', { order: 4, create: (tab, cm) => [inlineParts(cm).extension, inlineKeys(tab, cm)] });
+
+    /* ---- The new lines ---- */
+
+    // What stands in the text for an edit: the range alone, or the proposal that is shown.
+    function inlineDrawing(edit, view) {
+        const { from, to, height } = edit;
+        const attempt = ['result', 'waiting'].includes(edit.model.phase) ? INLINE_MODEL.shownAttempt(edit.model) : null;
+        return { from, to, height, hunks: attempt ? inlineHunks(edit, attempt, view) : null };
+    }
+
+    // [{ a0, a1, b0, b1, rows, parts }] in the lines of the range. They stay the same while the card changes its height.
+    function inlineHunks(edit, attempt, view) {
+        const { tab, model } = edit;
+        const cm = state.cmModule;
+        const look = [view.defaultLineHeight, view.state.tabSize, editorSettings().wordWrap, tab.language].join();
+        if (attempt.drawn && attempt.drawn.look === look) return attempt.drawn.hunks;
+        const [before, after] = [model.original, attempt.replacement].map(text => cm.Text.of(text.split('\n')));
+        const hunks = cm.Chunk.build(before, after, changeDiffConfig(cm)).map(chunk => CHANGES.hunkOfChunk(chunk, before, after)).filter(Boolean);
+        const { doc } = view.state;
+        const above = docLines(doc, Math.max(0, doc.lineAt(edit.from).number - 1 - INLINE_CONTEXT), doc.lineAt(edit.from).number - 1);
+        const lead = above.reduce((sum, line) => sum + line.length + 1, 0);
+        const spans = highlightText(cm, [...above, ...after.toJSON()].join('\n'), tab.language);
+        const place = (text, line) => (line < text.lines ? text.line(line + 1).from : text.length + 1); // in the text
+        attempt.drawn = {
+            look,
+            hunks: (attempt.replacement ? hunks : [{ a0: 0, a1: before.lines, b0: 0, b1: 0 }]).map(({ a0, a1, b0, b1 }) => {
+                const lines = docLines(after, b0, Math.min(b1, b0 + INLINE_MOST_ROWS));
+                const old = docLines(before, a0, a1).join('\n');
+                const start = place(after, b0);
+                // A line that is new as a whole is green already. Only a line that takes the place of another one shows its new parts.
+                const [oldParts, newParts] = a0 < a1 && lines.length === b1 - b0 ? peekEmphasis(old, lines.join('\n')) : [[], []];
+                return {
+                    a0, a1, b0, b1, parts: oldParts.map(part => part.map(at => place(before, a0) + at)),
+                    rows: peekRows(tab, view, null, { lines, lead: lead + start, spans, from: b0, to: b1 }, newParts)
+                };
+            })
+        };
+        return attempt.drawn.hunks;
+    }
+
+    function drawInlineRow({ text, spans, start, parts, indent, more }) {
+        const row = document.createElement('div');
+        row.className = 'cs-inline-row';
+        if (more) {
+            row.classList.add('is-more');
+            row.textContent = more;
+            return row;
+        }
+        const { text: shown, hidden } = INLINE_MODEL.showHidden(text);
+        const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
+        const code = renderStaticLine(shown, pieces);
+        Array.from(code.children).forEach((element, index) => {
+            const { from, to, part } = pieces[index];
+            if (hidden.some(sign => sign[0] <= from && sign[1] >= to)) element.className = 'cm-specialChar';
+            else if (part) element.classList.add('cs-inline-part');
+        });
+        if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
+        const sign = document.createElement('span');
+        sign.className = 'cs-sr';
+        sign.textContent = '+ ';
+        row.append(sign, code);
+        return row;
+    }
+
+    /* ---- The card ---- */
+
+    function buildInlineCard(edit) {
+        const make = (tag, className, ...children) => {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.append(...children);
+            return element;
+        };
+        const button = (className, run, ...children) => {
+            const element = studioButton(className, () => { if (element.getAttribute('aria-disabled') !== 'true') run(); });
+            element.append(...children);
+            return element;
+        };
+        const sign = make('span', 'cs-inline-sign');
+        sign.innerHTML = csIcon('spark', 15);
+        const field = make('textarea', 'cs-inline-field');
+        Object.assign(field, { rows: 1, maxLength: AI_MODEL.LIMITS.instruction, spellcheck: false, autocomplete: 'off' });
+        const close = button('cs-inline-close', () => escapeInlineEdit(edit), make('kbd', 'cs-kbd', shortcutText('Escape')));
+        close.insertAdjacentHTML('beforeend', csIcon('close', 16));
+        const parts = edit.card = {
+            host: make('div', 'cs-inline'), box: make('div', 'cs-inline-card'), field, close,
+            say: make('div', 'cs-inline-say', make('span', 'cs-inline-text'), button('cs-btn is-small', () => edit.way && edit.way.run())),
+            range: make('span', 'cs-inline-lines'), choice: make('div', 'cs-seg cs-inline-choice'), time: make('span', 'cs-inline-time'),
+            numbers: button('cs-btn is-ghost is-small cs-inline-numbers', () => showNextInlineHunk(edit)),
+            tries: make('span', 'cs-inline-tries', button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: -1 })), make('span', ''), button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: 1 }))),
+            again: button('cs-btn is-small is-ghost cs-inline-again', () => sendInlineEdit(edit, true), make('span', '')), stop: button('cs-btn is-small', () => stopInlineEdit(edit)),
+            send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), take: button('cs-btn is-small is-ai', () => takeInlineEdit(edit)),
+            said: make('span', 'cs-sr')
+        };
+        parts.again.insertAdjacentHTML('afterbegin', csIcon('refresh', 16));
+        [parts.tries.firstChild, parts.tries.lastChild].forEach((step, index) => setIcon(step, index ? 'chevron-right' : 'chevron-left', 14));
+        parts.box.setAttribute('role', 'group');
+        parts.choice.setAttribute('role', 'group');
+        parts.said.setAttribute('role', 'status');
+        parts.box.append(make('div', 'cs-inline-ask', sign, field, close), parts.say,
+            make('div', 'cs-inline-foot', parts.range, parts.choice, parts.time, parts.numbers, parts.tries, make('span', 'cs-inline-actions', parts.again, parts.stop, parts.send, parts.take)), parts.said);
+        parts.host.append(parts.box);
+        field.addEventListener('input', bind(() => {
+            growInlineField(edit);
+            drawInlineCard(edit);
+        }));
+        parts.box.addEventListener('keydown', bind(event => onInlineKey(edit, event)));
+        // The menu of the editor is about the text below the card, not about what is typed here.
+        parts.host.addEventListener('contextmenu', event => event.stopPropagation());
+        const { instance } = edit;
+        parts.watch = new ResizeObserver(bindInstance(instance, () => fitInlineGap(edit)));
+        parts.watch.observe(parts.box);
+        return parts;
+    }
+
+    // One row for a wish, up to four for a longer one.
+    function growInlineField({ card: { field } }) {
+        field.style.height = 'auto';
+        const line = parseFloat(getComputedStyle(field).lineHeight) || 18;
+        const padding = field.offsetHeight - field.clientHeight + parseFloat(getComputedStyle(field).paddingTop) + parseFloat(getComputedStyle(field).paddingBottom);
+        const height = Math.min(field.scrollHeight, Math.round(4 * line + padding));
+        field.style.height = height + 'px';
+        field.style.overflowY = field.scrollHeight > height + 1 ? 'auto' : 'hidden';
+    }
+
+    function drawInlineCard(edit) {
+        const { card, model } = edit;
+        const face = inlineFace(edit);
+        const button = (element, text, title, reason = '') => {
+            setText(element, text);
+            setAttribute(element, 'title', reason || title || null);
+            setAttribute(element, 'aria-disabled', reason ? 'true' : null);
+        };
+        card.box.dataset.phase = model.phase;
+        card.box.toggleAttribute('data-wish', !!face.buttons.take && !!face.buttons.send);
+        setAttribute(card.box, 'aria-label', face.label);
+        setAttribute(card.field, 'aria-label', face.placeholder);
+        setAttribute(card.field, 'placeholder', face.placeholder);
+        setAttribute(card.close, 'title', face.close);
+        setAttribute(card.close, 'aria-label', face.close);
+
+        const [text, way] = card.say.children;
+        edit.way = face.way;
+        card.say.hidden = !face.say;
+        setAttribute(card.say, 'data-cs-tone', face.tone || null);
+        setText(text, face.say);
+        way.hidden = !face.way;
+        if (face.way) button(way, face.way.label);
+
+        setText(card.range, face.range);
+        card.range.hidden = !face.range;
+        drawInlineChoice(edit, face.choice);
+        setText(card.time, face.time);
+        card.time.hidden = !face.time;
+        card.numbers.hidden = !face.numbers;
+        if (face.numbers) {
+            const { plus, minus, text } = face.numbers;
+            card.numbers.innerHTML = `${plus ? `<b data-cs-tone="add">+${formatNumber(plus)}</b>` : ''}${minus ? `<b data-cs-tone="del">\u2212${formatNumber(minus)}</b>` : ''}`;
+            setAttribute(card.numbers, 'title', tr('codeStudio.inlineNextPart', 'Go to the next change'));
+            setAttribute(card.numbers, 'aria-label', `${text}. ${tr('codeStudio.inlineNextPart', 'Go to the next change')}`);
+        }
+        const [back, place, on] = card.tries.children;
+        card.tries.hidden = !face.tries;
+        if (face.tries) {
+            setText(place, face.tries.text);
+            [[back, 'previousAttempt', 'Previous attempt', face.tries.first], [on, 'nextAttempt', 'Next attempt', face.tries.last]].forEach(([element, key, english, end]) => {
+                const label = tr('codeStudio.inline' + key[0].toUpperCase() + key.slice(1), english);
+                setAttribute(element, 'title', label);
+                setAttribute(element, 'aria-label', label);
+                setAttribute(element, 'aria-disabled', end ? 'true' : null);
+            });
+        }
+        ['again', 'stop', 'send', 'take'].forEach(name => {
+            const look = face.buttons[name];
+            card[name].hidden = !look;
+            if (look) button(name === 'again' ? card.again.lastChild : card[name], look.text, look.title, look.reason);
+        });
+        setAttribute(card.again, 'aria-label', face.buttons.again ? face.buttons.again.text : null);
+        if (edit.told !== face.told) {
+            edit.told = face.told;
+            card.said.textContent = face.told;
+        }
+    }
+
+    // "Line | Function Get": nobody has selected anything, so both can be meant.
+    function drawInlineChoice(edit, choice) {
+        const { card } = edit;
+        card.choice.hidden = !choice;
+        if (!choice) return;
+        setAttribute(card.choice, 'aria-label', tr('codeStudio.inlineChoice', 'What the instruction is about'));
+        syncChildren(card.choice, choice.map(item => ({ key: item.id, item })), ({ item }) => studioButton('', () => chooseInlineRange(edit, item.id)), (element, { item }) => {
+            setText(element, item.label);
+            setAttribute(element, 'aria-pressed', String(item.chosen));
+        });
+    }
+
+    /* ---- Its place in the editor ---- */
+
+    function inlineViewOf({ tab, place }) {
+        const views = editorViewsOf(tab);
+        return views[place] || views[0] || null;
+    }
+
+    function mountInlineCard(edit) {
+        const view = inlineViewOf(edit);
+        const parts = inlineParts();
+        if (!view || !parts || !view.state.field(parts.field, false)) return null;
+        editorViewsOf(edit.tab).forEach(other => { if (other !== view) clearInlineView(other); });
+        const { host, box } = edit.card;
+        if (host.parentNode !== view.scrollDOM) {
+            view.csInline = edit;
+            if (!edit.held) edit.held = view.state.selection;
+            holdInlineSelection(view);
+            view.scrollDOM.prepend(host);
+            host.hidden = false;
+            placeInlineHost(edit, inlineRoom(view, minimapWidth(view)));
+            growInlineField(edit);
+        }
+        edit.height = box.offsetHeight + INLINE_ROOM.above + INLINE_ROOM.below;
+        openInlineFolds(view, edit);
+        view.dispatch({ effects: parts.show.of(inlineDrawing(edit, view)) });
+        placeInlineCard(view);
+        return view;
+    }
+
+    function clearInlineView(view) {
+        const parts = inlineParts();
+        view.csInline = null;
+        delete view.scrollDOM.dataset.inlineHeld;
+        if (parts && view.dom.isConnected && (view.state.field(parts.field, false) || parts.none) !== parts.none) view.dispatch({ effects: parts.show.of(null) });
+    }
+
+    function unmountInlineCard(edit) {
+        editorViewsOf(edit.tab).forEach(view => { if (view.csInline === edit) clearInlineView(view); });
+        edit.card.watch.disconnect();
+        edit.card.host.remove();
+    }
+
+    // The card began with a selection, and the marks of the lines say the same. So the selection is not drawn until it is another one.
+    function holdInlineSelection(view, changes) {
+        const edit = view.csInline;
+        if (changes) edit.held = edit.held.map(changes);
+        view.scrollDOM.toggleAttribute('data-inline-held', view.state.selection.eq(edit.held));
+    }
+
+    // Everything of the range has to be seen before it is changed, and what stands below it, too.
+    function openInlineFolds(view, { from, to }) {
+        const cm = state.cmModule;
+        const folds = [];
+        cm.foldedRanges(view.state).between(from, to, (start, end) => { if (start <= to && end > from) folds.push({ from: start, to: end }); });
+        // unfoldCode() asks for the line of every caret and opens what is folded there.
+        folds.forEach(fold => cm.unfoldCode({ state: view.state, lineBlockAt: () => fold, dispatch: spec => view.dispatch(spec) }));
+    }
+
+    function fitInlineGap(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit || edit.card.host.hidden) return;
+        const height = edit.card.box.offsetHeight + INLINE_ROOM.above + INLINE_ROOM.below;
+        if (!edit.card.box.offsetHeight || height === edit.height) return;
+        edit.height = height;
+        view.dispatch({ effects: inlineParts().show.of(inlineDrawing(edit, view)) });
+        placeInlineCard(view);
+    }
+
+    // Where the code begins, and how much of its width can be seen beside the minimap.
+    function inlineRoom({ scrollDOM, contentDOM, scaleX }, map = 0) {
+        const left = (contentDOM.getBoundingClientRect().left - scrollDOM.getBoundingClientRect().left) / scaleX + scrollDOM.scrollLeft;
+        return { left: Math.round(left), room: Math.max(0, Math.round(scrollDOM.clientWidth - left - map)) };
+    }
+
+    function placeInlineHost({ card: { host, box } }, { left, room }) {
+        const set = (element, name, value) => { if (element.style[name] !== value) element.style[name] = value; };
+        const right = room < NARROW_ROOM ? 8 : INLINE_ROOM.right;
+        set(host, 'left', left + 'px');
+        set(box, 'width', Math.min(INLINE_ROOM.most, room - right) + 'px');
+        const size = room < NARROW_ROOM ? 'narrow' : 'wide';
+        if (box.dataset.room !== size) box.dataset.room = size;
+    }
+
+    function placeInlineCard(view) {
+        view.requestMeasure({
+            key: 'inline-card',
+            read: () => {
+                const parts = inlineParts();
+                const gap = view.csInline && parts.gapOf(view);
+                return { top: gap ? (gap.top + view.documentPadding.top) / view.scaleY + INLINE_ROOM.above : null, room: inlineRoom(view, minimapWidth(view)) };
+            },
+            write: ({ top, room }) => {
+                const edit = view.csInline;
+                if (!edit) return;
+                const { host, box } = edit.card;
+                // Somebody has folded the block that the lines are in. It comes back with them.
+                if (host.hidden !== (top === null)) host.hidden = top === null;
+                if (top === null) return;
+                placeInlineHost(edit, room);
+                const at = Math.round(top * 100) / 100 + 'px';
+                if (box.style.top !== at) box.style.top = at;
+            }
+        });
+    }
+
+    // Below the lines that stay at the top, with as many of its own lines as fit. What can be read already stays where it is.
+    function revealInlineCard(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit) return;
+        view.requestMeasure({
+            key: 'inline-reveal',
+            read: () => inlineScroll(edit, view),
+            write: next => { if (next !== null) view.scrollDOM.scrollTop = next; }
+        });
+    }
+
+    // The scroll position that shows the card, null when it is in sight.
+    function inlineScroll(edit, view) {
+        const gap = inlineParts().gapOf(view);
+        if (!gap) return null;
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        const place = height => (height + view.documentPadding.top) / view.scaleY;
+        const highest = Math.max(0, place(gap.top) - inlineParts().topRoom(view) - 4);
+        const bottom = Math.max(place(gap.bottom), place(view.lineBlockAt(edit.to).bottom)) + 8;
+        if (highest < scrollTop) return highest;
+        return bottom > scrollTop + clientHeight ? Math.min(highest, bottom - clientHeight) : null;
+    }
+
+    // Where the changed parts of the proposal lie in the scrolled area: [top, bottom], with their new lines.
+    function inlineHunkPlaces(edit, view) {
+        const { hunks } = inlineDrawing(edit, view);
+        const { doc } = view.state;
+        const first = doc.lineAt(edit.from).number;
+        const place = height => (height + view.documentPadding.top) / view.scaleY;
+        return (hunks || []).map(({ a0, a1 }) => [place(view.lineBlockAt(doc.line(first + Math.min(a0, doc.lines - first)).from).top), place(view.lineBlockAt(doc.line(first + Math.max(a0, a1 - 1)).from).bottom)]);
+    }
+
+    // Whether somebody who takes the proposal now has it before his eyes, or at least a part of it.
+    function inlineEditInSight(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit || !inlineParts().gapOf(view)) return false;
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        const [from, to] = [scrollTop + stickyHeight(view), scrollTop + clientHeight];
+        return inlineHunkPlaces(edit, view).some(([top, bottom]) => bottom > from + 10 && top < to - 10);
+    }
+
+    // The next changed part below the ones in sight, and after the last one the first.
+    function showNextInlineHunk(edit) {
+        const view = inlineViewOf(edit);
+        if (!view) return;
+        const { scrollDOM } = view;
+        const places = inlineHunkPlaces(edit, view);
+        const next = places.find(([top]) => top > scrollDOM.scrollTop + scrollDOM.clientHeight - 30) || places[0];
+        if (next) scrollDOM.scrollTop = Math.max(0, Math.min(next[0] - stickyHeight(view) - 30, next[0] - (scrollDOM.clientHeight - (next[1] - next[0])) / 3));
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/floating-bar.js */
-    // A bar that floats at a place in the text and keeps out of the way of the cursor.
+    // A bar with a few buttons that floats at a place in the code: at a selection, or below a suggestion where there is no Tab key.
+    //
+    //   openFloatingBar(view, { className, label, items, wide, place })   { element, update(), hide(), close() }
+    //       items   [{ id, label, icon, title, tone, run }]
+    //       wide    it may also stand over the line numbers
+    //       place   ({ pane, bar }) => { left, top } | null, in the coordinates of the window. pane is what can be seen of the code,
+    //               bar the size of the bar. null: there is no good place now, the bar waits out of sight
+    //   visibleCode(view, wide)                                 { left, top, right, bottom, width } of the code that can be seen
+    //
+    // The bar never takes the keyboard: a press on it leaves the caret, the selection and the keyboard of a phone where they are.
+    // Its place is measured together with everything else in the editor, so it costs no layout of its own.
+
+    function visibleCode(view, wide = false) {
+        const box = view.scrollDOM.getBoundingClientRect();
+        const { scaleX, scaleY } = view;
+        const code = view.contentDOM.getBoundingClientRect().left + view.scrollDOM.scrollLeft * scaleX;
+        const right = box.left + (view.scrollDOM.clientWidth - minimapWidth(view)) * scaleX;
+        // The keyboard of a phone lies over the page and does not make it smaller.
+        const screen = window.visualViewport;
+        const bottom = Math.min(box.top + view.scrollDOM.clientHeight * scaleY, screen ? screen.offsetTop + screen.height : Infinity);
+        const left = wide ? box.left : Math.max(box.left, Math.min(code, right));
+        return { left, top: box.top + stickyHeight(view) * scaleY, right, bottom, width: right - left };
+    }
+
+    function openFloatingBar(view, { className = '', label, items, wide = false, place }) {
+        const element = document.createElement('div');
+        element.className = `cs-float ${className}`.trim();
+        element.setAttribute('role', 'toolbar');
+        element.setAttribute('aria-label', label);
+        element.dataset.away = '';
+        const find = bind(place);
+        ['pointerdown', 'mousedown'].forEach(name => element.addEventListener(name, event => event.preventDefault()));
+        element.addEventListener('contextmenu', event => {
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        items.forEach(({ id, label: text, icon, title, tone, run }) => {
+            const button = studioButton('cs-float-btn', run);
+            button.dataset.act = id;
+            button.tabIndex = -1; // The same is in the menu and in the search of commands.
+            button.title = title || text;
+            button.setAttribute('aria-label', text);
+            if (tone) button.dataset.csTone = tone;
+            if (icon) button.innerHTML = csIcon(icon, 15);
+            button.append(Object.assign(document.createElement('span'), { textContent: text }));
+            element.append(button);
+        });
+        const bar = {
+            element,
+            update() {
+                view.requestMeasure({
+                    key: element,
+                    read: () => {
+                        if (!element.isConnected) return null;
+                        const box = view.dom.getBoundingClientRect();
+                        const pane = visibleCode(view, wide);
+                        element.toggleAttribute('data-small', pane.width < 640 * view.scaleX);
+                        element.style.maxWidth = Math.floor(pane.width / view.scaleX) + 'px';
+                        const spot = find({ pane, bar: element.getBoundingClientRect() });
+                        return spot && { left: (spot.left - box.left) / view.scaleX, top: (spot.top - box.top) / view.scaleY };
+                    },
+                    write: spot => {
+                        element.toggleAttribute('data-away', !spot);
+                        if (!spot) return;
+                        element.style.left = Math.round(spot.left) + 'px';
+                        element.style.top = Math.round(spot.top) + 'px';
+                    }
+                });
+            },
+            hide: () => { element.dataset.away = ''; },
+            close: () => element.remove()
+        };
+        view.dom.append(element);
+        bar.update();
+        return bar;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/selection-bar.js */
-    // The bar at a selection: change, explain, repair, test and document it.
+    // The bar at a selection: change, explain, repair, test and document it. The same five are in the menu on the text and in the
+    // search of commands, so nobody needs the bar, and it never takes the keyboard. When and where it shows is in
+    // selection-bar-model.js, how it floats in floating-bar.js.
+    //
+    // state.selectionBar: { bar, end, timer, scrolled, down, waits }. down: a button of the mouse is held; waits: with a new
+    // selection. timer and scrolled bring the bar, end() ends what listens for it.
 
-    // The same entries for the menu on the text of the editor, see showCodeActionMenu(): { id, label, icon, shortcut, disabled,
-    // action }. While there are none, the menu has the ready-made tasks of the panel.
-    function selectionMenuItems() {
-        return [];
+    const SELECTION_BAR = window.CodeStudioSelectionBarModel;
+    const BAR_AFTER_POINTER_MS = 350;
+    const BAR_AFTER_KEY_MS = 700;
+    const BAR_AFTER_SCROLL_MS = 160;
+    const BAR_ENOUGH_TEXT = 300; // to see that it is more than a word
+
+    /* ---- What it does ---- */
+
+    // feature: what of Aura it needs, see aiState(). name is for the bar, label for the menu and the search.
+    const SELECTION_TASKS = [
+        {
+            id: 'ai-edit', icon: 'ai-edit', feature: 'edit', shortcut: 'Ctrl+I', name: () => tr('codeStudio.barEdit', 'Change'), label: () => tr('codeStudio.aiEdit', 'Change with Aura'),
+            run: ({ view, from, to }) => startInlineEdit(view, { from, to })
+        },
+        {
+            id: 'ai-explain', icon: 'ai-explain', feature: 'ask', name: () => tr('codeStudio.explain', 'Explain'), label: () => tr('codeStudio.barExplainLong', 'Explain the selection'),
+            words: ['what does this do', 'understand', 'erklären', 'verstehen'], run: selection => askAboutSelection(selection, 'explain', tr('codeStudio.barAskExplain', 'Explain this code to me'))
+        },
+        {
+            id: 'ai-fix', icon: 'ai-fix', feature: 'edit', name: () => tr('codeStudio.barFix', 'Fix'), label: () => tr('codeStudio.barFixLong', 'Fix the selection'),
+            words: ['repair', 'bug', 'error', 'problem', 'beheben', 'reparieren', 'fehler'], run: selection => fixSelection(selection)
+        },
+        {
+            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
+            words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'tests', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
+        },
+        {
+            id: 'ai-document', icon: 'ai-document', feature: 'edit', name: () => tr('codeStudio.barDocument', 'Document'), label: () => tr('codeStudio.barDocumentLong', 'Document the selection'),
+            words: ['comment', 'doc comment', 'docstring', 'dokumentieren', 'kommentieren'],
+            run: ({ view, from, to }) => openInlineTask(view, { from, to, send: true, instruction: tr('codeStudio.barAskDocument', 'Document this code and change nothing else') })
+        }
+    ];
+
+    // The selection of the editor with the keyboard: { tab, view, from, to }, or null.
+    function selectionForTask() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) && !tab.diff && !tab.problem ? focusedEditorView(tab) : null;
+        const range = view && view.state && view.state.selection.main;
+        return range && !range.empty ? { tab, view, from: range.from, to: range.to } : null;
     }
+
+    function selectionTaskReason({ feature }, selection = selectionForTask()) {
+        const reason = inlineReason(activeTab(), feature);
+        if (reason) return reason;
+        if (!selection) return tr('codeStudio.barNothing', 'Select some code first');
+        const { tab, view, from, to } = selection;
+        return holdsCredentials(tab.path, view.state.sliceDoc(from, to)) ? errorText(aiError('ai_secret_file', 422)) : '';
+    }
+
+    function runSelectionTask(task, selection = selectionForTask()) {
+        closeSelectionBar();
+        const reason = selectionTaskReason(task, selection);
+        if (reason) flashStatus(reason);
+        else task.run(selection);
+    }
+
+    // The panel gets whole lines, because half a line tells nobody much. intent: the code of these answers does not take the place
+    // of the selection.
+    function askAboutSelection({ tab, from, to }, intent, text) {
+        askAura({ text, intent, mode: intent === 'tests' ? 'agent' : 'ask', send: true, attachments: [inlineAttachment(tab, INLINE_MODEL.wholeLines(tabDoc(tab), from, to))] });
+    }
+
+    function problemsOfSelection({ tab, from, to }) {
+        const { first, last } = INLINE_MODEL.wholeLines(tabDoc(tab), from, to);
+        return problemsForFile(tab.path).filter(problem => problem.severity !== 'info' && problem.line <= last && (problem.endLine || problem.line) >= first);
+    }
+
+    function fixSelection({ tab, view, from, to }) {
+        const diagnostics = problemsOfSelection({ tab, from, to }).map(({ line, message, source }) => ({ line, message, source }));
+        openInlineTask(view, {
+            from, to, diagnostics, send: true,
+            instruction: diagnostics.length ? tr('codeStudio.barAskFixProblems', 'Fix the reported problems') : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
+        });
+    }
+
+    // For the menu on the text, see showCodeActionMenu(). Without a selection it has the ready-made tasks for the whole file.
+    function selectionMenuItems() {
+        const selection = selectionForTask();
+        return !selection ? [] : SELECTION_TASKS.map(task => {
+            const { id, icon, shortcut } = task;
+            const reason = selectionTaskReason(task, selection);
+            return { id, label: task.label(), icon, shortcut, disabled: !!reason, reason, action: bind(() => runSelectionTask(task, selection)) };
+        });
+    }
+
+    registerStudioCommands('ai', SELECTION_TASKS.filter(({ words }) => words).map(task => {
+        const { id, icon, words } = task;
+        return [id, task.label, { icon, scope: 'editor', writes: true, words, why: () => selectionTaskReason(task), when: () => !selectionTaskReason(task), run: () => runSelectionTask(task) }];
+    }));
+
+    /* ---- When it shows ---- */
+
+    function selectionBarMemory() {
+        return state.selectionBar || (state.selectionBar = { bar: null, end: null, timer: 0, scrolled: 0, down: false, waits: false });
+    }
+
+    function planSelectionBar(tab, view, wait) {
+        const memory = selectionBarMemory();
+        clearTimeout(memory.timer);
+        memory.timer = setTimeout(bind(() => openSelectionBar(tab, view)), wait);
+    }
+
+    function watchSelection(tab, { view, state: now, transactions, selectionSet, docChanged, focusChanged, geometryChanged }) {
+        const memory = selectionBarMemory();
+        if (!docChanged && !selectionSet && !(focusChanged && !view.hasFocus)) {
+            if (memory.bar && geometryChanged) memory.bar.update();
+            return;
+        }
+        if (memory.bar || memory.timer) closeSelectionBar();
+        memory.waits = false;
+        // Only what a hand has selected. A match of the search and a jump select something, too.
+        if (docChanged || !selectionSet || now.selection.main.empty || !transactions.some(item => item.isUserEvent('select') && !item.isUserEvent('select.search'))) return;
+        if (memory.down) memory.waits = true;
+        else planSelectionBar(tab, view, BAR_AFTER_KEY_MS);
+    }
+
+    function openSelectionBar(tab, view) {
+        const memory = selectionBarMemory();
+        memory.timer = 0;
+        if (memory.down || !view.dom.isConnected) return;
+        const { doc, selection } = view.state;
+        const { from, to } = selection.main;
+        const target = { tab, view, from, to };
+        const wanted = SELECTION_BAR.wantsBar({
+            on: editorSettings().aiSelectionBar, writable: canWrite(), editor: tab === activeTab() && isSourceTab(tab) && !tab.problem, secret: holdsCredentials(tab.path, ''),
+            focus: view.hasFocus, composing: view.composing, card: !!tab.inlineEdit, carets: selection.ranges.length, whole: from === 0 && to === doc.length,
+            text: doc.sliceString(from, Math.min(to, from + BAR_ENOUGH_TEXT))
+        });
+        // What cannot work now is in the menu, with its reason. A bar of grey buttons only stands in the way.
+        const tasks = wanted ? SELECTION_TASKS.filter(task => !selectionTaskReason(task, target)) : [];
+        if (!tasks.length) return;
+        const problems = problemsOfSelection(target).length;
+        const touch = matchMedia('(pointer: coarse)').matches;
+        memory.bar = openFloatingBar(view, {
+            className: 'cs-selection-bar', wide: touch, label: tr('codeStudio.barLabel', 'What Aura can do with the selection'), place: size => placeSelectionBar(target, size, touch),
+            items: tasks.map(task => {
+                const { id, icon } = task;
+                const marked = id === 'ai-fix' && problems > 0;
+                return {
+                    id, label: task.name(), icon, tone: marked ? 'warning' : '', run: () => runSelectionTask(task, target),
+                    title: marked ? countedText('codeStudio.barProblems', ['Fix 1 problem', '', 'Fix {{count}} problems'], problems) : [task.label(), task.shortcut && `(${shortcutText(task.shortcut)})`].filter(Boolean).join(' ')
+                };
+            })
+        });
+        memory.end = followSelectionBar(memory, view.scrollDOM);
+    }
+
+    // It is away while the code moves below it, and comes back at its new place.
+    function followSelectionBar(memory, scroller) {
+        const { bar } = memory;
+        const screen = window.visualViewport;
+        const scroll = bind(() => {
+            clearTimeout(memory.scrolled);
+            memory.scrolled = setTimeout(bind(() => {
+                memory.scrolled = 0;
+                bar.update();
+            }), BAR_AFTER_SCROLL_MS);
+            bar.hide();
+        });
+        scroller.addEventListener('scroll', scroll, { passive: true });
+        if (screen) screen.addEventListener('resize', bar.update);
+        return () => {
+            scroller.removeEventListener('scroll', scroll);
+            if (screen) screen.removeEventListener('resize', bar.update);
+        };
+    }
+
+    // true when there was one.
+    function closeSelectionBar() {
+        const memory = selectionBarMemory();
+        const { bar, end } = memory;
+        clearTimeout(memory.timer);
+        clearTimeout(memory.scrolled);
+        Object.assign(memory, { bar: null, end: null, timer: 0, scrolled: 0 });
+        if (!bar) return false;
+        end();
+        bar.close();
+        return true;
+    }
+
+    /* ---- Where ---- */
+
+    // The box of a place on the screen, also of one that is not drawn.
+    function boxOfPlace(view, pos, side) {
+        const box = view.coordsAtPos(pos, side);
+        if (box) return box;
+        const { top, bottom } = view.lineBlockAt(pos);
+        const { left } = view.contentDOM.getBoundingClientRect();
+        return { left, right: left, top: view.documentTop + top * view.scaleY, bottom: view.documentTop + bottom * view.scaleY };
+    }
+
+    function placeSelectionBar({ view, from, to }, { pane, bar }, dock) {
+        if (selectionBarMemory().scrolled) return null;
+        const { doc } = view.state;
+        const ends = SELECTION_BAR.linesOf(doc, from, to);
+        const first = boxOfPlace(view, ends.from, 1);
+        const last = boxOfPlace(view, ends.to, -1);
+        const line = doc.lineAt(ends.to);
+        // Below the last line it stands where the text of that line begins.
+        const begin = line.from <= from ? first : view.coordsAtPos(line.from + /^\s*/.exec(line.text)[0].length, 1) || last;
+        const widget = shellPart('[data-find-widget]');
+        return SELECTION_BAR.placeBar({ first, last: { ...last, left: begin.left }, pane, bar, dock, blocked: widget && !widget.hidden ? [widget.getBoundingClientRect()] : [] });
+    }
+
+    /* ---- The editor ---- */
+
+    registerEditorExtension('selection-bar', {
+        order: 40,
+        create: (tab, cm) => [
+            cm.EditorView.updateListener.of(bind(update => watchSelection(tab, update))),
+            // Escape takes only the bar away. It comes back with another selection.
+            cm.Prec.high(cm.keymap.of([{ key: 'Escape', run: bind(() => closeSelectionBar()) }])),
+            cm.EditorView.domEventHandlers({
+                pointerdown: bind((event, view) => {
+                    const memory = selectionBarMemory();
+                    closeSelectionBar();
+                    memory.waits = false;
+                    if (event.button) return; // A menu comes instead.
+                    memory.down = true;
+                    const ends = ['pointerup', 'pointercancel'];
+                    const up = bind(() => {
+                        ends.forEach(name => window.removeEventListener(name, up, true));
+                        memory.down = false;
+                        if (memory.waits) planSelectionBar(tab, view, BAR_AFTER_POINTER_MS);
+                        memory.waits = false;
+                    });
+                    ends.forEach(name => window.addEventListener(name, up, true));
+                }),
+                contextmenu: bind(() => { closeSelectionBar(); })
+            })
+        ]
+    });
+
+    on('settings', () => { if (state.selectionBar && !editorSettings().aiSelectionBar) closeSelectionBar(); });
 
 ;
 /* ui/js/desktop/apps/code-studio/checkpoint-actions.js */
@@ -54577,7 +56963,10 @@
             }
         }
         const none = { place: -1, look: '', drawn: Decoration.none };
-        const draw = (place, look, doc) => ({ place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side: 10 }).range(doc.lineAt(place).to)]) });
+        const draw = (place, look, doc) => {
+            const { at, side } = rowBelow(doc.lineAt(place), doc, -200); // Behind the line it would cost the line break, see there.
+            return { place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side }).range(at)]) };
+        };
         const field = StateField.define({
             create: () => none,
             update(value, transaction) {
@@ -54629,9 +57018,14 @@
         view.dispatch({ effects: parts.set.of({ place: from, look: cardLook() }) });
         view.requestMeasure({
             key: 'finding-card',
-            read: () => ({ block: view.lineBlockAt(Math.min(from, view.state.doc.length)), top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top }),
-            write: ({ block, top, height, pad }) => {
-                const next = Math.min(block.bottom + pad + 12 - height, block.top + pad - 8);
+            read: () => {
+                const { doc } = view.state;
+                const { from: start, to } = doc.lineAt(Math.min(from, doc.length));
+                // The card stands in the block of the next line.
+                return { block: view.lineBlockAt(start), bottom: view.lineBlockAt(Math.min(to + 1, doc.length)).bottom, top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: ({ block, bottom, top, height, pad }) => {
+                const next = Math.min(bottom + pad + 12 - height, block.top + pad - 8);
                 if (next > top) view.scrollDOM.scrollTop = next;
             }
         });
@@ -57151,13 +59545,48 @@
     const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
     const idOf = (item, index) => (isObject(item) && typeof item.id === 'string' && item.id.trim() ? item.id : '#' + (index + 1));
 
-    // The line a broken JSON text breaks in, 0 when the browser does not say it.
-    function errorLine(text, error) {
-        const message = String(error && error.message || '');
-        const line = /\bline (\d+)/.exec(message);
-        const position = /\bposition (\d+)/.exec(message);
-        if (line) return Number(line[1]);
-        return position ? text.slice(0, Number(position[1])).split('\n').length : /end of|unterminated/i.test(message) ? text.trimEnd().split('\n').length : 0;
+    // The line a broken JSON text breaks in. Browsers say it for some mistakes only, and for the most common ones, a comma or
+    // a comment too many, they do not.
+    function errorLine(text) {
+        const skip = pattern => {
+            pattern.lastIndex = at;
+            const found = pattern.test(text);
+            if (found) at = pattern.lastIndex;
+            return found;
+        };
+        const need = pattern => { if (!skip(pattern)) throw new SyntaxError(); };
+        const space = () => skip(/[ \t\r\n]*/y);
+        const STRING = /"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+        const list = (end, one) => {
+            space();
+            if (skip(end)) return;
+            do {
+                one();
+                space();
+            } while (skip(/,/y));
+            need(end);
+        };
+        const value = () => {
+            space();
+            if (skip(/\{/y)) {
+                list(/\}/y, () => {
+                    space();
+                    need(STRING);
+                    space();
+                    need(/:/y);
+                    value();
+                });
+            } else if (skip(/\[/y)) list(/\]/y, value);
+            else if (!skip(STRING)) need(/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y);
+        };
+        let at = 0;
+        try {
+            value();
+            space();
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) return 0; // nested deeper than anybody writes
+        }
+        return text.slice(0, Math.min(at + 1, text.trimEnd().length)).split('\n').length;
     }
 
     // One entry as the file has it, with a value for every field. null when there is nothing to start.
@@ -57179,7 +59608,7 @@
         const source = String(text == null ? '' : text).replace(/^\uFEFF/, '');
         if (!source.trim()) return { entries: [], problems: [], config: { version: VERSION, entries: [] } };
         let raw;
-        try { raw = JSON.parse(source); } catch (error) { return { entries: [], problems: [{ kind: 'syntax', line: errorLine(source, error) }], config: null }; }
+        try { raw = JSON.parse(source); } catch (_) { return { entries: [], problems: [{ kind: 'syntax', line: errorLine(source) }], config: null }; }
         if (!isObject(raw) || (raw.entries !== undefined && !Array.isArray(raw.entries))) return { entries: [], problems: [{ kind: 'syntax', line: 1 }], config: null };
         const items = raw.entries || [];
         const newer = Number(raw.version) > VERSION;
@@ -57195,9 +59624,12 @@
         return { entries, problems, config: newer ? null : { ...raw, entries: items } };
     }
 
+    // Where the entry with this id stands, -1 when nobody has it.
+    function indexOfEntry(config, id) { return config.entries.findIndex((item, index) => idOf(item, index) === id); }
+
     // The same configuration with one entry changed or, when nobody has its id, with one more at the end.
     function withEntry(config, entry) {
-        const at = config.entries.findIndex((item, index) => idOf(item, index) === entry.id);
+        const at = indexOfEntry(config, entry.id);
         const entries = config.entries.slice();
         if (at < 0) entries.push(entry);
         else entries[at] = { ...entries[at], ...entry };
@@ -57219,7 +59651,385 @@
 
     function newEntryId(random = Math.random) { return 'r_' + Array.from({ length: 6 }, () => Math.floor(random() * 36).toString(36)).join(''); }
 
-    return { CONFIG_NAME, parseRunConfig, withEntry, withoutEntry, serializeRunConfig, ownEntries, newEntryId };
+    return { CONFIG_NAME, parseRunConfig, indexOfEntry, withEntry, withoutEntry, serializeRunConfig, ownEntries, newEntryId };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-start-model.js */
+/* The rules before a program starts, and what the dialog for an own entry checks and writes:
+     startPrint()                      the fingerprint a user has agreed to: command, folder and environment
+     showHidden()                      a command with every character nobody would see made visible
+     looksLikeWork()                   whether starting again would throw a long calculation away
+     missingProgram()                  which program a run did not find
+     draftOf(), checkDraft(), itemOfDraft(), changeConfig()   the dialog and the file .code-studio/run.json
+   Problems are codes; run-dialog.js has the words. Pure functions without DOM access. Runs in the code-studio bundle
+   (window.CodeStudioRunStart, behind run-config.js) and under node (run-start-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunStart = api;
+})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG) => {
+    'use strict';
+
+    const LONG_MS = 10 * 60 * 1000;
+    // The limits of the server, so that the field can say it before the start fails.
+    const MAX_COMMAND = 100 * 1024;
+    const MAX_ENV = 50;
+    const MAX_ENV_BYTES = 32 * 1024;
+    const MAX_ENTRIES = 200;
+    const NUL = String.fromCharCode(0);
+    const ROOT = '/workspace';
+
+    /* ---- What the user has agreed to ---- */
+
+    // SHA-256. crypto.subtle is missing on a page without https, and a short checksum would let a project prepare two
+    // commands with the same one.
+    const ROUND = [];
+    const START = [];
+    for (let number = 2; ROUND.length < 64; number += 1) {
+        let prime = true;
+        for (let divisor = 2; divisor * divisor <= number; divisor += 1) if (number % divisor === 0) prime = false;
+        if (!prime) continue;
+        const part = root => { const value = number ** (1 / root); return ((value - Math.floor(value)) * 0x100000000) | 0; };
+        if (START.length < 8) START.push(part(2));
+        ROUND.push(part(3));
+    }
+
+    function sha256(text) {
+        const bytes = new TextEncoder().encode(text);
+        const size = ((bytes.length + 72) >> 6) << 6;
+        const data = new Uint8Array(size);
+        data.set(bytes);
+        data[bytes.length] = 0x80;
+        const view = new DataView(data.buffer);
+        view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000));
+        view.setUint32(size - 4, (bytes.length << 3) >>> 0);
+        const turn = (value, by) => (value >>> by) | (value << (32 - by));
+        const hash = START.slice();
+        const words = new Int32Array(64);
+        for (let at = 0; at < size; at += 64) {
+            for (let i = 0; i < 16; i += 1) words[i] = view.getInt32(at + i * 4);
+            for (let i = 16; i < 64; i += 1) {
+                const [a, b] = [words[i - 15], words[i - 2]];
+                words[i] = (words[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + words[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10))) | 0;
+            }
+            let [a, b, c, d, e, f, g, h] = hash;
+            for (let i = 0; i < 64; i += 1) {
+                const first = (h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + words[i]) | 0;
+                const second = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+                [h, g, f, e, d, c, b, a] = [g, f, e, (d + first) | 0, c, b, a, (first + second) | 0];
+            }
+            [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
+        }
+        return hash.map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    // spec: { command, dir, env } as startRun() takes it. What the entry is called and what happens afterwards changes nothing.
+    function startPrint({ command, dir, env }) {
+        return sha256(JSON.stringify([String(command), String(dir || ''), Object.keys(env || {}).sort().map(name => [name, String(env[name])])]));
+    }
+
+    // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
+    // this page has made itself. entryKey() cuts a long key, and what was cut off could have been the sign of an own one.
+    function isOwnKey(key) { return /\|own:/.test(String(key || '')) || String(key || '').length >= 188; }
+
+    // => [{ text }] and [{ sign: 'U+202E' }] in turn. A line break and a tab stay what they are.
+    function showHidden(text) {
+        const parts = [];
+        let plain = '';
+        for (const char of String(text)) {
+            if (char === '\n' || char === '\t' || !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{DI}]/u.test(char)) {
+                plain += char;
+                continue;
+            }
+            if (plain) parts.push({ text: plain });
+            plain = '';
+            parts.push({ sign: 'U+' + char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') });
+        }
+        if (plain) parts.push({ text: plain });
+        return parts;
+    }
+
+    /* ---- What runs already, and what is missing ---- */
+
+    // A server has a port and is meant to be started again. What has worked for so long without one is probably calculating.
+    function looksLikeWork(run, now, ports) { return RUNS.isActive(run) && !run.stopping && !ports.length && RUNS.lasted(run, now) >= LONG_MS; }
+
+    // The program a shell or make has looked for in vain, else the one the command begins with. output: the text of the run.
+    function missingProgram(run, output = '') {
+        const lines = String(output).trimEnd().split('\n').slice(-40).reverse();
+        for (const line of lines) {
+            const found = /(?:^|[\s:])([\w.@+/-]+): (?:command )?not found\s*$/.exec(line) || /command not found: ([\w.@+/-]+)\s*$/.exec(line)
+                || /^make(?:\[\d+\])?: ([\w.@+/-]+): No such file or directory\s*$/.exec(line) || /^env: .?([\w.@+-]+).?: No such file or directory\s*$/.exec(line);
+            if (found) return found[1].split('/').pop();
+        }
+        return RUNS.programOf(run).split('/').pop();
+    }
+
+    /* ---- The dialog ---- */
+
+    // entry: an own one, a found one that becomes an own copy, or null. dir: the folder a new one is for.
+    function draftOf(entry, dir = '') {
+        const own = !!entry && entry.kind === 'own';
+        const env = entry && entry.env || {};
+        return {
+            name: own ? entry.name : entry ? entry.label : '', command: entry ? entry.command : '', dir: entry ? (entry.cwd === undefined ? entry.dir : entry.cwd) : dir,
+            env: Object.keys(env).map(name => ({ name, value: env[name] })), again: own ? entry.again : 'restart', preview: own ? entry.preview : 'ask'
+        };
+    }
+
+    // A folder as people type it, from the workspace on: '' is the workspace itself, null lies outside. roots: what the
+    // workspace is called on its computer.
+    function folderOf(text, roots = []) {
+        let path = String(text || '').trim();
+        const inside = [ROOT, ...roots].filter(Boolean).map(name => name.replace(/\/+$/, '')).find(name => path === name || path.startsWith(name + '/'));
+        if (inside !== undefined) path = path.slice(inside.length);
+        else if (/^[/~]/.test(path)) return path === '/' ? '' : null;
+        const parts = [];
+        for (const part of path.split('/')) {
+            if (part === '..') {
+                if (!parts.length) return null;
+                parts.pop();
+            } else if (part && part !== '.') parts.push(part);
+        }
+        return parts.join('/');
+    }
+
+    // The folder that holds the file for a new entry: the project the program runs in, else the workspace.
+    function homeOf(dir, projects) {
+        const inside = home => home === '' || dir === home || dir.startsWith(home + '/');
+        return projects.map(project => project.dir).filter(inside).sort((a, b) => b.length - a.length)[0] || '';
+    }
+
+    // others: the names of the other entries in the file. folder: folderOf() of the typed one.
+    // => { name, command, dir, env, rows }, codes or '': rows has one for each variable, env is about all of them.
+    function checkDraft(draft, { others = [], folder = '' } = {}) {
+        const same = text => RUNS.cleanLabel(text, 200).toLocaleLowerCase();
+        const bytes = text => new TextEncoder().encode(text).length;
+        const used = draft.env.filter(row => row.name.trim() || row.value);
+        const names = used.map(row => row.name.trim());
+        return {
+            name: same(draft.name) && others.some(other => same(other) === same(draft.name)) ? 'taken' : '',
+            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytes(draft.command) > MAX_COMMAND ? 'long' : '',
+            dir: folder === null ? 'outside' : folder.includes(NUL) ? 'missing' : '',
+            env: used.length > MAX_ENV ? 'many' : used.reduce((sum, row) => sum + bytes(row.name.trim()) + bytes(row.value) + 1, 0) > MAX_ENV_BYTES ? 'long' : '',
+            rows: draft.env.map(row => {
+                const name = row.name.trim();
+                if (!name) return row.value ? 'nameless' : '';
+                if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return 'name';
+                if (/^AURAGO_/i.test(name)) return 'reserved';
+                if (names.indexOf(name) !== names.lastIndexOf(name)) return 'twice';
+                return row.value.includes(NUL) ? 'signs' : '';
+            })
+        };
+    }
+
+    // The lines of an .env file as [{ name, value }], [] when the text is none.
+    function variablesOf(text) {
+        const lines = String(text).split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+        const found = lines.map(line => /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line));
+        if (!found.length || found.includes(null)) return [];
+        return found.map(([, name, value]) => {
+            const quoted = /^(["'])(.*)\1(?:\s+#.*)?$/.exec(value);
+            return { name, value: quoted ? quoted[2] : value.replace(/\s+#.*$/, '') };
+        });
+    }
+
+    // What people call a password. The dialog reminds them that everybody who has the project can read the file.
+    function looksSecret(name) { return /(?:TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|(?:^|_)(?:KEY|PASS|PWD)(?:_|$)|APIKEY)/i.test(name); }
+
+    // The entry as the file has it. home: the folder of the file, from which the folder of the entry counts.
+    function itemOfDraft(draft, id, home, folder) {
+        const inside = home === '' ? folder : folder === home ? '' : folder.startsWith(home + '/') ? folder.slice(home.length + 1) : ROOT + (folder ? '/' + folder : '');
+        const env = {};
+        draft.env.forEach(row => { if (row.name.trim()) env[row.name.trim()] = row.value; });
+        return { id, name: draft.name.trim(), command: draft.command.trim(), cwd: inside, env, again: draft.again, preview: draft.preview };
+    }
+
+    // The same entry, whatever order its fields have.
+    function sameItem(a, b) {
+        const text = item => JSON.stringify(['name', 'command', 'cwd', 'again', 'preview'].map(field => item[field]).concat(Object.keys(item.env).sort().map(name => [name, item.env[name]])));
+        return !!a && !!b && text(a) === text(b);
+    }
+
+    // One change in the text of the file as it is now. change:
+    //   id       of the entry; before: the entry the user has seen, null for a new one
+    //   item     what it becomes, null takes it away
+    //   force    the user has seen that somebody else changed it too
+    //   raw, at  puts a deleted one back where it was
+    // => { kind: 'ok', text, id, raw, at }            raw and at: what was there, to bring it back
+    //    { kind: 'broken', line } or { kind: 'newer' }  nothing may be written
+    //    { kind: 'changed' } or { kind: 'gone' }        somebody else was faster
+    //    { kind: 'full' }
+    function changeConfig(text, { id, before = null, item = null, force = false, raw = null, at = -1 }) {
+        const { entries, problems, config } = RUN_CONFIG.parseRunConfig(text);
+        if (!config) return problems[0].kind === 'version' ? { kind: 'newer' } : { kind: 'broken', line: problems[0].line };
+        const list = config.entries.slice();
+        const index = RUN_CONFIG.indexOfEntry(config, id);
+        const now = entries.find(entry => entry.id === id);
+        const write = extra => ({ kind: 'ok', id, text: indented(RUN_CONFIG.serializeRunConfig({ ...config, entries: list }), text), ...extra });
+        if (raw) {
+            if (index >= 0) return write({});
+            list.splice(at < 0 ? list.length : Math.min(at, list.length), 0, raw);
+            return write({});
+        }
+        if (before && !force && index >= 0 && !sameItem(now, before)) return { kind: 'changed' };
+        if (!item) return index < 0 ? write({}) : write({ raw: list.splice(index, 1)[0], at: index });
+        if (before && !force && index < 0) return { kind: 'gone' };
+        if (index < 0 && list.length >= MAX_ENTRIES) return { kind: 'full' };
+        // An entry somebody wrote by hand may have no id. Its place would be one only until the next one comes before it.
+        const lasting = id.startsWith('#') ? RUN_CONFIG.newEntryId() : id;
+        if (index < 0) list.push({ ...withoutDefaults(item, {}), id: lasting });
+        else {
+            const old = list[index];
+            // Values this version cannot read stay, unless the user has given the name a value of its own.
+            const kept = Object.entries(old.env && typeof old.env === 'object' ? old.env : {}).filter(([name, value]) => !(now && Object.hasOwn(now.env, name)) && value !== undefined);
+            list[index] = { ...old, ...withoutDefaults({ ...item, env: { ...Object.fromEntries(kept), ...item.env } }, old), id: lasting };
+        }
+        return write({ id: lasting });
+    }
+
+    // What goes without saying is only written where the file says it already.
+    function withoutDefaults(item, old) {
+        const known = { name: '', cwd: '', env: {}, again: 'restart', preview: 'ask' };
+        return Object.fromEntries(Object.entries(item).filter(([field, value]) => Object.hasOwn(old, field) || !Object.hasOwn(known, field) || JSON.stringify(value) !== JSON.stringify(known[field])));
+    }
+
+    // In the indentation the file has already, so that Git shows only what has changed.
+    function indented(written, before) {
+        const found = /\n([ \t]+)\S/.exec(String(before || ''));
+        return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
+    }
+
+    return { LONG_MS, sha256, startPrint, isOwnKey, showHidden, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-crash-model.js */
+/* Where a program fell over: the places a crash prints, for the list of problems. A compiler names one place for each message
+   and parseDiagnosticOutput() of problems.js knows those; a crash prints one message and all the calls that led to it, and
+   only the first one inside the project helps. Pure functions without DOM access. Runs in the code-studio bundle
+   (window.CodeStudioRunCrash) and under node (run-crash-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunCrash = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MAX_FRAMES = 60;
+    const MAX_LINE = 4000; // No crash prints a place in a longer one, and rows that were wrapped can make a line of megabytes.
+    const JS_FRAME = /^\s+at (?:.*\()?((?:file:\/\/)?[^\s()][^()]*?):(\d+):(\d+)\)?$/;
+    const GO_FRAME = /^\t(\S.*?):(\d+)(?: \+0x[0-9a-f]+)?$/;
+    const PYTHON_FRAME = /^\s*File "([^"]+)", line (\d+)/;
+    const PYTHON_ERROR = /^(?:\w+\.)*\w*(?:Error|Exception|Exit|Interrupt|Warning|Iteration)\b(?::.*)?$/;
+    const RUST_HEAD = "thread '";
+    const RUST_PANICKED = ' panicked at ';
+
+    // => { crashes: [{ message, places: [{ path, line, column }] }], rest }
+    //   places   the best one first: where it happened, then who called it
+    //   rest     the output without the crashes, for the parser of the compilers
+    function crashesIn(output) {
+        const lines = String(output || '').split('\n').map(line => shorten(line.trimEnd()));
+        const crashes = [];
+        const rest = [];
+        for (let at = 0; at < lines.length;) {
+            const found = pythonCrash(lines, at) || goCrash(lines, at) || jsCrash(lines, at) || rustCrash(lines, at);
+            if (found && found.crash) crashes.push(found.crash);
+            else rest.push(...lines.slice(at, found ? found.end : at + 1));
+            at = found ? found.end : at + 1;
+        }
+        return { crashes, rest: rest.join('\n') };
+    }
+
+    // The sign at the end keeps the cut from looking like a place.
+    function shorten(line) { return line.length > MAX_LINE ? line.slice(0, MAX_LINE) + '…' : line; }
+
+    // The calls come first, the one that failed is the last of them, and then the message.
+    function pythonCrash(lines, from) {
+        const headed = lines[from] === 'Traceback (most recent call last):';
+        if (!headed && !PYTHON_FRAME.test(lines[from])) return null;
+        const places = [];
+        let at = from + (headed ? 1 : 0);
+        for (; at < lines.length && (/^\s/.test(lines[at]) || !lines[at]); at += 1) {
+            const frame = PYTHON_FRAME.exec(lines[at]);
+            if (frame) places.unshift(place(frame[1], frame[2]));
+        }
+        // It is none, and neither is anything that begins further down in it.
+        if (at >= lines.length || !places.length || !PYTHON_ERROR.test(lines[at])) return { crash: null, end: Math.max(at, from + 1) };
+        return { crash: { message: lines[at], places: places.slice(0, MAX_FRAMES) }, end: at + 1 };
+    }
+
+    // "panic: boom", perhaps a signal and an empty line, then a function and its place in turn. Only the first goroutine is the
+    // one that failed.
+    function goCrash(lines, from) {
+        const panic = /^(?:panic|fatal error): (.+)$/.exec(lines[from]);
+        if (!panic) return null;
+        const places = [];
+        let at = from + 1;
+        let first = true;
+        while (at < lines.length && !/^goroutine \d+ /.test(lines[at]) && at - from < 8) at += 1;
+        if (!/^goroutine \d+ /.test(lines[at] || '')) return null;
+        for (at += 1; at < lines.length; at += 1) {
+            const line = lines[at];
+            const frame = GO_FRAME.exec(line);
+            if (frame && first) places.push(place(frame[1], frame[2]));
+            else if (!line || /^goroutine \d+ /.test(line)) first = false;
+            else if (!frame && !/^\S.*\)$|^created by /.test(line)) break;
+        }
+        return { crash: places.length ? { message: lines[from].replace(/ \[recovered\].*$/, ''), places: places.slice(0, MAX_FRAMES) } : null, end: at };
+    }
+
+    // The message stands above the calls and may have several lines; the first is enough.
+    function jsCrash(lines, from) {
+        const message = /^(?:Uncaught )?((?:\w+\.)*\w*(?:Error|Exception)(?: \[\w+\])?(?::.*)?)$/.exec(lines[from]);
+        if (!message) return null;
+        let at = from + 1;
+        while (at < lines.length && at - from < 12 && !JS_FRAME.test(lines[at])) {
+            if (/^\s+at /.test(lines[at])) break;
+            at += 1;
+        }
+        const places = [];
+        for (; at < lines.length && /^\s+at /.test(lines[at]); at += 1) {
+            const frame = JS_FRAME.exec(lines[at]);
+            if (frame) places.push(place(frame[1], frame[2], frame[3]));
+        }
+        // A file that cannot even be read has only the calls of Node.js itself. Its own place stands above the line that is shown.
+        const above = lines.slice(Math.max(0, from - 8), from).map(line => /^((?:file:\/\/)?\/\S.*):(\d+)$/.exec(line)).filter(Boolean).pop();
+        if (above) places.push(place(above[1], above[2]));
+        return places.length ? { crash: { message: message[1], places: places.slice(0, MAX_FRAMES) }, end: at } : null;
+    }
+
+    // The message stands in front of the place, or since Rust 1.73 in the line below it.
+    function rustCrash(lines, from) {
+        const panic = rustPanic(lines[from]);
+        if (!panic) return null;
+        const after = panic.message === null;
+        return { crash: { message: (after ? lines[from + 1] : panic.message) || 'panic', places: [panic.place] }, end: from + (after ? 2 : 1) };
+    }
+
+    // "thread 'main' panicked at 'boom', src/main.rs:4:5" or "thread 'main' (7) panicked at src/main.rs:4:5:". One expression for
+    // all of it would try every quote with every other one. This looks at each sign once: the head, the place from the end, and
+    // what is between them.
+    function rustPanic(line) {
+        if (!line.startsWith(RUST_HEAD)) return null;
+        let at = line.indexOf(RUST_PANICKED, RUST_HEAD.length);
+        while (at >= 0 && !/'(?: \(\d{1,20}\))?$/.test(line.slice(Math.max(RUST_HEAD.length, at - 24), at))) at = line.indexOf(RUST_PANICKED, at + 1);
+        if (at < 0) return null;
+        const said = line.slice(at + RUST_PANICKED.length);
+        const end = /:(\d{1,9}):(\d{1,9}):?$/.exec(said.slice(-24));
+        if (!end) return null;
+        const before = said.slice(0, said.length - end[0].length);
+        const quote = before.startsWith("'") ? before.lastIndexOf("', ") : 0;
+        const path = quote > 0 ? before.slice(quote + 3) : before;
+        return path ? { message: quote > 0 ? before.slice(1, quote) : null, place: place(path, end[1], end[2]) } : null;
+    }
+
+    function place(path, line, column = 1) { return { path: path.replace(/^file:\/\//, ''), line: Number(line), column: Number(column) }; }
+
+    return { crashesIn };
 });
 
 ;
@@ -58397,22 +61207,130 @@
     });
 
 ;
+/* ui/js/desktop/apps/code-studio/run-ask.js */
+    // The questions before a program starts. launchRun() asks them, so they are the same for every way to start something.
+    //   mayStart(spec)          resolves with true when the command may run. An entry of .code-studio/run.json came with the
+    //                           project, perhaps from somebody else, and can hold any command under any name. So it is shown
+    //                           once in this form before it starts, and again after every change
+    //   agreeToStart(spec)      the user has just written it here, so there is nothing to ask
+    //   askAboutLongRun(run)    resolves with 'again', 'beside' or 'cancel'
+    //   askForRun(open)         opens a dialog that goes when the window turns to another workspace
+    // What the user has agreed to is kept in this browser: for each workspace the fingerprint of the last form of an entry
+    // (startPrint() in run-start-model.js), never its text.
+
+    const RUN_START = window.CodeStudioRunStart;
+    const RUN_AGREED_KEY = 'aurago.codeStudio.runAgreed';
+    const RUN_AGREED_MAX = 200;
+    let runAgreedHere = {};    // for a browser that stores nothing
+
+    function runAgreements() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(RUN_AGREED_KEY) || 'null');
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+        } catch (_) { /* Then it is only known until the page is left. */ }
+        return runAgreedHere;
+    }
+
+    function runAgreement(key) {
+        const mine = runAgreements()[state.workspaceId];
+        return mine && Object.hasOwn(mine, key) ? mine[key] : '';
+    }
+
+    function agreeToStart(spec) {
+        const all = runAgreements();
+        const mine = Object.entries(all[state.workspaceId] || {}).filter(([key]) => key !== spec.entry);
+        runAgreedHere = { ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) };
+        try { localStorage.setItem(RUN_AGREED_KEY, JSON.stringify(runAgreedHere)); } catch (_) { /* see above */ }
+    }
+
+    async function mayStart(wanted) {
+        const own = wanted.own === undefined ? RUN_START.isOwnKey(wanted.entry) : wanted.own;
+        if (!own) return true;
+        const spec = { ...wanted, command: wanted.command === undefined ? (wanted.argv || []).map(RUNS.shellQuote).join(' ') : wanted.command };
+        const known = runAgreement(spec.entry);
+        if (known === RUN_START.startPrint(spec)) return true;
+        const instance = state;
+        const ask = requestsOf(instance);
+        if (!await askFirstStart(spec, !!known) || !ask.here()) return false;
+        runWithInstance(instance, () => agreeToStart(spec));
+        return true;
+    }
+
+    // The whole command, every character of it, the folder and the names of the variables. Their values stay in the file.
+    function askFirstStart({ name, command, dir, env }, changed) {
+        const names = Object.keys(env || {}).map(entry => RUNS.cleanLabel(entry));
+        const lines = command.split('\n').length;
+        const signs = Array.from(command).length;
+        const long = lines > 6 || signs > 360;
+        const fact = (label, text) => `<div><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>`;
+        return askForRun(() => openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask cs-run-first', cancelValue: false,
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(changed ? tr('codeStudio.runChangedTitle', 'Start the changed “{{name}}”?', { name }) : tr('codeStudio.runFirstTitle', 'Start “{{name}}” for the first time?', { name }))}</h2>
+                <div data-dialog-text>
+                    <p>${esc(changed ? tr('codeStudio.runChangedText', 'This entry comes from the project and has changed since you last started it. Now it executes:') : tr('codeStudio.runFirstText', 'This entry comes from the project. It executes:'))}</p>
+                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${RUN_START.showHidden(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : esc(part.text))).join('')}</pre>
+                    ${long ? `<small class="cs-run-size">${esc(countedText('codeStudio.runCommandSize', ['The command has {{signs}} characters. Look at all of it.', '', 'The command has {{count}} lines and {{signs}} characters. Look at all of it.'], lines, 0, { signs: formatNumber(signs) }))}</small>` : ''}
+                    <dl class="cs-run-facts">${fact(tr('codeStudio.runFolder', 'Folder'), dir ? RUNS.cleanLabel(dir, 400) : tr('codeStudio.workspaceRoot', 'Workspace'))}
+                        ${names.length ? fact(tr('codeStudio.runVariables', 'Variables'), names.join(', ')) : ''}</dl>
+                </div>
+                <div class="cs-modal-actions">
+                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                </div>`,
+            wire(box, close) {
+                box.querySelector('[data-run-agree]').addEventListener('click', () => close(true));
+                box.querySelector('[data-cancel]').addEventListener('click', () => close(false));
+                return box.querySelector('[data-cancel]');
+            }
+        }));
+    }
+
+    // Only what is certain is said: while no port of any program is known, this one may have one as well.
+    function askAboutLongRun(run) {
+        const lost = tr('codeStudio.runLongLost', 'Starting it again ends it, and what it has not saved yet is lost.');
+        return askForRun(() => askChoice({
+            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: RUNS.cleanLabel(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
+            message: studioPorts().length ? `${tr('codeStudio.runLongNoPort', 'It has not opened a port, so it is probably calculating something.')} ${lost}` : lost,
+            choices: [
+                { id: 'again', kind: 'danger', icon: 'restart', label: tr('codeStudio.runRestart', 'Restart') },
+                { id: 'beside', icon: 'plus', label: tr('codeStudio.runBeside', 'Start another one') }
+            ],
+            focus: 'cancel'
+        }));
+    }
+
+    // open() has to open the dialog before it returns, as openStudioDialog() does.
+    function askForRun(open) {
+        const instance = state;
+        const others = new Set(instance.questions);
+        const answer = open();
+        const cancel = Array.from(instance.questions).find(other => !others.has(other));
+        instance.runQuestion = cancel;
+        return answer.finally(() => { if (instance.runQuestion === cancel) instance.runQuestion = null; });
+    }
+
+    on('workspace', () => { if (state.runQuestion) state.runQuestion(); });
+
+;
 /* ui/js/desktop/apps/code-studio/run-control.js */
     // Starting, restarting and stopping: what the run button, F5, Shift+F5 and the start page do. For the other parts:
-    //   runEntry(entry, { fresh, reveal })   saves everything and starts the entry. When it runs already it is started again,
-    //                                        with fresh another one is started beside it. reveal: false leaves the terminal
-    //                                        view as it is. Resolves with the run, or with null when nothing was started; what
-    //                                        went wrong has been said by then
-    //   launchRun(spec, { fresh, reveal })   the same for something that is no entry, such as an installation; spec as for
-    //                                        startRun() in runs.js. Nothing is saved
+    //   runEntry(entry, { fresh, reveal })   saves everything and starts the entry. When it runs already it is started again;
+    //                                        with fresh, or when the entry says so (again: "parallel"), another one is started
+    //                                        beside it. reveal: false leaves the terminal view as it is. Resolves with the run,
+    //                                        or with null when nothing was started; what went wrong has been said by then
+    //   launchRun(spec, { fresh, reveal, instead })   the same for something that is no entry, such as an installation; spec as
+    //                                        for startRun() in runs.js. Nothing is saved. instead: the run whose place it takes
     //   stopStudioRun(run)                   asks for the end and says when that fails
     //   runToStop()                          the run "Stop" means, or null
     //   doRunAction(id, run)                 carries out an action of runView(), see run-model.js
     // Nothing here writes into a shell: a run belongs to the server and lives on without this window.
+    //
+    // Every start takes the same way, whoever asks for it: save, ask about an entry that came with the project and about a
+    // long calculation (run-ask.js), set up missing packages (missing-bar.js), end the old one, start the new one.
 
     const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
 
-    async function runEntry(entry, { fresh = false, reveal = true } = {}) {
+    async function runEntry(entry, { fresh = false, reveal = true, instead = null } = {}) {
         const instance = state;
         const reason = runEntryReason(entry);
         if (reason) {
@@ -58425,12 +61343,48 @@
             return null;
         }
         const ask = requestsOf(instance);
-        return onceOnTheWay(RUN_ENTRY_MODEL.entryKey(entry), async () => {
-            if (!await saveAllFiles() || !ask.here() || !canWrite(instance)) return null;
-            return runWithInstance(instance, () => launchRun({
-                name: runEntryLabel(entry), kind: 'run', command: entry.command, dir: entry.cwd === undefined ? entry.dir : entry.cwd, env: entry.env, entry: RUN_ENTRY_MODEL.entryKey(entry)
-            }, { fresh, reveal }));
+        const key = RUN_ENTRY_MODEL.entryKey(entry);
+        return onceOnTheWay(key, async () => {
+            const typed = entry.kind === 'own' && runConfigIsTyped(entry.dir);
+            if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
+            // What was just saved is what the user wants to start, not what the file said before.
+            if (typed) await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!stillMayRun(instance, ask)) return null;
+            return runWithInstance(instance, () => {
+                const now = typed ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === key) : entry;
+                if (now) return launchRun(specOfEntry(now), { fresh: fresh || now.again === 'parallel', reveal, instead });
+                sayEntryGone(entry);
+                return null;
+            });
         });
+    }
+
+    // own: somebody has written the entry into the project, see mayStart().
+    function specOfEntry(entry) {
+        return {
+            name: runEntryLabel(entry), kind: 'run', command: entry.command, dir: entry.cwd === undefined ? entry.dir : entry.cwd, env: entry.env, entry: RUN_ENTRY_MODEL.entryKey(entry), own: entry.kind === 'own'
+        };
+    }
+
+    // The desktop may have become read-only meanwhile, or the window has turned to another workspace, which speaks for itself.
+    function stillMayRun(instance, ask) {
+        if (!ask.here()) return false;
+        if (!canWrite(instance)) runWithInstance(instance, () => flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 4000));
+        return canWrite(instance);
+    }
+
+    function sayEntryGone(entry) {
+        const broken = runConfigTrouble(entry.dir);
+        if (broken) showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: runEntryLabel(entry) }), detail: broken.text, tone: 'danger', actions: [broken.action] });
+        else showNotice({ text: tr('codeStudio.runEntryGone', '“{{name}}” is no longer in run.json, so nothing was started.', { name: runEntryLabel(entry) }), tone: 'warning' });
+    }
+
+    // Whoever types on while the files are saved starts what was there when they asked for it: that is on disk. For the tab
+    // itself it is not saved then, and save() says no. What cannot be saved stops the start, and its tab says why.
+    async function saveForRun(instance, save, tabs = instance.openTabs.filter(tab => tab.modified)) {
+        const before = tabs.map(tab => ({ tab, path: tab.path, saved: tab.saved }));
+        if (await save()) return true;
+        return before.every(({ tab, path, saved }) => !tab.modified || (instance.openTabs.includes(tab) && tab.path === path && tab.saved !== saved && !tab.conflict && !tab.saveError));
     }
 
     // The file is saved with its save actions, which may change the text that gets run.
@@ -58445,10 +61399,10 @@
         const ask = requestsOf(instance);
         const { path } = tab;
         return onceOnTheWay('file:' + path, async () => {
-            if ((tab.modified || tab.pendingSave) && !await saveTabWithActions(instance, tab)) return null;
+            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
             // Which folder the file is run in depends on its project.
             if (!runWithInstance(instance, projectsAreRead)) await runWithInstance(instance, () => refreshProjects({ wait: true }));
-            if (!ask.here() || !canWrite(instance) || !instance.openTabs.includes(tab) || tab.path !== path || tab.modified) return null;
+            if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
             return runWithInstance(instance, () => {
                 const spec = currentFileRun(tab);
                 if (spec) return launchRun({ kind: 'run', ...spec }, { fresh, reveal });
@@ -58474,41 +61428,106 @@
         }
     }
 
-    async function launchRun(spec, { fresh = false, reveal = true } = {}) {
-        const instance = state;
-        const ask = requestsOf(instance);
-        const old = fresh || !spec.entry ? [] : activeRuns().filter(run => RUNS.sameEntry(run, spec.entry));
-        const screen = reveal ? prepareRunScreen(spec.name) : null;
-        try {
-            for (const run of old) {
-                if (!run.stopping) await ask(() => stopRun(run.id));
-                const ended = await ask(() => runEnded(run.id));
-                // A second one beside what is left would only find its port taken.
-                if (ended && RUNS.isActive(ended)) {
-                    if (screen) screen.discard();
-                    runWithInstance(instance, () => { if (reveal) showRun(ended.id); });
-                    return null;
-                }
-            }
-            const run = await ask(() => startRun({ ...spec, ...(screen ? screen.size() : {}) }, { first: started => { if (screen) screen.take(started); } }));
-            if (!fresh && run.state !== 'failed') runWithInstance(instance, () => forgetRunsBefore(run));
-            return run;
-        } catch (err) {
-            if (screen) screen.discard();
-            if (err.code !== 'workspace_changed') runWithInstance(instance, () => { if (isLiveInstance(instance)) sayRunRefused(spec, err); });
-            return null;
-        }
-    }
-
-    // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
-    function forgetRunsBefore(run) {
-        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && RUNS.sameEntry(old, run.entry)).forEach(old => {
-            forgetRun(old.id).catch(() => { /* Then its row stays. */ });
+    // The first screen takes the browser longer than a frame. The sign that something happens is to be seen before that.
+    function runSignIsPainted() {
+        return new Promise(resolve => {
+            const late = setTimeout(resolve, 50); // a hidden page draws nothing
+            requestAnimationFrame(() => setTimeout(() => {
+                clearTimeout(late);
+                resolve();
+            }));
         });
     }
 
+    // packages: false once the user has seen what is missing. Everything has been asked by then.
+    async function launchRun({ own, ...spec }, { fresh = false, reveal = true, instead = null, packages = true } = {}) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        let beside = fresh;
+        if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
+        // Right after the page was opened nobody knows yet what runs already.
+        if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
+        await runSignIsPainted();
+        if (!stillMayRun(instance, ask)) return null;
+        let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
+        if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
+            const answer = await runWithInstance(instance, () => askAboutLongRun(old));
+            if (answer === 'cancel' || !stillMayRun(instance, ask)) return null;
+            if (answer === 'beside') [beside, instead, old] = [true, null, null];
+        }
+        return runWithInstance(instance, async () => {
+            const screen = reveal ? prepareRunScreen(spec) : null;
+            // What installs the packages is no program that waits for them.
+            if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead: old || instead, packages: false }))) return null;
+            try {
+                const run = old && findRun(old.id);
+                if (run && RUNS.isActive(run)) {
+                    if (screen) {
+                        putRunAside(run.id, 'replaced');
+                        screen.waitForEnd();
+                    }
+                    if (!run.stopping) await ask(() => stopRun(run.id));
+                    const ended = await ask(() => runEnded(run.id));
+                    // A second one beside what is left would only find its port taken.
+                    if (ended && RUNS.isActive(ended)) {
+                        if (screen) screen.discard();
+                        runWithInstance(instance, () => {
+                            takeRunBack(ended.id, 'replaced');
+                            if (reveal) showRun(ended.id);
+                        });
+                        return null;
+                    }
+                }
+                return await ask(() => startRun({ ...spec, ...(screen ? screen.size() : {}) }, {
+                    first: started => {
+                        if (screen) screen.take(started);
+                        if (started.state !== 'failed') forgetRunsBefore(started, { beside, instead });
+                    }
+                }));
+            } catch (err) {
+                if (screen) screen.discard();
+                if (err.code !== 'workspace_changed') runWithInstance(instance, () => { if (isLiveInstance(instance)) sayRunRefused({ ...spec, own }, err); });
+                return null;
+            } finally {
+                // It could not be stopped, something of it is left, or the new one was refused.
+                if (old && isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'replaced'));
+            }
+        });
+    }
+
+    // The one a new start ends: of several of one entry the one that is looked at, else the newest. The others were started
+    // beside it on purpose.
+    function runToReplace(key, { beside, instead }) {
+        const active = activeRuns();
+        if (instead) return active.find(run => run.id === instead.id) || null;
+        const same = beside || !key ? [] : active.filter(run => RUNS.sameEntry(run, key));
+        const shown = shownRun();
+        return same.find(run => shown && run.id === shown.id) || same[0] || null;
+    }
+
+    // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
+    // Those that run beside each other keep their rows, except for the one that was started again. A run of which something
+    // is left stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
+    function forgetRunsBefore(run, { beside, instead }) {
+        const instance = state;
+        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.isIncomplete(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
+            runsAside().set(old.id, 'forgotten'); // drawn with the new one, which the list does not know yet
+            forgetRun(old.id).catch(() => {}).finally(() => { if (isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'forgotten')); });
+        });
+    }
+
+    // What the server refuses because of the entry is put right in its dialog.
     function sayRunRefused(spec, err) {
-        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: codeText('run', err), tone: 'danger' });
+        const entry = spec.entry ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === spec.entry) : null;
+        const field = RUN_ENTRY_FIELDS[err.code];
+        const known = RUN_CODES.codeLabel(err.code, 'run', { name: field === 'dir' ? RUNS.cleanLabel(spec.dir, 200) || tr('codeStudio.workspaceRoot', 'Workspace') : RUNS.programOf(spec) });
+        const why = known ? runText(known) : codeText('run', err);
+        if (field && entry && entry.kind === 'own') {
+            openRunEntryDialog(entry, { field, reason: why });
+            return;
+        }
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger' });
+        if (err.code === 'run_limit') openRunMenu();
     }
 
     /* ---- Stopping ---- */
@@ -58564,15 +61583,18 @@
 
     function entryOfRun(run) { return projectRunEntries().find(entry => RUN_ENTRY_MODEL.entryKey(entry) === run.entry) || null; }
 
-    // The entry as it is now, or the same command once more when there is no entry (any more).
-    async function startAgain(run) {
+    // The entry as it is now, or the same command once more when there is no entry (any more). Of those that may run beside each
+    // other only this one is started again.
+    async function startAgain(run, { beside = false } = {}) {
         const instance = state;
         const entry = entryOfRun(run);
-        if (entry) return runEntry(entry);
+        if (entry) return runEntry(entry, { fresh: beside, instead: entry.again === 'parallel' && !beside ? run : null });
         const ask = requestsOf(instance);
         const command = Array.isArray(run.argv) && run.argv.length ? { argv: run.argv } : { command: run.command };
-        if (!await saveAllFiles() || !ask.here() || !canWrite(instance)) return null;
-        return runWithInstance(instance, () => launchRun({ name: run.name, kind: run.kind, ...command, dir: codeStudioDesktopPath(run.cwd), entry: run.entry || undefined }));
+        return onceOnTheWay(run.entry || run.id, async () => {
+            if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
+            return runWithInstance(instance, () => launchRun({ name: run.name, kind: run.kind, ...command, dir: codeStudioDesktopPath(run.cwd), entry: run.entry || undefined }, { fresh: beside, instead: run.entry || beside ? null : run }));
+        });
     }
 
     // Clones and tests are started by their own views. The server tells only the names of the environment, so without the
@@ -58581,23 +61603,69 @@
         return canWrite() && !['clone', 'test'].includes(run.kind) && (!!entryOfRun(run) || !(run.env_names && run.env_names.length));
     }
 
-    // Actions that belong to another part and are not here are no buttons, see runActions().
+    // The field of the dialog that a refusal is about.
+    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env', invalid_entry: 'name', invalid_kind: 'name' };
+
+    // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
-        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain,
+        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, tools: showWhatIsMissing,
+        fix: fixFailedRun,
+        entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
     };
 
+    // A failed test is fixed by its name, in the view of the tests.
+    function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
+
     function runActions(run) {
-        return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!['again', 'retry'].includes(id) || canStartAgain(run)));
+        const possible = { again: canStartAgain, retry: canStartAgain, fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
+    }
+
+    // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
+    async function fixFailedRun(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const lock = `${instance.workspaceId}|fix|${run.id}`;
+        if (runsOnTheirWay.has(lock)) return false;
+        runsOnTheirWay.add(lock);
+        const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
+        if (!here()) return false;
+        return runWithInstance(instance, () => {
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
+            return false;
+        });
+    }
+
+    // The bar takes the place of the sentence below the output. A program nobody knows is looked up in the list of all tools.
+    async function showWhatIsMissing(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const output = await wholeRunOutput(run);
+        if (here()) runWithInstance(instance, () => offerWhatIsMissing(run, output || ''));
+    }
+
+    function offerWhatIsMissing(run, output) {
+        const program = RUN_START.missingProgram(run, output);
+        const tool = TOOLS_MODEL.toolOfProgram(program);
+        const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
+        const packages = TOOLS_MODEL.missingPackages(project);
+        if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
+        else if (packages) showMissingInRun(run, { packages, project });
+        else showTools();
     }
 
     function doRunAction(id, run) { return Object.hasOwn(RUN_ACTIONS, id) ? RUN_ACTIONS[id](run) : null; }
 
-    /* ---- The group in the deck ---- */
+;
+/* ui/js/desktop/apps/code-studio/run-deck.js */
+    // The run group in the deck: what is chosen and how it stands, start or restart, stop. deck.js puts it into the title bar and
+    // asks renderDeckRun() after every step. The menu behind the name is in run-menu.js.
 
     function deckRunMarkup() {
         return `<div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
-                <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="menu"><span class="cs-run-badge"></span><span class="cs-run-label"></span>${csIcon('chevron-down', 12)}</button>
+                <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="dialog"><span class="cs-run-badge"></span><span class="cs-run-label"></span><span class="cs-run-count" hidden></span>${csIcon('chevron-down', 12)}</button>
                 <button type="button" class="cs-run-start" data-action="run"></button>
                 <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}</button>
             </div>`;
@@ -58612,38 +61680,47 @@
         click('[data-action="run"]', () => runCommand('run-entry'));
         click('[data-action="stop"]', () => runCommand('stop-run'));
         click('[data-run-entry]', openRunMenu);
+        // The tooltip says how long it has been running. Nobody needs that written anew every second.
+        ['pointerenter', 'focusin'].forEach(name => group.addEventListener(name, bind(renderDeckState)));
     }
 
-    function openRunMenu(button = state.deck.element.querySelector('[data-run-entry]')) {
-        return openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 });
-    }
+    const RUN_DECK_SIGNS = {
+        loading: () => '<span class="cs-loader"></span>', running: () => '<span class="cs-run-dot"></span>', failed: () => '<span class="cs-run-dot is-failed"></span>',
+        unknown: () => csIcon('warning', 14), file: () => csIcon('run-file', 14)
+    };
 
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
         const label = runEntryLabel(entry);
         const run = newestRunOf(entry);
+        const active = activeRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : runEntrySign(entry) || 'file';
+        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
-            const signs = { loading: '<span class="cs-loader"></span>', running: '<span class="cs-run-dot"></span>', unknown: csIcon('warning', 14), file: csIcon('run-file', 14) };
-            badge.innerHTML = Object.hasOwn(signs, sign) ? signs[sign] : fileBadge(sign);
+            badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
         }
         setText(button.querySelector('.cs-run-label'), label);
-        const choose = [tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label }), run ? runText(viewOfRun(run).word) : ''].filter(Boolean).join('\n');
+        const count = button.querySelector('.cs-run-count');
+        count.hidden = active.length < 2;
+        setText(count, count.hidden ? '' : formatNumber(active.length));
+        const several = count.hidden ? '' : tr('codeStudio.runsActive', '{{count}} programs are running', { count: formatNumber(active.length) });
+        const choose = [run ? `${label}: ${runText(viewOfRun(run).word)}` : tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label }), several].filter(Boolean).join('\n');
         button.disabled = !ready;
         setAttribute(button, 'title', choose);
         setAttribute(button, 'aria-label', choose);
         const start = group.querySelector('[data-action="run"]');
+        const again = running && entry.again !== 'parallel';
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
-        setIcon(start, running ? 'restart' : 'run', 14);
-        setAttribute(start, 'title', titleWithReason(commandTitle('run-entry'), 'run-entry'));
-        setAttribute(start, 'aria-label', commandLabel('run-entry'));
+        setIcon(start, again ? 'restart' : 'run', 14);
+        const title = again ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: label }) : commandLabel('run-entry');
+        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
-        stop.hidden = !activeRuns().length;
+        stop.hidden = !active.length;
         stop.disabled = !runToStop();
         setAttribute(stop, 'title', commandTitle('stop-run'));
         setAttribute(stop, 'aria-label', commandLabel('stop-run'));
@@ -58652,24 +61729,251 @@
     // What decides about the width of the group, for fitDeck().
     function deckRunText(group) { return Array.from(group.children, child => (child.hidden ? '' : child.textContent || '+')).join('/'); }
 
-    function runEntryMenu() {
-        const selected = selectedRunEntry();
-        const tab = activeTab();
-        const item = entry => ({
-            type: 'radio', label: runEntryLabel(entry), checked: entry === selected, run: () => selectRunEntry(entry),
-            badge: entry !== CURRENT_FILE_ENTRY ? runEntrySign(entry) : isSourceTab(tab) ? tab.path : '', icon: 'run-file',
-            detail: entry !== CURRENT_FILE_ENTRY ? RUNS.cleanLabel(entry.command, 200) : isSourceTab(tab) ? baseName(tab.path) : ''
-        });
-        return [
-            { header: tr('codeStudio.runWhat', 'Run') }, ...runEntries().map(item), { type: 'separator' },
-            ...commandMenu(['?stop-run', '?run-stop-all', 'run-checks', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
-        ];
-    }
-
     on('runs', () => {
         renderDeckState();
         renderWindowMenus();
     });
+
+;
+/* ui/js/desktop/apps/code-studio/run-menu.js */
+    // The menu behind the name in the run group: what runs now, with a button that stops it, everything that can be started,
+    // and what belongs to it. It stays open while something is stopped and shows what happens meanwhile.
+    //   openRunMenu(anchor)   anchor: the element it hangs on, the group in the deck without one
+    // A click on an entry chooses it, as in every other choice of the studio; its own small button starts it at once. The rows
+    // are buttons side by side, which openMenu() does not have, so this is a popover in the look of a menu.
+
+    const RUN_MENU_FILTER = 12;   // from so many entries on it begins with a field
+
+    function openRunMenu(anchor) {
+        const instance = state;
+        const menu = { filter: '', input: null, list: null, handle: null, timer: 0 };
+        const button = anchor && anchor.isConnected ? anchor : state.deck.element.querySelector('[data-run-entry]');
+        const label = tr('codeStudio.runWhat', 'Run');
+        menu.handle = openPopover(button, body => buildRunMenu(menu, body), {
+            label, title: label, className: 'cs-run-menu', maxHeight: 620, focus: false, sheet: true,
+            onClose: () => {
+                clearInterval(menu.timer);
+                if (instance.runMenu === menu) instance.runMenu = null;
+            }
+        });
+        if (!menu.handle) return null;
+        instance.runMenu = menu;
+        // A time that goes on is written anew while it is looked at.
+        menu.timer = setInterval(bindInstance(instance, () => { if (activeRuns().length && !document.hidden) drawRunMenu(menu); }), 1000);
+        const chosen = menu.list.querySelector('[aria-current="true"]');
+        if (chosen) chosen.scrollIntoView({ block: 'nearest' });
+        // The keyboard of a phone would cover what the user wants to see.
+        const first = menu.input && !window.matchMedia('(pointer: coarse)').matches ? menu.input : chosen || menu.list.querySelector('.cs-run-pick');
+        if (first) first.focus({ preventScroll: true });
+        return menu.handle;
+    }
+
+    function buildRunMenu(menu, body) {
+        const entries = projectRunEntries().length;
+        if (entries >= RUN_MENU_FILTER) {
+            const search = tr('codeStudio.runFilter', 'Filter by name or command');
+            const head = document.createElement('div');
+            head.className = 'cs-popover-head cs-tab-filter';
+            head.innerHTML = `${csIcon('search', 15)}<input type="text" autocomplete="off" spellcheck="false" aria-label="${esc(search)}" placeholder="${esc(search)}">`;
+            menu.input = head.lastChild;
+            menu.input.addEventListener('input', bind(() => {
+                menu.filter = menu.input.value;
+                drawRunMenu(menu);
+            }));
+            body.append(head);
+        }
+        menu.list = document.createElement('div');
+        menu.list.className = 'cs-popover-scroll cs-run-list';
+        body.append(menu.list);
+        body.addEventListener('keydown', bind(event => onRunMenuKey(event, menu)));
+        drawRunMenu(menu);
+    }
+
+    /* ---- What stands in it ---- */
+
+    // Rows { key, sign, label, detail, code, current, reason, run(), side: [{ id, icon, label, run, disabled }], stays },
+    // { key, header } and { key, line: true }.
+    function runMenuRows(filter) {
+        const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
+        const wanted = (...texts) => terms.every(term => texts.join(' ').toLowerCase().includes(term));
+        const projects = studioProjects();
+        const selected = selectedRunEntry();
+        const active = activeRuns().filter(run => wanted(run.name, run.command));
+        const current = wanted(runEntryLabel(CURRENT_FILE_ENTRY)) ? [runMenuEntry(CURRENT_FILE_ENTRY, selected)] : [];
+        const groups = new Map();
+        projectRunEntries().forEach(entry => {
+            const project = projects.find(other => other.dir === entry.dir);
+            const name = projects.length > 1 && project ? RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) : '';
+            if (!wanted(name, entry.label, entry.command)) return;
+            if (!groups.has(name)) groups.set(name, []);
+            groups.get(name).push(runMenuEntry(entry, selected, name));
+        });
+        const rows = [
+            ...(active.length ? [{ key: 'now', header: tr('codeStudio.runNow', 'Running now') }, ...active.map(runMenuRun)] : []),
+            ...(current.length || groups.has('') ? [{ key: 'run', header: tr('codeStudio.runWhat', 'Run') }, ...current, ...(groups.get('') || [])] : []),
+            ...Array.from(groups).filter(([name]) => name).flatMap(([name, entries]) => [{ key: 'project:' + entries[0].dir, header: name }, ...entries])
+        ];
+        if (terms.length) return rows.length ? rows : [{ key: 'none', empty: tr('codeStudio.runNoMatch', 'No entry has this name or command.') }];
+        const troubles = runConfigTroubles().map(({ key, text, action }) => ({ key, sign: csIcon('warning', 16), tone: 'warning', label: text, wraps: true, title: action.label, run: action.run }));
+        const commands = commandMenu([...(active.length ? [] : ['?stop-run']), ...(activeRuns().length > 1 ? ['?run-stop-all'] : []), 'run-checks', 'tests-all', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
+            .map((item, index) => (item.type === 'separator' ? { key: 'line:' + index, line: true }
+                : { key: 'command:' + item.id, sign: csIcon(item.icon, 16), label: item.label, keys: item.shortcut, reason: item.disabled ? item.reason || notAvailable() : '', run: item.run }));
+        return [...rows, ...(troubles.length ? [{ key: 'line:trouble', line: true }, ...troubles] : []), { key: 'line', line: true }, ...commands];
+    }
+
+    function runMenuRun(run) {
+        const view = viewOfRun(run);
+        const port = portsOfRun(run.id)[0];
+        const label = runName(run);
+        const took = RUNS.lasted(run, runsNow());
+        const sign = view.state === 'stopping' ? 'loading' : view.tone === 'warning' ? 'unknown' : 'running';
+        return {
+            key: 'run:' + run.id, sign: RUN_DECK_SIGNS[sign](), label, title: `${label}\n${runText(view.word)}`, port: port ? ':' + port : '',
+            detail: view.state === 'running' && !Number.isNaN(took) ? runText(RUNS.duration(took, { coarse: true })) : runText(view.word), run: () => showRun(run.id),
+            side: [{ id: 'stop', icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: label }), disabled: view.state === 'stopping', stays: true, run: () => stopStudioRun(run) }]
+        };
+    }
+
+    function runMenuEntry(entry, selected, group = '') {
+        const file = entry === CURRENT_FILE_ENTRY;
+        const tab = activeTab();
+        const path = file && isSourceTab(tab) ? tab.path : '';
+        const label = group ? (entry.kind === 'app' ? tr('codeStudio.runPublishApp', 'Publish and open') : entry.label) : runEntryLabel(entry);
+        const command = file ? (path ? baseName(path) : '') : RUNS.cleanLabel(entry.command, 200);
+        const reason = runEntryReason(entry);
+        const pick = () => selectRunEntry(entry);
+        return {
+            key: 'entry:' + (file ? 'file' : RUN_ENTRY_MODEL.entryKey(entry)), dir: entry.dir, sign: path || !file ? fileBadge(path || runEntrySign(entry)) : csIcon('run-file', 16), label, detail: command, code: !file,
+            title: [label, command].filter(Boolean).join('\n'), current: entry === selected, run: pick,
+            side: [
+                ...(canEditEntry(entry) && canWrite() ? [{ id: 'edit', icon: 'edit', label: entry.kind === 'own' ? tr('codeStudio.runEditNamed', 'Edit: {{name}}', { name: label }) : tr('codeStudio.runAdaptNamed', 'Adapt: {{name}}', { name: label }), run: () => openRunEntryDialog(entry) }] : []),
+                {
+                    id: 'start', icon: 'run', label: tr('codeStudio.runNamed', 'Run: {{name}}', { name: label }), disabled: !!reason, reason,
+                    run() {
+                        pick();
+                        runEntry(entry);
+                    }
+                }
+            ]
+        };
+    }
+
+    /* ---- Drawing ---- */
+
+    function drawRunMenu(menu) {
+        const { list, input } = menu;
+        const focused = list.contains(document.activeElement);
+        syncChildren(list, runMenuRows(menu.filter), item => createRunMenuRow(menu, item), updateRunMenuRow);
+        const picks = Array.from(list.querySelectorAll('.cs-run-pick'));
+        const stop = picks.find(pick => pick === document.activeElement) || picks.find(pick => pick.getAttribute('aria-current') === 'true') || picks[0];
+        picks.forEach(pick => setTabStop(pick, pick === stop));
+        // What had the keyboard is gone, for instance a program that has ended.
+        if (focused && !list.contains(document.activeElement)) (stop || input || menu.handle.body).focus({ preventScroll: true });
+        if (menu.handle) menu.handle.reposition();
+    }
+
+    function createRunMenuRow(menu, item) {
+        const row = document.createElement('div');
+        if (item.header || item.line || item.empty) {
+            row.className = item.header ? 'cs-menu-header' : item.line ? 'cs-menu-separator' : 'cs-run-none';
+            if (item.line) row.setAttribute('role', 'separator');
+            return row;
+        }
+        row.className = 'cs-run-row';
+        const pick = studioButton('cs-menu-item cs-run-pick', () => {
+            const { reason, run } = row.menuItem;
+            if (reason) return flashStatus(reason, 4000);
+            menu.handle.close();
+            return run();
+        });
+        pick.innerHTML = '<span class="cs-menu-lead"></span><span class="cs-menu-label"></span><span class="cs-menu-check"></span><span class="cs-run-port"></span><span class="cs-menu-detail"></span><kbd class="cs-menu-keys"></kbd>';
+        const side = document.createElement('span');
+        side.className = 'cs-run-side';
+        side.addEventListener('click', bind(event => {
+            const button = event.target.closest('button');
+            const action = button && row.menuItem.side.find(entry => entry.id === button.dataset.key);
+            if (!action || action.disabled) return;
+            if (!action.stays) menu.handle.close();
+            action.run();
+        }));
+        row.append(pick, side);
+        return row;
+    }
+
+    function updateRunMenuRow(row, item) {
+        row.menuItem = item;
+        if (item.header || item.empty) return setText(row, item.header || item.empty);
+        if (item.line) return undefined;
+        const [pick, side] = row.children;
+        const [lead, label, check, port, detail, keys] = pick.children;
+        if (lead.csSign !== item.sign) {
+            lead.csSign = item.sign;
+            lead.innerHTML = item.sign;
+        }
+        setAttribute(lead, 'data-cs-tone', item.tone);
+        setText(label, item.label);
+        label.classList.toggle('is-whole', !!item.wraps);
+        setText(port, item.port || '');
+        setText(detail, item.detail || '');
+        detail.classList.toggle('is-code', !!item.code);
+        setText(keys, item.keys || '');
+        setIcon(check, item.current ? 'check' : '', 16);
+        setAttribute(pick, 'aria-current', item.current ? 'true' : null);
+        setAttribute(pick, 'aria-disabled', item.reason ? 'true' : null);
+        setAttribute(pick, 'title', [item.title, item.reason].filter(Boolean).join('\n') || null);
+        syncChildren(side, (item.side || []).map(action => ({ key: action.id, action })), () => {
+            const button = studioButton('cs-iconbtn is-small');
+            button.tabIndex = -1;
+            return button;
+        }, (button, { action }) => {
+            setIcon(button, action.icon, 14);
+            setAttribute(button, 'title', [action.label, action.reason].filter(Boolean).join('\n'));
+            setAttribute(button, 'aria-label', action.label);
+            setAttribute(button, 'aria-disabled', action.disabled ? 'true' : null);
+        });
+        return undefined;
+    }
+
+    /* ---- The keyboard: up and down from row to row, right and left to the buttons of a row ---- */
+
+    function onRunMenuKey(event, menu) {
+        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        const { list, input } = menu;
+        const picks = Array.from(list.querySelectorAll('.cs-run-pick'));
+        const { target } = event;
+        const go = element => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!element) return;
+            picks.forEach(pick => setTabStop(pick, element === pick || (!picks.includes(element) && pick === element.parentElement?.previousElementSibling)));
+            element.focus({ preventScroll: true });
+            element.scrollIntoView({ block: 'nearest' });
+        };
+        if (target === input) {
+            if (event.key === 'ArrowDown') go(picks[0]);
+            else if (event.key === 'ArrowUp') go(picks[picks.length - 1]);
+            else if (event.key === 'Enter') {
+                event.preventDefault();
+                if (menu.filter.trim() && picks[0]) picks[0].click();
+            }
+            return;
+        }
+        const row = target.closest('.cs-run-row');
+        const at = picks.indexOf(row && row.firstChild);
+        const cells = row ? Array.from(row.querySelectorAll('button')) : [];
+        const cell = cells.indexOf(target);
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (step) go(at < 0 ? picks[step > 0 ? 0 : picks.length - 1] : at + step < 0 && input ? input : picks[(at + step + picks.length) % picks.length]);
+        else if (event.key === 'Home' || event.key === 'End') go(picks[event.key === 'Home' ? 0 : picks.length - 1]);
+        else if (event.key === 'ArrowRight' && cell >= 0) go(cells[Math.min(cell + 1, cells.length - 1)]);
+        else if (event.key === 'ArrowLeft' && cell >= 0) go(cells[Math.max(cell - 1, 0)]);
+        else if (Array.from(event.key).length === 1 && event.key !== ' ') {
+            if (input) input.focus(); // The letter lands in the field.
+            else go([...picks.slice(at + 1), ...picks.slice(0, at + 1)].find(pick => pick.children[1].textContent.toLowerCase().startsWith(event.key.toLowerCase())) || target);
+        }
+    }
+
+    ['runs', 'ports', 'projects', 'tools'].forEach(name => on(name, () => { if (state.runMenu) drawRunMenu(state.runMenu); }));
 
 ;
 /* ui/js/desktop/apps/code-studio/run-screen.js */
@@ -58677,9 +61981,16 @@
     // For the other parts:
     //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
     //   shownRun()                   the run on the screen, or null while a shell is there
-    //   prepareRunScreen(name)       a row and an empty screen for a run that is about to start: { size(), take(run), discard() }.
-    //                                size() is { cols, rows } for startRun(); take() before the list of runs knows it
+    //   runName(run)                 its name, with a number while several of that name are in the list
+    //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
+    //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
+    //                                the list of runs knows it. waitForEnd() says that the one before is still ending.
+    //                                waitForPackages() is true when packages are missing: then the screen offers to install
+    //                                them, and go() is called when they are there or the user wants it anyway
+    //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
+    //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
+    //   showMissingInRun(run, what)  the same offer below the output of a run that has failed; what as for showMissing()
     // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
     // beginning. The screens of runs that were started here stay connected, the others while they are shown.
 
@@ -58688,9 +61999,12 @@
     const RUN_SCREEN_EMPTY = 1 << 19;    // so the stream rests until this is left. What the server drops meanwhile is said.
     const RUN_COLS = 120;                // the size of a program nobody looks at
     const RUN_ROWS = 30;
+    const RUN_WAIT_SAID_MS = 500;
+    const RUN_OUTPUT_WAIT_MS = 15000;
     let runScreenIds = 0;
 
-    // { id, run, name, row, term, fitAddon, pane, stream, waits, usedAt } of this window; run is null while it is about to start.
+    // { id, run, spec, number, row, term, fitAddon, pane, stream, waits, usedAt, before, missing } of this window. run is null
+    // while it is about to start, then spec says what. before: a run something is left of. missing(): takes the offer away.
     function runScreens() { return state.runScreens || (state.runScreens = []); }
 
     function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
@@ -58700,21 +62014,55 @@
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
+    // Runs of the server that have no row here: 'user' has put one aside while it goes on, a new one waits for its end
+    // ('replaced'), or it is being forgotten at this moment ('forgotten').
+    function runsAside() { return state.runsAside || (state.runsAside = new Map()); }
+
     function showRun(id, { focus = false } = {}) {
+        if (runsAside().get(id) === 'user') {
+            runsAside().delete(id);
+            syncRunRows();
+        }
         const screen = runScreenOf(id);
         if (screen) showTerminalItem(screen.id, { focus });
     }
 
-    function newRunScreen(run, name) {
+    function runName(run) {
+        const name = RUNS.cleanLabel(run.name);
+        const screen = runScreenOf(run.id);
+        return screen && runScreens().some(other => other !== screen && other.run && RUNS.cleanLabel(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
+    }
+
+    // Each keeps its number for as long as there are several of the name, so that nobody has to look which one it was.
+    function numberRunScreens() {
+        const taken = new Map();
+        runScreens().filter(screen => screen.run).sort((a, b) => a.serial - b.serial).forEach(screen => {
+            const name = RUNS.cleanLabel(screen.run.name);
+            if (!taken.has(name)) taken.set(name, []);
+            taken.get(name).push(screen);
+        });
+        taken.forEach(screens => {
+            if (screens.length === 1) screens[0].number = 1;
+            const used = new Set(screens.map(screen => screen.number));
+            screens.filter(screen => !screen.number).forEach(screen => {
+                for (screen.number = 1; used.has(screen.number);) screen.number += 1;
+                used.add(screen.number);
+            });
+        });
+    }
+
+    function newRunScreen(run, spec = null) {
         const instance = state;
-        const screen = { id: `run:${++runScreenIds}`, run, name, waits: 0, rests: false, usedAt: 0, end: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
+        const serial = ++runScreenIds;
+        const screen = { id: `run:${serial}`, serial, run, spec, number: 0, waits: 0, rests: false, usedAt: 0, before: '', missing: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
         runScreens().push(screen);
         screen.row = addTerminalItem({
-            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: name,
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? RUNS.cleanLabel(run.name) : spec.name,
             mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
             fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
-            menu: () => runRowMenu(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
+            menu: () => runMenuItems(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
             dispose() {
+                closeRunOffer(screen);
                 closeRunScreen(screen);
                 const screens = instance.runScreens;
                 if (screens.includes(screen)) screens.splice(screens.indexOf(screen), 1);
@@ -58723,15 +62071,20 @@
         return screen;
     }
 
-    // The rows are those of the list of runs, whoever started them.
+    // The rows are those of the list of runs, whoever started them. One that was put aside comes back when it has failed.
     function syncRunRows() {
         const runs = studioRuns();
-        runScreens().filter(screen => screen.run && !runs.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
-        runs.slice().reverse().forEach(run => {
-            const screen = runScreenOf(run.id) || newRunScreen(run, RUNS.cleanLabel(run.name));
-            screen.run = run;
-            drawRunRow(screen);
+        const aside = runsAside();
+        aside.forEach((why, id) => {
+            const run = findRun(id);
+            if (!run || (why === 'user' && !RUNS.isActive(run) && ['failed', 'lost'].includes(viewOfRun(run).state))) aside.delete(id);
         });
+        const shown = runs.filter(run => !aside.has(run.id));
+        runScreens().filter(screen => screen.run && !shown.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
+        const screens = shown.slice().reverse().map(run => Object.assign(runScreenOf(run.id) || newRunScreen(run), { run }));
+        numberRunScreens();
+        screens.forEach(drawRunRow);
+        tickRunHead();
     }
 
     function drawRunRow(screen) {
@@ -58739,12 +62092,14 @@
         const view = viewOfRun(run);
         const active = RUNS.isActive(run);
         const took = RUNS.lasted(run, runsNow());
+        const label = runName(run);
         screen.row.update({
-            label: RUNS.cleanLabel(run.name), sign: view.icon, tone: view.tone,
+            label, sign: view.icon, tone: view.tone,
             trailing: active ? portsOfRun(run.id).slice(0, 1).map(port => ':' + port).join('') : Number.isNaN(took) ? '' : runText(RUNS.duration(took)),
-            title: [RUNS.cleanLabel(run.name), RUNS.cleanLabel(run.command || (run.argv || []).join(' '), 200), runText(view.word)].filter(Boolean).join('\n'),
-            closeLabel: active ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove')
+            title: [label, RUNS.cleanLabel(runCommandText(run), 200), runText(view.word)].filter(Boolean).join('\n'),
+            closeLabel: active ? tr('codeStudio.runCloseRow', 'Close…') : tr('codeStudio.runRemove', 'Remove')
         });
+        drawRunHead(screen);
         drawRunNote(screen);
     }
 
@@ -58758,11 +62113,15 @@
         if (screen.run) connectRunScreen(screen);
         const full = runScreens().filter(other => other.term && other.run).sort((a, b) => b.usedAt - a.usedAt);
         full.slice(RUN_SCREENS_MAX).forEach(closeRunScreen);
+        drawRunHead(screen);
+        tickRunHead();
         fitRunScreen(screen);
+        lookedAtRun();
         renderWindowMenus();
     }
 
     function runScreenHidden(screen) {
+        clearTimeout(state.runHeadTimer);
         if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
     }
 
@@ -58770,14 +62129,16 @@
         if (!window.Terminal) return;
         const pane = screen.pane = document.createElement('div');
         pane.className = 'cs-terminal-pane cs-run-screen';
-        pane.innerHTML = '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
         screen.host.replaceChildren(pane);
         const term = screen.term = new window.Terminal(terminalOptions());
         if (window.FitAddon && window.FitAddon.FitAddon) {
             screen.fitAddon = new window.FitAddon.FitAddon();
             term.loadAddon(screen.fitAddon);
         }
-        term.open(pane.firstElementChild);
+        wireRunHead(screen);
+        drawRunHead(screen);
+        term.open(pane.querySelector('.cs-terminal-host'));
         term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
         wireTerminalInput(screen);
         term.registerLinkProvider(terminalLinkProvider(screen));
@@ -58797,6 +62158,7 @@
         if (!term) return;
         term.options.convertEol = run.pty === false;
         term.options.disableStdin = run.pty === false;
+        drawRunHead(screen);
         drawRunNote(screen);
     }
 
@@ -58814,7 +62176,12 @@
             onPhase: () => drawRunNote(screen),
             onExit: () => {
                 term.options.cursorBlink = false;
-                term.write('\x1b[?25l');
+                // Behind everything that still waits to be drawn: now the text on the screen is all there is.
+                term.write('\x1b[?25l', bind(() => {
+                    if (screen.term !== term) return;
+                    screen.complete = true;
+                    runOutputIsComplete(screen.run.id);
+                }));
                 drawRunNote(screen);
             }
         });
@@ -58851,7 +62218,7 @@
             screen.term.dispose();
             screen.pane.remove();
         }
-        Object.assign(screen, { stream: null, term: null, fitAddon: null, pane: null, waits: 0, rests: false });
+        Object.assign(screen, { stream: null, term: null, fitAddon: null, pane: null, waits: 0, rests: false, complete: false });
     }
 
     function fitRunScreen(screen) {
@@ -58863,22 +62230,92 @@
     }
 
     // The row and the screen are there before the server has answered, and the program starts in its final size.
-    function prepareRunScreen(name) {
+    function prepareRunScreen(spec) {
         const instance = state;
-        const screen = newRunScreen(null, name);
+        // Whoever starts it once more does not want the offer of before as well.
+        runScreens().filter(other => !other.run && other.missing && spec.entry && other.spec.entry === spec.entry).forEach(other => other.row.remove());
+        const screen = newRunScreen(null, spec);
         showTerminalItem(screen.id);
         const size = () => (screen.pane && screen.pane.offsetWidth ? { cols: screen.term.cols, rows: screen.term.rows } : { cols: RUN_COLS, rows: RUN_ROWS });
+        let slow = 0;
         return {
             size,
+            // Most programs are gone at once. Only an end that takes its time is worth a sentence.
+            waitForEnd() {
+                slow = setTimeout(bindInstance(instance, () => {
+                    if (screen.run || !screen.pane) return;
+                    fillRunNote(screen, { icon: 'loading', text: tr('codeStudio.runWaitsForEnd', 'The last start is still being stopped…') });
+                }), RUN_WAIT_SAID_MS);
+            },
             take(run) {
+                clearTimeout(slow);
                 const started = size();
-                screen.run = run;
+                const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
+                Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
             },
-            discard() { if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove()); }
+            discard() {
+                clearTimeout(slow);
+                if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove());
+            },
+            waitForPackages(go) {
+                const project = projectOfPath(projectPath(spec.dir, 'x'));
+                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
+                if (!packages) return false;
+                screen.row.update({ sign: 'warning', tone: 'warning', closeLabel: tr('codeStudio.runRemove', 'Remove') });
+                offerInRunScreen(screen, { packages, project }, () => {
+                    screen.row.remove();
+                    go();
+                });
+                return true;
+            }
         };
     }
+
+    /* ---- What is missing: the bar of missing-bar.js in the place of the sentence below the output ---- */
+
+    // The view of the tools comes with the same part as the bar.
+    function canSetUpTools() { return editorKindTable.has('tools'); }
+
+    function showMissingInRun(run, what) {
+        showRun(run.id);
+        const screen = runScreenOf(run.id);
+        if (screen && screen.pane) offerInRunScreen(screen, what, () => startAgain(findRun(run.id) || run));
+    }
+
+    function offerInRunScreen(screen, what, go) {
+        const instance = state;
+        closeRunOffer(screen);
+        const note = screen.pane.querySelector('[data-run-note]');
+        const slot = document.createElement('div');
+        slot.className = 'cs-run-offer';
+        note.replaceChildren(slot);
+        note.hidden = false;
+        delete note.dataset.shown;
+        let away = () => {};
+        // The user can close the bar. Then the sentence that stood here before comes back.
+        const watcher = new MutationObserver(bindInstance(instance, () => {
+            if (slot.childNodes.length) return fitRunScreen(screen);
+            closeRunOffer(screen);
+            return screen.run ? drawRunNote(screen) : screen.row.remove();
+        }));
+        screen.missing = () => {
+            screen.missing = null;
+            watcher.disconnect();
+            away();
+            slot.remove();
+        };
+        away = showMissing(slot, { ...what, then: bindInstance(instance, () => {
+            if (!screen.missing) return;
+            closeRunOffer(screen);
+            go();
+        }) });
+        watcher.observe(slot, { childList: true });
+        fitRunScreen(screen);
+    }
+
+    function closeRunOffer(screen) { if (screen.missing) screen.missing(); }
 
     function runOutput(id) {
         const screen = runScreenOf(id);
@@ -58894,74 +62331,94 @@
         return lines.join('\n').trimEnd();
     }
 
+    // The end of a run is known before its last words are drawn, and a row nobody has looked at has no text at all yet.
+    async function wholeRunOutput(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const screen = runScreenOf(run.id);
+        if (!screen) return null;
+        if (!screen.complete) showRun(run.id); // Only what is looked at is sure to be connected.
+        const slow = setTimeout(bind(() => flashStatus(tr('codeStudio.runOutputReading', 'The output is still being read…'), 4000)), RUN_WAIT_SAID_MS);
+        const cut = () => !instance.runScreens.includes(screen) || !!screen.stream && ['signed-out', 'refused'].includes(screen.stream.model.phase);
+        for (let left = RUN_OUTPUT_WAIT_MS; left > 0 && here() && !screen.complete && !cut(); left -= 40) await new Promise(resolve => setTimeout(resolve, 40));
+        clearTimeout(slow);
+        return here() && screen.complete ? runWithInstance(instance, () => runOutput(run.id)) : null;
+    }
+
     /* ---- What is said below it ---- */
 
     // How it ended and what can be done, or why there is no output at the moment. Nothing while it runs.
     function drawRunNote(screen) {
         const host = screen.pane && screen.pane.querySelector('[data-run-note]');
         const run = screen.run && findRun(screen.run.id);
-        if (!host || !run) return;
+        if (!host || !run || screen.missing) return;
         const view = viewOfRun(run);
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
         const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
-        const text = quiet ? trouble : [runText(view.word), runText(view.detail), trouble].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
+        const before = quiet && !trouble && screen.before ? findRun(screen.before) : null;
+        const rest = before && RUNS.isIncomplete(before) ? before : null;
+        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [runText(view.word), runText(view.detail), trouble];
+        const text = said.filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [
             ...(phase === 'signed-out' ? [{ id: 'sign-in', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }] : []),
             ...(['waiting', 'signed-out', 'refused'].includes(phase) && canWrite() && trouble ? [{ id: 'connect', label: tr('codeStudio.terminalConnect', 'Connect'), run: () => screen.stream && screen.stream.again() }] : []),
-            ...(quiet ? [] : runActions(run)).map(id => ({ id, label: runActionText(id), run: () => doRunAction(id, findRun(run.id) || run) }))
+            ...(quiet ? [] : runActions(run)).map(id => ({ id, label: runActionText(id), run: () => doRunAction(id, findRun(run.id) || run) })),
+            // It cannot be ended, so starting it "again" would wait for ever.
+            ...(view.actions.includes('stop-again') && canStartAgain(run) ? [{ id: 'beside', label: tr('codeStudio.runBeside', 'Start another one'), run: () => startAgain(findRun(run.id) || run, { beside: true }) }] : []),
+            ...(rest ? [{ id: 'dismiss', label: tr('codeStudio.runGotIt', 'Got it'), run: () => { screen.before = ''; drawRunNote(screen); } }] : [])
         ];
-        const shown = JSON.stringify([text, view.tone, actions.map(action => action.label)]);
+        fillRunNote(screen, { text, tone: quiet ? 'warning' : view.tone, icon: quiet ? 'warning' : view.icon, actions });
+    }
+
+    function fillRunNote(screen, { text, tone = '', icon: sign, actions = [] }) {
+        const host = screen.pane.querySelector('[data-run-note]');
+        const shown = JSON.stringify([text, tone, actions.map(action => action.label)]);
         if (host.dataset.shown === shown) return;
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !text;
         const icon = document.createElement('span');
         icon.className = 'cs-terminal-note-icon';
-        icon.dataset.csTone = quiet ? 'warning' : view.tone || 'muted';
-        icon.innerHTML = csIcon(quiet ? 'warning' : view.icon, 14);
+        icon.dataset.csTone = tone || 'muted';
+        icon.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : csIcon(sign, 14);
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
         host.replaceChildren(icon, words, ...actions.map(action => {
-            const button = studioButton('cs-btn is-small', action.run);
+            const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
         }));
-        if (focused) (host.querySelector('button') || screen.term.textarea).focus();
+        if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }
 
     /* ---- The row ---- */
 
-    function runRowMenu(screen) {
-        const run = screen.run && findRun(screen.run.id);
-        if (!run) return [];
-        const command = run.command || (run.argv || []).join(' ');
-        return [
-            ...runActions(run).map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : 'restart', run: () => doRunAction(id, findRun(run.id) || run) })),
-            { label: tr('codeStudio.runCopyCommand', 'Copy command'), icon: 'copy', run: () => { writeClipboardText(command).then(bind(copied => flashClipboard(copied))); } },
-            { type: 'separator' },
-            { label: RUNS.isActive(run) ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove'), icon: 'close', shortcut: shortcutText('Delete'), run: () => closeRunRow(screen) }
-        ];
-    }
-
     async function closeRunRow(screen) {
         const instance = state;
         const ask = requestsOf(instance);
         const run = screen.run && findRun(screen.run.id);
-        if (!run) return;
+        if (!run) {
+            if (screen.missing) screen.row.remove();
+            return;
+        }
         try {
             if (RUNS.isActive(run)) {
-                const answer = await askChoice({
-                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: RUNS.cleanLabel(run.name) }), message: tr('codeStudio.runCloseText', 'The program is still running.'),
-                    choices: [{ id: 'stop', kind: 'danger', label: tr('codeStudio.runStopRemove', 'Stop and remove') }]
-                });
-                if (answer !== 'stop') return;
-                await ask(() => stopRun(run.id));
-                const ended = await ask(() => runEnded(run.id));
-                if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                const answer = await askForRun(() => askChoice({
+                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: runName(run) }), message: tr('codeStudio.runCloseTextMenu', 'The program is still running. If it goes on, you find it beside the run button at the top.'),
+                    choices: [{ id: 'stop', kind: 'danger', icon: 'stop', label: runActionText('stop') }, { id: 'aside', label: tr('codeStudio.runGoesOn', 'Keep running') }]
+                }));
+                if (answer === 'aside') runWithInstance(instance, () => putRunAside(run.id));
+                if (answer !== 'stop' || !ask.here()) return;
+                const now = runWithInstance(instance, () => findRun(run.id));
+                if (now && RUNS.isActive(now)) {
+                    if (!now.stopping) await ask(() => stopRun(run.id));
+                    const ended = await ask(() => runEnded(run.id));
+                    if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                }
             }
             await ask(() => forgetRun(run.id));
         } catch (err) {
@@ -58969,10 +62426,21 @@
         }
     }
 
+    function putRunAside(id, why = 'user') {
+        if (why === 'user' && !RUNS.isActive(findRun(id))) return;
+        runsAside().set(id, why);
+        syncRunRows();
+    }
+
+    function takeRunBack(id, why) {
+        if (runsAside().get(id) === why && runsAside().delete(id)) syncRunRows();
+    }
+
     /* ---- Coming and going ---- */
 
     // The window turns to another workspace. The programs of this one go on.
     function leaveRuns() {
+        rememberRunsLeft();
         runScreens().slice().forEach(screen => screen.row.remove());
     }
 
@@ -58980,12 +62448,13 @@
     function returnToRun() {
         if (state.runReturned === state.workspaceVisit) return;
         state.runReturned = state.workspaceVisit;
-        const run = activeRuns()[0];
+        const run = activeRuns().find(other => !runsAside().has(other.id));
         const screen = run && runScreenOf(run.id);
         if (screen && !activeTerminalItem() && !state.runStarting) chooseTerminalItem(screen.id);
     }
 
     on('ports', syncRunRows);
+    on('ai', ({ kind }) => { if (kind === 'state') runScreens().forEach(drawRunNote); }); // "Fix with Aura" comes and goes with her
     on('runs', () => {
         const known = runBook().read;
         syncRunRows();
@@ -58993,34 +62462,1043 @@
     });
 
 ;
-/* ui/js/desktop/apps/code-studio/run-dialog.js */
-    // The dialog for an own entry of .code-studio/run.json, and the question before one is started for the first time.
-    //   openRunEntryDialog(entry, { field })   an entry of runEntries() to change (a found one becomes an own copy), or null for
-    //                                          a new one; field: 'command', 'dir' or 'env' gets the keyboard
-    //   openRunConfig()                        the file itself in the editor
-    // run-config.js reads and changes the text of the file, projects.js knows its content: runConfigOf(dir).
+/* ui/js/desktop/apps/code-studio/run-head.js */
+    // The line above the output of a run: what was started, how long it has been running, its port and what can be done with it.
+    // Its name stands in the list beside it, and how it ended below the output, so neither stands here as well.
+    //   runCommandText(run)     the command as somebody would type it, also of a run that has only words (argv)
+    //   runHeadMarkup(), wireRunHead(screen), drawRunHead(screen)   for run-screen.js
+    //   runMenuItems(screen)    what the row in the list and "More" offer
+    //   openRunOutput(run)      its output as a text of its own in the editor, to read, search and copy
 
-    function openRunEntryDialog() { sayNotAvailable(); }
+    const RUN_HEAD_COMMAND = 400;   // signs that a line or a tooltip holds
 
-    function openRunConfig() {
+    function runCommandText(run) {
+        if (run.command) return String(run.command);
+        return (run.argv || []).map(word => (/^[\w./@%+=:,-]+$/.test(word) ? word : RUNS.shellQuote(word))).join(' ');
+    }
+
+    function runHeadMarkup() {
+        return `<div class="cs-run-head" role="toolbar" aria-label="${esc(tr('codeStudio.runHead', 'Started program'))}">
+                <button type="button" class="cs-run-command" data-run-head="copy" tabindex="0"><bdi></bdi></button>
+                <span class="cs-run-time" data-run-time></span>
+                <button type="button" class="cs-run-port-open" data-run-head="port" tabindex="-1" hidden></button>
+                <button type="button" class="cs-iconbtn is-small" data-run-head="again" tabindex="-1" hidden>${csIcon('restart', 14)}</button>
+                <button type="button" class="cs-iconbtn is-small" data-run-head="stop" tabindex="-1" hidden>${csIcon('stop', 14)}</button>
+                <button type="button" class="cs-iconbtn is-small" data-run-head="more" tabindex="-1" aria-haspopup="menu">${csIcon('more', 14)}</button>
+            </div>`;
+    }
+
+    function wireRunHead(screen) {
+        const head = screen.pane.querySelector('.cs-run-head');
+        const now = () => findRun(screen.run && screen.run.id) || screen.run;
+        const actions = {
+            copy: () => copyTextToClipboard(runCommandText(now() || screen.spec)),
+            port: () => openPort(portsOfRun(screen.run.id)[0], { target: 'preview' }),
+            again: () => startAgain(now()),
+            stop: () => stopStudioRun(now()),
+            more: button => openMenu(button, () => runMenuItems(screen, { head: true }), { label: tr('codeStudio.runMore', 'More for this program'), placement: 'bottom-end' })
+        };
+        head.addEventListener('click', bind(event => {
+            const button = event.target.closest('[data-run-head]');
+            // Letters that are being marked are no click.
+            if (button && !button.disabled && String(document.getSelection()) === '') actions[button.dataset.runHead](button);
+        }));
+        head.addEventListener('keydown', bind(event => moveInToolbar(event, head, '[data-run-head]')));
+    }
+
+    function drawRunHead(screen) {
+        const head = screen.pane && screen.pane.querySelector('.cs-run-head');
+        const run = screen.run ? findRun(screen.run.id) || screen.run : null;
+        const source = run || screen.spec;
+        if (!head || !source) return;
+        const part = name => head.querySelector(`[data-run-head="${name}"]`);
+        const command = RUNS.cleanLabel(runCommandText(source), RUN_HEAD_COMMAND);
+        const copy = part('copy');
+        setText(copy.firstChild, command);
+        const place = run ? codeStudioDesktopPath(run.cwd) : source.dir;
+        setAttribute(copy, 'title', [command, place && `${tr('codeStudio.runFolder', 'Folder')}: ${RUNS.cleanLabel(place, 200)}`, tr('codeStudio.runCopyHint', 'A click copies the command')].filter(Boolean).join('\n'));
+        setAttribute(copy, 'aria-label', `${tr('codeStudio.runCopyCommand', 'Copy command')}: ${command}`);
+        const active = RUNS.isActive(run);
+        const took = active ? RUNS.lasted(run, runsNow()) : NaN;
+        // Below the output stands how long it took, so the time is here only while it goes on.
+        setText(head.querySelector('[data-run-time]'), active && !run.stopping && !runsTrouble() && !Number.isNaN(took) ? runText(RUNS.duration(took - took % 1000, {})) : '');
+        const port = part('port');
+        const number = active ? portsOfRun(run.id)[0] : 0;
+        port.hidden = !number;
+        setText(port, number ? ':' + number : '');
+        const open = number ? tr('codeStudio.runOpenPort', 'Open port {{port}} in the preview', { port: number }) : '';
+        setAttribute(port, 'title', open || null);
+        setAttribute(port, 'aria-label', open || null);
+        const [again, stop, more] = ['again', 'stop', 'more'].map(part);
+        const label = run ? runName(run) : '';
+        again.hidden = !active || !canStartAgain(run);
+        again.disabled = !!(run && run.stopping);
+        nameRunButton(again, tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: label }));
+        stop.hidden = !active;
+        stop.disabled = !!(run && run.stopping);
+        nameRunButton(stop, tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: label }));
+        more.disabled = !run;
+        nameRunButton(more, tr('codeStudio.runMore', 'More for this program'));
+        if (head.contains(document.activeElement) && document.activeElement.hidden) more.focus();
+        keepOneTabStop(head, '[data-run-head]:not(:disabled)', '[tabindex="0"]');
+    }
+
+    function nameRunButton(button, name) {
+        setAttribute(button, 'title', name);
+        setAttribute(button, 'aria-label', name);
+    }
+
+    // The seconds go on while somebody can see them.
+    function tickRunHead() {
+        clearTimeout(state.runHeadTimer);
+        const screen = runScreens().find(other => other.id === state.activeTerminalItem);
+        const run = screen && screen.run && findRun(screen.run.id);
+        if (!RUNS.isActive(run) || !viewIsVisible('terminal')) return;
+        if (!document.hidden) drawRunHead(screen);
+        const rest = 1000 - (RUNS.lasted(run, runsNow()) % 1000 || 0);
+        state.runHeadTimer = setTimeout(bindInstance(state, tickRunHead), rest + 20);
+    }
+
+    /* ---- What else can be done with it ---- */
+
+    // head: the buttons beside "More" are there already.
+    function runMenuItems(screen, { head = false } = {}) {
+        const run = screen.run && findRun(screen.run.id);
+        if (!run) return [];
+        const again = id => doRunAction(id, findRun(run.id) || run);
+        const entry = entryOfRun(run);
+        const actions = head ? [] : runActions(run).filter(id => id !== 'entry');
+        if (!head && RUNS.isActive(run) && !run.stopping && canStartAgain(run)) actions.push('restart');
+        const ended = studioRuns().filter(other => !RUNS.isActive(other));
+        return [
+            ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
+            { type: 'separator' },
+            { label: tr('codeStudio.terminalFind', 'Find in Terminal'), icon: 'search', shortcut: shortcutText('Ctrl+F'), hidden: !head, run: () => openTerminalFind() },
+            { label: tr('codeStudio.runOutputTab', 'Open the output in a tab'), icon: 'file', hidden: !screen.term, run: () => openRunOutput(run) },
+            { label: tr('codeStudio.runClearOutput', 'Clear the output'), icon: 'clear', hidden: !screen.term, run: () => { screen.term.clear(); } },
+            { label: tr('codeStudio.runCopyCommand', 'Copy command'), icon: 'copy', run: () => copyTextToClipboard(runCommandText(run)) },
+            { type: 'separator' },
+            { label: entry && entry.kind !== 'own' ? tr('codeStudio.runAdaptEntry', 'Adapt launch entry…') : runActionText('entry'), icon: 'edit', hidden: !canWrite() || !canEditEntry(entry), run: () => openRunEntryDialog(entry) },
+            { label: tr('codeStudio.runRemoveEnded', 'Remove what has ended'), icon: 'clear', hidden: ended.length < 2, run: () => removeEndedRuns() },
+            { label: RUNS.isActive(run) ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove'), icon: 'close', shortcut: head ? '' : shortcutText('Delete'), run: () => closeRunRow(screen) }
+        ];
+    }
+
+    async function removeEndedRuns() {
+        await Promise.all(studioRuns().filter(run => !RUNS.isActive(run)).map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
+    }
+
+    /* ---- The output in the editor ---- */
+
+    // It is a text of this moment. What a program writes on goes on in the terminal.
+    function openRunOutput(run) {
+        const text = runOutput(run.id);
+        if (!text) {
+            flashStatus(tr('codeStudio.runNoOutput', '{{name}} has not written anything.', { name: runName(run) }), 4000);
+            return;
+        }
+        openEditorKind('run-output', { key: run.id, path: '', name: runName(run), text });
+    }
+
+    registerEditorKind('run-output', {
+        title: tab => tr('codeStudio.runOutputTitle', 'Output: {{name}}', { name: tab.name || '' }),
+        icon: () => 'terminal',
+        mount: mountRunOutput
+    });
+
+    function mountRunOutput(host, tab) {
+        const cm = state.cmModule;
+        const box = document.createElement('div');
+        box.className = 'cs-run-output cs-editor';
+        host.append(box);
+        const label = tr('codeStudio.runOutputTitle', 'Output: {{name}}', { name: tab.name || '' });
+        if (!cm) {
+            const area = box.appendChild(document.createElement('textarea'));
+            Object.assign(area, { readOnly: true, value: tab.text || '', className: 'cs-run-output-plain' });
+            area.setAttribute('aria-label', label);
+            return { focus: () => area.focus({ preventScroll: true }) };
+        }
+        const view = tab.textView = new cm.EditorView({
+            parent: box, doc: tab.text || '', extensions: [
+                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
+                cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label }), editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm), cm.keymap.of(cm.defaultKeymap)
+            ]
+        });
+        if (tab.scrollTop) requestAnimationFrame(() => { view.scrollDOM.scrollTop = tab.scrollTop; });
+        return {
+            focus: () => view.contentDOM.focus({ preventScroll: true }),
+            find: () => openFindWidget(false),
+            dispose() {
+                tab.scrollTop = view.scrollDOM.scrollTop;
+                tab.textView = null;
+                view.destroy();
+            }
+        };
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/run-config-file.js */
+    // The file .code-studio/run.json as it stands in the workspace. run-config.js and run-start-model.js know its content,
+    // projects.js reads it. For the other parts of the run view:
+    //   changeRunConfig(dir, change)   resolves with what changeConfig() says about the file as it is now: only 'ok' has written
+    //                                  something. Also { kind: 'typed', tab }: somebody is editing it here, or
+    //                                  { kind: 'unread', text }. It rejects when the server refuses. dir: the folder it lies in
+    //   runConfigTrouble(dir)          why its entries are not there, or not all of them: { key, text, action }, else null
+    //   runConfigTroubles()            that of all projects
+    //   runConfigIsTyped(dir)          it is open here with text nobody has saved
+    //   openRunConfig(dir, line)       opens it in the editor, of the active project without dir
+    //   hasRunConfig()                 whether there is one to open without dir
+    // The file belongs to the user and to Git: it is written with the version it was read in, so nobody's change is lost.
+
+    const RUN_CONFIG_TRIES = 4;
+
+    function runConfigTab(dir) {
+        const path = desktopToCodeStudioPath(runConfigOf(dir).path);
+        return state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
+    }
+
+    function runConfigIsTyped(dir) {
+        const tab = runConfigTab(dir);
+        return !!tab && !!tab.modified;
+    }
+
+    async function changeRunConfig(dir, change) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const { path } = runConfigOf(dir);
+        const typed = runConfigTab(dir);
+        if (typed && (typed.modified || typed.conflict)) return { kind: 'typed', tab: typed };
+        for (let tries = 1; ; tries += 1) {
+            const read = await ask(() => readTabFile(instance, desktopToCodeStudioPath(path)));
+            if (!read) throw workspaceChangedError(false);
+            if (read.problem) return { kind: 'unread', text: readProblemLine({ path }, read.problem) };
+            const text = read.gone ? '' : String(read.file.content || '');
+            const result = RUN_START.changeConfig(text, change);
+            if (result.kind !== 'ok') return result;
+            if (result.text === text) return result;
+            try {
+                const saved = await ask(() => apiClient.writeFile(path, result.text, false, read.gone ? '' : read.file.sha));
+                runWithInstance(instance, () => takeRunConfig(dir, result.text, saved && saved.sha));
+                return result;
+            } catch (err) {
+                // Somebody else has written it since. The change is made in what stands there now.
+                if (err.code !== 'file_changed' || tries >= RUN_CONFIG_TRIES) throw err;
+            }
+        }
+    }
+
+    // Every window knows it at once; the tree, Git and an open tab hear of the file as of any other.
+    function takeRunConfig(dir, text, sha) {
+        const book = projectBook();
+        const path = projectPath(dir, RUN_CONFIG.CONFIG_NAME);
+        if (book.projects) showProjects(state.workspaceId, book, { projects: book.projects, configs: new Map(book.configs).set(dir, { path, ...RUN_CONFIG.parseRunConfig(text), sha }) });
+        filesChangedOnDisk([path]);
+    }
+
+    /* ---- What is wrong with it ---- */
+
+    function runConfigTroubles() {
+        return Array.from(projectBook().configs.keys(), runConfigTrouble).filter(Boolean);
+    }
+
+    function runConfigTrouble(dir) {
+        const { problems, config } = runConfigOf(dir);
+        const problem = problems[0];
+        if (!problem) return null;
+        const name = (dir ? RUNS.cleanLabel(dir, 60) + '/' : '') + 'run.json';
+        const { line, index } = problem;
+        const text = problem.kind === 'version' ? tr('codeStudio.runConfigNewer', '{{name}} was written by a newer AuraGo and is not changed here.', { name })
+            : problem.kind === 'entry' ? tr('codeStudio.runConfigEntry', 'Entry {{number}} in {{name}} cannot be used: it has no command, or its id is there twice.', { number: formatNumber(index + 1), name })
+                : line ? tr('codeStudio.runConfigBroken', '{{name}} cannot be read (line {{line}}).', { name, line: formatNumber(line) }) : tr('codeStudio.runConfigBrokenPlain', '{{name}} cannot be read.', { name });
+        return { key: 'trouble:' + dir, text, writable: !!config, action: { id: 'open-config', icon: 'file', label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => openRunConfig(dir, line) } };
+    }
+
+    // The one of the active project, else the one of the workspace. null when neither has one.
+    function runConfigHome() {
         const project = activeProject();
-        const config = project && runConfigOf(project.dir);
-        if (config && config.path) openFile(desktopToCodeStudioPath(config.path));
-        else flashStatus(tr('codeStudio.runNoConfig', 'This project has no entries of its own yet.'), 4000);
+        const has = dir => projectBook().configs.has(dir) && runConfigOf(dir).sha !== null;
+        return project && has(project.dir) ? project.dir : has('') ? '' : null;
+    }
+
+    function hasRunConfig() { return runConfigHome() !== null; }
+
+    function openRunConfig(dir = runConfigHome(), line = 0) {
+        const config = dir === null ? null : runConfigOf(dir);
+        if (!config || config.sha === null) {
+            flashStatus(tr('codeStudio.runNoConfig', 'This project has no entries of its own yet.'), 4000);
+            return;
+        }
+        const path = desktopToCodeStudioPath(config.path);
+        if (line) openSearchResult(path, line);
+        else openFile(path, true);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/run-dialog.js */
+    // The dialog for an own entry of .code-studio/run.json: new, changed, or made from one that was found in the project.
+    //   openRunEntryDialog(entry, { field, reason })   an entry of runEntries(), or null for a new one. field: 'name', 'command',
+    //                                   'dir' or 'env' gets the keyboard, and reason stands below it: why the last start failed
+    //   canEditEntry(entry)             the open file and "Publish and open" are no entries of a file
+    // It writes through changeRunConfig() of run-config-file.js: only this one entry, into the file as it is at that moment.
+
+    const RUN_FORM_FIELDS = ['name', 'command', 'dir', 'env'];
+    const RUN_FORM_COMMAND = 220;   // px the command may take before it scrolls
+
+    function canEditEntry(entry) { return !!entry && !['file', 'app'].includes(entry.kind); }
+
+    async function openRunEntryDialog(entry = null, { field = '', reason = '' } = {}) {
+        const instance = state;
+        if (!canWrite()) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 4000);
+            return;
+        }
+        if (entry && !canEditEntry(entry)) return;
+        const own = !!entry && entry.kind === 'own';
+        const project = activeProject();
+        const home = entry ? entry.dir : project ? project.dir : '';
+        // Nothing is typed into a form that cannot be saved.
+        const trouble = runConfigTrouble(home);
+        if (trouble && !trouble.writable) {
+            showNotice({ text: trouble.text, detail: tr('codeStudio.runConfigFirst', 'Entries can be changed here again once the file is in order.'), tone: 'danger', actions: [trouble.action] });
+            return;
+        }
+        const kept = instance.runFormKept && instance.runFormKept.key === (entry ? RUN_ENTRY_MODEL.entryKey(entry) : '') ? instance.runFormKept.draft : null;
+        instance.runFormKept = null;
+        const found = RUN_START.draftOf(entry, home);
+        found.name = RUNS.cleanLabel(found.name, 200);
+        const form = { instance, entry, own, home, before: own ? entry.entry : null, draft: kept || found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
+        const answer = askForRun(() => openStudioDialog({
+            tag: 'form', className: 'cs-run-form', cancelValue: null, markup: runFormMarkup(form),
+            wire(box, close) {
+                Object.assign(form, { box, close: value => { form.closed = true; close(value); } });
+                return wireRunForm(form, field, reason);
+            }
+        }));
+        // It is there to be read and changed. Marked as a whole the first letter would replace it.
+        const { activeElement } = document;
+        if (form.box.contains(activeElement) && activeElement.value) activeElement.setSelectionRange(activeElement.value.length, activeElement.value.length);
+        const saved = await answer;
+        form.closed = true;
+        if (saved && isLiveInstance(instance)) runWithInstance(instance, () => { if (saved.done) saved.done(); });
+    }
+
+    /* ---- What it looks like ---- */
+
+    function runFormMarkup({ entry, own, draft }) {
+        const field = (name, label, control, more = '') => `<div class="cs-run-field" data-run-field="${name}"><label for="cs-run-f-${name}">${esc(label)}</label>${control(`id="cs-run-f-${name}" name="${name}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cs-run-e-${name}"`)}
+                <p class="cs-run-error" id="cs-run-e-${name}" data-run-error hidden></p>${more}</div>`;
+        const choice = (name, label, options) => `<div class="cs-run-field is-choice"><span class="cs-run-name" id="cs-run-l-${name}">${esc(label)}</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-run-l-${name}" data-run-choice="${name}">${options.map(([id, text]) => `<button type="button" role="radio" data-value="${id}" aria-checked="${draft[name] === id}" tabindex="${draft[name] === id ? 0 : -1}">${esc(text)}</button>`).join('')}</div></div>`;
+        const folders = tr('codeStudio.runFolders', 'Folders of the projects');
+        return `<h2 class="cs-ask-title" data-dialog-title>${esc(!entry ? tr('codeStudio.runFormNew', 'New launch entry') : own ? tr('codeStudio.runFormEdit', 'Edit launch entry') : tr('codeStudio.runFormAdapt', 'Adapt launch entry'))}</h2>
+            <div class="cs-run-fields cs-scroll">
+                ${entry && !own ? `<p class="cs-run-hint">${esc(tr('codeStudio.runFormCopy', '“{{name}}” was found in the project. Your version is saved beside it, and the project stays as it is.', { name: runEntryLabel(entry) }))}</p>` : ''}
+                ${field('name', tr('codeStudio.runFormName', 'Name'), attrs => `<input class="cs-field" ${attrs} maxlength="200" value="${esc(draft.name)}">`)}
+                ${field('command', tr('codeStudio.runFormCommand', 'Command'), attrs => `<textarea class="cs-field" ${attrs} rows="1" dir="ltr" placeholder="npm run dev">${esc('\n' + draft.command)}</textarea>`, '<p class="cs-run-hint is-warning" data-run-hidden hidden></p>')}
+                ${field('dir', tr('codeStudio.runFolder', 'Folder'), attrs => `<div class="cs-field cs-run-dir"><input type="text" ${attrs} dir="ltr" placeholder="${esc(tr('codeStudio.workspaceRoot', 'Workspace'))}" value="${esc(draft.dir)}"><button type="button" class="cs-iconbtn is-small" data-run-folders aria-haspopup="menu" title="${esc(folders)}" aria-label="${esc(folders)}">${csIcon('chevron-down', 14)}</button></div>`)}
+                <div class="cs-run-field" data-run-field="env"><span class="cs-run-name" id="cs-run-l-env">${esc(tr('codeStudio.runFormEnv', 'Environment variables'))}</span>
+                    <div class="cs-run-env" role="group" aria-labelledby="cs-run-l-env" data-run-env></div>
+                    <p class="cs-run-error" id="cs-run-e-env" data-run-error hidden></p>
+                    <button type="button" class="cs-btn is-small" data-run-add>${csIcon('plus', 14)}<span>${esc(tr('codeStudio.runFormAddEnv', 'Add variable'))}</span></button>
+                    <p class="cs-run-hint" data-run-secret hidden><span>${esc(tr('codeStudio.runFormSecret', 'These values can be read by everybody who has the project file. Do not enter passwords here.'))}</span></p></div>
+                ${choice('again', tr('codeStudio.runFormAgain', 'When it is running already'), [['restart', tr('codeStudio.runRestart', 'Restart')], ['parallel', tr('codeStudio.runBeside', 'Start another one')]])}
+                ${choice('preview', tr('codeStudio.runFormPreview', 'When a port answers'), [['ask', tr('codeStudio.runPreviewAsk', 'Ask')], ['open', tr('codeStudio.runPreviewOpen', 'Open preview')], ['never', tr('codeStudio.runPreviewNever', 'Do nothing')]])}
+                <p class="cs-run-hint cs-run-where" data-run-where></p>
+            </div>
+            <div class="cs-run-trouble" role="alert" data-run-trouble hidden></div>
+            <div class="cs-modal-actions">
+                ${own ? `<button type="button" class="cs-btn is-danger cs-run-delete" data-run-delete>${csIcon('trash', 15)}<span>${esc(tr('desktop.delete', 'Delete'))}</span></button>` : ''}
+                <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                <button type="submit" class="cs-btn is-primary" data-run-save><span>${esc(tr('codeStudio.save', 'Save'))}</span></button>
+            </div>`;
+    }
+
+    // An empty row to begin with would look like something that has to be filled in.
+    function addRunFormRow(form, { name = '', value = '' } = {}, before = null) {
+        const [label, content, remove] = [tr('codeStudio.runEnvName', 'Name'), tr('codeStudio.runEnvValue', 'Value'), tr('codeStudio.runEnvRemove', 'Remove variable')];
+        const id = 'cs-run-v-' + (++form.rows);
+        const row = document.createElement('div');
+        row.className = 'cs-run-variable';
+        row.innerHTML = `<input class="cs-field" data-env-name dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(label)}" aria-label="${esc(label)}" aria-describedby="${id}">
+            <input class="cs-field" data-env-value dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(content)}" aria-label="${esc(content)}">
+            <button type="button" class="cs-iconbtn" data-env-remove title="${esc(remove)}" aria-label="${esc(remove)}">${csIcon('close', 14)}</button><p class="cs-run-error" id="${id}" data-run-error hidden></p>`;
+        row.querySelector('[data-env-name]').value = name;
+        row.querySelector('[data-env-value]').value = value;
+        form.box.querySelector('[data-run-env]').insertBefore(row, before);
+        return row;
+    }
+
+    /* ---- What happens in it ---- */
+
+    function wireRunForm(form, field, reason) {
+        const { box, draft, instance } = form;
+        const part = selector => box.querySelector(selector);
+        const listen = (target, name, fn) => target.addEventListener(name, bindInstance(instance, fn));
+        draft.env.forEach(row => addRunFormRow(form, row));
+        const command = part('[name="command"]');
+        const grow = growingField(command, RUN_FORM_COMMAND);
+        requestAnimationFrame(grow);
+        listen(box, 'submit', event => {
+            event.preventDefault();
+            saveRunForm(form);
+        });
+        listen(box, 'input', event => {
+            const { target } = event;
+            if (target === command) grow();
+            const place = target.closest('.cs-run-variable') || target.closest('[data-run-field]');
+            if (place) setRunFormError(place, '');
+            if (target.closest('.cs-run-variable')) setRunFormError(part('[data-run-field="env"]'), '');
+            sayInRunForm(form, null);
+            drawRunForm(form);
+        });
+        // Enter saves, as in the other fields. Whoever wants a second line has Shift+Enter.
+        listen(command, 'keydown', event => {
+            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+            event.preventDefault();
+            if (!form.busy) saveRunForm(form);
+        });
+        listen(box, 'click', event => {
+            const button = event.target.closest('button');
+            if (!button || form.busy) return;
+            if (button.matches('[data-cancel]')) form.close(null);
+            else if (button.matches('[data-run-delete]')) deleteRunForm(form);
+            else if (button.matches('[data-run-add]')) {
+                addRunFormRow(form).querySelector('input').focus();
+                drawRunForm(form);
+            } else if (button.matches('[data-env-remove]')) {
+                const row = button.parentElement;
+                const next = row.nextElementSibling || row.previousElementSibling;
+                row.remove();
+                (next ? next.querySelector('[data-env-remove]') : part('[data-run-add]')).focus();
+                drawRunForm(form);
+            } else if (button.matches('[data-run-folders]')) openRunFolders(form, button);
+            else if (button.matches('[role="radio"]')) chooseInRunForm(form, button);
+        });
+        box.querySelectorAll('[role="radiogroup"]').forEach(group => listen(group, 'keydown', event => moveInToolbar(event, group, '[role="radio"]', true)));
+        // Somebody who has the lines of an .env file does not want to type them one by one.
+        listen(part('[data-run-env]'), 'paste', event => {
+            const row = event.target.closest('.cs-run-variable');
+            const lines = String(event.clipboardData && event.clipboardData.getData('text/plain') || '');
+            const variables = event.target.matches('[data-env-name]') ? RUN_START.variablesOf(lines) : [];
+            if (!variables.length) return;
+            event.preventDefault();
+            variables.forEach(variable => addRunFormRow(form, variable, row));
+            if (!row.querySelector('[data-env-name]').value && !row.querySelector('[data-env-value]').value) row.remove();
+            drawRunForm(form);
+            const names = box.querySelectorAll('[data-env-name]');
+            names[names.length - 1].focus();
+        });
+        // A click beside the form throws nothing away that somebody has typed.
+        box.parentElement.addEventListener('click', event => {
+            if (event.target === box.parentElement && (form.busy || JSON.stringify(readRunForm(form)) !== form.first)) event.stopImmediatePropagation();
+        }, true);
+        drawRunForm(form);
+        const wanted = RUN_FORM_FIELDS.includes(field) ? field : '';
+        if (wanted && reason) setRunFormError(part(`[data-run-field="${wanted}"]`), reason);
+        if (wanted === 'env') return part('[data-env-value]') || part('[data-run-add]');
+        return wanted ? part(`[name="${wanted}"]`) : form.entry ? command : part('[name="name"]');
+    }
+
+    function chooseInRunForm(form, button) {
+        button.parentElement.querySelectorAll('[role="radio"]').forEach(other => {
+            other.setAttribute('aria-checked', String(other === button));
+            other.tabIndex = other === button ? 0 : -1;
+        });
+        drawRunForm(form);
+    }
+
+    function openRunFolders(form, button) {
+        const input = form.box.querySelector('[name="dir"]');
+        const take = dir => {
+            input.value = dir;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        };
+        const dirs = new Set(['', ...studioProjects().map(project => project.dir)]);
+        openMenu(button, () => Array.from(dirs, dir => ({ label: dir ? RUNS.cleanLabel(dir, 200) : tr('codeStudio.workspaceRoot', 'Workspace'), icon: 'folder', checked: runFormFolder(form) === dir, run: () => take(dir) })), {
+            label: button.title, placement: 'bottom-end', returnFocus: input
+        });
+    }
+
+    function readRunForm({ box }) {
+        const value = name => box.querySelector(`[name="${name}"]`).value;
+        const chosen = name => box.querySelector(`[data-run-choice="${name}"] [aria-checked="true"]`).dataset.value;
+        return {
+            name: value('name'), command: value('command'), dir: value('dir'),
+            env: Array.from(box.querySelectorAll('.cs-run-variable'), row => ({ name: row.querySelector('[data-env-name]').value, value: row.querySelector('[data-env-value]').value })),
+            again: chosen('again'), preview: chosen('preview')
+        };
+    }
+
+    // null for a folder outside of the workspace.
+    function runFormFolder(form) {
+        const workspace = activeWorkspace();
+        return RUN_START.folderOf(form.box.querySelector('[name="dir"]').value, [workspace.root, WS_MODEL.displayRoot(workspace)]);
+    }
+
+    // An entry stays in the file it is in. A new one goes to the project its program runs in.
+    function runFormHome(form, folder = runFormFolder(form)) {
+        return form.own ? form.home : RUN_START.homeOf(folder || '', studioProjects());
+    }
+
+    // The hint about passwords is there with the first variable, and louder when one is called like a password.
+    function drawRunForm(form) {
+        const { box } = form;
+        const names = Array.from(box.querySelectorAll('[data-env-name]'), input => input.value);
+        const hint = box.querySelector('[data-run-secret]');
+        hint.hidden = !names.length;
+        const loud = names.some(name => RUN_START.looksSecret(name.trim()));
+        if (hint.classList.toggle('is-warning', loud) && !hint.querySelector('svg')) hint.insertAdjacentHTML('afterbegin', csIcon('warning', 14));
+        else if (!loud && hint.querySelector('svg')) hint.querySelector('svg').remove();
+        const field = box.querySelector('[name="command"]');
+        const command = field.value.trim();
+        drawHiddenSigns(form, field);
+        setAttribute(box.querySelector('[name="name"]'), 'placeholder', RUNS.cleanLabel(command) || tr('codeStudio.runFormNameHint', 'As the command'));
+        setText(box.querySelector('[data-run-where]'), tr('codeStudio.runFormWhere', 'Saved in {{file}}', { file: projectPath(runFormHome(form), RUN_CONFIG.CONFIG_NAME).replace(/^\/workspace\//, '') }));
+    }
+
+    // A sign that turns the direction of the text would show another command than the one that is started.
+    function drawHiddenSigns(form, field) {
+        const line = form.box.querySelector('[data-run-hidden]');
+        const parts = RUN_START.showHidden(field.value);
+        const signs = Array.from(new Set(parts.filter(part => part.sign).map(part => part.sign))).slice(0, 6).join(', ');
+        if (line.dataset.signs === signs) return;
+        line.dataset.signs = signs;
+        line.hidden = !signs;
+        line.innerHTML = signs ? `${csIcon('warning', 14)}<span>${esc(tr('codeStudio.runHiddenSigns', 'There are characters in it that cannot be seen: {{signs}}.', { signs }))} </span>` : '';
+        if (signs) line.lastChild.append(runFormButton({
+            label: tr('codeStudio.runHiddenRemove', 'Remove them'), run: () => {
+                field.value = RUN_START.showHidden(field.value).map(part => part.text || '').join('');
+                field.focus();
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }));
+    }
+
+    /* ---- What is wrong ---- */
+
+    // place: a field or the row of a variable, where wrong says which of its two fields is meant.
+    function setRunFormError(place, text, action = null, wrong = 'input, textarea') {
+        const line = place.querySelector(':scope > [data-run-error]');
+        line.textContent = text;
+        line.hidden = !text;
+        place.classList.toggle('is-wrong', !!text);
+        place.querySelectorAll(':scope > :is(input, textarea), :scope > .cs-run-dir > input').forEach(input => setAttribute(input, 'aria-invalid', text && input.matches(wrong) ? 'true' : null));
+        if (text && action) line.append(' ', runFormButton(action));
+    }
+
+    function runFormButton({ label, run }) {
+        const button = studioButton('cs-run-link', run);
+        button.textContent = label;
+        return button;
+    }
+
+    // What stands above the buttons: why it was not saved, and the way out of it.
+    function sayInRunForm(form, trouble) {
+        const line = form.box.querySelector('[data-run-trouble]');
+        if (!trouble && line.hidden) return;
+        line.hidden = !trouble;
+        line.replaceChildren();
+        if (!trouble) return;
+        line.innerHTML = `${csIcon('error', 14)}<span>${esc(trouble.text)}</span>`;
+        if (trouble.action) line.append(runFormButton(trouble.action));
+    }
+
+    function runFormProblem(field, code, draft) {
+        switch (`${field}:${code}`) {
+            case 'name:taken': return tr('codeStudio.runWrongTaken', 'Another entry of this file has this name.');
+            case 'command:empty': return tr('codeStudio.runWrongEmpty', 'What should be started?');
+            case 'command:signs': case 'row:signs': return tr('codeStudio.runWrongSigns', 'There is a character in it that no program can take.');
+            case 'command:long': return tr('codeStudio.runWrongLong', 'This is longer than 100 KB. Put it into a script and start that.');
+            case 'dir:outside': return tr('codeStudio.runWrongOutside', 'The folder has to be in the workspace.');
+            case 'dir:missing': return tr('codeStudio.runWrongFolder', 'There is no such folder.');
+            case 'env:many': return tr('codeStudio.runWrongMany', 'More than {{count}} variables are not possible.', { count: formatNumber(50) });
+            case 'env:long': return tr('codeStudio.runWrongEnvLong', 'The variables are longer than 32 KB altogether.');
+            case 'row:nameless': return tr('codeStudio.runWrongNameless', 'This value has no name.');
+            case 'row:name': return tr('codeStudio.runWrongName', 'Only letters without accents, digits and _ are possible, and no digit at the beginning.');
+            case 'row:reserved': return tr('codeStudio.runWrongReserved', 'Names with AURAGO_ belong to AuraGo.');
+            case 'row:twice': return tr('codeStudio.runWrongTwice', 'This name is there twice.');
+            default: return draft ? tr('codeStudio.runWrong', 'This cannot be saved.') : '';
+        }
+    }
+
+    // Writes what is wrong to its field and goes to the first of them. True when nothing is.
+    function checkRunForm(form, draft, folder) {
+        const { box, before } = form;
+        const others = runConfigOf(runFormHome(form, folder)).entries.filter(item => !before || item.id !== before.id).map(item => item.name || item.command);
+        const wrong = RUN_START.checkDraft({ ...draft, name: draft.name.trim() || draft.command }, { others: draft.name.trim() ? others : [], folder });
+        const rows = Array.from(box.querySelectorAll('.cs-run-variable'));
+        RUN_FORM_FIELDS.forEach(field => setRunFormError(box.querySelector(`[data-run-field="${field}"]`), wrong[field] ? runFormProblem(field, wrong[field], draft) : ''));
+        rows.forEach((row, index) => setRunFormError(row, wrong.rows[index] ? runFormProblem('row', wrong.rows[index], draft) : '', null, wrong.rows[index] === 'signs' ? '[data-env-value]' : '[data-env-name]'));
+        const first = box.querySelector('[aria-invalid="true"]');
+        if (first) first.focus();
+        return !box.querySelector('.is-wrong');
+    }
+
+    /* ---- Saving ---- */
+
+    function holdRunForm(form, busy) {
+        form.busy = busy;
+        const { box } = form;
+        box.setAttribute('aria-busy', String(busy));
+        box.querySelectorAll('input, textarea').forEach(input => { input.readOnly = busy; });
+        const save = box.querySelector('[data-run-save]');
+        const loader = save.querySelector('.cs-loader');
+        if (busy && !loader) save.insertAdjacentHTML('afterbegin', '<span class="cs-loader"></span>');
+        else if (!busy && loader) loader.remove();
+    }
+
+    // step() may ask the server. It returns what the dialog closes with, or nothing when it stays.
+    async function stepOfRunForm(form, step) {
+        const { instance } = form;
+        if (form.busy) return;
+        if (!canWrite()) {
+            sayInRunForm(form, { text: tr('codeStudio.readOnlyReason', 'The desktop is read-only.') });
+            return;
+        }
+        sayInRunForm(form, null);
+        holdRunForm(form, true);
+        try {
+            const done = await step(requestsOf(instance));
+            runWithInstance(instance, () => {
+                holdRunForm(form, false);
+                const { next } = form;
+                form.next = null;
+                if (next && !form.closed) next();
+                if (!done) return;
+                // Given up while the server was writing: it is saved all the same, and the list shows it.
+                if (form.closed) done();
+                else form.close({ done });
+            });
+        } catch (err) {
+            if (err.code === 'workspace_changed') return;
+            runWithInstance(instance, () => {
+                holdRunForm(form, false);
+                if (!form.closed) sayInRunForm(form, { text: codeText('run', err) });
+                else showNotice({ text: tr('codeStudio.runFormNotSaved', 'The entry was not saved'), detail: codeText('run', err), tone: 'danger' });
+            });
+        }
+    }
+
+    function saveRunForm(form, { force = false } = {}) {
+        const draft = readRunForm(form);
+        const folder = runFormFolder(form);
+        if (form.busy || !checkRunForm(form, draft, folder)) return undefined;
+        const home = runFormHome(form, folder);
+        const { instance, before } = form;
+        const id = before ? before.id : form.id || (form.id = RUN_CONFIG.newEntryId());
+        return stepOfRunForm(form, async ask => {
+            if (folder && !await folderIsThere(ask, folder)) {
+                runWithInstance(instance, () => {
+                    const place = form.box.querySelector('[data-run-field="dir"]');
+                    setRunFormError(place, runFormProblem('dir', 'missing', draft), { label: tr('codeStudio.runMakeFolder', 'Create it'), run: () => makeRunFolder(form, folder) });
+                    place.querySelector('input').focus();
+                });
+                return null;
+            }
+            const result = await runWithInstance(instance, () => changeRunConfig(home, { id, before, item: RUN_START.itemOfDraft(draft, id, home, folder), force }));
+            return runWithInstance(instance, () => {
+                if (result.kind !== 'ok') return refuseRunForm(form, result, home);
+                return () => {
+                    const saved = projectRunEntries().find(entry => entry.kind === 'own' && entry.dir === home && entry.entry.id === result.id);
+                    if (!saved) return;
+                    // Whoever has written it here has seen the command.
+                    agreeToStart(specOfEntry(saved));
+                    if (!before || RUN_ENTRY_MODEL.sameKey(state.runEntries[state.workspaceId] || '', RUN_ENTRY_MODEL.entryKey(form.entry))) selectRunEntry(saved);
+                    flashStatus(tr('codeStudio.runFormSaved', '“{{name}}” is saved. F5 starts what is chosen.', { name: runEntryLabel(saved) }), 5000);
+                };
+            });
+        });
+    }
+
+    async function folderIsThere(ask, folder) {
+        try {
+            await ask(() => apiClient.files(projectPath(folder)));
+            return true;
+        } catch (err) {
+            // Everything else, such as a container that sleeps, is said when the file cannot be written.
+            if (err.code === 'workspace_changed') throw err;
+            return err.status !== 400 && err.status !== 404;
+        }
+    }
+
+    function makeRunFolder(form, folder) {
+        return stepOfRunForm(form, async ask => {
+            await ask(() => apiClient.createDirectory(projectPath(folder)));
+            runWithInstance(form.instance, () => filesChangedOnDisk([projectPath(folder)]));
+            form.next = () => saveRunForm(form);
+        });
+    }
+
+    // Nothing was written. The reason stands in the dialog, or somebody has to decide.
+    function refuseRunForm(form, result, home) {
+        const { instance, entry } = form;
+        const openFileInstead = line => ({
+            label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => {
+                // What was typed is there again when the dialog is opened the next time.
+                instance.runFormKept = { key: entry ? RUN_ENTRY_MODEL.entryKey(entry) : '', draft: readRunForm(form) };
+                form.close(null);
+                openRunConfig(home, line);
+            }
+        });
+        const say = (text, action) => sayInRunForm(form, { text, action });
+        if (result.kind === 'broken') say(result.line ? tr('codeStudio.runConfigBroken', '{{name}} cannot be read (line {{line}}).', { name: 'run.json', line: formatNumber(result.line) }) : tr('codeStudio.runConfigBrokenPlain', '{{name}} cannot be read.', { name: 'run.json' }), openFileInstead(result.line));
+        else if (result.kind === 'newer') say(tr('codeStudio.runConfigNewer', '{{name}} was written by a newer AuraGo and is not changed here.', { name: 'run.json' }));
+        else if (result.kind === 'full') say(tr('codeStudio.runConfigFull', '{{name}} has {{count}} entries already. More are not possible.', { name: 'run.json', count: formatNumber(200) }));
+        else if (result.kind === 'unread') say(result.text);
+        else if (result.kind === 'typed') {
+            say(tr('codeStudio.runConfigTyped', 'run.json is open here and has changes that are not saved.'), {
+                label: tr('codeStudio.runConfigSaveFirst', 'Save the file'), run: async () => {
+                    await runWithInstance(instance, () => saveTabWithActions(instance, result.tab));
+                    if (!form.closed) runWithInstance(instance, () => (result.tab.modified || result.tab.conflict ? showUnsavedTabs([result.tab]) : saveRunForm(form)));
+                }
+            });
+        } else askAboutRunForm(form, result.kind);
+        return null;
+    }
+
+    async function askAboutRunForm(form, kind) {
+        const { instance } = form;
+        const gone = kind === 'gone';
+        const answer = await askForRun(() => askChoice({
+            title: gone ? tr('codeStudio.runGoneTitle', 'Somebody has deleted this entry') : tr('codeStudio.runOtherTitle', 'Somebody has changed this entry as well'),
+            message: gone ? tr('codeStudio.runGoneText', 'It is no longer in run.json. You can write it into the file again.') : tr('codeStudio.runOtherText', 'run.json has another version of it than the one you began with.'),
+            choices: [{ id: 'mine', kind: 'primary', label: gone ? tr('codeStudio.runWriteAgain', 'Write it again') : tr('codeStudio.runKeepMine', 'Save mine') }, ...(gone ? [] : [{ id: 'theirs', label: tr('codeStudio.runTakeTheirs', 'Show the other one') }])],
+            focus: 'cancel'
+        }));
+        if (answer === 'cancel' || form.closed || !isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            if (answer === 'mine') {
+                saveRunForm(form, { force: true });
+                return;
+            }
+            form.close(null);
+            refreshProjects({ wait: true }).then(() => runWithInstance(instance, () => {
+                const key = RUN_ENTRY_MODEL.entryKey(form.entry);
+                const now = projectRunEntries().find(entry => RUN_ENTRY_MODEL.entryKey(entry) === key);
+                if (now) openRunEntryDialog(now);
+            }));
+        });
+    }
+
+    /* ---- Deleting ---- */
+
+    // Without a question, because it can be taken back.
+    function deleteRunForm(form) {
+        const { instance, before, home, entry } = form;
+        const name = runEntryLabel(entry);
+        return stepOfRunForm(form, async () => {
+            const result = await runWithInstance(instance, () => changeRunConfig(home, { id: before.id, before, item: null, force: true }));
+            return runWithInstance(instance, () => {
+                if (result.kind !== 'ok') return refuseRunForm(form, result, home);
+                return () => showNotice({
+                    text: tr('codeStudio.runFormDeleted', '“{{name}}” was deleted from run.json', { name }), actions: result.raw ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => undoRunDelete(home, result, entry) }] : []
+                });
+            });
+        });
+    }
+
+    async function undoRunDelete(home, { id, raw, at }, entry) {
+        const instance = state;
+        try {
+            const result = await changeRunConfig(home, { id, raw, at });
+            runWithInstance(instance, () => {
+                const again = projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === RUN_ENTRY_MODEL.entryKey(entry));
+                if (result.kind === 'ok' && again) selectRunEntry(again);
+                else if (result.kind !== 'ok') showNotice({ text: tr('codeStudio.runFormNotBack', '“{{name}}” could not be brought back', { name: runEntryLabel(entry) }), detail: (runConfigTrouble(home) || {}).text || '', tone: 'danger' });
+            });
+        } catch (err) {
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runFormNotBack', '“{{name}}” could not be brought back', { name: runEntryLabel(entry) }), detail: codeText('run', err), tone: 'danger' }));
+        }
     }
 
     registerStudioCommands('run', [
-        ['run-new-entry', () => tr('codeStudio.runNewEntry', 'New launch entry…'), { icon: 'plus', writes: true, why: notAvailable, when: () => false, run: () => openRunEntryDialog(null) }],
+        ['run-new-entry', () => tr('codeStudio.runNewEntry', 'New launch entry…'), { icon: 'plus', writes: true, run: () => openRunEntryDialog(null) }],
         ['run-edit-config', () => tr('codeStudio.runEditConfig', 'Edit run.json'), {
-            icon: 'run-edit', why: () => tr('codeStudio.runNoConfig', 'This project has no entries of its own yet.'),
-            when: () => { const project = activeProject(); return !!(project && runConfigOf(project.dir) && runConfigOf(project.dir).path); }, run: () => openRunConfig()
+            icon: 'run-edit', why: () => tr('codeStudio.runNoConfig', 'This project has no entries of its own yet.'), when: () => hasRunConfig(), run: () => openRunConfig()
         }]
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/run-problems.js */
+    // The places a failed run has printed, in the list of problems and in the text. Only of a run that is over and has failed:
+    // a server that goes on writes places into its log that are no problem. The tests bring their own (tests-run.js).
+    //   runOutputIsComplete(id)   everything the run has written is on its screen now
+    // They have the source "Start: <name>" and go with the next start of the entry, or when the run leaves the list.
+
+    const RUN_CRASH = window.CodeStudioRunCrash;
+    const RUN_PROBLEM_LINES = 4000;    // from the end: what made it fail stands there
+    const RUN_PROBLEM_MAX = 200;
+    const RUN_PROBLEM_BASE = '/~run~'; // stands in front of names that were printed without a folder
+    const RUN_FOREIGN_CODE = /(?:^|\/)(?:node_modules|site-packages|dist-packages|\.venv|venv)\//;
+
+    // The runs whose problems are in the list, with their source.
+    function runProblemSources() { return state.runProblems || (state.runProblems = new Map()); }
+
+    function runOutputIsComplete(id) {
+        const run = findRun(id);
+        if (!run || ['test', 'clone'].includes(run.kind) || !Number.isInteger(run.exit_code) || viewOfRun(run).state !== 'failed') return;
+        if (studioRuns().find(other => (run.entry ? RUNS.sameEntry(other, run.entry) : other.id === id)) !== run) return; // An older one says nothing about now.
+        const instance = state;
+        const take = () => {
+            if (!isLiveInstance(instance) || !findRun(id)) return; // started again meanwhile
+            const source = tr('codeStudio.runProblemSource', 'Start: {{name}}', { name: runName(run) });
+            const text = runOutput(id).split('\n').slice(-RUN_PROBLEM_LINES).join('\n');
+            const { crashes, rest } = RUN_CRASH.crashesIn(text);
+            const base = codeStudioDesktopPath(run.cwd);
+            const found = [
+                ...crashes.map(({ message, places }) => {
+                    const at = places.map(place => ({ ...place, file: runProblemFile(place, base) })).find(place => place.file);
+                    return at && { file: at.file, line: at.line, column: at.column, severity: 'error', message, source };
+                }),
+                ...parseDiagnosticOutput(rest, source, RUN_PROBLEM_BASE).map(problem => {
+                    const file = problem.file && runProblemFile({ path: problem.file.startsWith(RUN_PROBLEM_BASE + '/') ? problem.file.slice(RUN_PROBLEM_BASE.length + 1) : problem.file, line: problem.line }, base);
+                    return file && { ...problem, file };
+                })
+            ].filter(Boolean);
+            const known = new Set();
+            const once = found.filter(({ file, line, column, message }) => {
+                const key = JSON.stringify([file, line, column, message]);
+                return !known.has(key) && known.add(key);
+            }).slice(0, RUN_PROBLEM_MAX);
+            dropRunProblems(source);
+            if (!once.length) return;
+            runProblemSources().set(source, id);
+            setProblems([...state.problems, ...once]);
+        };
+        // Which names are files of the project is known once their list is there.
+        if (projectFiles().length) take();
+        else runAsyncStep(instance, () => refreshProjectIndex()).then(() => runWithInstance(instance, take), () => {});
+    }
+
+    // The file a printed name means, as the list of problems names it; '' for one outside or of somebody else.
+    function runProblemFile({ path, line }, base) {
+        const [file] = RUN_FOREIGN_CODE.test(path) ? [] : terminalFiles({ path, line }, base);
+        return file && !/\s/.test(file.replace(path, '')) ? desktopToCodeStudioPath(file) : '';
+    }
+
+    function dropRunProblems(source) {
+        runProblemSources().delete(source);
+        if (state.problems.some(problem => problem.source === source)) setProblems(state.problems.filter(problem => problem.source !== source));
+    }
+
+    on('run-start', ({ run }) => {
+        if (!run || !run.entry) return;
+        runProblemSources().forEach((id, source) => {
+            const before = findRun(id);
+            if (!before || RUNS.sameEntry(before, run.entry)) dropRunProblems(source);
+        });
+    });
+    on('runs', () => runProblemSources().forEach((id, source) => { if (!findRun(id)) dropRunProblems(source); }));
+    on('workspace', () => runProblemSources().clear());
+
+;
 /* ui/js/desktop/apps/code-studio/run-notice.js */
-    // The notification of the desktop when a run that took a while is over and nobody is looking at Code Studio. Only the
-    // window that started it sends one: runIsOurs(run.id). It listens to 'run-exit' and offers nothing to the other parts.
+    // What the user hears about a run nobody was looking at. This tab of the browser remembers the runs it has started until
+    // their end was seen or told, so nothing is said twice, also not after a reload:
+    //   while the page is there    a notification of the desktop, when the run took a while and Code Studio is not in front
+    //   after a reload, or when    one message in the window for everything that has ended meanwhile
+    //   the workspace comes back
+    // A run that was stopped by hand is no news. For the other parts:
+    //   setRunNotice(kind, fn)     fn(run) => { title, message } for the notification of runs of this kind, such as "12 passed"
+    //   runIsNews(id)              it has failed and nobody has looked at it: the red dot in the deck
+    //   lookedAtRun()              the run on the screen is seen now
+    //   previewWish(run)           'ask', 'open' or 'never': what its entry says about the page of the program
+
+    const RUN_NEWS_KEY = 'aurago.codeStudio.runNews';
+    const RUN_NEWS_LEAST_MS = 10 * 1000;
+    const RUN_NEWS_STAYS_MS = 10 * 1000;
+    const RUN_NEWS_WAITS_MS = 24 * 60 * 60 * 1000;   // while nobody sees the page
+    const RUN_NEWS_NONE = ['stop_incomplete', 'container_stopped', 'clone_stopped'];
+    const runNotices = new Map();
+    let runNewsHere = {};    // for a browser that stores nothing
+
+    function setRunNotice(kind, fn) { runNotices.set(kind, fn); }
+
+    // { workspace: { run: { name, window, opened } } }
+    function runNews() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(RUN_NEWS_KEY) || 'null');
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+        } catch (_) { /* Then it is only known until the page is left. */ }
+        return runNewsHere;
+    }
+
+    function changeRunNews(change) {
+        const all = runNews();
+        const mine = { ...(all[state.workspaceId] || {}) };
+        change(mine);
+        runNewsHere = { ...all, [state.workspaceId]: mine };
+        if (!Object.keys(mine).length) delete runNewsHere[state.workspaceId];
+        try { sessionStorage.setItem(RUN_NEWS_KEY, JSON.stringify(runNewsHere)); } catch (_) { /* see above */ }
+    }
+
+    function myRunNews() { return runNews()[state.workspaceId] || {}; }
+
+    // Several windows can show the workspace. The one that started the run speaks, after a reload the first one.
+    function speaksForRun(news) {
+        const windows = windowsOnWorkspace(state.workspaceId);
+        return state === (windows.find(instance => instance.windowId === news.window) || windows[0]);
+    }
+
+    function studioIsSeen() { return !document.hidden && (typeof state.context.isActive === 'function' ? !!state.context.isActive() : windowIsActive()); }
+
+    // Whether its end tells the user something. Stopping it was their own wish.
+    function runEndIsNews(run) {
+        if (run.exit_code === 130 || RUN_NEWS_NONE.includes(run.reason_code)) return false;
+        return run.state !== 'stopped' || !!run.reason_code;
+    }
+
+    function runEndText(run) {
+        const view = viewOfRun(run);
+        return [runText(view.word), runText(view.detail)].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
+    }
+
+    /* ---- The end of a run ---- */
+
+    on('run-start', ({ run }) => {
+        if (!run || !runIsOurs(run.id) || Object.hasOwn(myRunNews(), run.id)) return;
+        const windows = windowsOnWorkspace(state.workspaceId);
+        const starter = windows.find(instance => windowIsActive(instance)) || windows[0];
+        if (!RUNS.isActive(run) || !starter) return;
+        changeRunNews(mine => { mine[run.id] = { name: runName(run), window: starter.windowId }; });
+    });
+
+    on('run-exit', ({ run }) => {
+        if (!run) return;
+        if (runEndIsNews(run) && ['failed', 'lost'].includes(viewOfRun(run).state) && !runIsSeen(run.id)) unseenRuns().add(run.id);
+        const news = myRunNews()[run.id];
+        if (news && speaksForRun(news)) {
+            // Every window hears of the end, so the note goes only after the last one has asked whose it is.
+            const instance = state;
+            queueMicrotask(() => runWithInstance(instance, () => changeRunNews(mine => { delete mine[run.id]; })));
+            if (runEndIsNews(run) && !studioIsSeen() && RUNS.lasted(run, runsNow()) >= RUN_NEWS_LEAST_MS) notifyRunEnd(run);
+        }
+        renderDeckState();
+    });
+
+    function notifyRunEnd(run) {
+        const { context } = state;
+        if (typeof context.notify !== 'function') return;
+        const own = runNotices.has(run.kind) ? callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
+        const { state: how } = viewOfRun(run);
+        const name = runName(run);
+        const title = own ? own.title : how === 'done' ? tr('codeStudio.runNoticeDone', '{{name}} is finished', { name })
+            : how === 'failed' ? tr('codeStudio.runNoticeFailed', '{{name}} has failed', { name }) : tr('codeStudio.runNoticeEnded', '{{name}} is no longer running', { name });
+        const hidden = document.hidden;
+        const show = bindInstance(state, () => bringRunToFront(run.id));
+        const toast = context.notify({
+            appId: 'code-studio', type: how === 'done' ? 'success' : how === 'failed' ? 'error' : 'warning', title, message: own ? own.message : runEndText(run), duration: hidden ? RUN_NEWS_WAITS_MS : RUN_NEWS_STAYS_MS,
+            action: { label: tr('codeStudio.runLook', 'Show'), run: show }
+        });
+        if (!toast || !toast.isConnected) return;
+        const close = () => { const button = toast.querySelector('.vd-toast-close'); if (button) button.click(); };
+        toast.addEventListener('click', event => {
+            if (event.target.closest('button')) return;
+            show();
+            close();
+        });
+        if (!hidden) return;
+        // It has waited for somebody to come back. Now it goes as any other.
+        const back = () => {
+            if (document.hidden) return;
+            document.removeEventListener('visibilitychange', back);
+            const go = () => { if (toast.matches(':hover, :focus-within')) setTimeout(go, 1000); else close(); };
+            setTimeout(go, RUN_NEWS_STAYS_MS);
+        };
+        document.addEventListener('visibilitychange', back);
+    }
+
+    function bringRunToFront(id) {
+        if (typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
+        showRun(id);
+    }
+
+    /* ---- Coming back ---- */
+
+    // The list was read for the first time since the page or the workspace was opened. What it says about our runs happened
+    // while nobody was here.
+    function sayWhatEndedMeanwhile() {
+        if (!runBook().read || state.runNewsRead === state.workspaceVisit) return;
+        state.runNewsRead = state.workspaceVisit;
+        const mine = Object.entries(myRunNews()).filter(([, news]) => speaksForRun(news));
+        const over = mine.filter(([id]) => !RUNS.isActive(findRun(id)));
+        if (!over.length) return;
+        changeRunNews(all => over.forEach(([id]) => { delete all[id]; }));
+        const ends = over.map(([id, news]) => ({ id, name: news.name, run: findRun(id) })).filter(({ run }) => !run || runEndIsNews(run));
+        if (!ends.length) return;
+        const bad = ends.filter(({ run }) => run && ['failed', 'lost'].includes(viewOfRun(run).state));
+        bad.forEach(({ id }) => unseenRuns().add(id));
+        const line = ({ name, run }) => `${name}: ${run ? runEndText(run) : tr('codeStudio.runEndForgotten', 'It is no longer running. How it ended is not known any more.')}`;
+        const first = bad[0] || ends.find(({ run }) => run);
+        showNotice({
+            text: ends.length === 1 ? tr('codeStudio.runAwayOne', 'While you were away, {{name}} ended', { name: ends[0].name }) : tr('codeStudio.runAwayMany', 'While you were away, {{count}} programs ended', { count: formatNumber(ends.length) }),
+            detail: ends.length === 1 ? line(ends[0]).slice(ends[0].name.length + 2) : ends.slice(0, 4).map(line).join('\n'), tone: bad.length ? 'danger' : ends.some(({ run }) => !run) ? 'warning' : 'success', stays: bad.length > 0,
+            actions: first ? [{ id: 'show-run', label: tr('codeStudio.runLook', 'Show'), run: () => showRun(first.id) }] : []
+        });
+        renderDeckState();
+    }
+
+    /* ---- What nobody has looked at ---- */
+
+    function unseenRuns() { return state.runsUnseen || (state.runsUnseen = new Set()); }
+
+    function runIsNews(id) { return unseenRuns().has(id); }
+
+    function runIsSeen(id) {
+        const run = shownRun();
+        return !!run && run.id === id && viewIsVisible('terminal') && studioIsSeen();
+    }
+
+    function lookedAtRun() {
+        const run = unseenRuns().size ? shownRun() : null;
+        if (run && !RUNS.isActive(run) && runIsSeen(run.id) && unseenRuns().delete(run.id)) renderDeckState();
+    }
+
+    ['focusin', 'pointerdown', 'visibilitychange'].forEach(name => document.addEventListener(name, () => {
+        instances.forEach(instance => { if (instance.booted && instance.runsUnseen && instance.runsUnseen.size) runWithInstance(instance, lookedAtRun); });
+    }, true));
+
+    /* ---- The page of a program ---- */
+
+    function previewWish(run) {
+        const entry = entryOfRun(run);
+        return entry && entry.kind === 'own' ? entry.preview : 'ask';
+    }
+
+    // Once for each start: a program that opens its port again, after a change for instance, has its page open already.
+    function openWishedPreviews() {
+        Object.entries(myRunNews()).forEach(([id, news]) => {
+            const run = news.opened ? null : findRun(id);
+            const port = RUNS.isActive(run) && speaksForRun(news) ? portsOfRun(id)[0] : 0;
+            if (!port || previewWish(run) !== 'open') return;
+            changeRunNews(mine => { mine[id] = { ...news, opened: true }; });
+            openPort(port, { target: 'preview' });
+        });
+    }
+
+    on('ports', openWishedPreviews);
+    on('projects', openWishedPreviews);
+    on('runs', () => {
+        const known = new Set(studioRuns().map(run => run.id));
+        unseenRuns().forEach(id => { if (!known.has(id)) unseenRuns().delete(id); });
+        sayWhatEndedMeanwhile();
+        openWishedPreviews();
+    });
+
+    /* ---- Leaving a workspace ---- */
+
+    // Called before the window turns to another workspace.
+    function rememberRunsLeft() {
+        const count = activeRuns().length;
+        state.runsLeft = count ? { count, name: workspaceDisplayLabel() } : null;
+    }
+
+    on('workspace', () => {
+        const left = state.runsLeft;
+        state.runsLeft = null;
+        unseenRuns().clear();
+        if (left) flashStatus(countedText('codeStudio.runsGoOn', ['1 program goes on in “{{name}}”', '', '{{count}} programs go on in “{{name}}”'], left.count, 0, { name: left.name }), 8000);
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/test-events.js */
@@ -62606,7 +67084,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         note.id = `cs-start-note-${studioDomId()}`;
         const place = document.createElement('div');
         place.className = 'cs-start-ask';
-        place.append(form, note);
+        place.append(form, note, ghostHint());
         Object.assign(page, { box, send, mic, note, growField: growingField(box, START_FIELD_HEIGHT) });
         box.addEventListener('input', bind(drawStartField));
         box.addEventListener('keydown', bind(event => {
@@ -62825,7 +67303,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                     runCommand('run-entry');
                 }
             }));
-            if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openMenu(host.querySelector('[data-key="more"]'), runEntryMenu, { label: tr('codeStudio.runWhat', 'Run') }) });
+            if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openRunMenu(host.querySelector('[data-key="more"]')) });
             if (tests) items.push(tests);
             return drawStartList(host, tr('codeStudio.startRun', 'Run'), items);
         }
@@ -65731,7 +70209,7 @@ END
         const target = event.target;
         const inside = selector => !!(target && target.closest && target.closest(selector));
         const command = commandForKey(event, {
-            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]'))
+            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
         });
         if (!command) return;
         event.preventDefault();
@@ -65955,7 +70433,7 @@ END
         trapDialogFocus,
         api: onLastWindow(apiClient),
         editor: onLastWindow({
-            setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
+            startInlineEdit, showInlineDiff, setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
             registerDocSource, loadDocSource, highlightText, renderStaticLine, on
         }),
         isVirtualTab,

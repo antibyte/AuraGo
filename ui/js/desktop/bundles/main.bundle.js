@@ -38225,7 +38225,7 @@ if (appId === 'pixel') {
         if (delivery.sound) desktopSound(notificationSoundEvent(payload));
         if (!delivery.toast) return;
         ringNotificationBell();
-        return showDesktopToast(payload);
+        return showDesktopToast(payload, payload.action);
     }
 
     function showDesktopToast(payload, action) {

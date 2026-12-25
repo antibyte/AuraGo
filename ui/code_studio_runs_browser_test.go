@@ -40,8 +40,9 @@ func TestCodeStudioRunsBrowser(t *testing.T) {
 		const idle=lab.halt().hidden;
 		lab.start().click();
 		const at=performance.now();
-		await lab.wait('a sign',()=>csShown(csDeck().querySelector('.cs-run .cs-loader, .cs-run-dot'))&&lab.run());
+		await lab.wait('a sign',()=>csShown(csDeck().querySelector('.cs-run .cs-loader')));
 		const took=performance.now()-at;
+		await lab.wait('its screen',lab.run);
 		await lab.wait('the output',()=>lab.text()==='ready'&&csShown(lab.halt()));
 		return {ok:idle&&took<100&&!lab.below()&&!!document.activeElement.closest('.cm-editor'),idle,took,focus:document.activeElement.className};
 	}`)
@@ -126,7 +127,8 @@ func TestCodeStudioRunFloodBrowser(t *testing.T) {
 	d.step("typing goes on while 5 MB arrive", `async()=>{
 		await CodeStudioApp.openFile('/workspace/main.go',true);
 		const view=await lab.wait('the file',()=>csState().openTabs[0]?.view);
-		lab.start().click();
+		view.dispatch({changes:{from:0,insert:'x'},userEvent:'input.type'});
+		lab.start().click(); // which saves first
 		let slowest=0;
 		for(let i=0;i<60;i++){
 			const at=performance.now();
@@ -134,6 +136,7 @@ func TestCodeStudioRunFloodBrowser(t *testing.T) {
 			slowest=Math.max(slowest,performance.now()-at);
 			await new Promise(requestAnimationFrame);
 		}
+		// It started with what was there at the click, although the text was changed again before that was saved.
 		await csWait(()=>lab.text().endsWith('the last line')&&lab.below(),60000);
 		return {ok:slowest<100,slowest};
 	}`)
