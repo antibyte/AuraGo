@@ -4,9 +4,11 @@
     //   shownRun()                   the run on the screen, or null while a shell is there
     //   runName(run)                 its name, with a number while several of that name are in the list
     //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
-    //                                waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before the list of
-    //                                runs knows it. waitForPackages() is true when packages are missing: then the screen offers
-    //                                to install them, and go() is called when they are there or the user wants it anyway
+    //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
+    //                                the list of runs knows it. waitForEnd() says that the one before is still ending.
+    //                                waitForPackages() is true when packages are missing: then the screen offers to install
+    //                                them, and go() is called when they are there or the user wants it anyway
+    //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   showMissingInRun(run, what)  the same offer below the output of a run that has failed; what as for showMissing()
     // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
@@ -17,6 +19,7 @@
     const RUN_SCREEN_EMPTY = 1 << 19;    // so the stream rests until this is left. What the server drops meanwhile is said.
     const RUN_COLS = 120;                // the size of a program nobody looks at
     const RUN_ROWS = 30;
+    const RUN_WAIT_SAID_MS = 500;
     let runScreenIds = 0;
 
     // { id, run, spec, number, row, term, fitAddon, pane, stream, waits, usedAt, before, missing } of this window. run is null
@@ -30,8 +33,8 @@
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
-    // Runs of the server that have no row here: 'user' has put one aside while it goes on, or a new one is taking its place at
-    // this moment ('replaced').
+    // Runs of the server that have no row here: 'user' has put one aside while it goes on, a new one waits for its end
+    // ('replaced'), or it is being forgotten at this moment ('forgotten').
     function runsAside() { return state.runsAside || (state.runsAside = new Map()); }
 
     function showRun(id, { focus = false } = {}) {
@@ -249,16 +252,28 @@
         const screen = newRunScreen(null, spec);
         showTerminalItem(screen.id);
         const size = () => (screen.pane && screen.pane.offsetWidth ? { cols: screen.term.cols, rows: screen.term.rows } : { cols: RUN_COLS, rows: RUN_ROWS });
+        let slow = 0;
         return {
             size,
+            // Most programs are gone at once. Only an end that takes its time is worth a sentence.
+            waitForEnd() {
+                slow = setTimeout(bindInstance(instance, () => {
+                    if (screen.run || !screen.pane) return;
+                    fillRunNote(screen, { icon: 'loading', text: tr('codeStudio.runWaitsForEnd', 'The last start is still being stopped…') });
+                }), RUN_WAIT_SAID_MS);
+            },
             take(run) {
+                clearTimeout(slow);
                 const started = size();
                 const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
                 Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
             },
-            discard() { if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove()); },
+            discard() {
+                clearTimeout(slow);
+                if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove());
+            },
             waitForPackages(go) {
                 const project = projectOfPath(projectPath(spec.dir, 'x'));
                 const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
@@ -354,15 +369,20 @@
             ...(view.actions.includes('stop-again') && canStartAgain(run) ? [{ id: 'beside', label: tr('codeStudio.runBeside', 'Start another one'), run: () => startAgain(findRun(run.id) || run, { beside: true }) }] : []),
             ...(rest ? [{ id: 'dismiss', label: tr('codeStudio.runGotIt', 'Got it'), run: () => { screen.before = ''; drawRunNote(screen); } }] : [])
         ];
-        const shown = JSON.stringify([text, view.tone, actions.map(action => action.label)]);
+        fillRunNote(screen, { text, tone: quiet ? 'warning' : view.tone, icon: quiet ? 'warning' : view.icon, actions });
+    }
+
+    function fillRunNote(screen, { text, tone = '', icon: sign, actions = [] }) {
+        const host = screen.pane.querySelector('[data-run-note]');
+        const shown = JSON.stringify([text, tone, actions.map(action => action.label)]);
         if (host.dataset.shown === shown) return;
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !text;
         const icon = document.createElement('span');
         icon.className = 'cs-terminal-note-icon';
-        icon.dataset.csTone = quiet ? 'warning' : view.tone || 'muted';
-        icon.innerHTML = csIcon(quiet ? 'warning' : view.icon, 14);
+        icon.dataset.csTone = tone || 'muted';
+        icon.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : csIcon(sign, 14);
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
@@ -389,8 +409,8 @@
         try {
             if (RUNS.isActive(run)) {
                 const answer = await askForRun(() => askChoice({
-                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: runName(run) }), message: tr('codeStudio.runCloseTextMenu', 'The program is still running. If it goes on, you find it in the run menu.'),
-                    choices: [{ id: 'stop', kind: 'danger', icon: 'stop', label: tr('codeStudio.runStopRemove', 'Stop and remove') }, { id: 'aside', label: tr('codeStudio.runGoesOn', 'Keep running') }]
+                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: runName(run) }), message: tr('codeStudio.runCloseTextMenu', 'The program is still running. If it goes on, you find it beside the run button at the top.'),
+                    choices: [{ id: 'stop', kind: 'danger', icon: 'stop', label: runActionText('stop') }, { id: 'aside', label: tr('codeStudio.runGoesOn', 'Keep running') }]
                 }));
                 if (answer === 'aside') runWithInstance(instance, () => putRunAside(run.id));
                 if (answer !== 'stop' || !ask.here()) return;
@@ -407,10 +427,14 @@
         }
     }
 
-    function putRunAside(id) {
-        if (!RUNS.isActive(findRun(id))) return;
-        runsAside().set(id, 'user');
+    function putRunAside(id, why = 'user') {
+        if (why === 'user' && !RUNS.isActive(findRun(id))) return;
+        runsAside().set(id, why);
         syncRunRows();
+    }
+
+    function takeRunBack(id, why) {
+        if (runsAside().get(id) === why && runsAside().delete(id)) syncRunRows();
     }
 
     /* ---- Coming and going ---- */

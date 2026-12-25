@@ -222,14 +222,20 @@
         if (index < 0 && list.length >= MAX_ENTRIES) return { kind: 'full' };
         // An entry somebody wrote by hand may have no id. Its place would be one only until the next one comes before it.
         const lasting = id.startsWith('#') ? RUN_CONFIG.newEntryId() : id;
-        if (index < 0) list.push({ ...item, id: lasting });
+        if (index < 0) list.push({ ...withoutDefaults(item, {}), id: lasting });
         else {
             const old = list[index];
             // Values this version cannot read stay, unless the user has given the name a value of its own.
             const kept = Object.entries(old.env && typeof old.env === 'object' ? old.env : {}).filter(([name, value]) => !(now && Object.hasOwn(now.env, name)) && value !== undefined);
-            list[index] = { ...old, ...item, id: lasting, env: { ...Object.fromEntries(kept), ...item.env } };
+            list[index] = { ...old, ...withoutDefaults({ ...item, env: { ...Object.fromEntries(kept), ...item.env } }, old), id: lasting };
         }
         return write({ id: lasting });
+    }
+
+    // What goes without saying is only written where the file says it already.
+    function withoutDefaults(item, old) {
+        const known = { name: '', cwd: '', env: {}, again: 'restart', preview: 'ask' };
+        return Object.fromEntries(Object.entries(item).filter(([field, value]) => Object.hasOwn(old, field) || !Object.hasOwn(known, field) || JSON.stringify(value) !== JSON.stringify(known[field])));
     }
 
     // In the indentation the file has already, so that Git shows only what has changed.

@@ -105,47 +105,69 @@
         }
     }
 
+    // packages: false once the user has seen what is missing. Everything has been asked by then.
     async function launchRun({ own, ...spec }, { fresh = false, reveal = true, instead = null, packages = true } = {}) {
         const instance = state;
         const ask = requestsOf(instance);
         let beside = fresh;
-        const running = () => activeRuns().filter(run => (instead ? run.id === instead.id : !beside && !!spec.entry && RUNS.sameEntry(run, spec.entry)));
         if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
-        const long = runWithInstance(instance, () => running().find(run => RUN_START.looksLikeWork(run, runsNow(), portsOfRun(run.id))));
-        if (long) {
-            const answer = await runWithInstance(instance, () => askAboutLongRun(long));
+        // Right after the page was opened nobody knows yet what runs already.
+        if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
+        if (!stillMayRun(instance, ask)) return null;
+        let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
+        if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
+            const answer = await runWithInstance(instance, () => askAboutLongRun(old));
             if (answer === 'cancel' || !stillMayRun(instance, ask)) return null;
-            if (answer === 'beside') [beside, instead] = [true, null];
+            if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
         return runWithInstance(instance, async () => {
             const screen = reveal ? prepareRunScreen(spec) : null;
             // What installs the packages is no program that waits for them.
-            if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead, packages: false }))) return null;
-            const old = running();
+            if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead: old || instead, packages: false }))) return null;
             try {
-                for (const run of old) {
+                const run = old && findRun(old.id);
+                if (run && RUNS.isActive(run)) {
+                    if (screen) {
+                        putRunAside(run.id, 'replaced');
+                        screen.waitForEnd();
+                    }
                     if (!run.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
                     // A second one beside what is left would only find its port taken.
                     if (ended && RUNS.isActive(ended)) {
                         if (screen) screen.discard();
-                        runWithInstance(instance, () => { if (reveal) showRun(ended.id); });
+                        runWithInstance(instance, () => {
+                            takeRunBack(ended.id, 'replaced');
+                            if (reveal) showRun(ended.id);
+                        });
                         return null;
                     }
                 }
-                const run = await ask(() => startRun({ ...spec, ...(screen ? screen.size() : {}) }, {
+                return await ask(() => startRun({ ...spec, ...(screen ? screen.size() : {}) }, {
                     first: started => {
                         if (screen) screen.take(started);
                         if (started.state !== 'failed') forgetRunsBefore(started, { beside, instead });
                     }
                 }));
-                return run;
             } catch (err) {
                 if (screen) screen.discard();
                 if (err.code !== 'workspace_changed') runWithInstance(instance, () => { if (isLiveInstance(instance)) sayRunRefused({ ...spec, own }, err); });
                 return null;
+            } finally {
+                // It could not be stopped, something of it is left, or the new one was refused.
+                if (old && isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'replaced'));
             }
         });
+    }
+
+    // The one a new start ends: of several of one entry the one that is looked at, else the newest. The others were started
+    // beside it on purpose.
+    function runToReplace(key, { beside, instead }) {
+        const active = activeRuns();
+        if (instead) return active.find(run => run.id === instead.id) || null;
+        const same = beside || !key ? [] : active.filter(run => RUNS.sameEntry(run, key));
+        const shown = shownRun();
+        return same.find(run => shown && run.id === shown.id) || same[0] || null;
     }
 
     // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
@@ -154,12 +176,8 @@
     function forgetRunsBefore(run, { beside, instead }) {
         const instance = state;
         studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.isIncomplete(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
-            const aside = runsAside();
-            aside.set(old.id, 'replaced');
-            forgetRun(old.id).catch(() => {}).finally(() => {
-                aside.delete(old.id);
-                if (isLiveInstance(instance)) runWithInstance(instance, syncRunRows);
-            });
+            runsAside().set(old.id, 'forgotten'); // drawn with the new one, which the list does not know yet
+            forgetRun(old.id).catch(() => {}).finally(() => { if (isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'forgotten')); });
         });
     }
 
@@ -167,11 +185,13 @@
     function sayRunRefused(spec, err) {
         const entry = spec.entry ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === spec.entry) : null;
         const field = RUN_ENTRY_FIELDS[err.code];
+        const known = RUN_CODES.codeLabel(err.code, 'run', { name: field === 'dir' ? RUNS.cleanLabel(spec.dir, 200) || tr('codeStudio.workspaceRoot', 'Workspace') : RUNS.programOf(spec) });
+        const why = known ? runText(known) : codeText('run', err);
         if (field && entry && entry.kind === 'own') {
-            openRunEntryDialog(entry, { field, reason: codeText('run', err) });
+            openRunEntryDialog(entry, { field, reason: why });
             return;
         }
-        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: codeText('run', err), tone: 'danger' });
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger' });
         if (err.code === 'run_limit') openRunMenu();
     }
 

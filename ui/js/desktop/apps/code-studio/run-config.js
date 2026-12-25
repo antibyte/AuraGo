@@ -21,13 +21,48 @@
     const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
     const idOf = (item, index) => (isObject(item) && typeof item.id === 'string' && item.id.trim() ? item.id : '#' + (index + 1));
 
-    // The line a broken JSON text breaks in, 0 when the browser does not say it.
-    function errorLine(text, error) {
-        const message = String(error && error.message || '');
-        const line = /\bline (\d+)/.exec(message);
-        const position = /\bposition (\d+)/.exec(message);
-        if (line) return Number(line[1]);
-        return position ? text.slice(0, Number(position[1])).split('\n').length : /end of|unterminated/i.test(message) ? text.trimEnd().split('\n').length : 0;
+    // The line a broken JSON text breaks in. Browsers say it for some mistakes only, and for the most common ones, a comma or
+    // a comment too many, they do not.
+    function errorLine(text) {
+        const skip = pattern => {
+            pattern.lastIndex = at;
+            const found = pattern.test(text);
+            if (found) at = pattern.lastIndex;
+            return found;
+        };
+        const need = pattern => { if (!skip(pattern)) throw new SyntaxError(); };
+        const space = () => skip(/[ \t\r\n]*/y);
+        const STRING = /"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+        const list = (end, one) => {
+            space();
+            if (skip(end)) return;
+            do {
+                one();
+                space();
+            } while (skip(/,/y));
+            need(end);
+        };
+        const value = () => {
+            space();
+            if (skip(/\{/y)) {
+                list(/\}/y, () => {
+                    space();
+                    need(STRING);
+                    space();
+                    need(/:/y);
+                    value();
+                });
+            } else if (skip(/\[/y)) list(/\]/y, value);
+            else if (!skip(STRING)) need(/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y);
+        };
+        let at = 0;
+        try {
+            value();
+            space();
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) return 0; // nested deeper than anybody writes
+        }
+        return text.slice(0, Math.min(at + 1, text.trimEnd().length)).split('\n').length;
     }
 
     // One entry as the file has it, with a value for every field. null when there is nothing to start.
@@ -49,7 +84,7 @@
         const source = String(text == null ? '' : text).replace(/^\uFEFF/, '');
         if (!source.trim()) return { entries: [], problems: [], config: { version: VERSION, entries: [] } };
         let raw;
-        try { raw = JSON.parse(source); } catch (error) { return { entries: [], problems: [{ kind: 'syntax', line: errorLine(source, error) }], config: null }; }
+        try { raw = JSON.parse(source); } catch (_) { return { entries: [], problems: [{ kind: 'syntax', line: errorLine(source) }], config: null }; }
         if (!isObject(raw) || (raw.entries !== undefined && !Array.isArray(raw.entries))) return { entries: [], problems: [{ kind: 'syntax', line: 1 }], config: null };
         const items = raw.entries || [];
         const newer = Number(raw.version) > VERSION;

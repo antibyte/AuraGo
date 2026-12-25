@@ -147,6 +147,14 @@ test('the lines of an .env file become variables, any other text stays what it i
     ['PORT', 'some words', 'A=1\nno variable', '', '1A=2'].forEach(text => assert.deepEqual(plain(S.variablesOf(text)), [], text));
 });
 
+test('what goes without saying is not written, unless the file says it', () => {
+    const item = { id: 'n', name: '', command: 'x', cwd: '', env: {}, again: 'restart', preview: 'ask' };
+    const entries = text => JSON.parse(text).entries;
+    assert.deepEqual(entries(S.changeConfig('', { id: 'n', item }).text), [{ id: 'n', command: 'x' }]);
+    const file = JSON.stringify({ entries: [{ id: 'n', name: 'N', command: 'y', again: 'parallel', env: { A: '1' } }] });
+    assert.deepEqual(entries(S.changeConfig(file, { id: 'n', item, force: true }).text), [{ id: 'n', name: '', command: 'x', again: 'restart', env: {} }]);
+});
+
 test('a deleted entry comes back as it was, where it was', () => {
     const gone = S.changeConfig(FILE, { id: 'a', before: seen('a') });
     assert.deepEqual(JSON.parse(gone.text).entries.map(entry => entry.name), ['B']);

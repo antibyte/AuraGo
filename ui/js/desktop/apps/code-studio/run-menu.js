@@ -86,7 +86,7 @@
     function runMenuRun(run) {
         const view = viewOfRun(run);
         const port = portsOfRun(run.id)[0];
-        const label = RUNS.cleanLabel(run.name);
+        const label = runName(run);
         const took = RUNS.lasted(run, runsNow());
         const sign = view.state === 'stopping' ? 'loading' : view.tone === 'warning' ? 'unknown' : 'running';
         return {

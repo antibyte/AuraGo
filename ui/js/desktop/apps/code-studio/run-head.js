@@ -113,7 +113,7 @@
             { label: tr('codeStudio.runClearOutput', 'Clear the output'), icon: 'clear', hidden: !screen.term, run: () => { screen.term.clear(); } },
             { label: tr('codeStudio.runCopyCommand', 'Copy command'), icon: 'copy', run: () => copyTextToClipboard(runCommandText(run)) },
             { type: 'separator' },
-            { label: runActionText('entry'), icon: 'edit', hidden: !canWrite() || !canEditEntry(entry), run: () => openRunEntryDialog(entry) },
+            { label: entry && entry.kind !== 'own' ? tr('codeStudio.runAdaptEntry', 'Adapt launch entry…') : runActionText('entry'), icon: 'edit', hidden: !canWrite() || !canEditEntry(entry), run: () => openRunEntryDialog(entry) },
             { label: tr('codeStudio.runRemoveEnded', 'Remove what has ended'), icon: 'clear', hidden: ended.length < 2, run: () => removeEndedRuns() },
             { label: RUNS.isActive(run) ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove'), icon: 'close', shortcut: head ? '' : shortcutText('Delete'), run: () => closeRunRow(screen) }
         ];
