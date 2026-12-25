@@ -59,7 +59,7 @@
 .cs-debug-value.is-changed > span { color: var(--cs-soft); }
 .cs-stop-line .cs-debug-value { background: color-mix(in srgb, var(--cs-warning) 14%, var(--cs-raise-2)); }
 /* A step that takes longer: these are those of the last stop. */
-.code-studio[data-debug-late] .cs-debug-values { opacity: 0.55; }
+.code-studio:is([data-debug-late], [data-debug-old]) .cs-debug-values { opacity: 0.55; }
 /* A line shows one thing behind its code, and what is in a variable now is worth more than who wrote it. */
 .cm-line.has-debug-values > .cs-blame-line,
 .cm-line:has(> .cs-ghost) > .cs-debug-values { display: none; }

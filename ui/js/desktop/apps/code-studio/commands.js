@@ -8,7 +8,7 @@
     //   needsFile: true       it works on the open file, so that a person learns why it is grey
     //   tabAction: 'find'     or on a tab of another kind whose mount() returned a function of that name
     //   why: () => text       why "when" says no: a key that does nothing looks broken
-    //   repeats: true         it runs again and again while its keys are held down
+    //   repeats: true         it runs again and again while its keys are held down; a function says each time if it may
     //   takesKey: place => bool   its keys are only sometimes its own, see commandForKey() in shortcuts.js
 
     // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the

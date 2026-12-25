@@ -10,6 +10,7 @@
     //   debugStopEditor() -> { tab, view, line } or null   the editor on the screen that has the chosen line
     //   revealFrame(frame, { focus })     shows the place of a frame. focus: the caret and the keyboard go there, and "Back" knows the
     //                                     way. Without it nothing moves but the page
+    //   debugStepIsShown() -> bool     a held key takes its next step then
     //   onDebugPlace(fn)      fn(places) when any of this is different. In the same moment as the line, so it has to be quick
     //
     // What a stop does by itself: it shows the line. The caret stays, the page moves only when the line is not in its middle part,
@@ -17,6 +18,7 @@
     // never that of a tab somebody has opened.
 
     const DEBUG_RUNS_MS = 200;      // most steps are over before; until then nothing changes
+    const DEBUG_PATIENCE_MS = 400;  // so long a held key waits for the line of a stop
     const DEBUG_EDGE = 0.15;        // of the page, above and below, where the line is too near to the edge
     const DEBUG_QUIET_MS = 1500;    // after the last letter before another file may take the place of the one somebody writes in
 
@@ -30,7 +32,7 @@
     function debugPlaceDesk() {
         let desk = debugPlaceDesks.get(state);
         if (!desk) {
-            desk = { places: null, timer: 0, wait: 0, own: new WeakSet(), drawn: new Set(), shown: null, seen: new WeakMap(), pending: null, typedAt: -Infinity, commandAt: 0 };
+            desk = { places: null, timer: 0, wait: 0, own: new WeakSet(), drawn: new Set(), shown: null, seen: new WeakMap(), pending: null, typedAt: -Infinity, commandAt: 0, stoppedAt: 0 };
             debugPlaceDesks.set(state, desk);
             const instance = state;
             const root = studioRoot();
@@ -63,6 +65,7 @@
             // It is over, or another one has the controls. That one may stand still as well.
             if (desk.places && (desk.places.program === program || desk.places.program !== now)) setDebugPlaces(null);
         }
+        if (change === 'stop') desk.stoppedAt = performance.now();
         if (program !== now) return;
         if (change === 'resume') {
             clearTimeout(desk.timer);
@@ -77,10 +80,7 @@
     function useDebugFocus(program) {
         const desk = debugPlaceDesk();
         const { stopped, focus: { frame }, stops } = program;
-        if (!stopped || !(frame || stopped.frame)) {
-            if (!program.stepping) setDebugPlaces(null);
-            return;
-        }
+        if (!stopped || !(frame || stopped.frame)) return; // It goes on, or where it has stopped is a moment away.
         const other = !desk.places || desk.places.program !== program;
         const known = desk.seen.get(program) || {};
         const isNew = known.stops !== stops;
@@ -96,7 +96,7 @@
     function debugRunsLonger(program) {
         const { places } = debugPlaceDesk();
         if (!places || places.program !== program) return;
-        setDebugPlaces(program.stepping ? { ...places, late: true } : null);
+        setDebugPlaces(program.stepping || program.stopped ? { ...places, late: true } : null);
     }
 
     function setDebugPlaces(places) {
@@ -109,6 +109,16 @@
         if (root) root.toggleAttribute('data-debug-late', !!places && places.late);
         drawDebugLines();
         debugPlaceListeners.forEach(listener => listener(places));
+    }
+
+    // A key that is held can be faster than the answers. The line would stand still until it is let go, and then be somewhere else.
+    function debugStepIsShown() {
+        const program = debugProgram();
+        const { places, stoppedAt } = debugPlaceDesk();
+        // A press while a step runs is kept for the next stop. That is right for somebody who presses, not for a key that is held.
+        if (!program || !program.stopped) return !program || !program.stepping;
+        if (performance.now() - stoppedAt > DEBUG_PATIENCE_MS) return true;
+        return !!places && places.program === program && places.stops === program.stops && debugValuesAreShown(performance.now() - stoppedAt);
     }
 
     /* ---- Where a frame is ---- */

@@ -191,7 +191,7 @@
             const { bar } = debugPlaceDesk();
             if (!bar || !element.isConnected) return;
             element.dataset.held = '';
-            if (commandAvailable(element.dataset.act)) runCommand(element.dataset.act);
+            if (commandAvailable(element.dataset.act) && debugStepIsShown()) runCommand(element.dataset.act);
             if (debugIsOn()) bar.hold = setTimeout(again, DEBUG_HOLD_EVERY);
         });
         element.addEventListener('pointerdown', bind(event => {

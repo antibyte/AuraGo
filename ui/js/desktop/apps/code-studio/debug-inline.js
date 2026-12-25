@@ -4,11 +4,12 @@
     //   debugValueRows() -> [row]          for the settings, see settingsSections(). The setting is `debugValues`, at first on
     //   debugValuesArrived(sheet)          the rows of the view were drawn, see drawDebugTree()
     //   debugSyntaxAt(view, pos) -> tree or null       the syntax tree up to there, or null while it is still being read
+    //   debugValuesAreShown(ms) -> bool    a held key can go on: the values of this stop, ms ago, stand there, or it is not worth the wait
     //   shownDebugValue(node) -> { text, type, covered, changed }     as it may be shown in the code: a value somebody has
     //                                      uncovered in the view stays covered here
     //
     // One step changes the values twice or three times, as they come in. Until those of the new stop are here the old ones stay,
-    // and after 200 ms they are pale (data-debug-late, debug-line.js).
+    // and after 200 ms they are pale (data-debug-late of debug-line.js while it runs, data-debug-old when it stands somewhere else).
 
     const DEBUG_NAMES = window.CodeStudioDebugNamesModel;
     const DEBUG_INLINE = window.CodeStudioDebugInlineModel;
@@ -16,7 +17,11 @@
     const DEBUG_VALUES_ROOM = 72;       // pixels; with less there is nothing to read
     const DEBUG_VALUES_GAP = 22;
     const DEBUG_SYNTAX_MS = 12;         // at once, for a tree that is not read so far
+    const DEBUG_SYNTAX_EVERY = 30;
+    const DEBUG_SYNTAX_TRIES = 150;
     const DEBUG_EDITED_MS = 200;
+    const DEBUG_HELD_MS = 60;           // a held key does not wait longer for them. Over a slow line it would crawl
+    const DEBUG_WHOLE_MS = 250;         // so long the values of the last stop stay while only some of the new ones are here
 
     /* ---- In the editor ---- */
 
@@ -126,11 +131,13 @@
         return { values: isNow(values), watch: isNow(watch) };
     }
 
-    function debugSyntaxAt(view, pos) {
-        const cm = state.cmModule;
-        if (cm.syntaxTreeAvailable(view.state, pos)) return cm.syntaxTree(view.state);
-        return cm.ensureSyntaxTree(view.state, pos, DEBUG_SYNTAX_MS);
+    // The parts of a structure come after it. Drawn one by one they would jump in at every step.
+    function debugValuesAreWhole({ values }) {
+        return values.roots.every(path => values.nodes.get(path).fresh) && !DEBUG_VALUES.toLoad(values).length && ![...values.nodes.values()].some(node => node.busy);
     }
+
+    // (syntaxTree() can still give the shorter tree of a moment ago when this one is already there.)
+    const debugSyntaxAt = (view, pos) => state.cmModule.ensureSyntaxTree(view.state, pos, DEBUG_SYNTAX_MS);
 
     const debugLanguageOf = program => (program.adapter === 'go' ? 'go' : program.adapter === 'python' ? 'python' : 'js');
 
@@ -163,7 +170,7 @@
         return DEBUG_INLINE.placeValues({ uses, stop, find, watches }).filter(own => doc.line(own.line).length <= DEBUG_VALUES_LINE).map(own => ({
             line: own.line, room: debugValuesRoom(view, room - lettersWide(doc.line(own.line).text, view.state.tabSize) * view.defaultCharacterWidth),
             values: own.values.map(({ label, text, changed, from }) => ({
-                label: debugMark(label), text: debugMark(text), changed, title: debugMark(`${label}${from.type ? `: ${from.type}` : ''}\n${from.text}`.slice(0, DEBUG_TITLE))
+                label: debugMark(label), text: debugMark(text), changed, title: `${debugMark(label + (from.type ? `: ${from.type}` : ''))}\n${debugMark(from.text.slice(0, DEBUG_TITLE))}`
             }))
         }));
     }
@@ -192,16 +199,43 @@
         const fresh = debugValuesAreHere(sheet, places);
         if (!fresh.values) {
             // They are on their way as long as the view asks for them. Without it those of the last stop would stay for ever.
-            if (desk.valuesOf !== places && !(debugViewIsShown() && sectionIsOpen('debug-variables'))) putDebugValues(tab, []);
+            if (desk.valuesOf !== places && !debugValuesCome()) putDebugValues(tab, []);
             return;
+        }
+        if (desk.valuesOf !== places && !debugValuesAreWhole(sheet)) {
+            if (desk.valuesWait !== places) Object.assign(desk, { valuesWait: places, valuesSince: performance.now() });
+            const wait = desk.valuesSince + DEBUG_WHOLE_MS - performance.now();
+            if (wait > 0) {
+                drawDebugValuesSoon(wait);
+                return;
+            }
         }
         const lines = debugValueLines(tab, view, places, sheet, fresh);
         if (!lines) {
-            drawDebugValuesSoon(30);
+            if (desk.valuesRead !== places) Object.assign(desk, { valuesRead: places, valuesTries: 0 });
+            if (desk.valuesTries++ < DEBUG_SYNTAX_TRIES) drawDebugValuesSoon(DEBUG_SYNTAX_EVERY); // A text without a language has no tree at all.
             return;
         }
         desk.valuesOf = places;
+        markOldDebugValues(false);
         putDebugValues(tab, lines);
+    }
+
+    const debugValuesCome = () => editorSettings().debugValues && debugViewIsShown() && sectionIsOpen('debug-variables');
+
+    function debugValuesAreShown(ms) {
+        const { valuesOf, places } = debugPlaceDesk();
+        return valuesOf === places || ms > DEBUG_HELD_MS || !debugValuesCome();
+    }
+
+    // Whoever sees a value beside the gold line takes it for one of that line.
+    function markOldDebugValues(old) {
+        const desk = debugPlaceDesk();
+        const root = studioRoot();
+        if (old && desk.valuesOld) return;
+        clearTimeout(desk.valuesOld);
+        desk.valuesOld = old ? setTimeout(bind(() => root.toggleAttribute('data-debug-old', true)), DEBUG_RUNS_MS) : 0;
+        if (!old && root) root.removeAttribute('data-debug-old');
     }
 
     function putDebugValues(tab, lines) {
@@ -240,7 +274,11 @@
         if (!places) {
             if (desk.valuesTab) putDebugValues(desk.valuesTab, []);
             desk.valuesTab = desk.valuesOf = null;
-        } else if (!places.late) drawDebugValuesSoon();
+            markOldDebugValues(false);
+        } else if (!places.late) {
+            markOldDebugValues(true);
+            drawDebugValuesSoon();
+        }
     });
     on('editor-mount', ({ tab }) => { if (debugPlaces() && tab === tabOfDebugFrame(debugPlaces().frame)) drawDebugValuesSoon(); });
     on('settings', ({ source }) => { if (source === 'editor') drawDebugValuesSoon(); });
