@@ -240,7 +240,7 @@ func TestCodeStudioCopyFilesBrowser(t *testing.T) {
         const nothing=!lab.sent.some(item=>item.method!=='GET')&&!lab.row('docs').classList.contains('is-cut');
         const menu=await lab.menu('docs');
         const off=id=>menu[id].disabled||menu[id].getAttribute('aria-disabled')==='true', why=id=>!!document.getElementById(menu[id].getAttribute('aria-describedby'))?.textContent;
-        const locked=['tree-cut','tree-paste','tree-duplicate'].every(id=>off(id)&&why(id)), open=['tree-copy','download'].every(id=>!off(id));
+        const locked=['tree-cut','tree-copy','tree-duplicate'].every(id=>off(id)&&why(id)), open=!off('download');
         await lab.close();policy(false);await csFrame();
         return {ok:nothing&&locked&&open,nothing,locked,open};
     }`)

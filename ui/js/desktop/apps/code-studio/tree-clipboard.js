@@ -16,7 +16,7 @@
     }
 
     function takeIntoClipboard(entries, cut) {
-        if (!entries.length || (cut && !mayChangeFiles())) return;
+        if (!entries.length || !mayChangeFiles()) return;
         treeClipboard = { workspaceId: state.workspaceId, workspace: workspaceDisplayLabel(), cut, entries };
         const names = fileNames(entries);
         flashStatus(cut ? tr('codeStudio.cutReady', 'Go to a folder and paste: {{names}}', { names }) : tr('codeStudio.copyReady', 'Copied. Go to a folder and paste: {{names}}', { names }), 6000);
@@ -123,7 +123,7 @@
             icon: 'cut', writes: true, why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => takeIntoClipboard(commandEntries(), true)
         }],
         ['tree-copy', () => tr('codeStudio.copyFiles', 'Copy files'), {
-            icon: 'copy', why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => takeIntoClipboard(commandEntries(), false)
+            icon: 'copy', writes: true, why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => takeIntoClipboard(commandEntries(), false)
         }],
         ['tree-paste', () => tr('codeStudio.pasteFiles', 'Paste files'), { icon: 'paste', writes: true, why: () => pasteReason(), when: () => !pasteReason(), run: () => pasteTreeFiles(pasteFolder()) }],
         ['tree-duplicate', () => tr('codeStudio.duplicateFiles', 'Duplicate files'), {
