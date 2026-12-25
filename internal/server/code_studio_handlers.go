@@ -135,6 +135,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/ai/commit-message", codeStudioRoute(handlers.handleAICommitMessage))
 	mux.HandleFunc("/api/code-studio/ai/review", codeStudioRoute(handlers.handleAIReview))
 	mux.HandleFunc("/api/code-studio/ai/pull-request", codeStudioRoute(handlers.handleAIPullRequest))
+	mux.HandleFunc("/api/code-studio/drafts/key", codeStudioRoute(handlers.handleDraftsKey))
 	mux.HandleFunc("/api/code-studio/runs", codeStudioRoute(handlers.handleRuns))
 	mux.HandleFunc("/api/code-studio/runs/{id}", codeStudioRoute(handlers.handleRun))
 	mux.HandleFunc("/api/code-studio/runs/{id}/stop", codeStudioRoute(handlers.handleRunStop))
