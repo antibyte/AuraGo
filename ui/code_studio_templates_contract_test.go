@@ -58,7 +58,7 @@ func codeStudioPageFacts(t *testing.T, names []string) codeStudioTemplateFacts {
 		t.Skip("NOT CHECKED: node is not installed")
 	}
 	const script = `const { pureModel } = require('./js/desktop/apps/code-studio/commands.fixture.cjs');
-const page = pureModel('project-dialog-model.js'), samples = pureModel('template-samples.js');
+const page = pureModel('project-dialog-model.js', 'lost-answer.js'), samples = pureModel('template-samples.js');
 const names = JSON.parse(require('node:fs').readFileSync(0, 'utf8')) || [], Refused = {};
 for (const template of page.TEMPLATES) for (const name of names) Refused[template.id + ' ' + name] = !!page.nameProblem(name, template);
 process.stdout.write(JSON.stringify({ Templates: page.TEMPLATES, Permissions: page.APP_PERMISSIONS.text, Refused, Prints: samples.TEMPLATE_PRINTS, Recorded: Object.keys(samples.TEMPLATE_SAMPLES) }));`

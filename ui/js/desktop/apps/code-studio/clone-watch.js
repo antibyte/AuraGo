@@ -17,6 +17,7 @@
         const instance = state;
         const { workspaceId } = instance;
         const ask = requestsOf(instance);
+        const known = new Set(studioRuns().map(run => run.id));
         const take = run => {
             rememberOurRun(run.id);
             cloneStarters.set(run.id, instance.windowId);
@@ -29,13 +30,23 @@
         } catch (err) {
             // It goes on in the workspace the window has left, and is found there when somebody comes back.
             if (err.sent && err.answer && err.answer.id) take(err.answer);
-            if (!projectIsOffline(err) || !ask.here()) throw err;
-            // The answer got lost on its way. The list knows whether the clone runs.
-            await runWithInstance(instance, refreshRuns);
-            const run = ask.here() ? runWithInstance(instance, () => cloneInto(dir)) : null;
+            if (!LOST.isLost(err) || !ask.here()) throw err;
+            // The answer got lost on its way. The list knows whether the clone runs, or has ended meanwhile.
+            const isMine = one => one.kind === 'clone' && !known.has(one.id) && codeStudioDesktopPath(one.dir || '') === dir;
+            const run = await lookForLostClone(ask, instance, isMine);
             if (!run) throw err;
             return take(run);
         }
+    }
+
+    async function lookForLostClone(ask, instance, isMine) {
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            await ask(refreshRuns);
+            const run = runWithInstance(instance, () => studioRuns().find(isMine));
+            if (run) return run;
+        }
+        return null;
     }
 
     function cloneWatches() { return state.cloneWatches || (state.cloneWatches = new Map()); }

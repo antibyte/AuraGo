@@ -186,7 +186,12 @@
         term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
         wireTerminalInput(screen);
         term.registerLinkProvider(terminalLinkProvider(screen));
-        const send = data => { if (screen.stream) screen.stream.send(data); };
+        const send = data => {
+            const { stream, run } = screen;
+            if (!stream || stream.send(data) || run.pty === false || !RUNS.isActive(findRun(run.id))) return;
+            // Nothing is kept for later: a program that waits for "y" would get it at another question.
+            flashStatus(tr('codeStudio.runInputLost', 'There is no connection to {{name}} at the moment. What you type does not arrive.', { name: runName(run) }), 4000);
+        };
         term.onData(bind(send));
         term.onBinary(bind(data => send(Uint8Array.from(data, char => char.charCodeAt(0)))));
         term.onResize(({ cols, rows }) => { if (screen.stream) screen.stream.resize(cols, rows); });
@@ -294,8 +299,10 @@
             },
             take(run) {
                 clearTimeout(slow);
+                const early = runScreenOf(run.id); // The news of it was faster than the answer.
+                if (early && early !== screen) early.row.remove();
                 const started = size();
-                const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
+                const before = studioRuns().find(old => RUNS.mayGoOn(old) && !runRestsSeen().has(old.id) && RUNS.sameEntry(old, run.entry));
                 Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
@@ -401,8 +408,9 @@
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
         const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
         const before = quiet && !trouble && screen.before ? findRun(screen.before) : null;
-        const rest = before && RUNS.isIncomplete(before) ? before : null;
-        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [runText(view.word), runText(view.detail), trouble];
+        const rest = RUNS.mayGoOn(before) ? before : null;
+        const held = state.runHeld === run.id ? tr('codeStudio.runHeld', 'Not started again') : '';
+        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [held, runText(view.word), runText(view.detail), trouble];
         const text = said.filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [
@@ -462,7 +470,7 @@
                 if (now && RUNS.isActive(now)) {
                     if (!now.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
-                    if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) return; // Its row says what is left.
                 }
             }
             await ask(() => forgetRun(run.id));

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const NEW = pureModel('project-dialog-model.js');
+const NEW = pureModel('project-dialog-model.js', 'lost-answer.js');
 const GO = NEW.templateOf('go-service');
 const PYTHON = NEW.templateOf('python');
 const APP = NEW.templateOf('desktop-app');

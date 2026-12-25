@@ -54,12 +54,14 @@ test('every reason the server gives has a sentence of its own and something to d
         [stopped, 'time_limit', 'stopped', 'Ended after 12 hours. No program runs longer here.', 'again'],
         [stopped, 'access_revoked', 'stopped', 'Ended because a setting does not allow running it.', ''],
         [stopped, 'server_shutdown', 'stopped', 'Ended because AuraGo was restarted.', 'again'],
-        [{ state: 'exited', exit_code: 0, left: { count: 1, why: 'device' } }, 'stop_incomplete', 'stopped', 'A part of the program is still running. | 1 process is left. It waits for a disk or a network share that does not answer.', 'again'],
-        [{ ...lost, left: { count: 0 } }, 'stop_incomplete', 'lost', 'A part of the program is still running. | Whether everything has ended could not be checked.', 'again'],
+        [{ state: 'exited', exit_code: 0, left: { count: 1, why: 'device' } }, 'stop_incomplete', 'stopped', 'A part of the program is still running. | 1 process is left. It waits for a disk or a network share that does not answer.', 'anyway'],
+        [{ ...lost, left: { count: 0 } }, 'stop_incomplete', 'lost', 'A part of the program is still running. | Whether everything has ended could not be checked.', 'anyway'],
+        [{ ...stopped, left: { count: 2, why: 'root', can_end: true } }, 'stop_incomplete', 'stopped', 'A part of the program is still running. | 2 processes are left. They could not be ended.', 'end-rest anyway'],
+        [{ ...stopped, stopping: true, left: { count: 2, can_end: true } }, 'stop_incomplete', 'stopped', 'What is left is being ended…', ''],
         [lost, 'container_stopped', 'stopped', 'The workspace was stopped.', 'again'],
         [failed, 'container_not_running', 'stopped', 'The workspace was stopped.', 'again'],
-        [lost, 'connection_lost', 'lost', 'The connection to the workspace broke off. It is not known whether the program is still running.', 'reconnect again'],
-        [failed, 'ssh_connection_lost', 'failed', 'The connection to the workspace broke off. It is not known whether the program is still running.', 'reconnect again'],
+        [lost, 'connection_lost', 'lost', 'The connection to the workspace broke off. It is not known whether the program is still running.', 'reconnect anyway'],
+        [failed, 'ssh_connection_lost', 'failed', 'The connection to the workspace broke off. It is not known whether the program is still running.', 'reconnect anyway'],
         [lost, 'exit_unknown', 'lost', 'Ended. The exit code is not known.', 'again'],
         [{ ...failed, cwd: '/workspace/shop/api' }, 'cwd_not_found', 'failed', 'The folder api is missing.', 'entry again'],
         [{ ...failed, argv: ['cargo', 'test'] }, 'command_not_found', 'failed', 'cargo is not installed here.', 'tools again'],
@@ -72,6 +74,14 @@ test('every reason the server gives has a sentence of its own and something to d
         const view = told({ ...more, reason_code: code });
         assert.deepEqual([view.state, view.text, view.actions], [state, text, actions], code);
     }
+});
+
+test('what may go on after its end is started beside only with a click', () => {
+    const may = more => RUNS.mayGoOn(run(more));
+    [{ state: 'lost' }, { state: 'lost', reason_code: 'connection_lost' }, { state: 'failed', reason_code: 'ssh_connection_lost' }, { state: 'lost', reason_code: 'from_a_newer_server' }, { state: 'exited', left: { count: 1 } },
+        { state: 'stopped', reason_code: 'stop_incomplete' }].forEach(more => assert.equal(may(more), true, JSON.stringify(more)));
+    [{}, { state: 'stopped' }, { state: 'failed', reason_code: 'start_refused' }, { state: 'lost', reason_code: 'exit_unknown' }, { state: 'lost', reason_code: 'server_shutdown' }, { state: 'lost', reason_code: 'container_stopped' }, { state: 'running', reason_code: 'stop_incomplete' },
+        { state: 'exited', left: { count: 0 } }].forEach(more => assert.equal(may(more), false, JSON.stringify(more)));
 });
 
 test('a clone: its codes, and submodules are no failure', () => {

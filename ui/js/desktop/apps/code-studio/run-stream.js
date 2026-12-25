@@ -111,6 +111,7 @@
             };
             ws.onclose = event => {
                 stream.ws = null;
+                stream.sentSize = ''; // Whether the last one has arrived is not known.
                 endRunStreamTurn(stream);
                 follow(RUN_STREAM.onClose(model, event.code, event.reason));
             };

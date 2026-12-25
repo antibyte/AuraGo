@@ -2,7 +2,7 @@
      renewalStep(before, now)   before: the job that is followed, now: "update" of GET /status
                                 => 'runs', 'ended' or 'gone' (AuraGo has started anew and knows nothing about it any more)
      renewalWords(job)          { text, detail, tone } for a job that runs or has ended
-     renewalRefused(err)        the same for a start the server has refused
+     renewalRefused(err)        the same for a start the server has refused, or that nobody has answered (renew_unknown)
      endedSomething(job)        whether programs and terminals were ended by it
    A code nobody knows gets the general sentence. Pure functions without DOM access. Runs in the code-studio bundle
    (window.CodeStudioContainerUpdate, behind container-start-model.js) and under node (container-update-model.test.cjs). */
@@ -63,6 +63,7 @@
     // Without a code the server has said only that this user may not.
     function renewalRefused(err) {
         const code = String(err && (err.code || err.body && err.body.code) || '');
+        if (code === 'renew_unknown') return { text: label('renewBegunUnknown', 'Whether the workspace is being renewed is not known.'), detail: [label('renewUnknownWhy', 'AuraGo does not answer. As soon as it does, you see it here.')], tone: 'warning' };
         const detail = Number(err && err.status) === 403 && (!code || code === 'desktop_scope_required') ? label('containerAskAdmin', 'Only an administrator of AuraGo may do that.') : said(ERRORS, 'updateError', code);
         return { text: failed(), detail: detail ? [detail] : [], tone: 'danger' };
     }

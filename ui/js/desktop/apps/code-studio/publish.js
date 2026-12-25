@@ -58,7 +58,7 @@
             } catch (err) {
                 failed = err;
                 if (err.code === 'app_permissions_new') continue;
-                if (!publishAnswerIsLost(err)) throw err;
+                if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
@@ -84,19 +84,13 @@
 
     /* ---- An answer that was lost ---- */
 
-    // The server or a proxy before it was too slow, or the connection broke off. Nobody knows then what has happened.
-    function publishAnswerIsLost(err) {
-        if (err.code === 'workspace_changed') return false;
-        return !err.status || err.code === 'workspace_timeout' || (!err.code && [408, 502, 504].includes(err.status));
-    }
-
     // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
     async function lookWhetherPublished(ask, dir, before, sentAt) {
         const seenAt = publishSeen.get(before.app_id);
         for (const wait of PUBLISH_LOOKS_MS) {
             await new Promise(resolve => setTimeout(resolve, wait));
             const after = await ask(() => readAppReview(dir)).catch(err => {
-                if (publishAnswerIsLost(err)) return null;
+                if (LOST.isLost(err)) return null;
                 throw err;
             });
             if (!after) continue;

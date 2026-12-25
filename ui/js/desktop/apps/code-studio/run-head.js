@@ -106,7 +106,7 @@
         const entry = entryOfRun(run);
         const actions = head ? [] : runActions(run).filter(id => id !== 'entry');
         if (!head && RUNS.isActive(run) && !run.stopping && canStartAgain(run)) actions.push('restart');
-        const ended = studioRuns().filter(other => !RUNS.isActive(other));
+        const ended = endedRuns();
         return [
             ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
             { type: 'separator' },
@@ -121,8 +121,11 @@
         ];
     }
 
+    // Not those that may still go on: their rows say what is left.
+    function endedRuns() { return studioRuns().filter(run => !RUNS.isActive(run) && !RUNS.mayGoOn(run)); }
+
     async function removeEndedRuns() {
-        await Promise.all(studioRuns().filter(run => !RUNS.isActive(run)).map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
+        await Promise.all(endedRuns().map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
     }
 
     /* ---- The output in the editor ---- */

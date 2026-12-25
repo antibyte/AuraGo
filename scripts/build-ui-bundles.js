@@ -282,6 +282,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/core.js',
       'ui/js/desktop/apps/code-studio/number-text.js',
       'ui/js/desktop/apps/code-studio/policy.js',
+      'ui/js/desktop/apps/code-studio/lost-answer.js',
       'ui/js/desktop/apps/code-studio/api.js',
       'ui/js/desktop/apps/code-studio/shortcut-keys.js',
       'ui/js/desktop/apps/code-studio/command-words.js',

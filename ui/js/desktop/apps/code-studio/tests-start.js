@@ -120,6 +120,10 @@
             if (!scope || !scope.failed) book.lastScope = scope || null;
             requests.forEach(({ owner, scope: some, name }) => { if (!some || !some.failed) book.scopes.set(owner.key, { scope: some, name }); });
         }
+        return wishForTests(book, requests, { key, reveal, isSave });
+    }
+
+    function wishForTests(book, requests, { key, reveal, isSave }) {
         const wish = book.wish = { key, isSave, hasStarted: false, records: [] };
         wish.started = new Promise(done => { carryOutTestWish(book, wish, requests, { reveal, isSave }, done).then(() => done(null)); });
         return wish.started;
@@ -144,7 +148,7 @@
             for (const [at, record] of records.entries()) {
                 if (!isWanted()) return;
                 const { owner, scope } = requests[at];
-                if (!await runWithInstance(instance, () => endTestsOf(owner, ask)) || !isWanted()) return;
+                if (!await runWithInstance(instance, () => endTestsOf(owner, ask, { isSave, again: () => wishForTests(book, requests, { key: wish.key, reveal, isSave: false }) })) || !isWanted()) return;
                 const run = await runWithInstance(instance, () => startTestRun(book, record, owner, scope, ask));
                 if (!run) return;
                 wish.hasStarted = true;
@@ -166,10 +170,21 @@
     }
 
     // Two runs of a project would write into the same files and take each other's ports.
-    async function endTestsOf(owner, ask) {
+    async function endTestsOf(owner, ask, { isSave, again }) {
         const instance = state;
-        const old = activeRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
-        for (const run of old) {
+        const mine = studioRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
+        // See holdForRest() in run-control.js.
+        const holds = run => {
+            if (!RUNS.isActive(run) && (!RUNS.mayGoOn(run) || runRestsSeen().has(run.id))) return false;
+            if (isSave) return true;
+            const { word, detail } = viewOfRun(run);
+            const anyway = { id: 'tests-anyway', icon: 'run', label: runActionText('anyway'), run: () => { runRestsSeen().add(run.id); again(); } };
+            sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' '), RUNS.isActive(run) ? [] : [anyway]);
+            return true;
+        };
+        const rest = mine.find(run => !RUNS.isActive(run) && RUNS.mayGoOn(run) && !runRestsSeen().has(run.id));
+        if (rest && holds(rest)) return false;
+        for (const run of mine.filter(RUNS.isActive)) {
             try {
                 if (!run.stopping) await ask(() => stopRun(run.id));
             } catch (err) {
@@ -180,11 +195,7 @@
                 }
             }
             const ended = await ask(() => runEnded(run.id));
-            if (ended && RUNS.isActive(ended)) {
-                const { word, detail } = runWithInstance(instance, () => viewOfRun(ended));
-                runWithInstance(instance, () => sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' ')));
-                return false;
-            }
+            if (ended && runWithInstance(instance, () => holds(ended))) return false;
         }
         return true;
     }
@@ -204,13 +215,15 @@
                 first: run => followTestRun(book, record, run, command.context)
             }));
         } catch (err) {
-            if (err.code !== 'workspace_changed' && !record.isSave) runWithInstance(instance, () => sayTestsNotStarted(codeText('run', err)));
+            if (err.code !== 'workspace_changed' && !record.isSave) {
+                runWithInstance(instance, () => (err.code === 'run_unknown' ? sayRunUnknown({ name: record.name }, err) : sayTestsNotStarted(codeText('run', err))));
+            }
             return null;
         }
     }
 
-    function sayTestsNotStarted(detail) {
-        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger' });
+    function sayTestsNotStarted(detail, actions = []) {
+        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger', actions, stays: actions.length > 0 });
     }
 
     // What waits for its turn does not start any more.

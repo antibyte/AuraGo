@@ -34,6 +34,14 @@
     // Processes that outlived the run, or could not be looked for.
     function isIncomplete(run) { return !!run && (run.reason_code === 'stop_incomplete' || !!(run.left && run.left.count > 0)); }
 
+    // It has ended as far as the server knows, but something of it may go on, with its port and its files.
+    const SURELY_ENDED = ['exit_unknown', 'server_shutdown', 'container_stopped', 'container_not_running', 'container_changed'];
+    function mayGoOn(run) {
+        if (!run || isActive(run)) return false;
+        const code = String(run.reason_code || '');
+        return isIncomplete(run) || /connection_lost$/.test(code) || (run.state === 'lost' && !SURELY_ENDED.includes(code));
+    }
+
     // The run belongs to this entry. key: entryKey() of run-entries.js.
     function sameEntry(run, key) { return !!run && !!key && run.kind !== 'clone' && run.entry === key; }
 
@@ -86,8 +94,7 @@
         return /^[\w./@+-]+$/.test(program) ? program : '';
     }
 
-    // Why something is left, and what happens with it. Only a run that still counts as running can be stopped again: the
-    // server looks after the rest of an ended one when the next program starts.
+    // Why something is left. A run that still counts as running can be stopped again, an ended one when the server says so.
     function leftDetail(run) {
         const count = run.left && Number(run.left.count) || 0;
         if (!count) return label('runLeftUnknown', 'Whether everything has ended could not be checked.');
@@ -158,6 +165,14 @@
     //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
     function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
         if (isActive(run)) return { detail: null, ...runningView(run, now) };
+        const view = endedView(run, now, { memoryMB, say });
+        if (!mayGoOn(run)) return view;
+        // It could only be started beside what is left, and that is for the user to say.
+        if (run.stopping) return { ...view, tone: '', icon: 'loading', word: label('runEndingRest', 'What is left is being ended…'), detail: null, actions: [] };
+        return { ...view, actions: [...(run.left && run.left.can_end ? ['end-rest'] : []), ...view.actions.map(id => (['again', 'retry'].includes(id) ? 'anyway' : id))] };
+    }
+
+    function endedView(run, now, { memoryMB, say }) {
         const took = lasted(run, now);
         const code = String(run.reason_code || '');
         const known = codeWord(run, code);
@@ -184,5 +199,5 @@
         return { state: run.state === 'stopped' ? 'stopped' : 'lost', tone: 'warning', icon: 'warning', word: label('runEndedSomehow', 'The program is no longer running'), detail: detail || label('runReasonLog', 'The log of AuraGo names the reason.'), actions: ['again'] };
     }
 
-    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isActive, isIncomplete, programOf };
+    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isActive, isIncomplete, mayGoOn, programOf };
 });

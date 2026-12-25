@@ -20,6 +20,8 @@
             case 'stop-again': return tr('codeStudio.runStopAgain', 'Stop again');
             case 'restart': return tr('codeStudio.runRestart', 'Restart');
             case 'again': return tr('codeStudio.runAgain', 'Start again');
+            case 'anyway': return tr('codeStudio.runAnyway', 'Start anyway');
+            case 'end-rest': return tr('codeStudio.runEndRest', 'End the rest');
             case 'retry': return tr('codeStudio.tryAgain', 'Try again');
             case 'reconnect': return tr('codeStudio.workspaceReconnect', 'Reconnect');
             case 'fix': return tr('codeStudio.runFix', 'Fix with Aura');
