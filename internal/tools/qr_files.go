@@ -59,7 +59,10 @@ func qrWorkspaceFile(cfg *config.Config, raw string, write bool) (*os.Root, stri
 	if err != nil {
 		return nil, "", fmt.Errorf("workspace path is not permitted")
 	}
-	if err = requireUnprotectedNotesPath(resolved, write); err != nil {
+	if err = requireUnprotectedNotesPath(resolved, write); err == nil && write {
+		err = requireChangeablePath(resolved)
+	}
+	if err != nil {
 		return nil, "", err
 	}
 	rootPath, err := filepath.EvalSymlinks(cfg.Directories.WorkspaceDir)

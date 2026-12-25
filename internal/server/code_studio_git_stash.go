@@ -87,6 +87,49 @@ func checkCodeStudioGitStash(ctx context.Context, b codeStudioBackend, hash stri
 	return checkCodeStudioGitWay(ctx, b, way)
 }
 
+// checkCodeStudioGitSave refuses a stash that would lose something without a word. Missing files
+// come back, and what stands in the place of one goes. The stash takes along what Git does not
+// know yet, but not what Git ignores, and no repository.
+func checkCodeStudioGitSave(ctx context.Context, b codeStudioBackend) error {
+	head, err := codeStudioGitOutput(ctx, b, nil, codeStudioGitTimeout, "rev-parse", "--verify", "--quiet", "HEAD")
+	if err != nil || head.ExitCode != 0 { // Git itself says that there is no commit yet
+		return err
+	}
+	ctx = withCodeStudioExecLimit(ctx, codeStudioKeepNames)
+	result, err := codeStudioGitOutput(ctx, b, nil, codeStudioGitTimeout, "diff", "--name-only", "--no-renames", "--ignore-submodules", "--diff-filter=DT", "-z", "--")
+	if err != nil {
+		return err
+	}
+	gone, err := parseCodeStudioGitLists(result)
+	if err != nil {
+		return err
+	}
+	found, _, err := codeStudioGitInTheWay(ctx, b, codeStudioGitWay{writes: []string{"index HEAD -", "names - -"}, names: gone[""]})
+	if err != nil || len(found) == 0 {
+		return err
+	}
+	// git check-ignore does not take --literal-pathspecs. "./" in front makes any name an ordinary one.
+	result, err = codeStudioGitRunReading(ctx, b, codeStudioGitStdoutScript, []byte("./"+strings.Join(found, "\x00./")+"\x00"), codeStudioGitTimeout,
+		codeStudioGitWithPathspecs(b.Info().Root, "check-ignore", "-z", "--stdin")...)
+	if err != nil {
+		return err
+	}
+	if result.ExitCode == 1 { // none
+		result = codeStudioExecResult{}
+	}
+	ignored, err := parseCodeStudioGitLists(result)
+	if err != nil {
+		return err
+	}
+	found = slices.DeleteFunc(found, func(path string) bool {
+		return !strings.HasSuffix(path, "/") && !slices.Contains(ignored[""], "./"+path)
+	})
+	if len(found) > 0 {
+		return errCodeStudioGitInTheWay(found)
+	}
+	return nil
+}
+
 func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Action  string `json:"action"`
@@ -182,6 +225,10 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 	} else {
 		if message := strings.TrimSpace(body.Message); message != "" {
 			args = append(args, "-m", message)
+		}
+		if err := checkCodeStudioGitSave(r.Context(), b); err != nil {
+			h.writeGitOperationError(w, r, err)
+			return
 		}
 		settings, done, err := h.protectCodeStudioGitHidden(r.Context(), b)
 		if err != nil {

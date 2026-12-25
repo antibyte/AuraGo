@@ -247,7 +247,7 @@ func ExecuteMediaConversion(ctx context.Context, workspaceDir string, cfg *confi
 		if target.Destination, err = secureResolve(workspaceDir, target.Destination); err != nil {
 			return mediaConversionJSON(mediaConversionResult{Status: "error", Message: fmt.Sprintf("invalid output path: %v", err), Operation: op})
 		}
-		if err = requireUnprotectedNotesPath(target.Destination, true); err != nil {
+		if err = requireChangeablePath(target.Destination); err != nil {
 			return mediaConversionJSON(mediaConversionResult{Status: "error", Message: err.Error(), Operation: op})
 		}
 	}

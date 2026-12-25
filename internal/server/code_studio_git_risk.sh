@@ -8,6 +8,7 @@
 #   staged     what the index has and HEAD does not have like this
 #   different  what the commit OTHER does not have like the index
 #   edited     what differs from the index
+#   gone       what the index has and the disk does not have, or has something else in its place
 #   reset      what the index does not have like the commit TO
 
 one=$1 to=$2
@@ -38,6 +39,8 @@ if [ -n "$one" ]; then
 fi
 list edited
 { look "$@" diff --name-only --no-renames --ignore-submodules --diff-filter=du -z -- || failed; } | there
+list gone
+look "$@" diff --name-only --no-renames --ignore-submodules --diff-filter=DT -z -- || failed
 list reset
 "$@" diff --cached --name-only --no-renames --ignore-submodules -z "$to" -- || failed
 exit 0

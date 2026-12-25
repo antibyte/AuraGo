@@ -85,7 +85,7 @@ func executePDFOperationsRooted(workspaceDir, operation, inputFile, outputFile, 
 	if err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: fmt.Sprintf("invalid output path: %v", err)})
 	}
-	if err := requireUnprotectedNotesPath(destination, true); err != nil {
+	if err := requireChangeablePath(destination); err != nil {
 		return pdfOpsJSON(pdfOpsResult{Status: "error", Message: err.Error()})
 	}
 	stagedOutput := filepath.Join(stagingDir, "result"+filepath.Ext(destination))
@@ -113,7 +113,7 @@ func executePDFOperationsRooted(workspaceDir, operation, inputFile, outputFile, 
 			if err != nil {
 				return err
 			}
-			if err := requireUnprotectedNotesPath(target, true); err != nil {
+			if err := requireChangeablePath(target); err != nil {
 				return err
 			}
 			if entry.IsDir() {

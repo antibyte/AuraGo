@@ -856,7 +856,7 @@ func DockerCopy(cfg DockerConfig, containerID, src, dest, direction string) stri
 		if hostDest, err = secureResolve(cfg.WorkspaceDir, hostDest); err != nil {
 			return errJSON("invalid host destination: %v", err)
 		}
-		if err := requireUnprotectedNotesPath(hostDest, true); err != nil {
+		if err := requireChangeablePath(hostDest); err != nil {
 			return errJSON("%v", err)
 		}
 		args = []string{"cp", containerID + ":" + containerSrc, filepath.Join(stagingDir, "payload")}

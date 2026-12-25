@@ -14,7 +14,20 @@ import (
 //go:embed code_studio_git_operation.sh
 var codeStudioGitOperationScript string
 
-var codeStudioGitOperationSteps = codeStudioGitLook + strings.TrimSuffix(codeStudioGitStateScript, "exit 0") + codeStudioProgram(codeStudioGitOperationScript)
+var codeStudioGitOperationSteps = strings.TrimSuffix(codeStudioGitStateScript, "exit 0") + codeStudioProgram(codeStudioGitOperationScript)
+
+// codeStudioGitChangesScript prints "changed" if tracked files differ from the index, "staged" if
+// the index differs from HEAD, and "off" if a program that converts files was switched off for the
+// answer. It goes on its own: with the script above it is too long for some SSH hosts.
+var codeStudioGitChangesScript = codeStudioGitLook + `cd "$3" || exit 1
+if [ -z "$("$@" rev-parse --verify --quiet HEAD 2>/dev/null)" ]; then exit 0; fi
+ask_programs "$3"
+look "$@" diff --no-ext-diff --quiet --ignore-submodules 2>/dev/null || echo changed
+"$@" diff --no-ext-diff --cached --quiet --ignore-submodules 2>/dev/null || echo staged
+if [ -n "$off" ]; then echo off; fi
+exit 0`
+
+var errCodeStudioGitOperationDamaged = codeStudioGitError(http.StatusConflict, "git_operation_damaged", "The notes of Git about the running operation are damaged. End it in the terminal.")
 
 const (
 	codeStudioGitMerge  = "merge"
@@ -43,14 +56,16 @@ type codeStudioGitOperationState struct {
 	Message     string // for the commit that ends it
 	Conflicts   codeStudioGitConflictList
 	Identity    bool // Git knows who commits
-	Changed     bool // tracked files differ from the index, and not only because a program is switched off
-	Staged      bool // the index differs from HEAD
 	Hooks       []string
+
+	// Only readCodeStudioGitOperationAndChanges knows these two.
+	Changed bool // tracked files differ from the index, and not only because a program is switched off
+	Staged  bool // the index differs from HEAD
 }
 
 func readCodeStudioGitOperation(ctx context.Context, b codeStudioBackend) (codeStudioGitOperationState, error) {
 	state := codeStudioGitOperationState{Conflicts: codeStudioGitConflictList{Paths: []string{}}}
-	result, err := codeStudioGitLooking(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitOperationSteps)
+	result, err := codeStudioGitScript(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitOperationSteps, nil, codeStudioGitTimeout)
 	if err != nil {
 		return state, err
 	}
@@ -61,12 +76,35 @@ func readCodeStudioGitOperation(ctx context.Context, b codeStudioBackend) (codeS
 	if state.codeStudioGitRepoState, err = parseCodeStudioGitState(facts); err != nil {
 		return state, err
 	}
-	state.parse(facts)
+	if !state.parse(facts) {
+		return state, errCodeStudioGitOperationDamaged
+	}
 	state.Conflicts.parse(conflicts)
 	return state, nil
 }
 
-func (s *codeStudioGitOperationState) parse(facts string) {
+// readCodeStudioGitOperationAndChanges is for whoever starts, ends or judges an operation.
+func readCodeStudioGitOperationAndChanges(ctx context.Context, b codeStudioBackend) (codeStudioGitOperationState, error) {
+	state, err := readCodeStudioGitOperation(ctx, b)
+	if err != nil {
+		return state, err
+	}
+	result, err := codeStudioGitLooking(ctx, b, codeStudioGitChangesScript)
+	if err != nil {
+		return state, err
+	}
+	if result.ExitCode != 0 {
+		return state, codeStudioGitFailure(result)
+	}
+	found := strings.Fields(result.Output)
+	state.Changed = slices.Contains(found, "changed") && !slices.Contains(found, "off")
+	state.Staged = slices.Contains(found, "staged")
+	return state, nil
+}
+
+// parse returns false if a commit has no name of a commit. These names come from files that
+// everybody can write who can write into the project, and become arguments of Git.
+func (s *codeStudioGitOperationState) parse(facts string) bool {
 	found := map[string]string{}
 	for _, record := range strings.Split(facts, "\x00") {
 		key, value, _ := strings.Cut(record, "=")
@@ -83,7 +121,7 @@ func (s *codeStudioGitOperationState) parse(facts string) {
 	s.Steps, _ = strconv.Atoi(found["steps"])
 	s.Original, s.Onto, s.Message = found["original"], found["onto"], found["message"]
 	s.Sequence = found["sequencer"] != ""
-	s.Identity, s.Changed, s.Staged = found["identity"] != "", found["changed"] != "" && found["off"] == "", found["staged"] != ""
+	s.Identity = found["identity"] != ""
 	if name := found["rebasing"]; strings.HasPrefix(name, "refs/heads/") {
 		s.Rebasing = name
 	}
@@ -108,6 +146,9 @@ func (s *codeStudioGitOperationState) parse(facts string) {
 	default:
 		s.Message = "" // a revert without effect leaves one behind
 	}
+	return !slices.ContainsFunc([]string{s.Original, s.Onto, s.Other}, func(name string) bool {
+		return name != "" && !codeStudioGitObjectPattern.MatchString(name)
+	})
 }
 
 // parse reads the output of git ls-files -u -z.

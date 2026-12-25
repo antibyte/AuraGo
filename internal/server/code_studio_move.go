@@ -85,6 +85,7 @@ func (h codeStudioHandlers) handleMoveFile(w http.ResponseWriter, r *http.Reques
 	h.notifyWorkspaceChange(ws, oldPath, newPath)
 	kept := replaced.answer(ctx, false)
 	h.moveCodeStudioHistory(ctx, ws, oldPath, newPath)
+	h.forgetGitConsent(ctx, ws, oldPath, newPath)
 	writeJSON(w, kept.in(map[string]any{"status": "ok", "old_path": oldPath, "new_path": newPath}))
 }
 

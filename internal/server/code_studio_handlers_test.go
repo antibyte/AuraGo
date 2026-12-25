@@ -600,6 +600,9 @@ type recordingCodeStudioDockerAPI struct {
 func (*recordingCodeStudioDockerAPI) PutArchive(context.Context, string, []byte) error { return nil }
 
 func (f *recordingCodeStudioDockerAPI) Exec(ctx context.Context, containerID string, cmd []string, timeout time.Duration) (codeStudioExecResult, error) {
+	if len(cmd) > 5 && cmd[0] == "sh" && cmd[2] == codeStudioGitRootScript {
+		cmd = cmd[5:] // the check in front of every Git command, see TestCodeStudioGitStaysInItsOwnFolder
+	}
 	f.commands = append(f.commands, append([]string(nil), cmd...))
 	if len(f.results) == 0 {
 		return codeStudioExecResult{}, nil

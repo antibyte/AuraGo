@@ -819,15 +819,22 @@ Server-owned HTTP and cross-component integration contracts.
   `code_studio_git_look.sh`: in the same call it asks for the filters, extensions of git-lfs and
   hooks in the settings of the repository and of its submodules, and switches off what is
   neither in the settings of the user, nor written by git-lfs or git-crypt, nor allowed.
-  Never keep that answer for a later command: a file that the settings include can change
-  meanwhile. `code_studio_git_programs.go` has the consent (`programs*` in the status,
+  Never keep that answer for a later command. The agent can write every file outside of
+  `.git`, so a file with settings that lies there (`include.path`, the settings themselves) is
+  an entry of its own: without a consent nothing runs that compares files (exit 95,
+  `programs_blocked`). Every command in a repository goes through `own_tree`, also one in the
+  workspace itself: it refuses a repository whose files or settings are of another folder
+  (`git_files_elsewhere`), and `submodule.recurse` is off, so no command reaches into another
+  project. A consent ends with its folder: call `forgetGitConsent` wherever a folder of the
+  workspace goes, comes or is replaced. `code_studio_git_programs.go` has the consent (`programs*` in the status,
   `POST git/programs`), one for each repository of a workspace and for exactly these commands,
   in the database of the desktop and not in the workspace. What is switched off can make a
   file look changed that is not, so a check may not refuse for a ` M` alone
   (`codeStudioGitUnsure`). Pass `--no-ext-diff` and `--no-textconv` where Git knows them. A
   script goes to an SSH host as one command, for which Dropbear takes 9000 bytes. A new route
   that shows something of Git belongs in `studioGitReads`, a new setting that runs a program in
-  `studioGitTraps`. Verify `TestCodeStudioShowingRunsNoProgramOfAProject`,
+  `studioGitTraps`, a new layout of a repository in `studioGitForeignTraps`. Verify
+  `TestCodeStudioShowingRunsNoProgramOfAProject`, `code_studio_git_foreign_test.go`,
   `TestCodeStudioWorkspaceThatIsAHiddenRepository`,
   `TestCodeStudioGitCommandsComeFromOnePlace`, `TestCodeStudioGitScriptsFitIntoAnSSHCommand`
   and `TestCodeStudioGit*Programs*` on Linux.
@@ -1028,6 +1035,10 @@ Server-owned HTTP and cross-component integration contracts.
   tool that keeps old times (`cp -p`, `tar x`, a warm pnpm or yarn 1 cache), causes a
   question too many, never one too few. Verify `TestCodeStudioUndoAsksForTheOnlyCopy`,
   `TestCodeStudioUndoWith*` and `TestCodeStudioUndoOfInstalledFilesDoesNotAsk` on Linux.
+- An undo and a turn of the agent never run in one workspace at the same time:
+  `beginCodeStudioTurn` waits for the undo and then answers 409 `restore_running`, the undo
+  answers 409 `agent_working`. Every turn that began has to `finish`. Verify
+  `TestCodeStudioUndoAndTurnKeepApart`.
 - Undoing a turn (`code_studio_checkpoint_{undo,restore,report}.go`) changes
   nothing and answers 409 `checkpoint_stale` when a file is not as the turn left
   it. With `force` the current content goes to the local history first

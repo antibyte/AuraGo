@@ -73,13 +73,14 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 
 // codeStudioGitGone returns the files that Git misses, from the output of
 // codeStudioGitDiscardScript. They begin at the top of the repository, the workspace at prefix.
+// A repository in the place of a file is another type of it, and just as much in the way.
 func codeStudioGitGone(output string) (gone []string, prefix string) {
 	status, _, _ := cutCodeStudioRecords(output)
 	for i := 0; i < len(status); i++ {
 		prefix, _ = strings.CutPrefix(status[i], "prefix=")
 		count := map[byte]int{'1': 9, '2': 10}[status[i][0]]
 		fields := strings.SplitN(status[i], " ", max(count, 1))
-		if count > 0 && len(fields) == count && strings.HasSuffix(fields[1], "D") {
+		if count > 0 && len(fields) == count && (strings.HasSuffix(fields[1], "D") || strings.HasSuffix(fields[1], "T")) {
 			gone = append(gone, fields[count-1])
 		}
 		if count == 10 {

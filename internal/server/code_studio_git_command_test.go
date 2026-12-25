@@ -105,6 +105,7 @@ func TestCodeStudioGitScriptsFitIntoAnSSHCommand(t *testing.T) {
 		"risk":      run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitLook+codeStudioProgram(codeStudioGitRiskScript)),
 		"hidden":    run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitLook+codeStudioProgram(codeStudioGitHiddenScript)),
 		"operation": run(codeStudioGitOperationSteps),
+		"changes":   run(codeStudioGitChangesScript),
 		"discard":   run(codeStudioGitDiscardScript),
 		"way": run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitWaySteps, "aurago-way", root, "way",
 			"tree "+strings.Repeat("0", 40)+" "+strings.Repeat("1", 40), "commits HEAD ^"+strings.Repeat("0", 40), "+",

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"reflect"
@@ -463,5 +464,57 @@ func TestCodeStudioCheckpointHidesSecrets(t *testing.T) {
 		if strings.Contains(logged.String(), word) {
 			t.Errorf("%q is in the log", word)
 		}
+	}
+}
+
+// While the agent changes files nothing is brought back, whatever the checkpoint, and it does
+// not begin while files are being brought back.
+func TestCodeStudioUndoAndTurnKeepApart(t *testing.T) {
+	b := newStudioUndoBench(t)
+	h := newCodeStudioHandlers(b.server)
+	b.put("a.txt", "before", 0o644)
+	ctx, turn := b.begin()
+	studioMust(t, b.service().WriteFile(ctx, "a.txt", "after", desktop.SourceAgent))
+	first := b.end(turn).ID
+	begin := func(chat desktopChatContext) (*codeStudioTurn, error) {
+		chat.Source, chat.WorkspaceID = "code-studio", b.ws
+		_, turn, err := b.server.beginCodeStudioTurn(t.Context(), chat, "Again")
+		return turn, err
+	}
+
+	for name, chat := range map[string]desktopChatContext{
+		"with a checkpoint":    {CheckpointID: b.checkpoint(http.StatusCreated, http.MethodPost, "checkpoints", nil).ID, ConversationID: "conversation2"},
+		"without a checkpoint": {ConversationID: "conversation3"},
+	} {
+		turn, err := begin(chat)
+		studioMust(t, err)
+		if refused := b.restore(http.StatusConflict, first, true); refused.Code != "agent_working" || b.read("a.txt") != "after" {
+			t.Errorf("a turn %s: %+v, a.txt is %q", name, refused, b.read("a.txt"))
+		}
+		if h.agentWorksIn("another workspace") {
+			t.Errorf("a turn %s works in another workspace", name)
+		}
+		turn.finish(context.Background())
+	}
+
+	unlock, err := lockCodeStudioUndo(t.Context(), b.ws)
+	studioMust(t, err)
+	wait := codeStudioTurnClaimWait
+	codeStudioTurnClaimWait = 50 * time.Millisecond
+	t.Cleanup(func() { codeStudioTurnClaimWait = wait })
+	var refused *codeStudioRemoteError
+	if _, err := begin(desktopChatContext{ConversationID: "conversation4"}); !errors.As(err, &refused) || refused.Code != "restore_running" {
+		t.Errorf("a turn during an undo: %v", err)
+	}
+	if turn, err := begin(desktopChatContext{ConversationID: "conversation5", Mode: codeStudioModeAsk}); turn != nil || err != nil {
+		t.Errorf("a question during an undo: %v %v", turn, err)
+	}
+	unlock()
+	if h.agentWorksIn(b.ws) {
+		t.Error("a turn that did not begin counts as working")
+	}
+	b.restore(http.StatusOK, first, false)
+	if got := b.read("a.txt"); got != "before" {
+		t.Errorf("after the undo %q", got)
 	}
 }

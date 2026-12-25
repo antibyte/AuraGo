@@ -194,8 +194,9 @@ case $action in
     # The variable is stronger than protocol.allow and url.<base>.insteadOf in the settings of
     # the user, and it also holds for the address a server redirects to.
     GIT_ALLOW_PROTOCOL=https:ssh${http:+:http}
-    # Nobody can answer a question here, and only known hosts are trusted.
-    ssh=${GIT_SSH_COMMAND:-$(ask_git config --get core.sshCommand 2>/dev/null)}
+    # Nobody can answer a question here, and only known hosts are trusted. The settings of a
+    # repository around the new folder do not count, as in the terminal.
+    ssh=${GIT_SSH_COMMAND:-$(ask_git --git-dir=/dev/null config --get core.sshCommand 2>/dev/null)}
     GIT_SSH_COMMAND="${ssh:-ssh} -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=20"
     GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' SSH_ASKPASS_REQUIRE=never GCM_INTERACTIVE=never
     export GIT_ALLOW_PROTOCOL GIT_SSH_COMMAND GIT_TERMINAL_PROMPT GIT_ASKPASS SSH_ASKPASS_REQUIRE GCM_INTERACTIVE

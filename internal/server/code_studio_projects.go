@@ -136,6 +136,7 @@ func (h codeStudioHandlers) createProject(r *http.Request, name, dir string, tem
 			project.MissingTools = append(project.MissingTools, tool)
 		}
 	}
+	h.forgetGitConsent(r.Context(), b.Info().ID, project.Dir)
 	h.notifyWorkspaceChange(b.Info().ID, project.Dir)
 	return project, nil
 }

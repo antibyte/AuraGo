@@ -200,6 +200,9 @@ func (h codeStudioHandlers) settleClone(b codeStudioBackend, clone codeStudioClo
 		if final.State = codeStudioRunExited; final.ReasonCode != codeStudioRunStopIncomplete {
 			final.ReasonCode, final.Reason = h.cloneNotice(b, clone)
 		}
+		ctx, cancel := context.WithTimeout(context.Background(), codeStudioCloneCheckTime)
+		defer cancel()
+		h.forgetGitConsent(ctx, b.Info().ID, clone.dir())
 		h.notifyWorkspaceChange(b.Info().ID, clone.dir())
 		return final
 	}
