@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -58,19 +59,9 @@ func TestGameMakerPromptDoesNotClaimUnsuppliedSkills(t *testing.T) {
 // A real read travels through dispatch, Guardian isolation, compression and
 // bounding. The model must receive plain JSON, not entity-escaped quotes.
 func TestGameMakerReadReachesModelReadable(t *testing.T) {
-	root := t.TempDir()
-	service, err := gamemaker.NewService(gamemaker.Options{DBPath: filepath.Join(root, "games.db"), WorkspacePath: filepath.Join(root, "games"), Enabled: true, AllowCreate: true, AllowEdit: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer service.Close()
-	previous := gamemaker.DefaultService()
-	gamemaker.SetDefaultService(service)
-	defer gamemaker.SetDefaultService(previous)
-	service.SetSkillStatus(nil, true)
 	var calls atomic.Int32
 	var toolMessage atomic.Value
-	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	runGameMakerModelFixture(t, func(w http.ResponseWriter, r *http.Request) {
 		var body openai.ChatCompletionRequest
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -87,16 +78,123 @@ func TestGameMakerReadReachesModelReadable(t *testing.T) {
 			}
 		}
 		fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
-	}))
+	})
+	content, _ := toolMessage.Load().(string)
+	if !strings.Contains(content, "<external_data>") {
+		t.Fatalf("read result was not isolated: %q", content)
+	}
+	if strings.Contains(content, "&#34;") || strings.Contains(content, "&#39;") || strings.Contains(content, `\u003c`) {
+		i := max(max(strings.Index(content, "&#34;"), strings.Index(content, "&#39;")), strings.Index(content, `\u003c`))
+		t.Fatalf("read result is still escaped at %d: %.300s", i, content[max(0, i-150):])
+	}
+	if !strings.Contains(content, `"sha256":"`) || !strings.Contains(content, "import {") {
+		t.Fatalf("read result lost plain JSON or source text: %.400s", content)
+	}
+}
+
+func TestGameMakerFindAssetsReachesCodingAgent(t *testing.T) {
+	var coding, finder atomic.Int32
+	var result atomic.Value
+	runGameMakerModelFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		var req openai.ChatCompletionRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if req.Model != "test-game-model" {
+			t.Errorf("unexpected model %q", req.Model)
+		}
+		if !req.Stream {
+			// A separate, tool-free conversation receives only the short brief.
+			body, _ := json.Marshal(req.Messages)
+			if len(req.Tools) != 0 || !strings.Contains(string(body), "Waldläufer") ||
+				strings.Contains(string(body), "Implement the game") || strings.Contains(string(body), "src/common.ts") {
+				t.Errorf("unexpected finder context: %d tools, %.500s", len(req.Tools), body)
+			}
+			reply := `{"searches":[{"query":"ranger","kind":"art","view":"side"},{"query":"footstep","kind":"audio"}]}`
+			if finder.Add(1) == 2 {
+				var sound int
+				for _, line := range strings.Split(req.Messages[len(req.Messages)-1].Content, "\n") {
+					if strings.Contains(line, "aurago-sounds/") {
+						_, _ = fmt.Sscanf(line, "%d.", &sound)
+						break
+					}
+				}
+				if sound < 2 || !strings.Contains(string(body), "human-characters-animated/") {
+					t.Errorf("missing candidate roles: %.1200s", body)
+				}
+				reply = fmt.Sprintf(`{"picks":[%d,999,1,1],"extra":"invented-id"}`, sound)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(openai.ChatCompletionResponse{Choices: []openai.ChatCompletionChoice{{
+				Message: openai.ChatCompletionMessage{Role: "assistant", Content: reply}, FinishReason: openai.FinishReasonStop,
+			}}})
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		if coding.Add(1) == 1 {
+			if !slices.ContainsFunc(req.Tools, func(t openai.Tool) bool { return t.Function.Name == "find_assets" }) {
+				t.Error("coding model cannot discover find_assets")
+			}
+			fmt.Fprintln(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"find","type":"function","function":{"name":"find_assets","arguments":"{\"query\":\"Waldläufer von der Seite mit Schritten\"}"}}]},"finish_reason":"tool_calls"}]}`)
+			fmt.Fprint(w, "\ndata: [DONE]\n\n")
+			return
+		}
+		for _, message := range req.Messages {
+			if message.Role == openai.ChatMessageRoleTool && message.ToolCallID == "find" {
+				result.Store(message.Content)
+			}
+			if strings.Contains(message.Content, "invented-id") || strings.Contains(message.Content, "Numbered candidates:") {
+				t.Error("private finder data leaked to coding agent")
+			}
+		}
+		fmt.Fprintln(w, `data: {"choices":[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"done","type":"function","function":{"name":"game_maker_project","arguments":"{\"operation\":\"finish\"}"}}]},"finish_reason":"tool_calls"}]}`)
+		fmt.Fprint(w, "\ndata: [DONE]\n\n")
+	})
+	out, _ := result.Load().(string)
+	sound, hero := strings.Index(out, `"pack_id":"aurago-sounds"`), strings.Index(out, `"pack_id":"human-characters-animated"`)
+	if finder.Load() != 2 || coding.Load() != 2 || sound < 0 || hero <= sound ||
+		strings.Count(out, `"asset_id":`) != 2 || !strings.Contains(out, "<external_data>") || !strings.Contains(out, `"status":"ok"`) {
+		t.Fatalf("coding=%d finder=%d tool output: %s", coding.Load(), finder.Load(), out)
+	}
+}
+
+// Run the real Studio job through a local test provider and discard its draft.
+func runGameMakerModelFixture(t *testing.T, completion http.HandlerFunc) {
+	t.Helper()
+	// Provider metadata probes must not consume a scripted conversation turn.
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/chat/completions", completion)
+	provider := httptest.NewServer(mux)
 	defer provider.Close()
+	providerURL := provider.URL + "/v1"
+	root := t.TempDir()
+	service, err := gamemaker.NewService(gamemaker.Options{DBPath: filepath.Join(root, "games.db"), WorkspacePath: filepath.Join(root, "games"), Enabled: true, AllowCreate: true, AllowEdit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer service.Close()
+	previous := gamemaker.DefaultService()
+	gamemaker.SetDefaultService(service)
+	defer gamemaker.SetDefaultService(previous)
+	service.SetSkillStatus(nil, true)
 	cfg := &config.Config{}
-	cfg.LLM.Model, cfg.LLM.ProviderType = "test-game-model", "openai"
+	manual := false
+	cfg.LLM.Provider = "fixture"
+	cfg.Providers = []config.ProviderEntry{{
+		ID: "fixture", Type: "openai", Model: "test-game-model", BaseURL: providerURL,
+		ContextWindow: 65536, MaxOutputTokens: 4096,
+		Capabilities: config.ProviderCapabilities{Auto: &manual, ToolCalling: true},
+	}}
+	cfg.ResolveProviders()
+	cfg.LLM.UseNativeFunctions = true
 	cfg.Agent.ContextWindow = 65536
 	cfg.CircuitBreaker.LLMTimeoutSeconds = 10
 	cfg.GameMaker.Enabled = true
 	cfg.Directories.ToolsDir, cfg.Directories.WorkspaceDir = filepath.Join(root, "tools"), root
 	clientConfig := openai.DefaultConfig("local-test")
-	clientConfig.BaseURL = provider.URL
+	clientConfig.BaseURL = providerURL
 	server := &Server{Cfg: cfg, LLMClient: llm.WrapOpenAIClient(openai.NewClientWithConfig(clientConfig)), GameMaker: service, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), HistoryManager: memory.NewEphemeralHistoryManager()}
 	server.Registry = tools.NewProcessRegistry(server.Logger)
 	server.ShortTermMem, err = memory.NewSQLiteMemory(":memory:", server.Logger)
@@ -110,7 +208,7 @@ func TestGameMakerReadReachesModelReadable(t *testing.T) {
 			return err
 		}
 		_ = runner.RunGameMakerJob(ctx, run)
-		return errors.New("read captured")
+		return errors.New("model fixture complete")
 	}))
 	project, err := service.CreateProject(context.Background(), gamemaker.CreateProjectRequest{Name: "Readable read", Description: "Reach the flag", Dimension: "2d"})
 	if err != nil {
@@ -120,25 +218,14 @@ func TestGameMakerReadReachesModelReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for deadline := time.Now().Add(20 * time.Second); ; {
+	for deadline := time.Now().Add(45 * time.Second); ; {
 		if done, err := service.GetJob(context.Background(), job.ID); err == nil && done.Status == "failed" {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("read job did not terminate")
+			t.Fatal("model fixture did not terminate")
 		}
 		time.Sleep(5 * time.Millisecond)
-	}
-	content, _ := toolMessage.Load().(string)
-	if !strings.Contains(content, "<external_data>") {
-		t.Fatalf("read result was not isolated: %q", content)
-	}
-	if strings.Contains(content, "&#34;") || strings.Contains(content, "&#39;") || strings.Contains(content, `\u003c`) {
-		i := max(max(strings.Index(content, "&#34;"), strings.Index(content, "&#39;")), strings.Index(content, `\u003c`))
-		t.Fatalf("read result is still escaped at %d: %.300s", i, content[max(0, i-150):])
-	}
-	if !strings.Contains(content, `"sha256":"`) || !strings.Contains(content, "import {") {
-		t.Fatalf("read result lost plain JSON or source text: %.400s", content)
 	}
 }
 

@@ -35,6 +35,10 @@ use optional local frameworks/assets and explicitly finish.
   procedural local `sfx` generation (`vendor/zzfx.js` / `.wav`) and asset packs
   are optional. Their helper contracts apply when used, never as publication
   criteria. Preserve existing runtime versions, source, asset licenses and exports.
+- The optional Studio tool `find_assets` delegates selection to a separate agent
+  with a short game brief. It reads `SearchAssets` for dimension-compatible art,
+  effects and audio. Preserve exact pack and asset or assembly IDs. Only the
+  coding agent can choose to import results.
 - Asset information reaches the agent in bounded form: `describe_pack` answers
   `AssetPackOverview` (catalog identity, schema/grid, counts, provenance,
   license, compact asset index) because complete manifests exceed the tool

@@ -24,9 +24,9 @@ func TestGameMakerPhaseSchemasExposeOnlyPhaseTools(t *testing.T) {
 		stage string
 		want  []string
 	}{
-		{"planning", []string{"game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview"}},
-		{"building", []string{"game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview"}},
-		{"repair", []string{"game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview"}},
+		{"planning", []string{"game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview", "find_assets"}},
+		{"building", []string{"game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview", "find_assets"}},
+		{"repair", []string{"game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview", "find_assets"}},
 	} {
 		profile, err := gameMakerPromptProfile(tc.stage, "2d")
 		if err != nil {

@@ -6025,6 +6025,9 @@ registration lives in `internal/desktop/types.go`.
   saves are temporary and never share published save credentials.
 - Existing asset selections, optional framework catalogs and revision history
   remain available. Old plan records may be shown as historical data.
+- For `find_assets`, show the localized library search activity without the
+  brief or candidate list. Keep automatic selection optional in the Assets hint.
+  Verify `TestGameMakerActivityTerminalBrowser`.
 - Visible strings use game_maker.* in all 16 desktop locales. Destructive actions
   use shell dialogs. Missing modules use game_maker.modules_load_failed.
 - Galaxa modules attach to the shared `window.GalaxaCore` (GC) namespace and

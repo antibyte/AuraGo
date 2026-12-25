@@ -20,6 +20,19 @@ Provider context/output limits and the configured global tool/cost budgets apply
 Old planning-temperature, small-model and repair-budget fields are compatibility
 data; new jobs do not use them to select a workflow.
 
+## Finding library assets
+
+Describe the perspective, style and objects or sounds you want. The coding
+agent can call `find_assets` to ask a separate agent for a ranked shortlist
+from the local library. A 2D project gets sprites and assemblies, a 3D project
+gets models, and both can use effects and sounds. Your manual selections stay
+in place. The coding agent decides which suggestions to inspect or import.
+
+The finder receives a short brief and the project dimension. It uses the job's
+model and budget for one search request and, when there are candidates, one
+ranking request. It has no project editing or media generation tools. The
+ordinary catalog search remains available if the finder has no suggestions.
+
 ## Files and publication
 
 New projects start with a small framework-free index.html. Plain HTML/CSS/JS and

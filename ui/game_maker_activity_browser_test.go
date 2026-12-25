@@ -85,6 +85,8 @@ fetch('/lang/desktop/de.json').then(r=>r.json()).then(lang=>GameMakerStudioApp.r
 		send(i+3, "file_changed", map[string]any{"path": path})
 	}
 	page.MustWait(`()=>document.querySelector('.gm-build-lines')?.textContent.includes('src/main.ts')`)
+	send(0, "tool_call", map[string]any{"tool": "find_assets", "query": "PRIVATE_SENTINEL"})
+	page.MustWait(`()=>document.querySelector('.gm-build-lines')?.textContent.includes('Ein zweiter Agent sucht')`)
 	if !page.MustEval(`()=>{const s=GameMakerStudioApp.instances.get('fixture');return document.querySelector('[data-gm-status]').textContent===s.context.t('game_maker.status_building')}`).Bool() {
 		t.Error("phase event left the status badge on the previous phase")
 	}

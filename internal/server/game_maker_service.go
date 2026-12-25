@@ -457,7 +457,7 @@ func (b *gameMakerBroker) Send(event, message string) {
 		// Progress may name known tools, but never retain arguments or model text.
 		payload := map[string]any{"attempted": true}
 		switch message {
-		case "game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview":
+		case "game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_preview", "find_assets":
 			payload["tool"] = message
 		}
 		_ = b.service.EmitAgentEvent(context.Background(), b.projectID, b.jobID, "tool_call", payload)

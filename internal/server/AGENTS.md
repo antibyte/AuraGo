@@ -832,6 +832,9 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Game Maker agent run
 
+- The optional `find_assets` call uses the job model and usage observer. Only the
+  tool name and status reach activity events. Keep its search and ranking
+  messages out of the coding agent's conversation and saved checkpoint.
 - One continuous tool-enabled run retains provider selection, continuation, stop
   and usage accounting. No model floor, mandatory design, source-only generation,
   separate repair budget or gameplay/visual publication phase.
