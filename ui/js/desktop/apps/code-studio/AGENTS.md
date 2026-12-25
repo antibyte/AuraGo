@@ -59,6 +59,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `scroll-marks.js` (both from `setEditorMarks`), `editor-sticky.js` (head lines of the blocks around the view), `editor-indent.js`
   (guides), `editor-pairs.js` (brackets, partner of a JSX tag), `editor-swatches.js` (colours), `editor-expand.js` (growing selection).
 - `snippets-data.js`, `snippets-model.js`, `editor-snippets.js` - Snippets, when they fit, and their place in the suggestions.
+- `wasbas-words.js` - The names `../wasbas/wasbas-lang.js` colours in BASIC files. That script is part of this bundle too; the test
+  `TestStudioWordsMatchReference` in `internal/wasbas/reference` writes and checks the names.
 - `long-lines.js` - Corrects the height CodeMirror gives a very long wrapped line.
 - `files-view.js`, `files-sections.js` - The files view: head, folder shown alone, the sections below the tree.
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,

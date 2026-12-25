@@ -2,6 +2,691 @@
 // Source files are listed in scripts/build-ui-bundles.js.
 
 ;
+/* ui/js/desktop/apps/wasbas/wasbas-lang.js */
+// WasBas IDE language mode (Part 0 §8.1). WasBasIDE.lang.support(cm, reference) returns the CodeMirror extensions of
+// the WasBas mode:
+// - a StreamLanguage tokenizer that follows the P1 lexer (internal/wasbas/lexer): "'" and Rem comments, "'''" doc
+//   comments, '$ metacommands at the start of a line, /' ... '/ block comments, strings with "" escapes, &H/&O/&B and
+//   decimal numbers with their suffixes, labels; keyword, type and builtin names come from the reference document
+//   (§4.4) and match without regard to case; in a file whose line 1 is '$DIALECT: QB, the QB statement words
+//   (QB_WORDS, P4b §11) are keywords too;
+// - an indentation service and a fold service that follow the formatter's block rules (§4.3), with the P4a blocks
+//   (Class, Interface, Enum, Property with Get/Set, Operator, Try/Catch/Finally, For Each, multi-line lambdas);
+// - the language data for toggleComment ("'"), closeBrackets and indentOnInput.
+// The tokenizer and the line scanner are plain functions over strings (WasBasIDE.lang.internal), so
+// scripts/wasbas/test-editor-unit.mjs runs them without CodeMirror. Classic script.
+(function () {
+    'use strict';
+
+    const IDE = window.WasBasIDE = window.WasBasIDE || {};
+
+    // ---- tokenizer ---------------------------------------------------------------------------------------------------
+
+    const IDENT_RE = /^(?:\p{L}|_(?=[\p{L}\p{Nd}_]))[\p{L}\p{Nd}_]*/u;
+    const BASED_RE = /^&[hHoObB][0-9A-Za-z_]+/;
+    const DECIMAL_RE = /^(?:\d[\d_]*(?:\.(?![\p{L}_])[\d_]*)?|\.\d[\d_]*)(?:[eEdD][+-]?\d[\d_]*)?/u;
+    const MODERN_NUMBER_SUFFIX_RE = /^(?:UI|UL|D)(?![\p{L}\p{Nd}_])/iu;
+    const DATE_RE = /^#\d{4}-\d{2}-\d{2}#/;
+    const OPERATOR_RE = /^(?:<<=|>>=|<<|>>|<>|<=|>=|[-+*\/\\^&]=|[-+*\/\\^&=<>])/;
+    const AMP_OPERAND_RE = /[\p{L}\p{Nd}_"(&.]/u;
+    const LABEL_TAIL_RE = /^\s*:\s*(?:'.*)?$/;
+    const BLANK_TAIL_RE = /^[ \t]*$/;
+    const BUILTIN_NAME_RE = /^[\p{L}_][\p{L}\p{Nd}_]*[$%!#]?$/u;
+    const BUILTIN_STYLE = 'variableName.special variableName.standard';
+    // The name after these keywords is a definition. P4a adds class, interface, enum, property and operator; an
+    // operator symbol is no identifier, so "operator" never marks one.
+    const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
+    const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
+    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|while|with|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
+    // The QB statement words of qbwords.Statements (P4b §4.1, plus the P4c graphics, sound, file and WAIT words). They
+    // are keywords only in a file whose line 1 is the '$DIALECT: QB metacommand (source.DetectDialect); a project-wide
+    // "dialect": "qb" does not reach the tokenizer.
+    const QB_WORDS = new Set(['resume', 'error', 'defint', 'deflng', 'defsng', 'defdbl', 'defstr', 'def', 'declare',
+        'common', 'swap', 'mid$', 'write', 'system', 'key', 'sound', 'play', 'screen', 'pset', 'preset', 'circle',
+        'paint', 'draw', 'palette', 'open', 'close', 'kill', 'wait']);
+    const QB_DIALECT_RE = /^[ \t]*' *\$dialect[ \t]*:[ \t]*qb[ \t]*$/i;
+    const THREAD_START_RE = /^[ \t]+(?:\p{L}|_[\p{L}\p{Nd}_])/u;
+    const PARALLEL_FOR_RE = /^[ \t]+for(?![\p{L}\p{Nd}_])/iu;
+    const BOM = String.fromCodePoint(0xFEFF);
+
+    function list(value) {
+        return Array.isArray(value) ? value : [];
+    }
+
+    // wordSets(reference) -> {keywords, types, builtins}: lower-case Sets. Builtin names and aliases that are not
+    // identifiers ("?", "Line Input") are left out; the tokenizer handles "?" itself.
+    function wordSets(reference) {
+        const ref = reference && typeof reference === 'object' ? reference : {};
+        const keywords = new Set();
+        const types = new Set();
+        const builtins = new Set();
+        list(ref.keywords).forEach(word => keywords.add(String(word).toLowerCase()));
+        list(ref.types).forEach(word => types.add(String(word).toLowerCase()));
+        list(ref.builtins).forEach(b => {
+            if (!b) return;
+            [b.name].concat(list(b.aliases)).forEach(name => {
+                const key = String(name == null ? '' : name).toLowerCase();
+                if (BUILTIN_NAME_RE.test(key)) builtins.add(key);
+            });
+        });
+        return { keywords, types, builtins };
+    }
+
+    // settle ends a token that is not a word: the line has started, a member access or a definition name is over.
+    function settle(state) {
+        state.lineStart = false;
+        state.afterDot = false;
+        state.defNext = false;
+        state.prev = '';
+    }
+
+    function blockComment(stream, state) {
+        const end = stream.string.indexOf("'/", stream.pos);
+        if (end < 0) {
+            stream.skipToEnd();
+        } else {
+            stream.pos = end + 2;
+            state.inBlock = false;
+        }
+        state.lineStart = false;
+        return 'blockComment';
+    }
+
+    function readString(stream) {
+        stream.next();
+        while (!stream.eol()) {
+            const ch = stream.next();
+            if (ch === '"') {
+                if (stream.peek() !== '"') return;
+                stream.next();
+            }
+        }
+    }
+
+    // numberSuffix consumes %, !, # or the Long suffix &; & is the concatenation operator when an operand follows.
+    function numberSuffix(stream, qb) {
+        if (!qb && stream.match(MODERN_NUMBER_SUFFIX_RE)) return;
+        const ch = stream.peek();
+        if (ch === '%' || ch === '!' || ch === '#') {
+            stream.next();
+            return;
+        }
+        if (ch === '&') {
+            const after = stream.string.charAt(stream.pos + 1);
+            if (!after || !AMP_OPERAND_RE.test(after)) stream.next();
+        }
+    }
+
+    function identifier(stream, state, words, text, atStart) {
+        const lower = text.toLowerCase();
+        if (lower === 'rem') {
+            stream.skipToEnd();
+            settle(state);
+            return 'lineComment';
+        }
+        if (words.keywords.has(lower)) {
+            const defines = DEFINING.has(lower) && !NOT_DEFINING_AFTER.has(state.prev);
+            settle(state);
+            state.prev = lower;
+            state.defNext = defines;
+            return lower === 'true' || lower === 'false' ? 'bool' : 'keyword';
+        }
+        // Thread (before a name) and Parallel (before For) are contextual words, not reserved ones.
+        const context = lower === 'thread' ? THREAD_START_RE : lower === 'parallel' ? PARALLEL_FOR_RE : null;
+        if (context && !state.afterDot && !state.defNext && !state.qb && stream.match(context, false)
+            && !(lower === 'thread' && /^[ \t]+(?:as|is|isnot|and|or|xor|mod|to|step|then)(?![\p{L}\p{Nd}_])/iu.test(stream.string.slice(stream.pos)))) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        if (lower === 'with' && atStart && !state.qb && /^[ \t]+[^=.(\s]/.test(stream.string.slice(stream.pos))) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        let suffixed = '';
+        const next = stream.peek();
+        if (next === '$' || next === '%' || next === '!' || next === '#') suffixed = lower + stream.next();
+        // MID$ is the QB statement only at the start of a statement; elsewhere it is the function.
+        if (state.qb && !state.afterDot && QB_WORDS.has(suffixed || lower) && (atStart || suffixed !== 'mid$')) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        let style = 'variableName';
+        if (state.afterDot) style = 'propertyName';
+        else if (state.defNext) style = 'variableName.definition';
+        else if (atStart && !suffixed && stream.match(LABEL_TAIL_RE, false)) style = 'labelName';
+        else if (!suffixed && words.types.has(lower)) style = 'typeName';
+        else if (words.builtins.has(suffixed || lower)) style = BUILTIN_STYLE;
+        settle(state);
+        state.prev = lower;
+        return style;
+    }
+
+    function readToken(stream, state, words) {
+        if (stream.sol()) {
+            state.line++;
+            if (state.line === 1) {
+                const text = stream.string;
+                state.qb = QB_DIALECT_RE.test(text.startsWith(BOM) ? text.slice(1) : text);
+            }
+            state.lineStart = !state.cont && state.paren === 0;
+            state.cont = false;
+            state.afterDot = false;
+            state.defNext = false;
+            state.prev = '';
+        }
+        if (state.inBlock) return blockComment(stream, state);
+        if (stream.eatSpace()) return null;
+        const atStart = state.lineStart;
+        const ch = stream.peek();
+        if (ch === "'") {
+            const meta = atStart && stream.string.charAt(stream.pos + 1) === '$';
+            const doc = stream.string.startsWith("'''", stream.pos);
+            stream.skipToEnd();
+            settle(state);
+            return meta ? 'meta' : doc ? 'docComment' : 'lineComment';
+        }
+        if (ch === '/' && stream.string.charAt(stream.pos + 1) === "'") {
+            stream.pos += 2;
+            state.inBlock = true;
+            return blockComment(stream, state);
+        }
+        if (ch === '$' && stream.string.charAt(stream.pos + 1) === '"' && !state.qb) {
+            stream.next();
+            readString(stream);
+            settle(state);
+            return 'string';
+        }
+        if (ch === '"') {
+            readString(stream);
+            if (!state.qb && /^[cC](?![\p{L}\p{Nd}_])/u.test(stream.string.slice(stream.pos))) stream.next();
+            settle(state);
+            return 'string';
+        }
+        if (!state.qb && stream.match(DATE_RE)) {
+            settle(state);
+            return 'number';
+        }
+        if (stream.match(BASED_RE) || stream.match(DECIMAL_RE)) {
+            numberSuffix(stream, state.qb);
+            settle(state);
+            return atStart ? 'labelName' : 'number';
+        }
+        const word = stream.match(IDENT_RE);
+        if (word) return identifier(stream, state, words, word[0], atStart);
+        if (stream.match(OPERATOR_RE)) {
+            settle(state);
+            return 'operator';
+        }
+        stream.next();
+        settle(state);
+        switch (ch) {
+            case '(':
+                state.paren++;
+                return 'paren';
+            case ')':
+                if (state.paren > 0) state.paren--;
+                return 'paren';
+            case '.':
+                state.afterDot = true;
+                return 'punctuation';
+            case ',':
+            case ';':
+            case ':':
+                return 'punctuation';
+            case '?':
+                return 'keyword';
+            case '_':
+                if (stream.match(BLANK_TAIL_RE, false)) {
+                    state.cont = true;
+                    return 'meta';
+                }
+                return 'invalid';
+            case '#':
+                // A file number (PRINT #1, ...) in a QB file; the # type suffix is taken with the name.
+                return state.qb ? 'punctuation' : 'invalid';
+            default:
+                return 'invalid';
+        }
+    }
+
+    // createParser(reference) -> a CodeMirror StreamParser for StreamLanguage.define.
+    function createParser(reference) {
+        const words = wordSets(reference);
+        return {
+            name: 'wasbas',
+            startState: () => ({ inBlock: false, lineStart: true, cont: false, paren: 0, afterDot: false, defNext: false, prev: '', line: 0, qb: false }),
+            // CodeMirror calls blankLine instead of token for an empty line; counting it keeps line 1 exact.
+            blankLine: (state) => { state.line++; },
+            token: (stream, state) => readToken(stream, state, words),
+            languageData: {
+                commentTokens: { line: "'" },
+                closeBrackets: { brackets: ['(', '"'] },
+                indentOnInput: INDENT_ON_INPUT
+            }
+        };
+    }
+
+    // ---- line scanner (indentation and folding, Part 0 §4.3) ---------------------------------------------------------
+
+    const WORD_RE = /\s*([\p{L}_][\p{L}\p{Nd}_]*)([$%!#]?)/uy;
+    const NAME_LABEL_RE = /^\s*([\p{L}_][\p{L}\p{Nd}_]*)\s*:\s*$/u;
+    const NUMBER_LABEL_RE = /^\s*\d[\d_]*(?=[\s:]|$)/;
+    const THEN_END_RE = /(?:^|[^\p{L}\p{Nd}_])then\s*$/iu;
+    const CONT_RE = /(?:^|[^\p{L}\p{Nd}_])_\s*$/u;
+    const CONT_TAIL_RE = /_\s*$/;
+    const IDENT_CHAR_RE = /[\p{L}\p{Nd}_]/u;
+    const REM_RE = /^rem(?![\p{L}\p{Nd}_])/iu;
+    const CLOSERS = new Set(['if', 'while', 'with', 'select', 'sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'get', 'set', 'operator', 'try']);
+    // MOD_WORDS are the formatter's modifier words (modWords and Shared). Like its skipMods, the scanner skips them
+    // only in front of one of DECL_WORDS.
+    const MOD_WORDS = new Set(['public', 'private', 'protected', 'shared', 'async', 'iterator', 'overridable', 'overrides', 'mustoverride', 'mustinherit',
+        'notinheritable', 'readonly', 'default', 'friend', 'shadows', 'overloads', 'writeonly', 'notoverridable']);
+    const DECL_WORDS = new Set(['sub', 'function', 'property', 'operator', 'class', 'interface', 'enum', 'type', 'const', 'dim']);
+    // A Get or Set accessor opens its Property block directly in a class or TYPE body.
+    const MEMBER_HOSTS = new Set(['class', 'type']);
+    const ACCESSOR_RE = /^\s*(?:get|set)/i;
+    const LAMBDA_RE = /(^|[^\p{L}\p{Nd}_.])(function|sub)\s*\(/giu;
+    const TYPE_CONTEXT_RE = /(?:^|[^\p{L}\p{Nd}_])(?:as|of)\s*$/iu;
+    const AS_START_RE = /^\s*as\s/i;
+    const NOT_LABELS = new Set(['else', 'end', 'loop', 'next', 'wend', 'do', 'case', 'return', 'stop', 'print', 'input', 'exit', 'continue', 'restore', 'read', 'data']);
+    const FOLD_SCAN_LIMIT = 20000;
+    const INITIAL_SCAN = Object.freeze({ stack: Object.freeze([]), inBlock: false, paren: 0, pending: null });
+
+    // stripLine(text, inBlock) -> {code, inBlock}: the line without comments; strings become "" so that their
+    // content cannot look like code.
+    function stripLine(text, inBlock) {
+        const source = String(text == null ? '' : text);
+        let out = '';
+        let block = !!inBlock;
+        let i = 0;
+        while (i < source.length) {
+            if (block) {
+                const end = source.indexOf("'/", i);
+                if (end < 0) break;
+                i = end + 2;
+                block = false;
+                out += ' ';
+                continue;
+            }
+            const ch = source[i];
+            if (ch === '"') {
+                let j = i + 1;
+                while (j < source.length) {
+                    if (source[j] === '"') {
+                        if (source[j + 1] === '"') {
+                            j += 2;
+                            continue;
+                        }
+                        j++;
+                        break;
+                    }
+                    j++;
+                }
+                out += '""';
+                i = j;
+                continue;
+            }
+            if (ch === '/' && source[i + 1] === "'") {
+                block = true;
+                i += 2;
+                out += ' ';
+                continue;
+            }
+            if (ch === "'") break;
+            if ((ch === 'r' || ch === 'R') && !(i > 0 && IDENT_CHAR_RE.test(source[i - 1])) && REM_RE.test(source.slice(i, i + 4))) break;
+            out += ch;
+            i++;
+        }
+        return { code: out, inBlock: block };
+    }
+
+    function parenDelta(code) {
+        let delta = 0;
+        for (let i = 0; i < code.length; i++) {
+            if (code[i] === '(') delta++;
+            else if (code[i] === ')') delta--;
+        }
+        return delta;
+    }
+
+    function close(stack, kind) {
+        const at = stack.lastIndexOf(kind);
+        if (at >= 0) stack.length = at;
+    }
+
+    // statementLead(part) -> {w1, w2, flat}: the first two words of a statement, in lower case. Modifier words are
+    // skipped only in front of a declaration keyword, like the formatter's skipMods, so a variable named Default
+    // stays a statement word; flat marks a MustOverride header, which has no body.
+    function statementLead(part) {
+        const words = [];
+        WORD_RE.lastIndex = 0;
+        let m;
+        while (words.length < 8 && (m = WORD_RE.exec(part))) words.push({ word: m[1].toLowerCase(), plain: !m[2] });
+        let i = 0;
+        while (i < words.length && words[i].plain && MOD_WORDS.has(words[i].word)) i++;
+        if (i === words.length || !DECL_WORDS.has(words[i].word)) i = 0;
+        const flat = words.slice(0, i).some(w => w.word === 'mustoverride');
+        return { w1: words[i] ? words[i].word : '', w2: words[i + 1] ? words[i + 1].word : '', flat };
+    }
+
+    // closingParen(code, open) -> index of the ")" that closes the "(" at open, or -1.
+    function closingParen(code, open) {
+        let depth = 0;
+        for (let i = open; i < code.length; i++) {
+            if (code[i] === '(') depth++;
+            else if (code[i] === ')' && --depth === 0) return i;
+        }
+        return -1;
+    }
+
+    // balanced(code) reports parentheses that close in order and all close.
+    function balanced(code) {
+        let depth = 0;
+        for (const ch of code) {
+            if (ch === '(') depth++;
+            else if (ch === ')' && --depth < 0) return false;
+        }
+        return depth === 0;
+    }
+
+    // isAccessor(part, word) reports a Get or Set accessor line: Get alone, or Set alone or with its parameter list.
+    function isAccessor(part, word) {
+        const rest = part.replace(ACCESSOR_RE, '');
+        if (!rest.trim()) return true;
+        if (word !== 'set' || !/^\s*\(/.test(rest)) return false;
+        const end = closingParen(rest, rest.indexOf('('));
+        return end >= 0 && !rest.slice(end + 1).trim();
+    }
+
+    // lambdaKind(part) -> 'function', 'sub' or '': the kind of a multi-line lambda whose header ends the statement, as
+    // in "Dim f As Function(Integer) As Integer = Function(x As Integer) As Integer" or "Return Sub()". Sub( and
+    // Function( after As or Of name a function type; a single-line lambda has its body after the ")".
+    function lambdaKind(part) {
+        LAMBDA_RE.lastIndex = 0;
+        let m;
+        while ((m = LAMBDA_RE.exec(part))) {
+            const at = m.index + m[1].length;
+            if (TYPE_CONTEXT_RE.test(part.slice(0, at))) continue;
+            const end = closingParen(part, LAMBDA_RE.lastIndex - 1);
+            if (end < 0) return '';
+            const kind = m[2].toLowerCase();
+            const rest = part.slice(end + 1);
+            if (!rest.trim()) return kind;
+            if (kind === 'function' && AS_START_RE.test(rest) && balanced(rest)) return kind;
+        }
+        return '';
+    }
+
+    // analyze(code, stack) -> {indent, stack, min}: the indentation level of a logical line (from its first
+    // statement), the block stack after it and the smallest stack depth reached while it closed blocks. As in the
+    // formatter (internal/wasbas/format/layout.go), headers without a body open nothing: interface members,
+    // MustOverride members and auto-properties. A line scanner cannot see whether Get or Set follows a Property
+    // header, so the first accessor opens the Property block and its own block at once; the levels match the
+    // formatter, but the header line does not fold. Catch and Finally sit at the level of their Try.
+    function analyze(code, stackIn) {
+        const stack = stackIn.slice();
+        let min = stack.length;
+        let indent = -1;
+        const parts = code.split(':');
+        for (let k = 0; k < parts.length; k++) {
+            const part = parts[k];
+            if (!part.trim()) continue;
+            const s = statementLead(part);
+            let lead = stack.length;
+            if (s.w1) {
+                const w1 = s.w1;
+                const w2 = s.w2;
+                const top = stack[stack.length - 1];
+                if (w1 === 'if') {
+                    // A block If ends its line with Then; a single-line If owns the rest of the line.
+                    if (THEN_END_RE.test(parts.slice(k).join(':'))) stack.push('if');
+                    if (indent < 0) indent = lead;
+                    break;
+                }
+                switch (w1) {
+                    case 'elseif':
+                    case 'else':
+                        if (top === 'if') lead = stack.length - 1;
+                        break;
+                    case 'catch':
+                    case 'finally':
+                        if (top === 'try') lead = stack.length - 1;
+                        break;
+                    case 'select':
+                        if (w2 === 'case') stack.push('select');
+                        break;
+                    case 'case':
+                        if (stack[stack.length - 1] === 'case') stack.pop();
+                        min = Math.min(min, stack.length);
+                        if (stack[stack.length - 1] === 'select') {
+                            lead = stack.length;
+                            stack.push('case');
+                        }
+                        break;
+                    case 'end':
+                        if (CLOSERS.has(w2)) {
+                            close(stack, w2);
+                            lead = stack.length;
+                        }
+                        break;
+                    case 'for':
+                        // For Each too: its Next closes it, not an enclosing For.
+                        stack.push('for');
+                        break;
+                    case 'next':
+                        close(stack, 'for');
+                        lead = stack.length;
+                        break;
+                    case 'do':
+                        stack.push('do');
+                        break;
+                    case 'loop':
+                        close(stack, 'do');
+                        lead = stack.length;
+                        break;
+                    case 'while':
+                        stack.push('while');
+                        break;
+                    case 'with':
+                        stack.push('with');
+                        break;
+                    case 'wend':
+                        close(stack, 'while');
+                        lead = stack.length;
+                        break;
+                    case 'sub':
+                    case 'function':
+                        // Interface members and MustOverride headers have no body.
+                        if (!s.flat && top !== 'interface') stack.push(w1);
+                        break;
+                    case 'type':
+                    case 'class':
+                    case 'interface':
+                    case 'enum':
+                    case 'operator':
+                    case 'try':
+                        stack.push(w1);
+                        break;
+                    case 'get':
+                    case 'set':
+                        // The first accessor opens the Property block one level below the header.
+                        if (!isAccessor(part, w1)) break;
+                        if (MEMBER_HOSTS.has(top)) stack.push('property');
+                        if (stack[stack.length - 1] === 'property') {
+                            lead = stack.length;
+                            stack.push(w1);
+                        }
+                        break;
+                    default: {
+                        const lambda = lambdaKind(part);
+                        if (lambda) stack.push(lambda);
+                        break;
+                    }
+                }
+                min = Math.min(min, lead, stack.length);
+            }
+            if (indent < 0) indent = lead;
+        }
+        return { indent: indent < 0 ? stackIn.length : indent, stack, min };
+    }
+
+    // stepLine(state, text) -> {indent, label, blank, min, opens, next}. state is the scanner state before the line
+    // ({stack, inBlock, paren, pending}); next is the state after it. A statement continued with " _" or open
+    // parentheses is analyzed once its last line is read; its continuation lines are indented one level deeper.
+    function stepLine(state, text) {
+        const stripped = stripLine(text, state.inBlock);
+        let code = stripped.code;
+        const parenAfter = Math.max(0, state.paren + parenDelta(code));
+        const continues = CONT_RE.test(code) || parenAfter > 0;
+        if (CONT_RE.test(code)) code = code.replace(CONT_TAIL_RE, ' ');
+        const next = { stack: state.stack, inBlock: stripped.inBlock, paren: continues ? parenAfter : 0, pending: null };
+        if (state.pending !== null) {
+            const joined = state.pending + ' ' + code;
+            const result = { indent: state.stack.length + 1, label: false, blank: false, min: state.stack.length, opens: false, next };
+            if (continues) {
+                next.pending = joined;
+            } else {
+                const a = analyze(joined, state.stack);
+                next.stack = a.stack;
+                result.min = a.min;
+                result.opens = a.stack.length > a.min;
+            }
+            return result;
+        }
+        if (!code.trim()) {
+            return { indent: state.stack.length, label: false, blank: true, min: state.stack.length, opens: false, next };
+        }
+        let label = false;
+        let body = code;
+        const named = NAME_LABEL_RE.exec(code);
+        if (named && !NOT_LABELS.has(named[1].toLowerCase())) {
+            label = true;
+            body = '';
+        } else {
+            const numbered = NUMBER_LABEL_RE.exec(code);
+            if (numbered) {
+                label = true;
+                body = code.slice(numbered[0].length);
+            }
+        }
+        const a = analyze(body, state.stack);
+        if (continues) {
+            next.pending = body;
+            return { indent: a.indent, label, blank: false, min: state.stack.length, opens: false, next };
+        }
+        next.stack = a.stack;
+        return { indent: a.indent, label, blank: false, min: a.min, opens: a.stack.length > a.min, next };
+    }
+
+    // A line source is {count, text(i)} with 0-based line indexes; a cache is {states: []} (states[i] = the scanner
+    // state before line i) plus the fold results of foldEnd.
+    function arraySource(lines) {
+        return { count: lines.length, text: i => lines[i] };
+    }
+
+    function scanBefore(source, cache, index) {
+        const states = cache.states;
+        if (!states.length) states.push(INITIAL_SCAN);
+        while (states.length <= index && states.length <= source.count) {
+            const i = states.length - 1;
+            states.push(stepLine(states[i], source.text(i)).next);
+        }
+        return states[Math.min(index, states.length - 1)];
+    }
+
+    // lineIndent(source, index, cache) -> indentation level of line index; 0 for labels; null inside a block comment.
+    function lineIndent(source, index, cache) {
+        const before = scanBefore(source, cache || { states: [] }, index);
+        if (before.inBlock) return null;
+        const result = stepLine(before, source.text(index));
+        return result.label ? 0 : result.indent;
+    }
+
+    // foldEnd(source, index, cache) -> index of the line that closes the block opened on line index, or -1. One
+    // forward pass resolves every block opened on the way, so later requests for nested lines come from the cache.
+    function foldEnd(source, index, cache) {
+        const c = cache || { states: [] };
+        const folds = c.folds || (c.folds = new Map());
+        if (folds.has(index)) return folds.get(index);
+        const first = stepLine(scanBefore(source, c, index), source.text(index));
+        if (!first.opens) {
+            folds.set(index, -1);
+            return -1;
+        }
+        const open = [{ line: index, depth: first.next.stack.length }];
+        let state = first.next;
+        const last = Math.min(source.count, index + 1 + FOLD_SCAN_LIMIT);
+        for (let i = index + 1; i < last && open.length; i++) {
+            if (c.states.length === i) c.states.push(state);
+            const r = stepLine(state, source.text(i));
+            while (open.length && r.min < open[open.length - 1].depth) folds.set(open.pop().line, i);
+            if (r.opens && !folds.has(i)) open.push({ line: i, depth: r.next.stack.length });
+            else if (!folds.has(i)) folds.set(i, -1);
+            state = r.next;
+        }
+        open.forEach(o => folds.set(o.line, -1));
+        return folds.get(index);
+    }
+
+    // ---- CodeMirror adapters -----------------------------------------------------------------------------------------
+
+    const docCaches = new WeakMap();
+
+    function docSource(doc) {
+        return { count: doc.lines, text: i => doc.line(i + 1).text };
+    }
+
+    function docCache(doc) {
+        let cache = docCaches.get(doc);
+        if (!cache) {
+            cache = { states: [] };
+            docCaches.set(doc, cache);
+        }
+        return cache;
+    }
+
+    // indentAt is the indentService: columns for the line at pos. With a simulated line break (Enter) the part of
+    // the line before the break counts as the previous line.
+    function indentAt(cx, pos) {
+        const doc = cx.state.doc;
+        const line = doc.lineAt(pos);
+        let before = scanBefore(docSource(doc), docCache(doc), line.number - 1);
+        let text = line.text;
+        const here = cx.lineAt(pos, 1);
+        if (here.from > line.from) {
+            before = stepLine(before, line.text.slice(0, here.from - line.from)).next;
+            text = here.text;
+        }
+        if (before.inBlock) return null;
+        const result = stepLine(before, text);
+        return result.label ? 0 : result.indent * cx.unit;
+    }
+
+    // foldAt is the foldService: from the end of an opener line to the end of the line before its closer.
+    function foldAt(state, lineStart, lineEnd) {
+        const doc = state.doc;
+        const line = doc.lineAt(lineStart);
+        const end = foldEnd(docSource(doc), line.number - 1, docCache(doc));
+        if (end < 0) return null;
+        const to = doc.line(end + 1).from - 1;
+        return to > lineEnd ? { from: lineEnd, to } : null;
+    }
+
+    function support(cm, reference) {
+        const language = cm.StreamLanguage.define(createParser(reference));
+        return [new cm.LanguageSupport(language, [cm.indentService.of(indentAt), cm.foldService.of(foldAt)])];
+    }
+
+    IDE.lang = {
+        support,
+        internal: { createParser, wordSets, stripLine, stepLine, lineIndent, foldEnd, arraySource, initialScan: () => INITIAL_SCAN }
+    };
+})();
+
+;
 /* ui/js/desktop/apps/code-studio/core.js */
 (function () {
     const WORKSPACE_ROOT = '/workspace';
@@ -494,7 +1179,8 @@
             xml: () => cm.xml && cm.xml(),
             shell: () => streamLanguageSupport(cm, cm.shell),
             dockerfile: () => streamLanguageSupport(cm, cm.dockerFile),
-            toml: () => streamLanguageSupport(cm, cm.toml)
+            toml: () => streamLanguageSupport(cm, cm.toml),
+            wasbas: () => wasbasSupport(cm)
         };
         const factory = map[language];
         if (typeof factory !== 'function') return [];
@@ -509,6 +1195,15 @@
         if (!cm.StreamLanguage || !parser) return null;
         if (!streamLanguageCache.has(parser)) streamLanguageCache.set(parser, cm.StreamLanguage.define(parser));
         return streamLanguageCache.get(parser);
+    }
+
+    // The colours, folds and indentation of the WasBas app, with the names of wasbas-words.js.
+    let wasbasLanguage = null;
+
+    function wasbasSupport(cm) {
+        const mode = window.WasBasIDE && window.WasBasIDE.lang;
+        if (!wasbasLanguage && mode) [wasbasLanguage] = mode.support(cm, { ...WASBAS_WORDS, builtins: WASBAS_WORDS.builtins.map(name => ({ name })) });
+        return wasbasLanguage;
     }
 
     // A tab with a kind is no file: a Git diff, a commit, the settings. It is never saved, run, remembered or sent to Aura.
@@ -571,6 +1266,16 @@
         latestWindowId = instance.windowId;
         return runWithInstance(instance, fn);
     }
+
+;
+/* ui/js/desktop/apps/code-studio/wasbas-words.js */
+    // The names that wasbas-lang.js colours. Written by
+    // go test ./internal/wasbas/reference -run TestStudioWordsMatchReference -update-studio-words
+    const WASBAS_WORDS = {
+        keywords: 'AddHandler|AddressOf|And|AndAlso|As|Async|Await|ByRef|ByVal|Call|Case|Catch|Class|Const|Continue|CType|Data|Delegate|Dim|DirectCast|Do|Else|ElseIf|End|Enum|Eqv|Erase|Event|Exit|False|Finally|For|Function|GoSub|GoTo|If|Imp|Implements|Import|Inherits|Input|Interface|Is|IsNot|Iterator|Let|Line|LineInput|Loop|Me|Mod|MyBase|Namespace|New|Next|Not|Nothing|On|Operator|Option|Optional|Or|OrElse|Preserve|Print|Property|RaiseEvent|Read|ReDim|RemoveHandler|Restore|Return|Select|Shared|Static|Step|Stop|Sub|Then|Throw|To|True|Try|TryCast|Type|TypeOf|Until|Using|Wend|While|With|Xor|Yield'.split('|'),
+        types: 'Boolean|Byte|Char|Date|Decimal|Double|Integer|Long|SByte|Short|Single|String|UInteger|ULong|UShort'.split('|'),
+        builtins: 'Len|Mid|Mid$|Left|Left$|Right|Right$|InStr|UCase|UCase$|LCase|LCase$|Trim|Trim$|LTrim|LTrim$|RTrim|RTrim$|Str|Str$|Val|Chr|Chr$|Asc|String|String$|Space|Space$|Replace|Split|Join|Format|Abs|Sgn|Int|Fix|CInt|CLng|CSng|CDbl|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Rnd|Randomize|Min|Max|Print|Input|LineInput|InKey|InKey$|Sleep|Cls|Locate|Color|Width|Timer|End|Stop|CopyArray|LBound|UBound|ReDim|Erase|Data|Read|Restore|CRLF|LF|TAB|QUOTE|Screen|ScreenWidth|ScreenHeight|PSet|Line|Rect|Circle|Ellipse|Triangle|LineWidth|SetAlpha|SetBlend|TextSize|DrawText|Camera|CameraOff|LoadImage|CreateImage|FreeImage|ImageWidth|ImageHeight|SetFrames|DrawImage|DrawSprite|SetPixel|GetPixel|Flip|SetFPS|DeltaTime|FixedStep|Millisecs|RGB|KeyDown|KeyHit|MouseX|MouseY|MouseZ|MouseDown|MouseHit|JoyCount|JoyDown|JoyAxis|TouchCount|TouchX|TouchY|KEY_ESCAPE|KEY_1|KEY_2|KEY_3|KEY_4|KEY_5|KEY_6|KEY_7|KEY_8|KEY_9|KEY_0|KEY_MINUS|KEY_EQUALS|KEY_BACKSPACE|KEY_TAB|KEY_Q|KEY_W|KEY_E|KEY_R|KEY_T|KEY_Y|KEY_U|KEY_I|KEY_O|KEY_P|KEY_LBRACKET|KEY_RBRACKET|KEY_ENTER|KEY_CTRL|KEY_A|KEY_S|KEY_D|KEY_F|KEY_G|KEY_H|KEY_J|KEY_K|KEY_L|KEY_SEMICOLON|KEY_APOSTROPHE|KEY_GRAVE|KEY_SHIFT|KEY_BACKSLASH|KEY_Z|KEY_X|KEY_C|KEY_V|KEY_B|KEY_N|KEY_M|KEY_COMMA|KEY_PERIOD|KEY_SLASH|KEY_RSHIFT|KEY_ALT|KEY_SPACE|KEY_F1|KEY_F2|KEY_F3|KEY_F4|KEY_F5|KEY_F6|KEY_F7|KEY_F8|KEY_F9|KEY_F10|KEY_F11|KEY_F12|KEY_RCTRL|KEY_RALT|KEY_HOME|KEY_UP|KEY_PGUP|KEY_LEFT|KEY_RIGHT|KEY_END|KEY_DOWN|KEY_PGDN|KEY_INSERT|KEY_DELETE|LoadSound|PlaySound|StopSound|FreeSound|Sound|Beep|RenderWorld|WorldClearColor|WorldFog|WorldFogDensity|WorldSky|WorldSun|WorldEnvironment|WorldShadows|WorldExposure|WorldBloom|ClearWorld|CreateCamera|CameraFOV|CameraRange|CameraOrtho|CameraPick|PickedEntity|PickedX|PickedY|PickedZ|CameraProject|ProjectedX|ProjectedY|CreatePivot|CreateCube|CreateSphere|CreateCylinder|CreateCone|CreatePlane|CreateTorus|CreateMesh|AddVertex|AddTriangle|VertexColor|LoadMesh|FindChild|CopyEntity|FreeEntity|PositionEntity|MoveEntity|TranslateEntity|RotateEntity|TurnEntity|ScaleEntity|PointEntity|LookAt|EntityParent|ShowEntity|HideEntity|EntityX|EntityY|EntityZ|EntityPitch|EntityYaw|EntityRoll|EntityDistance|EntityPickable|EntityColor|EntityPBR|EntityEmissive|EntityAlpha|EntityWireframe|EntityFlat|EntityShadow|EntityTexture|LoadTexture|CreateTexture|TextureRepeat|FreeTexture|CreateLight|LightColor|LightRange|LightCone|LightShadow|CreateEmitter|EmitterRate|EmitterMotion|EmitterLook|EmitBurst|CreatePoints|AddPoint|Animate|AnimationCount|PhysicsGravity|AddBody|RemoveBody|BodyMaterial|BodyDamping|ApplyImpulse|SetVelocity|VelocityX|VelocityY|VelocityZ|BodySleeping|PhysicsStep|CollisionCount|CollisionA|CollisionB|CollisionSpeed|EmitSound|SoundListener|LoopSound|SoundLevel|MicLevel|SIMDActive|GuiAdd|GuiSet|GuiGet|GuiEvent|JsonValid|JsonError|JsonType|JsonHas|JsonGet|JsonValue|JsonCount|JsonKey|JsonSet|JsonRemove|JsonQuote|JsonPretty|JsonCompact|XmlValid|XmlError|XmlName|XmlText|XmlAttr|XmlCount|XmlChild|XmlGet|XmlSetText|XmlSetAttr|XmlEscape|UrlEncode|UrlDecode|HttpGet|HttpPost|HttpRequest|HttpStatus|HttpBody|HttpHeader|SocketOpen|SocketSend|SocketAvailable|SocketReceive|NetState|NetError|NetClose|FrameWidth|FrameHeight|FrameCount|DrawSpriteQuad|SynthPatch|SynthEnvelope|SynthFilter|SynthEffect|SynthNote|SynthStop|MidiMessage|LoadMidi|LoadMod|ModRow|ModOrder|LoadBfxr|Bfxr|SoundPlaying|SoundPosition|SoundDuration|Speak|Speaking|StopSpeech|SpeechVoice|HostCan|HostMode|HostVersion|HostState|HostResult|HostError|HostClose|AgentAsk|Decide|FileRead|FileWrite|FileAppend|FileExists|FileList|FileDelete|FolderCreate|FileReadBytes|FileWriteBytes|DbOpen|DbClose|DbCreateTable|DbInsert|DbSelect|DbUpdate|DbDelete|DbQuery|DocxCreate|XlsxCreate|PdfCreate|ServerCall|ServerUser|ServerRole|ServiceRequest|ServiceSocketOpen|ServiceSocketSend|ServiceSocketReceive|ServiceSocketClose|ChannelOpen|ChannelSend|ChannelReceive|ChannelBroadcast|ChannelClose|MicRequest|MicOn|MicOff|MicRecord|MicStart|MicStop|MicUtterance|CamRequest|CamOn|CamOff|CamImage|CamFrame|CamSnapshot|CamWidth|CamHeight|AiWait|AiReady|AiProgress|AiContext|Narrate|Narrating|NarrationLevel|StopNarrating|SpeechSound|NarratorWait|NarratorReady|NarratorProgress|NarratorVoices|NarratorVoice|NarratorLanguage|CByte|CSByte|CShort|CUShort|Point|Eof|Lof|FreeFile|SaveData|LoadData|DeleteData|Erl'.split('|')
+    };
 
 ;
 /* ui/js/desktop/apps/code-studio/number-text.js */
@@ -41848,6 +42553,8 @@
     const MAX_DETAIL = 4000;
     const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
     const MAX_OPTIONS = 50; // answers of a question that are shown
+    // Before the first call of a tool the agent reads the rules for it and then calls it again. That is no step of the work.
+    const RULES_LOADED = /^\{"status":"blocked","code":"task_rules_loaded"/; // the event may cut the rest
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
     const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
@@ -42064,6 +42771,11 @@
         turn.preparing = '';
         turn.thinking = false;
         const step = part.steps.find(item => item.id === id);
+        if (state === 'failed' && RULES_LOADED.test(bareResult(action.error || action.result))) {
+            part.steps.splice(part.steps.indexOf(step), 1);
+            if (!part.steps.length) turn.parts.splice(turn.parts.indexOf(part), 1);
+            return null;
+        }
         step.state = state;
         const { target } = action;
         if (target && typeof target.text === 'string' && target.text.trim()) Object.assign(step, { kind: String(target.kind || ''), subject: target.text.trim(), named: true });
@@ -42077,12 +42789,17 @@
         return part;
     }
 
+    const bareResult = text => String(text || '').replace(/^Tool Output:\s*/i, '');
+
+    // {} for what is no object.
+    function parsed(text) {
+        try { return Object(JSON.parse(bareResult(text))); } catch (_) { return {}; }
+    }
+
     function firstLine(text) {
-        const line = String(text || '').replace(/^Tool Output:\s*/i, '').split('\n').map(value => value.trim()).find(Boolean) || '';
-        try {
-            const body = JSON.parse(line);
-            return String(body.error || body.message || body.status || '').slice(0, MAX_SUBJECT);
-        } catch (_) { return line.slice(0, MAX_SUBJECT); }
+        const line = bareResult(text).split('\n').map(value => value.trim()).find(Boolean) || '';
+        const { error, message, status } = parsed(line);
+        return String(error || message || status || line).slice(0, MAX_SUBJECT);
     }
 
     // What a step does, as one word for the wording and for what belongs together.
@@ -42112,7 +42829,7 @@
         steps.forEach(step => {
             const verb = stepVerb(step);
             const last = lines[lines.length - 1];
-            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && step.state !== 'failed' && step.state !== 'waiting';
+            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && !['failed', 'waiting', 'cancelled'].includes(step.state);
             if (last && joins && last.verb === verb && last.joins) {
                 if (step.state === 'running' || last.state === 'running') last.state = 'running';
                 last.steps.push(step);
@@ -42124,7 +42841,25 @@
         return lines.map(line => Object.assign(line, { label: lineLabel(line) }));
     }
 
-    function lineLabel({ verb, steps, state }) {
+    // What was not done must not read as if it was. Nobody knows how far a cancelled step has come. null: the words for all fit.
+    function undoneLabel({ verb, steps: [{ subject }], state }) {
+        const file = fileName(subject);
+        const label = (bare, named) => (file ? { ...named, vars: { file } } : bare);
+        if (!['read', 'write', 'delete', 'list', 'skill'].includes(verb)) return null;
+        if (state === 'cancelled') return label({ key: 'codeStudio.auraStepCancelled', text: 'Cancelled' }, { key: 'codeStudio.auraStepCancelledOne', text: '{{file}}: cancelled' });
+        switch (verb) {
+            case 'read': return label({ key: 'codeStudio.auraStepNotRead', text: 'Files not read' }, { key: 'codeStudio.auraStepNotReadOne', text: '{{file}} not read' });
+            case 'write': return label({ key: 'codeStudio.auraStepNotWritten', text: 'Files not changed' }, { key: 'codeStudio.auraStepNotWrittenOne', text: '{{file}} not changed' });
+            case 'delete': return label({ key: 'codeStudio.auraStepNotDeleted', text: 'Files not deleted' }, { key: 'codeStudio.auraStepNotDeletedOne', text: '{{file}} not deleted' });
+            case 'list': return { key: 'codeStudio.auraStepNotListed', text: 'Folders not looked through' };
+            default: return { key: 'codeStudio.auraStepNoSkill', text: 'Skill {{name}} not loaded', vars: { name: subject } };
+        }
+    }
+
+    function lineLabel(line) {
+        const { verb, steps, state } = line;
+        const undone = ['failed', 'cancelled'].includes(state) && undoneLabel(line);
+        if (undone) return undone;
         const now = state === 'running' || state === 'waiting';
         const subject = steps[0].subject;
         const names = [...new Set(steps.map(step => fileName(step.subject)).filter(Boolean))];
@@ -42669,7 +43404,7 @@
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
         const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
-        if (conversation) conversation.endedAt = Date.now();
+        if (conversation) Object.assign(conversation, { endedAt: Date.now(), stoppedHere: !!session.stopAt });
         readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }
@@ -43930,11 +44665,10 @@
         const resend = { ...aiAction('resend', { again }), ...(auraResendLabel(turn) && { label: auraResendLabel(turn) }) };
         const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
         const doubt = last && auraDoubt(turn) ? auraDoubtText() : null;
-        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
+        if (turn.status === 'stopped' || (turn.stoppedHere && AURA_HISTORY.lifeOf(turn) === 'silent')) return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
         if (doubt && !turn.closed && turn.status === 'interrupted') return { ...doubt, tone: 'plain', icon: 'info', actions: [auraLookAction(), resend] };
         if (turn.status === 'interrupted') {
-            const text = !turn.closed ? tr('codeStudio.auraNoAnswer', 'No answer was kept for this.') : turn.checkpointId
-                ? tr('codeStudio.auraClosedChanges', 'Broken off, because the window was closed. The changes are below.') : tr('codeStudio.auraClosed', 'Broken off, because the window was closed.');
+            const text = turn.closed ? tr('codeStudio.auraClosed', 'Broken off, because the window was closed.') : tr('codeStudio.auraNoAnswer', 'No answer was kept for this.');
             return { text, tone: 'muted', icon: 'warning', actions: [resend] };
         }
         // The words of a message that Aura never heard of are the user's to take away.
@@ -45589,7 +46323,10 @@
         const own = (Array.isArray(checkpoints) ? checkpoints : []).filter(checkpoint => checkpoint && checkpoint.conversation_id === conversation.id);
         const stored = AURA_HISTORY.storedTurns(messages, own, readAuraMemory().turns.get(conversation.id));
         conversation.turns = AURA_HISTORY.mergeTurns(conversation.turns, stored).map(turn => (turn.user ? turn : asAuraTurn(turn)));
-        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now() });
+        const last = conversation.turns.at(-1);
+        // Without an answer, "Stopped" says more than that none was kept.
+        if (last && conversation.stoppedHere && AURA_HISTORY.lifeOf(last) === 'silent') last.stoppedHere = true;
+        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now(), stoppedHere: false });
         watchLastAuraTurn(conversation, running, own);
     }
 
@@ -48243,6 +48980,16 @@
         return { rows, shown };
     }
 
+    // What is underlined in the line of a problem whose end nobody named: [from, to] in its text, null for an empty line.
+    // Programs that crash often name no column, and a wave below the indentation shows nothing: then it is all of the code.
+    function markInLine({ column, wholeLine }, text) {
+        const code = [text.length - text.trimStart().length, text.trimEnd().length];
+        if (code[0] >= code[1]) return null;
+        const from = column - 1;
+        if (wholeLine || from < code[0]) return code;
+        return from < text.length ? [from, from + 1] : [code[1] - 1, code[1]]; // "expected ;" stands behind the last sign
+    }
+
     /* ---- Output ---- */
 
     // Colours and cursor movements, as programs send them to a terminal.
@@ -48256,7 +49003,7 @@
         return plain.split('\n').map(line => (line.replace(/\r+$/, '').split('\r').pop() || '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''));
     }
 
-    return { KINDS, countKinds, problemRows, outputLines };
+    return { KINDS, countKinds, problemRows, markInLine, outputLines };
 });
 
 ;
@@ -48443,6 +49190,7 @@
             file: String(problem.file || ''),
             line: Math.max(1, Number(problem.line) || 1),
             column: Math.max(1, Number(problem.column) || 1),
+            wholeLine: !!problem.wholeLine || !(Number(problem.column) >= 1),
             severity,
             message: String(problem.message || '').trim(),
             source: String(problem.source || '')
@@ -48897,12 +49645,13 @@
         const diagnostics = findings.map(problem => {
             const lineNumber = Math.min(Math.max(1, problem.line), doc.lines);
             const docLine = doc.line(lineNumber);
-            const from = Math.min(docLine.to, docLine.from + Math.max(0, problem.column - 1));
-            let to = Math.min(docLine.to, Math.max(from + 1, docLine.from + Math.max(0, problem.column - 1)));
+            let [from, to] = (window.CodeStudioProblemsModel.markInLine(problem, docLine.text) || [0, 0]).map(at => docLine.from + at);
             // A finding with an end (language servers) is painted over its whole range.
             if (problem.endLine) {
                 const endDocLine = doc.line(Math.min(Math.max(lineNumber, problem.endLine), doc.lines));
-                to = Math.max(to, Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1)));
+                const start = Math.min(docLine.to, docLine.from + problem.column - 1);
+                const end = Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1));
+                if (end > start) [from, to] = [start, end];
             }
             return {
                 from,
@@ -60022,7 +60771,8 @@
         const gone = trouble.error.code === 'checkpoint_not_found';
         entry.trouble = gone ? null : trouble;
         if (gone) {
-            entry.over = 'gone';
+            // A turn that has changed nothing: another tab of the browser was quicker to forget it, see forgetUnused().
+            entry.over = entry.checkpoint && CHECKPOINT_MODEL.stateOf(entry.checkpoint) === 'waiting' ? 'nothing' : 'gone';
             tellCheckpoint(entry);
         }
         entryChanged(entry);
@@ -60617,7 +61367,8 @@
         function draw() {
             const now = entry.over || CHECKPOINT_MODEL.stateOf(entry.checkpoint);
             const focused = card.contains(document.activeElement);
-            host.hidden = now === 'nothing';
+            // As long as Aura works on it in another place there is nothing to put together, and the panel says who works.
+            host.hidden = now === 'nothing' || (now === 'waiting' && !!auraElsewhere() && !(entry.trouble && entry.trouble.error));
             card.dataset.changes = entry.busy || now;
             drawHead(now);
             const rows = now === 'changed' ? entry.checkpoint.files : [];

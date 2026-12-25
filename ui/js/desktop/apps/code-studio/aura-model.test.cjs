@@ -41,6 +41,34 @@ test('steps say what runs, what failed and why', () => {
     assert.equal(turn.parts[0].steps[1].state, 'cancelled');
 });
 
+test('what was not done does not read as if it was', () => {
+    const file = (id, state, operation, name, more) => act(id, 'virtual_desktop_files', state, { operation, target: { kind: 'path', text: '/workspace/' + name }, ...more });
+    const lines = M.stepLines(M.endTurn(run([
+        file('a', 'succeeded', 'write_file', 'a.go'), file('b', 'failed', 'write_file', 'b.go', { error: '{"status":"error","message":"read-only"}' }),
+        file('c', 'blocked', 'delete_file', 'c.go', { error: 'no' }), act('d', 'virtual_desktop_files', 'failed', { operation: 'read_file' }),
+        file('e', 'failed', 'list_files', 'x'), file('f', 'succeeded', 'write_file', 'f.go'), file('g', 'started', 'write_file', 'g.go'), file('h', 'started', 'write_file', 'h.go')
+    ]), { stopped: true }).parts[0].steps);
+    assert.deepEqual(json(lines.map(line => [words(line), line.state, line.error])), [
+        ['a.go changed', 'done', ''], ['b.go not changed', 'failed', 'read-only'], ['c.go not deleted', 'failed', 'no'], ['Files not read', 'failed', ''],
+        ['Folders not looked through', 'failed', ''], ['f.go changed', 'done', ''], ['g.go: cancelled', 'cancelled', ''], ['h.go: cancelled', 'cancelled', '']
+    ]);
+});
+
+test('a call that was held back to read the rules first is no step', () => {
+    const held = { operation: 'write_file', error: 'Tool Output: {"status":"blocked","code":"task_rules_loaded","message":"Required task rules have been loaded for virtual_desktop_files."}' };
+    const start = [say('Ich lege sie an.'), act('a', 'virtual_desktop_files', 'started', { operation: 'write_file' })];
+    const turn = run([...start, act('a', 'virtual_desktop_files', 'blocked', held)]);
+    assert.deepEqual(json(turn.parts.map(part => part.kind)), ['text']);
+    assert.equal(M.turnActivity(turn), 'thinking');
+    const target = { kind: 'path', text: '/workspace/a.go' };
+    M.reduceTurn(turn, act('b', 'virtual_desktop_files', 'succeeded', { operation: 'write_file', target }));
+    assert.deepEqual(json(M.stepLines(turn.parts[1].steps).map(words)), ['a.go changed']);
+    // Two at once: only the one that was held back goes.
+    const both = run([act('x', 'execute_shell', 'succeeded', { target: { kind: 'command', text: 'ls' } }), act('y', 'virtual_desktop_files', 'started'), act('y', 'virtual_desktop_files', 'blocked', held)]);
+    assert.deepEqual(json(M.stepLines(both.parts[0].steps).map(words)), ['ls']);
+    assert.deepEqual(json(M.stepSum(both)), { count: 1, failed: 0 });
+});
+
 test('a call that arrives before its step names it as well', () => {
     const turn = run([call('execute_shell', { command: 'make' }), act('a', 'execute_shell', 'started')]);
     assert.equal(words(M.stepLines(turn.parts[0].steps)[0]), 'make');

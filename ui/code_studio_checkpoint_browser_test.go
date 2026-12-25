@@ -376,3 +376,18 @@ func TestCodeStudioChangeCardFoldersBrowser(t *testing.T) {
 	lab.click(`ks.choice('cancel')`)
 	lab.done()
 }
+
+// Aura works in another tab of the browser and changes nothing: the card says nothing, neither meanwhile nor when the other tab
+// has forgotten the state of the files.
+func TestCodeStudioChangeCardOfAnotherTabBrowser(t *testing.T) {
+	lab := newCodeStudioChangesLab(t)
+	lab.change(func() { lab.state = "open" })
+	lab.do(`csState().aura.conversation.id='anderstab00000000002';csInside.within(()=>csInside.noteAuraElsewhere({workspaceId:'local',id:'anderstab00000000002'}));await kc.mount();`)
+	lab.until("it knows the state of the files", `kc.state()==='waiting'`)
+	lab.is("no card while the other tab works", `kc.host.hidden`)
+	lab.do(`csInside.within(()=>csInside.endAuraSession(csInside.auraSessionOf({workspaceId:'local',id:'anderstab00000000002'})));await csFrame();`)
+	lab.is("now the changes are put together", `!kc.host.hidden&&kc.title()===kc.word('changesWaiting','Putting the changes together')`)
+	lab.change(func() { lab.state = "forgotten" })
+	lab.until("nothing is left of it", `kc.host.hidden`)
+	lab.done()
+}

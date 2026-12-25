@@ -276,10 +276,13 @@ const jsBundles = [
   {
     out: 'ui/js/desktop/bundles/code-studio.bundle.js',
     parts: [
+      // A script of its own: the colours and folds of BASIC, the same as in the WasBas app.
+      'ui/js/desktop/apps/wasbas/wasbas-lang.js',
       // All parts share one closure: core.js opens it, app.js closes it. Functions are known everywhere, constants only
       // after their part, so whatever registers a view, a command or a listener while loading comes after extensions.js.
       // The *-model.js, run-entries.js, lsp-protocol.js and lsp-edits.js parts are pure and tested on their own.
       'ui/js/desktop/apps/code-studio/core.js',
+      'ui/js/desktop/apps/code-studio/wasbas-words.js',
       'ui/js/desktop/apps/code-studio/number-text.js',
       'ui/js/desktop/apps/code-studio/policy.js',
       'ui/js/desktop/apps/code-studio/api.js',

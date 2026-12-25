@@ -112,7 +112,7 @@
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
         const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
-        if (conversation) conversation.endedAt = Date.now();
+        if (conversation) Object.assign(conversation, { endedAt: Date.now(), stoppedHere: !!session.stopAt });
         readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }

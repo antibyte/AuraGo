@@ -2047,6 +2047,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-notice-host:empty { display: none; }
 
+/* With a dock, the round button of the folded dock lies over the lower edge of a maximized window, in its middle. */
+.desktop-body.fruity-dock-collapsed .cs-notice-host { bottom: calc(var(--cs-status) + 56px); }
+
 .cs-notice.cs-card {
     display: flex;
     align-items: center;
