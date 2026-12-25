@@ -223,9 +223,9 @@ func TestDesktopOpenAppReloadBrowser(t *testing.T) {
 		return probeWindows()===probeId?'':'another window '+probeWindows();
 	}`)
 	frame(`async()=>{
-		const {state,openApp}=codeStudioTest,root=csRoot(),windows=state.windows.size;
+		const {state,openApp}=codeStudioTest,root=await csWait(csRoot),windows=state.windows.size; // the window is there before the studio in it
 		openApp('code-studio',{reload:true});await new Promise(r=>setTimeout(r,200));
-		return csRoot()===root&&state.windows.size===windows?'':'a built-in app was drawn anew';
+		return csRoot()===root&&state.windows.size===windows?'':'a built-in app was drawn anew, windows '+windows+' '+state.windows.size;
 	}`)
 }
 
