@@ -17,7 +17,8 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `debug-start.js` - What is debugged, and the only caller of `startDebugProgram()`. `debug-launch.js`, `debug-launch-tests.js`,
   `debug-shell-line.js` say with which configuration. `debug-missing.js` - a debugger that is not installed.
 - `breakpoint-model.js`, `breakpoints.js`, `breakpoint-edit.js`, `breakpoints-list.js` - Breakpoints in the text, their row, their list.
-- `debug-view.js` with `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js` - The view on the left.
+- `debug-view.js` with `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js` - The view on the left. The card is
+  what stands there without values: what can be debugged, that it runs, how it ended and what helps next.
 - `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js` - In the editor.
 - `debug-console*.js`, `debug-ansi.js`, `debug-explain.js` - The console, and what Aura gets to see of a stop.
 
@@ -64,6 +65,24 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   and `debugLineAtStart(path, line)` in `breakpoints.js` are the only way between them; 0 is "nobody can know", and nothing is drawn.
 - What an adapter cannot do is not sent (`unable`): it would stop every time.
 
+### The Debug view
+
+- After a stop it asks in this order: callers, scopes, variables of the open scopes, watch expressions with open rows, threads. Only for
+  sections that are open in a view that is on the screen, once for each round (stop, thread, frame, change of a value). Threads wait
+  120 ms while a key is held. `TestCodeStudioDebugViewBrowser` counts the requests of ten steps.
+- The rows of the last stop stay the same elements until the new values are here. A mark (`is-changed`) means "another value than the
+  one this row has shown last in this function at this depth": a stop that was over before its values came counts for nothing, or the
+  marks would flicker with a held key. An answer with `old` takes the row out of the round; asking again would never end.
+- One tree for every place: `renderVariableTree(host, item, options)` for a tooltip and the console, `createDebugTree()` for a section.
+  Whatever shows a value goes through `coverValue(name, value)` or `coverText(text)` of `debug-variables-model.js` (secrets) and
+  `debugMark()` (signs that turn the direction of a text), also in a title, a copy and a text for Aura. `debugStackText(frames)` does so.
+- A start turns to the layout "Debug" and remembers the one before (`state.debugReturn`). The end of the last program goes back when
+  the user has stopped it, or when it ended well after a stop and the keyboard is neither in the view nor in the console. Any other
+  end stays. Another layout, chosen in between, ends the memory; Zen and a restart change nothing. `TestCodeStudioDebugLayoutBrowser`.
+- Offered as soon as they exist: `evaluateInConsole(text)` (D5) in the menu of a value, `debugLastLabel()` (D1) for "Last: …" on the
+  card, `installDebugger(program)` (D1) for the step `install`. "Stop at the start" calls `debugAgain({ stopAtStart: true })` (D1).
+- Conversations no recording has are made by `debug-view.fixture.cjs`: `newCodeStudioDebugView(t, '{"stops":20}')`.
+
 ### What is not ours
 
 - Names, values, messages, paths and output are text of a stranger: `textContent`, never a title of the desktop, a notice, a log or a
@@ -83,7 +102,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 | --- | --- | --- |
 | D1 start | `debug-start.js`, `debug-launch*.js`, `debug-shell-line.js`, `debug-missing.js` | `canDebug`, `debugEntry`, `debugTest`, `debugAgain` |
 | D2 breakpoints | `breakpoint*.js`, `code-studio-breakpoints.css` | `toggleBreakpoint`, `runToLine`, `editBreakpoint`, the two line functions, `mountBreakpointList` |
-| D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
+| D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
 | D4 editor | `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
 | D5 console | `debug-console*.js`, `debug-ansi.js`, `debug-explain.js`, `code-studio-debug-console.css` | `debugLog`, `explainStop`, `program.note` and the notices |
 

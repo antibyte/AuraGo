@@ -41,8 +41,9 @@ const codeStudioDebugLab = `()=>{
 	return true;
 }`
 
-// newCodeStudioDebug opens the studio on the workspace of the recordings, with a bridge that plays the one that is named.
-func newCodeStudioDebug(t *testing.T, recording string) (codeStudioDockTest, *fakeCodeStudioDAP) {
+// newCodeStudioDebug opens the studio on the workspace of the recordings, with a bridge that plays those that are named, one
+// for each start.
+func newCodeStudioDebug(t *testing.T, recording ...string) (codeStudioDockTest, *fakeCodeStudioDAP) {
 	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	fake := newFakeCodeStudioDAP(t, map[string]any{"recording": recording, "anyBreakpoints": true, "loose": []string{"launch"}})
