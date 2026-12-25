@@ -125,6 +125,16 @@ test('the start page comes back alone only in a window without tabs', () => {
     assert.equal('start' in sanitize({ openTabs: [] }), false);
 });
 
+test('comparisons are kept beside the files, and one column or two for the window', () => {
+    const diff = { key: 'k', left: { type: 'git', ref: ':0', path: '/workspace/a.go' }, right: { type: 'file', path: '/workspace/a.go' } };
+    const clean = S.sanitize({ openTabs: ['/workspace/a.go'], diffs: [diff, 'no', null], diffMode: 'unified' });
+    same(clean.diffs, [diff]);
+    assert.equal(clean.diffMode, 'unified');
+    const none = S.sanitize({ openTabs: ['/workspace/a.go'], diffs: 'x', diffMode: 'both' });
+    assert.deepEqual(['diffs' in none, 'diffMode' in none], [false, false]);
+    assert.equal(S.sanitize({ openTabs: [], diffs: Array(100).fill(diff) }).diffs.length, 40);
+});
+
 test('only folders whose parents are open are read again, parents first', () => {
     const top = '/workspace';
     same(S.visibleFolders(['/workspace/a/b', '/workspace/a', '/workspace/x/y', '/elsewhere', '/workspace/a/b/c'], top), ['/workspace/a', '/workspace/a/b', '/workspace/a/b/c']);

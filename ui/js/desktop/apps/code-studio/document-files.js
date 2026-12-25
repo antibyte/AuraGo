@@ -180,7 +180,7 @@
 
     // The text on disk becomes the text of the tab.
     function applyDiskText(tab, file) {
-        const mixed = tab.mixed;
+        const { mixed, eol } = tab;
         const text = takeFileVersion(tab, file);
         const waited = !!(tab.conflict || tab.saveError);
         tab.conflict = tab.saveError = tab.unconfirmed = null;
@@ -194,6 +194,7 @@
         }
         const changed = applyTabText(tab, text);
         updateTabModified(tab);
+        if (tab.eol !== eol) emit('file-ends', { tab, path: tab.path });
         if (!changed && !waited) return;
         renderTabs();
         renderTabNotice(tab);

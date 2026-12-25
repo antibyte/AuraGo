@@ -82,12 +82,22 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
   rules without DOM, HEAD and index of an open file, the bars, the old lines, and staging one change.
 - `git-blame.js`, `blame-line.js` - Who wrote a line: the gutter, the text behind the line of the caret, the card.
-- `conflict-model.js`, `conflict-editor.js`, `conflict-compare.js` - Merge conflicts: finding them without DOM, colours, buttons
-  and the bar above the editor, both versions side by side.
+- `conflict-model.js`, `conflict-editor.js` - Merge conflicts: finding them without DOM, colours, buttons and the bar above the
+  editor. Both versions side by side are a comparison.
+- `diff-open.js` - The ways into a comparison (`openDiff(left, right, …)` and what the lists, menus and commands call).
+  - `diff-model.js`, `diff-compare.js` - Its rules without DOM (pairs, what is offered, counts, the way on); which lines differ.
+  - `diff-editor.js` - The editor kind `diff`; its head comment names the parts and what `tab.diff` holds.
+  - `diff-sides.js`, `diff-live.js` - Where the texts come from; the side that is the file itself.
+  - `diff-view.js`, `diff-rows.js`, `diff-align.js`, `diff-overview.js` - Two columns or one, everything beside and between the
+    lines, equal heights, the scroll bar with the changes.
+  - `diff-head.js`, `diff-actions.js`, `diff-commands.js`, `diff-find.js` - The row above it and the pages without lines; one
+    change, whole files, the next file; commands; find and replace.
+  - `diff-patch.js` - Files over the limit: the patch of Git, read-only.
+- `git-patch.js` - Patches of more than one file: a stash, a commit.
 - `change-commands.js` - The commands of these parts and their entries in the menu on the text.
 - `git-history.js` - The view with all commits: reading, following what others change, notes. `git-graph-model.js` has lanes, colours,
   paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
-  `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit, `git-version-diff.js` one file of it.
+  `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit.
 - `git-amend.js`, `git-tags.js`, `git-remotes.js` - Correcting or undoing the last commit; tags; servers, and the list dialog both use.
 - `aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
   `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
@@ -407,10 +417,22 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `repo` to every Git request; no part writes it by itself. From two repositories on
   the view head shows a picker. The active repository follows the active file and
   owns the tree marks, the branch in the status bar and the commit draft.
-- Git diffs are distinct, read-only tabs with working-tree/index selection.
-  Save, Run and agent replacement cannot target a diff's hidden source. Ordinary
-  file tabs retain their drafts, selection and undo state. Git status refreshes
-  after startup and successful mutations, coalesced at 200 ms. Verify
+- A comparison is opened with `openDiff(left, right, …)` only; both sides are sources of `doc-sources.js`, and the same pair has
+  the same key everywhere. A `file` on the right is the file itself: `diff-live.js` hands every edit to the tab of the file in the
+  same step and takes its edits, undo and redo from there. There is no second copy that could be saved, lost or be older; a file
+  without a tab gets one behind the others with the first edit. Save therefore saves the file; Run, split and agent
+  replacement need an editor of the file.
+- What was asked for one pair never lands in another: `pair` in `diff-editor.js`, `ask.here()` and `destroy()` throw late answers
+  away, and `destroy()` lets go of every view, listener and observer.
+- One picture (`shown`) is made from both texts, their comparison and what is folded, in one step. A key only shifts the changes
+  (`roughEdit`); the exact comparison follows in the next frame and never reads the whole text (`compareAgain`).
+- Staging and unstaging go through `change-stage.js`, with exact bytes also while white space is ignored. Where that is not
+  possible the button is locked with its reason. Bringing old lines back is one edit of the file, nothing is written.
+- Nothing to compare (equal, only line ends or mode, binary, submodule, missing, failed) is a page with a sentence and a way on,
+  see `diff-head.js`. A page never takes the place of a text one is typing in.
+- Verify `node --test ui/js/desktop/apps/code-studio/diff-model.test.cjs`, `TestCodeStudioDiffEditingBrowser` and
+  `TestCodeStudioDiffActionsBrowser`.
+- Git status refreshes after startup and successful mutations, coalesced at 200 ms. Verify
   `TestDesktopCodeStudioDiffTabPreservesSource`, `TestDesktopCodeStudioLivePolicyAndDrafts`,
   `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
   `TestDesktopCodeStudioRenderCostAndWindowWidth`.
@@ -440,9 +462,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   before they are merged. Saving a stash (including new files) and applying one
   (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after
   workspace writes.
-  A diff stays read-only and submits only the path, source, revision and hunk
-  number for staging. Up to 640 px, give the list and diff the full pane
-  in turn and provide a way back from the review tab.
+  Up to 640 px, give the list and the comparison the full pane in turn and
+  provide a way back from the comparison (`data-git-back`).
   Verify `TestDesktopCodeStudioGit*Browser`, the diff,
   live policy and workspace tests and all 16 desktop locale files.
 

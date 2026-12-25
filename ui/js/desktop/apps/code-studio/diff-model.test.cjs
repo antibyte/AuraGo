@@ -188,6 +188,8 @@ test('only comparisons that can be read again are remembered', () => {
     assert.deepEqual(D.storedTab({ left: { ...left, name: 'x' }, right, pinned: true }), { left, right, pinned: true });
     assert.deepEqual(D.storedTab({ left: { type: 'disk', path: '/workspace/a', x: 1 }, right }), { left: { type: 'disk', path: '/workspace/a' }, right });
     const theirs = { type: 'git', ref: ':3', path: '/workspace/a', repository: 'lib', name: 'main', first: 'yes' };
+    const save = { type: 'history', id: 'h1', path: '/workspace/a', name: 'Before the save' };
+    assert.deepEqual(D.cleanSource({ ...save, more: 1 }), save);
     assert.deepEqual(D.cleanSource(theirs), { type: 'git', ref: ':3', path: '/workspace/a', repository: 'lib', name: 'main' });
     assert.deepEqual(D.cleanSource({ ...left, ref: 'abcdef1^', first: true, renamed: true }), { ...left, ref: 'abcdef1^', first: true, renamed: true });
     assert.equal(D.storedTab({ left: { type: 'text', text: 'a' }, right }), null);

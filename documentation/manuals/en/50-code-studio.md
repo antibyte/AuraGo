@@ -174,7 +174,13 @@ Studio only changes the text in the editor, and you save them yourself. It leave
 
 **Ctrl+Shift+G** opens Source Control. If the folder has no repository yet, you create it there.
 
-- **Staging:** Move over a file and use the plus. A click on the file shows its changes. There you can also stage or discard single blocks.
+- **Staging:** Move over a file and use the plus. A click on the file shows its changes.
+- **Comparing:** The old version is on the left, the new one on the right. The button for one or two columns is above them; a narrow pane always has
+  one. When the new version is your file, you write right into it. It is the same text as in the editor, also for **Ctrl+S** and **Ctrl+Z**. At each
+  change you stage exactly this one, unstage it or bring back the old lines. **Alt+F5** goes to the next change, and at the end of a file to the next
+  file. Equal lines are folded, a click shows them. Under **Git** in the settings you choose how comparisons look and whether white space counts.
+- **Other comparisons:** **Compare with…** in the menu of a file sets two files side by side. **Compare with saved** in the menu of a tab shows what
+  you have changed since the last save.
 - **Changed lines:** In the editor, marks beside the line numbers show what differs from the last commit: green for new lines, blue for changed ones and
   a small wedge where lines were deleted. Staged changes are drawn hollow. A click on the mark or **Alt+F5** shows the old lines in place. From there you
   stage or discard exactly this change. **Ctrl+Z** brings back what you discarded. Code Studio saves the file before it stages a change.

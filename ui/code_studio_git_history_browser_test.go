@@ -63,10 +63,12 @@ func TestCodeStudioGitHistoryBrowser(t *testing.T) {
         lab.get('[data-git-parent]').click();
         await lab.wait('the parent',()=>lab.history().selected===lab.at('map2')&&lab.row('map2').classList.contains('is-active')&&lab.get('[data-git-details-files] [data-row]'));
         const files=()=>lab.all('[data-git-details-files] [data-row]');
-        files()[0].click();await lab.wait('the change',()=>lab.get('.cs-diff-line.added'));
+        files()[0].click();await lab.wait('the change',()=>lab.get('.cs-diff-body .cm-line.cs-diff-add'));
         files()[1].click();await lab.wait('the other change',()=>csState().openTabs.some(tab=>tab.kind==='diff'&&/guide/.test(tab.path)));
         const tabs=csState().openTabs.filter(tab=>tab.kind==='diff');
-        return {ok:tabs.length===1&&tabs[0].preview===true,tabs:tabs.map(tab=>[tab.path,tab.preview])};
+        await lab.wait('its two names',()=>tabs[0].diff&&tabs[0].diff.surface);
+        const sides=[tabs[0].left,tabs[0].right].map(side=>side.ref.replace(lab.at('map2'),'it')+' '+side.path);
+        return {ok:tabs.length===1&&tabs[0].preview===true&&sides.join()==='it^ /workspace/docs/old.md,it /workspace/docs/guide.md',tabs:tabs.map(tab=>[tab.path,tab.preview]),sides};
     }`)
 
 	step("search and author narrow the list, and Escape takes both away", `async()=>{

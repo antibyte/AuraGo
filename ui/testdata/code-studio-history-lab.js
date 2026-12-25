@@ -131,6 +131,13 @@
             const commit = commits.find(item => item.hash === target.searchParams.get('hash'));
             return commit ? json({ status: 'ok', ...commit, short: commit.hash.slice(0, 7), diff, truncated: false, files: [{ path: 'internal/store.go', status: 'M' }, { path: 'docs/guide.md', status: 'R', old_path: 'docs/old.md' }] }) : refuse(404, 'git_ref_not_found');
         }
+        if (route === 'git/file') {
+            const [path, ref] = [target.searchParams.get('path'), target.searchParams.get('ref')];
+            const old = ref.endsWith('^');
+            const content = { 'internal/store.go': own(['package store', ...(old ? ['old'] : ['new', 'more'])]), 'docs/old.md': old ? '# Old\n' : undefined, 'docs/guide.md': old ? undefined : '# Guide\n' }[path];
+            const known = { status: 'ok', path, ref, commit: ref.replace('^', ''), index_blob: '', mode: '100644', binary: false, truncated: false, unchanged: false, submodule: false, conflicted: false };
+            return json({ ...known, blob: content ? (path + content).length.toString(16).padStart(40, '0') : '', size: (content || '').length, content: content || '', missing: content === undefined });
+        }
         if (route === 'git/commit' && body.amend) {
             const [subject, ...rest] = body.message.split('\n\n');
             const answer = rewrite(body, old => ({ ...old, hash: newHash(), subject, body: rest.join('\n\n') }));

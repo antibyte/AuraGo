@@ -183,8 +183,14 @@ haben, lässt es aus und nennt sie.
 
 **Strg+Umschalt+G** öffnet die Quellcodeverwaltung. Hat der Ordner noch kein Repository, legst du es dort an.
 
-- **Vormerken:** Fahre über eine Datei und nimm das Plus. Ein Klick auf die Datei zeigt ihre Änderungen. Dort kannst du auch einzelne
-  Blöcke vormerken oder verwerfen.
+- **Vormerken:** Fahre über eine Datei und nimm das Plus. Ein Klick auf die Datei zeigt ihre Änderungen.
+- **Vergleichen:** Links steht die alte Fassung, rechts die neue. Den Knopf für eine oder zwei Spalten findest du darüber, in einem schmalen
+  Bereich ist es immer eine. Gehört die neue Fassung zu deiner Datei, schreibst du direkt hinein. Es ist derselbe Text wie im Editor, auch
+  für **Strg+S** und **Strg+Z**. An jeder Änderung merkst du genau diese vor, nimmst sie wieder heraus oder holst die alten Zeilen zurück.
+  **Alt+F5** geht zur nächsten Änderung, am Ende einer Datei zur nächsten Datei. Gleiche Zeilen sind eingeklappt, ein Klick zeigt sie.
+  Unter **Git** in den Einstellungen wählst du, wie Vergleiche aussehen und ob Leerraum zählt.
+- **Andere Vergleiche:** **Vergleichen mit…** im Menü einer Datei stellt zwei Dateien gegenüber. **Mit gespeichertem Stand vergleichen** im
+  Menü eines Tabs zeigt, was du seit dem Speichern geändert hast.
 - **Geänderte Zeilen:** Im Editor steht neben den Zeilennummern, was vom letzten Commit abweicht: grün für neue, blau für geänderte
   Zeilen und ein kleiner Keil, wo Zeilen gelöscht wurden. Vorgemerktes ist hohl gezeichnet. Ein Klick auf die Marke oder **Alt+F5** zeigt die
   alten Zeilen an Ort und Stelle. Von dort merkst du genau diese Änderung vor oder verwirfst sie. **Strg+Z** holt Verworfenes zurück.

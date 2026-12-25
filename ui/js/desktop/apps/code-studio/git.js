@@ -365,5 +365,6 @@
             bar.hidden = !running;
             setText(shellPart('[data-git-progress]'), running);
         }
+        state.openTabs.forEach(({ diff }) => { if (diff) refreshDiffActs(diff); });
         refreshHeads();
     }

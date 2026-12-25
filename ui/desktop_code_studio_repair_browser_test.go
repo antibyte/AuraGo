@@ -161,12 +161,9 @@ func TestDesktopCodeStudioDiffTabPreservesSource(t *testing.T) {
         await app.openFile('/workspace/main.go',true,id);
         const source=target.openTabs[0],disk=(await app.api.file(source.path)).content;
         source.view.dispatch({changes:{from:0,insert:'// keep draft\n'},selection:{anchor:3}});
-        const draft=source.content,fetchBefore=window.fetch,staged=[];let writes=0;
+        const draft=source.content,fetchBefore=window.fetch;let writes=0;
         window.fetch=(url,opts)=>{
             if(opts?.method==='PUT')writes++;
-            // The list also asks for patches, to count the changed lines of all files and of new ones.
-            const query=new URL(url,location.href).searchParams;
-            if(String(url).startsWith('/api/code-studio/git/diff?')&&query.get('file')==='main.go')staged.push(query.get('staged'));
             return fetchBefore(url,opts);
         };
         try {
@@ -177,14 +174,15 @@ func TestDesktopCodeStudioDiffTabPreservesSource(t *testing.T) {
             app.command('toggleGitPanel',[],id);
             await csWait(()=>target.gitChanges!==before&&target.root.querySelector('[data-git-file="main.go"]'));
             target.root.querySelector('[data-git-file="main.go"]').click();
-            await csWait(()=>target.openTabs.at(-1)?.kind==='diff'&&!target.openTabs.at(-1).loading);
-            const diff=target.openTabs.at(-1),blocked=await app.saveCurrentFile(id)===false;
+            await csWait(()=>target.openTabs.at(-1)?.diff?.surface);
+            const diff=target.openTabs.at(-1),shown=diff.diff.surface.editors.b.state.doc.toString()===draft;
             await app.command('runCurrentFile',[],id);
-            const select=target.root.querySelector('[data-diff-source]');select.value='index';select.dispatchEvent(new Event('change'));
-            await csWait(()=>diff.staged&&!diff.loading);
-            const safe=writes===0&&blocked&&source.content===draft&&source.modified&&(await app.api.file(source.path)).content===disk;
+            // The same tab with the other pair: what is staged against the last commit.
+            target.root.querySelector('.cs-diff-pair').click();
+            (await csWait(()=>document.querySelectorAll('.cs-menu [role="menuitemradio"]')[1])).click();
+            await csWait(()=>diff.staged&&diff.diff&&!diff.diff.live&&diff.diff.left);
+            const safe=writes===0&&shown&&source.content===draft&&source.modified&&(await app.api.file(source.path)).content===disk;
             await app.openFile(source.path,true,id);
-            if(staged.join(',')!=='false,true')throw Error('asked for the diffs '+staged.join(','));
             return safe&&target.openTabs.length===2&&source.view.state.doc.toString()===draft&&source.view.state.selection.main.head===3&&fixtureErrors.length===0;
         } finally {window.fetch=fetchBefore;}
     }`)

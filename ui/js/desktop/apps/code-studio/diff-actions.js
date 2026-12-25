@@ -49,7 +49,10 @@
 
     // Git is not up to date, or the desktop became read-only: the buttons say so.
     function refreshDiffActs(diff) {
-        if (!diff.surface) return;
+        if (!diff.surface) {
+            if (!diff.patch && diff.toldWith !== undefined && diff.toldWith !== gitLastingReason()) diff.show();
+            return;
+        }
         const before = diff.actsDrawn;
         const acts = diffActs(diff);
         if (diff.actsDrawn !== before) diff.surface.set({ acts });
@@ -57,7 +60,10 @@
 
     function runDiffAct(diff, id, key, button) {
         const change = diff.surface.changeOf(key);
-        if (!change) return false;
+        if (!change) {
+            showNotice({ tone: 'warning', text: tr('codeStudio.changeMoved', 'The lines have changed in the meantime. Look at the change again.') });
+            return false;
+        }
         if (id === 'menu') return openMenu(button, diffChangeMenu(diff, change), { label: button.title });
         return doInDiff(diff, id, change);
     }
@@ -194,14 +200,18 @@
         if (next) surface.goToChange(next, { focus: diff.page.contains(document.activeElement), y: 'nearest' });
     }
 
-    // The index has another text: every comparison with it shows it at once.
+    // The index has another text: every comparison with it shows it at once, one behind the others when it is shown again.
     function diffsTakeIndex({ repository, file, blob, next, text }) {
-        state.openTabs.forEach(({ diff }) => {
-            if (!diff || !diff.left || !diff.right) return;
-            const path = GIT_MODEL.workspacePath(repository, file);
-            [['a', diff.tab.left, diff.left], ['b', diff.tab.right, diff.right]].forEach(([side, source, answer]) => {
+        const path = GIT_MODEL.workspacePath(repository, file);
+        const fresh = { text: DOC.plainText(text).text, raw: text, blob: next, missing: false };
+        state.openTabs.filter(tab => tab.kind === 'diff').forEach(tab => {
+            const texts = tab.diff || tab.diffKept;
+            if (!texts || !texts.left || !texts.right) return;
+            [['a', 'left'], ['b', 'right']].forEach(([side, name]) => {
+                const [source, answer] = [tab[name], texts[name]];
                 if (source.type !== 'git' || source.ref !== ':0' || source.path !== path || answer.blob !== blob) return;
-                diff.takeSide(side, { text, raw: text, blob: next, missing: false });
+                if (tab.diff) tab.diff.takeSide(side, fresh);
+                else texts[name] = { ...answer, ...fresh, doc: null };
             });
         });
     }

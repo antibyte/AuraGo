@@ -146,7 +146,7 @@
         const close = { label: tr('codeStudio.closeTab', 'Close tab'), icon: 'close', run: () => closeTab(state.openTabs.indexOf(tab)) };
         const other = kind === 'unstaged' && gitListHas(tab, 'staged') ? 'staged' : kind === 'staged' && gitListHas(tab, 'changes') ? 'unstaged' : '';
         const switchTo = other && { label: other === 'staged' ? tr('codeStudio.diffShowStaged', 'Show what is staged') : tr('codeStudio.diffShowOpen', 'Show what is not staged'), icon: 'diff', run: () => switchDiffPair(tab, other) };
-        const tell = (icon, title, hint, ...actions) => diff.tell({ icon, title, hint, actions });
+        const tell = (icon, title, hint, ...actions) => diff.tell({ icon, title, hint, actions, told: gitLastingReason() });
         const whole = diffFileActions(diff).map(({ label, icon, run, disabled }) => (disabled ? null : { label, icon, run }));
         // Git turns the line ends of the disk into its own for many files: that is no change.
         if (why === 'ends' && (kind === 'unstaged' || kind === 'head') && !gitListHas(tab, 'changes') && !gitListHas(tab, 'staged')) why = 'same';

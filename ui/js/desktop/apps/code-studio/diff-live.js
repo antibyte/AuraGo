@@ -53,6 +53,7 @@
             const open = openFileTab(live.path);
             if (!open || tabIsUnread(open) || !tabDoc(open)) return null;
             live.tab = open;
+            lookAgain(); // A tab behind the others may be older than the disk.
             return answerOf(open);
         }
 
@@ -202,6 +203,8 @@
             const doc = tabDoc(tab);
             if (!doc.eq(before)) take(doc, null, false);
         }));
+        // The same lines, and other bytes on the disk.
+        offs.push(on('file-ends', ({ tab }) => { if (tab === live.tab) reload(); }));
         offs.push(on('git-status', () => { lookAgain(); }));
 
         const live = {

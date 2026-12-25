@@ -220,6 +220,17 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/code-studio/git/diff", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "diff": "diff --git a/main.go b/main.go\n--- a/main.go\n+++ b/main.go\n@@ -1,3 +1,4 @@\n package main\n+// changed\n-old line\n"})
 	})
+	mux.HandleFunc("/api/code-studio/git/file", func(w http.ResponseWriter, r *http.Request) {
+		path, ref := r.URL.Query().Get("path"), r.URL.Query().Get("ref")
+		answer := map[string]interface{}{"status": "ok", "path": path, "ref": ref, "commit": "", "blob": "", "index_blob": "", "mode": "", "size": 0, "content": "", "binary": false, "truncated": false, "missing": true, "unchanged": false, "submodule": false, "conflicted": false}
+		if path == "main.go" {
+			content := "package main\n\nold line\n"
+			for key, value := range map[string]interface{}{"blob": strings.Repeat("a", 40), "index_blob": strings.Repeat("a", 40), "mode": "100644", "size": len(content), "content": content, "missing": false} {
+				answer[key] = value
+			}
+		}
+		writeJSON(w, answer)
+	})
 	mux.HandleFunc("/api/code-studio/git/commit", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "hash": "deadbeefcafe"})
 	})
@@ -443,9 +454,9 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	check("the Git view fills the left dock beside the editor", `()=>{const dock=csRoot().querySelector('.cs-dock[data-dock="left"]'),d=dock.getBoundingClientRect(),git=csRoot().querySelector('[data-git-panel]').getBoundingClientRect(),center=csRoot().querySelector('.cs-center').getBoundingClientRect();return dock.contains(csRoot().querySelector('[data-git-panel]')) && Math.abs(d.top-center.top)<1 && Math.abs(d.height-center.height)<1 && git.bottom<=d.bottom+1 && git.height>d.height-60 && d.right<=center.left;}`)
 	check("the file tree gives way to the Git view", `()=>csShown(csView('git')) && !csShown(csView('files'))`)
 	check("git badge shows change count", `()=>csRoot().querySelector('[data-activity="git"] .cs-rail-badge')?.textContent==='2'`)
-	page.MustEval(`async()=>{csRoot().querySelector('[data-git-file]').click();await csWait(()=>csRoot().querySelector('.cs-diff-view'),10000);}`)
+	page.MustEval(`async()=>{csRoot().querySelector('[data-git-file]').click();await csWait(()=>csRoot().querySelector('.cs-diff-body .cm-editor'),10000);}`)
 	snapshot("cs-05-diff")
-	check("diff view can be closed back to the editor", `()=>{const close=csRoot().querySelector('[data-diff-close]');if(!close)return false;close.click();return !!csRoot().querySelector('.cm-editor');}`)
+	check("the comparison can be closed back to the editor", `()=>{CodeStudioApp.command('close-tab');return !csRoot().querySelector('.cs-diff') && !!csRoot().querySelector('.cs-editor .cm-editor');}`)
 	page.MustEval(`()=>{csRoot().querySelector('[data-activity="git"]').click();}`)
 	check("a second press on the rail closes the left dock", `()=>csRoot().dataset.left==='closed' && !csShown(csView('git'))`)
 

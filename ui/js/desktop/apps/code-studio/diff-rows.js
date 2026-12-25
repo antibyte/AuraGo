@@ -31,8 +31,9 @@
                 this.change = change;
             }
 
+            // The buttons of lines that are gone stand beside this room and take the change from here.
             eq(other) {
-                return other.height === this.height;
+                return other.height === this.height && (other.change && other.change.key) === (this.change && this.change.key);
             }
 
             get estimatedHeight() {

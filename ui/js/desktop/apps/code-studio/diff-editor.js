@@ -294,9 +294,11 @@
             delete body.dataset.diffMode;
         }
 
-        function tell({ icon, title, hint: text = '', actions = [], role = 'status' }) {
+        // told: what the buttons depend on. With another answer the page is made again.
+        function tell({ icon, title, hint: text = '', actions = [], role = 'status', told }) {
             const inside = page.contains(document.activeElement);
             clear();
+            diff.toldWith = told;
             body.innerHTML = emptyPage(icon, title, text, { role, actions: ' ' });
             const row = body.querySelector('.cs-empty-actions');
             row.replaceChildren(...actions.filter(Boolean).map(({ label, icon: sign, primary, run }) => {
