@@ -1,2 +1,126 @@
-/* Ports: the view in the bottom dock and the page of a port in the preview. */
-.cs-ports { color: var(--cs-text); }
+/* Ports: the view in the bottom dock and the page of a port in the preview, whose stage is that of code-studio-preview.css. */
+
+/* ---- The view ---- */
+.cs-ports { display: flex; flex-direction: column; min-height: 0; }
+.cs-ports :is(.cs-ports-note, .cs-ports-scroll, .cs-empty)[hidden] { display: none; }
+.cs-ports > .cs-empty { flex: 1; }
+.cs-ports-scroll { flex: 1; min-height: 0; padding: 0 6px 8px; outline: 0; }
+.cs-ports .cs-port-row:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
+/* The columns stand below each other without a head: number, program, who can reach it, process. */
+.cs-port-row {
+    display: grid;
+    grid-template-columns: 52px minmax(90px, 220px) minmax(120px, 220px) minmax(0, 1fr) auto;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.cs-port-row > :is(.cs-port-row-program, .cs-port-row-audience, .cs-port-row-pid) { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.cs-port-row-number { color: var(--cs-text); font: 500 var(--cs-ui-size)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; text-align: right; }
+.cs-port-row-program.is-run { color: var(--cs-text); }
+.cs-port-row-audience { color: var(--cs-muted); }
+.cs-port-row-pid { color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-port-row-actions { display: flex; gap: 2px; opacity: 0; }
+.cs-port-row-actions > .cs-iconbtn { width: 24px; height: calc(var(--cs-row) - 2px); }
+.cs-port-row:is(:hover, :focus-within) > .cs-port-row-actions { opacity: 1; }
+.cs-ports.is-old .cs-ports-list { opacity: 0.55; }
+
+.cs-ports-note { display: flex; flex: none; align-items: center; gap: 8px; padding: 2px 12px 6px; color: var(--cs-soft); }
+.cs-ports-note-icon { display: grid; flex: none; color: var(--cs-warning); }
+.cs-ports-note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cs-ports-note-steps { display: flex; flex: none; gap: 6px; }
+
+/* The number after the offer is quiet; the offer itself is the one sentence that may be seen. */
+.cs-status-item.cs-status-ports { color: var(--cs-soft); font-variant-numeric: tabular-nums; }
+.cs-status-item.cs-status-ports > .cs-status-icon { color: var(--cs-success); }
+
+/* The port of a program in the list of the terminals, also on the row that is selected. */
+.cs-terminal-row[data-terminal-item] > .cs-terminal-row-end[data-cs-tone="success"] { color: var(--cs-success); }
+
+/* ---- Asking for a port ---- */
+.cs-modal .cs-port-pick-hint { margin: 7px 0 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal .cs-port-pick-hint[role="alert"] { color: var(--cs-danger); }
+.cs-port-pick-list { max-height: 168px; margin: 8px -6px 0; }
+.cs-port-pick-list > .cs-row { gap: 12px; }
+.cs-port-pick .cs-modal-actions { flex-wrap: wrap; }
+
+/* ---- The page ---- */
+.cs-port-address { gap: 6px; padding-left: 3px; }
+
+.cs-port-number {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    height: calc(100% - 6px);
+    margin: 0;
+    padding: 0 5px;
+    border: 0;
+    border-radius: min(4px, var(--cs-corner));
+    background: none;
+    box-shadow: none;
+    color: var(--cs-text);
+    font: 500 var(--cs-ui-size)/1 var(--cs-mono-font);
+    font-variant-numeric: tabular-nums;
+}
+
+.cs-port-number > svg { color: var(--cs-muted); }
+.cs-port-number:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); }
+
+.cs-port-line { display: flex; flex: none; align-items: center; gap: 8px; min-height: 28px; padding: 2px 6px 6px 12px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-port-line[hidden] { display: none; }
+.cs-port-line-sign { display: grid; flex: none; color: var(--cs-info); }
+.cs-port-line[data-kind="path"] .cs-port-line-sign { color: var(--cs-danger); }
+.cs-port-line-text { flex: 1; min-width: 0; }
+
+/* The next page loads in the same place below the one that is shown. */
+.cs-port-frame { position: absolute; inset: 0; visibility: hidden; }
+.cs-hp-stage:is([data-status="ready"], [data-status="reloading"]) .cs-port-frame.is-shown { visibility: visible; }
+.cs-preview-source .cs-hp-loading { align-content: center; justify-items: center; gap: 12px; color: var(--cs-soft); }
+.cs-preview-source .cs-hp-loading > [data-port-loading]:empty { display: none; }
+
+/* The page behind the cover is what was there last. It is not alive, and that has to be seen without hiding it. */
+.cs-port-cover { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--cs-canvas) 72%, transparent); animation: cs-aura-appear 160ms both; }
+.cs-port-cover[hidden] { display: none; }
+
+.cs-port-cover-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    max-width: min(300px, 100%);
+    padding: 14px 18px 16px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-card);
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow-md);
+    color: var(--cs-text);
+    line-height: 1.45;
+    text-align: center;
+}
+
+.cs-port-cover-sign { flex: none; color: var(--cs-soft); }
+.cs-port-cover-sign:not(.cs-loader) { display: grid; }
+.cs-port-cover-text { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+.cs-port-cover-steps { display: flex; flex: none; gap: 6px; }
+.cs-port-cover-steps:empty { display: none; }
+
+.cs-popover.cs-port-info { width: min(340px, calc(100vw - 16px)); }
+.cs-port-info-box { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px 14px; line-height: 1.5; }
+.cs-port-info-mode { font-weight: 600; }
+.cs-port-info-box > p { margin: 0; color: var(--cs-soft); }
+.cs-port-info-box > .cs-port-info-way { color: var(--cs-text); }
+.cs-port-info-limits { display: flex; flex-direction: column; gap: 5px; margin: 0; padding-left: 16px; color: var(--cs-soft); list-style: disc; }
+.cs-port-info-limits > li::marker { color: var(--cs-faint); }
+
+.desktop-body[data-animations="false"] .cs-port-cover { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-port-cover { animation: none; }
+}
+
+@media (hover: none) {
+    .cs-port-row-actions { opacity: 1; }
+    .cs-port-row-actions > .cs-iconbtn { width: 36px; }
+}

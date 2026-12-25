@@ -154,6 +154,7 @@
     // A program can write faster than any screen draws. Then the stream rests, and the page stays as quick as before.
     function writeRunBytes(screen, bytes) {
         const { term, stream } = screen;
+        notePortsIn(screen.run, bytes);
         screen.waits += bytes.length;
         if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
             screen.rests = true;

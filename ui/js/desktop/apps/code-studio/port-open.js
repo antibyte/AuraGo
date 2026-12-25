@@ -1,0 +1,139 @@
+    // Opening the page of a port, and what can be done when that fails. For the other parts:
+    //   openPort(port, { path, target, focus })   target: 'preview' (the dock, also without a word) or 'tab' (of the browser, only
+    //                                      inside a click). path: where the page begins; without it a page that is open already
+    //                                      just comes to the front as it is. focus: true puts the keyboard there. It says what
+    //                                      went wrong and resolves with true or false
+    //   copyPortAddress(port)              "localhost:8080" in the clipboard
+    //
+    // The address of a page carries a key: whoever has it can use the port until the login ends. It goes from the answer of the
+    // server into the frame or the tab and nowhere else, not into a message, a title, the clipboard, a storage or the console.
+
+    const PORT_PATIENCE_MS = 10000;      // for a program that has just been started
+    const PORT_PATIENCE_STEP_MS = 400;
+    const PORT_YOUNG_MS = 15000;
+
+    async function openPort(port, { path, target = 'preview', focus = false } = {}) {
+        const start = path === undefined ? undefined : PORTS.pagePath(path);
+        const refused = !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : !PORTS.isPort(port) ? codeText('port', 'invalid_port') : start === null ? codeText('port', 'invalid_path') : '';
+        if (refused) {
+            flashStatus(refused, 4000);
+            return false;
+        }
+        const book = portBook();
+        if (book.offer && book.offer.port === port) {
+            endPortOffer(book);
+            renderStatus();
+        }
+        return target === 'tab' ? openPortTab(port, start || '/') : showPortPage(port, start, { focus });
+    }
+
+    // A program that was started a moment ago and does not listen yet.
+    function portMayCome() {
+        return !!state.runStarting || activeRuns().some(run => runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS && !studioPorts().some(entry => entry.run_id === run.id));
+    }
+
+    // Asks for the address of a page. wanted() says whether anybody still waits for it, waits() is called while the program is
+    // not there yet. Resolves with { url, sandbox, origin, mode, limits, expiresAt } or fails with an error for portTrouble().
+    async function requestPortPage(port, path, { wanted = () => true, waits = () => {} } = {}) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const until = Date.now() + PORT_PATIENCE_MS;
+        for (;;) {
+            try {
+                return readPortPage(await ask(() => api(`${PORTS_PATH}/${port}/open`, { method: 'POST', body: JSON.stringify({ path }) })));
+            } catch (err) {
+                if (err.code !== 'port_not_listening' || Date.now() > until || !wanted() || !runWithInstance(instance, portMayCome)) throw err;
+            }
+            waits();
+            await new Promise(done => setTimeout(done, PORT_PATIENCE_STEP_MS));
+        }
+    }
+
+    // An address that is not of the kind its mode promises is not used at all, also not in a tab.
+    function readPortPage(answer) {
+        const { url = '', mode = '', limits, expires_at: expires } = answer || {};
+        const sandbox = PORTS.frameSandbox(mode, url, location.origin);
+        if (sandbox === null) throw Object.assign(new Error(tr('codeStudio.portAddressRefused', 'AuraGo has sent an address that must not be shown here. The page stays closed.')), { code: 'port_address' });
+        return { url, sandbox, mode, origin: mode === 'path' ? 'null' : new URL(url).origin, limits: Array.isArray(limits) ? limits.map(String) : PORTS.limitsOf(mode), expiresAt: Date.parse(expires) || 0 };
+    }
+
+    /* ---- A tab of the browser ---- */
+
+    // The tab has to come from the click itself, or the browser takes it for a pop-up. So it is there before its address is.
+    async function openPortTab(port, path) {
+        const instance = state;
+        const tab = window.open('about:blank', '_blank');
+        if (!tab) {
+            showNotice({
+                text: tr('codeStudio.portTabBlocked', 'The browser has blocked the new tab'), detail: tr('codeStudio.portTabBlockedHint', 'Allow pop-ups for AuraGo, or look at the page in the preview.'), tone: 'warning',
+                actions: [{ id: 'preview', icon: 'preview', label: tr('codeStudio.portPreview', 'Preview'), run: () => openPort(port, { path }) }]
+            });
+            return false;
+        }
+        tab.opener = null;
+        drawWaitingTab(tab, port);
+        try {
+            const page = await requestPortPage(port, path, { wanted: () => !tab.closed });
+            if (tab.closed) return false;
+            tab.location.replace(new URL(page.url, location.origin).href);
+            return true;
+        } catch (err) {
+            tab.close();
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => sayPortClosed(port, path, err));
+            return false;
+        }
+    }
+
+    function drawWaitingTab(tab, port) {
+        try {
+            const page = tab.document;
+            page.title = ':' + port;
+            page.documentElement.style.cssText = 'color-scheme:light dark;font:15px/1.5 system-ui,sans-serif';
+            page.body.style.margin = '40px';
+            page.body.textContent = tr('codeStudio.portOpening', 'Opening port {{port}}…', { port });
+        } catch (_) { /* Then the tab stays empty for this moment. */ }
+    }
+
+    function sayPortClosed(port, path, err) {
+        const { code, text } = portTrouble(err);
+        showNotice({
+            text: tr('codeStudio.portNotOpened', 'Port {{port}} was not opened', { port }), detail: text, tone: 'danger',
+            actions: portSteps(PORTS.portErrorInfo(code).steps, port, () => openPort(port, { path, target: 'tab' }))
+        });
+        if (code !== 'unauthorized') followPorts(state.workspaceId, true);
+    }
+
+    /* ---- When it fails ---- */
+
+    // { code, text } of an error of the server or of a code in a message. The text ends with what helps, where there is something.
+    function portTrouble(err) {
+        const code = typeof err === 'string' ? err : err.status === 401 ? 'unauthorized' : err.code || '';
+        const { hint } = PORTS.portErrorInfo(code);
+        return { code, text: [codeText('port', typeof err === 'string' || err.status === 401 ? code : err), runText(hint)].filter(Boolean).join(' ') };
+    }
+
+    // The run a port belongs to or has belonged to in this tab of the browser.
+    function lastRunOfPort(port) {
+        const now = runOfPort(portEntry(port));
+        if (now) return now;
+        const keys = rememberedPortOffers();
+        return studioRuns().find(run => keys.includes(portOfferKey(state.workspaceId, run, port))) || null;
+    }
+
+    // The ways on as buttons { id, icon, label, run }, for the names portErrorInfo() gives. Without the program of the port only
+    // retry() is left, which does again what has failed.
+    function portSteps(wanted, port, retry, run = lastRunOfPort(port)) {
+        const known = run && findRun(run.id);
+        const again = { id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: retry };
+        const steps = {
+            retry: again,
+            reopen: { ...again, id: 'reopen', label: tr('codeStudio.portReopen', 'Open again') },
+            start: known && !RUNS.isActive(known) && canStartAgain(known) ? { id: 'start', icon: 'run', label: tr('codeStudio.startRun', 'Run'), run: () => startAgain(known) } : null,
+            output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : null,
+            'sign-in': { id: 'sign-in', icon: 'user', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }
+        };
+        const found = wanted.map(id => steps[id]).filter(Boolean);
+        return found.length || !wanted.length ? found : [again];
+    }
+
+    function copyPortAddress(port) { writeClipboardText('localhost:' + port).then(bind(copied => flashClipboard(copied))); }

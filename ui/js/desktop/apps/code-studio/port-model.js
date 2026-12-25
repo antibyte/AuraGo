@@ -218,7 +218,7 @@
 
     const OUTPUT = { steps: ['output'], waits: true };
     const AGAIN = { steps: ['retry'], waits: true };
-    const START = { steps: ['start'], waits: true };
+    const START = { steps: ['start'], waits: true, late: true };
     const ERRORS = {
         port_not_listening: START,
         port_refused: START,
@@ -229,7 +229,7 @@
         port_redirect_invalid: OUTPUT,
         port_redirect_blocked: OUTPUT,
         port_timeout: AGAIN,
-        port_connection_lost: AGAIN,
+        port_connection_lost: { ...AGAIN, late: true },
         container_changed: AGAIN,
         port_expired: { steps: ['reopen'] },
         port_forwarding_disabled: { hint: label('portHintForwarding', 'Whoever manages this server can allow it in sshd_config with "AllowTcpForwarding local".') },
@@ -245,10 +245,11 @@
 
     // steps   the ways on, the best one first: 'start', 'retry', 'reopen', 'output', 'sign-in'
     // waits   it can be over as soon as the program was started again, so the page then loads by itself
+    // late    a program that is just starting answers like this for a moment
     // place   where it is said: 'page' instead of the page, 'path' at the field, 'note' beside a page that goes on
     // hint    one more sentence that helps, or null
     function portErrorInfo(code) {
-        return { steps: ['retry'], waits: false, place: 'page', hint: null, ...(Object.hasOwn(ERRORS, code) ? ERRORS[code] : {}) };
+        return { steps: ['retry'], waits: false, late: false, place: 'page', hint: null, ...(Object.hasOwn(ERRORS, code) ? ERRORS[code] : {}) };
     }
 
     return {

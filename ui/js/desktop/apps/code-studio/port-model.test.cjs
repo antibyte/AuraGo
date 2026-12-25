@@ -181,8 +181,9 @@ test('each code of the server has a way on or says enough by itself', () => {
         assert.equal(info.steps.join(' '), silent.includes(code) ? '' : steps[code] || 'retry', code);
         assert.equal(info.place, code === 'invalid_path' ? 'path' : ['forbidden_origin', 'no_service_worker'].includes(code) ? 'note' : 'page', code);
     }
+    assert.deepEqual(Array.from(CODES.codesOf('port')).filter(code => PORTS.portErrorInfo(code).late).sort(), ['port_connection_lost', 'port_not_listening', 'port_refused'], 'only these can be over by themselves');
     assert.ok(PORTS.portErrorInfo('port_not_loopback').hint && PORTS.portErrorInfo('port_forwarding_disabled').hint);
-    assert.deepEqual(plain(PORTS.portErrorInfo('constructor')), { steps: ['retry'], waits: false, place: 'page', hint: null });
+    assert.deepEqual(plain(PORTS.portErrorInfo('constructor')), { steps: ['retry'], waits: false, late: false, place: 'page', hint: null });
 });
 
 test('modes, reasons and limits have words', () => {
