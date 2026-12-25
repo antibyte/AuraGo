@@ -13,9 +13,44 @@
         });
     }
 
+    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no text of
+    // its own is there only once.
+    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && !tab.problem };
+
+    // The halves as they are now, and the tab used before the active one, which takes its place when that goes to the side.
+    function splitPanes() {
+        const active = activeTab();
+        const { splitFocus: focus, splitPrimaryTab: primary, splitSecondaryTab: secondary } = state;
+        const mode = primary && primary === secondary && !SPLIT_RULES.twice(primary) ? null : state.splitMode;
+        const at = state.openTabs.indexOf(active);
+        const fits = tab => !!tab && tab !== active && state.openTabs.includes(tab) && !SPLIT_RULES.alone(tab);
+        const used = state.tabNavigation.back.map(place => place.tab).reverse();
+        const before = [...used, state.openTabs[at + 1], state.openTabs[at - 1], ...state.openTabs].find(fits) || null;
+        return { mode, focus, primary, secondary, active, before };
+    }
+
+    // Shows the tab where a drag or a command wants it. next comes from panesAfter() of tab-drop-model.js.
+    function arrangeSplit(tab, next) {
+        keepTab(tab);
+        if (next.mode) {
+            if (!state.splitMode) state.splitRatio = 0.5;
+            Object.assign(state, { splitMode: next.mode, splitPrimaryTab: next.primary, splitSecondaryTab: next.secondary, splitFocus: next.focus, splitRestore: null });
+        }
+        activateTab(state.openTabs.indexOf(tab));
+        renderWindowMenus();
+    }
+
+    // Settings, a comparison and the like go to the side of another tab, so they need one.
+    function canSplitEditor(direction) {
+        const tab = activeTab();
+        return !!state.splitMode || isSourceTab(tab) || (!!tab && !!TAB_DROP.panesAfter(splitPanes(), tab, direction, SPLIT_RULES));
+    }
+
     function splitEditor(direction) {
-        if (!state || isVirtualTab(activeTab())) return;
+        if (!state || !canSplitEditor(direction)) return;
         const next = direction === 'down' ? 'down' : 'right';
+        const tab = activeTab();
+        if (!state.splitMode && isVirtualTab(tab)) return arrangeSplit(tab, TAB_DROP.panesAfter(splitPanes(), tab, next, SPLIT_RULES));
         // Switching between right and down keeps both pane tabs; the same direction closes the split.
         if (state.splitMode === next) resetSplitState();
         else state.splitMode = next;

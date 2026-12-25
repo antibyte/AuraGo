@@ -5,7 +5,7 @@
         if (id === 'run-current') id = 'run';
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
         if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
-        return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(id === 'save' && comparedTab(tab) || tab));
+        return ['save', 'run', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(id === 'save' && comparedTab(tab) || tab));
     }
 
     // Why a command cannot run now, for its tooltip.

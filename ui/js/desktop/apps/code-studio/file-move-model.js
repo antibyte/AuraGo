@@ -63,25 +63,74 @@
         return { entries: moving, reason: moving.length ? '' : 'same' };
     }
 
-    // The steps for bringing named things into a folder. items: [{ name, type, ... }], present: what is in the folder now,
-    // answers: name => 'replace', 'keep' or 'skip' for the names that are taken. Without an answer nothing happens to one.
-    // A step has to, the new name, and replaces, the entry that goes.
-    function arrivalSteps(items, present, answers) {
-        const here = new Map(present.map(entry => [entry.name, entry]));
-        const taken = new Set(here.keys());
-        const placed = new Set();
-        const steps = [];
-        items.forEach(item => {
-            const old = here.get(item.name);
-            // Two of the same name that arrive together are both wanted.
-            const answer = placed.has(item.name) ? 'keep' : old ? answers.get(item.name) || 'skip' : 'new';
-            if (answer === 'skip' || (answer === 'replace' && !canReplace(item, old))) return;
-            const to = answer === 'keep' ? freeName(item.name, taken, item.type === 'directory') : item.name;
-            taken.add(to);
-            placed.add(to);
-            steps.push({ item, to, replaces: answer === 'replace' ? old : null });
-        });
-        return steps;
+    // Things that go into folders where their names may be taken already. The server decides about that; this only remembers
+    // what the tree has listed and what the server has refused. items: [{ name, folder, type, ... }], listed(folder): the
+    // entries as far as they are known. Two of the same name that arrive together are both wanted: the second is kept beside
+    // the first.
+    //   conflicts()             what to ask the user: [{ item, old, answer }], old is the entry with the name. Set answer to
+    //                           'replace', 'keep' or 'skip'; without one, nothing happens to the item
+    //   steps()                 what to do now: [{ item, to, replaces }]. It hands each of them out once
+    //   refused(step, type)     the name of the step is taken by a 'file', 'folder', 'link' or 'special'. The item waits again
+    //   learn(folder, entries)  a listing that was read after that
+    function newArrivals(items, listed) {
+        const folders = new Map(); // folder => the entries by name
+        const placed = new Set();  // the paths that a step has got
+        let waiting = items.map(item => ({ item, old: null, answer: '' }));
+        const inFolder = folder => {
+            if (!folders.has(folder)) folders.set(folder, new Map((listed(folder) || []).map(entry => [entry.name, entry])));
+            return folders.get(folder);
+        };
+        const isTwin = ({ folder, name }) => placed.has(folder + '/' + name);
+        return {
+            waiting: () => waiting.length,
+            conflicts() {
+                const pathOf = ({ item }) => item.folder + '/' + item.name;
+                // The twin of one that is asked about, or that replaces, has to wait for it.
+                const asked = new Set(waiting.filter(one => one.answer === 'replace').map(pathOf));
+                return waiting.filter(one => {
+                    const { item } = one;
+                    const path = pathOf(one);
+                    one.old = inFolder(item.folder).get(item.name) || null;
+                    if (one.answer || !one.old || isTwin(item) || asked.has(path)) return false;
+                    asked.add(path);
+                    return true;
+                });
+            },
+            steps() {
+                const steps = [];
+                waiting.forEach(one => {
+                    const { item } = one;
+                    const there = inFolder(item.folder);
+                    const old = there.get(item.name);
+                    const answer = one.answer === 'skip' || !old ? one.answer : isTwin(item) ? 'keep' : one.answer || 'skip';
+                    if (answer === 'skip' || (old && answer === 'replace' && !canReplace(item, old))) return;
+                    const to = old && answer === 'keep' ? freeName(item.name, there, item.type === 'directory') : item.name;
+                    there.set(to, { name: to, path: item.folder + '/' + to, type: item.type });
+                    placed.add(item.folder + '/' + to);
+                    steps.push({ item, to, replaces: old && answer === 'replace' ? old : null });
+                });
+                waiting = [];
+                return steps;
+            },
+            refused({ item, to }, type) {
+                const path = item.folder + '/' + to;
+                placed.delete(path);
+                inFolder(item.folder).set(to, { name: to, path, type: type === 'folder' ? 'directory' : type || 'file' });
+                waiting.push({ item, old: null, answer: to === item.name ? '' : 'keep' });
+            },
+            learn(folder, entries) {
+                const known = inFolder(folder);
+                const refused = new Map(known);
+                known.clear();
+                entries.forEach(entry => known.set(entry.name, entry));
+                refused.forEach((entry, name) => {
+                    if (known.has(name)) return;
+                    // Some computers find a file under another spelling of its name. The list has only its own one.
+                    const other = entries.find(item => item.name.toLowerCase() === name.toLowerCase());
+                    known.set(name, other || entry);
+                });
+            }
+        };
     }
 
     // Only a file can take the place of a file. The server would refuse the rest or lose a folder.
@@ -94,5 +143,5 @@
         return isWithin(path, from) ? to + path.slice(from.length) : path;
     }
 
-    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, topmost, movable, arrivalSteps, canReplace, movedPath };
+    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, topmost, movable, newArrivals, canReplace, movedPath };
 });

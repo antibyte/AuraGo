@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "{{line}} 行, {{column}} 列",
   "codeStudio.discard": "破棄",
   "codeStudio.discardChanges": "変更を破棄",
-  "codeStudio.dockerUnavailable": "Dockerを利用できません。Code StudioにはDockerが必要です。",
   "codeStudio.download": "ダウンロード",
   "codeStudio.emptyFolder": "空のフォルダー",
   "codeStudio.exitZen": "Zenモードを終了",

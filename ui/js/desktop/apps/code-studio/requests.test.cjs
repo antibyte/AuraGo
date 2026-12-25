@@ -14,7 +14,7 @@ const window = {};
 vm.runInNewContext(read('workspace-model.js'), { window });
 const WS_MODEL = window.CodeStudioWorkspaceModel;
 
-// The names in apiClient whose requests belong to no workspace: the list of workspaces, SSH hosts, the container status.
+// The names in apiClient whose requests belong to no workspace: the list of workspaces, SSH hosts.
 function globalRequests() {
     const list = read('api.js').split('const apiClient = {')[1];
     return new Set(Array.from(list.matchAll(/^ {8}(\w+): [\s\S]*?'(\/api\/[^'?]*)/gm)).filter(match => !WS_MODEL.isScopedPath(match[2])).map(match => match[1]));
@@ -85,7 +85,7 @@ test('the search finds what it is made for', () => {
 
 test('no request after an await without its window', () => {
     const global = globalRequests();
-    ['status', 'workspaces', 'createWorkspace', 'remoteBrowse'].forEach(name => assert.ok(global.has(name), name));
+    ['workspaces', 'createWorkspace', 'remoteBrowse'].forEach(name => assert.ok(global.has(name), name));
     ['file', 'writeFile', 'deletePath', 'exec', 'search'].forEach(name => assert.ok(!global.has(name), name));
     const parts = fs.readdirSync(__dirname).filter(name => name.endsWith('.js') && name !== 'api.js');
     const found = parts.flatMap(part => findUnnamed(read(part), global).map(line => `${part}:${line}`));

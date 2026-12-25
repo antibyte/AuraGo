@@ -15,6 +15,10 @@
             status: 'connecting', connectingAt: performance.now(), end: null, lineMode: false, ready: false, leaving: false, lastCols: term.cols, lastRows: term.rows,
             activity: TERMINAL_MODEL.newActivity()
         });
+        if (!workspaceIsRemote(instance) && containerIsAway()) {
+            terminalWaitsForContainer(session);
+            return;
+        }
         if (again) terminalStartsAgain(term);
         const { cols, rows } = term;
         const ws = new WebSocket(workspaceSocketURL(`/api/code-studio/terminal?cols=${cols}&rows=${rows}`, instance));
@@ -50,6 +54,22 @@
             terminalOutput(session, text);
         });
         ws.onclose = mine(event => terminalClosed(session, event));
+    }
+
+    // Somebody wants a shell while the container is away: that is a reason to try once more.
+    function terminalWaitsForContainer(session) {
+        const instance = state;
+        const mine = fn => bindInstance(instance, value => { if (session.status === 'connecting' && !session.ws && state.terminalSessions.includes(session)) fn(value); });
+        syncTerminalAliases();
+        startContainer({ again: true }).then(mine(() => {
+            session.status = session.term.buffer.active.length > 1 ? 'closed' : '';
+            openTerminalSocket(session);
+        }), mine(err => {
+            Object.assign(session, { status: 'closed', end: { kind: 'unreachable', text: errorText(err) } });
+            renderTerminalNote(session);
+            renderTerminal();
+        }));
+        session.noteTimer = setTimeout(mine(() => renderTerminalNote(session, true)), TERMINAL_CONNECTING_MS);
     }
 
     // The programs of the old shell may have left the screen in a state of theirs. Leaving a full screen also puts the cursor
@@ -135,9 +155,12 @@
         const { end } = session;
         let text = '';
         try {
-            const info = (await ask(() => apiClient.status()) || {}).code_studio || {};
-            if (info.enabled === false) text = lspCauseText('studio-off');
-            else if (info.running === false) text = tr('codeStudio.terminalNoContainer', 'The container is not running');
+            const container = await ask(askContainer);
+            if (!container.enabled) text = lspCauseText('studio-off');
+            else if (container.need) text = tr('codeStudio.terminalNoContainer', 'The container is not running');
+            // A shell that was refused comes as soon as the container is there, see containerReturned(). One that has ended
+            // brings nobody to start it again: somebody may have stopped it on purpose.
+            if (container.enabled && container.need && end.kind === 'unreachable') startContainer().catch(() => {});
         } catch (err) {
             if (err.code === 'workspace_changed') return;
             if (err.status === 401) end.kind = 'signed-out';
@@ -165,7 +188,8 @@
     function terminalNotice(session, waited) {
         const connect = (kind, label) => ({ id: 'connect', kind, label: label || tr('codeStudio.terminalConnect', 'Connect'), run: () => restartTerminalSession(session) });
         if (session.status === 'connecting') {
-            const text = workspaceIsRemote() ? tr('codeStudio.terminalConnectingTo', 'Connecting to {{host}}…', { host: workspaceHostLabel() }) : tr('codeStudio.terminalConnecting', 'Connecting…');
+            const container = workspaceIsRemote() || session.ws ? null : containerNote();
+            const text = workspaceIsRemote() ? tr('codeStudio.terminalConnectingTo', 'Connecting to {{host}}…', { host: workspaceHostLabel() }) : container ? container.title : tr('codeStudio.terminalConnecting', 'Connecting…');
             return waited ? { text, tone: 'muted', busy: true, actions: [] } : null;
         }
         if (session.status === 'closed' && session.end) {

@@ -1,10 +1,10 @@
-// The files of two workspaces for TestCodeStudioFilesBrowser. It answers like the server: a new file never replaces one, a
-// rename replaces silently and keeps the old text, a deleted text can be restored, a folder goes with all that is in it.
+// The files of two workspaces for TestCodeStudioFilesBrowser. It answers like the server: nothing that has the name already is
+// replaced without "replace", a replaced or deleted text goes to the history, a folder goes with all that is in it.
 (() => {
     const W = '/workspace';
     const parent = path => path.slice(0, path.lastIndexOf('/'));
     const json = (value, status) => new Response(JSON.stringify(value), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
-    const refuse = (status, code) => json({ error: 'refused: ' + code, code }, status);
+    const refuse = (status, code, more) => json({ error: 'refused: ' + code, code, ...more }, status);
     const before = window.fetch;
     const hash = '1'.repeat(40);
     const project = {
@@ -43,6 +43,15 @@
         files.forEach((_text, path) => { for (let at = parent(path); at.length >= W.length; at = parent(at)) all.add(at); });
         return all;
     };
+    // What has the name: 'file', 'folder' or ''.
+    const thing = (at, path) => (at.files.has(path) ? 'file' : foldersOf(at).has(path) ? 'folder' : '');
+    const taken = (at, path) => refuse(409, 'file_exists', { type: thing(at, path) });
+    // "kept" and "not_kept" of an answer. .env stands for everything that the history does not take.
+    const keepReplaced = (at, path, sha) => {
+        if (!at.files.has(path)) return { kept: [], not_kept: { count: 0, paths: [] } };
+        if (path.endsWith('/.env')) return { kept: [], not_kept: { count: 1, paths: [path], reasons: { secret: 1 } } };
+        return { kept: [{ ...keep(at, path, at.files.get(path)), sha }], not_kept: { count: 0, paths: [] } };
+    };
     const keep = (at, path, text) => { const id = 'v' + (at.versions.length + 1); at.versions.push({ id, path, text, sha: 'sha:' + text }); return { path, id, sha: '' }; };
 
     window.fetch = async (url, options = {}) => {
@@ -71,30 +80,36 @@
         }
         if (route === 'file' && method === 'GET') return at.files.has(path) ? json({ status: 'ok', path, content: at.files.get(path), sha: 'sha:' + at.files.get(path) }) : refuse(404, 'not_found');
         if (route === 'file' && method === 'PUT') {
-            if (body.create_only && (at.files.has(body.path) || foldersOf(at).has(body.path))) return refuse(409, 'file_exists');
+            if (body.create_only && thing(at, body.path)) return taken(at, body.path);
             at.files.set(body.path, body.content);
             return json({ status: 'ok', sha: 'sha:' + body.content });
         }
         if (route === 'file' && method === 'PATCH') {
             const moving = inside(body.old_path);
-            if (at.files.has(body.new_path)) keep(at, body.new_path, at.files.get(body.new_path));
+            const found = thing(at, body.new_path);
+            if (found && (!body.replace || found !== 'file' || !at.files.has(body.old_path))) return taken(at, body.new_path);
+            const { kept, not_kept } = keepReplaced(at, body.new_path, '');
             moving.forEach(name => { at.files.set(body.new_path + name.slice(body.old_path.length), at.files.get(name)); at.files.delete(name); });
             if (at.folders.delete(body.old_path)) at.folders.add(body.new_path);
-            return json({ status: 'ok' });
+            return json({ status: 'ok', old_path: body.old_path, new_path: body.new_path, kept, not_kept });
         }
         if (route === 'file' && method === 'DELETE') {
             const kept = inside(path).map(name => { const version = keep(at, name, at.files.get(name)); at.files.delete(name); return version; });
             at.folders.delete(path);
             return json({ status: 'ok', kept, not_kept: { count: 0, paths: [] } });
         }
-        if (route === 'directory') { at.folders.add(body.path); return json({ status: 'ok' }); }
+        if (route === 'directory') {
+            if (at.files.has(body.path)) return taken(at, body.path);
+            at.folders.add(body.path);
+            return json({ status: 'ok' });
+        }
         if (route === 'upload') {
             const name = body.path + '/' + body.file.name;
-            if (at.files.has(name) && body.create_only === 'true') return refuse(409, 'file_exists');
-            if (at.files.has(name)) keep(at, name, at.files.get(name));
+            if (thing(at, name) && (body.create_only === 'true' || thing(at, name) !== 'file')) return taken(at, name);
             const text = await body.file.text();
+            const { kept, not_kept } = keepReplaced(at, name, 'sha:' + text);
             at.files.set(name, text);
-            return json({ status: 'ok', path: name, sha: 'sha:' + text });
+            return json({ status: 'ok', path: name, sha: 'sha:' + text, kept, not_kept });
         }
         if (route === 'history') return json({ status: 'ok', enabled: true, versions: at.versions.filter(item => item.path === path).map(({ id, sha }) => ({ id, sha })).reverse() });
         if (route === 'history/restore') {

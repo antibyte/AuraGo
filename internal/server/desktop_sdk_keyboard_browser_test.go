@@ -184,7 +184,7 @@ func browserHostPageForKeyboard(appURL, production string) string {
 const SDK_CHANNEL_CHALLENGE_TYPE='aurago.desktop.channel.challenge',SDK_CHANNEL_HANDSHAKE_TYPE='aurago.desktop.channel.handshake';
 const sdkFrameClients=new Map();let sdkChallengeSequence=0,sdkFrameObserver=null;
 const state={bootstrap:{widgets:[]},activeWindowId:'sdk'};
-function handleSDKMessage(){}function allApps(){return [{id:'sdk'},{id:'legacy'}];}
+function handleSDKMessage(){}function reportShellMenus(){}function allApps(){return [{id:'sdk'},{id:'legacy'}];}
 function cssSel(value){return CSS.escape(String(value));}
 window.keyboardTest={state,frames:{},reports:{sdk:[],legacy:[]},foreignKeys:[],foreignReady:false,errors:[]};
 window.addEventListener('error',event=>keyboardTest.errors.push(event.message));

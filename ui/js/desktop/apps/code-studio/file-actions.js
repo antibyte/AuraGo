@@ -27,19 +27,9 @@
         return !!listing && listing.some(entry => entry.path === path);
     }
 
-    const nameTakenError = path => new Error(tr('codeStudio.nameTaken', '{{name}} is already there.', { name: baseName(path) }));
-
-    // The server puts a renamed file over another one without a word, and makes a folder twice without one. So the folder is
-    // read before. A folder that does not exist yet holds nothing.
-    async function throwWhenTaken(ask, path) {
-        let listing;
-        try {
-            listing = await ask(() => apiClient.files(parentPath(path)));
-        } catch (err) {
-            if (err.code === 'workspace_changed' || !['missing', 'gone'].includes(DOC.readErrorKind(err))) throw err;
-            return;
-        }
-        if ((listing.files || []).some(entry => entry.path === path)) throw nameTakenError(path);
+    // The answer of the server for the name field: what is there stays, and the message names it.
+    function nameError(err, path) {
+        return err.code === 'file_exists' ? new Error(tr('codeStudio.nameTaken', '{{name}} is already there.', { name: baseName(path) })) : err;
     }
 
     // mutatePath() answers false when an earlier action on the same file has not ended.
@@ -64,12 +54,11 @@
             type, folder: directory, taken: name => nameIsTaken(directory, name),
             async save(name, edit) {
                 const path = joinPath(directory, name);
-                if (type === 'directory') await throwWhenTaken(ask, path);
                 try {
                     await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
-                    throw type === 'file' && err.status === 409 ? nameTakenError(path) : err;
+                    throw nameError(err, path);
                 }
                 edit.saved = true;
                 await runAsyncStep(target, () => {
@@ -100,13 +89,12 @@
             type: entry.type, path: entry.path, taken: name => nameIsTaken(folder, name),
             async save(name, edit) {
                 const to = joinPath(folder, name);
-                await throwWhenTaken(ask, to);
                 try {
                     await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) pathHasMoved(workspaceId, entry, to);
                     sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
-                    throw err;
+                    throw nameError(err, to);
                 }
                 edit.saved = true;
                 pathHasMoved(workspaceId, entry, to);
@@ -122,6 +110,7 @@
     function pathHasMoved(workspaceId, entry, to) {
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
+        codeTaskPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
@@ -247,6 +236,7 @@
             if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
         });
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
+        entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) {
             const keep = activeTab();
             removed.forEach(tab => destroyTabView(tab, true));

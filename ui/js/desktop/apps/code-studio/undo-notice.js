@@ -176,6 +176,7 @@
         runWithInstance(target, () => {
             if (paths.length && here()) {
                 lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
+                codeTaskFilesChanged(entry.workspaceId, paths);
                 if (entry.restored) entry.restored(paths);
                 refreshGitWorkspaceView();
                 scheduleGitRefresh();

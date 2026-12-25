@@ -676,6 +676,7 @@ var desktopAppMaterialsViaTokens = map[string]string{
 	"/css/code-studio-files.css":     "/css/code-studio-base.css",
 	"/css/code-studio-notice.css":    "/css/code-studio-base.css",
 	"/css/code-studio-search.css":    "/css/code-studio-base.css",
+	"/css/code-studio-todo.css":      "/css/code-studio-base.css",
 	"/css/code-studio-git.css":       "/css/code-studio-base.css",
 	"/css/code-studio-history.css":   "/css/code-studio-base.css",
 	"/css/code-studio-diff.css":      "/css/code-studio-base.css",
@@ -697,7 +698,7 @@ var desktopAppStylesheetPattern = regexp.MustCompile(`'(/css/[A-Za-z0-9_.\-]+\.c
 
 // desktopAppStylesheets returns the /css/*.css files the desktop apps load: the shared app styles plus the styles of
 // every entry of DESKTOP_APP_ASSETS in js/desktop/core/module-loader.js. Vendor engine styles under /js/vendor/ are
-// not /css/ paths and are skipped by the pattern.
+// not /css/ paths and are skipped by the pattern. The style sheet of Code Studio is a bundle; its parts are listed.
 func desktopAppStylesheets(t testing.TB) []string {
 	t.Helper()
 	data, err := Content.ReadFile("js/desktop/core/module-loader.js")
@@ -716,10 +717,19 @@ func desktopAppStylesheets(t testing.TB) []string {
 	}
 	seen := map[string]bool{}
 	var sheets []string
+	add := func(sheet string) {
+		if !seen[sheet] {
+			seen[sheet] = true
+			sheets = append(sheets, sheet)
+		}
+	}
 	for _, match := range desktopAppStylesheetPattern.FindAllStringSubmatch(source[start:assets+end], -1) {
-		if !seen[match[1]] {
-			seen[match[1]] = true
-			sheets = append(sheets, match[1])
+		if match[1] != "/css/code-studio.bundle.css" {
+			add(match[1])
+			continue
+		}
+		for _, part := range desktopBundleParts(t, "ui/css/code-studio.bundle.css") {
+			add(strings.TrimPrefix(part, "ui"))
 		}
 	}
 	return sheets

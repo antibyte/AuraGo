@@ -4,10 +4,11 @@
         const remote = workspaceIsRemote();
         const status = workspaceChipState();
         const ws = activeWorkspace();
-        const failed = ['lost', 'error', 'hostkey'].includes(status) || (!remote && state.containerStatus === 'error');
+        const container = remote ? '' : containerStatus();
+        const failed = ['lost', 'error', 'hostkey'].includes(status) || container === 'error';
         return {
             text: remote ? tr('codeStudio.workspaceChipRemote', 'SSH: {{name}}', { name: ws.deviceName || ws.host }) : tr('codeStudio.container', 'Container'),
-            icon: failed ? 'warning' : remote ? 'server' : 'container', busy: status === 'connecting' || (!remote && state.containerStatus === 'starting'), tone: failed ? 'danger' : '',
+            icon: failed ? 'warning' : remote ? 'server' : 'container', busy: status === 'connecting' || container === 'starting', tone: failed ? 'danger' : '',
             title: remote ? `${workspaceDisplayLabel(ws)} \u2014 ${workspaceHostLabel(ws)}\n${workspaceStatusText(status)}` : containerStatusLabel(),
             menu: true, dataset: { statusRemote: '', remoteState: status }, run: element => openWorkspaceMenu(element)
         };

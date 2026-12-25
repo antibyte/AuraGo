@@ -101,27 +101,28 @@
     // A question with several answers. question:
     //   title     one line that asks
     //   message   what happens otherwise, one or two sentences
-    //   details   names the question is about: a list of texts, long ones scroll
+    //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
     //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }] in this order from the left
-    //   focus     id of the choice with the first focus. Default: the first one that is no danger and not disabled, else Cancel.
-    // Cancel is always there, at the end. The answer is the id, or 'cancel' for Cancel, Escape, a click beside the box and a
-    // window that closes meanwhile.
+    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
+    //             else Cancel.
+    // Cancel is always there, at the end, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape,
+    // a click beside the box and a window that closes meanwhile.
     function askChoice(question) {
-        const { title = '', message = '', details = [], choices = [], focus = '' } = question || {};
+        const { title = '', message = '', details = [], choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
-                ${details.length ? `<ul class="cs-ask-list"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
                 <div class="cs-modal-actions">${choices.map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
                     return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
-                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button></div>`,
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
                 const usable = choices.filter(choice => !choice.disabled);
-                const first = usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger');
+                const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
                 (buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1]).focus();
             }

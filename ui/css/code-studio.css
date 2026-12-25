@@ -417,7 +417,7 @@
 .cs-dock[data-dock="right"] { --cs-from-x: 10px; }
 .cs-dock[data-dock="bottom"] { --cs-from-y: 10px; }
 
-.desktop-body[data-animations="false"] :is(.cs-dock, .cs-modal, .cs-cover-wait, .cs-center::after) { animation: none; }
+.desktop-body[data-animations="false"] :is(.cs-dock, .cs-modal, .cs-cover-wait) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
     :is(.code-studio, .cs-deck, .cs-modal-backdrop, .cs-shortcut-overlay, .cs-command-palette-backdrop) *,

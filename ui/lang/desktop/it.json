@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Riga {{line}}, col. {{column}}",
   "codeStudio.discard": "Scarta",
   "codeStudio.discardChanges": "Scarta modifiche",
-  "codeStudio.dockerUnavailable": "Docker non è disponibile. Code Studio richiede Docker.",
   "codeStudio.download": "Scarica",
   "codeStudio.emptyFolder": "Cartella vuota",
   "codeStudio.exitZen": "Esci dalla modalità Zen",

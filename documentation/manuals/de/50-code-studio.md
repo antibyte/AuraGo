@@ -37,7 +37,7 @@ Ist keine Datei offen, steht dort die **Startseite**. Sie zeigt:
 - die zuletzt geöffneten Dateien,
 - **Starten:** was sich im Projekt ausführen lässt,
 - **Arbeitsbereiche:** der Container und deine SSH-Ordner,
-- **Offene Aufgaben im Code:** Stellen mit `TODO` und `FIXME`.
+- **Offene Aufgaben im Code:** Stellen mit `TODO` und `FIXME`, siehe [Aufgaben im Code](#aufgaben-im-code).
 
 Listen ohne Inhalt erscheinen nicht. Über das Haus in der linken Leiste kommst du jederzeit zurück zur Startseite.
 
@@ -48,7 +48,7 @@ getrennt.
 
 - **Titelleiste:** links die Menüs und der Umschalter **Code** und **Review**, in der Mitte das Suchfeld, rechts Ausführen und die
   Knöpfe für die drei Bereiche rund um den Editor. Auf schmalen Fenstern stecken die Menüs hinter einem Knopf.
-- **Linke Seitenleiste:** Dateien, Suche und Quellcodeverwaltung. Du wechselst mit der schmalen Leiste ganz links. Ein zweiter Klick
+- **Linke Seitenleiste:** Dateien, Suche, Quellcodeverwaltung und Aufgaben. Du wechselst mit der schmalen Leiste ganz links. Ein zweiter Klick
   auf dasselbe Symbol schließt den Bereich.
 - **Editor:** Tabs, darunter der Pfad der Datei mit dem Symbol am Cursor.
 - **Unterer Bereich:** Terminal, Probleme, Ausgabe und Verlauf.
@@ -77,7 +77,11 @@ Der Container bringt Go, Python, Node.js, TypeScript, C und WasBas mit. Er hat *
 Internet holen. AuraGo legt den Container dann neu an, deine Dateien bleiben.
 
 Benutzt du ihn eine Weile nicht, hält AuraGo ihn an (Voreinstellung: 30 Minuten). Die Statusleiste zeigt, bis wann er noch läuft. Ein
-offenes Terminal hält ihn wach.
+offenes Terminal hält ihn wach. Steht er still, startet er von selbst wieder, sobald du etwas tust, und was du gerade wolltest, geht danach
+weiter.
+
+Passt der Container nicht mehr zu den Einstellungen, etwa weil du den Netzwerkzugriff geändert hast, fragt Code Studio, bevor es ihn
+ersetzt. Alles in `/workspace` bleibt. Laufende Programme enden, und was du außerhalb von `/workspace` installiert hast, ist danach weg.
 
 ### Ein Ordner über SSH
 
@@ -142,6 +146,9 @@ Verwerfen oder Ersetzen rückgängig machen**. Die Frage vor dem Löschen sagt d
   Definition mit **Strg+Klick**, Verweise, Umbenennen und Schnellkorrekturen (siehe [Code verstehen](#code-verstehen)). Die Statusleiste zeigt, ob der Sprachserver läuft. Alle anderen Dateien
   bekommen Farben und eine Gliederung, soweit Code Studio die Sprache kennt.
 - **Teilen:** **Ansicht → Rechts teilen** oder **Unten teilen** zeigt zwei Dateien oder zwei Stellen derselben Datei nebeneinander.
+- **Tabs ziehen:** Ziehe einen Tab auf den Editor. Felder zeigen, wo er landet: hier, rechts oder unten. Ist der Editor schon geteilt,
+  kommt er in die Hälfte, auf die du ihn ziehst. In der Tableiste änderst du die Reihenfolge. Auf einem Touchscreen hältst du den Tab
+  kurz und bewegst ihn dann. Lässt du ihn ohne Bewegung los, öffnet sich sein Menü. **Esc** bricht ab.
 - **Finden:** **Strg+F** sucht in der Datei, **Strg+H** ersetzt. Die Treffer sind auch an der Bildlaufleiste markiert.
 - **Einrückung:** Code Studio übernimmt Leerzeichen oder Tabulatoren aus der Datei. Ein Klick auf den Eintrag in der Statusleiste
   ändert das.
@@ -178,6 +185,21 @@ welche aus, etwa `*.go` oder `docs/`.
 **Strg+Umschalt+H** öffnet das Feld zum Ersetzen. Du siehst vorher, was sich ändert, und ersetzt einen Treffer, eine Datei oder alles.
 In geöffneten Dateien ändert Code Studio nur den Text im Editor, speichern musst du sie selbst. Dateien, die sich seit der Suche geändert
 haben, lässt es aus und nennt sie.
+
+### Aufgaben im Code
+
+**Ansicht → Aufgaben im Code** oder das Symbol mit den Häkchen in der linken Leiste sammelt alle Kommentare, die mit `TODO`, `FIXME`, `HACK` oder
+`XXX` beginnen, nach Dateien geordnet. Aus `TODO(mia): Karte neu zeichnen` wird die Aufgabe „Karte neu zeichnen“ mit dem Namen davor.
+
+- Ein Klick auf eine Aufgabe öffnet die Stelle. Mit den Pfeiltasten gehst du die Liste durch, mit der Leertaste zeigst du die Stelle und
+  bleibst in der Liste. **Gehe zu → Nächste Aufgabe im Code** springt weiter, ohne dass die Liste offen ist.
+- Oben schaltest du einzelne Stichwörter aus und wieder ein. **Strg+Klick** zeigt nur dieses eine. Das Filterfeld sucht in Text, Name und
+  Pfad.
+- Im Kontextmenü gibt **Aura erledigen lassen** die Aufgabe an Aura weiter. Du siehst den Text, bevor du ihn abschickst.
+
+Nach dem Speichern liest Code Studio nur diese Datei neu. In einem Git-Repository fehlen die Dateien, die Git ignoriert. Ohne Git können
+auch Aufgaben aus erzeugten Dateien dabei sein, darauf weist die Ansicht hin. Welche Stichwörter zählen, stellst du in den Einstellungen
+unter **Dateien** ein.
 
 ## Git
 
@@ -267,7 +289,7 @@ Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere
 |---|---|
 | Darstellung | Farbschema des Codes, Schrift, Größe, Zeilenhöhe und Dichte |
 | Editor | Einrückung, Tabulatorbreite, Zeilenumbruch, Marken an geänderten Zeilen, Autor der Zeile, Code-Intelligenz, Hinweise im Code und Zahl der Verweise |
-| Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen |
+| Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen, Stichwörter für Aufgaben im Code |
 | KI | das Sprachmodell von Aura, dazu, was sie zu sehen bekommt |
 | Tastatur | die Übersicht aller Tastenkürzel |
 
@@ -346,7 +368,8 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
 ## Wenn etwas schiefgeht
 
 - **Der Container startet nicht:** Läuft Docker auf dem AuraGo-Server? In einer Docker-Installation muss der Socket-Proxy das Herunterladen
-  von Abbildern und das Ausführen von Befehlen erlauben, siehe [Docker-Installation](../../docker_installation.md).
+  von Abbildern und das Ausführen von Befehlen erlauben, siehe [Docker-Installation](../../docker_installation.md). Die Leiste oben
+  nennt den Grund. **Erneut versuchen** startet ihn noch einmal, und SSH-Ordner kannst du solange benutzen.
 - **`npm install`, `pip install` oder Git finden keinen Server:** Der Netzwerkzugriff ist aus. Die Statusleiste zeigt das an.
 - **Keine Vorschläge beim Tippen:** Klicke in der Statusleiste auf den Sprachserver. Dort steht der Grund. In einem SSH-Ordner muss er auf
   dem anderen Computer installiert sein.

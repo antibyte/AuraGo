@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Γρ. {{line}}, στ. {{column}}",
   "codeStudio.discard": "Απόρριψη",
   "codeStudio.discardChanges": "Απόρριψη αλλαγών",
-  "codeStudio.dockerUnavailable": "Το Docker δεν είναι διαθέσιμο. Το Code Studio απαιτεί Docker.",
   "codeStudio.download": "Λήψη",
   "codeStudio.emptyFolder": "Κενός φάκελος",
   "codeStudio.exitZen": "Έξοδος από λειτουργία Zen",

@@ -41,8 +41,9 @@
             workspaceRetryTimer: 0,
             workspaceRetryTick: 0,
             workspaceDialog: null,
-            containerStatus: 'unknown',
-            containerInfo: null,
+            workspaceVisit: null, // another one with each workspace the window turns to, see workspaceOpen()
+            containerInfo: null,  // what the server last said about the container, see container-start.js
+            containerWait: false, // the window waits for it and says so in the place of the editor
             project: null,
             projectNames: {}, // by workspace, from last time
             runEntries: {},   // by workspace: what Run runs
@@ -298,9 +299,10 @@
             coverEditor(tr('codeStudio.starting', 'Starting container…'));
         });
         try {
-            // The editor and its font load while the container starts.
+            // The editor and its font load while the server tells about the container.
             const editorReady = runWithInstance(instance, () => Promise.all([loadEditorModule(instance), loadCodeFont()]));
-            await runAsyncStep(instance, prepareContainer);
+            const container = await runAsyncStep(instance, readContainerStatus);
+            if (container && !container.enabled) throw Object.assign(new Error('Code Studio is switched off'), { code: 'code_studio_disabled' });
             await editorReady;
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, renderShell);
@@ -309,10 +311,7 @@
             }
             // The workspace of last time: the container or an SSH folder, which connects first.
             await runAsyncStep(instance, workspaceBoot);
-            await runAsyncStep(instance, () => refreshFiles(instance.currentPath));
-            await runAsyncStep(instance, restoreTabs);
-            if (context && context.path) await runAsyncStep(instance, () => openPath(context.path));
-            await runAsyncStep(instance, workspaceReady);
+            await runAsyncStep(instance, () => workspaceOpen({ container, path: context && context.path }));
         } catch (err) {
             if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
@@ -368,42 +367,8 @@
         instance.ws = instance.terminal = instance.fitAddon = instance.runSession = null;
     }
 
-    function rememberContainerStatus(payload, policyRevision) {
-        const info = payload || {};
-        state.containerInfo = info;
-        if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
-        info.read_only = state.readOnly;
-        if (info.running) state.containerStatus = 'running';
-        else if (info.error || info.state === 'error') state.containerStatus = 'error';
-        else state.containerStatus = 'starting';
-    }
-
     function canWrite(instance = state) {
         return isLiveInstance(instance) && !instance.readOnly;
-    }
-
-    async function prepareContainer(instance) {
-        const target = instance || state;
-        const ask = requestsOf(target);
-        let policyRevision = target.policyRevision;
-        const status = await ask(() => apiClient.status());
-        const payload = status.code_studio || {};
-        if (!payload.enabled) throw new Error(tr('codeStudio.dockerUnavailable', 'Docker is not available. Code Studio requires Docker.'));
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => rememberContainerStatus(payload, policyRevision));
-        if (payload.running) return;
-        if (payload.error) throw new Error(payload.error);
-        runWithInstance(target, () => coverEditor(containerWaitMessage(payload)));
-        await ask(() => apiClient.files(WORKSPACE_ROOT));
-        if (!isLiveInstance(target)) return;
-        policyRevision = target.policyRevision;
-        const started = await ask(() => apiClient.status());
-        if (!isLiveInstance(target)) return;
-        const next = started.code_studio || {};
-        if (!next.running && next.error) throw new Error(next.error);
-        runWithInstance(target, () => {
-            rememberContainerStatus(next.running ? next : Object.assign({}, next, { running: true, state: 'running' }), policyRevision);
-        });
     }
 
     async function loadEditorModule(instance) {
@@ -460,11 +425,11 @@
         const cover = shellPart('[data-editor-cover]');
         if (!cover) return;
         cover.hidden = true;
+        delete cover.dataset.yields;
         cover.replaceChildren();
     }
 
     function renderError(message) {
-        state.containerStatus = 'error';
         state.phase = 'error';
         const cover = shellPart('[data-editor-cover]');
         if (!cover) return;
