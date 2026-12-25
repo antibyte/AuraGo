@@ -14,6 +14,7 @@ const { CodeStudioProjects: P, CodeStudioTestEvents: E, CodeStudioTestHelpers: H
 
 const plain = value => JSON.parse(JSON.stringify(value));
 const index = JSON.parse(fs.readFileSync(path.join(SAMPLES, 'index.json'), 'utf8'));
+const SOURCES = JSON.parse(fs.readFileSync(path.join(SAMPLES, 'sources.json'), 'utf8'));
 const textOf = name => fs.readFileSync(path.join(SAMPLES, name + '.txt'), 'utf8');
 
 function piecesOf(text, size) {
@@ -51,4 +52,4 @@ function named(read, name) {
     return found[0];
 }
 
-module.exports = { P, E, H, R, T, plain, index, textOf, piecesOf, readRun, readSample, count, named };
+module.exports = { P, E, H, R, T, plain, index, SOURCES, textOf, piecesOf, readRun, readSample, count, named };

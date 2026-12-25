@@ -6,6 +6,8 @@ code, the format of the parser and the context it gets.
 
 - Recorded on 25 December 2026 without network in the container image of Code Studio, the ones of Rust with cargo on Windows,
   because the image has no Rust. Nothing was changed afterwards but the folders of the computer it was recorded on.
+- `sources.json` has the test files behind the recordings named `*-all`, as lists of lines. As files of their own they could be
+  taken for tests of AuraGo.
 - The key of the event lines is `recorded`. A real run has its own.
 - In `vitest-report` and `jest-report` the tool ran without the reporter of `test-helpers.js`, as an old version would.
 - `*-died`: a test ended the process. `*-killed`: a test never ended and the run was stopped from outside.
