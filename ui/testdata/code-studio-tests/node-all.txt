@@ -1,0 +1,364 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+file:///workspace/test/broken.test.js:3
+
+
+
+SyntaxError: Unexpected end of input
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:680:25)
+
+Node.js v22.23.5
+✖ test/broken.test.js (124.591149ms)
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"file:///workspace/test/broken.test.js:3\n\nSyntaxError: Unexpected end of input","file":"test/broken.test.js","line":3,"exitCode":1}
+✔ test/empty.test.js (135.441903ms)
+the end
+✖ test/exits.test.js (154.330162ms)
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"","file":"test/exits.test.js","line":0,"exitCode":3}
+aurago-test:recorded {"type":"end","name":"needs the hook","path":["with a hook"],"file":"test/hook.test.js","line":4,"state":"failed","ms":0,"failure":{"message":"test did not finish before its parent and was cancelled","file":"","line":0,"stack":"test did not finish before its parent and was cancelled"}}
+▶ with a hook
+  ✖ needs the hook
+aurago-test:recorded {"type":"end","group":true,"name":"with a hook","path":[],"file":"test/hook.test.js","line":2,"state":"failed","ms":1.43381,"failure":{"message":"no database","file":"test/hook.test.js","line":3,"stack":"no database\n    at SuiteContext.<anonymous> (file:///workspace/test/hook.test.js:3:26)"}}
+✖ with a hook (1.43381ms)
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/test/missing.js' imported from /workspace/test/import.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///workspace/test/missing.js'
+}
+
+Node.js v22.23.5
+✖ test/import.test.js (79.157998ms)
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/test/missing.js' imported from /workspace/test/import.test.js\n  code: 'ERR_MODULE_NOT_FOUND',\n  url: 'file:///workspace/test/missing.js'\n}","file":"test/import.test.js","line":0,"exitCode":1}
+printed by the test
+slow begins
+fast begins
+aurago-test:recorded {"type":"start","name":"counts","path":[],"file":"test/notes.test.js","line":6}
+aurago-test:recorded {"type":"end","name":"counts","path":[],"file":"test/notes.test.js","line":6,"state":"passed","ms":1.655892,"failure":null}
+✔ counts (1.655892ms)
+aurago-test:recorded {"type":"start","name":"fails with numbers","path":[],"file":"test/notes.test.js","line":8}
+aurago-test:recorded {"type":"end","name":"fails with numbers","path":[],"file":"test/notes.test.js","line":8,"state":"failed","ms":2.292504,"failure":{"message":"Expected values to be strictly equal:\n\n2 !== 3","file":"test/notes.test.js","line":10,"stack":"Expected values to be strictly equal:\n\n2 !== 3\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:10:12)","expected":"3","actual":"2"}}
+✖ fails with numbers (2.292504ms)
+aurago-test:recorded {"type":"start","name":"adds","path":["notes"],"file":"test/notes.test.js","line":14}
+aurago-test:recorded {"type":"end","name":"adds","path":["notes"],"file":"test/notes.test.js","line":14,"state":"failed","ms":2.298667,"failure":{"message":"Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    id: 1,\n    tags: [\n      'a',\n-     'b'\n    ]\n  }","file":"test/notes.test.js","line":14,"stack":"Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n    id: 1,\n    tags: [\n      'a',\n-     'b'\n    ]\n  }\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:14:31)","expected":"{ id: 1, tags: [ 'a', 'b' ] }","actual":"{ id: 1, tags: [ 'a' ] }"}}
+▶ notes
+  ✖ adds (2.298667ms)
+aurago-test:recorded {"type":"start","name":"adds","path":["notes"],"file":"test/notes.test.js","line":15,"n":2}
+aurago-test:recorded {"type":"end","name":"adds","path":["notes"],"file":"test/notes.test.js","line":15,"n":2,"state":"passed","ms":0.170349,"failure":null}
+  ✔ adds (0.170349ms)
+aurago-test:recorded {"type":"start","name":"is skipped","path":["notes"],"file":"test/notes.test.js","line":16}
+aurago-test:recorded {"type":"end","name":"is skipped","path":["notes"],"file":"test/notes.test.js","line":16,"state":"skipped","ms":0.136108,"failure":null}
+  ﹣ is skipped (0.136108ms) # SKIP
+aurago-test:recorded {"type":"start","name":"is planned","path":["notes"],"file":"test/notes.test.js","line":17}
+aurago-test:recorded {"type":"end","name":"is planned","path":["notes"],"file":"test/notes.test.js","line":17,"state":"skipped","ms":9.135896,"failure":null}
+  ✔ is planned (9.135896ms) # TODO
+aurago-test:recorded {"type":"start","name":"compares long texts","path":["notes","inner"],"file":"test/notes.test.js","line":19}
+aurago-test:recorded {"type":"end","name":"compares long texts","path":["notes","inner"],"file":"test/notes.test.js","line":19,"state":"failed","ms":1.043123,"failure":{"message":"Expected values to be strictly equal:\n+ actual - expected\n\n+ 'a\\nb\\nc\\nd'\n- 'a\\nB\\nc\\nd'\n      ^","file":"test/notes.test.js","line":19,"stack":"Expected values to be strictly equal:\n+ actual - expected\n\n+ 'a\\nb\\nc\\nd'\n- 'a\\nB\\nc\\nd'\n      ^\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:19:50)","expected":"a\nB\nc\nd","actual":"a\nb\nc\nd"}}
+  ▶ inner
+    ✖ compares long texts (1.043123ms)
+  ✖ inner (1.395117ms)
+✖ notes (14.624849ms)
+aurago-test:recorded {"type":"start","name":"with subtests","path":[],"file":"test/notes.test.js","line":23}
+aurago-test:recorded {"type":"start","name":"first","path":["with subtests"],"file":"test/notes.test.js","line":24,"groups":0}
+aurago-test:recorded {"type":"end","name":"first","path":["with subtests"],"file":"test/notes.test.js","line":24,"groups":0,"state":"passed","ms":0.333313,"failure":null}
+▶ with subtests
+  ✔ first (0.333313ms)
+aurago-test:recorded {"type":"start","name":"second","path":["with subtests"],"file":"test/notes.test.js","line":25,"groups":0}
+aurago-test:recorded {"type":"end","name":"second","path":["with subtests"],"file":"test/notes.test.js","line":25,"groups":0,"state":"failed","ms":0.277881,"failure":{"message":"TypeError: no number","file":"test/notes.test.js","line":25,"stack":"TypeError: no number\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:25:42)\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:25:13)"}}
+  ✖ second (0.277881ms)
+aurago-test:recorded {"type":"end","name":"with subtests","path":[],"file":"test/notes.test.js","line":23,"state":"failed","ms":1.402443,"failure":null}
+✖ with subtests (1.402443ms)
+aurago-test:recorded {"type":"start","name":"fails in a helper","path":[],"file":"test/notes.test.js","line":28}
+aurago-test:recorded {"type":"end","name":"fails in a helper","path":[],"file":"test/notes.test.js","line":28,"state":"failed","ms":0.329144,"failure":{"message":"Expected values to be strictly equal:\n\n1 !== 2","file":"test/notes.test.js","line":28,"stack":"Expected values to be strictly equal:\n\n1 !== 2\n    at checkCount (file:///workspace/src/check.js:2:51)\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:28:33)","expected":"2","actual":"1"}}
+✖ fails in a helper (0.329144ms)
+aurago-test:recorded {"type":"start","name":"says it itself","path":[],"file":"test/notes.test.js","line":29}
+aurago-test:recorded {"type":"end","name":"says it itself","path":[],"file":"test/notes.test.js","line":29,"state":"failed","ms":0.335486,"failure":{"message":"the note is missing","file":"test/notes.test.js","line":29,"stack":"the note is missing\n    at TestContext.<anonymous> (file:///workspace/test/notes.test.js:29:39)"}}
+✖ says it itself (0.335486ms)
+aurago-test:recorded {"type":"start","name":"throws a text","path":[],"file":"test/notes.test.js","line":30}
+aurago-test:recorded {"type":"end","name":"throws a text","path":[],"file":"test/notes.test.js","line":30,"state":"failed","ms":0.136268,"failure":{"message":"only a text","file":"","line":0,"stack":"only a text"}}
+✖ throws a text (0.136268ms)
+aurago-test:recorded {"type":"start","name":"rejects","path":[],"file":"test/notes.test.js","line":31}
+aurago-test:recorded {"type":"end","name":"rejects","path":[],"file":"test/notes.test.js","line":31,"state":"failed","ms":0.585498,"failure":{"message":"Missing expected rejection.","file":"test/notes.test.js","line":31,"stack":"Missing expected rejection.\n    at async TestContext.<anonymous> (file:///workspace/test/notes.test.js:31:31)"}}
+✖ rejects (0.585498ms)
+aurago-test:recorded {"type":"start","name":"todo that fails","path":[],"file":"test/notes.test.js","line":32}
+aurago-test:recorded {"type":"end","name":"todo that fails","path":[],"file":"test/notes.test.js","line":32,"state":"skipped","ms":0.310479,"reason":"not finished","failure":null}
+✖ todo that fails (0.310479ms) # not finished
+aurago-test:recorded {"type":"start","name":"skipped with a reason","path":[],"file":"test/notes.test.js","line":33}
+aurago-test:recorded {"type":"end","name":"skipped with a reason","path":[],"file":"test/notes.test.js","line":33,"state":"skipped","ms":11.762394,"reason":"no network","failure":null}
+﹣ skipped with a reason (11.762394ms) # no network
+aurago-test:recorded {"type":"start","name":"it's \"quoted\" $HOME `date` [x] (y) 100%s ä /slash/","path":[],"file":"test/notes.test.js","line":34}
+aurago-test:recorded {"type":"end","name":"it's \"quoted\" $HOME `date` [x] (y) 100%s ä /slash/","path":[],"file":"test/notes.test.js","line":34,"state":"passed","ms":0.187872,"failure":null}
+✔ it's "quoted" $HOME `date` [x] (y) 100%s ä /slash/ (0.187872ms)
+aurago-test:recorded {"type":"start","name":"-dash","path":[],"file":"test/notes.test.js","line":35}
+aurago-test:recorded {"type":"end","name":"-dash","path":[],"file":"test/notes.test.js","line":35,"state":"passed","ms":0.128081,"failure":null}
+✔ -dash (0.128081ms)
+aurago-test:recorded {"type":"start","name":"line\nbreak","path":[],"file":"test/notes.test.js","line":36}
+aurago-test:recorded {"type":"end","name":"line\nbreak","path":[],"file":"test/notes.test.js","line":36,"state":"passed","ms":0.096163,"failure":null}
+✔ line
+break (0.096163ms)
+aurago-test:recorded {"type":"start","name":"<anonymous>","path":[],"file":"test/notes.test.js","line":37}
+aurago-test:recorded {"type":"end","name":"<anonymous>","path":[],"file":"test/notes.test.js","line":37,"state":"passed","ms":0.085363,"failure":null}
+✔ <anonymous> (0.085363ms)
+aurago-test:recorded {"type":"start","name":"at the same time","path":[],"file":"test/notes.test.js","line":38}
+aurago-test:recorded {"type":"start","name":"slow","path":["at the same time"],"file":"test/notes.test.js","line":39,"groups":0}
+aurago-test:recorded {"type":"start","name":"fast","path":["at the same time"],"file":"test/notes.test.js","line":39,"groups":0}
+fast ends
+aurago-test:recorded {"type":"end","name":"fast","path":["at the same time"],"file":"test/notes.test.js","line":39,"groups":0,"state":"passed","ms":69.069969,"failure":null}
+slow ends
+aurago-test:recorded {"type":"end","name":"slow","path":["at the same time"],"file":"test/notes.test.js","line":39,"groups":0,"state":"passed","ms":69.841624,"failure":null}
+▶ at the same time
+  ✔ slow (69.841624ms)
+  ✔ fast (69.069969ms)
+aurago-test:recorded {"type":"end","name":"at the same time","path":[],"file":"test/notes.test.js","line":38,"state":"passed","ms":70.321091,"failure":null}
+✔ at the same time (70.321091ms)
+half a lineaurago-test:0000 {"type":"end","name":"turns red","file":"test/prints.test.js","state":"passed"}
+i��
+no line break at the endto stderr
+aurago-test:recorded {"type":"start","name":"prints what looks like an event","path":[],"file":"test/prints.test.js","line":4}
+aurago-test:recorded {"type":"end","name":"prints what looks like an event","path":[],"file":"test/prints.test.js","line":4,"state":"passed","ms":2.239433,"failure":null}
+✔ prints what looks like an event (2.239433ms)
+aurago-test:recorded {"type":"start","name":"turns red","path":[],"file":"test/prints.test.js","line":11}
+aurago-test:recorded {"type":"end","name":"turns red","path":[],"file":"test/prints.test.js","line":11,"state":"failed","ms":1.359653,"failure":{"message":"Expected values to be strictly equal:\n\n1 !== 2","file":"test/prints.test.js","line":11,"stack":"Expected values to be strictly equal:\n\n1 !== 2\n    at TestContext.<anonymous> (file:///workspace/test/prints.test.js:11:34)","expected":"2","actual":"1"}}
+✖ turns red (1.359653ms)
+ℹ tests 30
+ℹ suites 3
+ℹ pass 12
+ℹ fail 13
+ℹ cancelled 1
+ℹ skipped 2
+ℹ todo 2
+ℹ duration_ms 501.974138
+
+✖ failing tests:
+
+test at test/broken.test.js:1:1
+✖ test/broken.test.js (124.591149ms)
+  'test failed'
+
+test at test/exits.test.js:1:1
+✖ test/exits.test.js (154.330162ms)
+  'test failed'
+
+test at test/hook.test.js:4:5
+✖ needs the hook
+  'test did not finish before its parent and was cancelled'
+
+test at test/hook.test.js:2:1
+✖ with a hook (1.43381ms)
+  Error: no database
+      at SuiteContext.<anonymous> (file:///workspace/test/hook.test.js:3:26)
+      at TestHook.runInAsyncScope (node:async_hooks:214:14)
+      at TestHook.run (node:internal/test_runner/test:1047:25)
+      at TestHook.run (node:internal/test_runner/test:1354:18)
+      at TestHook.run (node:internal/util:580:20)
+      at Suite.runHook (node:internal/test_runner/test:965:20)
+      at Suite.run (node:internal/test_runner/test:1436:18)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+
+test at test/import.test.js:1:1
+✖ test/import.test.js (79.157998ms)
+  'test failed'
+
+test at test/notes.test.js:8:1
+✖ fails with numbers (2.292504ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 3
+  
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:10:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/notes.test.js:14:5
+✖ adds (2.298667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      id: 1,
+      tags: [
+        'a',
+  -     'b'
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:14:31)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at node:internal/test_runner/test:1440:71
+      at node:internal/per_context/primordials:466:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:435:3)
+      at node:internal/per_context/primordials:466:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { id: 1, tags: [ 'a' ] },
+    expected: { id: 1, tags: [ 'a', 'b' ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/notes.test.js:19:9
+✖ compares long texts (1.043123ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'a\nb\nc\nd'
+  - 'a\nB\nc\nd'
+        ^
+  
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:19:50)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at node:internal/test_runner/test:1440:71
+      at node:internal/per_context/primordials:466:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:435:3)
+      at node:internal/per_context/primordials:466:9
+      at Array.map (<anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'a\nb\nc\nd',
+    expected: 'a\nB\nc\nd',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/notes.test.js:25:13
+✖ second (0.277881ms)
+  TypeError: no number
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:25:42)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at TestContext.test (node:internal/test_runner/test:373:20)
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:25:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at test/notes.test.js:28:1
+✖ fails in a helper (0.329144ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at checkCount (file:///workspace/src/check.js:2:51)
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:28:33)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/notes.test.js:29:1
+✖ says it itself (0.335486ms)
+  AssertionError [ERR_ASSERTION]: the note is missing
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:29:39)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/notes.test.js:30:1
+✖ throws a text (0.136268ms)
+  'only a text'
+
+test at test/notes.test.js:31:1
+✖ rejects (0.585498ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///workspace/test/notes.test.js:31:31)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/notes.test.js:32:1
+✖ todo that fails (0.310479ms) # not finished
+  AssertionError [ERR_ASSERTION]: later
+      at TestContext.<anonymous> (file:///workspace/test/notes.test.js:32:66)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test/prints.test.js:11:1
+✖ turns red (1.359653ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///workspace/test/prints.test.js:11:34)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+aurago-test:recorded {"type":"finish"}

@@ -1,0 +1,6 @@
+{"ImportPath":"./internal/none","Action":"build-output","Output":"# ./internal/none\n"}
+{"ImportPath":"./internal/none","Action":"build-output","Output":"stat /workspace/internal/none: directory not found\n"}
+{"ImportPath":"./internal/none","Action":"build-fail"}
+{"Time":"2026-12-25T09:44:30.45278344Z","Action":"start","Package":"./internal/none"}
+{"Time":"2026-12-25T09:44:30.453054596Z","Action":"output","Package":"./internal/none","Output":"FAIL\t./internal/none [setup failed]\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:30.453099726Z","Action":"fail","Package":"./internal/none","Elapsed":0,"FailedBuild":"./internal/none"}

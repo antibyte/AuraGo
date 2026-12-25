@@ -1,0 +1,43 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+aurago-test:recorded {"type":"start","name":"knows the id","path":["types"],"file":"test/types.test.ts","line":12}
+aurago-test:recorded {"type":"end","name":"knows the id","path":["types"],"file":"test/types.test.ts","line":12,"state":"passed","ms":0.906317,"failure":null}
+▶ types
+  ✔ knows the id (0.906317ms)
+aurago-test:recorded {"type":"start","name":"fails","path":["types"],"file":"test/types.test.ts","line":13}
+aurago-test:recorded {"type":"end","name":"fails","path":["types"],"file":"test/types.test.ts","line":13,"state":"failed","ms":1.618194,"failure":{"message":"Expected values to be strictly equal:\n\n'Water' !== 'Walk'","file":"test/types.test.ts","line":14,"stack":"Expected values to be strictly equal:\n\n'Water' !== 'Walk'\n    at TestContext.<anonymous> (/workspace/test/types.test.ts:14:16)","expected":"'Walk'","actual":"'Water'"}}
+  ✖ fails (1.618194ms)
+✖ types (15.287536ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 409.390073
+
+✖ failing tests:
+
+test at test/types.test.ts:13:5
+✖ fails (1.618194ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'Water' !== 'Walk'
+  
+      at TestContext.<anonymous> (/workspace/test/types.test.ts:14:16)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1442:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Water',
+    expected: 'Walk',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+aurago-test:recorded {"type":"finish"}

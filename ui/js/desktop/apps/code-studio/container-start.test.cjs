@@ -176,11 +176,13 @@ test('a start that fails names the reason once, and only the user starts it agai
 
 test('a window that has left its workspace repeats nothing, not even when the other one has the same path', async () => {
     const [a, b] = [windowOf('a'), windowOf('b')];
-    const s = studio(missingContainer(), { windows: [a, b] });
+    const server = missingContainer({ loads: Infinity }); // It is ready when the test says so, not after some time.
+    const s = studio(server, { windows: [a, b] });
     const moved = s.api(a, FILE, { method: 'DELETE' });
     const stays = s.api(b, FILE);
-    await soon();
+    while (!server.box.job) await soon();
     a.workspaceId = 'ssh-1';
+    server.box.left = 0;
     await assert.rejects(moved, error => error.code === 'workspace_changed' && error.sent === false);
     await stays;
     assert.equal(s.sent.filter(request => request.method === 'DELETE').length, 1);

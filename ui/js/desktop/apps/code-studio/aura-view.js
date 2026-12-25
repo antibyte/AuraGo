@@ -3,23 +3,21 @@
     registerView({
         id: 'aura', dock: 'right', order: 10, icon: 'spark', tabIcon: true, shortcut: 'Ctrl+Shift+A',
         title: () => tr('codeStudio.auraView', 'Aura'),
+        badge: () => (state.aura.running && openAuraQuestion(state.aura.running.conversation) && !viewIsVisible('aura') ? '?' : null),
         mount(host) {
             host.classList.add('cs-agent');
             host.dataset.agentPanel = '';
-            state.auraPanel = {};
+            state.auraPanel = { box: null };
             createAuraLog(host);
             createAuraComposer(host);
-            renderAuraLog();
-            renderAgentContext();
+            renderAura();
             return {
-                update() {
-                    renderAuraLog();
-                    renderAgentContext();
-                },
+                update: renderAura,
                 focus: focusAgentInput,
-                actions: () => [{
-                    id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: !!state.aura.running || !state.aura.turns.length, run: clearAgentChat
-                }]
+                actions: () => [
+                    { id: 'new-chat', icon: 'chat-new', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: !state.aura.turns.length && !state.aura.conversation.phase, run: () => newAuraConversation() },
+                    { id: 'conversations', icon: 'list', title: tr('codeStudio.auraConversations', 'Conversations'), run: button => openConversationList(button) }
+                ]
             };
         }
     });

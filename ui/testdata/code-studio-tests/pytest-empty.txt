@@ -1,0 +1,9 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-7.2.1, pluggy-1.0.0+repack
+rootdir: /workspace
+collected 0 items
+aurago-test:recorded {"type": "notice", "code": "no_tests", "text": ""}
+
+============================ no tests ran in 0.02s =============================
+aurago-test:recorded {"type": "finish"}

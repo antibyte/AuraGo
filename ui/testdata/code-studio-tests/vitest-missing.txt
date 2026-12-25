@@ -1,0 +1,3 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+mocha: not found
+aurago-test:recorded {"type":"notice","code":"tool_missing","tool":"mocha","text":""}

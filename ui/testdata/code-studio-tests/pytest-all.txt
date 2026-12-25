@@ -1,0 +1,249 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-7.2.1, pluggy-1.0.0+repack
+rootdir: /workspace, configfile: pyproject.toml, testpaths: tests
+collected 29 items
+aurago-test:recorded {"type": "start", "name": "test_finds", "path": [], "file": "tests/test_find.py", "line": 27}
+
+tests/test_find.py .aurago-test:recorded {"type": "output", "text": "printed by the test\n", "name": "test_finds", "path": [], "file": "tests/test_find.py", "line": 27}
+aurago-test:recorded {"type": "end", "state": "passed", "ms": 1.050281003699638, "reason": null, "failure": null, "name": "test_finds", "path": [], "file": "tests/test_find.py", "line": 27}
+aurago-test:recorded {"type": "start", "name": "test_wrong_number", "path": [], "file": "tests/test_find.py", "line": 32}
+Faurago-test:recorded {"type": "output", "text": "before it fails\nto the other stream\nWARNING  orbit:test_find.py:35 a warning", "name": "test_wrong_number", "path": [], "file": "tests/test_find.py", "line": 32}
+aurago-test:recorded {"type": "end", "state": "failed", "ms": 1.1087840030086227, "reason": null, "failure": {"message": "AssertionError: assert 2 == 3\n +  where 2 = find({'hubble': 2, 'iss': 1}, 'hubble')", "file": "tests/test_find.py", "line": 36, "stack": "def test_wrong_number():\n        print(\"before it fails\")\n        print(\"to the other stream\", file=sys.stderr)\n        logging.getLogger(\"orbit\").warning(\"a warning\")\n>       assert find(NAMES, \"hubble\") == 3\nE       AssertionError: assert 2 == 3\nE        +  where 2 = find({'hubble': 2, 'iss': 1}, 'hubble')\n\ntests/test_find.py:36: AssertionError", "actual": "2", "expected": "3", "labels": ["left", "right"]}, "name": "test_wrong_number", "path": [], "file": "tests/test_find.py", "line": 32}
+aurago-test:recorded {"type": "start", "name": "test_wrong_dict", "path": [], "file": "tests/test_find.py", "line": 39}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.947989996348042, "reason": null, "failure": {"message": "AssertionError: assert {'id': 1, 'tags': ['a', 'b']} == {'id': 1, 'tags': ['a', 'c']}\n  Omitting 1 identical items, use -vv to show\n  Differing items:\n  {'tags': ['a', 'b']} != {'tags': ['a', 'c']}\n  Use -v to get more diff", "file": "tests/test_find.py", "line": 40, "stack": "def test_wrong_dict():\n>       assert {\"id\": 1, \"tags\": [\"a\", \"b\"]} == {\"id\": 1, \"tags\": [\"a\", \"c\"]}\nE       AssertionError: assert {'id': 1, 'tags': ['a', 'b']} == {'id': 1, 'tags': ['a', 'c']}\nE         Omitting 1 identical items, use -vv to show\nE         Differing items:\nE         {'tags': ['a', 'b']} != {'tags': ['a', 'c']}\nE         Use -v to get more diff\n\ntests/test_find.py:40: AssertionError", "actual": "{'id': 1, 'tags': ['a', 'b']}", "expected": "{'id': 1, 'tags': ['a', 'c']}", "labels": ["left", "right"]}, "name": "test_wrong_dict", "path": [], "file": "tests/test_find.py", "line": 39}
+aurago-test:recorded {"type": "start", "name": "test_wrong_text", "path": [], "file": "tests/test_find.py", "line": 43}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.8633249963168055, "reason": null, "failure": {"message": "AssertionError: the texts differ\nassert 'a\\nb\\nc' == 'a\\nB\\nc'\n    a\n  - B\n  + b\n    c", "file": "tests/test_find.py", "line": 44, "stack": "def test_wrong_text():\n>       assert \"a\\nb\\nc\" == \"a\\nB\\nc\", \"the texts differ\"\nE       AssertionError: the texts differ\nE       assert 'a\\nb\\nc' == 'a\\nB\\nc'\nE           a\nE         - B\nE         + b\nE           c\n\ntests/test_find.py:44: AssertionError", "actual": "a\nb\nc", "expected": "a\nB\nc", "labels": ["left", "right"]}, "name": "test_wrong_text", "path": [], "file": "tests/test_find.py", "line": 43}
+aurago-test:recorded {"type": "start", "name": "test_not_in", "path": [], "file": "tests/test_find.py", "line": 47}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.706805003574118, "reason": null, "failure": {"message": "AssertionError: assert 'mir' in {'hubble': 2, 'iss': 1}", "file": "tests/test_find.py", "line": 48, "stack": "def test_not_in():\n>       assert \"mir\" in NAMES\nE       AssertionError: assert 'mir' in {'hubble': 2, 'iss': 1}\n\ntests/test_find.py:48: AssertionError"}, "name": "test_not_in", "path": [], "file": "tests/test_find.py", "line": 47}
+aurago-test:recorded {"type": "start", "name": "test_in_a_helper", "path": [], "file": "tests/test_find.py", "line": 51}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.6883580063004047, "reason": null, "failure": {"message": "assert 1 == 2", "file": "tests/test_find.py", "line": 13, "stack": "def test_in_a_helper():\n>       check(1, 2)\n\ntests/test_find.py:52: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nvalue = 1, wanted = 2\n\n    def check(value, wanted):\n>       assert value == wanted\nE       assert 1 == 2\n\ntests/test_find.py:13: AssertionError", "actual": "1", "expected": "2", "labels": ["left", "right"]}, "name": "test_in_a_helper", "path": [], "file": "tests/test_find.py", "line": 51}
+aurago-test:recorded {"type": "start", "name": "test_raises", "path": [], "file": "tests/test_find.py", "line": 55}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.55805200827308, "reason": null, "failure": {"message": "KeyError: 'mir'", "file": "tests/test_find.py", "line": 56, "stack": "def test_raises():\n>       find(NAMES, \"mir\")\n\ntests/test_find.py:56: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nnames = {'hubble': 2, 'iss': 1}, name = 'mir'\n\n    def find(names, name):\n        if name not in names:\n>           raise KeyError(name)\nE           KeyError: 'mir'\n\norbit/__init__.py:3: KeyError"}, "name": "test_raises", "path": [], "file": "tests/test_find.py", "line": 55}
+aurago-test:recorded {"type": "start", "name": "test_did_not_raise", "path": [], "file": "tests/test_find.py", "line": 59}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 1.6472319985041395, "reason": null, "failure": {"message": "Failed: DID NOT RAISE <class 'ValueError'>", "file": "tests/test_find.py", "line": 60, "stack": "def test_did_not_raise():\n>       with pytest.raises(ValueError):\nE       Failed: DID NOT RAISE <class 'ValueError'>\n\ntests/test_find.py:60: Failed"}, "name": "test_did_not_raise", "path": [], "file": "tests/test_find.py", "line": 59}
+aurago-test:recorded {"type": "start", "name": "test_needs_database", "path": [], "file": "tests/test_find.py", "line": 64}
+Eaurago-test:recorded {"type": "end", "state": "failed", "ms": 0.5547779946937226, "reason": null, "failure": {"message": "RuntimeError: no database", "file": "tests/test_find.py", "line": 18, "stack": "@pytest.fixture\n    def database():\n>       raise RuntimeError(\"no database\")\nE       RuntimeError: no database\n\ntests/test_find.py:18: RuntimeError"}, "name": "test_needs_database", "path": [], "file": "tests/test_find.py", "line": 64}
+aurago-test:recorded {"type": "start", "name": "test_closes_badly", "path": [], "file": "tests/test_find.py", "line": 68}
+.Eaurago-test:recorded {"type": "end", "state": "failed", "ms": 0.472821993753314, "reason": null, "failure": {"message": "RuntimeError: cannot close", "file": "tests/test_find.py", "line": 24, "stack": "@pytest.fixture\n    def closes_badly():\n        yield 1\n>       raise RuntimeError(\"cannot close\")\nE       RuntimeError: cannot close\n\ntests/test_find.py:24: RuntimeError"}, "name": "test_closes_badly", "path": [], "file": "tests/test_find.py", "line": 68}
+aurago-test:recorded {"type": "start", "name": "test_skipped", "path": [], "file": "tests/test_find.py", "line": 73}
+saurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.9165910014417022, "reason": "no network", "failure": null, "name": "test_skipped", "path": [], "file": "tests/test_find.py", "line": 73}
+aurago-test:recorded {"type": "start", "name": "test_skips_itself", "path": [], "file": "tests/test_find.py", "line": 77}
+saurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.4916219986625947, "reason": "not today", "failure": null, "name": "test_skips_itself", "path": [], "file": "tests/test_find.py", "line": 77}
+aurago-test:recorded {"type": "start", "name": "test_known_to_fail", "path": [], "file": "tests/test_find.py", "line": 82}
+xaurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.5109880003146827, "reason": "known", "failure": null, "name": "test_known_to_fail", "path": [], "file": "tests/test_find.py", "line": 82}
+aurago-test:recorded {"type": "start", "name": "test_no_longer_fails", "path": [], "file": "tests/test_find.py", "line": 87}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.42863401176873595, "reason": null, "failure": {"message": "[XPASS(strict)] known", "file": "", "line": 0, "stack": "[XPASS(strict)] known"}, "name": "test_no_longer_fails", "path": [], "file": "tests/test_find.py", "line": 87}
+aurago-test:recorded {"type": "start", "name": "[iss]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.5069070030003786, "reason": null, "failure": null, "name": "[iss]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[a::b]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 1.093932005460374, "reason": null, "failure": null, "name": "[a::b]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[x/y]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.8638859944767319, "reason": null, "failure": null, "name": "[x/y]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[it's \"quoted\" $HOME [x]]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 1.0555039916653186, "reason": null, "failure": null, "name": "[it's \"quoted\" $HOME [x]]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[\\xe4]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.8363739980268292, "reason": null, "failure": {"message": "AssertionError: assert '\u00e4' != '\u00e4'", "file": "tests/test_find.py", "line": 93, "stack": "name = '\u00e4'\n\n    @pytest.mark.parametrize(\"name\", [\"iss\", \"a::b\", \"x/y\", \"it's \\\"quoted\\\" $HOME [x]\", \"\u00e4\", \"line\\nbreak\", \"-dash\", \"\"])\n    def test_names(name):\n>       assert name != \"\u00e4\"\nE       AssertionError: assert '\u00e4' != '\u00e4'\n\ntests/test_find.py:93: AssertionError"}, "name": "[\\xe4]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[line\\nbreak]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.6213050000951625, "reason": null, "failure": null, "name": "[line\\nbreak]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[-dash]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.5087850004201755, "reason": null, "failure": null, "name": "[-dash]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.4428229949553497, "reason": null, "failure": null, "name": "[]", "path": ["test_names"], "file": "tests/test_find.py", "line": 92}
+aurago-test:recorded {"type": "start", "name": "[1-2]", "path": ["test_pairs"], "file": "tests/test_find.py", "line": 97}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.4600409956765361, "reason": null, "failure": null, "name": "[1-2]", "path": ["test_pairs"], "file": "tests/test_find.py", "line": 97}
+aurago-test:recorded {"type": "start", "name": "[3-4]", "path": ["test_pairs"], "file": "tests/test_find.py", "line": 97}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 4.738110998005141, "reason": null, "failure": {"message": "assert (3 + 4) == 3", "file": "tests/test_find.py", "line": 98, "stack": "a = 3, b = 4\n\n    @pytest.mark.parametrize(\"a,b\", [(1, 2), (3, 4)])\n    def test_pairs(a, b):\n>       assert a + b == 3\nE       assert (3 + 4) == 3\n\ntests/test_find.py:98: AssertionError"}, "name": "[3-4]", "path": ["test_pairs"], "file": "tests/test_find.py", "line": 97}
+aurago-test:recorded {"type": "start", "name": "test_in_class", "path": ["TestFind"], "file": "tests/test_find.py", "line": 102}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.52727301226696, "reason": null, "failure": null, "name": "test_in_class", "path": ["TestFind"], "file": "tests/test_find.py", "line": 102}
+aurago-test:recorded {"type": "start", "name": "test_deeper", "path": ["TestFind", "TestDeep"], "file": "tests/test_find.py", "line": 106}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.7010010012891144, "reason": null, "failure": {"message": "AssertionError: assert 1 == 2\n +  where 1 = find({'hubble': 2, 'iss': 1}, 'iss')", "file": "tests/test_find.py", "line": 107, "stack": "self = <test_find.TestFind.TestDeep object at 0x761cb3de6390>\n\n    def test_deeper(self):\n>       assert find(NAMES, \"iss\") == 2\nE       AssertionError: assert 1 == 2\nE        +  where 1 = find({'hubble': 2, 'iss': 1}, 'iss')\n\ntests/test_find.py:107: AssertionError", "actual": "1", "expected": "2", "labels": ["left", "right"]}, "name": "test_deeper", "path": ["TestFind", "TestDeep"], "file": "tests/test_find.py", "line": 106}
+aurago-test:recorded {"type": "start", "name": "test_old", "path": ["OldStyle"], "file": "tests/test_find.py", "line": 111}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 1.060667993442621, "reason": null, "failure": {"message": "AssertionError: 1 != 2", "file": "tests/test_find.py", "line": 112, "stack": "self = <test_find.OldStyle testMethod=test_old>\n\n    def test_old(self):\n>       self.assertEqual(find(NAMES, \"iss\"), 2)\nE       AssertionError: 1 != 2\n\ntests/test_find.py:112: AssertionError"}, "name": "test_old", "path": ["OldStyle"], "file": "tests/test_find.py", "line": 111}
+aurago-test:recorded {"type": "start", "name": "test_parts", "path": ["OldStyle"], "file": "tests/test_find.py", "line": 114}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.9401299976161681, "reason": null, "failure": {"message": "AssertionError: 'hubble' != 'iss'\n- hubble\n+ iss", "file": "tests/test_find.py", "line": 117, "stack": "self = <test_find.OldStyle testMethod=test_parts>\n\n    def test_parts(self):\n        for name in NAMES:\n            with self.subTest(name=name):\n>               self.assertEqual(name, \"iss\")\nE               AssertionError: 'hubble' != 'iss'\nE               - hubble\nE               + iss\n\ntests/test_find.py:117: AssertionError"}, "name": "test_parts", "path": ["OldStyle"], "file": "tests/test_find.py", "line": 114}
+aurago-test:recorded {"type": "start", "name": "test_prints_what_looks_like_an_event", "path": [], "file": "tests/test_find.py", "line": 120}
+half a lineaurago-test:0000 {"type":"end","name":"test_wrong_number","path":[],"file":"tests/test_find.py","state":"passed"}
+.                        [100%]aurago-test:recorded {"type": "output", "text": "\u001eaurago-test:0000 {\"type\":\"end\",\"name\":\"test_wrong_number\",\"path\":[],\"file\":\"tests/test_find.py\",\"state\":\"passed\"}\n", "name": "test_prints_what_looks_like_an_event", "path": [], "file": "tests/test_find.py", "line": 120}
+aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.547700998140499, "reason": null, "failure": null, "name": "test_prints_what_looks_like_an_event", "path": [], "file": "tests/test_find.py", "line": 120}
+
+
+==================================== ERRORS ====================================
+____________________ ERROR at setup of test_needs_database _____________________
+
+    @pytest.fixture
+    def database():
+>       raise RuntimeError("no database")
+E       RuntimeError: no database
+
+tests/test_find.py:18: RuntimeError
+____________________ ERROR at teardown of test_closes_badly ____________________
+
+    @pytest.fixture
+    def closes_badly():
+        yield 1
+>       raise RuntimeError("cannot close")
+E       RuntimeError: cannot close
+
+tests/test_find.py:24: RuntimeError
+=================================== FAILURES ===================================
+______________________________ test_wrong_number _______________________________
+
+    def test_wrong_number():
+        print("before it fails")
+        print("to the other stream", file=sys.stderr)
+        logging.getLogger("orbit").warning("a warning")
+>       assert find(NAMES, "hubble") == 3
+E       AssertionError: assert 2 == 3
+E        +  where 2 = find({'hubble': 2, 'iss': 1}, 'hubble')
+
+tests/test_find.py:36: AssertionError
+----------------------------- Captured stdout call -----------------------------
+before it fails
+----------------------------- Captured stderr call -----------------------------
+to the other stream
+------------------------------ Captured log call -------------------------------
+WARNING  orbit:test_find.py:35 a warning
+_______________________________ test_wrong_dict ________________________________
+
+    def test_wrong_dict():
+>       assert {"id": 1, "tags": ["a", "b"]} == {"id": 1, "tags": ["a", "c"]}
+E       AssertionError: assert {'id': 1, 'tags': ['a', 'b']} == {'id': 1, 'tags': ['a', 'c']}
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'tags': ['a', 'b']} != {'tags': ['a', 'c']}
+E         Use -v to get more diff
+
+tests/test_find.py:40: AssertionError
+_______________________________ test_wrong_text ________________________________
+
+    def test_wrong_text():
+>       assert "a\nb\nc" == "a\nB\nc", "the texts differ"
+E       AssertionError: the texts differ
+E       assert 'a\nb\nc' == 'a\nB\nc'
+E           a
+E         - B
+E         + b
+E           c
+
+tests/test_find.py:44: AssertionError
+_________________________________ test_not_in __________________________________
+
+    def test_not_in():
+>       assert "mir" in NAMES
+E       AssertionError: assert 'mir' in {'hubble': 2, 'iss': 1}
+
+tests/test_find.py:48: AssertionError
+_______________________________ test_in_a_helper _______________________________
+
+    def test_in_a_helper():
+>       check(1, 2)
+
+tests/test_find.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = 1, wanted = 2
+
+    def check(value, wanted):
+>       assert value == wanted
+E       assert 1 == 2
+
+tests/test_find.py:13: AssertionError
+_________________________________ test_raises __________________________________
+
+    def test_raises():
+>       find(NAMES, "mir")
+
+tests/test_find.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+names = {'hubble': 2, 'iss': 1}, name = 'mir'
+
+    def find(names, name):
+        if name not in names:
+>           raise KeyError(name)
+E           KeyError: 'mir'
+
+orbit/__init__.py:3: KeyError
+______________________________ test_did_not_raise ______________________________
+
+    def test_did_not_raise():
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/test_find.py:60: Failed
+_____________________________ test_no_longer_fails _____________________________
+[XPASS(strict)] known
+_______________________________ test_names[\xe4] _______________________________
+
+name = 'ä'
+
+    @pytest.mark.parametrize("name", ["iss", "a::b", "x/y", "it's \"quoted\" $HOME [x]", "ä", "line\nbreak", "-dash", ""])
+    def test_names(name):
+>       assert name != "ä"
+E       AssertionError: assert 'ä' != 'ä'
+
+tests/test_find.py:93: AssertionError
+_______________________________ test_pairs[3-4] ________________________________
+
+a = 3, b = 4
+
+    @pytest.mark.parametrize("a,b", [(1, 2), (3, 4)])
+    def test_pairs(a, b):
+>       assert a + b == 3
+E       assert (3 + 4) == 3
+
+tests/test_find.py:98: AssertionError
+________________________ TestFind.TestDeep.test_deeper _________________________
+
+self = <test_find.TestFind.TestDeep object at 0x761cb3de6390>
+
+    def test_deeper(self):
+>       assert find(NAMES, "iss") == 2
+E       AssertionError: assert 1 == 2
+E        +  where 1 = find({'hubble': 2, 'iss': 1}, 'iss')
+
+tests/test_find.py:107: AssertionError
+______________________________ OldStyle.test_old _______________________________
+
+self = <test_find.OldStyle testMethod=test_old>
+
+    def test_old(self):
+>       self.assertEqual(find(NAMES, "iss"), 2)
+E       AssertionError: 1 != 2
+
+tests/test_find.py:112: AssertionError
+_____________________________ OldStyle.test_parts ______________________________
+
+self = <test_find.OldStyle testMethod=test_parts>
+
+    def test_parts(self):
+        for name in NAMES:
+            with self.subTest(name=name):
+>               self.assertEqual(name, "iss")
+E               AssertionError: 'hubble' != 'iss'
+E               - hubble
+E               + iss
+
+tests/test_find.py:117: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_find.py:72: no network
+SKIPPED [1] tests/test_find.py:78: not today
+XFAIL tests/test_find.py::test_known_to_fail - known
+ERROR tests/test_find.py::test_needs_database - RuntimeError: no database
+ERROR tests/test_find.py::test_closes_badly - RuntimeError: cannot close
+FAILED tests/test_find.py::test_wrong_number - AssertionError: assert 2 == 3
+FAILED tests/test_find.py::test_wrong_dict - AssertionError: assert {'id': 1,...
+FAILED tests/test_find.py::test_wrong_text - AssertionError: the texts differ
+FAILED tests/test_find.py::test_not_in - AssertionError: assert 'mir' in {'hu...
+FAILED tests/test_find.py::test_in_a_helper - assert 1 == 2
+FAILED tests/test_find.py::test_raises - KeyError: 'mir'
+FAILED tests/test_find.py::test_did_not_raise - Failed: DID NOT RAISE <class ...
+FAILED tests/test_find.py::test_no_longer_fails
+FAILED tests/test_find.py::test_names[\xe4] - AssertionError: assert 'ä' != 'ä'
+FAILED tests/test_find.py::test_pairs[3-4] - assert (3 + 4) == 3
+FAILED tests/test_find.py::TestFind::TestDeep::test_deeper - AssertionError: ...
+FAILED tests/test_find.py::OldStyle::test_old - AssertionError: 1 != 2
+FAILED tests/test_find.py::OldStyle::test_parts - AssertionError: 'hubble' !=...
+======== 13 failed, 12 passed, 2 skipped, 1 xfailed, 2 errors in 0.24s =========
+aurago-test:recorded {"type": "finish"}

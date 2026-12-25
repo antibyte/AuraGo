@@ -1,0 +1,61 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/workspace[39m
+
+aurago-test:recorded {"type":"end","name":"fails deep down","path":["find","deep"],"file":"src/find.test.ts","line":0,"state":"failed","ms":26.141633000000013,"failure":{"message":"expected { id: 1, tags: [ 'a', 'b' ] } to deeply equal { id: 1, tags: [ 'a', 'c' ] }","file":"src/find.test.ts","line":18,"stack":"expected { id: 1, tags: [ 'a', 'b' ] } to deeply equal { id: 1, tags: [ 'a', 'c' ] }\n    at /workspace/src/find.test.ts:18:49","expected":"{\n  \"id\": 1,\n  \"tags\": [\n    \"a\",\n    \"c\",\n  ],\n}","actual":"{\n  \"id\": 1,\n  \"tags\": [\n    \"a\",\n    \"b\",\n  ],\n}"}}
+aurago-test:recorded {"type":"end","name":"line\nbreak","path":[],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.4581630000000132,"failure":null}
+ [31m❯[39m src/find.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m13 skipped[39m[2m)[22m[32m 37[2mms[22m[39m
+   [31m❯[39m find [2m(5)[22m
+     [2m[90m↓[39m[22m returns the satellite
+     [2m[90m↓[39m[22m names it (with "quotes" & $signs) [x] ä /slash/ 100%
+     [2m[90m↓[39m[22m knows hubble
+     [2m[90m↓[39m[22m knows iss
+     [31m❯[39m deep [2m(1)[22m
+[31m       [31m×[31m fails deep down[39m[32m 26[2mms[22m[39m
+   [2m[90m↓[39m[22m fails on purpose
+   [2m[90m↓[39m[22m fails with a long text
+   [2m[90m↓[39m[22m throws in the program
+   [2m[90m↓[39m[22m same
+   [2m[90m↓[39m[22m same
+   [2m[90m↓[39m[22m is skipped
+   [2m[90m↓[39m[22m is planned
+   [2m[90m↓[39m[22m -dash
+   [32m✓[39m line
+break[32m 0[2mms[22m[39m
+   [2m[90m↓[39m[22m prints what looks like an event
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/find.test.ts[2m > [22mfind[2m > [22mdeep[2m > [22mfails deep down
+[31m[1mAssertionError[22m: expected { id: 1, tags: [ 'a', 'b' ] } to deeply equal { id: 1, tags: [ 'a', 'c' ] }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "id": 1,[22m
+[2m    "tags": [[22m
+[2m      "a",[22m
+[32m-     "c",[39m
+[31m+     "b",[39m
+[2m    ],[22m
+[2m  }[22m
+
+[36m [2m❯[22m src/find.test.ts:[2m18:49[22m[39m
+    [90m 16|[39m     [34mdescribe[39m([32m'deep'[39m[33m,[39m () [33m=>[39m {
+    [90m 17|[39m         [34mit[39m([32m'fails deep down'[39m[33m,[39m () [33m=>[39m {
+    [90m 18|[39m             expect({ id: 1, tags: ['a', 'b'] }).toEqual({ id: 1, tags:…
+    [90m   |[39m                                                 [31m^[39m
+    [90m 19|[39m         })[33m;[39m
+    [90m 20|[39m     })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[2m | [22m[33m13 skipped[39m[90m (15)[39m
+[2m   Start at [22m 10:04:44
+[2m   Duration [22m 339ms[2m (tests 33%, import 28%, transform 27%, worker 12%)[22m
+
+JSON report written to /tmp/cs-test-zodoam/report.json
+aurago-test:recorded {"type":"finish"}

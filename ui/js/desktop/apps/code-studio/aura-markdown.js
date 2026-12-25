@@ -18,29 +18,38 @@
     }
 
     // Draws the text into host. Finished blocks stay untouched, so a selection in them and the place on the page hold while the
-    // rest streams in. live says that the text still grows.
-    function renderAuraMarkdown(host, source, live) {
+    // rest streams in, and the time for a drawing does not grow with the answer. live says that the text still grows.
+    function renderAuraMarkdown(host, raw, live) {
         const parser = auraParser();
         if (!parser) {
             host.classList.add('is-plain');
-            setText(host, source);
+            setText(host, AURA_MODEL.visibleText(raw));
             return;
         }
-        const { closed, tail } = AURA_MODEL.splitMarkdown(source);
-        const blocks = tail ? [...closed, tail] : closed;
+        if (host.auraRaw === raw && host.auraLive === live) return;
+        Object.assign(host, { auraRaw: raw, auraLive: live });
+        const split = host.auraSplit = AURA_MODEL.splitMarkdown(AURA_MODEL.visibleText(raw), host.auraSplit);
+        const blocks = split.tail ? [...split.closed, split.tail] : split.closed;
         const drawn = host.auraBlocks || (host.auraBlocks = []);
         blocks.forEach((text, index) => {
             const growing = live && index === blocks.length - 1;
             const old = drawn[index];
             if (old && old.text === text && old.growing === growing) return;
             const element = old ? old.element : document.createElement('div');
-            const tokens = parser.parse(growing ? AURA_MODEL.healTail(text) : text, {});
             const figure = old && element.firstElementChild;
-            if (tokens.length === 1 && tokens[0].type === 'fence' && figure && figure.matches('.cs-code')) fillAuraCode(figure, tokens[0], growing);
-            else {
-                const fragment = document.createDocumentFragment();
-                buildAuraNodes(tokens, fragment, growing);
-                element.replaceChildren(fragment);
+            const code = growing ? AURA_MODEL.growingCode(text) : null;
+            if (code) {
+                const own = figure && figure.matches('.cs-code') ? figure : createAuraCode();
+                if (own !== figure) element.replaceChildren(own);
+                growAuraCode(own, code);
+            } else {
+                const tokens = parser.parse(growing ? AURA_MODEL.healTail(text) : text, {});
+                if (tokens.length === 1 && tokens[0].type === 'fence' && figure && figure.matches('.cs-code')) fillAuraCode(figure, tokens[0], growing);
+                else {
+                    const fragment = document.createDocumentFragment();
+                    buildAuraNodes(tokens, fragment, growing);
+                    element.replaceChildren(fragment);
+                }
             }
             if (!old) {
                 element.className = 'cs-md-block';
@@ -111,13 +120,50 @@
                 event.preventDefault();
                 openAuraFile(target);
             }));
+            link.addEventListener('auxclick', event => event.preventDefault());
             return link;
         }
+        // Where it leads is seen before anything is loaded: an answer can hold a link that somebody else has put into a file.
         link.href = target.url;
         link.title = target.url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
+        link.draggable = false;
+        const ask = bind(event => {
+            event.preventDefault();
+            if (event.button !== 2) showAuraAddress(link, target);
+        });
+        link.addEventListener('click', ask);
+        link.addEventListener('auxclick', ask);
         return link;
+    }
+
+    function showAuraAddress(link, { kind, url }) {
+        const isWeb = kind === 'web';
+        const address = isWeb ? url : url.replace(/^mailto:/i, '');
+        const handle = openPopover(link, body => {
+            const lead = Object.assign(document.createElement('p'), { textContent: isWeb ? tr('codeStudio.auraLinkTo', 'This link of the answer leads to:') : tr('codeStudio.auraMailTo', 'An e-mail address:') });
+            const place = document.createElement('p');
+            place.className = 'cs-aura-address cs-popover-scroll';
+            const host = isWeb ? new URL(url).host : '';
+            const at = host ? address.indexOf(host) : -1;
+            if (at < 0) place.textContent = address;
+            else place.append(address.slice(0, at), Object.assign(document.createElement('b'), { textContent: host }), address.slice(at + host.length));
+            const foot = document.createElement('div');
+            foot.className = 'cs-popover-foot';
+            const button = (id, label, className, run) => {
+                const element = studioButton('cs-btn is-small ' + className, () => {
+                    handle.close();
+                    run();
+                });
+                element.dataset.address = id;
+                element.textContent = label;
+                foot.append(element);
+            };
+            if (isWeb) button('open', tr('desktop.context_open', 'Open'), 'is-ai', () => openWebAddress(url));
+            button('copy', tr('desktop.copy'), '', () => copyTextToClipboard(address));
+            body.append(lead, place, foot);
+        }, { label: tr('codeStudio.auraAddress', 'Address of the link'), title: tr('codeStudio.auraAddress', 'Address of the link'), className: 'cs-aura-address-popover', sheet: true });
     }
 
     function openAuraFile({ path, line }) {
@@ -140,14 +186,32 @@
         return link;
     }
 
+    // Aura writes a name as it comes: whole, or only its end. An end that fits several files is none.
     function auraKnownFile(path) {
-        const known = new Set(state.openTabs.filter(isSourceTab).map(tab => tab.path).concat(state.recentFiles));
-        Object.values(state.treeCache).forEach(entries => (entries || []).forEach(entry => { if (entry.type !== 'directory') known.add(entry.path); }));
         const full = normalizeCodeStudioPath(path);
-        if (known.has(full)) return full;
+        const name = codeStudioDesktopPath(full);
+        const { names } = projectIndex();
+        const seen = [...state.openTabs.filter(isSourceTab).map(tab => tab.path), ...state.recentFiles, ...knownFiles().map(file => file.path)];
+        if (names.has(name) || seen.includes(full)) return full;
         const ending = '/' + path.replace(/^\/+/, '');
-        const matches = [...known].filter(item => item.endsWith(ending));
-        return matches.length === 1 ? matches[0] : '';
+        const matches = new Set(seen.filter(item => item.endsWith(ending)));
+        auraFilesNamed(names, baseName(path)).forEach(item => { if (('/' + item).endsWith(ending)) matches.add(normalizeCodeStudioPath(item)); });
+        return matches.size === 1 ? [...matches][0] : '';
+    }
+
+    const auraFileNames = new WeakMap(); // the names of a project by their last part, for as long as the list of the project is this one
+
+    function auraFilesNamed(names, base) {
+        if (!auraFileNames.has(names)) {
+            const byBase = new Map();
+            names.forEach(name => {
+                const key = name.slice(name.lastIndexOf('/') + 1);
+                if (byBase.has(key)) byBase.get(key).push(name);
+                else byBase.set(key, [name]);
+            });
+            auraFileNames.set(names, byBase);
+        }
+        return auraFileNames.get(names).get(base) || [];
     }
 
     /* ---- Code blocks ---- */
@@ -178,24 +242,42 @@
         return figure;
     }
 
+    function nameAuraCode(figure, info) {
+        const language = languageForPath(info.name);
+        if (figure.dataset.name === info.name) return language;
+        figure.dataset.name = info.name;
+        figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
+        const label = info.path || (language ? languageName(language) : info.word);
+        setText(figure.querySelector('.cs-row-label'), label);
+        setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
+        setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
+        return language;
+    }
+
+    // While it is written it is plain text, and only what is new goes in: a long file would be drawn from its start again and again.
+    function growAuraCode(figure, { info, code }) {
+        nameAuraCode(figure, AURA_MODEL.codeInfo(info));
+        figure.classList.add('is-growing');
+        figure.querySelectorAll('button').forEach(button => { button.disabled = true; });
+        const element = figure.querySelector('code');
+        const { firstChild } = element;
+        const known = figure.auraSource || '';
+        figure.auraSource = code;
+        if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE && code.startsWith(known) && firstChild.length === known.length) firstChild.appendData(code.slice(known.length));
+        else setText(element, code);
+    }
+
     function fillAuraCode(figure, token, growing) {
         const info = AURA_MODEL.codeInfo(token.info);
         const source = String(token.content || '').replace(/\n$/, '');
-        const language = languageForPath(info.name);
+        const language = nameAuraCode(figure, info);
         const code = figure.querySelector('code');
-        if (figure.dataset.name !== info.name) {
-            figure.dataset.name = info.name;
-            figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
-            const label = info.path || (language ? languageName(language) : info.word);
-            setText(figure.querySelector('.cs-row-label'), label);
-            setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
-            setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
-        }
         figure.auraSource = source;
         figure.classList.toggle('is-growing', !!growing);
         figure.querySelectorAll('button').forEach(button => { button.disabled = !!growing; });
         if (!growing) updateAuraInsert(figure.querySelector('[data-code-insert]'));
-        if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
+        if (growing) setText(code, source);
+        else if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
         else colourAuraCode(code, source, language);
         return figure;
     }
@@ -266,7 +348,8 @@
         if (auraInsertReason()) return;
         const view = focusedEditorView(activeTab());
         if (view.state && view.state.doc) {
-            view.dispatch(view.state.replaceSelection(source), { scrollIntoView: true, userEvent: 'input.paste' });
+            const annotations = state.cmModule.isolateHistory.of('full');
+            view.dispatch(view.state.replaceSelection(source), { scrollIntoView: true, userEvent: 'input.paste', annotations });
         } else if (view.textarea) {
             const { selectionStart, selectionEnd, value } = view.textarea;
             view.setValue(value.slice(0, selectionStart) + source + value.slice(selectionEnd));
