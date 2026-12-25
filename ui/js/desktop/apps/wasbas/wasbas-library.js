@@ -4,7 +4,7 @@
     const IDE = window.WasBasIDE;
     const pinsKey = 'aurago.wasbas.pinned.v1';
 
-    IDE.createLibrary = function ({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
+    IDE.createLibrary = function ({ root, nodes, ctx, api, state, projects, t, esc, readonly, readStore, writeStore,
         act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept, assetRoot, layout, getEditor }) {
         const util = IDE.projectUtil;
         const list = nodes.projects;
@@ -155,6 +155,28 @@
             if (readonly || !getEditor() || !state.current || !(project?.preview || target)) return false;
             const path = project.single ? util.normalize(project.root.slice(target.length) + '/' + state.current) : state.current;
             return /\.bas$/i.test(path) && !/^server\//i.test(path);
+        }
+
+        let effects = null;
+        function closeEffects() {
+            effects?.dispose();
+            effects = null;
+        }
+
+        async function insertEffect() {
+            if (!canInsertAsset() || state.disposed || busy || effects) return;
+            const { current, token, project } = state;
+            const active = () => !state.disposed && state.project === project && state.token === token &&
+                state.current === current && getEditor()?.getPath() === current && canInsertAsset();
+            if (!IDE.openEffects) await import('/js/desktop/apps/wasbas/wasbas-effects.js');
+            if (!active() || effects) return;
+            effects = IDE.openEffects({ root, api, t, esc, onClose: () => { effects = null; },
+                insert(source) {
+                    if (!active()) return;
+                    layout.editor();
+                    getEditor().insertLines(source);
+                }
+            });
         }
 
         function insertAsset() {
@@ -484,6 +506,7 @@
             }
         }, options);
         root.addEventListener('pointerdown', event => { if (!list.contains(event.target)) close(); }, options);
-        return { refresh, mark, keep, canInsertAsset, insertAsset, dispose: () => controller.abort() };
+        return { refresh, mark, keep, canInsertAsset, insertAsset, insertEffect, closeEffects,
+            dispose() { closeEffects(); controller.abort(); } };
     };
 })();

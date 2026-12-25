@@ -13,7 +13,7 @@
         sprites: ['koigarden', 'prismpass', 'silksky'],
         network: ['webjson', 'webxml', 'socketlab'],
         performance: ['pulse', 'swarm', 'cascade', 'raycores'],
-        games: ['eisenflut', 'phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
+        games: ['emberward', 'riftrush', 'eisenflut', 'phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
         world: ['aether', 'orrery', 'neoncity', 'voxelflight', 'raytracer'],
         devices: ['mirrors', 'aiadventure', 'notegalaxy', 'subtitles', 'lens', 'cmdbridge', 'firstlight', 'nightwire', 'wildtype'],
         graphics: ['lightworks', 'mandelbrot', 'life', 'stargarden', 'zxspectrum', 'c64', 'pico8'],

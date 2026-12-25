@@ -10,7 +10,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
-- `node scripts/wasbas/test-effects-browser.mjs` compiles the full 2D and 3D effect catalogues in Release. Use Chrome with WebGL2. Check 30 distinct frames per device, a clean following frame, draw order, camera, opacity and occlusion by opaque geometry.
+- `node scripts/wasbas/test-effects-browser.mjs` compiles the full 2D and 3D effect catalogues in Release. It also replays both games through pause, loss, restart and victory on the synthetic clock. Use Chrome with WebGL2. Check 30 distinct frames per device, a clean following frame, draw order, camera, opacity and occlusion by opaque geometry. Pass `--thumbnails` to refresh both 5 × 6 WebP sheets for the effect editor from the WebGL frames. Run `node scripts/wasbas/test-runner-unit.mjs` to compare preset order, arguments and preview messages with the BASIC catalogue.
 - `node scripts/wasbas/test-g3d-unit.mjs` runs the bundled Three.js loader and mixer offline. Check independent bones on copies, reverse and one-shot playback, finished poses and resource release. The server's `TestWasBasLibraryBrowser` exercises a packaged Game Maker model in Chrome.
 
 - `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.

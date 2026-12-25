@@ -635,6 +635,8 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
     - Keys: W, A, S, D drive, Shift boosts, Space jumps, the left button fires the gun, E or the right button the cannon, Q or the middle button marks targets for missiles, F fires the nova, Esc pauses and M switches the music.
   - 62, Lightworks 2D (`lightworks`) lets you preview 30 effects, replay a burst and change size, tint and density.
   - 63, Aether 3D (`aether`) presents 30 effects on an illuminated stage. Drag to orbit and press Space to freeze the animation.
+  - 64, Ember Ward (`emberward`) is a 2D arena game. Hold the pointer to aim and shoot or use Left, Right and Z. Defend the core through three waves. Tap it or press Space to release a charged nova.
+  - 65, Rift Rush (`riftrush`) is a 3D three-lane flight game. Touch a lane or use the arrow keys to collect cyan rings and dodge red cores. Press Space or touch the top bar to spend three energy cells on a shield. Survive 32 gates. In both games P pauses and Enter resumes or restarts after the result.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -812,6 +814,8 @@ The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their 
 - Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
 
 ### Built-in effects (wb_fx.stamp)
+
+In an editable client BASIC file, put the cursor on a line inside the frame loop. Open **Effect editor** beside **Insert asset**, choose 2D or 3D, then choose a thumbnail or use the compact selector. The scene runs a separate BASIC preview at 640 × 360. Use the sliders or enter numbers, and enable the custom tint to replace the preset palette. Drag **Time** to sample a still frame. **Live** restores the automatic clock (age -1). **Insert command** writes the displayed line as one editor change. Place 2D calls before `Flip` and 3D calls before `RenderWorld` with a camera facing the effect. The preview does not load the project's camera, assets or saved data.
 
 Use `Effect2D "fire", x, y` in the frame loop or `Effect3D "spellcast", x, y, z` before `RenderWorld`. Both accept optional size, age in seconds, tint, particle density, playback speed, rotation in degrees, opacity and seed. Pass time since impact as age for a single burst. The default clock loops. `EffectName2D(i)` and `EffectName3D(i)` enumerate the two catalogues from 1 to 30. The [handbook reference](wasbas-manual/en/ref/e.md) lists the names, units and limits.
 

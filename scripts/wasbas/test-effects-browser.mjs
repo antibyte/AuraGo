@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { launchChrome } from '../wasbas-manual/chrome.mjs';
-import { REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES, VENDOR_DIR } from './node-host.mjs';
+import { REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES, VENDOR_DIR, runModule } from './node-host.mjs';
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'wasbas-effects-'));
 
@@ -53,7 +53,7 @@ ${visibility}
   return readFileSync(wasm);
 }
 
-async function render(base64, canvas2d) {
+async function render(base64, canvas2d, thumbnails) {
   const R = globalThis.WasBasRuntime;
   const canvas = document.createElement('canvas');
   const device = canvas2d ? R.createCanvasDevice(canvas) : R.createWebGLDevice(canvas);
@@ -69,6 +69,11 @@ async function render(base64, canvas2d) {
   copy.height = 192;
   const ctx = copy.getContext('2d', { willReadFrequently: true });
   const frames = [];
+  const sheet = document.createElement('canvas');
+  sheet.width = 5 * 96;
+  sheet.height = 6 * 72;
+  const tiles = sheet.getContext('2d');
+  tiles.imageSmoothingQuality = 'high';
   let status = ex.wb_main();
   while (status === 1) {
     if (host.pending.kind === 'flip') {
@@ -81,6 +86,9 @@ async function render(base64, canvas2d) {
         if (rgb > 48) lit++;
         checksum = (Math.imul(checksum, 31) + rgb) | 0;
       }
+      if (thumbnails && frames.length < 30) {
+        tiles.drawImage(copy, (frames.length % 5) * 96, Math.floor(frames.length / 5) * 72, 96, 72);
+      }
       frames.push({ lit, checksum });
       if (!canvas2d && device.context().getError()) throw new Error('WebGL error at frame ' + frames.length);
     }
@@ -89,7 +97,7 @@ async function render(base64, canvas2d) {
     status = ex.wb_resume();
   }
   if (host.g3d) R.g3dRender.dispose(host.g3d);
-  return frames;
+  return { frames, image: thumbnails && sheet.toDataURL('image/webp', 0.92) };
 }
 
 async function check(browser, bytes, label, canvas2d = false) {
@@ -102,7 +110,8 @@ async function check(browser, bytes, label, canvas2d = false) {
     assert.equal(list.some(row => row.file === 'effects.js'), true);
     assert.equal(list.some(row => row.dir === 'vendor'), label === '3D');
     for (const { dir, file } of list) await load(dir === 'vendor' ? VENDOR_DIR : RUNTIME_DIR, file);
-    const frames = await page.evaluate(`(${render})('${bytes.toString('base64')}',${canvas2d})`, 120000);
+    const thumbs = !canvas2d && process.argv.includes('--thumbnails');
+    const { frames, image } = await page.evaluate(`(${render})('${bytes.toString('base64')}',${canvas2d},${thumbs})`, 120000);
     assert.deepEqual(page.errors, []);
     assert.equal(frames.length, 33);
     const [before, after] = frames.splice(31);
@@ -116,13 +125,63 @@ async function check(browser, bytes, label, canvas2d = false) {
     assert.equal(frames.pop().lit, 0, label + ' leaked into the next frame');
     frames.forEach(({ lit }, index) => assert.ok(lit > 8, label + ' blank preset ' + (index + 1)));
     assert.equal(new Set(frames.map(f => f.checksum)).size, 30, label + ' duplicate frames');
+    if (thumbs) {
+      assert.match(image, /^data:image\/webp;base64,/);
+      const filename = label === '3D' ? 'wasbas-effects-3d.webp' : 'wasbas-effects-2d.webp';
+      writeFileSync(path.join(REPO_ROOT, 'ui', 'img', filename), Buffer.from(image.split(',')[1], 'base64'));
+    }
     console.log(label + ': 30 distinct effects, clean next frame and correct visibility');
   } finally {
     await page.close();
   }
 }
 
+// Drive the unmodified Release games on the headless 60 Hz clock. Check
+// gameplay outcomes separately from the short command-by-command goldens.
+async function playGame(id, lost, won) {
+  const wasm = path.join(tmp, id + '.wasm');
+  execFileSync('go', ['run', './cmd/wasbas-dev', 'build', '--profile', 'release', '-o', wasm,
+    'internal/wasbas/examples/' + id], { cwd: REPO_ROOT });
+  const bytes = readFileSync(wasm);
+  const event = (frame, key, hold = 1) => ({ frame, key, hold });
+  const play = async (maxFrames, ...events) => {
+    const result = await runModule(bytes, {
+      maxFrames, recordCommands: true, keyEvents: [event(0, 'ENTER'), ...events],
+    });
+    assert.equal(result.stop, 'frame_limit', id + ': ' + JSON.stringify(result.error || result.detail));
+    return result.commands.last.filter(c => c.name === 'wb_gfx.draw_text').map(c => c.args[2]);
+  };
+  assert.ok((await play(20, event(5, 'P'))).includes('PAUSED'), id + ' did not pause');
+  assert.ok((await play(1300)).includes(lost), id + ' should lose without input');
+  const restarted = await play(1320, event(1302, 'ENTER'));
+  assert.ok(!restarted.includes(lost) && restarted.includes('0'), id + ' did not reset the score');
+  if (id === 'emberward') {
+    const nova = Array.from({ length: 48 }, (_, i) => event(175 + 51 * i, 'SPACE'));
+    const end = await play(2850, event(2, 'Z', 2800), event(2, 'RIGHT', 2800), ...nova);
+    assert.ok(end.includes(won), 'lance and nova did not clear the three waves');
+  } else {
+    let lane = 0, seconds = 0;
+    const turns = [];
+    // Follow every cyan gate, including two-lane switches as speed increases.
+    for (let n = 0; n < 32; n++) {
+      const target = (n * 7 + Math.floor(n / 3) + 2) % 3 - 1;
+      let frame = Math.round(seconds * 60) + 6;
+      while (lane !== target) {
+        turns.push(event(frame, lane < target ? 'RIGHT' : 'LEFT'));
+        lane += Math.sign(target - lane);
+        frame += 5;
+      }
+      seconds += 16 / (10.8 + n * 0.26);
+    }
+    const end = await play(2440, ...turns);
+    assert.ok(end.includes(won) && end.includes('15000'), 'expected all 32 rings and the max combo score');
+  }
+  console.log(id + ': pause, defeat, restart and victory OK');
+}
+
 try {
+  await playGame('emberward', 'CORE LOST', 'WARD SECURED');
+  await playGame('riftrush', 'HULL BREACH', 'RIFT CLEARED');
   const two = program(false);
   const three = program(true);
   const browser = await launchChrome();

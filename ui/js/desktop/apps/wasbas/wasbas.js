@@ -15,12 +15,13 @@
     const NODE_NAMES = [
         'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
-        'console-host', 'insert-asset', 'mic', 'cam', 'server', 'install', 'export', 'play', 'ready'
+        'console-host', 'insert-effect', 'insert-asset', 'mic', 'cam', 'server', 'install', 'export', 'play', 'ready'
     ];
     const instances = new Map();
     let uidCounter = 0;
     let manualNamesPromise = null;
     const ICONS = {
+        effect: '<path d="M1 3h7v2H5v2h3v2H5v4H3V5H1zm7.6 3H11l1.5 2.2L14 6h2l-2.4 3.4L16 13h-2.4l-1.3-2.2-1.5 2.2H8.5l2.7-3.6zM12 0l.7 1.8L15 2.5l-2.3.7L12 5l-.7-1.8L9 2.5l2.3-.7z"/>',
         agent: '<path d="M7 1l1.8 5.2L14 8l-5.2 1.8L7 15l-1.8-5.2L0 8l5.2-1.8zM13 0l.8 2.2L16 3l-2.2.8L13 6l-.8-2.2L10 3l2.2-.8z"/>',
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
         server: '<path fill-rule="evenodd" d="M1 1h14v6H1zm1.5 1.5v3h11v-3zM4 3.2h1.7v1.6H4zM1 9h14v6H1zm1.5 1.5v3h11v-3zM4 11.2h1.7v1.6H4z"/>',
@@ -186,7 +187,7 @@
             agentTools: panel.tools, onThreads: info => threads.show(info), micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n'), camButton: nodes.cam, onCamError: () => onStdout('\n' + t('wasbas.run.cam_failed') + '\n'), modelStatus: models });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
-        const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
+        const library = IDE.createLibrary({ root, nodes, ctx, api, state, projects, t, esc, readonly, readStore, writeStore,
             act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept, assetRoot, layout, getEditor: () => editor });
         const agent = IDE.createAgent({ root, api, t, esc, state, openSource, runner });
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
@@ -287,6 +288,7 @@
                 '<div class="wb-designer" data-wb="designer"></div>' +
                 '<div class="wb-main">' +
                 '<div class="wb-tabs-row"><div class="wb-tabs" role="tablist" data-wb="tabs" aria-label="' + label + '"></div>' +
+                toolButton('insert-effect', t('wasbas.effects.title'), t('wasbas.effects.title'), 'effect') +
                 toolButton('insert-asset', t('wasbas.assets.insert'), t('wasbas.assets.insert'), 'asset') +
                 iconButton('new-file', t('wasbas.project.new_file')) + '</div>' +
                 '<div class="wb-editor-host" data-wb="editor" hidden></div>' +
@@ -460,6 +462,8 @@
             nodes.save.hidden = !!p?.preview && !readonly;
             root.querySelector('[data-wb="keep"]').hidden = readonly || !p?.preview;
             nodes.save.disabled = readonly || !p || (!p.preview && !dirtyBuffers().length);
+            nodes['insert-effect'].hidden = readonly;
+            nodes['insert-effect'].disabled = !library.canInsertAsset();
             nodes['insert-asset'].hidden = readonly;
             nodes['insert-asset'].disabled = !library.canInsertAsset();
             nodes['new-file'].disabled = readonly || !p || !!p.single || !!p.preview;
@@ -614,6 +618,7 @@
             if (runner.isRunning()) runner.stop();
             consolePanel.clear();
             panel.reset();
+            library.closeEffects();
             exporter.dispose();
             state.pendingDesign = false;
             designer.reset();
@@ -955,6 +960,7 @@
             const target = event.target && event.target.closest ? event.target.closest('[data-wb]') : null;
             if (!target || target.disabled || state.disposed) return;
             if (target === nodes.run || target === nodes.play) act(runProgram);
+            else if (target === nodes['insert-effect']) act(library.insertEffect);
             else if (target === nodes['insert-asset']) act(library.insertAsset);
             else if (target === nodes.server) act(panel.open);
             else if ((target === nodes.export || target === nodes.install) && state.project) act(() => exporter.open({

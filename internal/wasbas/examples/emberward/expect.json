@@ -1,0 +1,26 @@
+{
+  "frames": 6,
+  "max_steps": 15000000,
+  "key_events": [
+    {
+      "frame": 1,
+      "key": "ENTER",
+      "hold": 1
+    },
+    {
+      "frame": 2,
+      "key": "Z",
+      "hold": 1
+    },
+    {
+      "frame": 3,
+      "key": "SPACE",
+      "hold": 1
+    },
+    {
+      "frame": 5,
+      "key": "P",
+      "hold": 1
+    }
+  ]
+}

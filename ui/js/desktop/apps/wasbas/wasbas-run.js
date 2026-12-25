@@ -944,9 +944,9 @@
             closeDevicePort();
             const channel = typeof MessageChannel === 'function' ? new MessageChannel() : null;
             devicePort = channel && channel.port1;
-            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store, ...(channel ? { devicePort: channel.port2 } : {}) }, channel ? [wasm, channel.port2] : [wasm]);
+            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL, ...(hostInfo ? { hostInfo } : {}), store: loaded.store, ...(o.effectValues ? { effectValues: o.effectValues() } : {}), ...(channel ? { devicePort: channel.port2 } : {}) }, channel ? [wasm, channel.port2] : [wasm]);
             if (loaded.failed) reportStoreError(currentRunId);
-            focus();
+            if (!o.effectValues) focus();
         }
 
         // stop asks the runner to stop and resolves on its wb:exit, or after STOP_FALLBACK_MS by replacing the
@@ -1042,6 +1042,9 @@
             restart: restart,
             focus: focus,
             fullscreen: fullscreen,
+            updateEffect() {
+                if (running && o.effectValues) post({ type: 'wb:effect-values', runId: currentRunId, effectValues: o.effectValues() });
+            },
             isRunning: () => running || building,
             previewId: () => previewId,
             openPreview,
