@@ -29,7 +29,7 @@
 
     // A program that was started a moment ago and does not listen yet.
     function portMayCome() {
-        return !!state.runStarting || activeRuns().some(run => runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS && !studioPorts().some(entry => entry.run_id === run.id));
+        return !!state.runStarting || portRuns().some(run => runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS && !studioPorts().some(entry => (entry.run_id || entry.debug_session) === run.id));
     }
 
     // Asks for the address of a page. wanted() says whether anybody still waits for it, waits() is called while the program is
@@ -133,19 +133,20 @@
         const now = runOfPort(portEntry(port));
         if (now) return now;
         const keys = rememberedPortOffers();
-        return studioRuns().find(run => keys.includes(portOfferKey(state.workspaceId, run, port))) || null;
+        return [...debuggedRuns(), ...studioRuns()].find(run => keys.includes(portOfferKey(state.workspaceId, run, port))) || null;
     }
 
     // The ways on as buttons { id, icon, label, run }, for the names portErrorInfo() gives. Without the program of the port only
     // retry() is left, which does again what has failed.
     function portSteps(wanted, port, retry, run = lastRunOfPort(port)) {
-        const known = run && findRun(run.id);
+        const known = run && (run.debugged ? null : findRun(run.id));
+        const debugged = run && run.debugged;
         const again = { id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: retry };
         const steps = {
             retry: again,
             reopen: { ...again, id: 'reopen', label: tr('codeStudio.portReopen', 'Open again') },
-            start: known && !RUNS.isActive(known) && canStartAgain(known) ? { id: 'start', icon: 'run', label: tr('codeStudio.startRun', 'Run'), run: () => startAgain(known) } : null,
-            output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : null,
+            start: known && !RUNS.isActive(known) && canStartAgain(known) ? { id: 'start', icon: 'run', label: tr('codeStudio.startRun', 'Run'), run: () => startAgain(known) } : debugged && !RUNS.isActive(run) && debugged.can.restart ? { id: 'start', icon: 'debug', label: tr('codeStudio.debugAgain', 'Debug again'), run: () => debugged.restart() } : null,
+            output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : debugged ? { id: 'output', icon: 'debug-console', label: tr('codeStudio.portOutput', 'View output'), run: () => showView('debug-console', { focus: true }) } : null,
             'sign-in': { id: 'sign-in', icon: 'user', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }
         };
         // Once the program has started again, the page comes by itself.

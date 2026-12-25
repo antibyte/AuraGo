@@ -100,8 +100,8 @@
             ...PORT_ROW_ACTIONS.map(([id, icon, label, act]) => ({ icon, label: label(), disabled: id !== 'copy' && !!reason, reason, run: () => act(port) })),
             ...(run ? [
                 { type: 'separator' },
-                { icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(run.id, { focus: true }) },
-                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
+                { icon: run.debugged ? 'debug-console' : 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => (run.debugged ? showView('debug-console', { focus: true }) : showRun(run.id, { focus: true })) },
+                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => (run.debugged ? run.debugged.stop() : stopStudioRun(run)) }
             ] : [])
         ];
     }

@@ -155,6 +155,7 @@
         'debug-mute': ['mute breakpoints', 'disable breakpoints', 'haltepunkte ausschalten', 'alle haltepunkte aus'],
         'debug-clear': ['delete breakpoints', 'remove all breakpoints', 'haltepunkte löschen', 'alle haltepunkte entfernen'],
         'debug-show': ['debugger', 'variables', 'call stack', 'variablen', 'aufrufliste', 'debug-ansicht'],
+        'debug-console-filter': ['filter output', 'search the console', 'ausgabe filtern', 'konsole durchsuchen'],
         'debug-console-show': ['debug console', 'debug output', 'repl', 'debug-konsole', 'debug-ausgabe'],
         'debug-values': ['inline values', 'values in code', 'werte im code', 'variablen im code'],
         'port-open': ['open port', 'forward port', 'localhost', 'port öffnen', 'port weiterleiten', 'server im browser'],

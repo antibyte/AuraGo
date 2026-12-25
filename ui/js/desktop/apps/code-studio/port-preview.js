@@ -26,13 +26,13 @@
     // phase: empty, loading, ready or error. program: who listened when the page was loaded, { entry, owner, name }.
     // cover: null, 'starting', 'silent', 'ended', 'other' or 'restarts'. trouble: what portTrouble() says. gone: nobody listened
     // after it. alone: loaded without anybody asking. tries: such loads in a row. steadyAt: when the page had finished loading.
-    // late: the program is not there yet, and that was said. notes: what was said beside the page. lookedAt: when a message
+    // late: the program is not there yet, and that was said. sawPause, outlasted: see debug-ports.js. notes: what was said beside the page. lookedAt: when a message
     // has led to a look at the list. guard: guardPortKeyboard().
     // path: as it was asked for; the page may have gone elsewhere since. line: see port-info.js.
     function newPortPage(port = 0) {
         return {
             port, path: '/', mode: '', limits: [], expiresAt: 0, phase: 'empty', busy: false, program: null, cover: null, trouble: null, gone: false, line: null,
-            frame: null, next: null, guard: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0,
+            frame: null, next: null, guard: null, turn: 0, alone: false, tries: 0, late: false, sawPause: false, outlasted: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0,
             notes: new Set(), lookedAt: -Infinity
         };
     }
@@ -82,7 +82,7 @@
         const known = reuse && page.frame && page.mode !== 'gateway' && page.expiresAt > Date.now() ? { url: page.frame.getAttribute('src'), mode: page.mode, limits: page.limits, expires_at: new Date(page.expiresAt).toISOString() } : null;
         stopPortWait(page);
         dropPortFrame(page, 'next');
-        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries + 1 : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now(), steadyAt: 0 });
+        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries + 1 : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now(), steadyAt: 0, sawPause: portPageIsPaused(page), outlasted: false });
         if (!alone) page.notes.clear();
         drawPortPage();
         try {
@@ -196,6 +196,7 @@
             drawPortPage();
             return;
         }
+        if (portPageOutlasts(page, trouble.code)) return;
         const tired = portPageIsTired(page);
         // The address was old, and nobody can know that before.
         if (trouble.code === 'port_expired' && page.reused && !tired) {
@@ -295,7 +296,7 @@
         }
         const now = portProgramNow(page.port);
         // Another run was started by somebody.
-        if (now && page.program && page.program.entry && now.entry.run_id !== page.program.entry.run_id) page.tries = 0;
+        if (now && page.program && page.program.entry && (now.entry.run_id !== page.program.entry.run_id || now.entry.debug_session !== page.program.entry.debug_session)) page.tries = 0;
         const what = PORTS.whatHappened(page.program || { entry: null }, now && now.entry, now ? now.owner : '');
         if (page.phase === 'error') {
             if (!PORTS.portErrorInfo(waiting).waits || book.askedAt < page.trouble.at) return;
@@ -311,7 +312,7 @@
     // Why nobody listens: the program is just starting, it runs and has closed the port, or it has ended.
     function silenceOf(page) {
         const owner = page.program ? page.program.owner : '';
-        const run = activeRuns().find(item => PORTS.ownerOf(null, item) === owner);
+        const run = portRuns().find(item => PORTS.ownerOf(null, item) === owner);
         if (state.runStarting || run && runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS) return 'starting';
         return run ? 'silent' : 'ended';
     }
@@ -470,7 +471,7 @@
             other: tr('codeStudio.portCoverOther', '{{name}} answers on port {{port}} now.', { name, port: page.port }),
             restarts: tr('codeStudio.portCoverRestarts', '{{name}} keeps restarting. The preview waits a moment before it reloads.', { name })
         };
-        const run = page.program && studioRuns().find(item => PORTS.ownerOf(null, item) === page.program.owner);
+        const run = page.program && [...debuggedRuns(), ...studioRuns()].find(item => PORTS.ownerOf(null, item) === page.program.owner);
         const steps = {
             starting: [], silent: portSteps(['output'], page.port, reloadPortPage, run), ended: portSteps(['start'], page.port, reloadPortPage, run),
             other: [{ id: 'open', icon: 'preview', label: tr('codeStudio.searchOpenResult', 'Open'), run: () => loadPortPage() }],

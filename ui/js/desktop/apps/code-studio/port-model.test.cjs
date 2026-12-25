@@ -137,11 +137,13 @@ test('addresses of the workspace itself', () => {
 
 test('what the server lists is read with care', () => {
     const list = PORTS.readPorts([{ port: 8080, pid: 12, process: 'node\u202e\n', run_id: 'r1', addresses: ['127.0.0.1'] }, { port: '80' }, { port: 0 }, { port: 70000 }, null, { port: 8080, process: 'twice' }, { port: 22 }]);
-    assert.deepEqual(plain(list), [{ port: 22, pid: 0, process: '', run_id: '', addresses: [] }, { port: 8080, pid: 12, process: 'node', run_id: 'r1', addresses: ['127.0.0.1'] }]);
+    assert.deepEqual(plain(list), [{ port: 22, pid: 0, process: '', run_id: '', debug_session: '', addresses: [] }, { port: 8080, pid: 12, process: 'node', run_id: 'r1', debug_session: '', addresses: ['127.0.0.1'] }]);
+    assert.equal(PORTS.readPorts([{ port: 80, debug_session: 'd1' }])[0].debug_session, 'd1');
+    assert.equal(PORTS.readPorts([{ port: 80, debug_session: 1 }])[0].debug_session, '');
     for (const nothing of [null, undefined, {}, 'x']) assert.deepEqual(plain(PORTS.readPorts(nothing)), []);
 });
 
-const entry = (port, more) => ({ port, pid: 10, process: 'node', run_id: '', addresses: ['127.0.0.1'], ...more });
+const entry = (port, more) => ({ port, pid: 10, process: 'node', run_id: '', debug_session: '', addresses: ['127.0.0.1'], ...more });
 
 test('what has come, gone and started again', () => {
     const before = [entry(80), entry(90), entry(100)];
@@ -160,6 +162,7 @@ test('a restart is no stranger, and somebody else is', () => {
     assert.equal(now({ run_id: 'r1' }, page.owner), 'same');
     assert.equal(now({ run_id: 'r2' }, PORTS.ownerOf(entry(80), { id: 'r2', entry: '|npm:dev', name: 'dev' })), 'again', 'a new container can give the same pid');
     assert.equal(now({ run_id: 'r1', pid: 11 }, page.owner), 'again', 'the program has restarted itself');
+    assert.equal(now({ debug_session: 'd1' }, PORTS.ownerOf(entry(80), { id: 'd1', entry: '|npm:dev', name: 'dev' })), 'again', 'the same entry at the debugger');
     assert.equal(now({ run_id: 'r3', pid: 11 }, PORTS.ownerOf(entry(80), { id: 'r3', entry: '|npm:other', name: 'other' })), 'other');
     assert.equal(now({ pid: 11 }, PORTS.ownerOf(entry(80, { process: 'python3' }), null)), 'other');
     assert.equal(PORTS.whatHappened({ entry: null, owner: '' }, entry(80), 'x'), 'same', 'the first look at it');

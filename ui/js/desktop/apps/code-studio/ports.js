@@ -1,9 +1,10 @@
     // The ports the programs of a workspace listen on. The list belongs to the workspace, like the runs, so there is one for all
     // windows. port-model.js decides what it means, port-open.js opens a page. For the other parts:
-    //   studioPorts()           { port, addresses, pid, process, run_id } of GET /ports by number, as far as known
+    //   studioPorts()           { port, addresses, pid, process, run_id, debug_session } of GET /ports by number, as far as known
+    //   runOfPort(entry)        the run behind it, or what is debugged in the form of a run, see debug-ports.js
     //   portsOfRun(runId)       the numbers of the ports of a run that are worth an offer, the one its output has named first,
     //                           [] while there is none. Databases and the ports of debuggers are not among them
-    //   notePortsIn(run, bytes) a run has written this: an address in it means that its port is there at any moment
+    //   notePortsIn(run, bytes) a run has written this: an address in it means that its port is there at any moment. Or text
     //   event 'ports'           the list or what is known about it has changed. { ports }
     //
     // Nobody tells when a port opens, so the server is asked, but only while somebody would see the answer: a program runs, the
@@ -34,7 +35,7 @@
 
     function portEntry(port) { return studioPorts().find(entry => entry.port === port) || null; }
 
-    function runOfPort(entry) { return entry && entry.run_id ? findRun(entry.run_id) : null; }
+    function runOfPort(entry) { return !entry ? null : entry.run_id ? findRun(entry.run_id) : debuggedRun(entry.debug_session); }
 
     // The program behind a port as people know it.
     function portProgram(entry) {
@@ -46,7 +47,7 @@
 
     function offeredEntries(run) {
         const named = namedPorts(run);
-        return PORTS.offeredFirst(studioPorts().filter(entry => entry.run_id === run.id && PORTS.isOffered(entry, run, named)), named);
+        return PORTS.offeredFirst(studioPorts().filter(entry => (entry.run_id || entry.debug_session) === run.id && PORTS.isOffered(entry, run, named)), named);
     }
 
     function portsOfRun(runId) {
@@ -55,7 +56,7 @@
     }
 
     // Of all programs, the one that was started last first.
-    function offeredPorts() { return activeRuns().flatMap(offeredEntries); }
+    function offeredPorts() { return portRuns().flatMap(offeredEntries); }
 
     /* ---- Asking ---- */
 
@@ -63,7 +64,7 @@
 
     function portsAreWanted(id) {
         const windows = document.hidden ? [] : windowsOnWorkspace(id).filter(window => window.booted);
-        return windows.length > 0 && (runBook(id).runs.some(RUNS.isActive) || windows.some(window => runWithInstance(window, portsAreShown)));
+        return windows.length > 0 && (portRuns(id).length > 0 || windows.some(window => runWithInstance(window, portsAreShown)));
     }
 
     // Asks when it is time, or at once. Called whenever something could have changed that.
@@ -182,18 +183,19 @@
     });
 
     // Its ports have ended with it. Nobody has to be asked for that.
-    on('run-exit', ({ run }) => {
-        if (!run) return;
+    on('run-exit', ({ run }) => { if (run) forgetPortsOf(run.id, entry => entry.run_id === run.id); });
+
+    function forgetPortsOf(id, isItsOwn) {
         const book = portBook();
-        const ports = book.ports.filter(entry => entry.run_id !== run.id);
+        const ports = book.ports.filter(entry => !isItsOwn(entry));
         book.turn += 1;
-        book.output.delete(run.id);
+        book.output.delete(id);
         if (ports.length === book.ports.length) return;
         Object.assign(book, { ports, askedAt: performance.now() });
         offerNewPort(state.workspaceId, book);
         tellPorts(state.workspaceId);
         checkPortPages(state.workspaceId);
-    });
+    }
 
     function notePortsIn(run, bytes) {
         const id = state.workspaceId;
@@ -202,12 +204,12 @@
         if (!read) book.output.set(run.id, read = { bytes: 0, tail: '', named: new Set(), decoder: new TextDecoder() });
         if (read.bytes > PORT_OUTPUT_MAX || read.named.size > PORT_NAMES_MAX) return;
         read.bytes += bytes.length;
-        const text = read.tail + read.decoder.decode(bytes.subarray(0, PORT_OUTPUT_PART), { stream: true });
+        const text = read.tail + (typeof bytes === 'string' ? bytes.slice(0, PORT_OUTPUT_PART) : read.decoder.decode(bytes.subarray(0, PORT_OUTPUT_PART), { stream: true }));
         read.tail = text.slice(-PORT_OUTPUT_TAIL);
         const named = PORTS.portsIn(text).filter(port => !read.named.has(port));
         if (!named.length) return;
         named.forEach(port => read.named.add(port));
-        if (!RUNS.isActive(findRun(run.id))) return;
+        if (!RUNS.isActive(run.debugged ? run : findRun(run.id))) return;
         if (named.every(portEntry)) {
             if (offerNewPort(id, book)) tellPorts(id);
             return;
@@ -251,7 +253,7 @@
             const before = book.offer;
             const offered = offeredPorts();
             const keyOf = entry => portOfferKey(id, runOfPort(entry), entry.port);
-            if (before && !offered.some(entry => entry.port === before.port && entry.run_id === before.run)) endPortOffer(book);
+            if (before && !offered.some(entry => entry.port === before.port && runOfPort(entry).id === before.run)) endPortOffer(book);
             const fresh = rememberPortOffers(offered.map(keyOf));
             const entry = offered.find(item => fresh.includes(keyOf(item)) && isWorthSaying(item));
             if (entry) makePortOffer(id, book, entry);
@@ -269,7 +271,7 @@
 
     function makePortOffer(id, book, entry) {
         endPortOffer(book);
-        const offer = { port: entry.port, run: entry.run_id, text: portOfferText(entry), timer: 0 };
+        const offer = { port: entry.port, run: runOfPort(entry).id, text: portOfferText(entry), timer: 0 };
         offer.timer = setTimeout(() => {
             if (book.offer !== offer) return;
             endPortOffer(book);

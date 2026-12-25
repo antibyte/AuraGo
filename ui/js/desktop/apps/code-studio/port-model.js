@@ -129,11 +129,12 @@
         const seen = new Set();
         return (Array.isArray(list) ? list : []).filter(entry => entry && isPort(entry.port) && !seen.has(entry.port) && seen.add(entry.port)).map(entry => ({
             port: entry.port, pid: Number(entry.pid) || 0, process: cleanLabel(entry.process), run_id: typeof entry.run_id === 'string' ? entry.run_id : '',
+            debug_session: typeof entry.debug_session === 'string' ? entry.debug_session : '', // never both
             addresses: (Array.isArray(entry.addresses) ? entry.addresses : []).map(address => cleanLabel(address))
         })).sort((a, b) => a.port - b.port);
     }
 
-    function sameProcess(a, b) { return a.pid === b.pid && a.run_id === b.run_id; }
+    function sameProcess(a, b) { return a.pid === b.pid && a.run_id === b.run_id && a.debug_session === b.debug_session; }
 
     // came, went: entries. again: those of the ports another process listens on now. changed: anything is different at all.
     function diffPorts(before, after) {
