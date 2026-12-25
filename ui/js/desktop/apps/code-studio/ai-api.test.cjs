@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const models = {};
-['ai-model.js', 'sensitive-model.js'].forEach(name => vm.runInNewContext(read(name), { window: models }));
+['ai-model.js', 'sensitive-model.js', 'aura-context-model.js'].forEach(name => vm.runInNewContext(read(name), { window: models, TextEncoder, TextDecoder }));
 
 // ai-api.js in a window. server(path, body, signal) is what api() would do.
 function studio(server, { settings = {}, readOnly = false } = {}) {
@@ -41,12 +41,12 @@ const key = ['-----BEGIN', 'PRIVATE KEY-----\n'].join(' ') + 'made up\n'; // In 
 function contextOf(path, content, selected = '') {
     const tab = { path, language: 'text' };
     return vm.runInNewContext(`(() => {
-        const state = { workspaceId: 'local', aura: { leftOut: '' }, openTabs: [tab] };
-        const activeTab = () => tab, isVirtualTab = () => false, codeStudioCursor = () => ({ line: 1, column: 1 }), codeStudioSelection = () => ({ text: selected }), editorValue = () => content;
-        const on = () => {}, emit = () => {};
+        const state = { workspaceId: 'local', aura: { leftOut: {} }, openTabs: [tab] };
+        const activeTab = () => tab, isSourceTab = () => true, codeStudioCursor = () => ({ line: 1, column: 1 }), codeStudioSelection = () => ({ text: selected }), editorValue = () => content;
+        const on = () => {}, emit = () => {}, tr = (_key, text) => text, problemsForFile = () => [], focusedEditorView = () => null, textTabOf = () => null, baseName = name => name;
         ${read('ai-api.js')}
         ${read('aura-context.js')}
-        return codeStudioAgentContext({ attachments: [{ kind: 'file', path: tab.path, text: content }] });
+        return collectAura({ attachments: [{ kind: 'file', path: tab.path, text: content }] }).context;
     })()`, { window: models, tab, content, selected });
 }
 

@@ -1190,6 +1190,8 @@
         outline: ['outline', 'structure', 'gliederung', 'struktur'],
         'git-panel': ['source control', 'git', 'commit', 'changes', 'versionskontrolle', 'änderungen', 'quellcodeverwaltung'],
         'agent-panel': ['chat', 'ai', 'assistant', 'agent', 'ask', 'ki', 'assistent', 'fragen'],
+        'aura-new': ['new chat', 'clear chat', 'new conversation', 'neuer chat', 'neues gespräch', 'neue unterhaltung'],
+        'aura-conversations': ['chats', 'chat history', 'conversations', 'gespräche', 'unterhaltungen', 'chatverlauf'],
         'html-preview': ['html preview', 'preview', 'live preview', 'markdown preview', 'csv table', 'svg preview', 'vorschau', 'markdown-vorschau', 'tabelle'],
         'view-source': ['svg source', 'open as text', 'show text', 'quelltext', 'als text öffnen', 'text anzeigen'],
         'view-picture': ['open as image', 'svg picture', 'als bild öffnen', 'bild anzeigen'],
@@ -4778,6 +4780,7 @@
         if (diffs.length) session.diffs = diffs;
         if (raw.diffMode === 'split' || raw.diffMode === 'unified') session.diffMode = raw.diffMode;
         if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
+        if (typeof raw.conversation === 'string' && /^[a-z0-9]{8,32}$/.test(raw.conversation)) session.conversation = raw.conversation; // The one with Aura that is shown.
         return session;
     }
 
@@ -5093,6 +5096,7 @@
         state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
         restoreSplitPreference(session && session.split);
+        restoreAuraConversation(session && session.conversation);
         if (!arrives) return;
         const layout = session && session.layout ? LAYOUT_MODEL.sanitize(session.layout, studioWidth()) : state.layout;
         changeLayout(LAYOUT_MODEL.setScene(layout, startsWithPage(session) ? 'start' : ''), { save: false });
@@ -5147,7 +5151,7 @@
             ...besideSession(),
             openTabs: files.map(tab => tab.path), pinnedTabs: files.filter(tab => tab.pinned).map(tab => tab.path),
             activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(), diffs, diffMode: state.diffMode,
-            layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && !diffs.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
+            conversation: state.aura.conversationId, layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && !diffs.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
         };
         const written = JSON.stringify(session);
         if (written === state.sessionWritten) return;
@@ -7228,7 +7232,7 @@
 /* The rules for drafts: when an unsaved text is written, which drafts have to go, and which ones nobody has on screen. Pure functions, without storage and without DOM. Runs in the code-studio bundle (window.CodeStudioDraftsModel)
    and under node (drafts-model.test.cjs). The storage and the tabs are in drafts.js.
 
-   A draft: { key, kind: 'file' | 'commit', workspace, path, page, sha, eol, mixed, at, size, id }. page is the tab of the
+   A draft: { key, kind: 'file' | 'commit' | 'aura', workspace, path, page, sha, eol, mixed, at, size, id }. page is the tab of the
    browser, so that two of them with the same file do not write over each other. sha, eol and mixed belong to the version on
    disk that the text comes from. id is another one for every write: who wants to delete a draft has to name the one he has
    written or read, so that no window deletes what another one wrote later. The text is stored beside it. */
@@ -7285,8 +7289,8 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/drafts.js */
-    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, and every
-    // commit message, has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
+    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, every commit
+    // message and every message to Aura has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
     // while somebody goes on typing, and at once when the page is hidden or left. The copy goes when the text is on disk, taken
     // back or given up. The rules are in drafts-model.js.
     //
@@ -7513,7 +7517,7 @@
 
     function forgetWrittenDrafts() {
         instances.forEach(instance => {
-            [...instance.openTabs, instance.gitReview.messageDraft].forEach(owner => {
+            [...instance.openTabs, instance.gitReview.messageDraft, instance.aura.field].forEach(owner => {
                 if (!owner) return;
                 clearTimeout(owner.draftTimer);
                 owner.draftSince = 0;
@@ -7536,6 +7540,7 @@
             instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path), instance, tab); });
             const { messageDraft } = instance.gitReview;
             if (messageDraft && hasCommitText(instance)) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
+            if (hasAuraDraft(instance)) add(draftKey(instance, 'aura', String(instance.sessionPlace)), instance, instance.aura.field);
         });
         return owners;
     }
@@ -7588,7 +7593,7 @@
     function rewriteDraft(key) {
         (draftOwners().get(key) || []).slice(-1).forEach(({ instance, owner }) => {
             owner.draft = null;
-            runWithInstance(instance, () => (owner === instance.gitReview.messageDraft ? writeCommitDraft() : writeTabDraft(owner)));
+            runWithInstance(instance, () => (owner === instance.gitReview.messageDraft ? writeCommitDraft() : owner === instance.aura.field ? writeAuraDraft() : writeTabDraft(owner)));
         });
     }
 
@@ -7659,6 +7664,7 @@
     function writeWaitingDrafts() {
         state.openTabs.forEach(tab => { if (tab.draftSince) writeTabDraft(tab); });
         leaveCommitDraft();
+        leaveAuraDraft();
     }
 
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushDrafts(); });
@@ -7924,6 +7930,7 @@
     async function confirmWindowClose(instance) {
         if (!isLiveInstance(instance)) return true;
         cancelQuestions(instance); // This one takes the place of any other.
+        if (!await auraMayGo(instance, { closing: true })) return false;
         const given = new Map();
         const ok = await textMayGo(instance, () => instance.openTabs, {
             given, all: true,
@@ -7947,6 +7954,7 @@
             }
         });
         leaveCommitDraft();
+        leaveAuraDraft();
     }
 
     /* ---- Tabs ---- */
@@ -19382,10 +19390,11 @@
     }
 
     function draftLabel(draft) {
+        if (draft.kind === 'aura') return tr('codeStudio.auraMessage', 'Message to Aura');
         return draft.kind === 'commit' ? tr('codeStudio.gitMessage', 'Commit message') + (draft.path ? ': ' + draft.path : '') : codeStudioDesktopPath(draft.path);
     }
 
-    function draftNames(drafts) { return fileNames(drafts.map(draft => (draft.kind === 'commit' ? draftLabel({ kind: 'commit' }) : draft.path))); }
+    function draftNames(drafts) { return fileNames(drafts.map(draft => (draft.kind === 'file' ? draft.path : draftLabel({ kind: draft.kind })))); }
 
     // It counts again whenever a copy is written or deleted.
     function storedDraftsRow() {
@@ -19445,6 +19454,9 @@
         const { messageDraft } = state.gitReview;
         if (wanted && state.gitCommitMessage && !(messageDraft && messageDraft.draft)) followCommitDraft();
         else if (!wanted && messageDraft) forgetCopy(messageDraft);
+        const { field } = state.aura;
+        if (!wanted) forgetCopy(field);
+        else if (!field.draft) followAuraDraft();
     });
 
     function forgetCopy(owner) {
@@ -19689,13 +19701,13 @@
 
     // Why it cannot work now: { text, action } or null, action as in ai-model.js. feature: 'agent' for a task, 'ask' for a
     // question, or a route of ai-api.js; only a task needs the right to use the desktop. An older server does not tell about
-    // its model; then only the desktop counts.
+    // its model; then only the desktop counts. The budget is that of the routes: whether the chat still has one, the server says.
     function auraOutageOf(feature) {
         if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-settings' };
         const ai = state.containerInfo && state.containerInfo.ai;
         if (!ai) return null;
         if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-settings' };
-        if (ai.budget_blocked === true) return { text: tr('codeStudio.auraBudget', 'The budget for language models is used up.'), action: 'budget' };
+        if (ai.budget_blocked === true && AI_ROUTES[feature]) return { text: tr('codeStudio.auraBudget', 'The budget for language models is used up.'), action: 'budget' };
         return ai.available === false ? { text: tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'), action: 'provider' } : null;
     }
 
@@ -38368,8 +38380,11 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-context-model.js */
-// What goes along with a message to Aura: the chips, their limits and the search behind "@". Pure functions, see
-// aura-context-model.test.cjs.
+// What goes along with a message to Aura: the texts, their limits, what stays here because it holds credentials, the search
+// behind "@", and the place where code of an answer fits. Pure functions, see aura-context-model.test.cjs.
+//
+// Something that goes along: { kind: 'file' | 'range' | 'symbol' | 'problem' | 'diff' | 'output', path, from, to, label, text }.
+// hides(path, text) says whether a text may not leave the page.
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -38378,14 +38393,181 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    // The limits of the server, in bytes where they are about texts. It refuses a message with more than count or text, and cuts
+    // file and selection without a word; so the page cuts them itself and shows it.
+    const ROOM = { count: 20, text: 64 * 1024, file: 48000, selection: 24000, label: 200 };
+    const SYMBOL_CHARACTERS = 8000;
+    const OUTPUT_LINES = 200;
+    const PROBLEM_LINES = 40;
+    const LEAST = 1024; // Less than that of a text says nothing.
+    const WORKSPACE = '/workspace/';
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    function byteLength(text) { return encoder.encode(String(text || '')).length; }
+
+    // The start or the end of a text in at most max bytes, in whole lines when there is a line break in it.
+    function firstBytes(text, max) {
+        const bytes = encoder.encode(String(text || ''));
+        if (bytes.length <= max) return String(text || '');
+        let end = max;
+        while (end > 0 && (bytes[end] & 0xc0) === 0x80) end -= 1;
+        const cut = decoder.decode(bytes.subarray(0, end));
+        return cut.slice(0, cut.lastIndexOf('\n') + 1) || cut;
+    }
+
+    function lastBytes(text, max) {
+        const bytes = encoder.encode(String(text || ''));
+        if (bytes.length <= max) return String(text || '');
+        let start = bytes.length - max;
+        while (start < bytes.length && (bytes[start] & 0xc0) === 0x80) start += 1;
+        const cut = decoder.decode(bytes.subarray(start));
+        const line = cut.indexOf('\n');
+        return line >= 0 && line < cut.length - 1 ? cut.slice(line + 1) : cut;
+    }
+
+    function lastLines(text, count = OUTPUT_LINES) {
+        return String(text || '').replace(/\s+$/, '').split('\n').slice(-count).join('\n');
+    }
+
+    /* ---- What of it goes along ---- */
+
+    // For each item what the message will hold, { item, state, sent, bytes }. sent is null when nothing of it goes. state:
+    //   ''         all of it
+    //   'cut'      only a part of its text, because the message has no more room
+    //   'name'     only its name, for the same reason
+    //   'secret'   only its name, because its text holds credentials
+    //   'out'      nothing: the message has no place left for it
+    function prepare(items, hides) {
+        let room = ROOM.text;
+        return items.map((item, index) => {
+            if (index >= ROOM.count) return { item, state: 'out', sent: null, bytes: 0 };
+            const sent = named(item, hides);
+            const names = !!(sent.path || sent.label);
+            const text = String(item.text || '');
+            if (item.secret || hides(item.path || '', text)) return { item, state: 'secret', sent: names ? sent : null, bytes: 0 };
+            if (!text.trim()) return { item, state: names ? '' : 'out', sent: names ? sent : null, bytes: 0 };
+            let part = text;
+            let state = '';
+            if (byteLength(text) > room) {
+                const cut = item.kind === 'output' ? lastBytes : ['diff', 'problem'].includes(item.kind) ? firstBytes : null;
+                part = cut && room >= LEAST ? cut(text, room) : '';
+                state = part ? 'cut' : names ? 'name' : 'out';
+            }
+            const bytes = byteLength(part);
+            room -= bytes;
+            return { item, state, bytes, sent: state === 'out' ? null : part ? { ...sent, text: part } : sent };
+        });
+    }
+
+    // Where it comes from, in the form the server takes. A path outside of the workspace would make it refuse the whole message.
+    function named({ kind, path, from, to, label }, hides) {
+        const inside = typeof path === 'string' && path.startsWith(WORKSPACE) && !path.split('/').includes('..');
+        const words = Array.from(String(label || (path && !inside ? path : '')).replace(/\s+/g, ' ').trim()).slice(0, ROOM.label).join('');
+        const first = Math.floor(Number(from)) || 0;
+        const last = Math.floor(Number(to)) || 0;
+        return {
+            kind, ...(inside && { path }), ...(first > 0 && { from: first }), ...(first > 0 && last >= first && { to: last }),
+            ...(words && !hides('', words) && { label: words })
+        };
+    }
+
+    // The problems of a file as a compiler would print them.
+    function problemText(problems) {
+        const lines = problems.slice(0, PROBLEM_LINES).map(({ file, line, column, severity, message, source }) => (
+            `${String(file || '').replace(WORKSPACE, '')}:${line}:${column || 1}: ${severity || 'error'}: ${String(message || '').trim()}${source ? ` [${source}]` : ''}`));
+        if (problems.length > PROBLEM_LINES) lines.push(`(${problems.length - PROBLEM_LINES} more)`);
+        return lines.join('\n');
+    }
+
+    // A patch without the files that hold credentials: { text, left }, left are their names. The server would throw all of it away
+    // because of one of them.
+    function cleanDiff(diff, hides) {
+        const left = [];
+        const text = String(diff || '').split(/^(?=diff --git )/m).filter(part => {
+            const names = [...part.matchAll(/^(?:\+\+\+|---|rename from|rename to|copy from|copy to) (.+?)[\t\r]*$/gm)].map(match => match[1])
+                .concat((/^diff --git (.+?) (?="?b\/)(.+)$/m.exec(part) || []).slice(1))
+                .map(name => name.replace(/^"|"$/g, '').replace(/^[ab]\//, '')).filter(name => name !== '/dev/null');
+            if (!names.some(name => hides(name, '')) && !patchHides(part, hides)) return true;
+            left.push(names[names.length - 1] || '');
+            return false;
+        }).join('');
+        return { text, left: [...new Set(left)] };
+    }
+
+    // A sign stands before each line of a patch, so a key in it does not look like one. Old and new text are looked at alone, too.
+    function patchHides(part, hides) {
+        return part.split(/^(?=@@ )/m).slice(1).some(hunk => {
+            const lines = hunk.split('\n').slice(1);
+            return ['+-', '+', '-'].some(signs => hides('', lines.filter(line => line[0] === ' ' || (line && signs.includes(line[0]))).map(line => line.slice(1)).join('\n')));
+        });
+    }
+
+    /* ---- "@" ---- */
+
+    // The word behind an "@" that the caret stands in: { from, query }, or null. An "@" inside of a word, as in an address, is none.
+    function mentionAt(text, caret) {
+        const match = /(?:^|[\s([{"'`,;:])@([^\s@]{0,120})$/.exec(String(text || '').slice(0, caret));
+        return match ? { from: caret - match[1].length - 1, query: match[1] } : null;
+    }
+
+    // What stands in the message for something chosen: its short name, or its long one when the short one is taken already.
+    function mentionName(name, longName, taken) { return '@' + (taken.includes('@' + name) ? longName : name); }
+
+    // Does the message still name it? "@store.go" is not in "@store.gohtml", but it is in "@store.go."
+    function hasMention(text, mention) {
+        const value = String(text || '');
+        for (let at = value.indexOf(mention); at >= 0; at = value.indexOf(mention, at + 1)) {
+            const alone = !/^(?:[\p{L}\p{N}_/-]|\.[\p{L}\p{N}_])/u.test(value.slice(at + mention.length));
+            if (alone && (at === 0 || /[\s([{"'`,;:]/.test(value[at - 1]))) return true;
+        }
+        return false;
+    }
+
+    /* ---- Code of an answer ---- */
+
+    // Where a text stands, when it stands there exactly once: { from, to }, or null. A guessed place would destroy code.
+    function onlyPlace(text, part) {
+        if (!part || !part.trim()) return null;
+        const from = text.indexOf(part);
+        return from < 0 || text.indexOf(part, from + 1) >= 0 ? null : { from, to: from + part.length };
+    }
+
+    function commonIndent(lines) {
+        const indents = lines.filter(line => line.trim()).map(line => /^[ \t]*/.exec(line)[0]);
+        return indents.reduce((all, own) => {
+            let same = 0;
+            while (same < all.length && all[same] === own[same]) same += 1;
+            return all.slice(0, same);
+        }, indents[0] || '');
+    }
+
+    // The code of an answer in the form of the text it replaces: models give code back without the indentation that all of its lines
+    // had, and a code block has no line break at its end. atLineStart: the text begins with its line.
+    function fitCode(code, source, atLineStart) {
+        const first = atLineStart ? 0 : 1; // The start of the first line is not part of the text.
+        const lines = String(code || '').split('\n');
+        const old = source.split('\n').slice(first);
+        const wanted = commonIndent(old);
+        const given = commonIndent(lines.slice(first));
+        if (old.some(line => line.trim()) && wanted.startsWith(given)) {
+            const missing = wanted.slice(given.length);
+            for (let index = first; index < lines.length; index += 1) if (lines[index].trim()) lines[index] = missing + lines[index];
+        }
+        return lines.join('\n').trimEnd() + /(?:\r?\n[ \t]*)*$/.exec(source)[0];
+    }
+
+    return {
+        ROOM, SYMBOL_CHARACTERS, OUTPUT_LINES, byteLength, firstBytes, lastBytes, lastLines, prepare, problemText, cleanDiff, mentionAt, mentionName, hasMention, onlyPlace, fitCode
+    };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-model.js */
 /* Code Studio, Aura: what a turn of the chat is, without DOM access - the events of the stream folded into parts (text, steps,
-   questions, notes), the wording of the steps, the split of an answer into finished blocks and its growing end, and where a
-   link of the answer may lead. Runs in the code-studio bundle (window.CodeStudioAuraModel) and under node
+   questions, notes), a stored conversation as turns, the wording of the steps, the split of an answer into finished blocks and
+   its growing end, and where a link of the answer may lead. Runs in the code-studio bundle (window.CodeStudioAuraModel) and under node
    (aura-model.test.cjs). Labels are { key, text, vars } for tr(). */
 (function (root, factory) {
     'use strict';
@@ -38396,6 +38578,9 @@
     'use strict';
 
     const MAX_SUBJECT = 160;
+    const MAX_DETAIL = 4000;
+    const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
+    const LABEL_CHARACTERS = 160; // The server names a checkpoint after the first characters of the message.
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
     const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
@@ -38403,9 +38588,11 @@
 
     /* ---- A turn ---- */
 
-    // status: running, done, stopped, failed. parts: { id, kind: 'text' | 'steps' | 'question' | 'note', ... } in their order.
+    // status: running, done, stopped, failed, interrupted. interrupted is for a stored turn without an answer; closed then says
+    // that the window went away during it. parts: { id, kind: 'text' | 'steps' | 'question' | 'note' | 'file', ... } in their
+    // order. heard: the server has answered with anything at all, so the turn has begun there. tokens: null | { count, estimated }.
     function newTurn() {
-        return { status: 'running', parts: [], error: null, preparing: '', subjects: [], nextId: 1 };
+        return { status: 'running', parts: [], error: null, preparing: '', thinking: false, heard: false, tokens: null, subjects: [], nextId: 1 };
     }
 
     function lastPart(turn) { return turn.parts[turn.parts.length - 1] || null; }
@@ -38428,6 +38615,7 @@
 
     // One event of the stream changes the turn. Returns the part it changed, null when there is nothing new to see.
     function reduceTurn(turn, event) {
+        turn.heard = true;
         switch (event && (event.event || event.type)) {
             case 'llm_stream_delta': return addText(turn, event);
             case 'llm_stream_done': return closeText(turn, event);
@@ -38437,6 +38625,11 @@
             case 'budget_warning':
             case 'budget_blocked': return addNote(turn, detailOf(event));
             case 'final_response': return finalText(turn, detailOf(event));
+            case 'token_update': return countTokens(turn, payloadOf(event));
+            // That Aura thinks is worth a line, what she thinks is not.
+            case 'thinking_block':
+            case 'model_progress': turn.thinking = true; return null;
+            case 'image': case 'audio': case 'video': case 'document': case 'stl': return addFile(turn, event);
             default: return null;
         }
     }
@@ -38451,8 +38644,24 @@
             part = addPart(turn, { kind: 'text', text: '', closed: false });
         }
         turn.preparing = '';
+        turn.thinking = false;
         part.text += content;
         return part;
+    }
+
+    // Every answer of the model brings one, with the sum of the turn so far.
+    function countTokens(turn, { is_final: final, session_total: sum, total_tokens: last, is_estimated: estimated }) {
+        const count = Number(sum) || Number(last) || 0;
+        if (final && count > 0) turn.tokens = { count, estimated: !!estimated || !!(turn.tokens && turn.tokens.estimated) };
+        return null;
+    }
+
+    // Something Aura would show or play in the chat of the desktop. Here it is its name: nothing is loaded because of an answer.
+    function addFile(turn, event) {
+        let data = payloadOf(event);
+        if (data === event) data = payloadOf({ payload: detailOf(event) || '{}' });
+        const name = [data.title, data.filename, data.name, fileName(data.path || data.web_path || data.url)].find(value => typeof value === 'string' && value.trim());
+        return name ? addPart(turn, { kind: 'file', text: name.trim().slice(0, MAX_SUBJECT) }) : null;
     }
 
     function closeText(turn, event) {
@@ -38471,10 +38680,10 @@
     function finalText(turn, text) {
         const answer = visibleText(text);
         if (!answer) return null;
-        const same = value => visibleText(value).replace(/\s+/g, ' ') === answer.replace(/\s+/g, ' ');
-        const known = turn.parts.find(part => part.kind === 'text' && same(part.text));
-        if (known) return known;
+        const bare = value => value.replace(/\s+/g, '');
         const part = lastPart(turn);
+        const known = turn.parts.find(item => item.kind === 'text' && bare(visibleText(item.text)) === bare(answer));
+        if (known || bare(turnText(turn)) === bare(answer)) return known || part;
         if (!part || part.kind !== 'text') return addPart(turn, { kind: 'text', text: answer, closed: true });
         part.text = answer;
         part.closed = true;
@@ -38482,9 +38691,12 @@
     }
 
     // The end of the stream. complete says whether the server finished it; without that the connection broke.
+    // A turn that was stopped ends on the server as a failed one; here it is what the user wanted.
     function endTurn(turn, { complete = true, stopped = false, error = null } = {}) {
         turn.preparing = '';
-        if (error) turn.error = error;
+        turn.thinking = false;
+        if (stopped) turn.error = null;
+        else if (error) turn.error = error;
         if (!turn.error && !stopped && !complete) turn.error = { code: 'connection_lost', text: '' };
         turn.status = stopped ? 'stopped' : turn.error ? 'failed' : 'done';
         turn.parts.forEach(part => {
@@ -38498,6 +38710,75 @@
     // The words of the turn, without steps: for copying and for what comes after the turn.
     function turnText(turn) {
         return turn.parts.filter(part => part.kind === 'text').map(part => visibleText(part.text)).filter(Boolean).join('\n\n');
+    }
+
+    /* ---- A stored conversation ---- */
+
+    // The server takes a message that begins with a slash for a command. In backticks the first word reaches the model.
+    function sentText(text) {
+        return String(text || '').replace(/^\s*(\/\S+)/, (_, word) => (word.includes('`') ? `"${word}"` : '`' + word + '`'));
+    }
+
+    function shownText(text) { return String(text || '').replace(/^`(\/[^`\s]+)`/, '$1'); }
+
+    function checkpointLabel(text) { return Array.from(sentText(text).trim().split(/\s+/).join(' ')).slice(0, LABEL_CHARACTERS).join(''); }
+
+    const STOP_NOTE = /^\s*\u23f9\ufe0f?\s*Stopped\.\s*$/;
+
+    // messages: [{ role, content }] as the server keeps them. Steps are not kept, so none are shown. checkpoints: the states before
+    // the turns, in any order. cuts: the numbers of the turns whose window was closed or loaded again while they ran, from 1.
+    function storedTurns(messages, checkpoints = [], cuts = []) {
+        const turns = [];
+        (Array.isArray(messages) ? messages : []).forEach(({ role, content, timestamp }) => {
+            if (role === 'user') {
+                turns.push(Object.assign(newTurn(), { heard: true, status: 'interrupted', text: shownText(content), at: Date.parse(timestamp) || 0, checkpointId: '' }));
+                return;
+            }
+            const turn = turns[turns.length - 1];
+            if (role !== 'assistant' || !turn) return;
+            if (STOP_NOTE.test(content)) turn.status = 'stopped';
+            else if (visibleText(content)) {
+                addPart(turn, { kind: 'text', text: String(content), closed: true });
+                turn.status = 'done';
+            }
+        });
+        cuts.map(number => turns[number - 1]).filter(Boolean).forEach(turn => Object.assign(turn, { status: 'interrupted', closed: true })); // The words of a half answer are kept.
+        // Both lists run in the order of time; a turn can lack its checkpoint, and an old checkpoint its turn.
+        let next = 0;
+        const time = checkpoint => Date.parse(checkpoint.created_at) || 0;
+        [...checkpoints].sort((a, b) => time(a) - time(b)).forEach(checkpoint => {
+            const at = turns.findIndex((turn, index) => index >= next && checkpointLabel(turn.text) === String(checkpoint.label || '').trim());
+            if (at < 0) return;
+            turns[at].checkpointId = checkpoint.id;
+            next = at + 1;
+        });
+        return turns;
+    }
+
+    // What this page has seen of a conversation knows more than what is stored: the steps, how it ended. The stored list knows
+    // what other windows have added. known, stored and began are lists of turns, the text of one of this page is in user.text.
+    // began: those that were sent while the stored list was read. It may have them already.
+    function mergeTurns(known, stored, began = []) {
+        const same = (turn, other) => sentText(turn.user.text).trim() === sentText(other.text).trim();
+        const others = stored.slice();
+        began.slice().reverse().forEach(turn => { if (others.length && same(turn, others[others.length - 1])) others.pop(); });
+        const kept = known.filter(turn => turn.heard);
+        let shared = 0;
+        while (shared < kept.length && shared < others.length && same(kept[shared], others[shared])) shared += 1;
+        const whole = shared === kept.length || shared === others.length;
+        return [...(whole ? [...known, ...others.slice(kept.length)] : others), ...began];
+    }
+
+    // The conversations by day: [{ id: 'today' | 'yesterday' | 'older', items }], without empty groups.
+    function conversationGroups(list, now = new Date()) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        const groups = { today: [], yesterday: [], older: [] };
+        list.forEach(item => {
+            const at = Date.parse(item.last_active_at || item.created_at) || 0;
+            groups[at >= day.getTime() ? 'today' : at >= before.getTime() ? 'yesterday' : 'older'].push(item);
+        });
+        return Object.keys(groups).filter(id => groups[id].length).map(id => ({ id, items: groups[id] }));
     }
 
     /* ---- Text of the model ---- */
@@ -38520,16 +38801,23 @@
     }
 
     // Finished blocks never change again, so each is drawn once; only the end is drawn anew while it grows. A block ends at an
-    // empty line outside of a code block, unless the next line continues a list.
-    function splitMarkdown(source) {
-        const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n');
-        const closed = [];
+    // empty line, unless the next line continues a list, and code is a block of its own. known: the last result for the same
+    // text when it was shorter; then only what came after its finished blocks is read.
+    function splitMarkdown(source, known = null) {
+        const text = String(source || '').replace(/\r\n?/g, '\n');
+        const goesOn = !!known && text.startsWith(known.text);
+        const closed = goesOn ? known.closed.slice() : [];
+        let start = goesOn ? known.start : 0; // where the block at hand begins
+        const lines = text.slice(start).split('\n');
+        let at = start;
         let block = [];
         let fence = '';
         let gap = false;
         let list = false;
         for (const [index, line] of lines.entries()) {
             const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+            const from = at;
+            at += line.length + 1;
             if (!fence && !line.trim()) {
                 gap = block.length > 0;
                 if (gap) block.push(line);
@@ -38545,12 +38833,36 @@
                 }
             }
             gap = false;
-            if (!block.length) list = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line);
+            if (mark && !fence && block.length && !list) {
+                closed.push(block.join('\n').trimEnd());
+                block = [];
+            }
+            if (!block.length) {
+                start = from;
+                list = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line);
+            }
             block.push(line);
             if (mark && !fence) fence = mark[1];
-            else if (mark && fence && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) fence = '';
+            else if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) {
+                fence = '';
+                if (list || index === lines.length - 1) continue; // The last line may still get more signs.
+                closed.push(block.join('\n'));
+                block = [];
+                start = at;
+            }
         }
-        return { closed, tail: block.join('\n').trimEnd() };
+        return { closed, tail: block.join('\n').trimEnd(), text, start };
+    }
+
+    // The code of a block that is still being written, { info, code }, or null when the text ends with something else. What may
+    // become the closing mark is not shown yet.
+    function growingCode(tail) {
+        const open = /^ {0,3}(`{3,}|~{3,})([^\n`]*)(?:\n|$)/.exec(tail);
+        if (!open) return null;
+        const code = tail.slice(open[0].length);
+        const last = code.lastIndexOf('\n') + 1;
+        const closing = new RegExp(`^ {0,3}${open[1][0]}+\\s*$`).test(code.slice(last));
+        return { info: open[2].trim(), code: closing ? code.slice(0, Math.max(0, last - 1)) : code };
     }
 
     // The growing end without half a mark: a word becomes bold with its first letter, not with the closing stars.
@@ -38665,6 +38977,8 @@
         return { tool, operation: first(['operation']), subject: first(names).trim().slice(0, MAX_SUBJECT) };
     }
 
+    // target: what the step works on, { kind: 'path' | 'command' | 'query', text }, already without credentials. An older server
+    // says it in subject, or only in the event with the arguments.
     function addStep(turn, action) {
         const id = String(action.id || '');
         if (!id) return null;
@@ -38683,14 +38997,24 @@
             const tool = String(action.tool_name || '');
             const waiting = turn.subjects.findIndex(call => call.tool === tool);
             const call = waiting >= 0 ? turn.subjects.splice(waiting, 1)[0] : null;
-            part.steps.push({ id, tool, operation: String(action.operation || (call && call.operation) || ''), subject: String(action.subject || (call && call.subject) || ''), named: !!call, state, error: '', ms: 0 });
+            part.steps.push({
+                id, tool, operation: String(action.operation || (call && call.operation) || ''), kind: '', subject: String(action.subject || (call && call.subject) || ''),
+                named: !!call, state, error: '', result: '', ms: 0
+            });
         }
         turn.preparing = '';
+        turn.thinking = false;
         const step = part.steps.find(item => item.id === id);
         step.state = state;
+        const { target } = action;
+        if (target && typeof target.text === 'string' && target.text.trim()) Object.assign(step, { kind: String(target.kind || ''), subject: target.text.trim(), named: true });
         if (action.operation) step.operation = String(action.operation);
         if (action.duration_ms) step.ms = Number(action.duration_ms) || 0;
-        if (state === 'failed') step.error = firstLine(action.error || action.result);
+        if (action.result) step.result = String(action.result).replace(/^Tool Output:\s*/i, '');
+        if (state === 'failed') {
+            step.error = firstLine(action.error || action.result);
+            step.result = String(action.error || action.result || '').replace(/^Tool Output:\s*/i, '');
+        }
         return part;
     }
 
@@ -38705,6 +39029,7 @@
     // What a step does, as one word for the wording and for what belongs together.
     function stepVerb(step) {
         const operation = step.operation;
+        if (step.kind === 'command') return 'run';
         if (SHELL_TOOLS.includes(step.tool) || operation === 'run_command') return 'run';
         if (FILE_TOOLS.includes(step.tool)) {
             if (/^(read|get|head|tail|excerpt)/.test(operation) || step.tool === 'file_reader_advanced') return 'read';
@@ -38716,6 +39041,7 @@
         if (step.tool === 'activate_agent_skill') return 'skill';
         if (/search|scrape|web/.test(step.tool)) return 'web';
         if (/memory|remember/.test(step.tool)) return 'memory';
+        if (step.kind === 'query') return 'search';
         return 'other';
     }
 
@@ -38762,8 +39088,36 @@
             case 'web': return { key: 'codeStudio.auraStepWeb', text: 'Looked it up on the web' };
             case 'memory': return { key: 'codeStudio.auraStepMemory', text: 'Looked into the memory' };
             case 'skill': return { key: 'codeStudio.auraStepSkill', text: 'Skill {{name}} loaded', vars: { name: subject || '' } };
-            default: return { key: 'codeStudio.auraStepTool', text: 'Tool {{name}} used', vars: { name: steps[0].tool.replace(/_/g, ' ') } };
+            default: {
+                const name = steps[0].tool.replace(/_/g, ' ');
+                return subject ? { key: 'codeStudio.auraStepToolAt', text: 'Tool {{name}}: {{target}}', vars: { name, target: subject } } : { key: 'codeStudio.auraStepTool', text: 'Tool {{name}} used', vars: { name } };
+            }
         }
+    }
+
+    // What stands behind a line of the steps, to be opened: [{ path, text }]. path is a file that can be opened, text what the step
+    // was about and what it brought, unless the line says it already. All of it is text from outside.
+    function stepDetails(line) {
+        let room = MAX_DETAIL;
+        const take = value => {
+            const text = Array.from(String(value || '').trim()).slice(0, room).join('');
+            room -= Array.from(text).length;
+            return text;
+        };
+        return line.steps.map(step => {
+            const isFile = (step.kind === 'path' && !['delete', 'list'].includes(line.verb)) || (!step.kind && ['read', 'write'].includes(line.verb));
+            const path = isFile ? step.subject : '';
+            const inLine = ['run', 'search'].includes(line.verb) && step.subject.length <= SHORT_SUBJECT && !step.subject.includes('\n');
+            const about = isFile || inLine ? '' : take(step.subject);
+            const result = step.result.trim() === step.error || /^\s*\{\s*"status"\s*:\s*"\w+"\s*\}\s*$/.test(step.result) ? '' : take(step.result);
+            return { path, text: [about, result].filter(Boolean).join('\n') };
+        }).filter(item => item.path || item.text);
+    }
+
+    // All steps of the turn in one line: how many, and how many of them failed.
+    function stepSum(turn) {
+        const steps = turn.parts.filter(part => part.kind === 'steps').flatMap(part => part.steps);
+        return { count: steps.length, failed: steps.filter(step => step.state === 'failed').length };
     }
 
     // What the turn does right now, for the line at its end: '' when a step, the text or a question shows it already.
@@ -38772,37 +39126,110 @@
         const part = lastPart(turn);
         if (part && part.kind === 'question' && part.state === 'open') return '';
         if (part && part.kind === 'steps' && part.steps.some(step => step.state === 'running' || step.state === 'waiting')) return '';
-        if (part && part.kind === 'text' && !part.closed && !turn.preparing) return '';
+        if (part && part.kind === 'text' && !part.closed && !turn.preparing && !turn.thinking) return '';
         return turn.preparing ? 'preparing' : 'thinking';
     }
 
     return {
-        newTurn, reduceTurn, endTurn, turnText, visibleText, splitMarkdown, healTail, codeBlocks, codeInfo, linkTarget, subjectOfCall, stepLines, turnActivity
+        newTurn, reduceTurn, endTurn, turnText, sentText, shownText, checkpointLabel, storedTurns, mergeTurns, conversationGroups, visibleText, splitMarkdown, growingCode, healTail,
+        codeBlocks, codeInfo, linkTarget, subjectOfCall, stepLines, stepDetails, stepSum, turnActivity
     };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-stream.js */
-    // Aura: the connection of one turn. Everything about its transport and its end is here; what the events mean is in aura-model.js.
+    // Aura: the connection of one turn, from the request to its end, and how it is stopped. Everything about the transport is here
+    // and nowhere else; what the events mean is in aura-model.js.
+    //
+    //   openAuraTurn({ message, context, sessionId, onEvent })
+    //       { ended, stop(), abort() }. ended resolves with { complete, stopped, error } for AURA_MODEL.endTurn() and never rejects.
+    //       stop() asks the server to end the turn and reads on, because what Aura has changed comes last. abort() only hangs up,
+    //       for a window that closes; without its connection the server ends the turn as well.
 
     const AURA_MODEL = window.CodeStudioAuraModel;
-    const AURA_SESSION = 'virtual-desktop';
+    const AURA_STOP_AGAIN_MS = 3000;    // A stop that comes before the server has begun with the turn has no effect.
+    const AURA_STOP_LATEST_MS = 15000;
+    const AURA_SILENCE_MS = 60000;      // The server says something every 15 seconds, also when Aura does not.
 
-    // Sends a message and hands every event of the answer to onEvent. complete says whether the server finished the answer:
-    // a connection that breaks ends the stream just the same.
-    async function runAuraTurn({ message, context, signal, onEvent }) {
-        const response = await fetch('/api/desktop/chat/stream', {
-            method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, context }), signal
-        });
-        if (!response.ok) throw await auraResponseError(response);
-        const reader = response.body.getReader();
-        let complete = false;
-        let failure = null;
-        // The parser cancels its reader at the mark that ends the answer, and only there.
-        const watched = { read: () => reader.read(), cancel: () => { complete = true; return reader.cancel(); } };
-        await window.AuraChatStreamParser.readFetchEventStream({ body: { getReader: () => watched } }, { onEvent, onError: err => { failure = err; } });
-        if (failure && (failure.name === 'AbortError' || signal.aborted)) throw failure;
-        return { complete };
+    // Every conversation is a session of its own on the server. Its id is made from the workspace and the conversation.
+    function auraSessionId(workspaceId, conversationId) { return `code-studio:${workspaceId}:${conversationId}`; }
+
+    function openAuraTurn({ message, context, sessionId, onEvent }) {
+        const instance = state;
+        const controller = new AbortController();
+        const timers = new Set();
+        const later = (ms, run) => {
+            const timer = setTimeout(() => {
+                timers.delete(timer);
+                run();
+            }, ms);
+            timers.add(timer);
+            return timer;
+        };
+        let stopped = false;
+        let silent = false;
+        let watch = 0;
+        const heard = () => {
+            clearTimeout(watch);
+            timers.delete(watch);
+            watch = later(AURA_SILENCE_MS, () => {
+                silent = true;
+                controller.abort();
+            });
+        };
+
+        async function read() {
+            heard();
+            const response = await fetch('/api/desktop/chat/stream', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message, context }), signal: controller.signal
+            });
+            if (!response.ok) throw await auraResponseError(response);
+            const reader = response.body.getReader();
+            let complete = false;
+            let failure = null;
+            // The parser cancels its reader at the mark that ends the answer, and only there. A connection that breaks ends the
+            // stream just the same.
+            const watched = {
+                async read() {
+                    const part = await reader.read();
+                    heard();
+                    return part;
+                },
+                cancel() {
+                    complete = true;
+                    return reader.cancel();
+                }
+            };
+            await window.AuraChatStreamParser.readFetchEventStream({ body: { getReader: () => watched } }, { onEvent, onError: err => { failure = err; } });
+            if (failure) console.warn('Code Studio: the connection of a turn broke', failure);
+            return complete;
+        }
+
+        // silent: as with a connection that broke
+        const ended = read().then(complete => ({ complete, stopped, error: null }), err => ({ complete: false, stopped, error: stopped || silent ? null : auraTurnError(err) }))
+            .finally(() => timers.forEach(clearTimeout));
+
+        const askToStop = () => {
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => api('/api/admin/stop', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) })).catch(() => {
+                controller.abort(); // Hanging up ends the turn as well.
+            });
+        };
+
+        return {
+            ended,
+            stop() {
+                if (stopped) return;
+                stopped = true;
+                askToStop();
+                later(AURA_STOP_AGAIN_MS, askToStop);
+                later(AURA_STOP_LATEST_MS, () => controller.abort());
+            },
+            abort() {
+                stopped = true;
+                controller.abort();
+            }
+        };
     }
 
     async function auraResponseError(response) {
@@ -38813,15 +39240,104 @@
         return error;
     }
 
-    // What went wrong with a turn: { text, retry } in words, for the line below what Aura did until then.
-    function auraFailure(error) {
-        const { code, status, text } = error;
-        if (code === 'desktop_readonly' || status === 403) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), retry: false };
-        if (status === 401) return { text: tr('codeStudio.auraSignedOut', 'You are signed out. Reload the page and sign in again.'), retry: false };
-        if (code === 'connection_lost') return { text: tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'), retry: true };
-        if (code === 'network') return { text: tr('codeStudio.auraOffline', 'No connection to AuraGo.'), retry: true };
-        return { text: text || tr('codeStudio.auraFailed', 'That did not work.'), retry: true };
+    // The end of a turn that never reached the stream, as AURA_MODEL.endTurn() wants it.
+    function auraTurnError(err) {
+        const { code, status, name, message } = err || {};
+        return { code: code && typeof code === 'string' ? code : status ? '' : name === 'TypeError' ? 'network' : '', status: status || 0, text: String(message || '') };
     }
+
+    /* ---- Turns of other pages ---- */
+
+    // The same conversation can be open in another tab of the browser or on another computer. The server does not refuse a second
+    // turn there, it lets it wait. So the page listens: the events of every turn carry the name of its conversation, and a state of
+    // the files that is still open belongs to a turn that runs. conversation.remote is { heardAt, kept, timer } for as long.
+
+    const AURA_REMOTE_LOOK_MS = 5000;
+    const AURA_REMOTE_SILENCE_MS = 45000; // No sign of life for that long: it has ended, and its end was missed.
+    const AURA_REMOTE_ECHO_MS = 3000;     // The events of a turn of this page arrive here as well, and later than its answer.
+    const AURA_REMOTE_EVENTS = ['llm_stream_delta', 'agent_action', 'token_update', 'thinking_block'];
+    let auraListeners = 0;
+
+    function auraConversationOfSession(sessionId) {
+        const [, workspaceId, id] = /^code-studio:(.+):([a-z0-9]+)$/.exec(String(sessionId || '')) || [];
+        const conversation = id && auraConversations.get(`${workspaceId}:${id}`);
+        return conversation && !conversation.running && Date.now() - conversation.endedAt > AURA_REMOTE_ECHO_MS ? conversation : null;
+    }
+
+    function hearAuraWork(payload) {
+        const conversation = payload && auraConversationOfSession(payload.session_id);
+        if (conversation) noteAuraElsewhere(conversation);
+    }
+
+    // The last thing that is said of a turn whose page went away.
+    function hearAuraSealed(payload) {
+        const conversation = payload && auraConversationOfSession(payload.session_id);
+        if (conversation && conversation.remote) lookAuraElsewhere(conversation, 500);
+    }
+
+    function hearAuraEnd(message) {
+        let event = null;
+        try { event = JSON.parse(message.data); } catch (_) { /* not for us */ }
+        const conversation = event && ['done', 'error_recovery'].includes(event.event) && auraConversationOfSession(event.session_id);
+        if (conversation && conversation.remote) endAuraElsewhere(conversation);
+    }
+
+    function noteAuraElsewhere(conversation, kept = false) {
+        const known = conversation.remote;
+        if (known) {
+            known.heardAt = Date.now();
+            return;
+        }
+        conversation.remote = { heardAt: Date.now(), kept, timer: 0 };
+        lookAuraElsewhere(conversation);
+        drawAuraWindows(conversation);
+    }
+
+    function endAuraElsewhere(conversation) {
+        clearTimeout(conversation.remote.timer);
+        conversation.remote = null;
+        drawAuraWindows(conversation);
+        const [instance] = auraWindows(conversation);
+        if (instance) runWithInstance(instance, () => loadConversation(conversation));
+    }
+
+    // Events can be missed. kept: the turn keeps a state of the files, so its end can be read.
+    function lookAuraElsewhere(conversation, ms = AURA_REMOTE_LOOK_MS) {
+        const { remote } = conversation;
+        clearTimeout(remote.timer);
+        remote.timer = setTimeout(async () => {
+            const [instance] = auraWindows(conversation);
+            if (!instance || conversation.remote !== remote) {
+                if (conversation.remote === remote) conversation.remote = null; // Nobody looks at it any more.
+                return;
+            }
+            const answer = await runWithInstance(instance, () => api('/api/code-studio/checkpoints')).catch(() => null);
+            if (conversation.remote !== remote) return;
+            const runs = !!answer && isAuraCheckpointOpen(answer.checkpoints, conversation.id);
+            if (runs) Object.assign(remote, { heardAt: Date.now(), kept: true });
+            if (answer && !runs && (remote.kept || Date.now() - remote.heardAt > AURA_REMOTE_SILENCE_MS)) endAuraElsewhere(conversation);
+            else lookAuraElsewhere(conversation);
+        }, ms);
+    }
+
+    function isAuraCheckpointOpen(checkpoints, conversationId) {
+        return (Array.isArray(checkpoints) ? checkpoints : []).some(({ state: phase, conversation_id: id }) => phase === 'open' && id === conversationId);
+    }
+
+    // One listener for the page, as long as there is a window.
+    on('workspace', (_detail, instance) => {
+        const sse = window.AuraSSE;
+        if (instance.hearsAura || !sse) return;
+        instance.hearsAura = true;
+        const listen = way => {
+            AURA_REMOTE_EVENTS.forEach(type => sse[way](type, hearAuraWork));
+            sse[way]('code_studio_checkpoint', hearAuraSealed);
+            const legacy = way === 'on' ? sse.onLegacy : sse.offLegacy;
+            if (legacy) legacy.call(sse, hearAuraEnd);
+        };
+        if (++auraListeners === 1) listen('on');
+        addDisposer(instance, () => { if (!--auraListeners) listen('off'); });
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-markdown.js */
@@ -38845,29 +39361,38 @@
     }
 
     // Draws the text into host. Finished blocks stay untouched, so a selection in them and the place on the page hold while the
-    // rest streams in. live says that the text still grows.
-    function renderAuraMarkdown(host, source, live) {
+    // rest streams in, and the time for a drawing does not grow with the answer. live says that the text still grows.
+    function renderAuraMarkdown(host, raw, live) {
         const parser = auraParser();
         if (!parser) {
             host.classList.add('is-plain');
-            setText(host, source);
+            setText(host, AURA_MODEL.visibleText(raw));
             return;
         }
-        const { closed, tail } = AURA_MODEL.splitMarkdown(source);
-        const blocks = tail ? [...closed, tail] : closed;
+        if (host.auraRaw === raw && host.auraLive === live) return;
+        Object.assign(host, { auraRaw: raw, auraLive: live });
+        const split = host.auraSplit = AURA_MODEL.splitMarkdown(AURA_MODEL.visibleText(raw), host.auraSplit);
+        const blocks = split.tail ? [...split.closed, split.tail] : split.closed;
         const drawn = host.auraBlocks || (host.auraBlocks = []);
         blocks.forEach((text, index) => {
             const growing = live && index === blocks.length - 1;
             const old = drawn[index];
             if (old && old.text === text && old.growing === growing) return;
             const element = old ? old.element : document.createElement('div');
-            const tokens = parser.parse(growing ? AURA_MODEL.healTail(text) : text, {});
             const figure = old && element.firstElementChild;
-            if (tokens.length === 1 && tokens[0].type === 'fence' && figure && figure.matches('.cs-code')) fillAuraCode(figure, tokens[0], growing);
-            else {
-                const fragment = document.createDocumentFragment();
-                buildAuraNodes(tokens, fragment, growing);
-                element.replaceChildren(fragment);
+            const code = growing ? AURA_MODEL.growingCode(text) : null;
+            if (code) {
+                const own = figure && figure.matches('.cs-code') ? figure : createAuraCode();
+                if (own !== figure) element.replaceChildren(own);
+                growAuraCode(own, code);
+            } else {
+                const tokens = parser.parse(growing ? AURA_MODEL.healTail(text) : text, {});
+                if (tokens.length === 1 && tokens[0].type === 'fence' && figure && figure.matches('.cs-code')) fillAuraCode(figure, tokens[0], growing);
+                else {
+                    const fragment = document.createDocumentFragment();
+                    buildAuraNodes(tokens, fragment, growing);
+                    element.replaceChildren(fragment);
+                }
             }
             if (!old) {
                 element.className = 'cs-md-block';
@@ -38938,13 +39463,50 @@
                 event.preventDefault();
                 openAuraFile(target);
             }));
+            link.addEventListener('auxclick', event => event.preventDefault());
             return link;
         }
+        // Where it leads is seen before anything is loaded: an answer can hold a link that somebody else has put into a file.
         link.href = target.url;
         link.title = target.url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
+        link.draggable = false;
+        const ask = bind(event => {
+            event.preventDefault();
+            if (event.button !== 2) showAuraAddress(link, target);
+        });
+        link.addEventListener('click', ask);
+        link.addEventListener('auxclick', ask);
         return link;
+    }
+
+    function showAuraAddress(link, { kind, url }) {
+        const isWeb = kind === 'web';
+        const address = isWeb ? url : url.replace(/^mailto:/i, '');
+        const handle = openPopover(link, body => {
+            const lead = Object.assign(document.createElement('p'), { textContent: isWeb ? tr('codeStudio.auraLinkTo', 'This link of the answer leads to:') : tr('codeStudio.auraMailTo', 'An e-mail address:') });
+            const place = document.createElement('p');
+            place.className = 'cs-aura-address cs-popover-scroll';
+            const host = isWeb ? new URL(url).host : '';
+            const at = host ? address.indexOf(host) : -1;
+            if (at < 0) place.textContent = address;
+            else place.append(address.slice(0, at), Object.assign(document.createElement('b'), { textContent: host }), address.slice(at + host.length));
+            const foot = document.createElement('div');
+            foot.className = 'cs-popover-foot';
+            const button = (id, label, className, run) => {
+                const element = studioButton('cs-btn is-small ' + className, () => {
+                    handle.close();
+                    run();
+                });
+                element.dataset.address = id;
+                element.textContent = label;
+                foot.append(element);
+            };
+            if (isWeb) button('open', tr('desktop.context_open', 'Open'), 'is-ai', () => openWebAddress(url));
+            button('copy', tr('desktop.copy'), '', () => copyTextToClipboard(address));
+            body.append(lead, place, foot);
+        }, { label: tr('codeStudio.auraAddress', 'Address of the link'), title: tr('codeStudio.auraAddress', 'Address of the link'), className: 'cs-aura-address-popover', sheet: true });
     }
 
     function openAuraFile({ path, line }) {
@@ -38967,14 +39529,32 @@
         return link;
     }
 
+    // Aura writes a name as it comes: whole, or only its end. An end that fits several files is none.
     function auraKnownFile(path) {
-        const known = new Set(state.openTabs.filter(isSourceTab).map(tab => tab.path).concat(state.recentFiles));
-        Object.values(state.treeCache).forEach(entries => (entries || []).forEach(entry => { if (entry.type !== 'directory') known.add(entry.path); }));
         const full = normalizeCodeStudioPath(path);
-        if (known.has(full)) return full;
+        const name = codeStudioDesktopPath(full);
+        const { names } = projectIndex();
+        const seen = [...state.openTabs.filter(isSourceTab).map(tab => tab.path), ...state.recentFiles, ...knownFiles().map(file => file.path)];
+        if (names.has(name) || seen.includes(full)) return full;
         const ending = '/' + path.replace(/^\/+/, '');
-        const matches = [...known].filter(item => item.endsWith(ending));
-        return matches.length === 1 ? matches[0] : '';
+        const matches = new Set(seen.filter(item => item.endsWith(ending)));
+        auraFilesNamed(names, baseName(path)).forEach(item => { if (('/' + item).endsWith(ending)) matches.add(normalizeCodeStudioPath(item)); });
+        return matches.size === 1 ? [...matches][0] : '';
+    }
+
+    const auraFileNames = new WeakMap(); // the names of a project by their last part, for as long as the list of the project is this one
+
+    function auraFilesNamed(names, base) {
+        if (!auraFileNames.has(names)) {
+            const byBase = new Map();
+            names.forEach(name => {
+                const key = name.slice(name.lastIndexOf('/') + 1);
+                if (byBase.has(key)) byBase.get(key).push(name);
+                else byBase.set(key, [name]);
+            });
+            auraFileNames.set(names, byBase);
+        }
+        return auraFileNames.get(names).get(base) || [];
     }
 
     /* ---- Code blocks ---- */
@@ -39005,24 +39585,42 @@
         return figure;
     }
 
+    function nameAuraCode(figure, info) {
+        const language = languageForPath(info.name);
+        if (figure.dataset.name === info.name) return language;
+        figure.dataset.name = info.name;
+        figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
+        const label = info.path || (language ? languageName(language) : info.word);
+        setText(figure.querySelector('.cs-row-label'), label);
+        setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
+        setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
+        return language;
+    }
+
+    // While it is written it is plain text, and only what is new goes in: a long file would be drawn from its start again and again.
+    function growAuraCode(figure, { info, code }) {
+        nameAuraCode(figure, AURA_MODEL.codeInfo(info));
+        figure.classList.add('is-growing');
+        figure.querySelectorAll('button').forEach(button => { button.disabled = true; });
+        const element = figure.querySelector('code');
+        const { firstChild } = element;
+        const known = figure.auraSource || '';
+        figure.auraSource = code;
+        if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE && code.startsWith(known) && firstChild.length === known.length) firstChild.appendData(code.slice(known.length));
+        else setText(element, code);
+    }
+
     function fillAuraCode(figure, token, growing) {
         const info = AURA_MODEL.codeInfo(token.info);
         const source = String(token.content || '').replace(/\n$/, '');
-        const language = languageForPath(info.name);
+        const language = nameAuraCode(figure, info);
         const code = figure.querySelector('code');
-        if (figure.dataset.name !== info.name) {
-            figure.dataset.name = info.name;
-            figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
-            const label = info.path || (language ? languageName(language) : info.word);
-            setText(figure.querySelector('.cs-row-label'), label);
-            setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
-            setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
-        }
         figure.auraSource = source;
         figure.classList.toggle('is-growing', !!growing);
         figure.querySelectorAll('button').forEach(button => { button.disabled = !!growing; });
         if (!growing) updateAuraInsert(figure.querySelector('[data-code-insert]'));
-        if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
+        if (growing) setText(code, source);
+        else if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
         else colourAuraCode(code, source, language);
         return figure;
     }
@@ -39093,7 +39691,8 @@
         if (auraInsertReason()) return;
         const view = focusedEditorView(activeTab());
         if (view.state && view.state.doc) {
-            view.dispatch(view.state.replaceSelection(source), { scrollIntoView: true, userEvent: 'input.paste' });
+            const annotations = state.cmModule.isolateHistory.of('full');
+            view.dispatch(view.state.replaceSelection(source), { scrollIntoView: true, userEvent: 'input.paste', annotations });
         } else if (view.textarea) {
             const { selectionStart, selectionEnd, value } = view.textarea;
             view.setValue(value.slice(0, selectionStart) + source + value.slice(selectionEnd));
@@ -39104,6 +39703,54 @@
 ;
 /* ui/js/desktop/apps/code-studio/aura-questions.js */
     // Aura: a question in the middle of a task. The task waits on the server until it is answered, runs out of time or is stopped.
+
+    // The question that waits for an answer in this conversation, or null.
+    function openAuraQuestion(conversation = state.aura.conversation) {
+        const { running } = conversation;
+        const part = running && running.turn.parts.at(-1);
+        return part && part.kind === 'question' && part.state === 'open' ? part : null;
+    }
+
+    // One comes with the stream: from now on its time runs.
+    function askedByAura(running, part) {
+        const { conversation } = running;
+        part.until = Date.now() + part.seconds * 1000;
+        part.sessionId = part.sessionId || auraSessionId(conversation.workspaceId, conversation.id);
+        const text = tr('codeStudio.auraHasQuestion', 'Aura has a question');
+        const seen = viewIsVisible('aura') && state.aura.conversation === conversation;
+        if (seen) sayAura(text);
+        else {
+            // The task stands still and the time runs, so it must be seen from everywhere.
+            const element = showNotice({
+                text, detail: part.text.slice(0, 200), stays: true, actions: [{
+                    id: 'answer', label: tr('codeStudio.auraReply', 'Reply'), run() {
+                        showConversation(conversation);
+                        showView('aura');
+                        goToAuraQuestion();
+                    }
+                }]
+            });
+            part.notice = { element, instance: state };
+        }
+        drawAuraWindows(conversation);
+        refreshHeads();
+    }
+
+    function forgetAuraNotice(part) {
+        const { element, instance } = part.notice || {};
+        part.notice = null;
+        if (element && element.isConnected && isLiveInstance(instance)) runWithInstance(instance, hideNotice);
+    }
+
+    // Called every second while a turn runs. The server goes on without an answer then.
+    function expireAuraQuestion(running) {
+        const part = openAuraQuestion(running.conversation);
+        if (!part || Date.now() < part.until) return;
+        part.state = 'expired';
+        forgetAuraNotice(part);
+        drawAuraWindows(running.conversation);
+        refreshHeads();
+    }
 
     function fillAuraQuestion(card, part) {
         const id = `cs-aura-question-${studioDomId()}-${part.id}`;
@@ -39124,39 +39771,42 @@
             button.append(label);
             card.append(button);
         });
-        if (part.freeText) {
-            const form = document.createElement('form');
-            form.className = 'cs-aura-question-form';
-            const input = document.createElement('input');
-            input.className = 'cs-field';
-            input.name = 'answer';
-            input.autocomplete = 'off';
-            setAttribute(input, 'aria-label', tr('codeStudio.auraOwnAnswer', 'Your answer'));
-            input.placeholder = tr('codeStudio.auraOwnAnswer', 'Your answer');
-            const send = document.createElement('button');
-            send.className = 'cs-btn is-ai';
-            send.textContent = tr('codeStudio.auraReply', 'Reply');
-            send.disabled = true;
-            input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
-            form.append(input, send);
-            form.addEventListener('submit', bind(event => {
-                event.preventDefault();
-                const text = input.value.trim();
-                if (text) answerAuraQuestion(card, part, '', text, text);
-            }));
-            card.append(form);
-        }
+        if (part.freeText) card.append(auraAnswerForm(card, part));
         const note = document.createElement('p');
         note.className = 'cs-aura-question-note';
         setAttribute(note, 'role', 'status');
-        card.append(note);
-        part.until = Date.now() + part.seconds * 1000;
-        const timer = setTimeout(bind(() => {
-            if (part.state !== 'open') return;
-            part.state = 'expired';
-            renderAuraLog();
-        }), part.seconds * 1000);
-        registerDisposer(() => clearTimeout(timer));
+        const time = document.createElement('p');
+        time.className = 'cs-aura-question-time';
+        card.append(note, time);
+        card.addEventListener('keydown', bind(event => {
+            const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+            const all = Array.from(card.querySelectorAll('[data-question-option], input'));
+            const at = all.indexOf(document.activeElement);
+            if (!step || at < 0 || event.isComposing) return;
+            event.preventDefault();
+            all[(at + step + all.length) % all.length].focus();
+        }));
+    }
+
+    function auraAnswerForm(card, part) {
+        const form = document.createElement('form');
+        form.className = 'cs-aura-question-form';
+        const input = document.createElement('input');
+        Object.assign(input, { className: 'cs-field', name: 'answer', autocomplete: 'off', placeholder: tr('codeStudio.auraOwnAnswer', 'Your answer') });
+        setAttribute(input, 'aria-label', input.placeholder);
+        const send = document.createElement('button');
+        send.className = 'cs-btn is-ai';
+        send.textContent = tr('codeStudio.auraReply', 'Reply');
+        send.disabled = true;
+        input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
+        input.addEventListener('keydown', event => { if (event.key === 'Enter' && event.isComposing) event.preventDefault(); });
+        form.append(input, send);
+        form.addEventListener('submit', bind(event => {
+            event.preventDefault();
+            const text = input.value.trim();
+            if (text) answerAuraQuestion(card, part, '', text, text);
+        }));
+        return form;
     }
 
     function updateAuraQuestion(card, part) {
@@ -39170,32 +39820,48 @@
         card.querySelectorAll('[data-question-option], form').forEach(control => { control.hidden = !open; });
         const note = card.querySelector('.cs-aura-question-note');
         note.classList.toggle('is-error', !!part.failed && open);
-        setText(note, part.state === 'answered' ? tr('codeStudio.auraAnswered', 'Your answer: {{answer}}', { answer: part.answer })
-            : part.state === 'expired' ? tr('codeStudio.auraQuestionExpired', 'No answer in time. Aura goes on without it.')
-                : open && part.failed ? tr('codeStudio.auraAnswerFailed', 'Your answer did not arrive. Try again.') : '');
+        setText(note, {
+            answered: tr('codeStudio.auraAnswered', 'Your answer: {{answer}}', { answer: part.answer }), expired: tr('codeStudio.auraQuestionExpired', 'No answer in time. Aura goes on without it.'),
+            closed: tr('codeStudio.auraQuestionClosed', 'The question is not open any more.'), open: part.failed ? tr('codeStudio.auraAnswerFailed', 'Your answer did not arrive. Try again.') : ''
+        }[part.state]);
+        const left = Math.max(0, Math.ceil(((part.until || 0) - Date.now()) / 1000));
+        setText(card.querySelector('.cs-aura-question-time'), open && part.until ? tr('codeStudio.auraTimeLeft', 'Time to answer: {{time}}', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }) : '');
     }
 
     async function answerAuraQuestion(card, part, value, text, words) {
         const target = state;
         if (part.state !== 'open' || part.sending) return;
-        part.sending = true;
-        part.failed = false;
+        const hadFocus = card.contains(document.activeElement);
+        Object.assign(part, { sending: true, failed: false });
         updateAuraQuestion(card, part);
         try {
             await api('/api/desktop/integrations/agent/question-response', {
-                method: 'POST', body: JSON.stringify({ session_id: part.sessionId || AURA_SESSION, question_id: part.questionId, selected_value: value, free_text: text })
+                method: 'POST', body: JSON.stringify({ session_id: part.sessionId, question_id: part.questionId, selected_value: value, free_text: text })
             });
             if (part.state === 'open') Object.assign(part, { state: 'answered', value, answer: words });
-        } catch (_) {
-            part.failed = true;
+        } catch (err) {
+            // Answered in another window, or the time was over: the card can only close.
+            if (err.status === 409 || err.status === 404) part.state = part.state === 'open' ? 'closed' : part.state;
+            else part.failed = true;
         }
         part.sending = false;
+        if (part.state !== 'open') forgetAuraNotice(part);
         if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
             updateAuraQuestion(card, part);
-            if (part.state === 'answered') focusAgentInput();
+            drawAuraWindows(target.aura.conversation);
+            refreshHeads();
+            if (!hadFocus) return;
+            if (part.state !== 'open') focusAgentInput();
             else (card.querySelector('input:not(:disabled), button:not(:disabled)') || card).focus();
         });
+    }
+
+    // From the line above the field to the question.
+    function goToAuraQuestion() {
+        followAura();
+        const field = state.auraPanel.list.querySelector('.cs-aura-question[data-state="open"] :is([data-question-option], input):not(:disabled)');
+        if (field) field.focus({ preventScroll: true });
     }
 
 ;
@@ -39203,9 +39869,11 @@
     // Aura: the conversation on the page. Messages keep their elements for as long as they exist; only what changed is drawn.
     // The log follows the end while the reader is there and stays where it is as soon as the reader scrolls up.
 
-    const AURA_FOLLOW_RANGE = 32; // px above the end that still count as being at the end
-    const AURA_DRAW_MS = 60;
-    const AURA_STEPS_SHOWN = 5;
+    const AURA_FOLLOW_RANGE = 32;   // px above the end that still count as being at the end
+    const AURA_DRAW_MS = 100;
+    const AURA_STEPS_SHOWN = 4;     // of a turn that runs
+    const AURA_QUIET_MS = 4000;     // no word for that long, in the middle of a text
+    const AURA_LONG_MS = 3000;      // from there on the time of a step is worth a number
 
     function createAuraLog(host) {
         const frame = document.createElement('div');
@@ -39234,7 +39902,7 @@
         setAttribute(status, 'role', 'status');
         frame.append(log, jump);
         host.append(frame, status);
-        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, drawTimer: 0 });
+        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, away: false, drawTimer: 0, cost: 0, cards: new Map() });
         watchAuraScroll(state.auraPanel);
     }
 
@@ -39249,11 +39917,16 @@
             panel.top = log.scrollTop;
             showJump();
         }, { passive: true });
-        // The answer grows, the field below gets a second line, the dock gets wider: the end stays the end.
+        // The answer grows, the field below gets a second line, the dock gets wider: the end stays the end. A panel that was
+        // hidden has forgotten its place.
         const observer = new ResizeObserver(() => {
-            if (!log.clientHeight) return;
+            if (!log.clientHeight) {
+                panel.away = true;
+                return;
+            }
             if (panel.follow) log.scrollTop = log.scrollHeight;
-            else if (Math.abs(log.scrollTop - panel.top) > 1 && panel.top <= log.scrollHeight - log.clientHeight) log.scrollTop = panel.top;
+            else if (panel.away) log.scrollTop = panel.top;
+            panel.away = false;
             panel.top = log.scrollTop;
             showJump();
         });
@@ -39262,6 +39935,7 @@
         registerDisposer(() => {
             observer.disconnect();
             clearTimeout(panel.drawTimer);
+            panel.cards.forEach(({ card }) => { if (card) card.dispose(); });
         });
     }
 
@@ -39273,57 +39947,136 @@
         jump.hidden = true;
     }
 
+    // Draws and keeps what the reader looks at where it is, also when something above it grows or folds.
+    function keepAuraPlace(draw) {
+        const { log, list, follow } = state.auraPanel;
+        const edge = log.getBoundingClientRect().top;
+        const inSight = parent => Array.from(parent.children).find(child => child.getBoundingClientRect().bottom > edge + 1);
+        const anchors = [];
+        if (!follow && log.clientHeight) for (let at = inSight(list); at && anchors.length < 4; at = inSight(at)) anchors.push({ at, top: at.getBoundingClientRect().top });
+        draw();
+        const anchor = anchors.reverse().find(({ at }) => at.isConnected && at.offsetParent);
+        const moved = anchor ? anchor.at.getBoundingClientRect().top - anchor.top : 0;
+        if (Math.abs(moved) < 1) return;
+        log.scrollTop += moved;
+        state.auraPanel.top = log.scrollTop;
+    }
+
+    // What a screen reader hears, and nothing else of the stream. Without the panel it stands in the status bar.
     function sayAura(text) {
-        if (state.auraPanel) state.auraPanel.status.textContent = text;
+        if (state.auraPanel && viewIsVisible('aura')) state.auraPanel.status.textContent = text;
+        else flashStatus(text.includes('Aura') ? text : `Aura: ${text}`, 6000);
     }
 
     /* ---- Drawing ---- */
 
-    // During a stream events come faster than anybody reads.
+    // During a stream events come faster than anybody reads. A page that needs long for a drawing gets more time in between.
     function scheduleAuraDraw() {
         const panel = state.auraPanel;
         if (!panel || panel.drawTimer) return;
         panel.drawTimer = setTimeout(bind(() => {
             panel.drawTimer = 0;
+            const start = performance.now();
             renderAuraLog();
-        }), AURA_DRAW_MS);
+            panel.cost = performance.now() - start;
+        }), Math.max(AURA_DRAW_MS, Math.min(1000, panel.cost * 5)));
+    }
+
+    // The log, the chips and the field.
+    function renderAura() {
+        if (!state.auraPanel) return;
+        renderAuraLog();
+        renderAuraChips();
+        updateAuraComposer();
     }
 
     function renderAuraLog() {
-        if (!state.auraPanel) return;
-        const { turns, running } = state.aura;
-        const items = turns.flatMap(turn => [{ key: 'q' + turn.id, turn, asked: true }, { key: 'a' + turn.id, turn }]);
-        if (!turns.length) items.push({ key: 'welcome' });
-        const activity = turns.length && running ? AURA_MODEL.turnActivity(turns.at(-1)) : '';
-        if (activity) items.push({ key: 'activity', activity });
-        syncChildren(state.auraPanel.list, items, createAuraItem, updateAuraItem);
+        if (!state.auraPanel || !viewIsVisible('aura')) return; // It catches up when it is shown.
+        keepAuraPlace(() => syncChildren(state.auraPanel.list, auraLogItems(), createAuraItem, updateAuraItem));
+        const { cards } = state.auraPanel;
+        cards.forEach(({ host, card }, id) => {
+            if (host.isConnected) return;
+            if (card) card.dispose();
+            cards.delete(id);
+        });
     }
 
-    function createAuraItem(item) {
-        if (item.key === 'welcome') return createAuraWelcome();
-        const element = document.createElement('div');
-        if (item.key === 'activity') {
+    function auraLogItems() {
+        const { conversation } = state.aura;
+        const { turns, phase, running } = conversation;
+        const items = turns.slice(-conversation.shown).flatMap(turn => [{ key: 'q' + turn.id, turn, asked: true }, { key: 'a' + turn.id, turn }]);
+        if (turns.length > conversation.shown) items.unshift({ key: 'earlier', count: turns.length - conversation.shown });
+        if (phase === 'failed') items.unshift({ key: 'unread' });
+        if (!turns.length && phase === 'loading') return Date.now() - conversation.since < AURA_LOAD_NOTE_MS ? [] : [{ key: 'loading' }];
+        if (!turns.length && !phase) items.push({ key: 'welcome' });
+        const activity = running ? auraActivity(running) : '';
+        if (activity) items.push({ key: 'activity', activity, running });
+        return items;
+    }
+
+    // What she does when neither a step nor the text shows it.
+    function auraActivity({ turn, connection, stopping, heardAt }) {
+        if (stopping) return tr('codeStudio.aiStopping', 'Stopping…');
+        if (!connection) return tr('codeStudio.auraKeepsState', 'Keeping the state of your files');
+        const activity = AURA_MODEL.turnActivity(turn);
+        if (activity === 'preparing') return tr('codeStudio.auraPreparing', 'Preparing the next step');
+        if (activity) return tr('codeStudio.auraThinking', 'Thinking');
+        const part = turn.parts.at(-1);
+        return part && part.kind === 'text' && Date.now() - heardAt > AURA_QUIET_MS ? tr('codeStudio.auraStillThere', 'Still on it') : '';
+    }
+
+    function createAuraItem({ key, turn, asked }) {
+        if (key === 'welcome') return createAuraWelcome();
+        const element = document.createElement(turn ? 'article' : 'div');
+        if (key === 'activity') {
             element.className = 'cs-aura-activity';
             element.innerHTML = '<span class="cs-loader" aria-hidden="true"></span><span data-activity-text></span><span class="cs-aura-time"></span>';
-            return element;
-        }
-        element.className = 'cs-agent-message ' + (item.asked ? 'user' : 'agent');
-        if (item.asked) {
-            element.tabIndex = -1;
-            element.textContent = item.turn.user.text;
+        } else if (key === 'loading') {
+            element.className = 'cs-aura-loading';
+            setAttribute(element, 'aria-label', tr('codeStudio.loading', 'Loading…'));
+            element.innerHTML = '<span class="cs-skeleton"></span>'.repeat(3);
+        } else if (key === 'earlier') {
+            element.className = 'cs-aura-earlier';
+            element.append(studioButton('cs-btn is-ghost is-small', () => {
+                state.aura.conversation.shown += AURA_SHOWN;
+                renderAuraLog();
+                focusAuraLog();
+            }));
+        } else if (key === 'unread') {
+            element.className = 'cs-aura-end';
+            element.dataset.csTone = 'danger';
+            const again = studioButton('cs-btn is-small', () => loadConversation(state.aura.conversation));
+            again.textContent = tr('codeStudio.tryAgain', 'Try again');
+            element.innerHTML = `<span class="cs-aura-icon">${csIcon('error', 14)}</span><p></p>`;
+            element.append(again);
+        } else if (asked) {
+            element.className = 'cs-aura-asked';
+            const text = Object.assign(document.createElement('div'), { className: 'cs-agent-message user', textContent: turn.user.text });
+            setAttribute(element, 'aria-label', tr('codeStudio.auraYou', 'You'));
+            element.append(text);
+            if (turn.user.chips.length) {
+                const along = Object.assign(document.createElement('small'), { textContent: turn.user.chips.join(', '), title: turn.user.chips.join('\n') });
+                element.append(along);
+            }
+        } else {
+            element.className = 'cs-agent-message agent';
+            setAttribute(element, 'aria-label', 'Aura');
         }
         return element;
     }
 
     function updateAuraItem(element, item) {
-        if (item.key === 'activity') {
-            setText(element.querySelector('[data-activity-text]'), item.activity === 'preparing'
-                ? tr('codeStudio.auraPreparing', 'Preparing the next step') : tr('codeStudio.auraThinking', 'Thinking'));
-            const seconds = Math.floor((Date.now() - state.aura.running.startedAt) / 1000);
+        const { key, turn, asked } = item;
+        if (key === 'welcome') updateAuraWelcome(element);
+        else if (key === 'activity') {
+            setText(element.querySelector('[data-activity-text]'), item.activity);
+            const seconds = Math.floor((Date.now() - item.running.startedAt) / 1000);
             setText(element.querySelector('.cs-aura-time'), seconds >= 10 ? auraDuration(seconds * 1000) : '');
-            return;
-        }
-        if (item.turn && !item.asked) updateAuraTurn(element, item.turn);
+        } else if (key === 'earlier') {
+            setText(element.firstElementChild, tr('codeStudio.auraEarlier', 'Show earlier messages ({{count}})', { count: formatNumber(item.count) }));
+        } else if (key === 'unread') {
+            setText(element.querySelector('p'), aiErrorInfo(state.aura.conversation.error, 'chat').text);
+        } else if (turn && !asked) updateAuraTurn(element, turn);
     }
 
     function auraDuration(ms) {
@@ -39332,123 +40085,302 @@
             : tr('codeStudio.auraMinutes', '{{minutes}} min {{seconds}} s', { minutes: Math.floor(seconds / 60), seconds: seconds % 60 });
     }
 
+    /* ---- A turn ---- */
+
+    // Nothing of a turn that is over changes by itself, so it is only looked at when something around it is another one.
     function updateAuraTurn(element, turn) {
-        const last = state.aura.turns.at(-1) === turn;
-        const items = turn.parts.map(part => ({ key: 'p' + part.id, part })).filter(({ part }) => part.kind !== 'text' || AURA_MODEL.visibleText(part.text));
-        const { suggestion } = state.aura;
-        if (suggestion && suggestion.turnId === turn.id && suggestion.canReplace) items.push({ key: 'suggestion', suggestion });
-        if (turn.status === 'stopped' || turn.status === 'failed') items.push({ key: 'end' });
-        else if (turn.status === 'done' && last && AURA_MODEL.turnText(turn)) items.push({ key: 'foot' });
+        const { conversation, running } = state.aura;
+        const last = conversation.turns.at(-1) === turn;
+        const stamp = turn.status === 'running' ? '' : [turn.status, last, !!running, auraElsewhere(), canWrite(), turn.checkpointId, turn.version || 0].join();
+        if (stamp && element.auraStamp === stamp) return;
+        element.auraStamp = stamp;
+        const items = [];
+        const steps = auraStepPlan(turn);
+        turn.parts.forEach(part => {
+            if (part.kind === 'steps') {
+                if (steps.head && steps.first === part) items.push({ key: 'steps', steps });
+                items.push({ key: 'p' + part.id, part, steps });
+            } else if (part.kind !== 'text' || AURA_MODEL.visibleText(part.text)) items.push({ key: 'p' + part.id, part });
+        });
+        const offer = auraOffer(turn, last);
+        if (offer) items.push({ key: 'offer', offer });
+        // A turn that somebody else still works on has no end yet.
+        if (['stopped', 'failed', 'interrupted'].includes(turn.status) && !(last && conversation.remote)) items.push({ key: 'end' });
+        if (turn.checkpointId && turn.heard && turn.status !== 'running') items.push({ key: 'card' });
+        if (turn.status === 'done' && (AURA_MODEL.turnText(turn) || turn.tokens)) items.push({ key: 'foot', last });
         syncChildren(element, items, item => createAuraPart(item, turn), (part, item) => updateAuraPart(part, item, turn));
     }
 
-    function createAuraPart(item, turn) {
-        if (item.key === 'suggestion') return createAuraSuggestion();
-        const element = document.createElement(item.part && item.part.kind === 'steps' ? 'ul' : 'div');
-        if (item.key === 'end') {
-            element.className = 'cs-aura-end';
-            const again = studioButton('cs-btn is-small', () => askAura({ ...turn.request, send: true }));
-            again.textContent = tr('codeStudio.auraAgain', 'Send again');
-            again.dataset.agentAgain = '';
-            const icon = document.createElement('span');
-            icon.className = 'cs-aura-icon';
-            const text = document.createElement('p');
-            element.append(icon, text, again);
-            return element;
-        }
-        if (item.key === 'foot') {
-            element.className = 'cs-aura-foot';
-            const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(AURA_MODEL.turnText(turn)));
-            setIcon(copy, 'copy', 14);
-            setAttribute(copy, 'title', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
-            setAttribute(copy, 'aria-label', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
-            element.append(copy);
-            return element;
-        }
-        element.className = { text: 'cs-md', steps: 'cs-steps', question: 'cs-aura-question cs-card', note: 'cs-aura-note' }[item.part.kind];
-        if (item.part.kind === 'question') fillAuraQuestion(element, item.part);
-        if (item.part.kind === 'note') {
-            element.innerHTML = `<span class="cs-aura-icon">${csIcon('warning', 14)}</span>`;
-            element.append(Object.assign(document.createElement('p'), { textContent: item.part.text }));
+    function redrawAuraTurn(turn) {
+        turn.version = (turn.version || 0) + 1;
+        auraWindows(state.aura.conversation).forEach(instance => runWithInstance(instance, renderAuraLog));
+    }
+
+    function createAuraPart({ key, part }, turn) {
+        if (key === 'steps') return createAuraStepHead(turn);
+        if (key === 'offer') return createAuraOffer(turn);
+        if (key === 'end') return createAuraEnd();
+        if (key === 'card') return createAuraCard(turn);
+        if (key === 'foot') return createAuraFoot(turn);
+        const element = document.createElement('div');
+        element.className = { text: 'cs-md', steps: 'cs-steps-fold', question: 'cs-aura-question cs-card', note: 'cs-aura-note', file: 'cs-aura-file' }[part.kind];
+        if (part.kind === 'steps') element.append(Object.assign(document.createElement('ul'), { className: 'cs-steps' }));
+        if (part.kind === 'question') fillAuraQuestion(element, part);
+        if (part.kind === 'note' || part.kind === 'file') {
+            element.innerHTML = `<span class="cs-aura-icon">${csIcon(part.kind === 'note' ? 'warning' : 'file', 14)}</span>`;
+            element.append(Object.assign(document.createElement('p'), { textContent: part.text }));
         }
         return element;
     }
 
-    function updateAuraPart(element, item, turn) {
-        if (item.key === 'suggestion') return updateAuraSuggestion(element, item.suggestion);
-        if (item.key === 'end') return updateAuraEnd(element, turn);
-        if (!item.part) return undefined;
-        if (item.part.kind === 'text') renderAuraMarkdown(element, AURA_MODEL.visibleText(item.part.text), !item.part.closed);
-        if (item.part.kind === 'steps') renderAuraSteps(element, item.part);
-        if (item.part.kind === 'question') updateAuraQuestion(element, item.part);
-        return undefined;
+    function updateAuraPart(element, { key, part, steps, offer, last }, turn) {
+        if (key === 'steps') updateAuraStepHead(element, steps, turn);
+        else if (key === 'offer') updateAuraOffer(element, offer);
+        else if (key === 'end') updateAuraEnd(element, turn);
+        else if (key === 'foot') updateAuraFoot(element, turn, last);
+        else if (!part) return;
+        else if (part.kind === 'text') renderAuraMarkdown(element, part.text, !part.closed);
+        else if (part.kind === 'steps') renderAuraSteps(element, part, steps);
+        else if (part.kind === 'question') updateAuraQuestion(element, part);
+    }
+
+    /* ---- The end of a turn ---- */
+
+    // { text, detail, tone, icon, actions: [{ id, label, run }] }
+    function auraFailure(turn) {
+        const again = () => retryAuraTurn(turn);
+        const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
+        const resend = aiAction('resend', ways);
+        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
+        if (turn.status === 'interrupted') {
+            const text = !turn.closed ? tr('codeStudio.auraNoAnswer', 'No answer was kept for this.') : turn.checkpointId
+                ? tr('codeStudio.auraClosedChanges', 'Broken off, because the window was closed. The changes are below.') : tr('codeStudio.auraClosed', 'Broken off, because the window was closed.');
+            return { text, tone: 'muted', icon: 'warning', actions: [resend] };
+        }
+        const info = aiErrorInfo(turn.error, 'chat', ways);
+        if (turn.lacksCheckpoint) {
+            return {
+                text: tr('codeStudio.auraNotKept', 'The state before the task could not be kept, so these changes could not be reset.'), detail: info.code === 'checkpoint_unavailable' ? '' : info.text,
+                tone: 'danger', icon: 'error', actions: [aiAction('send-anyway', ways), aiAction('ask', ways)]
+            };
+        }
+        const { action } = info;
+        const retry = turn.heard || !action || ['again', 'resend'].includes(action.id) ? resend : null;
+        return {
+            text: info.text || tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'), detail: '', tone: 'danger', icon: 'error',
+            actions: [action && !['again', 'resend'].includes(action.id) ? action : null, retry].filter(Boolean)
+        };
+    }
+
+    function createAuraEnd() {
+        const element = document.createElement('div');
+        element.className = 'cs-aura-end';
+        element.innerHTML = '<span class="cs-aura-icon"></span><p><span></span><small></small></p><div class="cs-aura-end-actions"></div>';
+        return element;
     }
 
     function updateAuraEnd(element, turn) {
-        const stopped = turn.status === 'stopped';
-        const failure = stopped ? { text: tr('codeStudio.auraStopped', 'Stopped'), retry: true } : auraFailure(turn.error);
-        element.dataset.csTone = stopped ? 'muted' : 'danger';
-        setIcon(element.querySelector('.cs-aura-icon'), stopped ? 'stop' : 'error', 14);
-        setText(element.querySelector('p'), failure.text);
-        const again = element.querySelector('[data-agent-again]');
-        again.hidden = !failure.retry;
-        again.disabled = !!state.aura.running || !canWrite();
+        const { text, detail, tone, icon, actions } = auraFailure(turn);
+        const [sign, words, buttons] = element.children;
+        element.dataset.csTone = tone;
+        setIcon(sign, icon, 14);
+        setText(words.firstElementChild, text);
+        setText(words.lastElementChild, detail || '');
+        const busy = !!state.aura.running || !!auraElsewhere();
+        syncChildren(buttons, actions.map(action => ({ key: action.id, action })), ({ action }) => {
+            const button = studioButton('cs-btn is-small', () => button.auraRun());
+            if (action.id === 'resend') button.dataset.agentAgain = '';
+            button.dataset.endAction = action.id;
+            return button;
+        }, (button, { action }) => {
+            button.auraRun = action.run;
+            setText(button, action.label);
+            button.disabled = ['resend', 'send-anyway', 'ask'].includes(action.id) && (busy || !!auraBlock('ask'));
+        });
     }
+
+    function createAuraFoot(turn) {
+        const element = document.createElement('div');
+        element.className = 'cs-aura-foot';
+        const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(AURA_MODEL.turnText(turn)));
+        setIcon(copy, 'copy', 14);
+        setAttribute(copy, 'title', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
+        setAttribute(copy, 'aria-label', copy.title);
+        const tokens = document.createElement('span');
+        tokens.className = 'cs-aura-tokens';
+        element.append(copy, tokens);
+        return element;
+    }
+
+    function updateAuraFoot(element, turn, last) {
+        const [copy, tokens] = element.children;
+        copy.hidden = !AURA_MODEL.turnText(turn);
+        element.classList.toggle('is-quiet', !last);
+        const { count = 0, estimated = false } = turn.tokens || {};
+        const text = tr('codeStudio.auraTokens', '{{count}} tokens', { count: formatNumber(count) });
+        setText(tokens, !count ? '' : estimated ? tr('codeStudio.auraAbout', 'about {{text}}', { text }) : text);
+    }
+
+    // What Aura has changed. An ended turn whose files are not compared yet gets its card with the event of the server.
+    function createAuraCard(turn) {
+        const host = document.createElement('div');
+        host.className = 'cs-aura-card';
+        state.auraPanel.cards.set(turn.id, { host, turn, card: mountAuraCard(host, turn) });
+        return host;
+    }
+
+    function mountAuraCard(host, { checkpointId }) {
+        const card = mountChangeCard(host, { checkpointId });
+        if (!card) host.hidden = true;
+        return card;
+    }
+
+    on('checkpoint', ({ id }) => {
+        if (!state.auraPanel) return;
+        state.auraPanel.cards.forEach(entry => {
+            if (entry.turn.checkpointId !== id) return;
+            if (entry.card) entry.card.update();
+            else {
+                entry.host.hidden = false;
+                entry.card = mountAuraCard(entry.host, entry.turn);
+            }
+        });
+    });
 
     /* ---- Steps ---- */
 
-    // A long run shows its last steps; the ones before wait behind one line.
-    function renderAuraSteps(element, part) {
-        const lines = AURA_MODEL.stepLines(part.steps);
-        const hidden = part.open || lines.length <= AURA_STEPS_SHOWN ? 0 : lines.length - AURA_STEPS_SHOWN + 1;
-        const items = lines.slice(hidden).map(line => ({ key: line.id, line }));
-        if (hidden) items.unshift({ key: 'more', count: hidden });
-        syncChildren(element, items, item => createAuraStep(item, part), updateAuraStep);
+    // Which lines are shown: the last ones while the turn runs, none when it is over, all when somebody has opened them. One line
+    // needs no line above it.
+    function auraStepPlan(turn) {
+        const parts = turn.parts.filter(part => part.kind === 'steps').map(part => ({ part, lines: AURA_MODEL.stepLines(part.steps) }));
+        const count = parts.reduce((sum, { lines }) => sum + lines.length, 0);
+        const runs = turn.status === 'running';
+        const most = turn.open || count < 2 ? count : runs ? AURA_STEPS_SHOWN : 0;
+        let before = 0;
+        const shown = new Map(parts.map(({ part, lines }) => {
+            const from = Math.max(0, count - most - before);
+            before += lines.length;
+            return [part, { lines, from }];
+        }));
+        return { shown, first: parts.length ? parts[0].part : null, head: count > 1 && (!runs || count > AURA_STEPS_SHOWN), sum: AURA_MODEL.stepSum(turn), open: !!turn.open };
     }
 
-    function createAuraStep(item, part) {
+    function createAuraStepHead(turn) {
+        const button = studioButton('cs-steps-head', () => {
+            turn.open = !turn.open;
+            redrawAuraTurn(turn);
+        });
+        button.dataset.auraSteps = '';
+        button.innerHTML = `<span class="cs-aura-icon">${csIcon('chevron-right', 12)}</span><span></span>`;
+        return button;
+    }
+
+    function updateAuraStepHead(button, { sum, open }, turn) {
+        const steps = sum.count === 1 ? tr('codeStudio.auraOneStep', '1 step') : tr('codeStudio.auraSteps', '{{count}} steps', { count: formatNumber(sum.count) });
+        setAttribute(button, 'aria-expanded', String(open));
+        const failed = !sum.failed ? '' : sum.failed === 1 ? tr('codeStudio.auraOneFailed', '1 failed') : tr('codeStudio.auraFailedSteps', '{{count}} failed', { count: formatNumber(sum.failed) });
+        setText(button.children[1], [steps, turn.took >= 1000 ? auraDuration(turn.took) : '', failed].filter(Boolean).join(', '));
+    }
+
+    function renderAuraSteps(element, part, { shown }) {
+        const { lines, from } = shown.get(part);
+        element.classList.toggle('is-folded', from >= lines.length);
+        element.inert = from >= lines.length;
+        // Folded lines stay until the fold is closed, so nothing vanishes in the middle of it.
+        const first = from >= lines.length ? Math.max(0, lines.length - AURA_STEPS_SHOWN) : from;
+        syncChildren(element.firstElementChild, lines.slice(first).map(line => ({ key: line.id, line })), createAuraStep, updateAuraStep);
+    }
+
+    function createAuraStep({ line }) {
         const row = document.createElement('li');
-        if (item.key === 'more') {
-            const button = studioButton('cs-btn is-ghost is-small', () => {
-                part.open = true;
-                renderAuraLog();
-                focusAuraLog();
-            });
-            row.append(button);
-            return row;
-        }
         row.className = 'cs-step';
-        row.innerHTML = '<span class="cs-aura-icon"></span><span class="cs-step-text"></span><span class="cs-aura-time"></span>';
+        row.innerHTML = `<div class="cs-step-line"><span class="cs-aura-icon"></span><span class="cs-step-text"></span><span class="cs-aura-time"></span></div>`;
+        row.auraSince = line.state === 'running' ? Date.now() : 0;
+        const more = studioButton('cs-iconbtn is-small cs-step-more', () => toggleAuraStep(row));
+        setIcon(more, 'chevron-down', 12);
+        const head = row.firstElementChild;
+        head.append(more);
+        head.addEventListener('click', bind(event => {
+            if (more.hidden || event.target.closest('a, button') || String(window.getSelection())) return;
+            toggleAuraStep(row);
+        }));
         return row;
     }
 
-    function updateAuraStep(row, { line, count }) {
-        if (!line) {
-            setText(row.firstElementChild, count === 1 ? tr('codeStudio.auraEarlierStep', '1 earlier step') : tr('codeStudio.auraEarlierSteps', '{{count}} earlier steps', { count }));
-            return;
-        }
+    function updateAuraStep(row, { line }) {
+        row.auraLine = line;
+        const [icon, text, time, more] = row.firstElementChild.children;
         const states = { running: tr('codeStudio.auraStateRunning', 'Running'), waiting: tr('codeStudio.auraStateWaiting', 'Waits for your approval'),
             failed: tr('codeStudio.auraStateFailed', 'Failed'), cancelled: tr('codeStudio.auraStateCancelled', 'Not finished'), done: tr('codeStudio.auraStateDone', 'Done') };
-        const icon = row.querySelector('.cs-aura-icon');
         row.dataset.state = line.state;
         icon.classList.toggle('is-running', line.state === 'running');
         setIcon(icon, { running: '', waiting: 'lock', failed: 'error', cancelled: 'skipped', done: 'check' }[line.state], 14);
         setAttribute(icon, 'role', 'img');
         setAttribute(icon, 'aria-label', states[line.state]);
-        const text = row.querySelector('.cs-step-text');
-        const { key, code } = line.label;
-        const words = key ? tr(key, line.label.text, line.label.vars) : '';
         const note = line.state === 'failed' ? line.error : line.state === 'waiting' ? states.waiting : '';
-        const signature = words + '|' + (code || '') + '|' + note;
-        if (text.dataset.signature !== signature) {
-            text.dataset.signature = signature;
-            text.replaceChildren();
-            if (code) text.append(Object.assign(document.createElement('code'), { textContent: code }));
-            else text.append(words);
+        const { key, code, vars } = line.label;
+        const words = code || tr(key, line.label.text, vars);
+        const drawn = words + '|' + note;
+        if (text.dataset.drawn !== drawn) {
+            text.dataset.drawn = drawn;
+            text.replaceChildren(...(code ? [Object.assign(document.createElement('code'), { textContent: code })] : auraStepWords(line)));
             if (note) text.append(Object.assign(document.createElement('small'), { textContent: note }));
-            setAttribute(text, 'title', line.steps.map(step => step.subject).filter(Boolean).join('\n') || null);
         }
-        setText(row.querySelector('.cs-aura-time'), line.ms >= 3000 ? auraDuration(line.ms) : '');
+        const ms = line.state === 'running' && row.auraSince ? Date.now() - row.auraSince : line.ms;
+        setText(time, ms >= AURA_LONG_MS ? auraDuration(ms) : '');
+        const details = AURA_MODEL.stepDetails(line);
+        more.hidden = !details.length;
+        setAttribute(more, 'aria-label', tr('codeStudio.auraStepDetails', 'Details: {{step}}', { step: words }));
+        setAttribute(more, 'aria-expanded', String(!!row.children[1]));
+        if (row.children[1]) fillAuraStep(row, details);
+    }
+
+    // The sentence with the names of its files as links to them. The place of a name in it is a matter of the language.
+    function auraStepWords({ verb, steps, label }) {
+        const { key, text, vars = {} } = label;
+        if (!['read', 'write'].includes(verb)) return [tr(key, text, vars)];
+        const names = Object.keys(vars).filter(name => name !== 'count');
+        const mark = String.fromCharCode(1);
+        const parts = tr(key, text, { ...vars, ...Object.fromEntries(names.map(name => [name, mark + name + mark])) }).split(mark);
+        return parts.map((part, index) => {
+            if (index % 2 === 0) return part;
+            const step = steps.find(item => baseName(item.subject) === vars[part]);
+            return step ? auraFileLink(step.subject, vars[part]) : vars[part];
+        });
+    }
+
+    // A file that a step or the answer names. What leads out of the workspace is only its name.
+    function auraFileLink(path, text) {
+        const target = AURA_MODEL.linkTarget(path);
+        if (!target || target.kind !== 'file') return text;
+        const link = auraLink(target);
+        link.className = 'cs-md-file';
+        link.textContent = text;
+        return link;
+    }
+
+    function toggleAuraStep(row) {
+        keepAuraPlace(() => {
+            if (row.children[1]) row.children[1].remove();
+            else {
+                row.append(Object.assign(document.createElement('div'), { className: 'cs-step-details' }));
+                fillAuraStep(row, AURA_MODEL.stepDetails(row.auraLine));
+            }
+        });
+        setAttribute(row.querySelector('.cs-step-more'), 'aria-expanded', String(!!row.children[1]));
+    }
+
+    function fillAuraStep(row, details) {
+        const host = row.children[1];
+        const drawn = JSON.stringify(details);
+        if (host.auraDrawn === drawn) return;
+        host.auraDrawn = drawn;
+        host.replaceChildren(...details.flatMap(({ path, text }) => {
+            const name = path ? document.createElement('p') : null;
+            if (name) name.append(auraFileLink(path, codeStudioDesktopPath(path)));
+            const body = text ? Object.assign(document.createElement('pre'), { textContent: text, tabIndex: 0 }) : null;
+            return [name, body].filter(Boolean);
+        }));
     }
 
     function focusAuraLog() {
@@ -39457,7 +40389,21 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-context.js */
-    // Aura: what goes along with a message. The chips above the field show it, and the first one takes the open file out again.
+    // Aura: what goes along with a message. A chip above the field stands for each thing, and a click shows the very text that
+    // goes out. The open file, the selection and its problems come along by themselves and can be taken out; the rest is added in
+    // the menu behind the plus, with "@" (aura-mention.js) or by another part of the studio through askAura().
+    //
+    //   collectAura({ attachments })   everything of this moment: { context, chips, names, source }
+    //
+    // Text that holds credentials never leaves the page: Aura hears that there is such a file and nothing else.
+
+    const AURA_CONTEXT = window.CodeStudioAuraContextModel;
+    const AURA_KINDS = ['file', 'range', 'symbol', 'problem', 'diff', 'output'];
+    const AURA_CHIPS = {
+        file: { icon: 'file' }, selection: { icon: 'snippet' }, range: { icon: 'snippet' }, symbol: { icon: 'symbol' }, problem: { icon: 'warning' }, problems: { icon: 'warning' }, diff: { icon: 'diff' }, output: { icon: 'terminal' }
+    };
+    const AURA_CHIP_REST_MS = 400;
+    const AURA_NEW_FILES = 20; // files that Git does not know yet, each needs a request
 
     // 'local' or the id of a saved folder on another computer.
     function agentWorkspaceId() {
@@ -39465,113 +40411,375 @@
         return typeof id === 'string' && id ? id : 'local';
     }
 
-    function auraFileLeftOut(tab) {
-        return !!tab && state.aura.leftOut === tab.path;
+    /* ---- What comes along by itself ---- */
+
+    // leftOut: { file: path, selection: 'path:from:to', problems: path }, what the user has taken out. It holds for this very thing.
+    // covered: the selected lines are among the attachments already, as with the tasks of the bar at the selection.
+    function auraOwnParts(attachments) {
+        const tab = activeTab();
+        const { leftOut } = state.aura;
+        if (!isSourceTab(tab) || leftOut.file === tab.path) return { tab: null, selection: null, covered: false, problems: [] };
+        const selection = auraSelection(tab);
+        const problems = leftOut.problems === tab.path ? [] : auraProblems(tab, selection);
+        const covered = !!selection && attachments.some(({ kind, path, from, to, text }) => kind === 'range' && text && path === tab.path && from <= selection.line && to >= selection.last);
+        return { tab, selection: covered || (selection && leftOut.selection === selection.key) ? null : selection, covered, problems };
     }
 
-    // mode and attachments: of the request, see askAura().
-    function codeStudioAgentContext({ mode = '', attachments = [] } = {}) {
-        const open = activeTab();
-        const tab = auraFileLeftOut(open) ? null : open;
-        const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
-        const selection = tab ? codeStudioSelection() : { text: '' };
+    function auraSelection(tab) {
+        const { text, from, to } = codeStudioSelection();
+        const view = text ? focusedEditorView(tab) : null;
+        const doc = view && view.state && view.state.doc;
+        if (!text || !text.trim()) return null;
+        const place = { text, key: `${tab.path}:${from}:${to}`, line: 0, last: 0, whole: false };
+        if (!doc) return place;
+        const first = doc.lineAt(from);
+        const last = doc.lineAt(to);
+        // A selection that ends at the start of a line does not hold that line.
+        return { ...place, line: first.number, last: last.from === to && last.number > first.number ? last.number - 1 : last.number, whole: first.from === from };
+    }
+
+    // Those in the selection, without one those of the whole file. A hint is not worth the attention of anybody here.
+    function auraProblems(tab, selection) {
+        return problemsForFile(tab.path).filter(({ severity, line }) => (severity === 'error' || severity === 'warning') && (!selection || !selection.line || (line >= selection.line && line <= selection.last)));
+    }
+
+    function auraLines(from, to) {
+        return from === to || !to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
+    }
+
+    function auraProblemCount(problems) {
+        const errors = problems.filter(problem => problem.severity === 'error').length;
+        const count = errors || problems.length;
+        return errors ? (count === 1 ? tr('codeStudio.auraOneError', '1 error') : tr('codeStudio.auraErrors', '{{count}} errors', { count }))
+            : count === 1 ? tr('codeStudio.auraOneWarning', '1 warning') : tr('codeStudio.auraWarnings', '{{count}} warnings', { count });
+    }
+
+    /* ---- Everything of this moment ---- */
+
+    // The attachments of the field. One with a mention belongs to its word in the text.
+    function auraFieldAttachments() {
+        return state.aura.attachments.filter(item => !item.loading && (!item.mention || AURA_CONTEXT.hasMention(state.aura.draft, item.mention)));
+    }
+
+    // A file of the list is read by Aura herself, except for what is not on disk yet.
+    function auraLiveText(item) {
+        if (item.kind !== 'file' || item.text) return item;
+        const tab = textTabOf(item.path);
+        return tab && tab.modified ? { ...item, text: editorValue(tab), unsaved: true } : item;
+    }
+
+    // context: for the server, see its codeStudioChatContext. chips: [{ key, state, text, sent }], what each of them sends. names:
+    // the same in words, for the message in the log. source: the text that code of the answer may take the place of.
+    function collectAura({ attachments = [] } = {}) {
+        const { tab, selection, covered, problems } = auraOwnParts(attachments);
+        const { ROOM } = AURA_CONTEXT;
         const content = tab ? editorValue(tab) : '';
         // Both are left out together: one of them alone can show too little of a key.
-        const hidden = !!tab && [content, selection.text].some(text => holdsCredentials(tab.path, text));
+        const secret = !!tab && [content, selection ? selection.text : ''].some(text => holdsCredentials(tab.path, text));
+        const only = !!selection || covered; // the lines, not the whole file
+        const fileText = tab && !only && !secret ? AURA_CONTEXT.firstBytes(content, ROOM.file) : '';
+        const selected = selection && !secret ? AURA_CONTEXT.firstBytes(selection.text, ROOM.selection) : '';
+        const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
+        const own = problems.length ? [{ kind: 'problem', path: tab.path, from: selection ? selection.line : 0, to: selection ? selection.last : 0, label: auraProblemCount(problems), text: AURA_CONTEXT.problemText(problems), chip: 'problems' }] : [];
+        const list = AURA_CONTEXT.prepare([...own, ...attachments.map(auraLiveText)], holdsCredentials);
+        const chips = [
+            ...(tab ? [{ key: 'file', text: fileText, state: secret ? 'secret' : fileText.length < content.length && !only ? 'cut' : '' }] : []),
+            ...(selection ? [{ key: 'selection', text: selected, state: secret ? 'secret' : selected.length < selection.text.length ? 'cut' : '' }] : []),
+            ...list.map(({ item, state: mark, sent }) => ({ key: item.chip || auraItemKey(item), text: sent && sent.text || '', state: mark, sent }))
+        ];
+        // What Aura has seen only a part of cannot be replaced by her answer.
+        const range = attachments.find(item => item.kind === 'range' && item.text && item.path);
+        const place = secret ? null : selection ? selected === selection.text && { path: tab.path, text: selection.text, lineStart: selection.whole, line: selection.line }
+            : range ? list.some(entry => entry.item === range && !entry.state) && { path: range.path, text: range.text, lineStart: true, line: Number(range.from) || 0 }
+                : tab && fileText === content && { path: tab.path, text: content, lineStart: true, line: 1, file: true };
         return {
-            source: 'code-studio',
-            workspace_id: agentWorkspaceId(),
-            current_file: tab && !isVirtualTab(tab) ? tab.path : '',
-            current_language: tab ? tab.language : '',
-            current_content: selection.text || hidden ? '' : content,
-            cursor_line: cursor.line,
-            cursor_column: cursor.column,
-            selected_text: hidden ? '' : selection.text,
-            open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path),
-            ...(mode === 'ask' && { mode }),
-            ...(attachments.length && { attachments: attachments.map(withoutCredentials) })
+            chips, names: auraChipItems(attachments).map(item => item.text), source: place || null,
+            context: {
+                source: 'code-studio', workspace_id: agentWorkspaceId(),
+                current_file: tab ? tab.path : '', current_language: tab ? tab.language : '', current_content: fileText,
+                cursor_line: cursor.line, cursor_column: cursor.column, selected_text: selected,
+                open_files: tab ? state.openTabs.filter(isSourceTab).map(item => item.path) : [],
+                ...(list.some(item => item.sent) && { attachments: list.filter(item => item.sent).map(item => item.sent) })
+            }
         };
     }
 
-    // Aura gets to know that there is such a file, and nothing of what is in it.
-    function withoutCredentials(item) {
-        return holdsCredentials(item.path, item.text) ? { ...item, text: undefined } : item;
-    }
+    function auraItemKey({ kind, path = '', from = 0, to = 0, label = '' }) { return [kind, path, from, to, label].join('|'); }
 
-    function auraContextItems() {
-        return [...auraFileItems(), ...state.aura.attachments.map((item, index) => ({
-            key: 'attachment' + index, badge: item.path && item.kind === 'file' ? item.path : '', text: item.label || baseName(item.path || '') || item.kind,
-            title: tr('codeStudio.auraTakeOut', 'Goes along. Press to take it out.'), run() {
-                state.aura.attachments.splice(state.aura.attachments.indexOf(item), 1);
-                renderAgentContext();
-            }
-        }))];
-    }
+    /* ---- The chips ---- */
 
-    function auraFileItems() {
-        const tab = activeTab();
-        if (!isSourceTab(tab)) return [];
-        const out = auraFileLeftOut(tab);
-        const items = [{ key: 'file', badge: tab.path, text: baseName(tab.path), pressed: !out, run: toggleAuraFile,
-            title: out ? tr('codeStudio.auraFileOut', '{{file}} stays out. Press to send it along.', { file: tab.path }) : tr('codeStudio.auraFileIn', '{{file}} goes along. Press to leave it out.', { file: tab.path }) }];
-        if (out) return items;
-        const selection = codeStudioSelection();
-        const view = focusedEditorView(tab);
-        if (selection.text && view && view.state && view.state.doc) {
-            const from = view.state.doc.lineAt(selection.from).number;
-            const last = view.state.doc.lineAt(selection.to);
-            // A selection that ends at the start of a line does not hold that line.
-            const to = last.from === selection.to && last.number > from ? last.number - 1 : last.number;
-            const text = from === to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
-            items.push({ key: 'lines', text, title: tr('codeStudio.auraOnlySelection', 'Only the selected lines go along.') });
-        }
-        const problems = (state.problems || []).filter(problem => problem.file === tab.path && (problem.severity === 'error' || problem.severity === 'warning'));
-        if (problems.length) {
-            const errors = problems.filter(problem => problem.severity === 'error').length;
-            const count = errors || problems.length;
-            const text = errors ? (count === 1 ? tr('codeStudio.auraOneError', '1 error') : tr('codeStudio.auraErrors', '{{count}} errors', { count }))
-                : count === 1 ? tr('codeStudio.auraOneWarning', '1 warning') : tr('codeStudio.auraWarnings', '{{count}} warnings', { count });
-            items.push({ key: 'problems', tone: errors ? 'danger' : '', text, title: tr('codeStudio.auraTakeProblems', 'Write them into the task'), run: () => takeAuraProblems(problems) });
-        }
+    // { key, icon | badge, text, title, state, item }. Drawn with every move of the cursor, so nothing here reads a whole text;
+    // whether something is too long or holds a key is looked at in a pause, see markAuraChips().
+    function auraChipItems(attachments = auraFieldAttachments()) {
+        const { tab, selection, problems } = auraOwnParts(attachments);
+        const items = [];
+        if (tab) items.push({ key: 'file', badge: tab.path, text: baseName(tab.path), title: tab.path, secret: SENSITIVE_MODEL.isSensitivePath(tab.path) });
+        if (selection) items.push({ key: 'selection', text: selection.line ? auraLines(selection.line, selection.last) : tr('codeStudio.auraSelection', 'Selection'), title: tr('codeStudio.auraOnlySelection', 'Only the selected lines go along.') });
+        if (problems.length) items.push({ key: 'problems', text: auraProblemCount(problems), tone: problems.some(problem => problem.severity === 'error') ? 'danger' : 'warning' });
+        attachments.forEach(item => items.push({
+            key: auraItemKey(item), icon: AURA_CHIPS[item.kind].icon, badge: item.kind === 'file' ? item.path : '', text: auraItemName(item), title: item.path || item.label || '', item,
+            secret: item.secret || (!!item.path && SENSITIVE_MODEL.isSensitivePath(item.path))
+        }));
         return items;
     }
 
-    function toggleAuraFile() {
-        const tab = activeTab();
-        state.aura.leftOut = auraFileLeftOut(tab) ? '' : tab.path;
-        renderAgentContext();
+    function auraItemName({ kind, path, from, to, label }) {
+        if (label) return label;
+        const name = path ? baseName(path) : '';
+        return name && from ? `${name}, ${auraLines(from, to)}` : name || { diff: tr('codeStudio.changes', 'Changes'), output: tr('codeStudio.panelOutput', 'Output'), problem: tr('codeStudio.panelProblems', 'Problems') }[kind] || kind;
     }
 
-    // The messages of a compiler are text from outside, so they go into the field where the user reads them before sending.
-    function takeAuraProblems(problems) {
-        const lines = problems.slice(0, 10).map(problem => tr('codeStudio.auraProblemLine', 'Line {{line}}: {{message}}', { line: problem.line, message: problem.message }));
-        const task = tr('codeStudio.auraFixTask', 'Fix this in {{file}}:', { file: baseName(problems[0].file) }) + '\n' + lines.join('\n');
-        askAura({ text: task });
-    }
-
-    function renderAgentContext() {
+    function renderAuraChips() {
         const panel = state && state.auraPanel;
         if (!panel) return;
-        const items = auraContextItems();
+        const waits = state.aura.attachments.filter(item => item.loading).map(item => ({ key: 'loading' + item.loading, loading: true, text: auraItemName(item), title: tr('codeStudio.loading', 'Loading…'), item }));
+        const items = [...auraChipItems(), ...waits];
         panel.chips.hidden = !items.length;
-        syncChildren(panel.chips, items, item => {
-            const chip = item.run ? studioButton('cs-chip', () => chip.auraRun()) : Object.assign(document.createElement('span'), { className: 'cs-chip' });
-            chip.dataset.chip = item.key;
-            chip.innerHTML = '<span class="cs-chip-badge"></span><span class="cs-row-label"></span>';
-            return chip;
-        }, (chip, item) => {
-            chip.auraRun = item.run;
-            const badge = chip.firstElementChild;
-            if (badge.dataset.path !== (item.badge || '')) {
-                badge.dataset.path = item.badge || '';
-                badge.innerHTML = item.badge ? fileBadge(item.badge) : '';
-            }
-            setText(chip.lastElementChild, item.text);
-            setAttribute(chip, 'title', item.title);
-            setAttribute(chip, 'data-cs-tone', item.tone || null);
-            if (item.pressed !== undefined) setAttribute(chip, 'aria-pressed', String(item.pressed));
+        syncChildren(panel.chips, items, createAuraChip, updateAuraChip);
+        scheduleAuraMarks();
+    }
+
+    function createAuraChip({ key }) {
+        const chip = document.createElement('span');
+        chip.className = 'cs-chip';
+        chip.dataset.chip = key.split('|')[0];
+        const show = studioButton('cs-aura-chip-show', () => openAuraChip(chip));
+        show.innerHTML = '<span class="cs-chip-badge"></span><span class="cs-row-label"></span><span class="cs-aura-chip-mark"></span>';
+        setAttribute(show, 'aria-haspopup', 'dialog');
+        const out = studioButton('cs-aura-chip-out', () => takeAuraChipOut(chip));
+        setIcon(out, 'close', 11);
+        chip.append(show, out);
+        return chip;
+    }
+
+    function updateAuraChip(chip, item) {
+        chip.auraItem = item;
+        const [show, out] = chip.children;
+        const [badge, label, mark] = show.children;
+        const state = item.secret ? 'secret' : chip.dataset.sends || '';
+        const sign = item.loading ? 'loading' : state === 'secret' ? 'lock' : item.badge ? 'path:' + item.badge : item.icon || AURA_CHIPS[item.key].icon;
+        if (badge.dataset.sign !== sign) {
+            badge.dataset.sign = sign;
+            badge.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : sign.startsWith('path:') ? fileBadge(item.badge) : csIcon(sign, 13);
+        }
+        const words = auraChipMark(state);
+        setText(label, item.text);
+        setText(mark, ['cut', 'name', 'out'].includes(state) ? words : '');
+        setAttribute(chip, 'data-cs-tone', state === 'out' ? 'warning' : item.tone || null);
+        setAttribute(show, 'title', [item.title || item.text, words].filter(Boolean).join('\n'));
+        setAttribute(show, 'aria-label', [item.text, words].filter(Boolean).join(', '));
+        show.disabled = !!item.loading;
+        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: item.text });
+        setAttribute(out, 'title', take);
+        setAttribute(out, 'aria-label', take);
+    }
+
+    function auraChipMark(mark) {
+        return {
+            secret: tr('codeStudio.auraNotSent', 'its content is not sent'), cut: tr('codeStudio.auraCut', 'shortened'), name: tr('codeStudio.auraNameOnly', 'only the name'), out: tr('codeStudio.auraNoRoom', 'does not fit')
+        }[mark] || '';
+    }
+
+    // Reads the texts once the typing rests, and marks what does not go along whole.
+    function scheduleAuraMarks() {
+        const panel = state.auraPanel;
+        clearTimeout(panel.markTimer);
+        panel.markTimer = setTimeout(bind(() => {
+            if (!viewIsVisible('aura')) return;
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(bind(markAuraChips), { timeout: AURA_CHIP_REST_MS });
+            else markAuraChips();
+        }), AURA_CHIP_REST_MS);
+    }
+
+    function markAuraChips() {
+        if (!state.auraPanel) return;
+        const marks = new Map(collectAura({ attachments: auraFieldAttachments() }).chips.map(chip => [chip.key, chip.state]));
+        Array.from(state.auraPanel.chips.children).forEach(chip => {
+            const mark = marks.get(chip.dataset.key) || '';
+            if ((chip.dataset.sends || '') === mark) return;
+            chip.dataset.sends = mark;
+            updateAuraChip(chip, chip.auraItem);
         });
-        panel.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
+    }
+
+    // The very text, as it would go out now.
+    function openAuraChip(chip) {
+        const { key, text, item, badge } = chip.auraItem;
+        const { chips, context } = collectAura({ attachments: auraFieldAttachments() });
+        const sent = chips.find(entry => entry.key === key);
+        if (!sent) return;
+        const notes = [];
+        if (sent.state === 'secret') notes.push(tr('codeStudio.auraSecret', 'This looks like login data. Its content is not sent, Aura only hears that the file is there.'));
+        else if (sent.state === 'cut') notes.push(tr('codeStudio.auraCutText', 'There is room for the part below. Aura can read the rest herself.'));
+        else if (sent.state === 'name') notes.push(tr('codeStudio.auraNameText', 'A message has room for 64 KB. Only the name of this goes along.'));
+        else if (sent.state === 'out') notes.push(tr('codeStudio.auraOutText', 'The message is full. Nothing of this goes along.'));
+        else if (key === 'file' && !sent.text && editorValue(activeTab())) notes.push(tr('codeStudio.auraNameSelection', 'Only the name goes along, because you have selected something in it.'));
+        else if (!sent.text) notes.push(item && item.kind === 'file' ? tr('codeStudio.auraReadsHerself', 'The path goes along. Aura reads the file herself.') : tr('codeStudio.auraNoText', 'Only the name goes along.'));
+        if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: item.left.map(auraLeftName).join(', ') }));
+        if (key === 'file' && context.open_files.length > 1) notes.push(tr('codeStudio.auraOpenFiles', 'Also the names of the open files: {{files}}', { files: context.open_files.map(baseName).join(', ') }));
+        openPopover(chip, body => {
+            const head = document.createElement('div');
+            head.className = 'cs-popover-head';
+            head.innerHTML = `<span class="cs-chip-badge">${badge ? fileBadge(badge) : csIcon(AURA_CHIPS[item ? item.kind : key].icon, 15)}</span><span class="cs-row-label"></span>`;
+            head.lastElementChild.textContent = sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text;
+            body.append(head);
+            notes.forEach(note => body.append(Object.assign(document.createElement('p'), { className: 'cs-aura-chip-note', textContent: note })));
+            if (sent.text) {
+                const pre = document.createElement('pre');
+                pre.className = 'cs-popover-scroll cs-aura-chip-text';
+                pre.tabIndex = 0;
+                pre.dataset.autofocus = '';
+                pre.textContent = sent.text;
+                const foot = document.createElement('div');
+                foot.className = 'cs-popover-foot';
+                foot.textContent = formatBytes(AURA_CONTEXT.byteLength(sent.text));
+                body.append(pre, foot);
+            }
+        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: text }), title: text, className: 'cs-aura-chip-popover', sheet: true });
+    }
+
+    function auraLeftName(path) {
+        const name = baseName(path.replace(/\/$/, ''));
+        return SENSITIVE_MODEL.isSensitivePath(path) ? tr('codeStudio.auraLeftSecret', '{{file}} (login data)', { file: name }) : name;
+    }
+
+    function takeAuraChipOut(chip) {
+        const { key, item } = chip.auraItem;
+        const { aura } = state;
+        const next = chip.nextElementSibling || chip.previousElementSibling;
+        if (item) dropAuraAttachment(item);
+        else {
+            const tab = activeTab();
+            const { selection } = auraOwnParts([]);
+            aura.leftOut = { ...aura.leftOut, [key]: key === 'selection' ? selection && selection.key : tab && tab.path };
+        }
+        renderAgentContext();
+        if (next && next.isConnected) next.lastElementChild.focus({ preventScroll: true });
+        else focusAgentInput();
+    }
+
+    /* ---- Adding ---- */
+
+    function addAuraAttachment(item) {
+        if (!item || !AURA_KINDS.includes(item.kind)) return;
+        const { aura } = state;
+        const key = auraItemKey(item);
+        aura.attachments = [...aura.attachments.filter(other => auraItemKey(other) !== key), item];
+        followAuraDraft();
+        renderAuraChips();
+    }
+
+    // The word that stands for it goes from the text as well.
+    function dropAuraAttachment(item) {
+        const { aura } = state;
+        aura.attachments = aura.attachments.filter(other => other !== item);
+        const at = item.mention ? aura.draft.indexOf(item.mention) : -1;
+        if (at >= 0) setAuraDraft(aura.draft.slice(0, at) + aura.draft.slice(at + item.mention.length).replace(/^ /, ''));
+        followAuraDraft();
+    }
+
+    // Behind the plus: what comes along by itself can be switched, everything else is added once.
+    function auraPlusItems() {
+        const tab = activeTab();
+        const { aura } = state;
+        const { leftOut } = aura;
+        const source = isSourceTab(tab);
+        const selection = source ? auraSelection(tab) : null;
+        const problems = source ? auraProblems(tab, selection) : [];
+        const session = activeTerminalSession();
+        const marked = session && session.term ? session.term.getSelection() : '';
+        const own = (key, label, detail, value, there) => ({
+            type: 'checkbox', id: 'along-' + key, label, detail, hidden: !there, checked: there && leftOut.file !== tab.path && leftOut[key] !== value, keepOpen: true,
+            run() {
+                const on = leftOut.file !== tab.path && leftOut[key] !== value;
+                aura.leftOut = { ...aura.leftOut, ...(!on && { file: '' }), [key]: on ? value : '' };
+                renderAgentContext();
+            }
+        });
+        const all = (state.problems || []).filter(problem => problem.severity === 'error' || problem.severity === 'warning');
+        return [
+            { header: tr('codeStudio.auraAdd', 'Send something along') },
+            own('file', tr('codeStudio.auraOpenFile', 'The open file'), source ? baseName(tab.path) : '', source && tab.path, source),
+            own('selection', tr('codeStudio.auraSelection', 'Selection'), selection && selection.line ? auraLines(selection.line, selection.last) : '', selection && selection.key, !!selection),
+            own('problems', tr('codeStudio.auraFileProblems', 'Problems of this file'), String(problems.length), source && tab.path, problems.length > 0),
+            { id: 'add-file', label: tr('codeStudio.auraAddFile', 'File or symbol…'), icon: 'mention', shortcut: '@', run: startAuraMention },
+            {
+                id: 'add-problems', label: tr('codeStudio.auraAddProblems', 'All problems'), icon: 'warning', detail: all.length ? formatNumber(all.length) : '', disabled: !all.length, reason: tr('codeStudio.problemsNone', 'No problems found'),
+                run: () => addAuraAttachment({ kind: 'problem', path: '', label: `${tr('codeStudio.auraAddProblems', 'All problems')} (${formatNumber(all.length)})`, text: AURA_CONTEXT.problemText(all) })
+            },
+            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitNone', 'This folder has no repository yet'), run: addAuraDiff },
+            { id: 'add-selected-output', label: tr('codeStudio.auraAddMarked', 'Selection in the terminal'), icon: 'snippet', hidden: !marked.trim(), run: () => addAuraOutput(session, marked, true) },
+            {
+                id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),
+                run: () => addAuraOutput(session, auraTerminalLines(session.term))
+            },
+            { type: 'separator' }, { header: tr('codeStudio.auraTasks', 'Tasks') }, ...commandMenu(AURA_TASKS)
+        ];
+    }
+
+    function addAuraOutput(session, text, marked = false) {
+        const lines = AURA_CONTEXT.lastLines(text, marked ? Infinity : AURA_CONTEXT.OUTPUT_LINES);
+        if (!lines.trim()) {
+            flashStatus(tr('codeStudio.auraEmptyTerminal', 'The terminal is empty'));
+            return;
+        }
+        const count = lines.split('\n').length;
+        const label = `${terminalName(session)}, ${count === 1 ? tr('codeStudio.auraOneLine', '1 line') : tr('codeStudio.auraLineCount', '{{count}} lines', { count: formatNumber(count) })}`;
+        addAuraAttachment({ kind: 'output', path: '', label, text: lines });
+    }
+
+    // The lines as the program wrote them: the terminal breaks long ones.
+    function auraTerminalLines(term) {
+        const { active } = term.buffer;
+        const lines = [];
+        for (let index = active.baseY + active.cursorY; index >= 0 && lines.length <= AURA_CONTEXT.OUTPUT_LINES; index -= 1) {
+            let text = active.getLine(index).translateToString(true);
+            while (index > 0 && active.getLine(index).isWrapped) text = active.getLine(index -= 1).translateToString() + text;
+            if (lines.length || text.trim()) lines.unshift(text);
+        }
+        return lines.join('\n');
+    }
+
+    // Everything that differs from the last commit, staged or not. A new file is read by itself; of a new folder Git only says
+    // that it is there.
+    async function addAuraDiff() {
+        const target = state;
+        const { aura, gitRepository } = target;
+        const fresh = (target.gitChanges || []).filter(change => GIT_MODEL.isUntracked(change)).map(change => change.path);
+        const readable = fresh.filter(path => !path.endsWith('/') && !SENSITIVE_MODEL.isSensitivePath(path)).slice(0, AURA_NEW_FILES);
+        const missing = fresh.filter(path => !readable.includes(path));
+        const waits = { kind: 'diff', path: '', label: tr('codeStudio.changes', 'Changes'), loading: ++auraTurnIds };
+        const ask = requestsOf(target);
+        aura.attachments = [...aura.attachments, waits];
+        renderAuraChips();
+        let patch = '';
+        let error = null;
+        try {
+            const parts = [];
+            for (const [path, staged] of [['', true], ['', false], ...readable.map(name => [name, false])]) {
+                parts.push(String((await ask(() => apiClient.gitDiff(path, staged, !!path, gitRepository))).diff || '').trimEnd());
+            }
+            patch = parts.filter(Boolean).join('\n') + '\n';
+        } catch (err) { error = err; }
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            const wanted = aura.attachments.includes(waits); // It can be taken out while it is read.
+            aura.attachments = aura.attachments.filter(item => item !== waits);
+            const { text, left } = AURA_CONTEXT.cleanDiff(patch, holdsCredentials);
+            if (error) showOperationError(error);
+            else if (wanted && (text.trim() || left.length || missing.length)) addAuraAttachment({ kind: 'diff', path: '', label: waits.label, text, left: [...left, ...missing] });
+            else if (wanted) flashStatus(tr('codeStudio.auraNoChanges', 'Nothing is changed'));
+            renderAuraChips();
+        });
+    }
+
+    /* ---- Drawing with the editor ---- */
+
+    // Called with every move of the cursor.
+    function renderAgentContext() {
+        if (!state || !state.auraPanel || !viewIsVisible('aura')) return; // It catches up when it is shown.
+        renderAuraChips();
+        state.auraPanel.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
         updateQuickActions();
     }
 
@@ -39579,15 +40787,18 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-composer.js */
-    // Aura: the field for the next message with its chips, the ready-made tasks, dictation, send and stop. It is built once, so
-    // typed and dictated text, the cursor and the undo steps of the field outlive everything that happens around it.
+    // Aura: the field for the next message with its chips, the mode, what can be added, dictation, send and stop, and the line above
+    // it that says what stands in the way. The field is built once, so typed and dictated text, the cursor and the undo steps
+    // outlive everything that happens around it.
 
-    const AURA_DRAFT_KEY = 'aurago.codeStudio.auraDraft.v1';
-    const AURA_DRAFT_LIMIT = 20000;
     const AURA_FIELD_HEIGHT = 200;
     const AURA_TASKS = ['explain', 'tests', 'comments', 'refactor'];
 
     function createAuraComposer(host) {
+        const gate = document.createElement('div');
+        gate.className = 'cs-aura-gate';
+        gate.hidden = true;
+        setAttribute(gate, 'role', 'group');
         const form = document.createElement('form');
         form.className = 'cs-agent-form';
         form.dataset.agentForm = '';
@@ -39597,17 +40808,20 @@
         setAttribute(chips, 'role', 'group');
         setAttribute(chips, 'aria-label', tr('codeStudio.auraGoesAlong', 'Goes along with the message'));
         const box = document.createElement('textarea');
-        Object.assign(box, { name: 'message', rows: 1, autocomplete: 'off', spellcheck: false, enterKeyHint: 'send', placeholder: tr('codeStudio.agentPlaceholder', 'Task or question') });
-        setAttribute(box, 'aria-label', box.placeholder);
-        const note = document.createElement('p');
-        note.className = 'cs-agent-note';
-        note.hidden = true;
+        Object.assign(box, { name: 'message', rows: 1, autocomplete: 'off', spellcheck: false, enterKeyHint: 'send', placeholder: tr('codeStudio.auraPlaceholder', 'Task or question, @ for files') });
+        setAttribute(box, 'aria-label', tr('codeStudio.agentPlaceholder', 'Task or question'));
         const tools = document.createElement('div');
         tools.className = 'cs-agent-tools';
-        const tasks = studioButton('cs-btn is-ghost is-small', () => openMenu(tasks, () => commandMenu(AURA_TASKS), { label: tr('codeStudio.auraTasks', 'Tasks') }));
-        tasks.dataset.auraTasks = '';
-        tasks.innerHTML = `<span>${esc(tr('codeStudio.auraTasks', 'Tasks'))}</span>${csIcon('chevron-down', 11)}`;
-        setAttribute(tasks, 'aria-haspopup', 'menu');
+        const plus = studioButton('cs-iconbtn', () => openMenu(plus, auraPlusItems, { placement: 'top-start', label: plus.title }));
+        plus.dataset.auraPlus = '';
+        setIcon(plus, 'plus', 15);
+        setAttribute(plus, 'title', tr('codeStudio.auraPlus', 'Add'));
+        setAttribute(plus, 'aria-label', plus.title);
+        setAttribute(plus, 'aria-haspopup', 'menu');
+        const mode = studioButton('cs-btn is-ghost is-small', () => openMenu(mode, auraModeItems, { placement: 'top-start', label: tr('codeStudio.auraModeLabel', 'What Aura may do') }));
+        mode.dataset.auraMode = '';
+        mode.innerHTML = `<span></span>${csIcon('chevron-down', 11)}`;
+        setAttribute(mode, 'aria-haspopup', 'menu');
         const space = document.createElement('span');
         space.className = 'cs-agent-space';
         const send = document.createElement('button');
@@ -39618,17 +40832,16 @@
             box.focus();
         });
         stop.dataset.agentStop = '';
-        setIcon(stop, 'stop', 14);
-        setAttribute(stop, 'title', tr('codeStudio.stop', 'Stop'));
-        setAttribute(stop, 'aria-label', tr('codeStudio.stop', 'Stop'));
-        tools.append(tasks, space);
+        stop.innerHTML = '<span class="cs-aura-icon"></span>';
+        tools.append(plus, mode, space);
         if (window.AuraDictation) tools.append(window.AuraDictation.createButton({ target: '[name="message"]', scope: '[data-agent-form]' }));
         tools.append(send, stop);
-        form.append(chips, box, note, tools);
-        host.append(form);
-        Object.assign(state.auraPanel, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
+        form.append(chips, box, tools);
+        host.append(gate, form);
+        Object.assign(state.auraPanel, { gate, form, chips, box, mode, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
         wireAuraComposer(state.auraPanel);
-        setAuraDraft(state.aura.draft || takeStoredDraft());
+        createAuraMentions(state.auraPanel);
+        setAuraDraft(state.aura.draft);
     }
 
     function wireAuraComposer({ form, box }) {
@@ -39636,9 +40849,11 @@
             state.aura.draft = box.value;
             state.auraPanel.grow();
             updateAuraComposer();
+            followAuraDraft();
+            renderAuraChips(); // A name behind "@" that is gone from the text does not go along any more.
         }));
         box.addEventListener('keydown', bind(event => {
-            if (event.isComposing) return;
+            if (event.isComposing || event.defaultPrevented) return; // The list of names comes first, see aura-mention.js.
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 form.requestSubmit();
@@ -39654,21 +40869,21 @@
             state.aura.draft = box.value; // Dictation and extensions of the browser may write without an event.
             sendAuraDraft();
         }));
-        // A page that reloads and a window that closes leave the unsent text for the next window of the same workspace.
-        const keep = bind(storeAuraDraft);
-        window.addEventListener('pagehide', keep);
-        registerDisposer(() => {
-            window.removeEventListener('pagehide', keep);
-            keep();
-        });
+        // A reload ends the turn, and the server does not say why. The next page does. Some browsers cut the connection before they
+        // tell the page that it goes, so the first word about leaving counts as well.
+        const ways = { beforeunload: bind(() => { state.aura.leaving = Date.now(); }), pagehide: bind(() => { if (state.aura.running) rememberAuraCut(state.aura.running); }) };
+        Object.entries(ways).forEach(([type, listener]) => window.addEventListener(type, listener));
+        registerDisposer(() => Object.entries(ways).forEach(([type, listener]) => window.removeEventListener(type, listener)));
     }
 
     function setAuraDraft(text) {
         state.aura.draft = text;
+        followAuraDraft();
         if (!state.auraPanel) return; // The panel takes it when it is built.
         state.auraPanel.box.value = text;
         state.auraPanel.grow();
         updateAuraComposer();
+        renderAuraChips();
     }
 
     // A task from another part of the studio goes below what is already in the field, where it can be read before it is sent.
@@ -39682,41 +40897,210 @@
         box.scrollTop = box.scrollHeight;
     }
 
-    function storeAuraDraft() {
-        const text = state && state.aura.draft;
-        if (!text || !text.trim()) return;
-        try { sessionStorage.setItem(AURA_DRAFT_KEY, JSON.stringify({ workspace: agentWorkspaceId(), text: text.slice(0, AURA_DRAFT_LIMIT) })); } catch (_) { /* storage is full or off */ }
-    }
-
-    function takeStoredDraft() {
-        try {
-            const stored = JSON.parse(sessionStorage.getItem(AURA_DRAFT_KEY) || 'null');
-            if (!stored || stored.workspace !== agentWorkspaceId() || typeof stored.text !== 'string') return '';
-            sessionStorage.removeItem(AURA_DRAFT_KEY);
-            return stored.text;
-        } catch (_) { return ''; }
-    }
-
-    function updateAuraComposer() {
-        const { box, note, send, stop, tasks } = state.auraPanel;
-        const busy = !!state.aura.running;
-        const reason = canWrite() ? '' : tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.');
-        const label = tr('desktop.send', 'Send');
-        const focused = document.activeElement === stop;
-        send.hidden = busy;
-        stop.hidden = !busy;
-        if (focused && stop.hidden) box.focus();
-        send.disabled = !!reason || !box.value.trim();
-        setAttribute(send, 'title', reason ? `${label}\n${reason}` : label);
-        setAttribute(send, 'aria-label', label);
-        note.hidden = !reason;
-        setText(note, reason);
-        tasks.disabled = busy;
+    // What goes off now. The field is empty then.
+    function takeAuraField() {
+        const field = { text: state.aura.draft.trim(), attachments: auraFieldAttachments() };
+        state.aura.attachments = [];
+        setAuraDraft('');
+        return field;
     }
 
     function focusAgentInput() {
         if (state.auraPanel) state.auraPanel.box.focus({ preventScroll: true });
     }
+
+    /* ---- Mode ---- */
+
+    function auraModeItems() {
+        const item = (mode, label, hint) => {
+            const block = auraBlock(mode);
+            return { type: 'radio', id: mode, label, hint, checked: auraMode() === mode, disabled: !!block, reason: block ? block.text : '', run: () => setAuraMode(mode) };
+        };
+        return [
+            item('ask', tr('codeStudio.auraModeAsk', 'Ask'), tr('codeStudio.auraModeAskHint', 'Reads, changes nothing')),
+            item('agent', tr('codeStudio.auraModeAgent', 'Agent'), tr('codeStudio.auraModeAgentHint', 'Changes files, you can reset them'))
+        ];
+    }
+
+    /* ---- What stands in the way ---- */
+
+    // The line above the field: { id, text, works, title, note, actions: [{ id, label, run, kind, disabled }] }, or null.
+    function auraGate() {
+        const { conversation, running, waiting } = state.aura;
+        const stopAction = (work, run) => ({ id: 'stop', label: work && work.stopping ? tr('codeStudio.aiStopping', 'Stopping…') : tr('codeStudio.stop', 'Stop'), disabled: !!(work && work.stopping), run });
+        const off = auraBlock('ask');
+        if (off) return { id: 'off', text: off.text, actions: [aiAction(off.action)].filter(Boolean) };
+        const place = auraElsewhere();
+        if (place) {
+            return {
+                id: 'elsewhere', works: true, actions: [stopAction(conversation.running, stopAuraElsewhere)],
+                text: place === 'window' ? tr('codeStudio.auraOtherWindow', 'Aura works on this in another window') : tr('codeStudio.auraOtherPage', 'Aura works on this in another tab or on another device')
+            };
+        }
+        if (running && running.conversation !== conversation) {
+            return {
+                id: 'busy', works: true, text: tr('codeStudio.auraBusyIn', 'Aura is still working in “{{title}}”', { title: TIMELINE_MODEL.shortTask(running.conversation.title, 36) }),
+                actions: [{ id: 'go', label: tr('codeStudio.auraGoThere', 'Go there'), run: () => showConversation(running.conversation) }, stopAction(running, () => stopAura())]
+            };
+        }
+        if (waiting) return auraWaitingGate(waiting);
+        if (openAuraQuestion()) return { id: 'question', text: tr('codeStudio.auraHasQuestion', 'Aura has a question'), actions: [{ id: 'answer', label: tr('codeStudio.auraToQuestion', 'To the question'), kind: '', run: goToAuraQuestion }] };
+        const alone = state.aura.mode === 'agent' && auraBlock('agent');
+        return alone ? { id: 'only-ask', text: tr('codeStudio.auraOnlyAsks', 'Aura may not control the desktop. You can ask her.'), title: alone.text, actions: [aiAction(alone.action)].filter(Boolean) } : null;
+    }
+
+    function auraWaitingGate({ request, saving }) {
+        const files = auraUnsavedFiles();
+        const button = (id, label, kind = '') => ({ id, label, kind, disabled: saving, run: () => answerAuraWaiting(id) });
+        const gate = {
+            id: 'unsaved', works: saving, title: files.map(codeStudioDesktopPath).join('\n'), note: request.field ? '' : TIMELINE_MODEL.shortTask(request.text),
+            text: saving ? tr('codeStudio.auraSaving', 'Saving…') : files.length ? auraUnsavedText() : tr('codeStudio.auraAllSaved', 'Everything is saved now'), cancel: () => answerAuraWaiting('cancel')
+        };
+        gate.actions = !files.length && !saving ? [button('send', tr('desktop.send', 'Send'), 'ai')] : [
+            button('save', tr('codeStudio.auraSaveAndSend', 'Save and send'), 'ai'), button('send', tr('codeStudio.auraSendUnsaved', 'Send without saving')), button('always', tr('codeStudio.auraAlwaysSave', 'Always save'))
+        ];
+        return gate;
+    }
+
+    function renderAuraGate() {
+        const { gate, box } = state.auraPanel;
+        const now = auraGate();
+        const hadFocus = gate.contains(document.activeElement);
+        gate.hidden = !now;
+        gate.auraGate = now;
+        if (!now) {
+            if (hadFocus) box.focus({ preventScroll: true });
+            return;
+        }
+        if (gate.dataset.gate !== now.id) {
+            gate.dataset.gate = now.id;
+            gate.innerHTML = '<span class="cs-aura-icon"></span><div class="cs-aura-gate-text"><p></p><small></small></div><div class="cs-aura-gate-actions"></div>';
+            const cancel = studioButton('cs-iconbtn is-small', () => gate.auraGate && gate.auraGate.cancel && gate.auraGate.cancel());
+            cancel.dataset.gateCancel = '';
+            setIcon(cancel, 'close', 13);
+            setAttribute(cancel, 'title', tr('codeStudio.notNow', 'Not now'));
+            setAttribute(cancel, 'aria-label', cancel.title);
+            gate.append(cancel);
+        }
+        const [icon, text, actions, cancel] = gate.children;
+        icon.classList.toggle('is-running', !!now.works);
+        setIcon(icon, now.works ? '' : { unsaved: 'save', question: 'ask' }[now.id] || 'info', 14);
+        setText(text.firstElementChild, now.text);
+        setText(text.lastElementChild, now.note || '');
+        setAttribute(text, 'title', now.title || null);
+        setAttribute(gate, 'aria-label', now.text);
+        cancel.hidden = !now.cancel;
+        cancel.disabled = !!now.works;
+        syncChildren(actions, now.actions.map(action => ({ key: action.id, action })), ({ action }) => {
+            const button = studioButton('cs-btn is-small', () => button.auraRun());
+            button.dataset.gateAction = action.id;
+            return button;
+        }, (button, { action }) => {
+            button.auraRun = action.run;
+            button.classList.toggle('is-ai', action.kind === 'ai');
+            setText(button, action.label);
+            button.disabled = !!action.disabled;
+        });
+        if (hadFocus && !gate.contains(document.activeElement)) box.focus({ preventScroll: true });
+    }
+
+    function focusAuraGate() {
+        const button = state.auraPanel && state.auraPanel.gate.querySelector('button:not(:disabled)');
+        if (button) button.focus();
+    }
+
+    function updateAuraComposer() {
+        if (!state.auraPanel) return;
+        const { box, mode, send, stop } = state.auraPanel;
+        const { running, conversation, waiting } = state.aura;
+        const works = !!running && running.conversation === conversation;
+        const focused = document.activeElement === stop;
+        renderAuraGate();
+        send.hidden = works;
+        stop.hidden = !works;
+        if (focused && stop.hidden) box.focus();
+        const off = !!auraBlock('ask');
+        send.disabled = off || !box.value.trim() || !!auraElsewhere() || (!!running && !works) || !!(waiting && waiting.saving);
+        const label = tr('desktop.send', 'Send');
+        setAttribute(send, 'title', label);
+        setAttribute(send, 'aria-label', label);
+        if (works) {
+            const text = running.stopping ? tr('codeStudio.aiStopping', 'Stopping…') : tr('codeStudio.stop', 'Stop');
+            const icon = stop.firstElementChild;
+            icon.classList.toggle('is-running', running.stopping);
+            setIcon(icon, running.stopping ? '' : 'stop', 14);
+            setAttribute(stop, 'title', text);
+            setAttribute(stop, 'aria-label', text);
+            setAttribute(stop, 'aria-disabled', running.stopping ? 'true' : null);
+        }
+        const agent = auraMode() === 'agent';
+        setText(mode.firstElementChild, agent ? tr('codeStudio.auraModeAgent', 'Agent') : tr('codeStudio.auraModeAsk', 'Ask'));
+        setAttribute(mode, 'title', agent ? tr('codeStudio.auraModeAgentHint', 'Changes files, you can reset them') : tr('codeStudio.auraModeAskHint', 'Reads, changes nothing'));
+        mode.disabled = off;
+    }
+
+    /* ---- A copy of the field ---- */
+
+    // What nobody has but this page: the field, a task that waits, and a message that has not reached the server. It is kept like
+    // the text of a tab (drafts.js) for each window and workspace, unless it holds credentials.
+    function auraDraftValue(aura = state.aura) {
+        const { running, waiting, draft } = aura;
+        const onTheWay = new Set([...aura.turns, ...(running ? [running.turn] : [])].filter(turn => !turn.heard).map(turn => turn.user.text));
+        const text = [...onTheWay, waiting && waiting.request.text, draft].filter(part => part && part.trim()).join('\n\n');
+        const attachments = aura.attachments.filter(item => !item.loading && !holdsCredentials('', item.text));
+        return text || attachments.length ? { text, attachments } : null;
+    }
+
+    function hasAuraDraft(instance) { return !!instance.aura.draft.trim() || !!auraDraftValue(instance.aura); }
+
+    function followAuraDraft() {
+        const owner = state.aura.field;
+        if (!hasAuraDraft(state)) dropDraft(owner);
+        else if (draftsWanted() && isLiveInstance(state)) scheduleDraft(owner, writeAuraDraft);
+    }
+
+    function writeAuraDraft() {
+        const owner = state.aura.field;
+        clearTimeout(owner.draftTimer);
+        owner.draftSince = 0;
+        const value = auraDraftValue();
+        if (value && draftsWanted() && state.sessionPlace && !holdsCredentials('', value.text)) writeDraft(owner, 'aura', String(state.sessionPlace), JSON.stringify(value), {});
+        else dropDraft(owner);
+    }
+
+    // The window or the workspace goes: what still waits for a pause is written now.
+    function leaveAuraDraft() { if (state.aura.field.draftSince) writeAuraDraft(); }
+
+    // What has no copy, because it holds credentials or no copies are wanted, stays in the page while the window is elsewhere.
+    const auraLeftFields = new Map(); // workspace#place -> { text, attachments }
+
+    function keepAuraField() {
+        const place = `${state.workspaceId}#${state.sessionPlace}`;
+        const value = auraDraftValue();
+        if (value) auraLeftFields.set(place, value);
+        else auraLeftFields.delete(place);
+    }
+
+    async function takeAuraDraft(target) {
+        const here = sameWorkspace(target);
+        const place = `${target.workspaceId}#${target.sessionPlace}`;
+        const left = auraLeftFields.get(place);
+        const found = await draftsFor(target, 'aura');
+        // Another window that has closed leaves its text to the last one that is there.
+        const mine = found.get(String(target.sessionPlace)) || (windowsOnWorkspace(target.workspaceId).length === 1 ? Array.from(found.values())[0] : null);
+        if ((!mine && !left) || !here() || hasAuraDraft(target)) return;
+        let value = left;
+        try { value = value || JSON.parse(mine.text); } catch (_) { /* not from here */ }
+        if (!value || typeof value.text !== 'string') return;
+        runWithInstance(target, () => {
+            auraLeftFields.delete(place);
+            if (mine) state.aura.field.draft = { key: mine.draft.key, id: mine.draft.id };
+            state.aura.attachments = (Array.isArray(value.attachments) ? value.attachments : []).filter(item => item && AURA_KINDS.includes(item.kind));
+            setAuraDraft(value.text);
+        });
+    }
+
+    on('workspace', (_detail, instance) => { takeAuraDraft(instance); });
 
     /* ---- The ready-made tasks ---- */
 
@@ -39732,276 +41116,1136 @@
         when: () => !state.aura.running && isSourceTab(activeTab()), run: () => runCodeAction(id)
     }));
 
-    // An empty conversation offers the tasks with their names.
+    // An empty conversation offers up to three things that fit what is open.
+    function auraStarters() {
+        const tab = activeTab();
+        if (!isSourceTab(tab)) {
+            return [
+                { id: 'project', icon: 'ai-explain', label: tr('codeStudio.auraStartProject', 'Explain this project'), text: tr('codeStudio.auraStartProjectTask', 'Explain what this project does and how it is built.') },
+                { id: 'begin', icon: 'run', label: tr('codeStudio.auraStartRun', 'How do I start it?'), text: tr('codeStudio.auraStartRunTask', 'How is this project started and tested? Name the commands.') }
+            ];
+        }
+        const file = baseName(tab.path);
+        const wrong = problemsForFile(tab.path).some(problem => problem.severity === 'error');
+        return [
+            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path: tab.path }) }] : []),
+            { id: 'explain', icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }, { id: 'tests', icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) },
+            ...(wrong ? [] : [{ id: 'refactor', icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }])
+        ];
+    }
+
     function createAuraWelcome() {
         const welcome = document.createElement('div');
         welcome.className = 'cs-agent-welcome';
         const text = document.createElement('p');
-        text.textContent = tr('codeStudio.agentWelcome', 'Ask about this project or give a task. Aura sees the open file and your selection.');
-        welcome.append(text);
-        AURA_TASKS.forEach(id => {
-            const button = studioButton('cs-quick-action cs-row', () => runCodeAction(id));
-            button.dataset.codeAction = id;
-            button.innerHTML = `${csIcon(commandTable.get(id).icon, 15)}<span class="cs-row-label">${esc(auraTaskLabel(id))}</span>`;
-            welcome.append(button);
-        });
+        text.textContent = tr('codeStudio.auraWelcome', 'Ask something about your code or give Aura a task.');
+        const list = document.createElement('div');
+        welcome.append(text, list);
         return welcome;
     }
 
-    function updateQuickActions() {
-        const panel = state && state.auraPanel;
-        if (!panel) return;
-        panel.list.querySelectorAll('[data-code-action]').forEach(button => {
-            const reason = unavailableReason(button.dataset.codeAction);
-            button.disabled = !!reason || !!state.aura.running;
-            setAttribute(button, 'title', reason || null);
+    function updateAuraWelcome(welcome) {
+        syncChildren(welcome.lastElementChild, auraStarters().map(starter => ({ key: starter.id, starter })), ({ starter }) => {
+            const button = studioButton('cs-quick-action cs-row', () => {
+                const { id, text, mode = 'ask' } = button.auraStarter;
+                if (text) askAura({ text, mode, send: true });
+                else runCodeAction(id);
+            });
+            button.dataset.codeAction = starter.id;
+            button.innerHTML = `${csIcon(starter.icon, 15)}<span class="cs-row-label"></span>`;
+            return button;
+        }, (button, { starter }) => {
+            button.auraStarter = starter;
+            setText(button.lastElementChild, starter.label);
+            button.disabled = !!auraBlock(starter.mode === 'agent' ? 'agent' : 'ask') || !!state.aura.running;
         });
+    }
+
+    function updateQuickActions() {
+        if (!state || !state.auraPanel) return;
+        const welcome = state.auraPanel.list.querySelector('.cs-agent-welcome');
+        if (welcome) updateAuraWelcome(welcome);
         updateAuraComposer();
     }
 
+    on('ai', ({ kind }) => { if (kind === 'state') updateQuickActions(); });
+
 ;
 /* ui/js/desktop/apps/code-studio/aura-suggestion.js */
-    // Aura: taking over the code of an answer. Only Refactor and Comments answer with a replacement for the text they were given,
-    // and only as long as that text was not changed since. Every other code is copied or inserted by hand.
+    // Aura: what can be done with the code of an answer. It takes the place of the text that went along with the question, for as
+    // long as that text stands in the file exactly once, and the comparison of the editor shows it before anything changes. Under
+    // other answers to a question Aura can be asked to do it herself. Every code block can be copied and inserted besides.
 
-    function auraSuggestion(turn, source) {
-        const blocks = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn));
-        if (!blocks.length || !blocks[0]) return null;
-        return { ...source, turnId: turn.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
+    const AURA_OFFER_REST_MS = 400;
+
+    // Under a turn: null | { kind: 'take', source } | { kind: 'do' }.
+    function auraOffer(turn, last) {
+        if (turn.status !== 'done') return null;
+        const blocks = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn)).filter(Boolean);
+        const { along, intent, mode } = turn.request;
+        const source = along && along.source;
+        turn.hadPlace = !!source && !!auraPlaceOf(source); // what is drawn, see updateSuggestionStatus()
+        // A whole file is only replaced when the task was to rewrite it, and nothing by its tests or by what explains it.
+        const fits = source && (source.file ? ['refactor', 'comments'].includes(intent) : !['tests', 'explain'].includes(intent));
+        if (turn.hadPlace && blocks.length === 1 && fits) return { kind: 'take', source };
+        return last && blocks.length && mode === 'ask' ? { kind: 'do' } : null;
     }
 
-    function suggestionCanApply(suggestion) {
-        return canWrite() && !isVirtualTab(activeTab()) && suggestion && suggestion.canReplace && suggestion.tab && !isVirtualTab(suggestion.tab) && suggestion.windowId === state.windowId &&
-            state.openTabs.includes(suggestion.tab) && suggestion.tab.path === suggestion.path &&
-            !suggestion.tab.pathMutation && (suggestion.tab.revision || 0) === suggestion.revision;
-    }
-
-    function suggestionNote(suggestion) {
-        if (suggestion.applied) return tr('codeStudio.auraApplied', 'Taken over into {{file}}. Undo takes it back.', { file: baseName(suggestion.path) });
-        if (suggestionCanApply(suggestion)) return tr('codeStudio.auraReplaces', 'Replaces the text in {{file}}.', { file: baseName(suggestion.path) });
-        return canWrite() ? tr('codeStudio.suggestionStale') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-    }
-
-    function createAuraSuggestion() {
-        const card = document.createElement('div');
-        card.className = 'cs-agent-suggestion';
-        const apply = studioButton('cs-btn is-ai', applyAgentSuggestion);
-        apply.dataset.agentApply = '';
-        apply.textContent = tr('codeStudio.auraApply', 'Take over');
-        const discard = studioButton('cs-btn is-ghost', () => {
-            state.aura.suggestion = null;
-            renderAuraLog();
-            focusAgentInput();
-        });
-        discard.dataset.agentDiscard = '';
-        discard.textContent = tr('codeStudio.discardChanges', 'Discard Changes');
-        const note = document.createElement('p');
-        note.dataset.agentSuggestionNote = '';
-        setAttribute(note, 'role', 'status');
-        card.append(note, apply, discard);
-        return card;
-    }
-
-    function updateAuraSuggestion(card, suggestion) {
-        const apply = card.querySelector('[data-agent-apply]');
-        apply.disabled = !suggestionCanApply(suggestion);
-        apply.hidden = card.querySelector('[data-agent-discard]').hidden = !!suggestion.applied;
-        setText(card.querySelector('[data-agent-suggestion-note]'), suggestionNote(suggestion));
-    }
-
-    function updateSuggestionStatus() {
-        const { suggestion } = state.aura;
-        const card = suggestion && state.auraPanel && state.auraPanel.list.querySelector('.cs-agent-suggestion');
-        if (card) updateAuraSuggestion(card, suggestion);
-    }
-
-    function applyAgentSuggestion() {
-        const { suggestion } = state.aura;
-        if (!suggestion || suggestion.applied) return;
-        if (!suggestionCanApply(suggestion)) {
-            updateSuggestionStatus();
-            return;
+    // Where the text of the question stands now: { from, to }, or null. A file that is closed is looked at when it is needed.
+    function auraPlaceOf(source, sure = false) {
+        const tab = textTabOf(source.path);
+        if (!tab) return sure ? null : { from: 0, to: 0 };
+        const { place } = source;
+        if (!place || place.tab !== tab || place.revision !== (tab.revision || 0)) {
+            const text = editorValue(tab);
+            // A whole file is the same or it is not: a line that was added at its top would stay above the new text.
+            const at = source.file && text !== source.text ? null : AURA_CONTEXT.onlyPlace(text, source.text);
+            source.place = { tab, revision: tab.revision || 0, at };
         }
-        const tab = suggestion.tab;
-        if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
-        applyTabChanges(tab, { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, 'input.ai');
-        suggestion.applied = true;
-        renderTabs();
-        renderStatus();
-        renderAuraLog();
-        focusAgentInput();
+        return source.place.at;
+    }
+
+    function createAuraOffer(turn) {
+        const element = document.createElement('div');
+        element.className = 'cs-agent-suggestion';
+        const button = studioButton('cs-btn is-small', () => {
+            if (button.dataset.offer === 'take') takeAuraCode(turn);
+            else askAura({ text: tr('codeStudio.auraDoItTask', 'Carry out what you have suggested in your last answer.'), mode: 'agent', send: true });
+        });
+        const note = document.createElement('small');
+        note.dataset.agentSuggestionNote = '';
+        element.append(button, note);
+        return element;
+    }
+
+    function updateAuraOffer(element, { kind, source }) {
+        const [button, note] = element.children;
+        const takes = kind === 'take';
+        const block = takes ? null : auraBlock('agent');
+        button.dataset.offer = kind;
+        setAttribute(button, 'data-agent-apply', takes ? '' : null);
+        setAttribute(button, 'data-agent-do', takes ? null : '');
+        button.classList.toggle('is-ai', takes);
+        setText(button, takes ? tr('codeStudio.auraApply', 'Take over') : tr('codeStudio.auraDoIt', 'Let Aura do it'));
+        button.disabled = !canWrite() || (!takes && (!!block || !!state.aura.running || !!auraElsewhere()));
+        const file = takes ? baseName(source.path) : '';
+        setText(note, !takes ? (block ? block.text : '') : source.file ? tr('codeStudio.auraReplacesFile', 'Replaces the text of {{file}}', { file })
+            : source.line ? tr('codeStudio.auraReplacesFrom', 'In {{file}} from line {{line}} on', { file, line: formatNumber(source.line) }) : tr('codeStudio.auraReplacesPart', 'Replaces the part in {{file}}', { file }));
+    }
+
+    async function takeAuraCode(turn) {
+        const target = state;
+        const { source } = turn.request.along;
+        const [code] = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn)).filter(Boolean);
+        const ask = requestsOf(target);
+        if (activeTab() !== textTabOf(source.path) || !activeTab()) {
+            try { await ask(() => openFile(source.path, true)); } catch (err) {
+                if (ask.here()) runWithInstance(target, () => showOperationError(err));
+                return;
+            }
+        }
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            const tab = textTabOf(source.path);
+            const place = tab && !tab.problem && canWrite() && auraPlaceOf(source, true);
+            const replacement = AURA_CONTEXT.fitCode(code, source.text, source.lineStart);
+            if (!place || replacement === source.text) {
+                flashStatus(place ? tr('codeStudio.auraSameCode', 'It already stands like this in the file') : tr('codeStudio.auraTextGone', 'The text in {{file}} is another one by now', { file: baseName(source.path) }));
+                redrawAuraTurn(turn);
+                return;
+            }
+            const view = focusedEditorView(tab);
+            // Without the editor there is no comparison. One step back takes it out again.
+            if (view && view.state && view.state.doc) showInlineDiff(view, { ...place, replacement, note: turn.user.text.slice(0, 200), source: 'Aura' });
+            else applyTabChanges(tab, { ...place, insert: replacement }, 'input.ai');
+        });
+    }
+
+    // The text of a tab has changed, or another tab is in front: once the typing rests, the offers are looked at again.
+    function updateSuggestionStatus() {
+        const panel = state.auraPanel;
+        if (!panel) return;
+        clearTimeout(panel.offerTimer);
+        const offers = state.aura.turns.filter(turn => turn.status === 'done' && turn.request.along && turn.request.along.source);
+        if (!offers.length) return;
+        panel.offerTimer = setTimeout(bind(() => {
+            offers.forEach(turn => {
+                if (turn.hadPlace !== !!auraPlaceOf(turn.request.along.source)) turn.version = (turn.version || 0) + 1;
+            });
+            renderAuraLog();
+        }), AURA_OFFER_REST_MS);
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-mention.js */
-    // "@" in the field of Aura: files, symbols, problems and changes that go along.
+    // "@" in the field of Aura: a list of the files and symbols of the project. What is chosen stands in the text by its name, and
+    // goes along as a chip for as long as the name is there. A file sends its path, because Aura reads it herself; a symbol sends
+    // the lines it stands in.
+
+    const AURA_MENTION_FILES = 8;
+    const AURA_MENTION_SYMBOLS = 6;
+    const AURA_MENTION_REST_MS = 250;
+
+    // The keyboard stays in the field, the list only shows where it is.
+    function createAuraMentions(panel) {
+        const { form, box } = panel;
+        const list = document.createElement('div');
+        list.className = 'cs-aura-mentions';
+        list.id = studioDomId();
+        list.hidden = true;
+        setAttribute(list, 'role', 'listbox');
+        setAttribute(list, 'aria-label', tr('codeStudio.auraMentions', 'Files and symbols'));
+        list.addEventListener('mousedown', event => event.preventDefault());
+        form.prepend(list);
+        setAttribute(box, 'aria-autocomplete', 'list');
+        setAttribute(box, 'aria-haspopup', 'listbox');
+        panel.mentions = { list, from: -1, query: '', rows: [], active: '', dismissed: -1, control: null, timer: 0 };
+        const follow = bind(event => { if (!event.isComposing) updateAuraMentions(); });
+        box.addEventListener('input', follow);
+        box.addEventListener('compositionend', bind(updateAuraMentions));
+        box.addEventListener('click', follow);
+        box.addEventListener('keyup', bind(event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) updateAuraMentions(); }));
+        box.addEventListener('blur', bind(closeAuraMentions));
+        form.addEventListener('keydown', bind(onAuraMentionKey), true); // before Enter sends the message
+        registerDisposer(closeAuraMentions);
+    }
+
+    function updateAuraMentions() {
+        const { box, mentions } = state.auraPanel;
+        const found = box.selectionStart === box.selectionEnd ? AURA_CONTEXT.mentionAt(box.value, box.selectionStart) : null;
+        if (!found || found.from !== mentions.dismissed) mentions.dismissed = -1;
+        if (!found || found.from === mentions.dismissed) {
+            closeAuraMentions();
+            return;
+        }
+        const known = mentions.from === found.from && mentions.query === found.query && !mentions.list.hidden;
+        Object.assign(mentions, found);
+        if (known) return;
+        mentions.active = '';
+        renderAuraMentions();
+        lookUpAuraMentions(mentions);
+    }
+
+    function closeAuraMentions() {
+        const mentions = state && state.auraPanel && state.auraPanel.mentions;
+        if (!mentions) return;
+        clearTimeout(mentions.timer);
+        if (mentions.control) mentions.control.abort();
+        Object.assign(mentions, { from: -1, query: '', rows: [], control: null });
+        mentions.list.hidden = true;
+        const { box } = state.auraPanel;
+        setAttribute(box, 'aria-controls', null);
+        setAttribute(box, 'aria-activedescendant', null);
+    }
+
+    // What is not known yet comes while the list is open: the names of all files, and the symbols of the project.
+    function lookUpAuraMentions(mentions) {
+        const instance = state;
+        const { query } = mentions;
+        const current = () => isLiveInstance(instance) && instance.auraPanel.mentions === mentions && mentions.from >= 0 && mentions.query === query;
+        const draw = () => { if (current()) runWithInstance(instance, renderAuraMentions); };
+        clearTimeout(mentions.timer);
+        if (mentions.control) mentions.control.abort();
+        const control = mentions.control = new AbortController();
+        refreshProjectIndex().then(draw);
+        if (query.length < 2 || knownProjectSymbols(query).complete) return;
+        mentions.timer = setTimeout(() => {
+            if (current()) runWithInstance(instance, () => lookUpProjectSymbols(query, { signal: control.signal, came: draw })).then(draw, () => {}); // Without them there are still the files.
+        }, AURA_MENTION_REST_MS);
+    }
+
+    // Files first: the open ones and those used last without a word, else what fits.
+    function auraMentionRows(query) {
+        const open = state.openTabs.filter(isSourceTab).map(tab => tab.path);
+        const last = [...new Set([...open.slice().reverse(), ...state.recentFiles])].map(codeStudioDesktopPath);
+        const index = projectIndex().files;
+        const files = !query ? last : index ? PALETTE_MODEL.findFiles(index, query, { recent: new Map(last.map((path, at) => [path, at])), limit: AURA_MENTION_FILES }).rows.map(row => row.path)
+            : last.filter(path => path.toLowerCase().includes(query.toLowerCase()));
+        const symbols = query ? PALETTE_MODEL.findSymbols(knownProjectSymbols(query).symbols, query, AURA_MENTION_SYMBOLS).rows.map(row => row.symbol) : [];
+        const rows = files.slice(0, AURA_MENTION_FILES).map(path => ({ key: 'file:' + path, path: normalizeCodeStudioPath(path), name: baseName(path), detail: path.slice(0, -baseName(path).length - 1) }));
+        // An exact name of a symbol is meant, not a file that has the same letters somewhere.
+        const exact = symbols.filter(symbol => symbol.name.toLowerCase() === query.toLowerCase());
+        const named = symbol => ({ key: `symbol:${symbol.path}:${symbol.line}:${symbol.name}`, path: symbol.path, name: symbol.name, symbol, detail: `${baseName(symbol.path)}:${symbol.line}` });
+        return [...exact.map(named), ...rows, ...symbols.filter(symbol => !exact.includes(symbol)).map(named)];
+    }
+
+    function renderAuraMentions() {
+        const { box, mentions } = state.auraPanel;
+        const { list, query } = mentions;
+        const rows = mentions.rows = auraMentionRows(query);
+        if (!rows.some(row => row.key === mentions.active)) mentions.active = rows.length ? rows[0].key : '';
+        const waits = !!projectIndex().loading && !projectIndex().files;
+        const items = rows.length ? rows.map((row, at) => ({ key: row.key, row, at }))
+            : [{ key: 'note', text: waits ? tr('codeStudio.auraFilesLoading', 'The files are being read…') : tr('codeStudio.auraNoMatch', 'Nothing with that name') }];
+        syncChildren(list, items, ({ row }) => {
+            const option = document.createElement(row ? 'div' : 'p');
+            option.className = row ? 'cs-row cs-aura-mention' : 'cs-aura-list-note';
+            if (!row) return option;
+            option.id = studioDomId();
+            setAttribute(option, 'role', 'option');
+            option.innerHTML = `<span class="cs-aura-mention-sign">${row.symbol ? symbolSign(row.symbol) : fileBadge(row.path)}</span><span class="cs-row-label"></span><span class="cs-aura-mention-place"></span>`;
+            option.addEventListener('click', bind(() => chooseAuraMention(option.auraRow)));
+            option.addEventListener('mousemove', bind(() => { if (mentions.active !== option.auraRow.key) moveAuraMention(option.auraRow.key); }));
+            return option;
+        }, (option, { row, text }) => {
+            if (!row) {
+                setText(option, text);
+                return;
+            }
+            option.auraRow = row;
+            const label = option.children[1];
+            const drawn = `${row.name}|${query}`;
+            if (label.dataset.drawn !== drawn) {
+                label.dataset.drawn = drawn;
+                label.replaceChildren(...auraMarked(row.name, query));
+            }
+            setText(option.lastElementChild, row.detail);
+            setAttribute(option, 'title', codeStudioDesktopPath(row.path));
+            setAttribute(option, 'aria-selected', String(row.key === mentions.active));
+            option.classList.toggle('is-active', row.key === mentions.active);
+        });
+        list.hidden = false;
+        setAttribute(box, 'aria-controls', list.id);
+        const active = list.querySelector('.is-active');
+        setAttribute(box, 'aria-activedescendant', active ? active.id : null);
+        if (active) active.scrollIntoView({ block: 'nearest' });
+    }
+
+    function auraMarked(name, query) {
+        const parts = [];
+        let at = 0;
+        PALETTE_MODEL.marks(name, query).forEach(([from, to]) => {
+            parts.push(name.slice(at, from), Object.assign(document.createElement('b'), { textContent: name.slice(from, to) }));
+            at = to;
+        });
+        return [...parts, name.slice(at)];
+    }
+
+    function moveAuraMention(key) {
+        state.auraPanel.mentions.active = key;
+        renderAuraMentions();
+    }
+
+    function onAuraMentionKey(event) {
+        const { mentions, box } = state.auraPanel;
+        if (event.isComposing || event.target !== box || mentions.list.hidden) return;
+        const { rows, active } = mentions;
+        const at = rows.findIndex(row => row.key === active);
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (event.key === 'Escape') {
+            mentions.dismissed = mentions.from;
+            closeAuraMentions();
+        } else if (step && rows.length) moveAuraMention(rows[(at + step + rows.length) % rows.length].key);
+        else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey && at >= 0) chooseAuraMention(rows[at]);
+        else return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    function chooseAuraMention({ path, name, symbol }) {
+        const { box, mentions } = state.auraPanel;
+        const { aura } = state;
+        const { from } = mentions;
+        const caret = box.selectionStart;
+        const others = aura.attachments.filter(item => item.mention && AURA_CONTEXT.hasMention(aura.draft, item.mention));
+        const same = others.find(item => item.path === path && (symbol ? item.kind === 'symbol' && item.from === symbol.line : item.kind === 'file'));
+        const long = symbol ? `${baseName(path)}:${name}` : codeStudioDesktopPath(path);
+        const mention = same ? same.mention : AURA_CONTEXT.mentionName(name, long, others.map(item => item.mention));
+        closeAuraMentions();
+        if (!same) {
+            const item = symbol ? { kind: 'symbol', path, from: symbol.line, to: symbol.endLine || 0, label: name, mention, loading: ++auraTurnIds } : { kind: 'file', path, label: '', mention };
+            aura.attachments = [...aura.attachments.filter(other => other.mention !== mention), item];
+            if (symbol) readAuraSymbol(item);
+        }
+        typeIntoAura(from, caret, mention + ' ');
+    }
+
+    // As if it was typed, so that one step back takes it out again.
+    function typeIntoAura(from, to, text) {
+        const { box } = state.auraPanel;
+        box.focus({ preventScroll: true });
+        box.setSelectionRange(from, to);
+        if (document.execCommand('insertText', false, text)) return;
+        box.setRangeText(text, from, to, 'end');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function startAuraMention() {
+        if (!state.auraPanel) return;
+        const { box } = state.auraPanel;
+        const { selectionStart: from, selectionEnd: to, value } = box;
+        typeIntoAura(from, to, from && !/\s/.test(value[from - 1]) ? ' @' : '@');
+        updateAuraMentions();
+    }
+
+    // The lines of a symbol, from the tab when the file is open, else from the disk. Aura gets the path and the line in any case.
+    async function readAuraSymbol(item) {
+        const target = state;
+        const { aura } = target;
+        const { path, from, label } = item;
+        const read = { ...item, loading: 0 };
+        const ask = requestsOf(target);
+        try {
+            if (!SENSITIVE_MODEL.isSensitivePath(path)) {
+                let tab = textTabOf(path);
+                if (!tab || tab.problem) {
+                    const { file } = await ask(() => readTabFile(target, path, true)) || {};
+                    tab = file ? Object.assign(newFileTab(path, ''), { text: DOC.plainText(String(file.content || '')).text }) : null;
+                }
+                const symbol = tab && runWithInstance(target, () => symbolsOfTab(tab).find(other => other.name === label && Math.abs(other.line - from) < 3));
+                const lines = tab ? editorValue(tab).split('\n') : [];
+                const last = symbol && symbol.endLine || item.to || from;
+                const text = lines.slice(from - 1, last).join('\n');
+                Object.assign(read, { to: last, text: AI_MODEL.firstCharacters(text, AURA_CONTEXT.SYMBOL_CHARACTERS) });
+                read.cut = read.text.length < text.length;
+            }
+        } catch (_) { /* Then only its place goes along. */ }
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            aura.attachments = aura.attachments.map(other => (other === item ? read : other));
+            auraAttachmentCame();
+        });
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-conversations.js */
-    // The conversations with Aura in this workspace: the list, a new one, opening and deleting.
+    // The conversations with Aura in a workspace: the one that is shown, the list, a new one, opening and deleting. The server
+    // keeps their words. What this page has seen of them, with the steps, stays here until it is loaded again.
+    //
+    //   newAuraConversation()          an empty one; the server knows it with its first message
+    //   openAuraConversation(id)       shows one of this workspace
+    //   openConversationList(anchor)   the list
+    //
+    // A conversation, shared by the windows of the page: { id: '' until the first message, workspaceId, title, mode, turns, shown,
+    // phase: '' | 'loading' | 'failed', error, since, running, remote, endedAt }. running is that of aura-session.js, also when the
+    // turn belongs to another window; remote says that another page works in it, see aura-stream.js.
+
+    const AURA_MEMORY_KEY = 'aurago.codeStudio.aura.v1';
+    const AURA_MEMORY_LIMIT = 100;
+    const AURA_SHOWN = 60; // turns; the ones before wait behind a button
+    const AURA_LOAD_NOTE_MS = 300; // Something that is there sooner needs no sign that it is on its way.
+    const auraConversations = new Map(); // workspace:id -> conversation
+
+    /* ---- What the browser remembers ---- */
+
+    // last: the mode chosen last. modes: that of each conversation. cut: the numbers of the turns that ran in a conversation when
+    // their window went away. No words of anybody are in there.
+    function readAuraMemory() {
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem(AURA_MEMORY_KEY)); } catch (_) { /* no storage, or damaged */ }
+        const entries = (values, valid) => new Map(Object.entries(values && typeof values === 'object' ? values : {}).filter(([, value]) => valid(value)));
+        const { last, modes, cut } = stored && typeof stored === 'object' ? stored : {};
+        const isMode = value => value === 'ask' || value === 'agent';
+        return { last: isMode(last) ? last : 'agent', modes: entries(modes, isMode), cut: entries(cut, value => Array.isArray(value) && value.every(number => Number.isInteger(number) && number > 0)) };
+    }
+
+    function changeAuraMemory(change) {
+        const memory = readAuraMemory();
+        change(memory);
+        const latest = values => Object.fromEntries([...values].slice(-AURA_MEMORY_LIMIT));
+        try { localStorage.setItem(AURA_MEMORY_KEY, JSON.stringify({ last: memory.last, modes: latest(memory.modes), cut: latest(memory.cut) })); } catch (_) { /* full, or none */ }
+    }
+
+    function setAuraMode(mode) {
+        const { conversation } = state.aura;
+        conversation.mode = mode;
+        changeAuraMemory(memory => {
+            memory.last = mode;
+            if (!conversation.id) return;
+            memory.modes.delete(conversation.id); // The one used last stands last and stays longest.
+            memory.modes.set(conversation.id, mode);
+        });
+        drawAuraWindows(conversation);
+    }
+
+    // The window or the page goes while Aura works. The server ends the turn then, and nobody is there to say it.
+    function rememberAuraCut(running) {
+        const { conversation, connection } = running;
+        if (!connection || !conversation.id) return;
+        changeAuraMemory(memory => { memory.cut.set(conversation.id, [...new Set([...(memory.cut.get(conversation.id) || []).slice(-20), auraTurnNumber(running)])]); });
+    }
+
+    // Among those that the server has.
+    function auraTurnNumber({ conversation, turn }) { return conversation.turns.filter(item => item.heard || item === turn).indexOf(turn) + 1; }
+
+    // The window can go before the server has the words of a turn. Its number then belongs to the next one.
+    function forgetAuraCuts({ id }, last) {
+        const cuts = readAuraMemory().cut.get(id) || [];
+        if (cuts.some(number => number > last)) changeAuraMemory(memory => { memory.cut.set(id, cuts.filter(number => number <= last)); });
+    }
+
+    /* ---- The one that is shown ---- */
+
+    function newConversation(workspaceId, id = '', title = '') {
+        const { last, modes } = readAuraMemory();
+        return { id, workspaceId, title, mode: modes.get(id) || last, turns: [], shown: AURA_SHOWN, phase: '', error: null, since: 0, running: null, remote: null, endedAt: 0 };
+    }
+
+    function conversationOf(workspaceId, id, title = '') {
+        const key = `${workspaceId}:${id}`;
+        const conversation = auraConversations.get(key) || newConversation(workspaceId, id, title);
+        auraConversations.set(key, conversation);
+        return conversation;
+    }
+
+    // With its first message a conversation gets the name under which the server keeps it.
+    function nameConversation(conversation) {
+        if (conversation.id) return;
+        conversation.id = AI_MODEL.newConversationId(crypto.getRandomValues(new Uint8Array(20)));
+        auraConversations.set(`${conversation.workspaceId}:${conversation.id}`, conversation);
+        changeAuraMemory(memory => { memory.modes.set(conversation.id, conversation.mode); });
+    }
+
+    function auraWindows(conversation) {
+        return Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.aura.conversation === conversation);
+    }
+
+    // Every window that shows it, and the one whose turn it is: that one may show another conversation meanwhile.
+    function drawAuraWindows(conversation) {
+        const { running } = conversation;
+        new Set([...auraWindows(conversation), ...(running && isLiveInstance(running.instance) ? [running.instance] : [])]).forEach(instance => runWithInstance(instance, renderAura));
+    }
+
+    // The field stays as it is: what somebody has written there is meant for Aura, not for a conversation.
+    function showConversation(conversation) {
+        const { aura } = state;
+        if (aura.conversation === conversation) return;
+        dropAuraWaiting();
+        aura.conversation = conversation;
+        renderAura();
+        followAura();
+        refreshHeads();
+        scheduleSessionSave();
+    }
+
+    function newAuraConversation() {
+        showView('aura');
+        if (state.aura.turns.length || state.aura.conversation.phase) showConversation(newConversation(state.workspaceId));
+        focusAgentInput();
+    }
+
+    function openAuraConversation(id, title = '') {
+        showConversation(conversationOf(state.workspaceId, id, title));
+        return loadConversation(state.aura.conversation);
+    }
+
+    // The window turns to a workspace, or starts with it. What was said is read when the workspace is ready.
+    function restoreAuraConversation(id) {
+        state.aura.conversation = id ? conversationOf(state.workspaceId, id) : newConversation(state.workspaceId);
+        renderAura();
+    }
+
+    on('workspace', (_detail, instance) => { loadConversation(instance.aura.conversation); });
+
+    /* ---- Reading ---- */
+
+    // Reads what the server has, also what other windows have added. Nothing is invented: it keeps no steps, so a turn from before
+    // has none.
+    async function loadConversation(conversation) {
+        if (!conversation.id || conversation.running || conversation.phase === 'loading') return;
+        const known = conversation.turns.length;
+        Object.assign(conversation, { phase: 'loading', error: null, since: Date.now() });
+        drawAuraWindows(conversation);
+        setTimeout(() => { if (conversation.phase === 'loading') drawAuraWindows(conversation); }, AURA_LOAD_NOTE_MS + 20);
+        const ask = requestsOf(state);
+        let read = null;
+        let error = null;
+        try {
+            read = await Promise.all([
+                ask(() => api(`/api/code-studio/conversations/${conversation.id}`)), ask(() => api('/api/code-studio/checkpoints')).catch(() => ({ checkpoints: [] }))
+            ]);
+        } catch (err) { error = err; }
+        conversation.phase = '';
+        if (error && error.code === 'conversation_not_found') {
+            // Never written in, or deleted by somebody else. What this page has seen of it stays readable until the next message.
+            if (!conversation.turns.length) forgetConversation(conversation);
+        } else if (error && error.code !== 'workspace_changed') {
+            Object.assign(conversation, { phase: 'failed', error });
+        } else if (read) {
+            const [{ messages, title }, { checkpoints }] = read;
+            const own = (checkpoints || []).filter(checkpoint => checkpoint.conversation_id === conversation.id);
+            const stored = AURA_MODEL.storedTurns(messages, own, readAuraMemory().cut.get(conversation.id));
+            forgetAuraCuts(conversation, stored.length);
+            const turns = AURA_MODEL.mergeTurns(conversation.turns.slice(0, known), stored, conversation.turns.slice(known));
+            conversation.turns = turns.map(turn => (turn.user ? turn : Object.assign(turn, {
+                id: ++auraTurnIds, user: { text: turn.text, chips: [] }, request: { text: turn.text, mode: turn.checkpointId ? 'agent' : 'ask', attachments: [], intent: '' }, took: 0
+            })));
+            conversation.title = title || conversation.title;
+            if (!conversation.running && isAuraCheckpointOpen(own, conversation.id)) noteAuraElsewhere(conversation, true);
+        }
+        drawAuraWindows(conversation);
+        auraWindows(conversation).forEach(instance => runWithInstance(instance, refreshHeads));
+    }
+
+    // It is gone. Whoever shows it gets an empty one, with the same mode.
+    function forgetConversation(conversation) {
+        auraConversations.delete(`${conversation.workspaceId}:${conversation.id}`);
+        changeAuraMemory(memory => {
+            memory.modes.delete(conversation.id);
+            memory.cut.delete(conversation.id);
+        });
+        auraWindows(conversation).forEach(instance => runWithInstance(instance, () => {
+            showConversation(Object.assign(newConversation(conversation.workspaceId), { mode: conversation.mode }));
+        }));
+    }
+
+    /* ---- The list ---- */
+
+    // state.aura.list: { items, error, handle } while the list is open.
+    function openConversationList(anchor = () => shellPart('[data-view-action="conversations"]')) {
+        const instance = state;
+        const { aura } = instance;
+        const list = { items: null, error: null, handle: null, since: Date.now() };
+        list.handle = openPopover(anchor, body => {
+            const rows = document.createElement('div');
+            rows.className = 'cs-popover-scroll cs-aura-conversations';
+            rows.addEventListener('keydown', bind(event => moveInConversations(event, rows)));
+            body.append(rows);
+        }, {
+            placement: 'bottom-end', label: tr('codeStudio.auraConversations', 'Conversations'), title: tr('codeStudio.auraConversations', 'Conversations'), sheet: true, minWidth: 260,
+            onClose() { if (aura.list === list) aura.list = null; }
+        });
+        if (!list.handle) return;
+        aura.list = list;
+        renderConversationList();
+        setTimeout(bindInstance(instance, renderConversationList), AURA_LOAD_NOTE_MS + 20);
+        readConversationList(list);
+    }
+
+    async function readConversationList(list) {
+        const target = state;
+        list.error = null;
+        try {
+            const answer = await requestsOf(target)(() => api('/api/code-studio/conversations'));
+            list.items = (Array.isArray(answer.conversations) ? answer.conversations : []).filter(item => item && typeof item.id === 'string');
+        } catch (err) { list.error = err; }
+        if (isLiveInstance(target) && target.aura.list === list) runWithInstance(target, renderConversationList);
+    }
+
+    function renderConversationList() {
+        const { list } = state.aura;
+        if (!list) return;
+        const rows = list.handle.body.querySelector('.cs-aura-conversations');
+        const items = [];
+        const names = { today: tr('codeStudio.auraToday', 'Today'), yesterday: tr('codeStudio.auraYesterday', 'Yesterday'), older: tr('codeStudio.auraOlder', 'Older') };
+        if (list.error) items.push({ key: 'error', error: list.error });
+        else if (!list.items) items.push(...(Date.now() - list.since < AURA_LOAD_NOTE_MS ? [] : [{ key: 'loading', text: tr('codeStudio.loading', 'Loading…') }]));
+        else if (!list.items.length) items.push({ key: 'empty', text: tr('codeStudio.auraNoConversations', 'Nothing has been said in this workspace yet.') });
+        else {
+            AURA_MODEL.conversationGroups(list.items).forEach(group => items.push({ key: 'head-' + group.id, head: names[group.id] },
+                ...group.items.map(item => ({ key: 'c-' + item.id, item, day: group.id !== 'older' }))));
+        }
+        const { activeElement } = document;
+        const lost = rows.contains(activeElement) || activeElement === list.handle.body;
+        syncChildren(rows, items, createConversationRow, updateConversationRow);
+        if (lost && !rows.contains(document.activeElement)) (rows.querySelector('.is-active') || rows.querySelector('.cs-aura-conversation') || list.handle.body).focus({ preventScroll: true });
+        list.handle.reposition();
+    }
+
+    function createConversationRow({ key, item, head, error }) {
+        if (item) {
+            const row = document.createElement('div');
+            row.className = 'cs-aura-conversation-row';
+            const open = studioButton('cs-row cs-aura-conversation', () => {
+                state.aura.list.handle.close();
+                openAuraConversation(item.id, item.title);
+                focusAgentInput();
+            });
+            open.dataset.conversation = item.id;
+            open.innerHTML = '<span class="cs-aura-icon"></span><span class="cs-row-label"></span><time class="cs-aura-time"></time>';
+            const remove = studioButton('cs-iconbtn is-small', () => deleteConversation(item.id));
+            remove.dataset.conversationDelete = item.id;
+            setIcon(remove, 'trash', 14);
+            row.append(open, remove);
+            return row;
+        }
+        const line = document.createElement(head ? 'h3' : 'p');
+        line.className = head ? 'cs-menu-header' : 'cs-aura-list-note';
+        if (error) {
+            const again = studioButton('cs-btn is-small', () => {
+                Object.assign(state.aura.list, { items: null, error: null, since: Date.now() });
+                readConversationList(state.aura.list);
+                renderConversationList();
+            });
+            again.textContent = tr('codeStudio.tryAgain', 'Try again');
+            line.append(document.createElement('span'), again);
+        }
+        line.dataset.kind = key;
+        return line;
+    }
+
+    function updateConversationRow(row, { item, day, head, text, error }) {
+        if (!item) {
+            setText(error ? row.firstElementChild : row, error ? errorText(error) : head || text);
+            return;
+        }
+        const known = auraConversations.get(`${state.workspaceId}:${item.id}`);
+        const works = !!known && !!(known.running || known.remote);
+        const active = state.aura.conversationId === item.id;
+        const [open, remove] = row.children;
+        const [icon, label, time] = open.children;
+        const title = item.title || tr('codeStudio.auraUntitled', 'Without a title');
+        open.classList.toggle('is-active', active);
+        setAttribute(open, 'aria-current', active ? 'true' : null);
+        icon.classList.toggle('is-running', works);
+        setIcon(icon, works ? '' : active ? 'check' : 'ask', 14);
+        setText(label, title);
+        setAttribute(open, 'title', title);
+        const at = new Date(item.last_active_at || item.created_at);
+        setText(time, Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(document.documentElement.lang || undefined, day ? { timeStyle: 'short' } : { day: 'numeric', month: 'short' }).format(at));
+        setAttribute(remove, 'title', tr('desktop.delete', 'Delete'));
+        setAttribute(remove, 'aria-label', tr('codeStudio.auraDeleteConversation', 'Delete “{{title}}”', { title }));
+    }
+
+    function moveInConversations(event, rows) {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        const row = event.target.closest('.cs-aura-conversation-row');
+        if (event.key === 'Delete' && row) {
+            event.preventDefault();
+            deleteConversation(row.querySelector('[data-conversation]').dataset.conversation);
+        }
+        if (!step) return;
+        event.preventDefault();
+        const all = Array.from(rows.querySelectorAll('.cs-aura-conversation'));
+        const at = all.indexOf(row && row.querySelector('.cs-aura-conversation'));
+        const next = all[(at + step + all.length) % all.length];
+        if (next) next.focus();
+    }
+
+    async function deleteConversation(id) {
+        const target = state;
+        const { list } = target.aura;
+        const known = auraConversations.get(`${target.workspaceId}:${id}`);
+        const item = (list && list.items || []).find(entry => entry.id === id) || known;
+        if (!item) return;
+        const ask = requestsOf(target);
+        const answer = await askChoice({
+            title: tr('codeStudio.auraDeleteTitle', 'Delete this conversation?'), details: [item.title || tr('codeStudio.auraUntitled', 'Without a title')], prose: true,
+            message: tr('codeStudio.auraDeleteText', 'What was said is gone for good. Your files stay as they are.'), focus: 'cancel',
+            choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
+        });
+        if (answer !== 'delete') return;
+        let partly = false;
+        try {
+            const result = await ask(() => api('/api/code-studio/conversations/' + encodeURIComponent(id), { method: 'DELETE' }));
+            partly = !!result && result.code === 'deletion_incomplete';
+        } catch (err) {
+            if (err.code !== 'conversation_not_found') {
+                if (ask.here()) runWithInstance(target, () => showNotice({ tone: 'warning', text: aiErrorInfo(err, 'chat').text }));
+                return;
+            }
+        }
+        const gone = auraConversations.get(`${target.workspaceId}:${id}`);
+        if (gone) forgetConversation(gone);
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            if (partly) showNotice({ text: aiErrorInfo(aiError('deletion_incomplete', 207), 'chat').text });
+            if (list && list.items) list.items = list.items.filter(entry => entry.id !== id);
+            renderConversationList();
+        });
+    }
+
+    registerStudioCommands('aura', [
+        ['aura-new', () => tr('codeStudio.auraNew', 'New conversation with Aura'), { icon: 'chat-new', run: () => newAuraConversation() }],
+        ['aura-conversations', () => tr('codeStudio.auraShowConversations', 'Conversations with Aura'), {
+            icon: 'list', run() {
+                showView('aura');
+                openConversationList();
+            }
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-session.js */
-    // Aura: the conversation of a window. Sending, stopping and starting over, and the ready-made tasks.
+    // Aura: sending, stopping and the end of a turn. What is said is in a conversation (aura-conversations.js), how it is sent in
+    // aura-stream.js.
     //
     //   askAura({ text, mode, attachments, send, intent })   the one way to her from everywhere, see below
-    //   stopAura(), clearAgentChat()
-
-    // state.aura, what is said and what runs. The elements of the panel are in state.auraPanel.
-    //   conversationId  '' is the chat that Code Studio shares with the desktop
-    //   mode            'agent' may change files, 'ask' only reads
-    //   turns           of AURA_MODEL.newTurn(), with id, user: { text, chips } and request, what askAura() got
-    //   running         null | { turn, controller, checkpointId, startedAt, stopping }
-    //   draft, attachments   what waits in the field; list: the other conversations
-    //   suggestion, leftOut  see aura-suggestion.js and aura-context.js
+    //   stopAura()                                           ends the turn of this window
+    //
+    // state.aura:
+    //   conversation     what is shown; conversationId, mode and turns are its own
+    //   running          null | { turn, conversation, instance, connection, checkpointId, startedAt, heardAt, stopping, work, clock }.
+    //                    There is one at a time for each window, also when it shows another conversation
+    //   waiting          null | { request, saving }: something is unsaved, and the user is asked about it first
+    //   draft, attachments   what waits in the field; an attachment with a mention goes when that word leaves the text. sends: it goes
+    //                    off as soon as everything that goes along is read
+    //   leftOut          what does not go along by itself, see aura-context.js; field: the owner of the draft, see aura-composer.js
+    //   leaving          when the page was last asked whether it may go
+    //
+    // A turn: that of AURA_MODEL.newTurn() with id, user: { text, chips }, request, checkpointId and took.
     function newAura() {
-        return { conversationId: '', mode: 'agent', turns: [], running: null, draft: '', attachments: [], list: [], suggestion: null, leftOut: '' };
+        return {
+            conversation: newConversation(WS_MODEL.LOCAL_ID), running: null, waiting: null, draft: '', attachments: [], leftOut: {}, field: {}, list: null, leaving: 0,
+            get conversationId() { return this.conversation.id; },
+            get mode() { return this.conversation.mode; },
+            get turns() { return this.conversation.turns; }
+        };
     }
 
+    const AURA_LEAVE_MS = 10000;
     let auraTurnIds = 0;
 
-    function clearAgentChat() {
-        state.aura.turns = [];
-        state.aura.suggestion = null;
-        renderAuraLog();
-        updateQuickActions();
-        refreshHeads();
-        focusAgentInput();
+    /* ---- Before a turn ---- */
+
+    // What keeps a message in this mode from being sent: { text, action } or null.
+    function auraBlock(mode) { return auraOutageOf(mode); }
+
+    // Without the right to work on the files she can still be asked.
+    function auraMode() { return state.aura.mode === 'agent' && auraBlock('agent') && !auraBlock('ask') ? 'ask' : state.aura.mode; }
+
+    // Somebody else works in this conversation: 'window' of this page, or another 'page'. '' for nobody.
+    function auraElsewhere() {
+        const { running, remote } = state.aura.conversation;
+        return running && running !== state.aura.running ? 'window' : remote ? 'page' : '';
     }
 
     // Opens the panel. Without send the text goes below what is already in the field, to be read before it is sent; with send
     // it goes off at once and leaves the field alone. While Aura works, it waits in the field.
     //   mode          'ask' | 'agent' | '' for the one of the panel
     //   attachments   [{ kind: 'file' | 'range' | 'symbol' | 'problem' | 'diff' | 'output', path, from, to, label, text }]
-    //   intent        'refactor' or 'comments' when the answer is a replacement for the selection
-    // Resolves as soon as it is decided: 'sent', 'draft', or 'refused' when Aura is off; then the reason stands in the status bar.
+    //   intent        'refactor' or 'comments' when the answer is a replacement for the selection or the whole file
+    // Resolves as soon as it is decided: 'sent', 'draft' while it waits in the panel, or 'refused' when Aura is off; then the reason
+    // stands in the status bar.
     async function askAura({ text = '', mode = '', attachments = [], send = false, intent = '' } = {}) {
-        if (!canWrite()) {
-            flashStatus(auraOutage());
+        const block = auraBlock('ask');
+        if (block) {
+            flashStatus(block.text);
             return 'refused';
         }
         showView('aura');
-        const { aura } = state;
-        if (send && !aura.running) {
-            startAuraTurn({ text, mode: mode || aura.mode, attachments, intent });
-            return 'sent';
-        }
-        if (mode) aura.mode = mode;
-        aura.attachments.push(...attachments);
-        addAuraTask(text);
-        renderAgentContext();
-        if (send) flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+        const request = { text, mode, attachments, intent };
+        if (send && text.trim()) return sendAuraRequest(request);
+        if (mode && mode !== state.aura.mode) setAuraMode(mode);
+        putAuraRequest(request);
         return 'draft';
     }
 
-    // What is in the field. It stays there while Aura works.
+    // What is in the field. It stays there until it goes off.
     function sendAuraDraft() {
         const { aura } = state;
-        const text = aura.draft.trim();
-        if (!text || !canWrite()) return;
-        if (aura.running) {
-            flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
-            return;
-        }
-        const attachments = aura.attachments.splice(0);
-        setAuraDraft('');
-        askAura({ text, attachments, send: true });
+        aura.sends = false;
+        if (aura.waiting) focusAuraGate(); // The question above the field comes first.
+        else if (!aura.draft.trim()) return;
+        else if (aura.attachments.some(item => item.loading)) aura.sends = true;
+        else sendAuraRequest({ field: true });
     }
 
-    async function startAuraTurn(request) {
+    // Something that goes along was read.
+    function auraAttachmentCame() {
+        followAuraDraft();
+        renderAuraChips();
+        if (state.aura.sends && !state.aura.attachments.some(item => item.loading)) sendAuraDraft();
+    }
+
+    // A request that cannot go off now waits in the field. That of the field is there already.
+    function putAuraRequest({ field = false, text, attachments = [] }) {
+        if (field) return;
+        attachments.forEach(addAuraAttachment);
+        addAuraTask(text);
+        renderAgentContext();
+    }
+
+    // request: that of askAura(), or { field: true } for what the field holds when it goes off. instead: the turn that it takes the
+    // place of. saved: the files are dealt with. unkept: the user goes on without a way back.
+    function sendAuraRequest(request) {
+        const { aura } = state;
+        const mode = request.mode || auraMode();
+        const block = auraBlock(mode);
+        if (block || aura.running || auraElsewhere()) {
+            putAuraRequest(request);
+            flashStatus(block ? block.text : tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+            return 'draft';
+        }
+        const wish = editorSettings().aiSaveBeforeTurn;
+        if (mode === 'agent' && !request.saved && wish !== 'never' && auraUnsavedFiles().length) {
+            dropAuraWaiting();
+            aura.waiting = { request: { ...request, mode }, saving: false };
+            if (wish === 'always') saveForAura();
+            else sayAura(auraUnsavedText());
+            renderAura();
+            return 'draft';
+        }
+        const field = request.field ? takeAuraField() : null;
+        if (field && !field.text) return 'draft'; // It was emptied while the files were saved.
+        beginAuraTurn({ ...request, mode, ...field });
+        return 'sent';
+    }
+
+    // She works with the files on disk. Text that is unsaved in another window on this workspace is missing there as well.
+    function auraUnsavedFiles() {
+        const tabs = windowsOnWorkspace(state.workspaceId).flatMap(instance => instance.openTabs.filter(tab => isSourceTab(tab) && tab.modified));
+        return [...new Set(tabs.map(tab => tab.path))];
+    }
+
+    function auraUnsavedText() {
+        const files = auraUnsavedFiles();
+        return files.length === 1 ? tr('codeStudio.auraUnsavedOne', '{{file}} is not saved', { file: baseName(files[0]) })
+            : tr('codeStudio.auraUnsaved', '{{count}} files are not saved', { count: formatNumber(files.length) });
+    }
+
+    // answer: 'save', 'always', 'send' without saving, or 'cancel'.
+    function answerAuraWaiting(answer) {
+        const { waiting } = state.aura;
+        if (!waiting || waiting.saving) return;
+        if (answer === 'always') updateEditorSettings({ aiSaveBeforeTurn: 'always' });
+        if (answer === 'save' || answer === 'always') saveForAura();
+        else {
+            dropAuraWaiting(answer === 'send');
+            if (answer === 'send') sendAuraRequest({ ...waiting.request, saved: true });
+        }
+        renderAura();
+        focusAgentInput();
+    }
+
+    async function saveForAura() {
+        const target = state;
+        const { waiting } = target.aura;
+        waiting.saving = true;
+        const saved = await Promise.all(windowsOnWorkspace(target.workspaceId).map(instance => runWithInstance(instance, () => saveAllFiles())));
+        if (!isLiveInstance(target) || target.aura.waiting !== waiting) return;
+        runWithInstance(target, () => {
+            const ok = saved.every(Boolean);
+            dropAuraWaiting(ok);
+            if (ok) sendAuraRequest({ ...waiting.request, saved: true });
+            else sayAura(tr('codeStudio.auraNotSaved', 'Not sent: a file could not be saved.')); // The file stands in front and says why.
+            renderAura();
+        });
+    }
+
+    // sent: the request goes off right after this. Else it goes back into the field, so no word is lost.
+    function dropAuraWaiting(sent = false) {
+        const { waiting } = state.aura;
+        state.aura.waiting = null;
+        if (waiting && !sent) putAuraRequest(waiting.request);
+    }
+
+    /* ---- A turn ---- */
+
+    function beginAuraTurn(request, conversation = state.aura.conversation) {
         const target = state;
         const { aura } = target;
-        const { text, intent } = request;
-        const tab = activeTab();
-        const selection = codeStudioSelection();
-        const source = {
-            windowId: target.windowId, tab, path: tab && tab.path,
-            revision: tab && (tab.revision || 0), intent,
-            from: selection.text ? selection.from : 0,
-            to: selection.text ? selection.to : editorValue(tab).length
-        };
-        const controller = new AbortController();
-        const turn = Object.assign(AURA_MODEL.newTurn(), { id: ++auraTurnIds, user: { text, chips: [] }, request });
-        const context = codeStudioAgentContext(request);
-        const running = aura.running = { turn, controller, checkpointId: '', startedAt: Date.now(), stopping: false };
-        aura.turns.push(turn);
-        aura.suggestion = null;
-        const work = beginAIWork({
-            kind: 'turn', label: TIMELINE_MODEL.shortTask(text), stop: ({ closing } = {}) => (closing ? controller.abort() : stopAura()), show: () => showView('aura', { focus: true })
+        const { text, mode, instead } = request;
+        const along = request.along || collectAura(request);
+        const turn = Object.assign(AURA_MODEL.newTurn(), {
+            id: ++auraTurnIds, user: { text, chips: along.names }, request: { ...request, along, instead: null, saved: false, field: false }, checkpointId: '', took: 0
         });
-        renderAuraLog();
-        updateQuickActions();
+        if (instead) conversation.turns = conversation.turns.filter(item => item !== instead);
+        conversation.turns.push(turn);
+        conversation.title = conversation.title || TIMELINE_MODEL.shortTask(text);
+        const running = aura.running = conversation.running = {
+            turn, conversation, instance: target, connection: null, checkpointId: '', startedAt: Date.now(), heardAt: Date.now(), stopping: false,
+            work: beginAIWork({
+                kind: 'turn', label: TIMELINE_MODEL.shortTask(text), stop: ({ closing } = {}) => stopAura({ closing }),
+                show() {
+                    showConversation(conversation);
+                    showView('aura', { focus: true });
+                }
+            }),
+            clock: setInterval(bind(() => {
+                expireAuraQuestion(running);
+                auraWindows(conversation).forEach(instance => runWithInstance(instance, scheduleAuraDraw));
+            }), 1000)
+        };
+        drawAuraWindows(conversation);
         followAura();
+        followAuraDraft(); // Until the server has it, the copy of the field also holds what is on its way.
         refreshHeads();
         sayAura(tr('codeStudio.auraWorking', 'Aura is working'));
-        emit('agent-turn', { phase: 'start', message: text, intent });
-        const current = () => isLiveInstance(target) && aura.running === running && !controller.signal.aborted;
-        const clock = setInterval(() => { if (current()) runWithInstance(target, scheduleAuraDraw); }, 1000);
-        const end = {};
-        try {
-            const { complete } = await runAuraTurn({
-                message: text, context, signal: controller.signal,
-                onEvent: event => { if (current()) runWithInstance(target, () => receiveAuraEvent(turn, event)); }
-            });
-            end.complete = complete;
-        } catch (err) {
-            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? runWithInstance(target, () => errorText(err)) : '' };
-        } finally {
-            clearInterval(clock);
-            work.done();
-        }
-        if (current()) runWithInstance(target, () => finishAuraTurn(end, source));
+        emit('agent-turn', { phase: 'start', message: text, intent: request.intent });
+        runAuraTurn(target, running, mode, along);
     }
 
-    function receiveAuraEvent(turn, event) {
+    // Keeps the state of the files, sends, and waits for the end. Before Aura may change anything there is a way back, unless the
+    // user has said that it goes without.
+    async function runAuraTurn(target, running, mode, along) {
+        const { turn, conversation } = running;
+        const { text, unkept } = turn.request;
+        const here = () => isLiveInstance(target) && target.aura.running === running;
+        if (mode === 'agent' && !unkept) {
+            let failure = null;
+            const checkpoint = await createCheckpoint(AURA_MODEL.checkpointLabel(text)).catch(err => { failure = err; });
+            if (!here()) {
+                if (checkpoint) forgetAuraCheckpoint(target, checkpoint.id); // Stopped meanwhile: nobody needs it.
+                return;
+            }
+            if (failure || !checkpoint) {
+                turn.lacksCheckpoint = !failure || !AURA_ALWAYS_FATAL.includes(AI_MODEL.errorInfo(failure, 'chat').code);
+                runWithInstance(target, () => finishAuraTurn(running, { error: failure ? auraTurnError(failure) : { code: 'checkpoint_failed', status: 0, text: '' } }));
+                return;
+            }
+            running.checkpointId = turn.checkpointId = checkpoint.id;
+        }
+        nameConversation(conversation);
+        const id = conversation.id;
+        const context = { ...along.context, conversation_id: id, mode, ...(running.checkpointId && { checkpoint_id: running.checkpointId }) };
+        running.connection = runWithInstance(target, () => openAuraTurn({
+            message: AURA_MODEL.sentText(text), context, sessionId: auraSessionId(conversation.workspaceId, id),
+            onEvent: event => { if (here()) runWithInstance(target, () => receiveAuraEvent(running, event)); }
+        }));
+        runWithInstance(target, scheduleSessionSave); // The conversation has a name now.
+        const end = await running.connection.ended;
+        if (!here()) return;
+        runWithInstance(target, () => {
+            const refused = turn.error || end.error || {};
+            if (refused.code === 'invalid_conversation' && !running.stopping && !turn.request.renewed) renewAuraConversation(running);
+            else finishAuraTurn(running, end);
+        });
+    }
+
+    // Without these there is no use in sending without a kept state either.
+    const AURA_ALWAYS_FATAL = ['network', 'unauthorized', 'access_revoked', 'desktop_readonly', 'desktop_disabled', 'code_studio_disabled', 'workspace_changed'];
+
+    function forgetAuraCheckpoint(target, id) {
+        if (isLiveInstance(target)) runWithInstance(target, () => api('/api/code-studio/checkpoints/' + encodeURIComponent(id), { method: 'DELETE' })).catch(() => {});
+    }
+
+    // Nobody has heard of the turn, so nothing was changed. The server refuses when it has begun after all; then the card can say it.
+    async function dropUnusedCheckpoint(target, turn) {
+        try { await requestsOf(target)(() => api('/api/code-studio/checkpoints/' + encodeURIComponent(turn.checkpointId), { method: 'DELETE' })); } catch (err) {
+            if (err.code !== 'checkpoint_running' || !isLiveInstance(target)) return;
+            turn.heard = true;
+            runWithInstance(target, () => redrawAuraTurn(turn));
+            return;
+        }
+        turn.checkpointId = '';
+    }
+
+    // The conversation was deleted somewhere else. The same words go into a new one, and nobody has to hear about it.
+    function renewAuraConversation(running) {
+        const { turn, conversation } = running;
+        const { aura } = state;
+        clearAuraRunning(running);
+        if (running.checkpointId) forgetAuraCheckpoint(state, running.checkpointId);
+        const fresh = Object.assign(newConversation(conversation.workspaceId), { mode: conversation.mode });
+        const shown = aura.conversation === conversation;
+        conversation.turns = conversation.turns.filter(item => item !== turn);
+        if (shown) aura.conversation = fresh;
+        forgetConversation(conversation);
+        beginAuraTurn({ ...turn.request, renewed: true }, fresh);
+    }
+
+    function receiveAuraEvent(running, event) {
+        const { turn, conversation } = running;
         const kind = event.event || event.type;
+        running.heardAt = Date.now();
         if (kind === 'action_approval' && window.AuraActionPolicy) window.AuraActionPolicy.show(event);
         if (kind === 'virtual_desktop_event') noteAuraFiles(event.payload);
         if (kind === 'code_studio_checkpoint') noteCheckpoint(event.payload);
+        const first = !turn.heard;
         AURA_MODEL.reduceTurn(turn, event);
-        const part = turn.parts.at(-1);
-        if (part && part.kind === 'question' && !part.told) {
-            part.told = true;
-            sayAura(tr('codeStudio.auraAsks', 'Aura has a question: {{question}}', { question: part.text }));
-        }
-        scheduleAuraDraw();
+        if (first) followAuraDraft();
+        const question = openAuraQuestion(conversation);
+        if (question && !question.until) askedByAura(running, question);
+        auraWindows(conversation).forEach(instance => runWithInstance(instance, scheduleAuraDraw));
     }
 
     // The last event of a turn that began with a checkpoint: what can be taken back, as in the list of GET /checkpoints.
     function noteCheckpoint(checkpoint) {
         if (!checkpoint) return;
-        state.aura.running.checkpointId = checkpoint.id;
         windowsOnWorkspace(state.workspaceId).forEach(instance => runWithInstance(instance, () => emit('checkpoint', checkpoint)));
     }
 
-    // The end of the running turn. source: where its answer may be taken over, see aura-suggestion.js.
-    function finishAuraTurn(end, source) {
-        const { aura } = state;
-        const { turn } = aura.running;
+    function clearAuraRunning(running) {
+        clearInterval(running.clock);
+        running.work.done();
+        running.instance.aura.running = running.conversation.running = null;
+        running.conversation.endedAt = Date.now();
+    }
+
+    // end: { complete, stopped, error } of the connection.
+    function finishAuraTurn(running, end) {
+        const { turn, conversation } = running;
+        const question = openAuraQuestion(conversation);
+        if (question) forgetAuraNotice(question);
         AURA_MODEL.endTurn(turn, end);
+        turn.took = Date.now() - running.startedAt;
+        clearAuraRunning(running);
+        if (turn.error && turn.error.code === 'connection_lost' && Date.now() - state.aura.leaving < AURA_LEAVE_MS) rememberAuraCut(running); // The page goes.
+        else if (turn.heard) forgetAuraCuts(conversation, auraTurnNumber(running) - 1);
+        if (turn.checkpointId && !turn.heard) dropUnusedCheckpoint(state, turn);
+        if (turn.error && turn.error.code === 'conversation_running') noteAuraElsewhere(conversation);
         if (!turn.parts.length && turn.status === 'done') turn.parts.push({ id: 0, kind: 'text', text: tr('desktop.done', 'Done'), closed: true });
-        aura.running = null;
-        if (turn.status === 'done') aura.suggestion = auraSuggestion(turn, source);
         // Not every tool of Aura says what it has written, least of all a command.
         if (turn.parts.some(part => part.kind === 'steps')) collectDiskNews(state.workspaceId, null);
-        renderAuraLog();
+        followAuraDraft();
+        drawAuraWindows(conversation);
         updateQuickActions();
         refreshHeads();
-        sayAura(turn.status === 'done' ? tr('codeStudio.auraAnswerThere', 'The answer is there') : turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(turn.error).text);
+        sayAura(turn.status === 'done' ? tr('codeStudio.auraAnswerReady', 'Answer ready') : turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(turn).text);
         emit('agent-turn', { phase: 'end', message: turn.user.text, intent: turn.request.intent, reply: AURA_MODEL.turnText(turn) });
     }
 
-    // Ending the request ends the task on the server. What Aura wrote and did until then stays.
-    function stopAura() {
+    // Asks the server to end the turn and reads on: what was changed until then comes last, see aura-stream.js. closing: the window
+    // goes or turns to another workspace, so there is nobody left to read on.
+    function stopAura({ closing = false } = {}) {
         const { running } = state.aura;
-        if (!running) return;
-        running.controller.abort();
-        finishAuraTurn({ stopped: true }, {});
+        if (!running || (running.stopping && !closing)) return;
+        running.stopping = true;
+        if (closing) {
+            const { turn, conversation, connection } = running;
+            rememberAuraCut(running);
+            if (connection) connection.abort();
+            AURA_MODEL.endTurn(turn, { stopped: true });
+            Object.assign(turn, { took: Date.now() - running.startedAt, status: 'interrupted', closed: true });
+            clearAuraRunning(running);
+            auraWindows(conversation).filter(instance => instance !== state).forEach(instance => runWithInstance(instance, renderAura));
+        } else if (running.connection) {
+            running.connection.stop();
+            drawAuraWindows(running.conversation);
+        } else {
+            finishAuraTurn(running, { stopped: true }); // Nothing has been sent.
+        }
+    }
+
+    // The button of a conversation in which another window or page works.
+    function stopAuraElsewhere() {
+        const { conversation } = state.aura;
+        const { running } = conversation;
+        if (running) {
+            runWithInstance(running.instance, () => stopAura());
+            return;
+        }
+        api('/api/admin/stop', { method: 'POST', body: JSON.stringify({ session_id: auraSessionId(conversation.workspaceId, conversation.id) }) }).catch(showOperationError);
+    }
+
+    // The same task again. One that Aura never heard of is replaced; what she has done stays above the new one, and what goes along
+    // is read anew then.
+    function retryAuraTurn(turn, change = {}) {
+        const { heard, request, user } = turn;
+        sendAuraRequest({ ...request, text: user.text, renewed: false, ...(heard ? { along: null } : { instead: turn }), ...change });
+    }
+
+    // Aura works in this window: ask before it goes. True when it may.
+    async function auraMayGo(target, { closing = false } = {}) {
+        const { running } = target.aura;
+        if (!running) return true;
+        if (closing && !windowIsActive(target) && typeof target.context.focusWindow === 'function') target.context.focusWindow(target.windowId); // The question stands in it.
+        const answer = await runWithInstance(target, () => askChoice({
+            title: tr('codeStudio.auraEndTitle', 'Aura is still working'), details: [running.turn.user.text.slice(0, 300)], prose: true, cancelLabel: tr('codeStudio.auraLetWork', 'Let her finish'), focus: 'cancel',
+            message: closing ? tr('codeStudio.auraCloseText', 'If you close the window now, her task ends. What she has changed until then stays.')
+                : tr('codeStudio.auraTurnText', 'If the window turns to another workspace now, her task ends. What she has changed until then stays.'),
+            choices: [{ id: 'go', kind: 'danger', icon: 'stop', label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on') }]
+        }));
+        return isLiveInstance(target) && (answer === 'go' || target.aura.running !== running);
+    }
+
+    // The window turns to another workspace. What is in the field waits there in its copy.
+    function leaveAura() {
+        stopAura({ closing: true });
+        dropAuraWaiting();
+        leaveAuraDraft();
+        keepAuraField();
+        closeAuraMentions();
+        Object.assign(state.aura, { conversation: newConversation(state.workspaceId), draft: '', attachments: [], leftOut: {}, field: {} });
+        if (state.auraPanel) state.auraPanel.box.value = '';
     }
 
     function toggleAgentPanel() {
         toggleView('aura');
     }
+
+    /* ---- The ready-made tasks ---- */
 
     function runCodeAction(action) {
         const tab = activeTab();
@@ -40009,14 +42253,16 @@
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
         const vars = { target, path: tab.path };
+        const works = action === 'tests' && !auraBlock('agent');
         const prompts = {
             explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars),
             comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars),
-            tests: tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
+            tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars)
+                : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
             refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
         };
-        state.aura.leftOut = ''; // the task is about this file
-        askAura({ text: prompts[action] || prompts.explain, intent: action, send: true });
+        state.aura.leftOut = {}; // The task is about this file.
+        askAura({ text: prompts[action] || prompts.explain, intent: action, mode: works ? 'agent' : 'ask', send: true });
     }
 
     // The menu on the text of the editor.
@@ -40049,23 +42295,21 @@
     registerView({
         id: 'aura', dock: 'right', order: 10, icon: 'spark', tabIcon: true, shortcut: 'Ctrl+Shift+A',
         title: () => tr('codeStudio.auraView', 'Aura'),
+        badge: () => (state.aura.running && openAuraQuestion(state.aura.running.conversation) && !viewIsVisible('aura') ? '?' : null),
         mount(host) {
             host.classList.add('cs-agent');
             host.dataset.agentPanel = '';
-            state.auraPanel = {};
+            state.auraPanel = { box: null };
             createAuraLog(host);
             createAuraComposer(host);
-            renderAuraLog();
-            renderAgentContext();
+            renderAura();
             return {
-                update() {
-                    renderAuraLog();
-                    renderAgentContext();
-                },
+                update: renderAura,
                 focus: focusAgentInput,
-                actions: () => [{
-                    id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: !!state.aura.running || !state.aura.turns.length, run: clearAgentChat
-                }]
+                actions: () => [
+                    { id: 'new-chat', icon: 'chat-new', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: !state.aura.turns.length && !state.aura.conversation.phase, run: () => newAuraConversation() },
+                    { id: 'conversations', icon: 'list', title: tr('codeStudio.auraConversations', 'Conversations'), run: button => openConversationList(button) }
+                ]
             };
         }
     });
@@ -43739,7 +45983,7 @@
                 question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
                 failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
             })) return false;
-            if (!await terminalSettle(target, next, given)) return false;
+            if (!await terminalSettle(target, next, given) || !await auraMayGo(target)) return false;
         } while (target.openTabs.some(tab => textWouldBeLost(tab, given) || tabWork(tab).length));
         return isLiveInstance(target);
     }
@@ -43867,7 +46111,7 @@
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = Symbol('workspace');
-        stopAura();
+        leaveAura();
         closeTerminalSessionSockets(instance);
         leaveRuns();
         lspShutdownInstance(instance);

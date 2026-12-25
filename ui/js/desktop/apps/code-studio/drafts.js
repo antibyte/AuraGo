@@ -1,5 +1,5 @@
-    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, and every
-    // commit message, has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
+    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, every commit
+    // message and every message to Aura has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
     // while somebody goes on typing, and at once when the page is hidden or left. The copy goes when the text is on disk, taken
     // back or given up. The rules are in drafts-model.js.
     //
@@ -226,7 +226,7 @@
 
     function forgetWrittenDrafts() {
         instances.forEach(instance => {
-            [...instance.openTabs, instance.gitReview.messageDraft].forEach(owner => {
+            [...instance.openTabs, instance.gitReview.messageDraft, instance.aura.field].forEach(owner => {
                 if (!owner) return;
                 clearTimeout(owner.draftTimer);
                 owner.draftSince = 0;
@@ -249,6 +249,7 @@
             instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path), instance, tab); });
             const { messageDraft } = instance.gitReview;
             if (messageDraft && hasCommitText(instance)) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
+            if (hasAuraDraft(instance)) add(draftKey(instance, 'aura', String(instance.sessionPlace)), instance, instance.aura.field);
         });
         return owners;
     }
@@ -301,7 +302,7 @@
     function rewriteDraft(key) {
         (draftOwners().get(key) || []).slice(-1).forEach(({ instance, owner }) => {
             owner.draft = null;
-            runWithInstance(instance, () => (owner === instance.gitReview.messageDraft ? writeCommitDraft() : writeTabDraft(owner)));
+            runWithInstance(instance, () => (owner === instance.gitReview.messageDraft ? writeCommitDraft() : owner === instance.aura.field ? writeAuraDraft() : writeTabDraft(owner)));
         });
     }
 
@@ -372,6 +373,7 @@
     function writeWaitingDrafts() {
         state.openTabs.forEach(tab => { if (tab.draftSince) writeTabDraft(tab); });
         leaveCommitDraft();
+        leaveAuraDraft();
     }
 
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushDrafts(); });
