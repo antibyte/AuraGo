@@ -197,8 +197,9 @@
 @container code-studio (max-width: 640px) {
     .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-run-head { display: none; }
     .cs-terminal-note:has(> .cs-run-offer) { padding-block: 0; border-top: 0; }
-    .cs-run-offer > .cs-missing { row-gap: 6px; padding-block: 4px; }
-    .cs-run-offer .cs-missing-command { margin-top: 0; }
+    /* A long command scrolls with its button below it: nobody can press that before the command was on the screen. */
+    .cs-run-offer > .cs-missing { row-gap: 6px; padding-block: 4px 6px; }
+    .cs-run-offer .cs-missing-command { margin-top: 0; padding-block: 3px; }
 }
 
 @container cs-modal (max-width: 480px) {
