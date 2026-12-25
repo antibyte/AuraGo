@@ -68,9 +68,10 @@
             return Decoration.set(places.flatMap(({ at, text }, index) => {
                 const [first, ...below] = text.split('\n');
                 const last = index === places.length - 1;
+                const row = rowBelow(doc.lineAt(at), doc);
                 return [
                     (first || (last && !below.length)) && Decoration.widget({ widget: new GhostText([first], false, last && !below.length), side: 2 }).range(at),
-                    below.length && Decoration.widget({ widget: new GhostText(below, true, last), side: 2, block: true }).range(doc.lineAt(at).to)
+                    below.length && Decoration.widget({ widget: new GhostText(below, true, last), side: row.side, block: true }).range(row.at)
                 ].filter(Boolean);
             }), true);
         };
@@ -191,11 +192,14 @@
         const { head, empty } = selection.main;
         const refusal = ghostRefusal(tab, false);
         const list = cm.completionStatus(view.state); // "pending": it may open in a moment
+        const line = doc.lineAt(head);
+        let folded = false;
+        cm.foldedRanges(view.state).between(line.from, line.to, () => { folded = true; });
         return {
             on: editorSettings().aiSuggestions, asked, writable: canWrite() && !view.state.readOnly, editor: isSourceTab(tab) && !tab.problem && view.dom.isConnected,
             secret: refusal === 'ai_secret_file', ignored: !!refusal && refusal !== 'ai_secret_file', focus: view.hasFocus, composing: view.composing,
             completion: asked ? list === 'active' : !!list, snippet: cm.hasNextSnippetField(view.state) || cm.hasPrevSnippetField(view.state),
-            carets: selection.ranges.length, empty, typed: memory.typed === doc, rejected: memory.rejected === doc,
+            carets: selection.ranges.length, empty, folded, typed: memory.typed === doc, rejected: memory.rejected === doc,
             before: doc.sliceString(Math.max(0, head - 1), head), after: doc.sliceString(head, Math.min(doc.length, head + 1))
         };
     }

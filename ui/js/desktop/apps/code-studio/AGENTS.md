@@ -123,7 +123,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   - `lsp-transport.js`, `lsp-workspace.js` - Messages and the requests of a server; the client for files and saves, changes on the disk.
   - `lsp-editor.js`, `lsp-status.js` - Completion, hover, Ctrl+Click and safe Markdown; close codes and the status item.
   - `lsp-actions.js`, `lsp-edits.js`, `lsp-apply.js` - Shared by all actions; edits without DOM; asking about and applying them.
-  - `lsp-references.js`, `lsp-rename.js`, `lsp-fixes.js` - The list of references, renaming, quick fixes.
+  - `lsp-references.js`, `lsp-rename.js`, `lsp-fixes.js` - References, renaming, quick fixes.
   - `lsp-hints.js`, `lsp-counts.js` and their models - Parameter names and types between the letters; numbers of references above functions.
   - `lsp-places-model.js`, `lsp-targets.js`, `lsp-hierarchy.js` - Places from an answer; definition and the like; the view "Calls".
   - `lsp-settings.js` - Settings, switches and rows for hints and numbers.
@@ -408,6 +408,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `destroyTabView` retains editor state, selection and scroll while disposing view DOM/listeners; closing a tab releases
   snapshots. CodeMirror presentation is reconfigured through a compartment. Only the primary pane owns history; secondary
   undo/redo commands use that history. AI context uses the last focused pane's selection.
+- A block widget never stands behind a line (`side` > 0) that another one follows: the next key there would delete the line break. Use
+  `rowBelow()`. Only real keys show it, a `dispatch` does not: `TestCodeStudioRealKeysBesideDrawnRowsBrowser`.
 - What a feature shows or changes in an editor goes through the shared parts, never through its own gutter, field or
   copy of the text; the head comment of each part shows the calls. `setEditorMarks` keeps marks by line through typing, undo,
   split panes and tabs in the background; an owner sets them again on `editor-mount`. `registerGutterSign` draws them in the
@@ -431,8 +433,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
   `find-marks.js` marks the text. The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
   A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
-- The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with
-  `editorZoomExplicit`), and Reset Zoom goes back to it.
+- The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with `editorZoomExplicit`).
 - The window receives the office app context (`officeAppContext` in `menus-and-routing.js`): it uses `setWindowBeforeClose`,
   `registerSessionAction` and `notify`; menus and questions are its own. Modified tabs block tab close, close-others/all, window
   close and leaving the page until the user has answered.

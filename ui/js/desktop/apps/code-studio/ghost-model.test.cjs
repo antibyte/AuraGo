@@ -120,12 +120,12 @@ test('when it is quiet', () => {
     assert.equal(M.quiet(typing), '');
     const cases = {
         'editor': { editor: false }, 'read-only': { writable: false }, 'secret': { secret: true }, 'ignored': { ignored: true }, 'off': { on: false }, 'focus': { focus: false },
-        'composing': { composing: true }, 'selection': { empty: false }, 'completion': { completion: true }, 'snippet': { snippet: true }, 'not-typed': { typed: false }, 'rejected': { rejected: true }, 'word': { before: 'ret', after: 'urn' }
+        'composing': { composing: true }, 'selection': { empty: false }, 'completion': { completion: true }, 'snippet': { snippet: true }, 'folded': { folded: true }, 'not-typed': { typed: false }, 'rejected': { rejected: true }, 'word': { before: 'ret', after: 'urn' }
     };
     Object.entries(cases).forEach(([reason, facts]) => assert.equal(M.quiet({ ...typing, ...facts }), reason));
     assert.equal(M.quiet({ ...typing, carets: 2 }), 'selection');
     ['off', 'not-typed', 'rejected', 'word'].forEach(reason => assert.equal(M.quiet({ ...typing, ...cases[reason], asked: true }), '', 'asked by hand: ' + reason));
-    ['editor', 'read-only', 'secret', 'ignored', 'composing', 'selection', 'completion', 'snippet'].forEach(reason => assert.equal(M.quiet({ ...typing, ...cases[reason], asked: true }), reason));
+    ['editor', 'read-only', 'secret', 'ignored', 'composing', 'selection', 'completion', 'snippet', 'folded'].forEach(reason => assert.equal(M.quiet({ ...typing, ...cases[reason], asked: true }), reason));
     assert.equal(M.quiet({ ...typing, before: 'x', after: ')' }), '');
 });
 

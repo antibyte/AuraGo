@@ -14,6 +14,13 @@
     const INLINE_CONTEXT = 200;    // lines in front that are read for the colours
     const INLINE_ROOM = { most: 720, right: 14, above: 5, below: 7 };
 
+    // The place of a row below a line: { at, side }. It stands in front of the next line and never behind this one, because CodeMirror
+    // reads no line break where a row stands behind a line, and the next key in that line would delete it. After the last line
+    // there is none to lose.
+    function rowBelow(line, doc, order = 0) {
+        return line.number < doc.lines ? { at: line.to + 1, side: order - 9400 } : { at: line.to, side: order + 1 };
+    }
+
     const inlineParts = onceForEditor(cm => {
         const { Decoration, EditorView, GutterMarker, RangeSet, StateEffect, StateField, WidgetType } = cm;
         const show = StateEffect.define(); // { from, to, height, hunks } of inlineDrawing(), or null
@@ -92,8 +99,10 @@
                 if (from < to) mark(a0, a1, oldLine, besideOld); // An empty line that gets text loses nothing.
                 parts.forEach(([start, end]) => drawn.push(oldPart.range(from + start, from + end)));
                 // Below the last old line. What comes in front of all lines lies between the gap and the first of them.
-                const at = a1 ? doc.line(first + a1 - 1).to : from;
-                rows.forEach((row, index) => drawn.push(Decoration.widget({ widget: new NewRow(row, index), block: true, side: (a1 ? 1 : -9400) + index }).range(at)));
+                rows.forEach((row, index) => {
+                    const { at, side } = a1 ? rowBelow(doc.line(first + a1 - 1), doc, index) : { at: from, side: index - 9400 };
+                    drawn.push(Decoration.widget({ widget: new NewRow(row, index), block: true, side }).range(at));
+                });
             });
             return { place: from, drawn: Decoration.set(drawn, true), beside: RangeSet.of(gutter, true) };
         };
@@ -373,11 +382,11 @@
         view.scrollDOM.toggleAttribute('data-inline-held', view.state.selection.eq(edit.held));
     }
 
-    // Everything of the range has to be seen before it is changed.
+    // Everything of the range has to be seen before it is changed, and what stands below it, too.
     function openInlineFolds(view, { from, to }) {
         const cm = state.cmModule;
         const folds = [];
-        cm.foldedRanges(view.state).between(from, to, (start, end) => { if (start < to && end > from) folds.push({ from: start, to: end }); });
+        cm.foldedRanges(view.state).between(from, to, (start, end) => { if (start <= to && end > from) folds.push({ from: start, to: end }); });
         // unfoldCode() asks for the line of every caret and opens what is folded there.
         folds.forEach(fold => cm.unfoldCode({ state: view.state, lineBlockAt: () => fold, dispatch: spec => view.dispatch(spec) }));
     }

@@ -156,7 +156,7 @@
     /* ---- When it is quiet ---- */
 
     // The first that is true. asked: somebody wants one now, whatever the switch says.
-    function quiet({ on, asked, writable, editor, secret, ignored, focus, composing, completion, snippet, carets, empty, typed, before, after, rejected }) {
+    function quiet({ on, asked, writable, editor, secret, ignored, focus, composing, completion, snippet, carets, empty, folded, typed, before, after, rejected }) {
         if (!editor) return 'editor';
         if (!writable) return 'read-only';
         if (secret) return 'secret';
@@ -167,6 +167,7 @@
         if (carets > 1 || !empty) return 'selection';
         if (completion) return 'completion';
         if (snippet) return 'snippet';
+        if (folded) return 'folded'; // Nobody would see where the text goes.
         if (asked) return '';
         if (!typed) return 'not-typed';
         if (rejected) return 'rejected';
