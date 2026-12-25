@@ -7,6 +7,7 @@
     //                                    'tests' scope, as for runTests()
     //   canDebug(entry) -> { ok, reason, adapter }     an entry of runEntries()
     //   debugLocked() -> text            why nothing can be started at this moment, whatever it is
+    //   debugChoosing() -> text          why the chosen entry cannot: a new project whose start entry is still being looked for
     //   debugEntryPlan(entry, settings), debugTestsPlan(owner, scope, name, settings)     what debug-launch.js says of it
     //   debugsSingleTests(owner)         an owner of testOwnerOf(): whether a debugger knows its tool
     //   openDebugMenu(anchor, target)    why it is not possible, and everything that is. target: the one it is about, else
@@ -19,6 +20,13 @@
     const debugGoTexts = new WeakMap();     // document -> why it is no program, '' when it is one
 
     function debugLocked() { return canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'); }
+
+    // Until then the entry chosen before is still the chosen one, and it belongs to another project. Unlike F5 the debugger does
+    // not wait for it: a breakpoint has to be set first anyway.
+    function debugChoosing() {
+        const held = pendingRunChoice();
+        return held ? tr('codeStudio.runChoosing', 'Still looking for what starts {{name}}.', { name: held.name }) : '';
+    }
 
     /* ---- Entries ---- */
 
@@ -90,6 +98,8 @@
     /* ---- What is taken ---- */
 
     function debugTarget() {
+        const choosing = debugChoosing();
+        if (choosing) return { kind: 'choosing', label: '', detail: '', adapter: null, reason: choosing, ways: [] };
         const chosen = selectedRunEntry();
         const file = debugFileTarget();
         const own = chosen === CURRENT_FILE_ENTRY ? null : debugEntryTarget(chosen);

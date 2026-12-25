@@ -71,11 +71,16 @@
         button.disabled = !ready || !commandAvailable('debug-start');
         button.classList.toggle('is-active', debugHasKeys());
         // What is chosen may be nothing for a debugger: then a click says why, and what is possible.
-        const { adapter, reason, instead = null } = debugIsOn() ? { adapter: 'on' } : debugTarget();
+        const { label = '', adapter, reason, instead = null } = debugIsOn() ? { adapter: 'on' } : debugTarget();
         const why = button.disabled ? ready && knownReason('debug-start') : instead ? debugMenuReason(instead) : adapter ? '' : reason;
         setAttribute(button, 'aria-haspopup', !button.disabled && (instead || !adapter) ? 'menu' : null);
         setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), why].filter(Boolean).join('\n'), 'debug-start'));
         setAttribute(button, 'aria-label', commandLabel('debug-start'));
+        // The card of the Debug view names the same thing, and nobody else tells it about another choice.
+        const meant = [label, adapter, why].join('\n');
+        if (state.debugMeant === meant) return;
+        state.debugMeant = meant;
+        if (debugViewIsShown() && !debugIsOn()) redrawDebugView();
     }
 
     registerStatusItem({

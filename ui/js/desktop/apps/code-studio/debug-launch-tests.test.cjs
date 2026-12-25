@@ -56,6 +56,16 @@ test('pytest: a file, a test, a class, one case', () => {
     assert.deepEqual(launch({ ...py, environment: '.venv' }, files, one(files[0], 'test_a')).launch.python, ['/workspace/p/.venv/bin/python']);
 });
 
+test('a file whose name looks like an option, or like a list of arguments', () => {
+    const args = (project, file) => launch(project, [file], one(file, 'test_a')).launch;
+    const py = { kinds: ['python'], dependencies: ['pytest'] };
+    assert.deepEqual(args(py, '@more/test_a.py').args, ['./@more/test_a.py::test_a'], 'pytest reads its arguments from a file after @');
+    assert.deepEqual(args(py, '-k/test_a.py').args, ['./-k/test_a.py::test_a']);
+    const js = { kinds: ['node'], scripts: [{ name: 'test', command: 'vitest' }], dependencies: ['vitest'] };
+    assert.equal(args(js, '@more/a.test.ts').runtimeArgs.at(-1), './@more/a.test.ts');
+    assert.equal(args(js, '-t/a.test.ts').runtimeArgs.at(-1), './-t/a.test.ts');
+});
+
 test('unittest: a file, a class, a test', () => {
     const py = { kinds: ['python'] };
     const files = ['tests/test_main.py', 'v1.2/test_b.py'];

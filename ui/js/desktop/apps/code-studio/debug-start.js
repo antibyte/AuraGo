@@ -347,8 +347,8 @@
     registerStudioCommands('debug', [
         ['debug-start', () => (debugIsOn() ? tr('codeStudio.debugRestartNamed', 'Debug from the start: {{name}}', { name: debugProgram().label })
             : debugTarget().adapter ? tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: debugTarget().label }) : tr('codeStudio.debugStart', 'Debug')), {
-            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugLocked()),
-            when: () => (debugIsOn() ? debugProgram().can.restart : !debugLocked()), run: () => debugFromStart()
+            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugLocked() || debugChoosing()),
+            when: () => (debugIsOn() ? debugProgram().can.restart : !debugLocked() && !debugChoosing()), run: () => debugFromStart()
         }],
         ['debug-pick', () => tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', writes: true, why: () => debugLocked(), when: () => !debugLocked(), run: () => openDebugMenu() }],
         ['debug-current', () => tr('codeStudio.debugCurrent', 'Debug current file'), {

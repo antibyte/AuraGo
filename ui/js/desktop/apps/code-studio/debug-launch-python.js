@@ -159,7 +159,7 @@
     function pythonTestLaunch({ id, tests, settings, ...context }) {
         const python = [ownPython(context)];
         if (id === 'pytest') {
-            const ids = tests.map(({ file, names }) => [file.startsWith('-') ? './' + file : file, ...names].join('::'));
+            const ids = tests.map(({ file, names }) => [/^[-@]/.test(file) ? './' + file : file, ...names].join('::'));
             return { launch: { module: 'pytest', python, ...COMMON, args: pytestArgs([...new Set(ids)], settings) } };
         }
         // unittest wants tests.test_main.ReadTest.test_a, so no part of it may have a dot.

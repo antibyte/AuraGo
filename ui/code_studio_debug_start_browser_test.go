@@ -136,6 +136,32 @@ func TestCodeStudioDebugStartBrowser(t *testing.T) {
 
 func TestCodeStudioDebugChoiceBrowser(t *testing.T) {
 	d, fake := newCodeStudioDebugStart(t, "go-steps", "go-tests", "go-tests")
+	d.step("a new project whose start is still being looked for: the former entry is not meant", `async()=>{
+		await lab.open('`+codeStudioDebugMain+`');
+		await lab.choose('Orbit');
+		csInner('showView')('debug');
+		await lab.wait('the card',()=>lab.card().includes('Orbit'));
+		window.found=csInner('holdRunChoice')('fresh-shop',{waits:true});
+		await lab.pause(100);
+		const why=lab.tr('codeStudio.runChoosing','Still looking for what starts {{name}}.',{name:'fresh-shop'});
+		return {ok:lab.bug().disabled&&lab.bug().title.includes(why)&&lab.bug().title.indexOf(why)===lab.bug().title.lastIndexOf(why)&&lab.card().includes(why)&&!lab.card().includes('Orbit'),title:lab.bug().title,card:lab.card()};
+	}`)
+	d.key(input.ControlLeft, input.ShiftLeft, input.F5)
+	d.step("neither the key nor the button starts it, the file in front still can be", `async()=>{
+		await lab.pause(200);
+		const nothing=!csInner('debugIsOn')()&&!csInner('debugIsPreparing')();
+		csInner('runCommand')('debug-pick');
+		await lab.wait('the menu',lab.menu);
+		const items=lab.items(),header=lab.menu().querySelector('.cs-menu-header').innerText;
+		lab.menu().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+		return {ok:nothing&&header.includes('fresh-shop')&&items[0].includes('main.go'),items,header};
+	}`)
+	d.count(t, "sockets of a start that is not meant", fake.starts(), 0)
+	d.step("as soon as it is known it can be debugged", `async()=>{
+		found(lab.entry('Orbit'));
+		await lab.pause(100);
+		return {ok:!lab.bug().disabled&&lab.card().includes('Orbit'),title:lab.bug().title,card:lab.card()};
+	}`)
 	d.step("an entry that no debugger can take", `async()=>{
 		await lab.open('`+codeStudioDebugMain+`');
 		await lab.points({'`+codeStudioDebugStore+`':[44]});

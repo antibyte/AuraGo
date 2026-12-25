@@ -102,7 +102,7 @@
     function nodeTestLaunch({ id, parts, env, folder }) {
         const { before, prefix, start, early, options, files, places = [], pattern } = parts;
         const kept = list => list.filter(({ name }) => !NOT_KEPT[id].includes(name)).flatMap(({ words }) => words);
-        const list = files.length ? files.map(file => own(file.startsWith('-') ? './' + file : file)) : places;
+        const list = files.length ? files.map(file => own(/^[-@]/.test(file) ? './' + file : file)) : places;
         const [program, ...inFront] = start;
         // Without a terminal Node writes a report for other programs. Here somebody reads it.
         const reports = [...early, ...options].some(({ name }) => name === '--test-reporter') ? [] : [own('--test-reporter=spec')];
