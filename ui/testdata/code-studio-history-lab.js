@@ -36,6 +36,8 @@
         shallow: false, outcomes: [], operation: null,
         // What the status says about the programs of the repository, and refusals of any route: { route, code, more }, once each.
         programs: null, refusals: [],
+        // How many times the view has shown a status, counted from the first look() on. A request in sent says how many came before it.
+        told: null,
         // Further repositories of the workspace, those that have no files, and those with their files in another folder: paths.
         others: [], bare: [], elsewhere: [],
         // Git shows nothing before the programs are allowed.
@@ -45,6 +47,19 @@
         // Also counts what is only there for a moment, so nothing has to be caught in time.
         wait: (label, check, ms) => csWait(check, ms || 12000).catch(() => { throw Error('waited in vain for ' + label); }),
         run: (id, ...args) => CodeStudioApp.command(id, args, csState().windowId),
+        // Reads again until the view shows an answer that was asked for from now on: the one on its way can be from before.
+        async look() {
+            if (lab.told === null) {
+                lab.told = 0;
+                csInner('on')('git-status', () => { lab.told += 1; });
+            }
+            const had = lab.sent.length;
+            lab.run('git-refresh');
+            const asked = await lab.wait('the look', () => lab.sent.slice(had).findLast(item => item.route === 'git/status'));
+            await lab.wait('what it shows', () => lab.told > asked.told);
+            await lab.free();
+            await csFrame();
+        },
         history: () => csState().gitReview.history,
         still: () => lab.wait('the history', () => !lab.history().loading && !csState().gitReview.busy),
         rows: () => lab.all('[data-git-commit-hash]').sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top),
@@ -169,7 +184,7 @@
         if (route === target.pathname) return before(url, options);
         const method = options.method || 'GET';
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : {};
-        lab.sent.push({ method, route, body, query: target.searchParams });
+        lab.sent.push({ method, route, body, query: target.searchParams, told: lab.told });
         const gate = lab.hold;
         if (gate && gate.method === method && gate.route === route) {
             lab.hold = null;

@@ -59,7 +59,7 @@ func TestCodeStudioGitOperationsBrowser(t *testing.T) {
         await lab.wait('the banner',()=>lab.notes().includes(lab.word('gitManyConflicts','{{count}} files still have conflicts.',{count:2})));await lab.free();
         const banner=lab.notes(), only=lab.ops().length;
         lab.run('git-continue');await csFrame();const early=lab.ops().length;
-        lab.changes=[{path:'src/a.txt',index:'M',worktree:' '},{path:'src/b.txt',index:'M',worktree:' '}];lab.run('git-refresh');
+        lab.changes=[{path:'src/a.txt',index:'M',worktree:' '},{path:'src/b.txt',index:'M',worktree:' '}];await lab.look();
         await lab.wait('that all are resolved',()=>lab.notes().includes(lab.word('gitNoConflict','There are no conflicts left.')));await lab.free();
         await lab.press('continue');
         await lab.wait('the other commits',()=>lab.ops().length===4);await lab.wait('the notice',()=>lab.notice().includes(lab.counted('gitRevertDone',['','','{{count}} commits taken back'],3)));await lab.free();
@@ -101,7 +101,7 @@ func TestCodeStudioGitOperationsBrowser(t *testing.T) {
         refuse(['src/open.txt']);await lab.press('again');
         await lab.wait('one file',()=>lab.notes().includes(lab.counted('gitInTheWay',['1 file is in the way','',''],1)));await lab.free();
         const again=lab.ops().length, offered=!!lab.get('[data-git-do="stash"]');
-        lab.changes=[];lab.run('git-refresh');await lab.free();
+        lab.changes=[];await lab.look();
         return {ok:names.length===2&&names[1].includes('secret.cfg')&&!stash&&offered&&again===2&&lab.ops()[1].hash===lab.ops()[0].hash,both,names,stash,offered,again};
     }`)
 
@@ -124,7 +124,7 @@ func TestCodeStudioGitOperationsBrowser(t *testing.T) {
 
 	d.step("an answer that comes after the window went to another workspace says nothing there", `async()=>{
         lab.sent.length=0;document.querySelector('.cs-notice > .cs-iconbtn')?.click();
-        lab.run('git-refresh');await lab.free();await lab.choose(['old11','old12']);
+        await lab.look();await lab.choose(['old11','old12']);
         const gate=lab.hold={method:'POST',route:'git/operation'};gate.open=new Promise(open=>gate.release=open);
         lab.run('git-cherry-pick');await lab.question();await lab.press('go');
         await lab.wait('the request',()=>gate.reached);

