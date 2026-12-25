@@ -118,6 +118,7 @@
             return;
         }
         state.gitReview.history.barOpen = true;
+        uncoverGitHistory();
         renderGitHistoryBar();
         refreshHeads();
         const input = shellPart('[data-git-history-filter]');
@@ -144,6 +145,7 @@
         const next = { ...history.filter, ...change };
         if (JSON.stringify(next) === JSON.stringify(history.filter)) return;
         const back = !gitHistoryFiltered(next);
+        uncoverGitHistory();
         history.filter = next;
         if (change.path) history.barOpen = false;
         const scroller = shellPart('[data-git-history-scroll]');

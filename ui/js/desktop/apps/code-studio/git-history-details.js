@@ -3,7 +3,7 @@
 
     const GIT_COMMITS_KEPT = 20;     // answers with a patch can be large
     const GIT_FOLLOW_REST = 140;     // milliseconds on a row before the details follow the keyboard
-    const GIT_DETAILS_SIZE = { least: 240, usual: 380, list: 280 }; // pixels; list: what is left for the commits
+    const GIT_DETAILS_SIZE = { least: 240, usual: 380, list: 280, both: 150 }; // pixels; list: what is left for the commits, both: the height for some commits with the details below them
 
     /* ---- The pane ---- */
 
@@ -82,6 +82,27 @@
         setAttribute(sash, 'aria-valuemax', Math.max(GIT_DETAILS_SIZE.least, host.clientWidth - GIT_DETAILS_SIZE.list));
         if (keep) setGitPreference('details', width);
         return width;
+    }
+
+    // Below each other both need some height. With less the details lie over the list, and leaving them leads back to it.
+    function fitGitDetails(host) {
+        setGitDetailsWidth(host);
+        const covers = host.clientWidth < GIT_HISTORY_NARROW && host.clientHeight < GIT_DETAILS_SIZE.both;
+        if (covers === host.classList.contains('is-covered')) return;
+        const inList = host.querySelector('[data-git-history]').contains(document.activeElement);
+        host.classList.toggle('is-covered', covers);
+        if (covers && inList) focusGitCommitDetails({ head: true });
+    }
+
+    const gitListIsCovered = () => !!viewHost('git-history') && viewHost('git-history').classList.contains('is-covered');
+
+    // Whoever looks for something in the list or goes back to it has to see it.
+    function uncoverGitHistory() {
+        if (!gitListIsCovered()) return;
+        clearTimeout(state.gitFollowTimer);
+        state.gitReview.history.detailsOpen = false;
+        renderGitCommitDetails();
+        if (state.gitHistoryList) state.gitHistoryList.refresh();
     }
 
     function wireGitDetailsSash(host, sash) {
@@ -201,10 +222,10 @@
         host.classList.toggle('has-details', open);
         pane.hidden = sash.hidden = !open;
         if (!open) {
+            host.classList.remove('is-covered');
             state.gitCommitFiles.set([]);
             return;
         }
-        setGitDetailsWidth(host);
         const entry = history.commits.get(history.selected) || {};
         const commit = gitShownCommit();
         const at = history.pages ? history.pages.indexOf(history.selected) : -1;
@@ -215,6 +236,7 @@
         drawGitDetails(pane.querySelector('[data-git-details-count]'), entry.commit ? gitDetailsCountHtml(entry, files) : '');
         state.gitCommitFiles.set(files.map(file => ({ key: file.path, file, numbers: entry.numbers.get(file.path) })));
         drawGitDetails(pane.querySelector('[data-git-details-note]'), gitDetailsNoteHtml(entry, files));
+        fitGitDetails(host);
         updateGitControls();
     }
 
@@ -239,7 +261,7 @@
 
     function gitDetailsTextHtml(commit, row) {
         const { subject, body, author, email, date, refs, parents = [] } = commit;
-        const labels = gitLabelsHtml(refs, row ? row.color : '', 40);
+        const labels = gitLabelsHtml(refs, row ? row.color : '');
         const { history } = state.gitReview;
         const links = parents.map(parent => {
             const at = history.pages ? history.pages.indexOf(parent) : -1;

@@ -45,5 +45,16 @@ func TestCodeStudioHistoryLabelsBrowser(t *testing.T) {
         return {ok:onNumber&&inside&&!!document.activeElement.closest('[data-git-history]'),onNumber,inside,at:document.activeElement.className};
     }`)
 
+	d.step("in a low dock the details lie over the list, and Escape leads back to the commit", `async()=>{
+        const win=csRoot().closest('.vd-window');Object.assign(win.style,{minWidth:'0',minHeight:'0',width:'720px',height:'400px'});
+        lab.row('map2').focus();lab.row('map2').click();
+        const box=()=>lab.get('[data-git-details]').getBoundingClientRect(), scroller=lab.get('[data-git-history-scroll]');
+        await lab.wait('that the details cover the list',()=>getComputedStyle(scroller).visibility==='hidden'&&box().height>=scroller.clientHeight);
+        const inside=!!document.activeElement.closest('[data-git-details]');lab.get('[data-git-detail="close"]').focus();
+        csKey(document.activeElement,{key:'Escape'});await csFrame();
+        const row=document.activeElement, seen=getComputedStyle(scroller).visibility;
+        return {ok:inside&&row.dataset.gitCommitHash===lab.at('map2')&&seen==='visible',inside,row:row.outerHTML.slice(0,200),seen};
+    }`)
+
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }

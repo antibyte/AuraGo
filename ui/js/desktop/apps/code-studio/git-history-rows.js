@@ -2,9 +2,7 @@
 
     const GIT_HISTORY_NARROW = 620;   // pixels; below it a row only has the graph, the subject and the date, as in the style sheet
     const GIT_GRAPH_GAP = 14;         // pixels from the graph to the text
-    const GIT_SUBJECT_ROOM = 250;     // pixels that the graph leaves to the labels and the subject, if it can
-    const GIT_LABEL_ROOM = 150;       // pixels of a subject for every label: each of them can be read
-    const GIT_LABEL_SHORT = 12;       // signs that fit into the least width of a label
+    const GIT_LABELS = { most: 3, share: 0.55, least: 122 }; // of a row, and of its subject; least in pixels: as .cs-git-refs in the style sheet
     const GIT_LABEL_MS = 250;         // milliseconds of resting before the list of all labels opens
     const GIT_GRAPH_REST = 400;       // milliseconds without scrolling before the graph gives room back
     const gitDateFormats = new Map(); // building one takes longer than drawing a row
@@ -16,15 +14,18 @@
     function measureGitGraph() {
         const host = viewHost('git-history');
         if (!host || !host.clientWidth) return false;
-        const row = host.querySelector('[data-git-history] > [data-row]');
+        const rows = Array.from(host.querySelectorAll('[data-git-history] > [data-row]'));
+        const [row] = rows;
         // The details beside the list take their room from it.
         const width = host.querySelector('[data-git-history-scroll]').clientWidth;
         const narrow = width < GIT_HISTORY_NARROW;
-        const [pitch, first, most] = narrow ? [12, 8, 4] : [16, 10, 12];
-        const room = row ? row.firstChild.offsetWidth + (parseFloat(row.style.paddingLeft) || 0) : width - (narrow ? 100 : 320);
+        // subject: pixels that the graph leaves to the labels and the subject, if it can.
+        const [pitch, first, most, subject] = narrow ? [12, 8, 4, 190] : [16, 10, 12, 250];
+        // A date takes as much as it needs in a narrow list: the row with the longest one counts.
+        const room = row ? Math.min(...rows.map(one => one.firstChild.offsetWidth + (parseFloat(one.style.paddingLeft) || 0))) : width - (narrow ? 100 : 320);
         const look = {
             height: row ? row.offsetHeight : parseFloat(getComputedStyle(host).getPropertyValue('--cs-row')) + 4 || 28,
-            pitch, first, limit: Math.max(2, Math.min(most, Math.floor((room - GIT_SUBJECT_ROOM - first - 12 - GIT_GRAPH_GAP) / pitch))),
+            pitch, first, limit: Math.max(2, Math.min(most, Math.floor((room - subject - first - 12 - GIT_GRAPH_GAP) / pitch))),
             lanes: editorSettings().gitGraph !== false, rough: !row
         };
         const changed = JSON.stringify(look) !== JSON.stringify(state.gitGraphLook);
@@ -36,11 +37,11 @@
         return fitGitLabels() || changed;
     }
 
-    // So many labels of a commit have room beside the graph, the others are a number. Returns whether it is another number than before.
+    // The room of the labels beside the graph. Returns whether it is another one than before.
     function fitGitLabels() {
-        const most = Math.max(1, Math.min(3, Math.floor((state.gitGraphRoom - gitGraphWidth() - GIT_GRAPH_GAP) / GIT_LABEL_ROOM)));
-        const changed = most !== state.gitGraphLabels;
-        state.gitGraphLabels = most;
+        const room = Math.round(Math.max(GIT_LABELS.least, (state.gitGraphRoom - gitGraphWidth() - GIT_GRAPH_GAP) * GIT_LABELS.share));
+        const changed = room !== state.gitLabelRoom;
+        state.gitLabelRoom = room;
         return changed;
     }
 
@@ -128,7 +129,7 @@
         setAttribute(row, 'aria-current', hash && hash === history.head ? 'true' : null);
         setAttribute(row, 'aria-label', waiting ? tr('codeStudio.gitHistoryReading', 'Reading the commits…') : null);
         if (row.title) row.title = signName(gitCommitRowTitle(item));
-        drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitGraphLabels || 1));
+        drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitLabelRoom || 0, GIT_LABELS.most));
         row.csSubject.classList.toggle('cs-skeleton', !!waiting);
         drawGitText(row.csSubject, pending ? gitPendingText() : subject, history.filter.query);
         drawGitText(row.csAuthor, author, history.filter.author);
@@ -218,13 +219,13 @@
 
     // The labels of a commit as chips in the colour of its lane, or without one ('') in a list without lanes. The rest of them is a
     // number that lists them (wireGitLabels). A short name is never cut.
-    function gitLabelsHtml(refs, color, most) {
+    function gitLabelsHtml(refs, color, room = Infinity, most = Infinity) {
         if (!refs || !refs.length) return '';
         const labels = GIT_GRAPH.refLabels(refs, gitRemoteNames());
-        const chips = labels.slice(0, most).map(label => {
+        const chips = labels.slice(0, GIT_GRAPH.labelsThatFit(labels, room, most)).map(label => {
             const { kind, name, current, remotes } = label;
             const icon = kind === 'tag' ? csIcon('tag', 11) : kind === 'remote' ? csIcon('remote', 11) : '';
-            return `<span class="cs-git-ref${name.length > GIT_LABEL_SHORT ? '' : ' is-short'}" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${markedHTML(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
+            return `<span class="cs-git-ref${GIT_GRAPH.labelRoom(label).short ? ' is-short' : ''}" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${markedHTML(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
         });
         const rest = labels.length - chips.length;
         if (rest > 0) chips.push(`<button type="button" class="cs-git-ref is-rest" tabindex="-1" aria-label="${esc(rest === 1 ? tr('codeStudio.gitLabelsMoreOne', '1 more branch or tag') : tr('codeStudio.gitLabelsMore', '{{count}} more branches and tags', { count: rest }))}">+${rest}</button>`);

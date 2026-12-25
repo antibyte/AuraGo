@@ -36,7 +36,7 @@
                     renderGitHistory();
                     refreshGitHistory();
                 },
-                focus: focusGitHistory,
+                focus: () => (gitListIsCovered() ? focusGitCommitDetails({ head: true }) : focusGitHistory()),
                 actions: gitHistoryActions,
                 dispose() {
                     stop();
@@ -127,7 +127,7 @@
         host.addEventListener('focusin', event => { if (!host.contains(event.relatedTarget)) look(); });
         const clock = setInterval(bind(() => { if (!document.hidden && document.hasFocus()) lookForGitCommits(); }), GIT_HISTORY_LOOK);
         const sizes = new ResizeObserver(bind(() => {
-            if (state.gitReview.history.detailsOpen) setGitDetailsWidth(host);
+            if (host.classList.contains('has-details')) fitGitDetails(host);
             if (measureGitGraph()) state.gitHistoryList.refresh();
         }));
         sizes.observe(host);
@@ -151,6 +151,7 @@
     on('run-exit', () => lookForGitCommits());
 
     function focusGitHistory() {
+        uncoverGitHistory();
         const list = state.gitHistoryList;
         state.gitReview.history.focusWaits = !list.items.length;
         if (list.items.length) list.focus(list.active);
@@ -418,8 +419,9 @@
             const list = state.gitHistoryList;
             const found = list ? list.items.indexOf(hash) : -1;
             if (found < 0) return false;
-            if (focus) list.focus(found);
-            else list.reveal(hash);
+            if (!focus || gitListIsCovered()) list.reveal(hash);
+            else list.focus(found);
+            if (focus && gitListIsCovered()) focusGitCommitDetails({ head: true });
             return true;
         });
     }

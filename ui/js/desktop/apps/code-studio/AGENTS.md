@@ -561,8 +561,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   then the list is read again behind the scenes and the row at the top edge stays where it is. Lanes only depend on the commits above,
   so a page that was let go comes back with the same ones (`carry`). The graph is one SVG with a path for each colour, never elements
   for each row; no `:has()` over the list. The room of a row is measured, not that of the window: the graph becomes narrower first, then
-  fewer labels are drawn, each with room for eight signs, and a number with a list (`wireGitLabels`) stands for the others. Verify
-  `git-graph-model.test.cjs` and
+  fewer labels are drawn (`labelsThatFit`), each readable, and a number with a list (`wireGitLabels`) stands for the others. In a dock
+  that is too low for commits with the details below them the details lie over the list (`fitGitDetails`), and every way to the list
+  closes them. Verify `git-graph-model.test.cjs`, `TestCodeStudioHistoryLabelsBrowser` and
   `TestCodeStudioGitHistoryBrowser` (its repository is `ui/testdata/code-studio-history-lab.js`).
 - Amend and undo are locked with their reason as soon as a remote branch contains the commit (`gitHeadFacts`); the server checks again
   through `head`. An amend that waits in the commit box ends when the last commit is another one, and the typed text stays.
