@@ -6448,8 +6448,230 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-ports { color: var(--cs-text); }
 
 /* ui/css/code-studio-project.css */
-/* The dialog for a new project, the clone form and the card of a finished project. */
-.cs-project { color: var(--cs-text); }
+/* Code Studio: a new project (project-dialog.js, project-form.js), a clone (clone-form.js), the card of a finished project
+   (project-next.js) and the cards on the start page (project-start.js). */
+
+/* ---- The dialog: the choice on the left, what comes of it on the right ---- */
+.cs-modal.cs-project {
+    display: grid;
+    grid-template: 46px minmax(0, 1fr) auto / 220px minmax(0, 1fr);
+    grid-template-areas: "head head" "list main" "foot foot";
+    width: min(760px, calc(100cqw - 32px));
+    height: min(520px, calc(100cqh - 24px));
+    padding: 0;
+    overflow: hidden;
+}
+
+.desktop-body .cs-modal.cs-project:is(:focus, :focus-visible) { outline: 0; box-shadow: var(--cs-shadow); }
+.cs-project * { box-sizing: border-box; }
+.cs-project [hidden] { display: none !important; }
+.cs-project p { margin: 0; color: var(--cs-soft); text-wrap: pretty; }
+
+.cs-project-head { display: flex; grid-area: head; align-items: center; justify-content: space-between; gap: 12px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--cs-line); }
+.cs-project-title { margin: 0; overflow: hidden; color: var(--cs-text); font: 600 14px/1.45 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
+
+.cs-project-list { grid-area: list; padding: 10px; background: var(--cs-isle); }
+.cs-project-list[aria-busy="true"] { opacity: 0.55; }
+.cs-row.cs-project-option { gap: 10px; height: max(34px, var(--cs-row)); padding: 0 10px; cursor: pointer; }
+.cs-project-option + .cs-project-option { margin-top: 2px; }
+.cs-project-option[data-key="clone"] { margin-top: 13px; }
+.cs-project-option[data-key="clone"]::before { position: absolute; right: 10px; left: 10px; height: 1px; margin-top: calc(max(34px, var(--cs-row)) * -1 - 13px); background: var(--cs-line); content: ""; }
+.cs-project-option { position: relative; }
+.cs-project-sign { display: grid; flex: none; place-items: center; width: 18px; color: var(--cs-muted); }
+
+.cs-project-main { grid-area: main; min-width: 0; }
+.cs-project-pane { display: flex; flex-direction: column; gap: 12px; height: 100%; margin: 0; padding: 14px 16px; }
+
+/* The picture takes the room that the form leaves, and gives it back when there is something to say. */
+.cs-project-picture {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    min-height: 120px;
+    max-height: 200px;
+    overflow: hidden;
+    border: 1px solid var(--cs-line);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-isle); /* the syntax colours are made for it */
+}
+.cs-project-picture > img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: left top; }
+.cs-project-picture > pre { margin: 0; padding: 0 14px; color: var(--cs-soft); flex: none; font: 400 11.5px/1.35 var(--cs-mono-font); tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-project-picture > pre:first-child { padding-top: 9px; }
+.cs-project-picture > .cs-project-answer { word-break: break-all; } /* as a terminal does it */
+.cs-project-picture > .cs-project-command { color: var(--cs-text); }
+.cs-project-picture > .cs-project-command::before { color: var(--cs-success); content: "$ "; }
+.cs-project-picture .is-text { color: var(--cs-syn-string); }
+.cs-project-picture .is-bar { color: var(--cs-primary); }
+.cs-project-picture .is-wall { color: var(--cs-syn-function); }
+.cs-project-picture[data-picture="wasbas"] > .cs-project-answer { padding-top: 3px; font-size: 9.6px; line-height: 8.4px; white-space: pre; } /* the whole maze */
+
+.cs-modal p.cs-project-line { flex: none; }
+.cs-project-fields { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 10px 12px; }
+.cs-project-field { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.cs-modal .cs-project-field > label { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-modal .cs-project-field .cs-field { min-height: 32px; }
+.cs-modal .cs-project-field input { font: 400 12.5px/1.45 var(--cs-mono-font); }
+.cs-field.is-invalid { border-color: var(--cs-danger); }
+.cs-project-prefix { flex: 0 1 auto; max-width: 45%; margin-right: -6px; overflow: hidden; color: var(--cs-muted); font: 400 12.5px/1.45 var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
+
+/* One line is always kept free, so nothing moves while somebody types. */
+.cs-project-say { display: grid; justify-items: start; gap: 4px; min-height: 1.45em; font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal .cs-project-say > p { color: var(--cs-muted); }
+.cs-modal .cs-project-say.is-wrong > p:first-child { color: var(--cs-danger); }
+.cs-modal .cs-project-note { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-project-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; }
+
+.cs-project-remark { display: flex; flex: none; gap: 8px; color: var(--cs-muted); line-height: 1.45; }
+.cs-project-remark > svg { flex: none; margin-top: 2px; }
+.cs-project-remark[data-cs-tone="warning"] > svg { color: var(--cs-warning); }
+.cs-project-check { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.cs-modal .cs-project-check > label { display: inline-flex; align-items: center; gap: 8px; color: var(--cs-text); font-weight: 400; cursor: pointer; }
+.cs-project-check input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--cs-primary); }
+.cs-modal .cs-project-check > label:has(:disabled) { color: var(--cs-muted); cursor: default; }
+
+.cs-project-foot { display: grid; grid-area: foot; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; padding: 10px 12px 10px 18px; border-top: 1px solid var(--cs-line); }
+.cs-project-trouble { display: flex; grid-column: 1 / -1; gap: 9px; margin-left: -6px; padding: 9px 12px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); line-height: 1.45; }
+.cs-project-trouble[data-cs-tone="danger"] { background: var(--cs-danger-soft); }
+.cs-project-trouble > svg { flex: none; margin-top: 2px; }
+.cs-project-trouble > div { display: grid; flex: 1; gap: 5px; min-width: 0; }
+.cs-modal .cs-project-trouble p:first-child { color: var(--cs-text); }
+.cs-project-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-project-buttons { display: flex; grid-column: 2; justify-content: flex-end; gap: 8px; }
+.cs-project-buttons > .cs-btn { gap: 7px; }
+.cs-project-button-sign { display: inline-grid; place-items: center; }
+.cs-project-button-sign:empty { display: none; }
+.cs-project-button-sign > .cs-loader { width: 13px; height: 13px; border-width: 1.5px; }
+.cs-project-output { max-height: 92px; margin: 0; overflow: auto; color: var(--cs-soft); font: 400 11.5px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
+/* ---- Cloning ---- */
+.cs-clone-fields { display: grid; flex: none; gap: 12px; }
+.cs-clone-more > summary { display: inline-flex; align-items: center; gap: 5px; margin-left: -4px; padding: 3px 7px 3px 3px; border-radius: var(--cs-radius-control); color: var(--cs-soft); list-style: none; cursor: pointer; user-select: none; }
+.cs-clone-more > summary::-webkit-details-marker { display: none; }
+.cs-clone-more > summary:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-clone-more > summary:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-clone-more[open] > summary { margin-bottom: 6px; }
+.cs-clone-more[open] > summary > svg { transform: rotate(90deg); }
+
+.cs-clone-run { display: grid; flex: 1; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 8px; min-height: 0; padding-top: 6px; }
+.cs-modal p.cs-clone-title { color: var(--cs-text); font: 600 14.5px/1.4 var(--cs-ui-font); }
+.cs-clone-step { display: flex; justify-content: space-between; gap: 12px; color: var(--cs-soft); font-variant-numeric: tabular-nums; }
+.cs-clone-step > :last-child { flex: none; color: var(--cs-muted); }
+.cs-clone-bar { height: 5px; overflow: hidden; border-radius: 3px; background: var(--cs-active); }
+.cs-clone-bar > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--cs-primary); transition: width 200ms ease-out; }
+.cs-clone-bar.is-waiting > span { width: 30% !important; animation: cs-clone-wait 1.4s ease-in-out infinite alternate; }
+.cs-project-output.cs-clone-output { max-height: none; margin-top: 8px; padding: 10px 12px; overflow: hidden; border: 1px solid var(--cs-line); border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); }
+
+@keyframes cs-clone-wait { from { transform: translateX(0); } to { transform: translateX(233%); } }
+.desktop-body[data-animations="false"] .cs-clone-bar > span { transition: none; animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-clone-bar > span,
+    .cs-clone-bar.is-waiting > span { transition: none; animation: none; }
+}
+
+/* ---- After it ---- */
+.cs-next.cs-card {
+    position: absolute;
+    z-index: 6;
+    right: 14px;
+    bottom: 14px;
+    display: grid;
+    gap: 8px;
+    box-sizing: border-box;
+    width: min(340px, calc(100% - 28px));
+    max-height: calc(100% - 28px);
+    padding: 10px 10px 12px 14px;
+    overflow: auto;
+    border-color: var(--cs-line-2);
+    box-shadow: var(--cs-shadow);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    animation: cs-rise 160ms ease-out;
+}
+
+.cs-next [hidden] { display: none; }
+.cs-next > header { display: flex; align-items: flex-start; gap: 8px; }
+.cs-next h3 { flex: 1; min-width: 0; margin: 0; padding-top: 2px; color: var(--cs-text); font: 600 13px/1.45 var(--cs-ui-font); overflow-wrap: anywhere; }
+.cs-next-sign { display: grid; flex: none; margin-top: 4px; color: var(--cs-success); }
+.cs-next-text { display: grid; gap: 4px; padding-right: 4px; }
+.cs-next-text > p { margin: 0; color: var(--cs-soft); overflow-wrap: anywhere; }
+.cs-next-text code { display: inline-block; max-width: 100%; color: var(--cs-text); font: 400 12px/1.5 var(--cs-mono-font); }
+.cs-next-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.cs-next-actions > .cs-btn { gap: 6px; }
+
+/* ---- "New project" on the start page ---- */
+.cs-start-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.cs-start-card {
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 60px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: none;
+    color: var(--cs-muted);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    text-align: left;
+    cursor: pointer;
+}
+.cs-start-card:hover { background: var(--cs-raise-2); }
+.cs-start-card > * { overflow: hidden; text-overflow: ellipsis; }
+.cs-start-card > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.cs-start-row.cs-start-card > b { max-width: none; font-weight: 600; }
+.cs-start-more { display: grid; grid-template-columns: repeat(2, max-content); gap: 2px 20px; margin-top: 10px; }
+.cs-start-command { display: inline-flex; align-items: center; gap: 7px; min-width: 0; min-height: 28px; margin: 0; padding: 0 8px 0 12px; border: 0; border-radius: min(6px, var(--cs-corner)); background: none; box-shadow: none; color: var(--cs-muted); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); cursor: pointer; }
+.cs-start-command > span { margin-right: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-start-command > .cs-kbd { flex: none; margin-left: auto; }
+.cs-start-command > .cs-kbd[hidden] { display: none; }
+.cs-start-command:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-start-card:focus-visible,
+.cs-start-command:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+:is(.cs-start-card, .cs-start-command)[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+
+@container cs-start (max-width: 1100px) {
+    .cs-start-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cs-start-more { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+}
+
+/* ---- Little room ---- */
+@container cs-modal (max-width: 640px) {
+    .cs-modal.cs-project {
+        grid-template: 46px auto minmax(0, 1fr) auto / minmax(0, 1fr);
+        grid-template-areas: "head" "list" "main" "foot";
+        width: calc(100cqw - 16px);
+        height: calc(100cqh - 16px);
+    }
+    .cs-project-list { display: flex; gap: 6px; padding: 8px 12px; overflow: auto hidden; scrollbar-width: none; }
+    .cs-row.cs-project-option { flex: none; width: auto; margin: 0; }
+    .cs-project-option[data-key="clone"]::before { display: none; }
+    .cs-project-pane { height: auto; min-height: 100%; }
+    .cs-project-picture { flex: none; height: 120px; }
+    .cs-project-fields { grid-template-columns: minmax(0, 1fr); }
+    .cs-project-hint { grid-column: 1 / -1; }
+    .cs-project-hint:empty { display: none; }
+    .cs-project-buttons { grid-column: 1 / -1; }
+    .cs-project-buttons > .cs-btn { flex: 1; justify-content: center; }
+}
+
+@container cs-modal (max-width: 480px) {
+    .cs-modal.cs-project { width: 100cqw; height: 100cqh; border: 0; border-radius: 0; }
+}
+
+@container cs-modal (max-height: 460px) {
+    .cs-project-pane { height: auto; min-height: 100%; }
+    .cs-project-picture { flex: none; height: 84px; min-height: 0; }
+}
+
+@media (pointer: coarse) {
+    .cs-modal .cs-project-field input { font-size: 16px; } /* A smaller one makes some phones zoom in. */
+    .cs-modal .cs-project-field .cs-field { min-height: 40px; }
+    .cs-modal .cs-project-check > label { min-height: 36px; }
+    .cs-start-command { min-height: 36px; }
+    .cs-start-command > .cs-kbd { display: none; }
+}
 
 /* ui/css/code-studio-tools.css */
 /* The question before an app is published, the bar for a missing tool, and the tab with the tools of the workspace. */
@@ -6651,7 +6873,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-missing-actions { flex-basis: 100%; justify-content: flex-end; }
 }
 
-@container code-studio (max-width: 640px) {
+@container code-studio (width < 640px) {
     .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-run-head { display: none; }
     .cs-terminal-note:has(> .cs-run-offer) { padding-block: 0; border-top: 0; }
     /* A long command scrolls with its button below it: nobody can press that before the command was on the screen. */
@@ -6660,7 +6882,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 }
 
 @container cs-modal (max-width: 480px) {
-    .cs-publish > .cs-modal-actions { flex-direction: column; }
+    .cs-publish > .cs-modal-actions { flex-direction: column-reverse; }
     .cs-publish > .cs-modal-actions > .cs-btn { width: 100%; height: auto; min-height: 44px; }
 }
 

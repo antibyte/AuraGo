@@ -194,7 +194,7 @@
     .cs-missing-actions { flex-basis: 100%; justify-content: flex-end; }
 }
 
-@container code-studio (max-width: 640px) {
+@container code-studio (width < 640px) {
     .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-run-head { display: none; }
     .cs-terminal-note:has(> .cs-run-offer) { padding-block: 0; border-top: 0; }
     /* A long command scrolls with its button below it: nobody can press that before the command was on the screen. */
@@ -203,7 +203,7 @@
 }
 
 @container cs-modal (max-width: 480px) {
-    .cs-publish > .cs-modal-actions { flex-direction: column; }
+    .cs-publish > .cs-modal-actions { flex-direction: column-reverse; }
     .cs-publish > .cs-modal-actions > .cs-btn { width: 100%; height: auto; min-height: 44px; }
 }
 

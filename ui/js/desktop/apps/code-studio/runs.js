@@ -123,7 +123,8 @@
         changeRuns(id, book, known ? book.runs.map(other => (other.id === run.id ? run : other)) : [run, ...book.runs]);
     }
 
-    function changeRuns(id, book, runs, first = false) {
+    function changeRuns(id, book, list, first = false) {
+        const runs = list.map(nameCloneRun);
         const before = new Map(book.runs.map(run => [run.id, run]));
         book.runs = runs;
         const started = first ? [] : runs.filter(run => !before.has(run.id));

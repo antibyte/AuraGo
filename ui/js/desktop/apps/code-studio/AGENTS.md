@@ -134,7 +134,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   computer and its folder side.
 - `preview-model.js`, `preview.js`, `preview-view.js`, `preview-sources.js` - The HTML preview and what else its dock can show.
 - `start.js`, `start-lists.js`, `start-model.js` - The start page: headline, field for Aura and keyboard; its
-  lists; its sentences and tasks without DOM.
+  lists; its sentences and tasks without DOM. "New project" on it is in `project-start.js`.
 - `settings.js`, `settings-view.js`, `settings-appearance.js`, `settings-ai.js`, `format.js` - Stored settings and
   their effect; the settings tab with search, reset and simple rows; theme cards, code sample and the command "Color theme"; the
   model of Aura and what she may read; formatting a document.
@@ -278,7 +278,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - One rule in `code-studio.css` gives every control its pressed look: buttons, tabs, options, rows and menu items, also in
   popovers and dialogs. New controls use one of these elements or roles and set no `:active` colours of their own. A new root on
   the body, or a frame that lights up for the button in it, joins that rule. Verify `TestCodeStudioSurfacePressedLookBrowser`.
-- `askChoice()` in `dialogs.js` is the question with several buttons: Cancel is always there, Escape and closing
+- In every dialog Cancel is the first button and the main answer the last one; where they stand below each other the main answer is
+  on top. `askChoice()` in `dialogs.js` is the question with several buttons: Cancel is always there, Escape and closing
   the window mean cancel, a destructive choice never has the first focus. `askUnsaved(tabs)` offers save, discard and cancel; when a
   save fails, nothing closes. `trapDialogFocus()` counts only controls that are visible. Verify
   `TestCodeStudioEditorDialogsKeepTheFocusBrowser`.

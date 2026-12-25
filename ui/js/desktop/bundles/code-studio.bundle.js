@@ -5474,11 +5474,11 @@
     //   title     one line that asks
     //   message   what happens otherwise, one or two sentences
     //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
-    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }] in this order from the left
+    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }], the main answer first
     //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
     //             else Cancel.
-    // Cancel is always there, at the end, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape,
-    // a click beside the box and a window that closes meanwhile.
+    // Cancel is always there, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape, a click
+    // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
     function askChoice(question) {
         const { title = '', message = '', details = [], choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
         return openStudioDialog({
@@ -5486,17 +5486,17 @@
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
                 ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
-                <div class="cs-modal-actions">${choices.map(choice => {
+                <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
                     return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
-                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button></div>`,
+                }).join('')}</div>`,
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
                 const usable = choices.filter(choice => !choice.disabled);
                 const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
-                return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1];
+                return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }
         });
     }
@@ -22835,7 +22835,7 @@
                 <dl class="cs-taken-facts"><div><dt>${esc(tr('codeStudio.takenOld', 'There now'))}</dt><dd>${esc(facts(old))}</dd></div><div><dt>${esc(tr('codeStudio.takenNew', 'New'))}</dt><dd>${esc(facts(item))}</dd></div></dl>
                 ${text ? `<p data-dialog-text>${esc(text)}</p>` : ''}
                 ${left ? `<label class="cs-taken-all"><input type="checkbox"><span>${esc(left === 1 ? tr('codeStudio.takenAllOne', 'Do the same with the other name that is taken') : tr('codeStudio.takenAll', 'Do the same with the other {{count}} names that are taken', { count: formatNumber(left) }))}</span></label>` : ''}
-                <div class="cs-modal-actions">${replaceable ? button('replace', ' is-danger', tr('codeStudio.takenReplace', 'Replace')) : ''}${button('skip', '', tr('codeStudio.takenSkip', 'Skip'))}${button('keep', ' is-primary', tr('codeStudio.takenKeep', 'Keep both'))}${button('cancel', ' is-ghost', tr('desktop.cancel', 'Cancel'))}</div>`,
+                <div class="cs-modal-actions">${button('cancel', ' is-ghost', tr('desktop.cancel', 'Cancel'))}${replaceable ? button('replace', ' is-danger', tr('codeStudio.takenReplace', 'Replace')) : ''}${button('skip', '', tr('codeStudio.takenSkip', 'Skip'))}${button('keep', ' is-primary', tr('codeStudio.takenKeep', 'Keep both'))}</div>`,
             wire(box, close) {
                 const all = box.querySelector('input');
                 box.querySelectorAll('[data-choice]').forEach(element => element.addEventListener('click', () => close({ id: element.dataset.choice, all: !!all && all.checked })));
@@ -55525,8 +55525,8 @@
                     : one ? tr('codeStudio.resetTitleOne', 'Reset {{name}}?', { name: baseName(one.path) }) : tr('codeStudio.resetTitle', 'Reset {{count}} files?', { count: formatNumber(rows.length) }))}</h2>
                 <div data-dialog-text>${lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>
                 ${rows.length > 1 ? resetList(rows, resetEffect) : ''}
-                <div class="cs-modal-actions"><button type="button" class="cs-btn is-danger" data-choice="reset">${csIcon('checkpoint-reset', 15)}<span>${esc(tr('codeStudio.changesReset', 'Reset'))}</span></button>
-                    <button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+                <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn is-danger" data-choice="reset">${csIcon('checkpoint-reset', 15)}<span>${esc(tr('codeStudio.changesReset', 'Reset'))}</span></button></div>`,
             wire(box, close) {
                 box.querySelector('[data-choice="reset"]').addEventListener('click', () => close(true));
                 box.querySelector('[data-cancel]').addEventListener('click', () => close(false));
@@ -55555,9 +55555,9 @@
                 ${count > 1 ? resetList(changed, () => '') : ''}
                 ${lost.length || more ? `<div class="cs-reset-gone" data-cs-tone="warning"><p>${csIcon('warning', 15)}<span><b>${esc(tr('codeStudio.resetLostTitle', 'Of these there is no copy afterwards.'))}</b> ${esc(tr('codeStudio.resetLostHint', 'Without a tick the file stays as it is.'))}</span></p>
                     <ul${lost.length > 4 ? ' tabindex="0"' : ''}>${lost.map(tick).join('')}${more ? `<li><label class="cs-reset-tick"><input type="checkbox" data-tick-more><span>${esc(tr('codeStudio.resetLostMore', 'And {{count}} more that have no name here', { count: formatNumber(more) }))}</span></label></li>` : ''}</ul></div>` : ''}
-                <div class="cs-modal-actions">${safe.length ? `<button type="button" class="cs-btn is-primary" data-choice="unchanged">${esc(tr('codeStudio.resetUnchanged', 'Only the unchanged'))}</button>` : ''}
+                <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="button" class="cs-btn is-danger" data-choice="all">${esc(safe.length ? tr('codeStudio.resetThese', 'These as well') : tr('codeStudio.resetAnyway', 'Reset anyway'))}</button>
-                    <button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+                    ${safe.length ? `<button type="button" class="cs-btn is-primary" data-choice="unchanged">${esc(tr('codeStudio.resetUnchanged', 'Only the unchanged'))}</button>` : ''}</div>`,
             wire(box, close) {
                 const answer = force => ({ force, ticked: new Set(Array.from(box.querySelectorAll('[data-tick]:checked'), input => input.dataset.tick)) });
                 const agreed = () => !more || box.querySelector('[data-tick-more]').checked;
@@ -61147,7 +61147,8 @@ chmod +x "$file"
         changeRuns(id, book, known ? book.runs.map(other => (other.id === run.id ? run : other)) : [run, ...book.runs]);
     }
 
-    function changeRuns(id, book, runs, first = false) {
+    function changeRuns(id, book, list, first = false) {
+        const runs = list.map(nameCloneRun);
         const before = new Map(book.runs.map(run => [run.id, run]));
         book.runs = runs;
         const started = first ? [] : runs.filter(run => !before.has(run.id));
@@ -61442,8 +61443,8 @@ chmod +x "$file"
                         ${names.length ? fact(tr('codeStudio.runVariables', 'Variables'), names.join(', ')) : ''}</dl>
                 </div>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
                 </div>`,
             wire(box, close) {
                 box.querySelector('[data-run-agree]').addEventListener('click', () => close(true));
@@ -66871,7 +66872,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/project-dialog-model.js */
-/* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to. */
+/* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to.
+   A sentence is a label { key, text, vars } for tr(), as in run-codes.js. The server has the last word: these are its rules
+   (code_studio_templates/templates.go, codeStudioNewFolderPath), and ui/code_studio_templates_contract_test.go compares them.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -66880,12 +66884,164 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const NAME_MAX = 49;
+    const FOLDER_MAX = 1024;       // bytes, of the whole path and
+    const PART_MAX = 255;          // of one folder in it
+    const STAGE = '.aurago-new';   // The server prepares a new folder in it.
+    const APPS = 'Apps';
+
+    const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
+
+    // In the order of the server. card and short: the card on the start page. line: what stands below the picture. sign: a file
+    // that is typical of it, for its badge. suggest: the name in the form until somebody types one.
+    // picture: 'text' is a recorded output of template-samples.js, 'page' a pair of screenshots in ui/img/code-studio.
+    // needs: what it takes to start it, tests: what it takes to test it, both with the names of GET /tools. checks: its test
+    // command looks through the program and has no single results.
+    // permissions: what the desktop allows the app at once; the form names all of them. reserved: names Go has for itself.
+    const TEMPLATES = [
+        {
+            id: 'go-service', sign: 'main.go', suggest: label('projectSuggestGo', 'my-service'),
+            name: label('template_go-service', 'Go web service'), card: label('projectCardGo', 'Go service'), short: label('projectShortGo', 'HTTP, tests, Makefile'),
+            line: label('projectLineGo', 'A JSON interface for notes, only with the standard library. With tests.'),
+            picture: 'text', needs: ['go'], tests: ['go'], permissions: [], reserved: ['vendor', 'testdata']
+        },
+        {
+            id: 'web-app', sign: 'index.html', suggest: label('projectSuggestWeb', 'my-page'),
+            name: label('template_web-app', 'Web app'), card: label('template_web-app', 'Web app'), short: label('projectShortWeb', 'A page without packages'),
+            line: label('projectLineWeb', 'A finished page without packages. It reloads as soon as you save.'),
+            picture: 'page', needs: ['node', 'npm'], tests: ['node', 'npm'], permissions: [], reserved: []
+        },
+        {
+            id: 'python', sign: 'main.py', suggest: label('projectSuggestPython', 'my-report'),
+            name: label('template_python', 'Python program'), card: label('projectCardPython', 'Python'), short: label('projectShortPython', 'Report from a CSV file'),
+            line: label('projectLinePython', 'Reads a CSV file and prints a report. With tests.'),
+            picture: 'text', needs: ['python3'], tests: ['python3'], permissions: [], reserved: []
+        },
+        {
+            id: 'desktop-app', sign: '', suggest: label('projectSuggestApp', 'my-list'),
+            name: label('template_desktop-app', 'Desktop app for AuraGo'), card: label('projectCardApp', 'Desktop app'), short: label('projectShortApp', 'Window in AuraGo'),
+            line: label('projectLineApp', 'A window of its own on the desktop that edits a file.'),
+            picture: 'page', needs: [], tests: ['node', 'npm'], permissions: ['files:read', 'files:write'], reserved: [], app: true
+        },
+        {
+            id: 'wasbas', sign: 'main.bas', suggest: label('projectSuggestWasbas', 'my-maze'),
+            name: label('template_wasbas', 'WasBas program'), card: label('projectCardWasbas', 'WasBas'), short: label('projectShortWasbas', 'BASIC to Wasm'),
+            line: label('projectLineWasbas', 'Draws a maze. In BASIC.'),
+            picture: 'text', needs: ['wasbas_dev'], tests: ['wasbas_dev'], permissions: [], reserved: [], checks: true
+        }
+    ];
+
+    // Whoever creates the app agrees to what its template asks for, because the server publishes it at once. So this sentence has
+    // to name every permission of the manifest.
+    const APP_PERMISSIONS = label('projectAppPermissions', 'The app may read, create and change files on your desktop. It needs that for its list.');
+
+    function templateOf(id) { return TEMPLATES.find(template => template.id === id) || null; }
+
+    /* ---- Names ---- */
+
+    // Capital letters, spaces and underscores become what the server accepts. Everything else stays as it was typed, so that
+    // the sentence below the field can speak about it. caret is moved along with the text before it.
+    function tidyName(raw, caret) {
+        const text = String(raw || '');
+        const start = text.length - text.trimStart().length;
+        const end = caret === undefined ? text.length : Math.max(start, Math.min(caret, text.length));
+        const tidy = part => part.toLowerCase().replace(/[\s_]/g, '-');
+        return { text: tidy(text.slice(start)), caret: tidy(text.slice(start, end)).length };
+    }
+
+    // The first mistake of a tidy name, or null. typing: somebody is still at it, so "my-" is none yet.
+    function nameProblem(name, template, { typing = false } = {}) {
+        const text = String(name || '');
+        if (!text) return typing ? null : label('projectNameEmpty', 'Give the project a name.');
+        if (/[^a-z0-9-]/.test(text)) return label('projectNameSigns', 'Only lowercase letters, digits and hyphens.');
+        if (text.startsWith('-') || (text.endsWith('-') && !typing)) return label('projectNameEnds', 'Begins and ends with a letter or a digit.');
+        if (text.length > NAME_MAX) return label('projectNameLong', 'At most {{count}} characters.', { count: NAME_MAX });
+        const reserved = /^(con|prn|aux|nul|(com|lpt)[0-9])$/.test(text) || !!(template && template.reserved.includes(text));
+        return reserved ? label('projectNameReserved', 'This name is reserved.') : null;
+    }
+
+    // The name the form begins with. said: suggest in the language of the user, which a translation may have made impossible.
+    // taken: what lies beside it already.
+    function suggestedName(template, said, taken = []) {
+        const own = tidyName(said).text;
+        const base = nameProblem(own, template) || own.length > NAME_MAX - 4 ? template.suggest.text : own;
+        const names = new Set(Array.from(taken, name => String(name).toLowerCase()));
+        for (let count = 2, name = base; ; count += 1) {
+            if (!names.has(name)) return name;
+            name = `${base}-${count}`;
+        }
+    }
+
+    /* ---- Folders ---- */
+
+    // UTF-8, which is what the server and the disk count.
+    function bytesOf(text) {
+        let bytes = 0;
+        for (const sign of text) {
+            const code = sign.codePointAt(0);
+            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        }
+        return bytes;
+    }
+
+    // The folder below the workspace as the server reads it, or null when it refuses it.
+    function folderOf(raw) {
+        const text = String(raw || '').trim().replaceAll('\\', '/');
+        if (!text || bytesOf(text) > FOLDER_MAX || /\p{Cc}/u.test(text)) return null;
+        const parts = text.split('/');
+        if (parts.includes('..')) return null;
+        const folders = parts.filter(part => part && part !== '.');
+        if (text.startsWith('/') && folders.shift() !== 'workspace') return null;
+        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || bytesOf(part) > PART_MAX)) return null;
+        return folders.join('/');
+    }
+
+    function folderProblem(raw) {
+        if (!String(raw || '').trim()) return label('projectFolderEmpty', 'Say in which folder it should go.');
+        return folderOf(raw) === null ? label('projectError_invalid_path', 'Choose a folder inside the workspace. Links to other places are not followed.') : null;
+    }
+
+    function appFolder(name) { return APPS + '/' + name; }
+
+    // The repository this folder lies in: '' for the workspace itself, null for none. repositories: folders below the workspace.
+    // The new folder itself does not count, there is nothing in it yet.
+    function repositoryAround(folder, repositories) {
+        return Array.from(repositories || []).filter(root => root === '' || folder.startsWith(root + '/')).sort((a, b) => b.length - a.length)[0] ?? null;
+    }
+
+    /* ---- The workspace and the answers of the server ---- */
+
+    // What is missing for a project of this template. tools: { go: true, … } of GET /tools. What it does not name is unknown,
+    // and that is not called missing.
+    function missingFor(template, tools) {
+        const absent = names => (tools ? names.filter(name => tools[name] === false) : []);
+        return { start: absent(template.needs), tests: absent(template.tests) };
+    }
+
+    const NAME_ERRORS = ['project_name_invalid', 'app_exists'];
+    const FOLDER_ERRORS = ['invalid_path', 'target_not_empty', 'target_busy', 'permission_denied'];
+
+    // The field an error of POST /projects belongs to: 'name', 'folder', or '' for the whole form. The folder of an app follows
+    // from its name, so there the name can put it right.
+    function fieldOfError(code, template) {
+        if (NAME_ERRORS.includes(code)) return 'name';
+        if (!FOLDER_ERRORS.includes(code)) return '';
+        return template && template.app ? 'name' : 'folder';
+    }
+
+    // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
+    function isUnsure(err) {
+        return !!err && (err.code === 'workspace_timeout' || !!(err.body && err.body.may_have_changed) || (!err.status && !err.code));
+    }
+
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/template-samples.js */
-/* What the programs of the templates really print, recorded: TEMPLATE_SAMPLES[id]. The dialog for a new project shows it. */
+/* What the programs of the templates really print, recorded: TEMPLATE_SAMPLES[id]. The dialog for a new project shows it.
+   Made by scripts/code-studio-template-samples.mjs from the running templates, do not edit it by hand.
+   A sample is a list of { command } and { output }. TEMPLATE_PRINTS[id]: the template it was made from, also for the pictures. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -66894,13 +67050,74 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return { TEMPLATE_SAMPLES: Object.freeze({}) };
+    const RECORDED = {
+        "go-service": {
+            "print": "cb0c9e4d6cfe70eb",
+            "sample": [
+                {
+                    "command": "curl -d '{\"text\": \"Water the plants\"}' http://127.0.0.1:8080/api/notes"
+                },
+                {
+                    "output": "{\"id\":1,\"text\":\"Water the plants\",\"created\":\"2026-12-25T11:36:58.6321123Z\"}"
+                },
+                {
+                    "command": "curl http://127.0.0.1:8080/api/notes"
+                },
+                {
+                    "output": "[{\"id\":1,\"text\":\"Water the plants\",\"created\":\"2026-12-25T11:36:58.6321123Z\"}]"
+                }
+            ]
+        },
+        "web-app": {
+            "print": "b9e062d9848f59b9"
+        },
+        "python": {
+            "print": "9e5a64e7549520f4",
+            "sample": [
+                {
+                    "command": "python3 app/main.py"
+                },
+                {
+                    "output": "Expenses from 2026-03-01 to 2026-03-27\n\nRent           780.00  ██████████████████████████████\nGroceries      246.50  █████████\nTravel         154.40  ██████\nEating out      70.50  ███\nBooks           41.90  ██\nPhone           19.99  █\n\nTotal        1,313.29"
+                }
+            ]
+        },
+        "desktop-app": {
+            "print": "fdb66bc06fd0806b"
+        },
+        "wasbas": {
+            "print": "83ee0913be00a3b8",
+            "sample": [
+                {
+                    "command": "wasbas-dev run ."
+                },
+                {
+                    "output": "# ###############################################\n#     #   #               #     #       #       #\n##### # # ### ########### ### # # ##### # ##### #\n# #   # #     #     #   #     # # #   # #   # # #\n# # ### ####### ##### # ####### # # ### ### # # #\n# #   #   #   #   #   #       #   #   #     # # #\n# ### ### # # # # # ######### ####### ####### # #\n#   #   # # #   #   #       #       #     #   # #\n# # ### # ##### ######### ##### ### # ##### # # #\n# #   # #     # #   #     #     # #   #   # #   #\n# ### # # ### # # # # ### # ##### ### # # # #####\n#   # # # #   #   # # #   #   #   #   # # #   # #\n# # # # ### ####### # # ##### ### # ### # ### # #\n# # # #     #     # # #   # #   #   #   # #   # #\n### ######### ### # # ### # ### ### # ### # ### #\n#   #     #   #   # #   #     #   # #   #   #   #\n# ### # ### # ##### ### ##### ### ##### ##### # #\n#     #     #           #       #             # #\n############################################### #"
+                }
+            ]
+        }
+    };
+
+    return {
+        TEMPLATE_SAMPLES: Object.freeze(Object.fromEntries(Object.entries(RECORDED).filter(([, entry]) => entry.sample).map(([id, entry]) => [id, entry.sample]))),
+        TEMPLATE_PRINTS: Object.freeze(Object.fromEntries(Object.entries(RECORDED).map(([id, entry]) => [id, entry.print])))
+    };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/clone-model.js */
 /* Cloning without the network and the page: what is wrong with an address, the other way to write it, the progress of Git from
-   its output, and the next step for a code of the server. */
+   its output, and the next step for a code of the server.
+
+     readAddress(text)       what the server will say about it: { code, scheme, user, host, port, path, name, isPrivate }.
+                             The rules are those of parseCodeStudioCloneURL in internal/server/code_studio_clone.go
+     addressHint(text)       a code only for what is certain while somebody still types
+     createProgress()        reads the output of a clone: write(text), gap(), view()
+     nextStep(code, address) where the sentence of a code stands, and what can be done about it
+     keepable(text)          what the form may remember of an address: never a password, also not half of one
+
+   Nothing here keeps an address. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioClone)
+   and under node (clone-model.test.cjs). */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -66909,33 +67126,1875 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
+
+    /* ---- Addresses ---- */
+
+    const ADDRESS_MAX = 2048;
+    const HOST = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+    const USER = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+    const SHORT = /^([^@:/]+)@([^@:/[\]]+|\[[0-9A-Fa-f:.]+\]):([^:-].*)$/;      // git@host:path
+    const LONG = /^([^:/?#]+):\/\/(?:([^/?#]*)@)?(\[[^\]/?#]*\]|[^:/?#]*)(?::(\d*))?(\/[^?#]*)?$/;
+    const TOKEN = /^(?:gh[a-z]_|github_pat_|gl[a-z]+-|x-token-auth$|x-access-token$)/;
+    const UNSAFE = new RegExp('[\\p{Cc}\\s\\\\' + String.fromCodePoint(0xfffd) + ']', 'u');
+
+    // The large hosts, where the same repository is at both addresses for certain. The value: how many parts its path has.
+    const FORGES = { 'github.com': [2, 2], 'gitlab.com': [2, 20], 'bitbucket.org': [2, 2], 'codeberg.org': [2, 2] };
+
+    function decoded(text) {
+        try { return decodeURIComponent(text); } catch (_) { return null; }
+    }
+
+    // A long user name of letters and digits is more likely a token.
+    function looksSecret(user) { return user.length > 39 || TOKEN.test(user) || (user.length >= 20 && /[0-9]/.test(user) && /[A-Za-z]/.test(user)); }
+
+    function isPrivateHost(host) {
+        const numbers = host.split('.');
+        if (numbers.length === 4 && numbers.every(part => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) < 256)) {
+            const [a, b] = numbers.map(Number);
+            return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+        }
+        if (host.includes(':')) return host === '::1' || /^f[cd]/i.test(host);
+        const name = host.toLowerCase();
+        if (!name.includes('.')) return !!name && !/^\d/.test(name); // 134744072 and 0x8080808 are addresses as well
+        return ['.local', '.lan', '.home.arpa', '.internal', '.localhost'].some(zone => name.endsWith(zone));
+    }
+
+    function nameOf(path) { return path.replace(/\/+$/, '').split('/').pop().replace(/\.git$/, ''); }
+
+    function readAddress(raw) {
+        const text = String(raw || '').trim();
+        const refused = code => ({ code, scheme: '', user: '', host: '', port: '', path: '', name: '', isPrivate: false });
+        if (!text || text.length > ADDRESS_MAX || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
+        if (!text.includes('://')) {
+            const short = SHORT.exec(text);
+            if (/^[^/@]*:[^/@]*@/.test(text)) return refused('clone_credentials_in_url');
+            if (!short || !USER.test(short[1]) || !(HOST.test(short[2]) || short[2].startsWith('['))) return refused('clone_url_invalid');
+            const host = short[2].replace(/^\[|\]$/g, '');
+            return { code: '', scheme: 'ssh', user: short[1], host, port: '', path: short[3], name: nameOf(short[3]), isPrivate: isPrivateHost(host) };
+        }
+        const long = LONG.exec(text);
+        if (!long) return refused('clone_url_invalid');
+        const scheme = long[1].toLowerCase();
+        const [who, ...password] = (long[2] || '').split(':');
+        const user = decoded(who);
+        const path = decoded(long[5] || '');
+        const host = long[3].replace(/^\[|\]$/g, '');
+        if (password.length || (scheme !== 'ssh' && user !== null && (user.length > 39 || TOKEN.test(user)))) return refused('clone_credentials_in_url');
+        if (!['https', 'http', 'ssh'].includes(scheme) || !(HOST.test(host) || (long[3].startsWith('[') && /^[0-9a-f:.]+$/i.test(host))) || user === null || path === null
+            || (long[2] !== undefined && !USER.test(user.replaceAll('@', '.'))) || !path.replaceAll('/', '') || path.startsWith('/-')) return refused('clone_url_invalid');
+        if (scheme !== 'ssh' && looksSecret(user)) return refused('clone_credentials_in_url');
+        const isPrivate = isPrivateHost(host);
+        if (scheme === 'http' && !isPrivate) return { ...refused('clone_http_public'), host, port: long[4] || '' };
+        return { code: '', scheme, user, host, port: long[4] || '', path, name: nameOf(path), isPrivate };
+    }
+
+    // While somebody types, half an address is none that is wrong. This says only what the rest of it cannot put right.
+    function addressHint(raw) {
+        const text = String(raw || '').trim();
+        const long = /^([^:/?#\s]+):\/\/([^/?#]*)(\/?)/.exec(text);
+        const who = long ? long[2].slice(0, long[2].lastIndexOf('@') + 1) : (/^[^/@\s]+:[^/@\s]+@/.exec(text) || [''])[0];
+        if (who.includes(':') || (long && long[1].toLowerCase() !== 'ssh' && who && looksSecret(who.slice(0, -1)))) return 'clone_credentials_in_url';
+        if (/^[-/.]/.test(text) || /\s/.test(text) || /^\w+::/.test(text) || (long && !['https', 'http', 'ssh'].includes(long[1].toLowerCase()))) return 'clone_url_invalid';
+        if (long && long[1].toLowerCase() === 'http' && long[3]) {
+            const host = long[2].slice(who.length).replace(/:\d*$/, '').replace(/^\[|\]$/g, '');
+            if (HOST.test(host) && !isPrivateHost(host)) return 'clone_http_public';
+        }
+        return '';
+    }
+
+    // What somebody copied: a whole command, an address in quotation marks, or the page of a repository in the browser. An
+    // address that is not one of these comes back as it is.
+    function pastedAddress(raw) {
+        const text = String(raw || '').trim();
+        const command = /^(?:\$\s+)?git\s+clone\s+(.+)$/.exec(text);
+        const words = (command ? command[1].split(/\s+/) : [text]).map(word => word.replace(/^["'<]+|["'>]+$/g, ''));
+        const address = command ? words.find(word => /:\/\/|^[^-/]+@.+:/.test(word)) || text : words[0];
+        const page = /^https:\/\/([^/?#@:]+)\/([^/?#]+)\/([^/?#]+)(?:\/(?:tree|blob|issues|pulls?|commits?|actions|releases|src|-)(?:\/[^?#]*)?|\/)?(?:[?#].*)?$/.exec(address);
+        return page && Object.hasOwn(FORGES, page[1].toLowerCase()) ? `https://${page[1]}/${page[2]}/${page[3]}` : address;
+    }
+
+    // The same address without its password, and without a user name that is a token itself.
+    function withoutCredentials(raw) {
+        const text = String(raw || '').trim();
+        const long = /^([^:/?#]+:\/\/)([^/?#]*)@(.*)$/.exec(text);
+        const short = long ? null : /^([^/@]+)@(.+)$/.exec(text);
+        if (!long && !short) return text;
+        const [start, who, rest] = long ? long.slice(1) : ['', short[1], short[2]];
+        const user = who.split(':')[0];
+        return start + (user && USER.test(user) && !looksSecret(user) ? user + '@' : '') + rest;
+    }
+
+    // Before the "@" is typed a password looks like the port of a server. So a port only stays with a path behind it.
+    function keepable(raw) {
+        const text = withoutCredentials(raw);
+        const long = /^([^:/?#]+:\/\/)(\[[^\]]*\]|[^/?#:]*)(:[^/?#]*)?(.*)$/.exec(text);
+        if (long) return !long[3] || (/^:\d+$/.test(long[3]) && long[4]) ? text : /^:\d*$/.test(long[3]) ? long[1] + long[2] : long[1];
+        return /^[^/@]*:/.test(text) ? '' : text;
+    }
+
+    // The way with ssh for an address with https and the other way round, or '' when that is not certain.
+    function otherWay(raw) {
+        const { code, scheme, user, host, port, path } = readAddress(raw);
+        const name = host.toLowerCase();
+        const parts = path.split('/').filter(Boolean);
+        if (code || !Object.hasOwn(FORGES, name) || parts.length < FORGES[name][0] || parts.length > FORGES[name][1] || !parts.every(part => /^[\w.~-]+$/.test(part))) return '';
+        if (scheme === 'https') return ['', '443'].includes(port) ? `git@${name}:${parts.join('/')}` : '';
+        return scheme === 'ssh' && user === 'git' && ['', '22'].includes(port) ? `https://${name}/${parts.join('/')}` : '';
+    }
+
+    // The https address for one with http. Another port than the usual one belongs to http and says nothing about https.
+    function withHttps(raw) {
+        const text = String(raw || '').trim();
+        const { port } = readAddress(text);
+        return /^http:\/\//i.test(text) && ['', '80'].includes(port) ? text.replace(/^http/i, 'https').replace(/^(https:\/\/[^/]*?):80?(?=\/)/, '$1') : '';
+    }
+
+    // Branches and tags the server passes on to Git.
+    function isBranchName(raw) {
+        const name = String(raw || '').trim();
+        return !!name && Array.from(name).length <= 200 && /^[\p{L}\p{Nd}/_.-]+$/u.test(name) && !/^-|\.\.|\/\/|\/$|\.$|\.lock$/.test(name);
+    }
+
+    /* ---- Progress ---- */
+
+    // share: the part of the whole bar a step has. Nobody knows beforehand which of them will come and how long they take, so
+    // the bar gives most of it to the transfer. It never goes back.
+    // The first two are said by the server and therefore begin with "remote:". Nothing else is believed of such a line.
+    const STEPS = [
+        { id: 'count', remote: true, words: /^(?:Enumerating|Counting) objects$/, share: [0, 0.03] },
+        { id: 'pack', remote: true, words: /^Compressing objects$/, share: [0.03, 0.06] },
+        { id: 'receive', words: /^Receiving objects$/, share: [0.06, 0.8] },
+        { id: 'join', words: /^Resolving deltas$/, share: [0.8, 0.87] },
+        { id: 'files', words: /^(?:Updating|Checking out) files$/, share: [0.87, 0.92] },
+        { id: 'large', words: /^Filtering content$/, share: [0.92, 1] }
+    ];
+    const PROGRESS = /^(remote: )?([A-Z][a-z]+(?: [a-z]+)+): +(?:(\d{1,3})% \(\d+\/\d+\)|\d+)(?:, ([\d.]+) (bytes?|[KMGT]iB)(?: \| ([\d.]+) (bytes?|[KMGT]iB)\/s)?)?/;
+    const UNITS = { K: 1024, M: 1024 ** 2, G: 1024 ** 3, T: 1024 ** 4 };
+    const LINES_MAX = 20;
+    const LINE_MAX = 400;
+
+    function bytes(count, unit) { return count ? Math.round(Number(count) * (UNITS[unit[0]] || 1)) : 0; }
+
+    // One line of a program as a line of text: without colours and without signs nobody sees.
+    function plainLine(text) {
+        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trimEnd();
+        return line.length > LINE_MAX ? line.slice(0, LINE_MAX - 1) + '…' : line;
+    }
+
+    function readProgress(line) {
+        const found = PROGRESS.exec(line);
+        const step = found && STEPS.find(entry => entry.words.test(found[2]) && !!entry.remote === !!found[1]);
+        return step ? { step, words: found[2], percent: found[3] === undefined ? null : Math.min(100, Number(found[3])), size: bytes(found[4], found[5] || ''), speed: bytes(found[6], found[7] || '') } : null;
+    }
+
+    // Git writes over its own line while it counts, so of each counter only the newest line is kept. The lines of the server
+    // come in between.
+    function createProgress() {
+        let rest = '';
+        let lines = [];
+        const counters = new Map();
+        const seen = { step: 'connect', percent: null, size: 0, speed: 0, share: 0, empty: false };
+
+        function take(raw) {
+            const line = plainLine(raw);
+            if (!line.trim()) return;
+            const progress = readProgress(line);
+            lines = [...lines.filter(other => !progress || other !== counters.get(progress.words)), line].slice(-LINES_MAX);
+            if (progress) counters.set(progress.words, line);
+            if (/^warning: You appear to have cloned an empty repository/.test(line)) seen.empty = true;
+            if (!progress) return;
+            const [from, to] = progress.step.share;
+            seen.share = Math.max(seen.share, from + (to - from) * (progress.percent || 0) / 100);
+            Object.assign(seen, { step: progress.step.id, percent: progress.percent, size: progress.size, speed: progress.speed });
+        }
+
+        return {
+            write(text) {
+                const parts = (rest + text).split(/[\r\n]/);
+                rest = parts.pop().slice(-LINE_MAX * 4);
+                parts.forEach(take);
+            },
+            // Some of the output is lost. What was begun before it does not belong to what comes now.
+            gap() { rest = ''; },
+            // The end of the output may have no line break.
+            end() {
+                if (rest) take(rest);
+                rest = '';
+            },
+            view: () => ({ ...seen, line: lines.length ? lines[lines.length - 1].trim() : '', lines: [...lines] })
+        };
+    }
+
+    // What the dialog says about a step. size(bytes) writes a number of bytes.
+    function stepLabel({ step, percent, size: count }, size) {
+        const known = percent !== null;
+        const vars = { percent, size: count ? size(count) : '' };
+        switch (step) {
+            case 'count': return label('cloneStepCount', 'Counting objects');
+            case 'pack': return known ? label('cloneStepPack', 'The server is packing {{percent}}%', vars) : label('cloneStepCount', 'Counting objects');
+            case 'receive': return count ? label('cloneStepReceiveSize', 'Transferring {{percent}}%, {{size}}', vars) : label('cloneStepReceive', 'Transferring {{percent}}%', vars);
+            case 'join': return label('cloneStepJoin', 'Putting changes together {{percent}}%', vars);
+            case 'files': return label('cloneStepFiles', 'Writing files {{percent}}%', vars);
+            case 'large': return count ? label('cloneStepLargeSize', 'Getting large files {{percent}}%, {{size}}', vars) : label('cloneStepLarge', 'Getting large files {{percent}}%', vars);
+            default: return label('cloneStepConnect', 'Connecting…');
+        }
+    }
+
+    /* ---- What can be done about it ---- */
+
+    const AT = {
+        address: ['clone_url_invalid', 'clone_credentials_in_url', 'clone_http_public', 'clone_not_found', 'clone_redirected', 'clone_protocol_refused', 'clone_auth_required',
+            'clone_host_key_unknown', 'clone_host_key_changed', 'clone_ssh_missing', 'clone_certificate'],
+        folder: ['invalid_path', 'target_not_empty', 'target_busy', 'permission_denied', 'disk_full', 'git_not_installed'],
+        branch: ['clone_branch_invalid', 'clone_branch_not_found']
+    };
+    // Trying the same once more can help.
+    const AGAIN = ['clone_unreachable', 'clone_interrupted', 'clone_failed', 'workspace_timeout', 'workspace_unavailable', 'interrupted', 'server_shutdown', 'container_stopped', 'container_not_running', 'container_changed'];
+
+    // at: 'address', 'folder', 'branch' or '' for the whole form. steps: { id, value }:
+    //   use        takes the address in value. way: 'ssh', 'https' or 'clean', which is the one without the password
+    //   sign-in    types a command into the terminal, see signInCommand()
+    //   host-key   the same with hostKeyCommand()
+    //   default    clones the default branch
+    //   settings   the settings of Code Studio
+    //   retry      the same once more
+    // note: one more sentence. output: the last lines of Git say more than the sentence.
+    function nextStep(code, raw) {
+        const at = Object.keys(AT).find(field => AT[field].includes(code)) || '';
+        const address = readAddress(raw);
+        const use = (way, value) => (value && value !== String(raw || '').trim() ? [{ id: 'use', way, value }] : []);
+        const other = otherWay(raw);
+        const step = { at, steps: [], note: null, output: false };
+        switch (code) {
+            case 'clone_credentials_in_url': step.steps = use('clean', withoutCredentials(raw)); break;
+            case 'clone_http_public': step.steps = use('https', withHttps(raw)); break;
+            case 'clone_ssh_missing': step.steps = use('https', other); break;
+            case 'clone_auth_required':
+                if (address.scheme === 'ssh') step.steps = use('https', other);
+                else {
+                    step.steps = [...(address.code ? [] : [{ id: 'sign-in' }]), ...use('ssh', other)];
+                    step.note = label('cloneSignInNote', 'Git asks for your login there and remembers it for 10 hours, as long as that terminal is open. Many hosts want an access token instead of the password.');
+                }
+                break;
+            case 'clone_host_key_unknown':
+                step.steps = address.code ? [] : [{ id: 'host-key' }];
+                step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Only then answer yes.');
+                break;
+            case 'clone_certificate':
+                if (address.isPrivate) step.note = label('cloneCertificateNote', 'The workspace may lack the certificate of your own server.');
+                break;
+            case 'clone_branch_invalid': case 'clone_branch_not_found': step.steps = [{ id: 'default' }]; break;
+            case 'network_disabled': step.steps = [{ id: 'settings' }]; break;
+            case 'clone_failed': step.output = true; break;
+        }
+        if (AGAIN.includes(code)) step.steps.push({ id: 'retry' });
+        return step;
+    }
+
+    // Asks for the login once and lets the cache of Git keep it in memory. A helper that is set up already stays. quote: shellQuote.
+    function signInCommand(raw, quote) {
+        return `git config --get credential.helper || git config --global credential.helper 'cache --timeout=36000'; git ls-remote ${quote(String(raw).trim())} HEAD`;
+    }
+
+    // Shows the fingerprint of the server and asks whether it is the right one.
+    function hostKeyCommand(raw, quote) {
+        const { user, host, port } = readAddress(raw);
+        return ['ssh', '-T', ...(port ? ['-p', port] : []), quote((user ? user + '@' : '') + host)].join(' ');
+    }
+
+    // The server could not remove what a stopped clone had written.
+    function hasLeftover(run) { return !!run && / A part of it can still be in /.test(String(run.reason || '')); }
+
+    // Fetches submodules with the rule the clone follows: only https and ssh, whatever the repository says.
+    const SUBMODULES = 'git -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always submodule update --init --recursive';
+
+    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, hasLeftover, SUBMODULES };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/project-dialog.js */
-    // The dialog "New project" with the templates and the clone form.
-    //   openProjectDialog({ template, clone })   template: 'go-service', 'web-app', 'python', 'desktop-app' or 'wasbas' is chosen
-    //                                            already; clone: true begins with the form for a repository
+    // The dialog "New project": the templates and "Clone" on the left, on the right what one gets and the form for it, which is
+    // made by project-form.js or clone-form.js.
+    //   openProjectDialog({ template, clone, run })   template: 'go-service', 'web-app', 'python', 'desktop-app' or 'wasbas' is
+    //                                                 chosen already; clone: true begins with the form for a repository, with
+    //                                                 run it shows that clone while it goes on
+    //   projectDialogReason(template)                 why nothing can be made of it now, '' when it can
+    // What somebody has typed stays in the memory of the window until the project is there. Another template, an error and
+    // closing the dialog lose nothing. Only an address with a password is kept without the password.
+    //
+    // A form is { element, first(), submit(), footer(), refresh(), busy(), closed() }. first() gives the element for the keyboard,
+    // busy() says that the server works on it, so nothing else can be chosen, and footer() is what stands below the form:
+    //   { trouble: null | { text, note, tone, output, actions: [{ id, label, run }] }, hint, buttons: [{ id, label, kind, icon, busy, disabled, run }] }
+    // drawProjectFooter(dialog) draws it again.
 
-    function openProjectDialog() { sayNotAvailable(); }
+    const PROJECT_DIALOG = window.CodeStudioProjectDialog;
+    const PROJECT_CLONE = 'clone';
+
+    // name and folder: null until somebody has typed one. Then the name is a suggestion, and the folder follows the name.
+    function projectDraft() {
+        if (!state.projectDraft) state.projectDraft = { choice: PROJECT_DIALOG.TEMPLATES[0].id, name: null, folder: null, git: true, clone: newCloneDraft() };
+        return state.projectDraft;
+    }
+
+    function projectDialogReason(template = null) {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return template && template.app && workspaceIsRemote() ? tr('codeStudio.projectLocalOnly', 'Only in the local workspace') : '';
+    }
+
+    function openProjectDialog({ template = '', clone = false, run = null } = {}) {
+        const instance = state;
+        if (!isLiveInstance(instance)) return;
+        const wanted = clone ? PROJECT_CLONE : template;
+        const reason = projectDialogReason(PROJECT_DIALOG.templateOf(wanted));
+        if (reason) {
+            flashStatus(reason, 4000);
+            return;
+        }
+        if (!instance.projectDialog) mountProjectDialog(instance, wanted);
+        else if (wanted) chooseProjectForm(instance.projectDialog, wanted);
+        if (run) instance.projectDialog.form.showRun(run);
+        focusProjectForm(instance.projectDialog, !!wanted);
+    }
+
+    function mountProjectDialog(instance, wanted) {
+        closeOverlays(instance.windowId);
+        const draft = projectDraft();
+        if (wanted) draft.choice = wanted;
+        else if (projectDialogReason(PROJECT_DIALOG.templateOf(draft.choice))) draft.choice = PROJECT_DIALOG.TEMPLATES[0].id;
+        const id = 'cs-project-' + studioDomId();
+        const overlay = document.createElement('div');
+        overlay.className = 'cs-modal-backdrop';
+        overlay.innerHTML = `<div class="cs-modal cs-project" role="dialog" aria-modal="true" aria-labelledby="${id}-title" tabindex="-1">
+            <header class="cs-project-head">
+                <h2 class="cs-project-title" id="${id}-title">${esc(tr('codeStudio.projectTitle', 'New project'))}</h2>
+                <button type="button" class="cs-iconbtn is-small" data-project-close title="${esc(tr('desktop.close', 'Close'))}" aria-label="${esc(tr('desktop.close', 'Close'))}">${csIcon('close', 14)}</button>
+            </header>
+            <div class="cs-project-list cs-scroll" role="listbox" aria-label="${esc(tr('codeStudio.projectTemplates', 'Templates'))}" data-project-list></div>
+            <div class="cs-project-main cs-scroll" data-project-main></div>
+            <footer class="cs-project-foot">
+                <div class="cs-project-trouble" role="alert" data-project-trouble hidden></div>
+                <span class="cs-project-hint" role="status" data-project-hint></span>
+                <div class="cs-project-buttons" data-project-buttons></div>
+            </footer>
+        </div>`;
+        const dialog = { instance, workspaceId: instance.workspaceId, id, overlay, draft, forms: new Map(), form: null, choice: '', settled: false, part: name => overlay.querySelector(`[data-project-${name}]`) };
+        let layer = null;
+        let unregister = () => {};
+        dialog.isOpen = () => !dialog.settled && isLiveInstance(instance);
+        dialog.close = () => {
+            if (dialog.settled) return;
+            dialog.settled = true;
+            unregister();
+            instance.projectDialog = null;
+            layer.release();
+            runWithInstance(instance, () => dialog.forms.forEach(form => form.closed()));
+        };
+        instance.projectDialog = dialog;
+        unregister = registerDisposer(dialog.close);
+        wireProjectDialog(dialog);
+        chooseProjectForm(dialog, draft.choice);
+        layer = mountDialogLayer(overlay, () => overlay.firstElementChild);
+        showProjectChoice(dialog);
+    }
+
+    // Who has chosen already goes on with the form, the others walk through the list first. With a finger a text field would
+    // bring up the keyboard of the screen, over the picture.
+    function focusProjectForm(dialog, chosen) {
+        const field = chosen && !window.matchMedia('(pointer: coarse)').matches ? dialog.form.first() : null;
+        const target = field || dialog.part('list').querySelector('[aria-selected="true"]');
+        if (!windowIsActive(dialog.instance)) return;
+        target.focus({ preventScroll: true });
+        if (field && field.select) field.select();
+    }
+
+    function wireProjectDialog(dialog) {
+        const { overlay, instance } = dialog;
+        const listen = (type, handler) => overlay.addEventListener(type, bindInstance(instance, handler));
+        let pressedBeside = false;
+        listen('pointerdown', event => { pressedBeside = event.target === overlay; });
+        listen('click', event => {
+            if ((event.target === overlay && pressedBeside) || event.target.closest('[data-project-close]')) dialog.close();
+        });
+        listen('keydown', event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                dialog.close();
+            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                dialog.form.submit();
+            } else if (event.target.closest('[role="option"]')) onProjectListKey(dialog, event);
+        });
+        listen('submit', event => {
+            event.preventDefault();
+            dialog.form.submit();
+        });
+    }
+
+    /* ---- The list ---- */
+
+    function projectSign(template) {
+        return !template ? csIcon('clone', 16) : template.app ? csIcon('package', 16) : fileBadge(template.sign);
+    }
+
+    function drawProjectList(dialog) {
+        const choices = [...PROJECT_DIALOG.TEMPLATES.map(template => ({ key: template.id, template })), { key: PROJECT_CLONE, template: null }];
+        const create = ({ key, template }) => {
+            const option = document.createElement('div');
+            option.className = 'cs-row cs-project-option';
+            option.setAttribute('role', 'option');
+            option.innerHTML = `<span class="cs-project-sign" aria-hidden="true">${projectSign(template)}</span><span class="cs-row-label"></span>`;
+            option.addEventListener('click', bindInstance(dialog.instance, () => {
+                const reason = projectDialogReason(template);
+                if (reason) flashStatus(reason, 4000);
+                else chooseProjectForm(dialog, key);
+            }));
+            return option;
+        };
+        syncChildren(dialog.part('list'), choices, create, (option, { key, template }) => {
+            const reason = projectDialogReason(template);
+            setText(option.lastChild, template ? runText(template.name) : tr('codeStudio.projectCloneChoice', 'Clone repository'));
+            setAttribute(option, 'aria-selected', key === dialog.choice ? 'true' : 'false');
+            setAttribute(option, 'aria-disabled', reason ? 'true' : null);
+            setAttribute(option, 'title', reason || null);
+            option.tabIndex = key === dialog.choice ? 0 : -1;
+        });
+    }
+
+    function chooseProjectForm(dialog, choice) {
+        if (dialog.form && dialog.form.busy()) return;
+        const template = PROJECT_DIALOG.templateOf(choice);
+        const key = template ? 'template' : PROJECT_CLONE;
+        dialog.choice = dialog.draft.choice = choice;
+        if (!dialog.forms.has(key)) dialog.forms.set(key, template ? newProjectForm(dialog) : newCloneForm(dialog));
+        const form = dialog.forms.get(key);
+        const main = dialog.part('main');
+        if (dialog.form !== form) {
+            dialog.form = form;
+            main.replaceChildren(form.element);
+        }
+        main.scrollTop = 0;
+        if (template) form.show(template);
+        else form.refresh();
+        drawProjectList(dialog);
+        showProjectChoice(dialog);
+        drawProjectFooter(dialog);
+    }
+
+    // In a narrow window the list is a strip that goes on to the right.
+    function showProjectChoice(dialog) { dialog.part('list').querySelector('[aria-selected="true"]').scrollIntoView({ block: 'nearest', inline: 'center' }); }
+
+    // The arrows choose at once, as in a row of tabs. Enter goes on to the form.
+    function onProjectListKey(dialog, event) {
+        const options = Array.from(dialog.part('list').children).filter(option => !option.hasAttribute('aria-disabled'));
+        const at = options.indexOf(event.target.closest('[role="option"]'));
+        const to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: options.length - 1 }[event.key];
+        if (event.altKey || event.shiftKey || (to === undefined && !['Enter', ' '].includes(event.key))) return;
+        event.preventDefault();
+        if (to === undefined) {
+            const field = dialog.form.first();
+            if (field) field.focus();
+            return;
+        }
+        if (!options[to]) return;
+        chooseProjectForm(dialog, options[to].dataset.key);
+        options[to].focus();
+    }
+
+    /* ---- Below the form ---- */
+
+    function drawProjectFooter(dialog) {
+        if (!dialog.isOpen()) return;
+        const { trouble, hint = '', buttons } = dialog.form.footer();
+        const host = dialog.part('trouble');
+        // Written once. A screen reader would read it again after every letter otherwise.
+        const said = trouble ? JSON.stringify([trouble, (trouble.actions || []).map(action => action.id)]) : '';
+        if (host.dataset.said !== said) {
+            host.dataset.said = said;
+            drawProjectTrouble(host, trouble);
+        }
+        setText(dialog.part('hint'), hint);
+        setAttribute(dialog.part('list'), 'aria-busy', dialog.form.busy() ? 'true' : null);
+        const create = () => {
+            const element = studioButton('cs-btn', () => element.projectButton.run());
+            element.innerHTML = '<span class="cs-project-button-sign" aria-hidden="true"></span><span></span>';
+            return element;
+        };
+        syncChildren(dialog.part('buttons'), buttons.map(button => ({ key: button.id, ...button })), create, (element, button) => {
+            element.projectButton = button;
+            element.classList.toggle('is-primary', button.kind === 'primary');
+            element.disabled = !!button.disabled;
+            setAttribute(element, 'aria-busy', button.busy ? 'true' : null);
+            const { icon = '' } = button;
+            const drawn = button.busy ? 'busy' : icon;
+            if (element.firstChild.dataset.drawn !== drawn) {
+                element.firstChild.dataset.drawn = drawn;
+                element.firstChild.innerHTML = button.busy ? '<span class="cs-loader"></span>' : icon ? csIcon(icon, 14) : '';
+            }
+            setText(element.lastChild, button.label);
+        });
+        // A field that is just being left draws the form as well. Only when the keyboard has arrived somewhere it is certain
+        // whether somebody has to look after it.
+        if (!dialog.focusTimer) dialog.focusTimer = setTimeout(bindInstance(dialog.instance, () => {
+            dialog.focusTimer = 0;
+            keepProjectFocus(dialog);
+        }), 0);
+    }
+
+    function drawProjectTrouble(host, trouble) {
+        host.replaceChildren();
+        host.hidden = !trouble;
+        if (!trouble) return;
+        const { tone = 'danger' } = trouble;
+        host.dataset.csTone = tone;
+        host.innerHTML = `${csIcon({ success: 'check', info: 'info', warning: 'warning' }[tone] || 'error', 15)}<div></div>`;
+        const add = (tag, className, text) => {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.textContent = text;
+            host.lastChild.append(element);
+            return element;
+        };
+        add('p', '', trouble.text);
+        if (trouble.note) add('p', 'cs-project-note', trouble.note);
+        if (trouble.output) {
+            const output = add('pre', 'cs-project-output cs-scroll', trouble.output);
+            output.tabIndex = 0;
+            output.scrollTop = output.scrollHeight;
+        }
+        if (trouble.actions && trouble.actions.length) host.lastChild.append(projectActions(trouble.actions));
+    }
+
+    // Small buttons below a sentence: what can be done about it.
+    function projectActions(actions) {
+        const host = document.createElement('div');
+        host.className = 'cs-project-actions';
+        actions.forEach(action => {
+            const button = studioButton('cs-btn is-small', action.run);
+            button.dataset.projectAction = action.id;
+            button.textContent = action.label;
+            host.append(button);
+        });
+        return host;
+    }
+
+    // A control that is hidden or switched off takes the keyboard with it. While the server works it waits in the dialog, so
+    // Escape and Tab go on, and then it goes to where one goes on.
+    function keepProjectFocus(dialog) {
+        const { overlay, form } = dialog;
+        const active = document.activeElement;
+        const lost = !active || active === document.body || (overlay.contains(active) && (active.disabled || !active.getClientRects().length));
+        const waits = dialog.focusWaits && active === overlay.firstElementChild;
+        if ((!lost && !waits) || !overlay.isConnected || !windowIsActive(dialog.instance)) return;
+        dialog.focusWaits = form.busy();
+        const field = window.matchMedia('(pointer: coarse)').matches ? null : form.first();
+        const target = dialog.focusWaits ? null : field || overlay.querySelector('.cs-project-buttons > .is-primary:not(:disabled)');
+        (target || overlay.firstElementChild).focus({ preventScroll: true });
+    }
+
+    /* ---- What both forms are made of ---- */
+
+    // A field with its label and the place for one sentence below it. prefix: what stands before the text, for a path.
+    function projectFieldMarkup(id, name, label, { prefix = false, attributes = '' } = {}) {
+        return `<div class="cs-project-field" data-project-field="${name}">
+            <label for="${id}-${name}">${esc(label)}</label>
+            <div class="cs-field">${prefix ? '<span class="cs-project-prefix" aria-hidden="true"></span>' : ''}<input id="${id}-${name}" name="${name}" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="${id}-${name}-say" ${attributes}></div>
+            <div class="cs-project-say" id="${id}-${name}-say" role="status"></div>
+        </div>`;
+    }
+
+    // say: null or { text, tone, note, actions }. Without a tone it is a mistake, and the field says so as well.
+    function sayAtProjectField(form, name, say) {
+        const field = form.querySelector(`[data-project-field="${name}"]`);
+        const host = field.querySelector('.cs-project-say');
+        const wrong = !!say && !say.tone;
+        const drawn = say ? JSON.stringify([say, (say.actions || []).map(action => action.id)]) : '';
+        setAttribute(field.querySelector('input'), 'aria-invalid', wrong ? 'true' : null);
+        field.querySelector('.cs-field').classList.toggle('is-invalid', wrong);
+        if ((host.dataset.said || '') === drawn) return;
+        host.dataset.said = drawn;
+        host.replaceChildren();
+        host.classList.toggle('is-wrong', wrong);
+        if (!say) return;
+        [[say.text, ''], [say.note, 'cs-project-note']].filter(([text]) => text).forEach(([text, className]) => {
+            const line = document.createElement('p');
+            line.className = className;
+            line.textContent = text;
+            host.append(line);
+        });
+        if (say.actions && say.actions.length) host.append(projectActions(say.actions));
+    }
+
+    // The folder a path in these forms begins with. Over SSH it is the one that was opened there.
+    function projectRootText() {
+        return (workspaceIsRemote() ? String(activeWorkspace().root || '').replace(/\/+$/, '') : WORKSPACE_ROOT) + '/';
+    }
+
+    function drawProjectPrefix(form) {
+        const prefix = form.querySelector('.cs-project-prefix');
+        setText(prefix, projectRootText());
+        prefix.title = projectRootText();
+    }
+
+    function projectIsOffline(err) { return !!err && !err.status && !err.code; }
+
+    // The sentence for an error that belongs to no field.
+    function projectErrorText(area, err) {
+        return projectIsOffline(err) ? tr('codeStudio.projectOffline', 'There is no connection to AuraGo. What you have typed stays here.') : codeText(area, err);
+    }
+
+    /* ---- When something changes around it ---- */
+
+    // Another workspace has other folders and tools. What was typed waits for the next time.
+    on('workspace', () => { if (state.projectDialog && state.projectDialog.workspaceId !== state.workspaceId) state.projectDialog.close(); });
+    on('tools', () => { if (state.projectDialog) state.projectDialog.form.refresh(); });
 
     registerStudioCommands('file', [
-        ['project-new', () => tr('codeStudio.projectNew', 'New project…'), { icon: 'package', writes: true, why: notAvailable, when: () => false, run: () => openProjectDialog({}) }],
-        ['project-clone', () => tr('codeStudio.projectClone', 'Clone repository…'), { icon: 'clone', writes: true, why: notAvailable, when: () => false, run: () => openProjectDialog({ clone: true }) }]
+        ['project-new', () => tr('codeStudio.projectNew', 'New project…'), { icon: 'package', writes: true, run: () => openProjectDialog({}) }],
+        ['project-clone', () => tr('codeStudio.projectClone', 'Clone repository…'), { icon: 'clone', writes: true, run: () => openProjectDialog({ clone: true }) }]
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/project-form.js */
+    // The form for a project from a template, inside the dialog of project-dialog.js: a picture of what one gets, made from the
+    // running template (template-samples.js and ui/img/code-studio), and the few things to decide.
+    // The server goes on with a project when the dialog is closed or the page is left. What became of it is then said in the
+    // window that has asked for it.
+
+    const { TEMPLATE_SAMPLES } = window.CodeStudioTemplateSamples;
+    const PROJECT_LONG_MS = 2500;
+
+    function newProjectForm(dialog) {
+        const { instance, draft, id } = dialog;
+        const ask = requestsOf(instance);
+        const element = document.createElement('form');
+        element.className = 'cs-project-pane';
+        element.noValidate = true;
+        element.innerHTML = `<div class="cs-project-picture" role="img" aria-label="${esc(tr('codeStudio.projectPicture', 'What it shows when it runs'))}" data-project-picture></div>
+            <p class="cs-project-line" data-project-line></p>
+            <div class="cs-project-fields">
+                ${projectFieldMarkup(id, 'name', tr('codeStudio.projectName', 'Name'), { attributes: 'enterkeyhint="go"' })}
+                ${projectFieldMarkup(id, 'folder', tr('codeStudio.folder', 'Folder'), { prefix: true, attributes: 'enterkeyhint="go"' })}
+            </div>
+            <div class="cs-project-remark" data-project-permissions hidden>${csIcon('lock', 15)}<p>${esc(runText(PROJECT_DIALOG.APP_PERMISSIONS))}</p></div>
+            <div class="cs-project-check"><label><input type="checkbox" name="git" aria-describedby="${id}-git"><span>${esc(tr('codeStudio.projectGit', 'Create a Git repository'))}</span></label><span class="cs-project-note" id="${id}-git" data-project-git></span></div>
+            <div class="cs-project-remark" data-cs-tone="warning" data-project-missing hidden>${csIcon('warning', 15)}<p></p></div>
+            <button type="submit" hidden></button>`;
+        const { name: nameInput, folder: folderInput, git: gitInput } = element.elements;
+        const part = name => element.querySelector(`[data-project-${name}]`);
+        const form = { element, template: null, working: null, says: { name: null, folder: null }, trouble: null, repositories: [] };
+        const beside = new Map(); // folder and the names in it, for a suggestion that is free
+        const say = label => (label ? { text: runText(label) } : null);
+
+        const nameNow = () => draft.name ?? PROJECT_DIALOG.suggestedName(form.template, runText(form.template.suggest), beside.get(form.template.app ? 'Apps' : '') || []);
+        const folderNow = () => (form.template.app ? PROJECT_DIALOG.appFolder(nameNow()) : draft.folder ?? nameNow());
+
+        /* What is asked for once while somebody reads the form. Without an answer the form knows less and works all the same. */
+
+        const look = (request, take) => ask(request).then(answer => {
+            if (!dialog.isOpen()) return;
+            take(answer);
+            runWithInstance(instance, form.refresh);
+        }).catch(() => {});
+        const lookBeside = folder => {
+            if (beside.has(folder)) return;
+            beside.set(folder, ((folder ? null : instance.treeCache[WORKSPACE_ROOT]) || []).map(entry => entry.name));
+            look(() => apiClient.files(projectPath(folder)), answer => beside.set(folder, (answer.files || []).map(entry => entry.name)));
+        };
+        look(() => workspaceTools(), () => {});
+        look(() => apiClient.gitRepositories(), answer => { form.repositories = GIT_MODEL.normalizeRepositories(answer).map(repository => repository.path); });
+
+        /* ---- Drawing ---- */
+
+        function gitReason() {
+            if (hasTool('git') === false) return codeText('project', 'git_not_installed');
+            const folder = form.template.app ? folderNow() : PROJECT_DIALOG.folderOf(folderNow());
+            return folder && PROJECT_DIALOG.repositoryAround(folder, form.repositories) !== null ? tr('codeStudio.projectInRepository', 'The folder already belongs to a repository.') : '';
+        }
+
+        function missingText() {
+            const { answer } = toolBook();
+            const { start, tests } = PROJECT_DIALOG.missingFor(form.template, answer && answer.tools);
+            const names = list => list.map(name => TOOLS_MODEL.TOOLS[name] || name).join(', ');
+            if (start.length) return tr('codeStudio.projectMissingStart', 'This workspace has no {{tools}}. You can create the project, but not start it yet.', { tools: names(start) });
+            return tests.length ? tr('codeStudio.projectMissingTests', 'This workspace has no {{tools}}. The app works, but its tests do not run.', { tools: names(tests) }) : '';
+        }
+
+        // A field somebody is typing in keeps what stands there.
+        function put(input, value) { if (input.value !== value) input.value = value; }
+
+        form.refresh = () => {
+            const { template } = form;
+            if (!template) return;
+            const working = !!form.working;
+            drawProjectPrefix(element);
+            put(nameInput, nameNow());
+            put(folderInput, folderNow());
+            nameInput.readOnly = working;
+            folderInput.readOnly = working || !!template.app;
+            sayAtProjectField(element, 'name', form.says.name);
+            sayAtProjectField(element, 'folder', template.app ? { text: tr('codeStudio.projectAppFolder', 'This is where the desktop looks for its apps.'), tone: 'info' } : form.says.folder);
+            const reason = gitReason();
+            gitInput.checked = !reason && draft.git;
+            gitInput.disabled = working || !!reason;
+            setText(part('git'), reason);
+            part('permissions').hidden = !template.permissions.length;
+            const missing = missingText();
+            part('missing').hidden = !missing;
+            setText(part('missing').lastElementChild, missing);
+            drawProjectFooter(dialog);
+        };
+
+        form.show = template => {
+            if (form.template !== template) {
+                form.template = template;
+                form.trouble = null;
+                form.says = { name: draft.name ? say(PROJECT_DIALOG.nameProblem(draft.name, template, { typing: true })) : null, folder: null };
+                if (draft.name === '') draft.name = null;
+                drawProjectPicture(part('picture'), template);
+                setText(part('line'), runText(template.line));
+                lookBeside(template.app ? 'Apps' : '');
+            }
+            form.refresh();
+        };
+
+        /* ---- Typing ---- */
+
+        let composing = false;
+        // Not in the middle of a sign that is put together from several keys: that would break it.
+        const typed = bindInstance(instance, event => {
+            if (composing || event.isComposing || form.working) return;
+            form.trouble = null;
+            if (event.target === nameInput) {
+                const { text, caret } = PROJECT_DIALOG.tidyName(nameInput.value, nameInput.selectionStart);
+                if (text !== nameInput.value) {
+                    nameInput.value = text;
+                    nameInput.setSelectionRange(caret, caret);
+                }
+                draft.name = text;
+                form.says.name = say(PROJECT_DIALOG.nameProblem(text, form.template, { typing: true }));
+                if (draft.folder === null || form.template.app) form.says.folder = null;
+            } else if (event.target === folderInput) {
+                draft.folder = folderInput.value;
+                form.says.folder = draft.folder.trim() ? say(PROJECT_DIALOG.folderProblem(draft.folder)) : null;
+            } else if (event.target === gitInput) draft.git = gitInput.checked;
+            form.refresh();
+        });
+        element.addEventListener('compositionstart', () => { composing = true; });
+        element.addEventListener('compositionend', event => {
+            composing = false;
+            typed(event);
+        });
+        element.addEventListener('input', typed);
+        // Now it is a whole name, so also its end counts. An empty folder goes along with the name again.
+        element.addEventListener('focusout', bindInstance(instance, event => {
+            if (!form.template || form.working || !dialog.isOpen()) return;
+            if (event.target === nameInput && draft.name && !form.says.name) form.says.name = say(PROJECT_DIALOG.nameProblem(draft.name, form.template));
+            else if (event.target === folderInput && draft.folder !== null && !draft.folder.trim()) draft.folder = null;
+            else return;
+            form.refresh();
+        }));
+
+        /* ---- Creating ---- */
+
+        form.first = () => nameInput;
+        form.busy = () => !!form.working;
+        form.closed = () => {};
+
+        form.submit = async () => {
+            if (form.working) return;
+            const { template } = form;
+            const name = nameNow();
+            const folder = folderNow();
+            form.trouble = null;
+            form.says = { name: say(PROJECT_DIALOG.nameProblem(name, template)), folder: template.app ? null : say(PROJECT_DIALOG.folderProblem(folder)) };
+            const wrong = form.says.name ? nameInput : form.says.folder ? folderInput : null;
+            const reason = projectDialogReason(template);
+            if (reason) form.trouble = { text: reason };
+            if (wrong || reason) {
+                form.refresh();
+                if (wrong) wrong.focus();
+                return;
+            }
+            form.working = { long: false };
+            const later = setTimeout(bindInstance(instance, () => {
+                if (form.working) form.working.long = true;
+                form.refresh();
+            }), PROJECT_LONG_MS);
+            form.refresh();
+            const project = { template: template.id, name, dir: template.app ? '' : folder, git_init: gitInput.checked };
+            const sent = { name: draft.name, folder: draft.folder };
+            const [outcome] = await Promise.allSettled([ask(() => api('/api/code-studio/projects', { method: 'POST', body: JSON.stringify(project) }))]);
+            clearTimeout(later);
+            form.working = null;
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => {
+                if (outcome.status === 'fulfilled') isCreated(outcome.value, sent);
+                else isRefused(outcome.reason, { template, name, sent, folder: template.app ? folder : PROJECT_DIALOG.folderOf(folder) });
+            });
+        };
+
+        // Somebody may have closed the dialog and be typing the next project already.
+        function forgetTyped(sent) {
+            if (draft.name === sent.name && draft.folder === sent.folder) Object.assign(draft, { name: null, folder: null });
+        }
+
+        function isCreated(answer, sent) {
+            const seen = dialog.isOpen();
+            forgetTyped(sent);
+            dialog.close();
+            openNewProject(answer, { quiet: !seen });
+        }
+
+        async function isRefused(err, project) {
+            if (err.code === 'workspace_changed') {
+                if (err.sent && err.answer) showNotice({ text: tr('codeStudio.projectElsewhere', '{{name}} was created in the other workspace.', { name: project.name }), tone: 'success' });
+                return;
+            }
+            if (PROJECT_DIALOG.isUnsure(err) && await lookForProject(err, project)) return;
+            if (isLiveInstance(instance)) runWithInstance(instance, () => sayRefused(err, project));
+        }
+
+        function sayRefused(err, { template, name }) {
+            if (!dialog.isOpen()) {
+                showNotice({
+                    text: tr('codeStudio.projectNotCreated', '{{name}} was not created', { name }), detail: projectErrorText('project', err), tone: 'danger', stays: true,
+                    actions: [{ id: 'project-form', label: tr('codeStudio.projectBack', 'Back to the form'), run: () => openProjectDialog({ template: template.id }) }]
+                });
+                return;
+            }
+            const field = PROJECT_DIALOG.fieldOfError(err.code, template);
+            const text = projectErrorText('project', err);
+            if (field) form.says[field] = { text };
+            else form.trouble = { text, actions: remediesFor(err) };
+            if (field === 'folder' || field === 'name') beside.delete(template.app ? 'Apps' : ''); // Something else is there than was known.
+            form.refresh();
+            if (field) (field === 'name' ? nameInput : folderInput).focus();
+        }
+
+        function remediesFor(err) {
+            if (err.code === 'apps_disabled') return [{ id: 'settings', label: tr('codeStudio.aiDesktopSettings', 'Open the settings'), run: () => openConfigPage('virtual_desktop') }];
+            if (err.code !== 'git_not_installed') return [];
+            return [{ id: 'without-git', label: tr('codeStudio.projectWithoutGit', 'Create it without Git'), run: () => {
+                draft.git = false;
+                form.refresh();
+                form.submit();
+            } }];
+        }
+
+        // The server gave up waiting, or its answer never came. The folder tells what is true, and whether there is one says the
+        // folder around it: a missing folder is an error like any other. Resolves with true when everything has been said.
+        async function lookForProject(err, project) {
+            const { name, folder } = project;
+            const names = path => ask(() => apiClient.files(projectPath(path))).then(answer => (answer.files || []).map(entry => entry.name), () => null);
+            const around = await names(folder.split('/').slice(0, -1).join('/'));
+            const inside = around && around.includes(baseName(folder)) ? await names(folder) : [];
+            if (!ask.here()) return true;
+            if (!around || !inside) return false;
+            const there = inside.length > 0;
+            return runWithInstance(instance, () => {
+                const open = () => {
+                    forgetTyped(project.sent);
+                    dialog.close();
+                    openNewProject({ name, dir: projectPath(folder), template: project.template.id });
+                };
+                const again = () => { form.trouble = null; form.refresh(); isRefused(err, project); };
+                const trouble = there
+                    ? { tone: 'success', text: tr('codeStudio.projectFolderThere', 'The folder is there.'), actions: [{ id: 'open-project', label: tr('desktop.context_open', 'Open'), run: open }] }
+                    : { tone: 'warning', text: tr('codeStudio.projectNotThere', 'The workspace took too long. The folder is not there yet.'), actions: [{ id: 'look-again', label: tr('codeStudio.projectLookAgain', 'Look again'), run: again }] };
+                if (!dialog.isOpen()) showNotice({ text: `${name}: ${trouble.text}`, tone: trouble.tone, stays: true, actions: trouble.actions });
+                else {
+                    form.trouble = trouble;
+                    form.refresh();
+                }
+                return true;
+            });
+        }
+
+        form.footer = () => ({
+            trouble: form.trouble,
+            hint: form.working && form.working.long ? tr('codeStudio.projectGoesOn', 'You can close this window. The project is created all the same.') : '',
+            buttons: [
+                { id: 'cancel', label: form.working ? tr('desktop.close', 'Close') : tr('desktop.cancel', 'Cancel'), run: dialog.close },
+                { id: 'create', kind: 'primary', busy: !!form.working, disabled: !!form.working, label: form.working ? tr('codeStudio.projectCreating', 'Creating…') : tr('codeStudio.projectCreate', 'Create and open'), run: () => form.submit() }
+            ]
+        });
+        return form;
+    }
+
+    /* ---- The picture ---- */
+
+    // The output of a program is text in the colours of the theme, a page is a screenshot that goes with it.
+    function drawProjectPicture(host, template) {
+        host.dataset.picture = template.id;
+        host.hidden = false;
+        host.replaceChildren();
+        if (template.picture === 'text') {
+            host.append(...(TEMPLATE_SAMPLES[template.id] || []).map(sampleElement));
+            return;
+        }
+        const scheme = getComputedStyle(studioRoot()).getPropertyValue('--cs-scheme').trim() === 'light' ? 'light' : 'dark';
+        const image = new Image();
+        image.alt = '';
+        image.draggable = false;
+        image.onerror = () => { if (image.isConnected) host.hidden = true; };
+        image.src = `/img/code-studio/template-${template.id}-${scheme}.webp?v=${encodeURIComponent(window.BUILD_VERSION || 'dev')}`;
+        host.append(image);
+    }
+
+    function sampleElement({ command, output }) {
+        const line = document.createElement('pre');
+        line.className = command ? 'cs-project-command' : 'cs-project-answer';
+        (command || output).split(/("[^"\n]*"|\u2588+|#[# \n]*#)/).forEach((text, at) => {
+            if (!text) return;
+            if (at % 2 === 0) {
+                line.append(text);
+                return;
+            }
+            const word = document.createElement('span');
+            word.className = text[0] === '"' ? 'is-text' : text[0] === '#' ? 'is-wall' : 'is-bar';
+            word.textContent = text;
+            line.append(word);
+        });
+        return line;
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/clone-form.js */
-    // The form for cloning a repository inside the dialog of project-dialog.js, and the clone while it runs.
+    // The form for cloning a repository, inside the dialog of project-dialog.js, and the same place while the clone goes on. What
+    // follows a clone when nobody looks, its row in the status bar and its end, is in clone-watch.js.
+    // An address with a password is refused here and never sent. It stands only in the field where it was typed: the draft gets it
+    // without the password (keepable() in clone-model.js).
+
+    const CLONE = window.CodeStudioClone;
+
+    function newCloneDraft() { return { address: '', folder: null, branch: '', failed: null }; }
+
+    function newCloneForm(dialog) {
+        const { instance, draft, id } = dialog;
+        const ask = requestsOf(instance);
+        const element = document.createElement('form');
+        element.className = 'cs-project-pane cs-clone';
+        element.noValidate = true;
+        element.innerHTML = `<div class="cs-clone-fields" data-project-fields>
+                <p class="cs-project-line">${esc(tr('codeStudio.cloneLine', 'Git brings a repository into a new folder. Nothing in it starts by itself.'))}</p>
+                ${projectFieldMarkup(id, 'address', tr('codeStudio.cloneAddress', 'Address'), { attributes: 'inputmode="url" enterkeyhint="go" maxlength="2048"' })}
+                ${projectFieldMarkup(id, 'folder', tr('codeStudio.folder', 'Folder'), { prefix: true, attributes: 'enterkeyhint="go"' })}
+                <details class="cs-clone-more" data-project-more><summary>${csIcon('chevron-right', 14)}<span>${esc(tr('codeStudio.moreActions', 'More'))}</span></summary>
+                    ${projectFieldMarkup(id, 'branch', tr('codeStudio.cloneBranch', 'Branch or tag'), { attributes: 'enterkeyhint="go"' })}
+                </details>
+            </div>
+            <div class="cs-clone-run" data-project-running hidden>
+                <p class="cs-clone-title" data-project-name></p>
+                <div class="cs-clone-step"><span role="status" data-project-step></span><span data-project-speed></span></div>
+                <div class="cs-clone-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-project-bar><span></span></div>
+                <pre class="cs-project-output cs-clone-output" aria-hidden="true" data-project-output></pre>
+            </div>
+            <button type="submit" hidden></button>`;
+        const { address: addressInput, folder: folderInput, branch: branchInput } = element.elements;
+        const part = name => element.querySelector(`[data-project-${name}]`);
+        const nothing = () => ({ address: null, folder: null, branch: null });
+        const form = { element, sending: false, runId: '', stopping: false, tried: false, says: nothing(), trouble: null };
+        addressInput.placeholder = 'https://github.com/…';
+        branchInput.placeholder = tr('codeStudio.cloneDefaultBranch', 'Default branch');
+
+        const addressNow = () => addressInput.value.trim();
+        const folderNow = () => draft.clone.folder ?? (CLONE.readAddress(addressNow()).code ? '' : CLONE.readAddress(addressNow()).name);
+        const inputs = { address: addressInput, folder: folderInput, branch: branchInput };
+
+        function takeDraft(clone) {
+            draft.clone = clone;
+            addressInput.value = clone.address;
+            branchInput.value = clone.branch;
+            if (clone.branch) part('more').open = true;
+            form.says = nothing();
+            form.trouble = null;
+            if (clone.failed) showTrouble(clone.failed);
+            clone.failed = null;
+        }
+
+        /* ---- What is wrong, and what can be done ---- */
+
+        const STEPS = {
+            'use-ssh': () => tr('codeStudio.cloneUseSSH', 'Use the SSH address'),
+            'use-https': code => (code === 'clone_http_public' ? tr('codeStudio.cloneTryHTTPS', 'Try https') : tr('codeStudio.cloneUseHTTPS', 'Use the https address')),
+            'use-clean': () => tr('codeStudio.cloneUseClean', 'Use it without the password'),
+            'sign-in': () => tr('codeStudio.cloneSignIn', 'Sign in in the terminal'),
+            'host-key': () => tr('codeStudio.cloneCheckKey', 'Check in the terminal'),
+            default: () => tr('codeStudio.cloneTakeDefault', 'Take the default branch'),
+            settings: () => tr('codeStudio.aiDesktopSettings', 'Open the settings'),
+            retry: () => tr('codeStudio.tryAgain', 'Try again')
+        };
+
+        function takeStep({ id: step, value }) {
+            const go = () => {
+                const { tried } = form;
+                form.says = nothing();
+                form.trouble = null;
+                readAddressField();
+                // Whoever has tried to clone wants to go on with that. While typing the sentence only helps with the address.
+                if (tried) form.submit();
+                else form.refresh();
+            };
+            if (step === 'use') {
+                addressInput.value = value;
+                addressInput.focus();
+                go();
+            } else if (step === 'default') {
+                draft.clone.branch = branchInput.value = '';
+                go();
+            } else if (step === 'retry') go();
+            else if (step === 'settings') openConfigPage('virtual_desktop');
+            else prepareCloneCommand(step === 'sign-in' ? CLONE.signInCommand(addressNow(), RUNS.shellQuote) : CLONE.hostKeyCommand(addressNow(), RUNS.shellQuote));
+        }
+
+        // The command stands in the terminal and waits for Enter. The way back is offered beside it.
+        async function prepareCloneCommand(command) {
+            dialog.close();
+            const typed = await prepareInTerminal(command);
+            if (!ask.here()) return;
+            runWithInstance(instance, () => showNotice({
+                text: typed ? tr('codeStudio.cloneInTerminal', 'The command is in the terminal. Look at it and press Enter.') : tr('codeStudio.cloneNoTerminal', 'The terminal could not be opened.'),
+                tone: typed ? '' : 'warning', stays: true, actions: [{ id: 'clone-form', label: tr('codeStudio.cloneGoOn', 'Back to cloning'), run: () => openProjectDialog({ clone: true }) }]
+            }));
+        }
+
+        // failure: { code, text, output } of a refusal or of a clone that has ended, see cloneFailure() in clone-watch.js.
+        function showTrouble({ code, text, output = '', busyRun = null }) {
+            const step = CLONE.nextStep(code, addressNow());
+            const actions = step.steps.map(item => {
+                const name = item.id === 'use' ? 'use-' + item.way : item.id;
+                return { id: name, label: STEPS[name](code), run: () => takeStep(item) };
+            });
+            if (busyRun) actions.push({ id: 'show-clone', label: tr('codeStudio.cloneShow', 'Show it'), run: () => form.showRun(busyRun.id) });
+            const say = { text, note: step.note ? runText(step.note) : '', actions };
+            form.tried = true;
+            if (!step.at) {
+                form.trouble = { ...say, output: step.output ? output : '', tone: code === 'clone_stopped' ? 'info' : 'danger' };
+                return;
+            }
+            form.says[step.at] = say;
+            if (step.at === 'branch') part('more').open = true;
+        }
+
+        function focusWrong() {
+            const wrong = Object.keys(inputs).find(name => form.says[name] && !form.says[name].tone);
+            if (wrong && dialog.form === form && dialog.isOpen()) inputs[wrong].focus();
+        }
+
+        /* ---- Typing ---- */
+
+        // Says what is certain about the address, or what it has understood.
+        function readAddressField() {
+            const raw = addressNow();
+            const code = CLONE.addressHint(raw);
+            if (code) {
+                const step = CLONE.nextStep(code, raw);
+                form.says.address = { text: codeText('clone', code), actions: step.steps.map(item => ({ id: 'use-' + item.way, label: STEPS['use-' + item.way](code), run: () => takeStep(item) })) };
+                return;
+            }
+            const read = CLONE.readAddress(raw);
+            form.says.address = read.code || !read.name ? null : { tone: 'info', text: tr('codeStudio.cloneKnown', '{{name}} from {{host}} over {{way}}', { name: read.name, host: read.host, way: read.scheme === 'ssh' ? 'SSH' : read.scheme }) };
+        }
+
+        let composing = false;
+        const typed = bindInstance(instance, event => {
+            if (composing || event.isComposing || form.busy()) return;
+            const { target } = event;
+            form.trouble = null;
+            if (target === addressInput) {
+                form.tried = false;
+                if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+                    const address = CLONE.pastedAddress(addressInput.value);
+                    if (address !== addressInput.value) addressInput.value = address;
+                }
+                readAddressField();
+                if (draft.clone.folder === null) form.says.folder = null;
+            } else if (target === folderInput) {
+                draft.clone.folder = folderInput.value;
+                const problem = folderInput.value.trim() ? PROJECT_DIALOG.folderProblem(folderInput.value) : null;
+                form.says.folder = problem ? { text: runText(problem) } : null;
+            } else if (target === branchInput) {
+                draft.clone.branch = branchInput.value;
+                form.says.branch = null;
+            }
+            form.refresh();
+        });
+        element.addEventListener('compositionstart', () => { composing = true; });
+        element.addEventListener('compositionend', event => {
+            composing = false;
+            typed(event);
+        });
+        element.addEventListener('input', typed);
+        element.addEventListener('focusout', bindInstance(instance, event => {
+            if (event.target !== folderInput || draft.clone.folder === null || draft.clone.folder.trim() || !dialog.isOpen()) return;
+            draft.clone.folder = null;
+            form.refresh();
+        }));
+
+        /* ---- Drawing ---- */
+
+        form.refresh = () => {
+            if (!dialog.isOpen()) return;
+            const running = !!form.runId;
+            part('fields').hidden = running;
+            part('running').hidden = !running;
+            if (running) drawRunning();
+            else {
+                drawProjectPrefix(element);
+                if (folderInput.value !== folderNow()) folderInput.value = folderNow();
+                Object.values(inputs).forEach(input => { input.readOnly = form.sending; });
+                Object.keys(inputs).forEach(name => sayAtProjectField(element, name, form.says[name]));
+            }
+            if (dialog.form === form) drawProjectFooter(dialog);
+        };
+
+        function drawRunning() {
+            const watch = cloneWatches().get(form.runId);
+            const run = findRun(form.runId);
+            if (!watch || !run) return;
+            const view = watch.progress.view();
+            const share = Math.round(view.share * 100);
+            setText(part('name'), tr('codeStudio.cloneRunning', 'Cloning {{name}}', { name: cloneName(run) }));
+            setText(part('step'), run.stopping ? tr('codeStudio.cloneStopping', 'Stopping…') : runText(CLONE.stepLabel(view, formatBytes)));
+            setText(part('speed'), view.step === 'receive' && view.speed && !run.stopping ? tr('codeStudio.cloneSpeed', '{{size}}/s', { size: formatBytes(view.speed) }) : '');
+            const bar = part('bar');
+            bar.classList.toggle('is-waiting', !share);
+            setAttribute(bar, 'aria-valuenow', share || null);
+            setAttribute(bar, 'aria-label', tr('codeStudio.cloneRunning', 'Cloning {{name}}', { name: cloneName(run) }));
+            bar.firstChild.style.width = share + '%';
+            const output = part('output');
+            setText(output, view.lines.join('\n'));
+            output.scrollTop = output.scrollHeight;
+        }
+
+        /* ---- Cloning ---- */
+
+        form.first = () => (form.runId ? null : addressInput);
+        form.busy = () => form.sending;
+        form.closed = () => {
+            // The clone goes on. Its form is kept with it, and the next one begins empty.
+            const watch = cloneWatches().get(form.runId);
+            draft.clone.address = CLONE.keepable(addressInput.value);
+            if (!watch) return;
+            watch.draft = draft.clone;
+            draft.clone = newCloneDraft();
+        };
+
+        form.showRun = runId => {
+            const run = findRun(runId);
+            if (!run || !RUNS.isActive(run)) return;
+            const { draft: known } = watchClone(run);
+            if (known) takeDraft(known);
+            form.runId = runId;
+            form.refresh();
+        };
+
+        form.submit = async () => {
+            if (form.busy() || form.runId) return;
+            form.says = nothing();
+            form.trouble = null;
+            form.tried = true;
+            const address = CLONE.pastedAddress(addressNow());
+            addressInput.value = address;
+            const branch = branchInput.value.trim();
+            const folder = folderNow();
+            const read = CLONE.readAddress(address);
+            const wrongFolder = PROJECT_DIALOG.folderProblem(folder);
+            if (!canWrite()) form.trouble = { text: tr('codeStudio.readOnlyReason', 'The desktop is read-only.') };
+            else if (!address) form.says.address = { text: tr('codeStudio.cloneNoAddress', 'Paste the address of the repository.') };
+            else if (read.code) showTrouble({ code: read.code, text: codeText('clone', read.code) });
+            else if (wrongFolder) form.says.folder = { text: runText(wrongFolder) };
+            else if (branch && !CLONE.isBranchName(branch)) showTrouble({ code: 'clone_branch_invalid', text: codeText('clone', 'clone_branch_invalid') });
+            else {
+                await sendClone({ url: address, dir: PROJECT_DIALOG.folderOf(folder), branch });
+                return;
+            }
+            form.refresh();
+            focusWrong();
+        };
+
+        async function sendClone(clone) {
+            form.sending = true;
+            form.refresh();
+            const [outcome] = await Promise.allSettled([ask(() => startClone(clone))]);
+            form.sending = false;
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => {
+                const { reason: err, value: run } = outcome;
+                if (run) {
+                    const watch = watchClone(run);
+                    if (dialog.isOpen()) form.runId = run.id;
+                    else [watch.draft, draft.clone] = [draft.clone, newCloneDraft()];
+                } else if (err.code !== 'workspace_changed') {
+                    const failure = { code: err.code || '', text: projectErrorText('clone', err), busyRun: err.code === 'target_busy' ? cloneInto(clone.dir) : null };
+                    if (dialog.isOpen()) showTrouble(failure);
+                    else {
+                        draft.clone.failed = failure;
+                        sayCloneFailed(CLONE.readAddress(clone.url).name, failure, draft.clone);
+                    }
+                }
+                form.refresh();
+                focusWrong();
+            });
+        }
+
+        // For the next one.
+        form.reset = () => {
+            form.runId = '';
+            takeDraft(newCloneDraft());
+            form.refresh();
+        };
+
+        // The clone on the screen has ended without a project. The form is as it was.
+        form.backWith = failure => {
+            form.runId = '';
+            form.says = nothing();
+            form.trouble = null;
+            if (failure) {
+                if (!addressInput.value) takeDraft({ ...newCloneDraft(), address: failure.address, folder: failure.folder });
+                showTrouble(failure);
+            }
+            form.refresh();
+            focusWrong();
+        };
+
+        form.footer = () => {
+            if (!form.runId) {
+                return {
+                    trouble: form.trouble,
+                    buttons: [
+                        { id: 'cancel', label: form.sending ? tr('desktop.close', 'Close') : tr('desktop.cancel', 'Cancel'), run: dialog.close },
+                        { id: 'clone', kind: 'primary', busy: form.sending, disabled: form.sending, label: form.sending ? tr('codeStudio.cloneStepConnect', 'Connecting…') : tr('codeStudio.cloneStart', 'Clone'), run: () => form.submit() }
+                    ]
+                };
+            }
+            const run = findRun(form.runId);
+            return {
+                trouble: null,
+                buttons: [
+                    { id: 'stop', icon: 'stop', label: tr('codeStudio.stop', 'Stop'), disabled: !run || !!run.stopping, run: () => { if (run) stopStudioRun(run); } },
+                    { id: 'background', kind: 'primary', label: tr('codeStudio.cloneBackground', 'Go on in the background'), run: dialog.close }
+                ]
+            };
+        };
+
+        takeDraft(draft.clone);
+        if (draft.clone.address && !form.says.address) readAddressField();
+        return form;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/clone-watch.js */
+    // Clones that go on, whoever has started them: a clone is a run of the workspace, so it lives without the dialog, survives a
+    // reload of the page and is in the list of every window. For clone-form.js:
+    //   startClone({ url, dir, branch })   sends it and resolves with the run
+    //   watchClone(run)                    reads what Git says: { run, progress, draft }, see createProgress() in clone-model.js.
+    //                                      draft is what stood in the form
+    //   cloneWatches()                     all of them, by the id of the run
+    //   cloneInto(dir)                     the clone that is filling this folder, or null
+    //   cloneName(run)                     the name of its folder
+    //   sayCloneFailed(name, failure, draft)   for a clone that ends while its form is not to be seen
+    // The status bar shows it, and its end is said once: in the window that has started it, else in the first one.
+
+    const CLONE_DRAW_MS = 150;
+    const CLONE_LAST_WORDS_MS = 4000;    // for the end of the output, after the list has said that the run is over
+    const cloneStarters = new Map();     // id of the run and of the window
+
+    async function startClone({ url, dir, branch }) {
+        const instance = state;
+        const { workspaceId } = instance;
+        const ask = requestsOf(instance);
+        const take = run => {
+            rememberOurRun(run.id);
+            cloneStarters.set(run.id, instance.windowId);
+            const known = { ...run, dir: codeStudioDesktopPath(run.dir || dir) };
+            takeRun(workspaceId, known);
+            return known;
+        };
+        try {
+            return take(await ask(() => api('/api/code-studio/clone', { method: 'POST', body: JSON.stringify({ url, dir, branch }) })));
+        } catch (err) {
+            // It goes on in the workspace the window has left, and is found there when somebody comes back.
+            if (err.sent && err.answer && err.answer.id) take(err.answer);
+            if (!projectIsOffline(err) || !ask.here()) throw err;
+            // The answer got lost on its way. The list knows whether the clone runs.
+            await runWithInstance(instance, refreshRuns);
+            const run = ask.here() ? runWithInstance(instance, () => cloneInto(dir)) : null;
+            if (!run) throw err;
+            return take(run);
+        }
+    }
+
+    function cloneWatches() { return state.cloneWatches || (state.cloneWatches = new Map()); }
+
+    function cloneInto(dir) { return activeRuns().find(run => run.kind === 'clone' && codeStudioDesktopPath(run.dir || '') === dir) || null; }
+
+    // argv of a clone is [sh, -c, script, git clone, address, folder], see startCodeStudioClone on the server. An address with a
+    // password never gets there.
+    function cloneAddress(run) { return Array.isArray(run.argv) && run.argv.length === 6 ? String(run.argv[4]) : ''; }
+
+    function cloneName(run) { return RUNS.cleanLabel(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
+
+    // For every run that comes into the window, see changeRuns() in runs.js. The server calls a clone "Clone orbit", and what it
+    // starts is a script around Git. The list shows what somebody would type.
+    function nameCloneRun(run) {
+        if (run.kind !== 'clone') return run;
+        const words = [cloneAddress(run), codeStudioDesktopPath(run.dir || '')].filter(Boolean);
+        return {
+            ...run, name: tr('codeStudio.cloneRunName', 'Clone {{name}}', { name: cloneName({ ...run, name: '' }) || 'Git' }),
+            command: ['git clone', ...words.map(word => (/^[\w./@%+=:,~-]+$/.test(word) ? word : RUNS.shellQuote(word)))].join(' ')
+        };
+    }
+
+    function watchClone(run) {
+        const known = cloneWatches().get(run.id);
+        if (known) return known;
+        const decoder = new TextDecoder();
+        const progress = CLONE.createProgress();
+        const watch = { id: run.id, progress, draft: null, stream: null };
+        watch.heard = new Promise(done => { watch.done = done; });
+        watch.stream = openRunStream(run, {
+            onBytes: bytes => {
+                progress.write(decoder.decode(bytes, { stream: true }));
+                drawClonesSoon();
+            },
+            onGap: () => progress.gap(),
+            onRun: drawClonesSoon,
+            onExit: () => {
+                progress.end();
+                watch.done();
+            },
+            onPhase: phase => { if (['gone', 'refused', 'signed-out'].includes(phase)) watch.done(); }
+        });
+        cloneWatches().set(run.id, watch);
+        return watch;
+    }
+
+    function drawClonesSoon() {
+        const instance = state;
+        if (instance.cloneDrawing) return;
+        instance.cloneDrawing = setTimeout(bindInstance(instance, () => {
+            state.cloneDrawing = 0;
+            drawClones();
+        }), CLONE_DRAW_MS);
+    }
+
+    function drawClones() {
+        const form = cloneFormShown();
+        if (form && form.runId) form.refresh();
+        const item = cloneStatusItem();
+        const text = item ? item.text : '';
+        if (text === state.cloneStatus) return;
+        state.cloneStatus = text;
+        renderStatus();
+    }
+
+    // The form of the open dialog, when it is the one that is chosen there.
+    function cloneFormShown() {
+        const { projectDialog: dialog } = state;
+        const form = dialog && dialog.forms.get(PROJECT_CLONE);
+        return form && dialog.form === form ? form : null;
+    }
+
+    /* ---- The status bar ---- */
+
+    function cloneStatusItem() {
+        const run = activeRuns().find(other => other.kind === 'clone');
+        if (!run) return null;
+        const watch = cloneWatches().get(run.id);
+        const view = watch ? watch.progress.view() : CLONE.createProgress().view();
+        const step = run.stopping ? tr('codeStudio.cloneStopping', 'Stopping…') : runText(CLONE.stepLabel(view, formatBytes));
+        const name = cloneName(run);
+        return {
+            icon: 'clone', text: `${name}: ${step}`, short: view.percent === null ? name : `${formatNumber(view.percent)} %`, className: 'cs-status-clone',
+            title: tr('codeStudio.cloneRunning', 'Cloning {{name}}', { name }), run: () => openProjectDialog({ clone: true, run: run.id })
+        };
+    }
+
+    registerStatusItem({ id: 'clone', side: 'left', order: 55, render: cloneStatusItem });
+
+    on('runs', () => {
+        if (canWrite()) activeRuns().filter(run => run.kind === 'clone').forEach(watchClone);
+        const { projectDialog: dialog } = state;
+        // It can disappear from the list without an end, when AuraGo was started anew.
+        const form = dialog && dialog.forms.get(PROJECT_CLONE);
+        if (form && form.runId && !findRun(form.runId)) form.backWith(null);
+        drawClones();
+    });
+
+    /* ---- The end ---- */
+
+    // What a refused or failed clone leaves for the form: { code, text, output, address, folder }.
+    function cloneFailure(run, watch) {
+        const code = run.reason_code || 'clone_failed';
+        const dir = codeStudioDesktopPath(run.dir || '');
+        const left = CLONE.hasLeftover(run) ? tr('codeStudio.cloneLeft', 'A part of it can still be in {{folder}}. Clone into this folder again, or delete it.', { folder: dir }) : '';
+        const said = RUN_CODES.codeLabel(code, 'clone') ? codeText('clone', code) : runText(viewOfRun(run).word);
+        return { code, text: [said, left].filter(Boolean).join(' '), output: watch ? watch.progress.view().lines.join('\n') : '', address: cloneAddress(run), folder: dir };
+    }
+
+    function cloneIsDone(run) { return run.state === 'exited' && run.exit_code === 0; }
+
+    function sayCloneFailed(name, failure, draft) {
+        showNotice({
+            text: tr('codeStudio.cloneNotDone', '{{name}} was not cloned', { name }), detail: failure.text, tone: 'danger', stays: true,
+            actions: [{ id: 'clone-form', label: tr('codeStudio.projectBack', 'Back to the form'), run: () => {
+                projectDraft().clone = { ...draft, failed: failure };
+                openProjectDialog({ clone: true });
+            } }]
+        });
+    }
+
+    function speaksForClone(run) {
+        const windows = windowsOnWorkspace(state.workspaceId);
+        return runIsOurs(run.id) && state === (windows.find(instance => instance.windowId === cloneStarters.get(run.id)) || windows[0]);
+    }
+
+    on('run-exit', ({ run }) => { if (run && run.kind === 'clone') cloneHasEnded(run); });
+
+    async function cloneHasEnded(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const watch = cloneWatches().get(run.id);
+        // The list can say it before the last lines are here, and those hold the reason.
+        if (watch) await Promise.race([watch.heard, new Promise(done => { setTimeout(done, CLONE_LAST_WORDS_MS); })]);
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            if (watch) {
+                watch.stream.close();
+                cloneWatches().delete(run.id);
+            }
+            if (!here()) return;
+            drawClones();
+            const { projectDialog: dialog } = state;
+            const form = dialog && dialog.forms.get(PROJECT_CLONE);
+            const seen = !!form && form.runId === run.id && dialog.form === form;
+            if (cloneIsDone(run)) {
+                if (form && form.runId === run.id) {
+                    form.reset();
+                    if (seen) dialog.close();
+                }
+                if (seen || speaksForClone(run)) openClonedProject(run, { quiet: !seen, address: cloneAddress(run) });
+                return;
+            }
+            const failure = cloneFailure(run, watch);
+            if (form && form.runId === run.id) form.backWith(failure);
+            // Stopping it was their own wish. The form comes back with what stood in it.
+            else if (run.reason_code !== 'clone_stopped' && speaksForClone(run)) {
+                sayCloneFailed(cloneName(run), failure, watch && watch.draft || { ...newCloneDraft(), address: failure.address, folder: failure.folder });
+            }
+        });
+    }
+
+    setRunNotice('clone', run => {
+        const name = cloneName(run);
+        return cloneIsDone(run) ? { title: tr('codeStudio.nextCloned', '{{name}} is cloned.', { name }), message: tr('codeStudio.cloneDoneNotice', 'You can open it in Code Studio.') }
+            : { title: tr('codeStudio.cloneNotDone', '{{name}} was not cloned', { name }), message: cloneFailure(run, null).text };
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/project-next.js */
-    // The card that says what to do with a project that has just been made or cloned.
-    //   showProjectNext({ dir, name, run, missing })   dir of the project from the workspace on; run and missing (missing_tools)
-    //                                                  as in the answer of POST /projects
+    // What comes after a project was made or cloned: its files are open, its start entry is chosen, and a card in the lower right
+    // corner of the editor says what one can do now. Nothing starts by itself. For a clone it says that the program comes from
+    // there and shows its command, and an entry of its run.json is asked about by run-ask.js. For the dialog and the clones:
+    //   openNewProject(answer, { quiet })       the answer of POST /projects. With only { name, dir, template } it finds out the
+    //                                           rest. quiet: the user has gone on with something else, so nothing comes in front
+    //   openClonedProject(run, { quiet, address })
+    //   showProjectNext({ dir, name, run, test, missing, template, entry, clone, files, waiting })
+    //       dir: from the workspace on. run, test and missing (missing_tools) as in the answer of POST /projects. entry: of
+    //       projectRunEntries(). clone: null or { host, empty, submodules }. files: what "Open files" opens; waiting: it is
+    //       offered, because nobody has seen them yet
+    // The card goes with the first start of the project, with its folder, with the workspace and with its own button.
 
-    function showProjectNext() {}
+    const PROJECT_PAGE_MS = 2 * 60 * 1000;     // so long a program that was started here may take until it has a page
+    const README = /^readme(\.(md|markdown|rst|adoc|txt))?$/i;
+
+    async function openNewProject({ name, dir, template = '', open = [], run = null, test = null, missing_tools: missing = [] }, { quiet = false } = {}) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const folder = codeStudioDesktopPath(dir);
+        filesChangedOnDisk([projectPath(folder)]);
+        const files = open.length ? open : await projectReadme(folder);
+        if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
+        if (!here()) return;
+        await runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!here()) return;
+        runWithInstance(instance, () => {
+            const entries = entriesOfProject(folder);
+            const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
+            if (entry && !quiet) selectRunEntry(entry);
+            showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
+        });
+    }
+
+    async function openClonedProject(run, { quiet = false, address = '' } = {}) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const folder = codeStudioDesktopPath(run.dir || '');
+        const names = await projectFolderNames(folder);
+        const files = await projectReadme(folder, names);
+        if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
+        if (!here()) return;
+        // The end of the run has asked for them already, this waits for the answer.
+        await runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!here()) return;
+        runWithInstance(instance, () => {
+            const entry = entriesOfProject(folder)[0];
+            if (entry && !quiet) selectRunEntry(entry);
+            showProjectNext({
+                dir: folder, name: baseName(folder), entry, files, waiting: quiet,
+                clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+            });
+        });
+    }
+
+    // What the project can be started with, the one in its own folder first. A repository can hold several projects.
+    function entriesOfProject(dir) {
+        const inside = RUN_ENTRY_MODEL.startersFirst(projectRunEntries().filter(entry => entry.dir === dir || entry.dir.startsWith(dir + '/')));
+        return [...inside.filter(entry => entry.dir === dir), ...inside.filter(entry => entry.dir !== dir)];
+    }
+
+    // null when nobody knows.
+    async function projectFolderNames(dir) {
+        const ask = requestsOf(state);
+        return ask(() => apiClient.files(projectPath(dir))).then(answer => answer.files || [], () => null);
+    }
+
+    async function projectReadme(dir, known) {
+        const names = (known === undefined ? await projectFolderNames(dir) : known) || [];
+        const found = names.filter(item => item.type !== 'directory' && README.test(item.name)).sort((a, b) => Number(/\.md$/i.test(b.name)) - Number(/\.md$/i.test(a.name)));
+        return found.slice(0, 1).map(item => item.path);
+    }
+
+    // The first one in front, the others as tabs behind it. They come in one go, so nothing flickers past.
+    async function openProjectFiles(paths) {
+        const target = state;
+        const here = sameWorkspace(target);
+        const [first, ...others] = paths.map(normalizeCodeStudioPath);
+        await openFromStart(first);
+        if (!here() || !others.length) return;
+        const found = await Promise.all(others.map(path => readWithDraft(target, path).catch(() => ({ read: null }))));
+        if (!here()) return;
+        runWithInstance(target, () => {
+            others.forEach((path, at) => {
+                const { read, draft } = found[at];
+                if (!read || (read.gone && !draft) || state.openTabs.some(tab => tab.path === path && !isVirtualTab(tab))) return;
+                const tab = draft ? tabFromDraft(path, read, draft) : tabFromRead(path, read);
+                state.openTabs.push(tab);
+                rememberRecentFile(path);
+                emit('file-open', { tab, path, restored: true });
+            });
+            renderTabs();
+            saveState();
+        });
+    }
+
+    /* ---- The card ---- */
+
+    function showProjectNext(next) {
+        hideProjectNext();
+        const isle = shellPart('.cs-editor-isle');
+        if (!isle) return;
+        const id = 'cs-next-' + studioDomId();
+        const card = document.createElement('section');
+        card.className = 'cs-next cs-card';
+        card.setAttribute('aria-labelledby', id);
+        card.innerHTML = `<header><span class="cs-next-sign" aria-hidden="true">${csIcon('check', 15)}</span><h3 id="${id}" role="status"></h3></header>
+            <div class="cs-next-text"></div><div class="cs-next-missing" hidden></div><div class="cs-next-actions"></div>`;
+        const close = studioButton('cs-iconbtn is-small', () => {
+            const focused = card.contains(document.activeElement);
+            hideProjectNext();
+            if (focused) keyboardToEditor();
+        });
+        close.innerHTML = csIcon('close', 14);
+        close.title = tr('desktop.close', 'Close');
+        close.setAttribute('aria-label', close.title);
+        card.firstChild.append(close);
+        card.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            close.click();
+        });
+        isle.append(card);
+        state.projectNext = { ...next, card, busy: '', workspaceId: state.workspaceId, endMissing: null };
+        drawProjectNext(state.projectNext);
+        // The words come after the element, or a screen reader does not read them.
+        const title = next.clone ? tr('codeStudio.nextCloned', '{{name}} is cloned.', { name: next.name }) : tr('codeStudio.nextReady', '{{name}} is ready.', { name: next.name });
+        requestAnimationFrame(() => setText(card.querySelector('h3'), title));
+    }
+
+    function hideProjectNext() {
+        const { projectNext: next } = state;
+        if (!next) return;
+        state.projectNext = null;
+        if (next.endMissing) next.endMissing();
+        next.card.remove();
+    }
+
+    // What keeps the program from starting, and what only its tests from running.
+    function missingForNext({ missing = [], template }) {
+        const known = PROJECT_DIALOG.templateOf(template);
+        const start = known ? missing.filter(tool => known.needs.includes(tool)) : missing;
+        return { start, tests: missing.filter(tool => !start.includes(tool)) };
+    }
+
+    // The sentences below the headline. A command stands in the font of code.
+    function projectNextText(next) {
+        const { clone, entry, run } = next;
+        const lines = [];
+        const command = entry && entry.kind !== 'app' ? entry.command : !entry && run && run.kind !== 'app' ? run.command : '';
+        if (entry && entry.kind === 'app') lines.push([tr('codeStudio.nextApp', 'The app is on your desktop.')]);
+        if (clone && clone.empty) lines.push([tr('codeStudio.nextEmpty', 'The repository is still empty.')]);
+        else if (clone && !command && !entry) lines.push([tr('codeStudio.nextNoEntry', 'Nothing was found that could be started.')]);
+        if (command) lines.push([clone ? tr('codeStudio.nextCloneRuns', 'Starts a program from this repository:') : tr('codeStudio.nextRuns', 'Starts with'), RUNS.cleanLabel(command, 120)]);
+        if (clone && clone.submodules) lines.push([tr('codeStudio.nextSubmodules', 'The repository uses submodules. Their files are not here yet.')]);
+        return lines;
+    }
+
+    function drawProjectNext(next) {
+        const { card, clone, entry, run, test, files = [], waiting } = next;
+        const part = name => card.querySelector('.cs-next-' + name);
+        const lines = projectNextText(next).map(([text, code]) => {
+            const line = document.createElement('p');
+            line.textContent = text;
+            if (code) {
+                const command = document.createElement('code');
+                command.textContent = code;
+                line.append(' ', command);
+            }
+            return line;
+        });
+        part('text').replaceChildren(...lines);
+        part('text').hidden = !lines.length;
+
+        const missing = missingForNext(next);
+        const [tool] = [...missing.start, ...missing.tests];
+        part('missing').hidden = !tool;
+        if (tool !== next.missingShown) {
+            if (next.endMissing) next.endMissing();
+            next.missingShown = tool;
+            const instance = state;
+            next.endMissing = tool ? showMissing(part('missing'), {
+                tool, close: false, project: studioProjects().find(project => project.dir === next.dir) || null,
+                then: bindInstance(instance, () => {
+                    if (state.projectNext !== next) return;
+                    next.missing = next.missing.filter(other => other !== tool);
+                    drawProjectNext(next);
+                })
+            }) : null;
+        }
+
+        const buttons = [];
+        if (!missing.start.length && (entry || run)) {
+            const app = entry ? entry.kind === 'app' : run.kind === 'app';
+            buttons.push({ id: 'start', kind: 'primary', icon: app ? 'external' : 'run', label: app ? tr('codeStudio.nextOpenApp', 'Open the app') : tr('codeStudio.runStart', 'Start'), run: () => startFromCard(next) });
+        }
+        if (test && !missing.start.length && !missing.tests.length) {
+            buttons.push({ id: 'test', icon: 'test', label: isOnlyChecked(next) ? tr('codeStudio.nextCheck', 'Check the program') : tr('codeStudio.nextTest', 'Run tests'), run: () => testFromCard(next) });
+        }
+        if (clone && clone.submodules) buttons.push({ id: 'submodules', icon: 'download', label: tr('codeStudio.nextGetSubmodules', 'Get submodules'), run: () => submodulesFromCard(next) });
+        if (waiting && files.length) buttons.push({ id: 'files', icon: 'file', label: tr('codeStudio.nextOpenFiles', 'Open files'), run: () => filesFromCard(next) });
+        syncChildren(part('actions'), buttons.map(button => ({ key: button.id, ...button })), ({ kind, icon }) => {
+            const element = studioButton(`cs-btn is-small${kind ? ' is-' + kind : ''}`, () => workOnCard(next, element.cardButton));
+            element.innerHTML = `${csIcon(icon, 14)}<span></span>`;
+            return element;
+        }, (element, button) => {
+            element.cardButton = button;
+            element.disabled = !!next.busy;
+            setAttribute(element, 'aria-busy', next.busy === button.id ? 'true' : null);
+            setText(element.lastChild, button.label);
+        });
+        part('actions').hidden = !buttons.length;
+    }
+
+    // One thing at a time. A question that was answered with no leaves the card as it was.
+    async function workOnCard(next, button) {
+        if (next.busy) return;
+        const instance = state;
+        if (!canWrite()) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 4000);
+            return;
+        }
+        next.busy = button.id;
+        drawProjectNext(next);
+        try {
+            await button.run();
+        } catch (err) {
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showOperationError(err));
+        } finally {
+            next.busy = '';
+            if (isLiveInstance(instance) && instance.projectNext === next) runWithInstance(instance, () => drawProjectNext(next));
+        }
+    }
+
+    async function startFromCard(next) {
+        const instance = state;
+        const { dir, run, clone } = next;
+        const entry = next.entry && projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === RUN_ENTRY_MODEL.entryKey(next.entry)) || next.entry;
+        if (entry) selectRunEntry(entry);
+        const started = await (entry ? runEntry(entry) : launchRun({ name: run.name, kind: 'run', command: run.command, dir }));
+        if (!isLiveInstance(instance)) return;
+        const app = entry ? entry.kind === 'app' : run.kind === 'app';
+        if (instance.projectNext === next && (started || app)) runWithInstance(instance, hideProjectNext);
+        // The user has just asked to see the new project. What a clone opens is offered by the ports, as for every program.
+        if (started && !clone) runWithInstance(instance, () => {
+            state.projectPage = { runId: started.id, until: Date.now() + PROJECT_PAGE_MS };
+            openProjectPage();
+        });
+    }
+
+    function openProjectPage() {
+        const { projectPage: page } = state;
+        if (!page) return;
+        const [port] = portsOfRun(page.runId);
+        const run = findRun(page.runId);
+        if (port || Date.now() > page.until || (run && !RUNS.isActive(run))) state.projectPage = null;
+        if (port) openPort(port, { target: 'preview' });
+    }
+
+    // What the server calls its tests is a check of the whole program, no tool with results.
+    function isOnlyChecked({ template }) { return !!(PROJECT_DIALOG.templateOf(template) || {}).checks; }
+
+    function testFromCard(next) {
+        const { dir, name, test } = next;
+        const project = studioProjects().find(other => other.dir === dir);
+        if (project && !isOnlyChecked(next)) return runTests({ project });
+        return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }), kind: 'task', command: test.command, dir });
+    }
+
+    // Their run is on the screen. When it fails, the card offers it again.
+    async function submodulesFromCard(next) {
+        const run = await launchRun({ name: tr('codeStudio.nextSubmodulesRun', 'Submodules of {{name}}', { name: next.name }), kind: 'task', command: CLONE.SUBMODULES, dir: next.dir });
+        if (run) Object.assign(next, { submoduleRun: run.id, clone: { ...next.clone, submodules: false } });
+    }
+
+    async function filesFromCard(next) {
+        next.waiting = false;
+        if (next.entry) selectRunEntry(next.entry);
+        await openProjectFiles(next.files);
+    }
+
+    on('ports', openProjectPage);
+    on('run-start', ({ run }) => {
+        const { projectNext: next } = state;
+        if (!next || !run || run.kind !== 'run') return;
+        const dir = codeStudioDesktopPath(run.cwd || '');
+        if (dir === next.dir || dir.startsWith(next.dir + '/')) hideProjectNext();
+    });
+    on('run-exit', ({ run }) => {
+        openProjectPage();
+        const { projectNext: next } = state;
+        if (!next || !run || next.submoduleRun !== run.id || cloneIsDone(run)) return;
+        next.clone = { ...next.clone, submodules: true };
+        drawProjectNext(next);
+    });
+    on('files-changed', ({ gone = [] }) => {
+        const { projectNext: next } = state;
+        if (next && gone.some(path => FILE_MOVES.isWithin(projectPath(next.dir), path))) hideProjectNext();
+    });
+    // Deleted in the terminal, or by another app.
+    on('projects', () => {
+        const { projectNext: next } = state;
+        if (next && next.entry && !entriesOfProject(next.dir).length) hideProjectNext();
+    });
+    on('workspace', () => {
+        if (state.projectNext && state.projectNext.workspaceId !== state.workspaceId) hideProjectNext();
+        state.projectPage = null;
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/project-start.js */
+    // "New project" on the start page: a card for each template and one for cloning, and below them in one line what else can be
+    // opened or made. The rows of start-lists.js and these are one walk for the arrow keys, see onStartKey() in start.js. In here
+    // they also go to the left and to the right.
+
+    const START_COMMANDS = ['new-file', 'open-file-dialog', 'go-to-file', 'command-palette'];
+
+    registerStartSection({
+        id: 'open', order: 30, column: 'main',
+        render(host) {
+            if (!host.firstChild) {
+                const id = `cs-start-open-${studioDomId()}`;
+                host.innerHTML = `<h3 class="cs-start-heading" id="${id}"></h3><div class="cs-start-cards" role="group" aria-labelledby="${id}"></div>
+                    <div class="cs-start-more" role="group" aria-label="${esc(tr('codeStudio.startOpen', 'Open and create'))}"></div>`;
+                host.addEventListener('keydown', bind(event => onStartCardKey(event, host)));
+            }
+            const [heading, cards, more] = host.children;
+            setText(heading, tr('codeStudio.projectTitle', 'New project'));
+            const items = PROJECT_DIALOG.TEMPLATES.map(template => ({
+                key: template.id, name: runText(template.card), detail: runText(template.short), reason: projectDialogReason(template), run: () => openProjectDialog({ template: template.id })
+            }));
+            items.push({
+                key: PROJECT_CLONE, name: tr('codeStudio.projectCloneCard', 'Clone'), detail: tr('codeStudio.projectCloneShort', 'Paste a Git address'), reason: projectDialogReason(), run: () => openProjectDialog({ clone: true })
+            });
+            syncChildren(cards, items, () => createStartCard('cs-start-row cs-start-card', '<b></b><span></span>'), (card, item) => {
+                setText(card.firstChild, item.name);
+                setText(card.lastChild, item.detail);
+                updateStartCard(card, { ...item, title: item.reason });
+            });
+            const commands = START_COMMANDS.filter(id => commandTable.has(id)).map(id => ({
+                key: id, name: commandLabel(id), icon: commandTable.get(id).icon, shortcut: commandTable.get(id).shortcut, title: [commandTitle(id), commandReason(id)].filter(Boolean).join('\n'), reason: commandReason(id), run: () => runCommand(id)
+            }));
+            syncChildren(more, commands, ({ icon }) => createStartCard('cs-start-row cs-start-command', `${csIcon(icon, 14)}<span></span><kbd class="cs-kbd"></kbd>`), (button, item) => {
+                setText(button.children[1], item.name);
+                setText(button.lastChild, item.shortcut ? shortcutText(item.shortcut) : '');
+                button.lastChild.hidden = !item.shortcut;
+                updateStartCard(button, item);
+            });
+            [cards, more].forEach(group => keepOneTabStop(group, '.cs-start-row', '[tabindex="0"]'));
+            return true;
+        }
+    });
+
+    function createStartCard(className, markup) {
+        const card = studioButton(className, () => {
+            const { reason, run } = card.startItem;
+            if (reason) flashStatus(reason, 4000);
+            else run();
+        });
+        card.innerHTML = markup;
+        return card;
+    }
+
+    function updateStartCard(card, item) {
+        card.startItem = item;
+        setAttribute(card, 'title', item.title || null);
+        setAttribute(card, 'aria-disabled', item.reason ? 'true' : null);
+    }
+
+    // Left and right one after the other, up and down to what lies above or below. At the edges the page goes on.
+    function onStartCardKey(event, host) {
+        const from = event.target.closest('.cs-start-row');
+        if (!from || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !/^Arrow/.test(event.key)) return;
+        const own = Array.from(host.querySelectorAll('.cs-start-row'));
+        const at = own.indexOf(from);
+        let target = null;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') target = own[at + (event.key === 'ArrowRight' ? 1 : -1)];
+        else {
+            const place = element => element.getBoundingClientRect();
+            const { left, width, top } = place(from);
+            const down = event.key === 'ArrowDown';
+            const beyond = own.filter(element => (down ? place(element).top > top + 2 : place(element).top < top - 2));
+            const line = beyond.length ? (down ? Math.min : Math.max)(...beyond.map(element => place(element).top)) : 0;
+            const middle = left + width / 2;
+            const near = element => Math.abs(place(element).left + place(element).width / 2 - middle);
+            target = beyond.filter(element => Math.abs(place(element).top - line) <= 2).sort((a, b) => near(a) - near(b))[0];
+            if (!target) {
+                // The rows before and after this section.
+                const all = Array.from(state.startPage.element.querySelectorAll('.cs-start-row')).filter(element => element.getClientRects().length);
+                target = all[down ? all.indexOf(own[own.length - 1]) + 1 : all.indexOf(own[0]) - 1];
+            }
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        if (!target) return;
+        target.focus();
+        keepOneTabStop(target.parentElement, '.cs-start-row', '.cs-start-row');
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/publish-model.js */
@@ -67238,8 +69297,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             <p class="cs-publish-hint">${esc(tr('codeStudio.publishHint', 'The name and the rights are in manifest.json. Have a look at it if you did not write the file yourself.'))}
                 <button type="button" class="cs-run-link" data-publish-manifest>${esc(tr('codeStudio.publishManifest', 'Open manifest.json'))}</button></p>
             <p class="cs-publish-locked" role="status" data-publish-locked hidden>${csIcon('lock', 14)}<span>${esc(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'))}</span></p>
-            <div class="cs-modal-actions"><button type="button" class="cs-btn is-primary" data-publish><span>${esc(open ? tr('codeStudio.runPublishApp', 'Publish and open') : tr('codeStudio.gitPublishShort', 'Publish'))}</span></button>
-                <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`;
+            <div class="cs-modal-actions"><button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                <button type="button" class="cs-btn is-primary" data-publish><span>${esc(open ? tr('codeStudio.runPublishApp', 'Publish and open') : tr('codeStudio.gitPublishShort', 'Publish'))}</span></button></div>`;
     }
 
     // More rows than fit are scrolled, also with the keyboard.
@@ -68477,8 +70536,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/start-lists.js */
-    // The lists of the start page: the files used last, what can be opened, what can be run, the workspaces and the tasks in
-    // the code. A list without content is not there. Every render function may run again at any time and changes only what is
+    // The lists of the start page: the files used last, what can be run, the workspaces and the tasks in the code. A list
+    // without content is not there. Every render function may run again at any time and changes only what is
     // different, so a row keeps the focus.
 
     const START_RECENT = 6;
@@ -68526,7 +70585,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         row.classList.toggle('has-detail', !!item.detail);
         detail.classList.toggle('is-code', !!item.code);
         setText(end, item.end || '');
-        end.classList.toggle('cs-kbd', !!item.keys);
         setAttribute(row, 'title', [item.title, item.reason].filter(Boolean).join('\n'));
         setAttribute(row, 'aria-label', [item.tag, item.name, item.detail, item.end].filter(Boolean).join(', '));
         setAttribute(row, 'aria-current', item.current ? 'true' : null);
@@ -68584,16 +70642,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (lost) keyboardToEditor();
         });
     }
-
-    /* ---- Opening something else ---- */
-
-    registerStartSection({
-        id: 'open', order: 30, column: 'main',
-        render: host => drawStartList(host, tr('codeStudio.startOpen', 'Open and create'), ['new-file', 'open-file-dialog', 'go-to-file', 'command-palette'].filter(id => commandTable.has(id)).map(id => {
-            const { icon, shortcut } = commandTable.get(id);
-            return { key: id, plain: true, icon, name: commandLabel(id), end: shortcut ? shortcutText(shortcut) : '', keys: !!shortcut, title: commandTitle(id), reason: commandReason(id), run: () => runCommand(id) };
-        }))
-    });
 
     /* ---- What can be run ---- */
 

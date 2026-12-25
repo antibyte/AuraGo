@@ -299,7 +299,7 @@ func TestCodeStudioPublishTroubleBrowser(t *testing.T) {
 		const strange=/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 		const buttons=[...box.querySelectorAll('.cs-modal-actions button')].map(b=>b.getBoundingClientRect());
 		const got={title:box.querySelector('h2').textContent,name:name.textContent,high:name.getBoundingClientRect().height,line,strange:strange.test(box.innerText.replaceAll('\n','')),marks:box.querySelectorAll('img,b,[onclick]').length,
-			inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&box.scrollWidth<=box.clientWidth,buttons:buttons.every(b=>b.height>=44&&b.bottom<=innerHeight)&&buttons[0].bottom<=buttons[1].top};
+			inside:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&box.scrollWidth<=box.clientWidth,buttons:buttons.every(b=>b.height>=44&&b.bottom<=innerHeight)&&buttons[1].bottom<=buttons[0].top};
 		return {ok:got.title===csInner('tr')('codeStudio.publishTitle','Publish app?')&&got.name.length<60&&got.high<line*1.6&&!got.strange&&!got.marks&&got.inside&&got.buttons&&!window.hacked&&/^[„“"«]/.test(got.name),...got};
 	}`)
 	d.page.MustSetViewport(1440, 920, 1, false)
