@@ -131,7 +131,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   computer and its folder side.
 - `preview-model.js`, `preview.js`, `preview-view.js`, `preview-sources.js` - The HTML preview and what else its dock can show.
 - `start.js`, `start-lists.js`, `start-model.js` - The start page: headline, field for Aura and keyboard; its
-  lists; its sentences and tasks without DOM.
+  lists; its sentences and tasks without DOM. "New project" on it is in `project-start.js`.
 - `settings.js`, `settings-view.js`, `settings-appearance.js`, `settings-ai.js`, `format.js` - Stored settings and
   their effect; the settings tab with search, reset and simple rows; theme cards, code sample and the command "Color theme"; the
   model of Aura and what she may read; formatting a document.

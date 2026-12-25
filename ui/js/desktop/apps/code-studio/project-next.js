@@ -1,6 +1,6 @@
     // What comes after a project was made or cloned: its files are open, its start entry is chosen, and a card in the lower right
-    // corner of the editor says what one can do now. Nothing starts by itself, and nothing from a clone runs before the question
-    // of run-ask.js. For the dialog and the clones:
+    // corner of the editor says what one can do now. Nothing starts by itself. For a clone it says that the program comes from
+    // there and shows its command, and an entry of its run.json is asked about by run-ask.js. For the dialog and the clones:
     //   openNewProject(answer, { quiet })       the answer of POST /projects. With only { name, dir, template } it finds out the
     //                                           rest. quiet: the user has gone on with something else, so nothing comes in front
     //   openClonedProject(run, { quiet, address })
@@ -267,9 +267,10 @@
         return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }), kind: 'task', command: test.command, dir });
     }
 
+    // Their run is on the screen. When it fails, the card offers it again.
     async function submodulesFromCard(next) {
         const run = await launchRun({ name: tr('codeStudio.nextSubmodulesRun', 'Submodules of {{name}}', { name: next.name }), kind: 'task', command: CLONE.SUBMODULES, dir: next.dir });
-        if (run) next.clone = { ...next.clone, submodules: false };
+        if (run) Object.assign(next, { submoduleRun: run.id, clone: { ...next.clone, submodules: false } });
     }
 
     async function filesFromCard(next) {
@@ -285,7 +286,13 @@
         const dir = codeStudioDesktopPath(run.cwd || '');
         if (dir === next.dir || dir.startsWith(next.dir + '/')) hideProjectNext();
     });
-    on('run-exit', openProjectPage);
+    on('run-exit', ({ run }) => {
+        openProjectPage();
+        const { projectNext: next } = state;
+        if (!next || !run || next.submoduleRun !== run.id || cloneIsDone(run)) return;
+        next.clone = { ...next.clone, submodules: true };
+        drawProjectNext(next);
+    });
     on('files-changed', ({ gone = [] }) => {
         const { projectNext: next } = state;
         if (next && gone.some(path => FILE_MOVES.isWithin(projectPath(next.dir), path))) hideProjectNext();

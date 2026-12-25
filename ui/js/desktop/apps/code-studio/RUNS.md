@@ -28,8 +28,12 @@ Each head comment names what the part offers to others. Models have no DOM and a
   events for every tool. `test-helpers.js`, `test-helpers-python.js` - The programs that report from inside the tools.
 - `test-model.js`, `tests-*.js` - The list of tests, view, results and signs in the editor.
 - `port-model.js`, `ports.js`, `ports-view.js`, `port-preview.js` - Ports of the programs and their pages in the preview.
-- `project-dialog*.js`, `template-samples.js`, `clone-model.js`, `clone-form.js`, `project-next.js`, `publish-model.js`,
-  `publish.js` - New projects, clones, publishing as an app.
+- `project-dialog.js`, `project-form.js`, `project-dialog-model.js`, `template-samples.js` - The dialog "New project" with its list
+  and footer; the form for a template and its picture; templates, names, folders and errors; what the running templates print.
+- `clone-form.js`, `clone-watch.js`, `clone-model.js` - The form for a repository and its progress; clones that go on without the
+  form, in the status bar and to their end; addresses, Git's output and the next step for every code.
+- `project-next.js` - What follows both: files, start entry and the card. `project-start.js` - "New project" on the start page.
+- `publish-model.js`, `publish.js` - Publishing as an app.
 
 A part that is not finished answers with `sayNotAvailable()`, and its commands are grey with "Not available yet".
 
@@ -96,6 +100,27 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   their commands, versions and exit codes; record in the image with `--network none`.
 - A long run is read by `createTestFeed`: at most one portion of a few milliseconds in each picture of the page, the rest belongs to
   the editor. Verify `node --test` for `test-*.test.cjs`, on Windows and in the image, which has pytest.
+
+### New projects and clones
+
+- The page judges names, folders and addresses like the server. The rules, the tools and the permissions of the templates stand in
+  `project-dialog-model.js`; `ui/code_studio_templates_contract_test.go` compares them with the code of the server. Whoever creates
+  the desktop app agrees to its permissions, so `APP_PERMISSIONS` names every one of them.
+- Pictures are never drawn from memory: `scripts/code-studio-template-samples.mjs` makes them and `template-samples.js` from running
+  templates. Do that again after a change to a template.
+- An error stands at the field it belongs to (`fieldOfError`, `nextStep`) and takes nothing that was typed; so do another template and
+  closing the dialog. When it is not certain whether a project was made, the dialog looks for its folder and says what is true.
+- An address with a password is refused in the page and never sent. The field is the only place that has it: drafts, notices, the
+  status bar and the browser's storage get `keepable()`.
+- A clone is a run. The dialog only watches it: closing, another window and a reload end nothing, and `cloneWatches()` reads each one
+  once. `createProgress` takes the percent and the size from Git's lines; an unknown line only becomes the last line. Its row shows
+  `git clone <address> <folder>` (`nameCloneRun`), not the script of the server.
+- Commands for a login or a host key come into the terminal with `prepareInTerminal` and wait for Enter, with the way back beside
+  them. There is no quick way past a changed host key.
+- Nothing of a project or a clone starts by itself. The card shows the command, for a clone also that it comes from the repository, and
+  goes with the first start. What was made while nobody looked comes in front only after "Open files".
+- Verify `TestCodeStudio{NewProject,Clone,StartPage}Browser`, `TestCodeStudioTemplate*`, `TestCodeStudioProjectNames*` and
+  `node --test` for `project-dialog-model` and `clone-model`. Recordings of real clones: `ui/testdata/code-studio-clone`.
 
 ### Shells
 

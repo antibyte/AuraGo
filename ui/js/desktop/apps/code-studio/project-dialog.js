@@ -219,7 +219,12 @@
             }
             setText(element.lastChild, button.label);
         });
-        keepProjectFocus(dialog);
+        // A field that is just being left draws the form as well. Only when the keyboard has arrived somewhere it is certain
+        // whether somebody has to look after it.
+        if (!dialog.focusTimer) dialog.focusTimer = setTimeout(bindInstance(dialog.instance, () => {
+            dialog.focusTimer = 0;
+            keepProjectFocus(dialog);
+        }), 0);
     }
 
     function drawProjectTrouble(host, trouble) {
