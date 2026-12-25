@@ -3,7 +3,7 @@
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
-        'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
+        'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'sealed-values', 'lsp', 'symbols',
         'files-changed', 'ai', 'checkpoint']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.

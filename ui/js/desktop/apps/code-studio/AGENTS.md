@@ -36,8 +36,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `document-files.js` reads, saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be read or
   saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and `tab-restore.js` brings
   the tabs back.
-- `drafts.js`, `drafts-model.js`, `drafts-settings.js` - Copies of unsaved text in the browser, their rules without DOM, and
-  their rows in the settings. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
+- `drafts.js`, `drafts-store.js`, `drafts-model.js`, `drafts-settings.js` - Copies of unsaved text in the browser, where they lie, their rules
+  without DOM, and their rows in the settings. `sealing.js` and `seal-model.js` have the key and lock them, `sealed-values.js` and
+  `session-names-model.js` do so with small values that name files. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
   move, go or are replaced, `desktop-files.js` opens files that come from the desktop.
 - `container-start-model.js`, `container-start.js` - What the server says about the container and what follows from it;
   the one start for all windows, requests and connections that wait for it, its question and its notes.
@@ -167,7 +168,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 ### Unsaved text
 
 What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_test.go` and `ui/code_studio_drafts_browser_test.go`
-(one test for each way in which it once did), and `drafts-model.test.cjs`.
+(one test for each way in which it once did), `ui/code_studio_sealed_browser_test.go`, and `{drafts,seal,session-names}-model.test.cjs`.
 
 - Whoever asks first and waits afterwards compares again after the wait. `textMayGo(target, which, options)` in `closing.js` does
   it for every way out (tab, tabs, window, workspace): it waits for `tabWork(tab)` (saves, format, rename), says so after 300 ms,
@@ -178,8 +179,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
   the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
 - Only `applyTabChanges()` in `tab-doc.js` changes the text of a tab, so marks, draft and auto save follow, on screen or not.
-- Drafts (`drafts.js`): every unsaved tab, commit message and message to Aura, also the one that waits while a commit is corrected, has a copy in
-  the IndexedDB `aurago.codeStudio.drafts`: one second after the last key, every five seconds while somebody types on, and when the
+- Nothing that somebody typed and no name of a file, project or command lies readable in the browser. The key comes from
+  `GET /api/code-studio/drafts/key` after signing in and stays in the memory of the page. A new thing to remember goes through
+  `sealedValue()`; ids, sizes and switches may stay readable. `TestCodeStudioKeptTextIsLockedBrowser` reads everything that lies there.
+  - No key (plain http, no vault, read-only desktop, signed out): the page has everything as long as it lives, the settings say why, and the browser
+    asks before the page goes. `sealTrouble()` has the reason. Storing it readable instead is never the way out.
+  - WebCrypto answers later, and a page that is being left has no later. `sealNow()` therefore writes with bytes made beforehand, each used once.
+- Drafts (`drafts.js`): every unsaved tab, commit message and message to Aura, also the one that waits while a commit is corrected, has a locked
+  copy in the IndexedDB `aurago.codeStudio.drafts`: one second after the last key, every five seconds while somebody types on, and when the
   page is hidden or left. The database can lose what it has not confirmed by then, so that also goes into `localStorage`, from where
   `listDrafts()` takes it. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
@@ -189,10 +196,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - Each page (tab of the browser) writes copies of its own. Before it takes, replaces or deletes one of another page it asks over a
     `BroadcastChannel` whether the text is on screen there. Of texts nobody shows, the one of this page comes back, else the
     last typed one.
-  - They stay in this browser when somebody signs out. The settings have a switch, the number and size, and "Delete all drafts".
-  - Only pages with AuraGo's origin can read them. Generated apps, widgets, previews and players run in a sandbox without
+  - What this key does not open is ignored, goes after its 30 days, and is counted in the settings, which have a switch and "Delete all drafts".
+  - Only pages with AuraGo's origin get the key. Generated apps, widgets, previews and players run in a sandbox without
     `allow-same-origin` or on another port. Keep it that way: a frame with foreign code and this origin could read every draft.
-  - Without a storage everything works; `draftStore.trouble` and one line in the settings say so.
 - A file with two looks (`viewer-source.js`, `beside.js`) keeps its text as well. `openAsPicture()` asks with `textMayGo()`, `openAsText()` reads
   a file only when the tab has no text yet. An SVG with a draft comes back as text (`readWithDraft`). The page beside a text holds nothing of its
   own: it goes without a question, stays while the text stays, and a file has one at most. Verify
@@ -293,12 +299,12 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ### Workspace, session and start
 
-- `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its tabs, split, docks, open folders and recent files
-  (`session-model.js`, no DOM; `session.js`). Each tab of the browser has its own copy in `sessionStorage`, which it reads first;
+- `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its docks, and the locked `...workspaceSessions.names` its tabs, split, open
+  folders and recent files (`session-model.js`, no DOM; `session.js`). Each tab of the browser has its own copy in `sessionStorage`, which it reads first;
   `localStorage` is what a new tab starts with. An own copy that cannot be written goes, or it would hide the newer one. After a
   reload each window has its workspace again (`aurago.codeStudio.windows`). A full storage is said once.
-  `aurago.codeStudio.state.v2` keeps what all share: code size, run entries, project names and the last docks, with which a new
-  workspace starts. `saveState()` leaves the stored session alone until the workspace is open and writes only its own changes.
+  `aurago.codeStudio.state.v2` keeps what all share: code size and the last docks, with which a new workspace starts; run entries and
+  project names are in the locked `aurago.codeStudio.projects`. `saveState()` leaves the stored session alone until the workspace is open and writes only its own changes.
 - Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so none
   writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the workspace: change
   them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Verify `session-pages.test.cjs`.

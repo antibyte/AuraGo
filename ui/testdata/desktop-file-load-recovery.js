@@ -136,8 +136,8 @@ async docxBase64 => {
             await api.writeFile('/workspace/missing.go', 'package main\n');
             await CodeStudioApp.openFile('/workspace/main.go', true, id);
             await CodeStudioApp.openFile('/workspace/missing.go', true, id);
-            const remembered = JSON.parse(localStorage.getItem('aurago.codeStudio.state.v2'));
-            check(remembered.openTabs[remembered.activeTabIndex]?.path === '/workspace/missing.go', 'Code Studio did not remember its open files');
+            const remembered = (await csKept.sessions()).local;
+            check(remembered.openTabs[remembered.activeTabIndex] === '/workspace/missing.go', 'Code Studio did not remember its open files');
             await api.deletePath('/workspace/missing.go');
             await CodeStudioApp.render(csState().root, id, {...csState().context, path: '/workspace/missing.go'});
             await wait(() => csState().booted && csRoot()?.querySelector('.cs-tree-item'));

@@ -24,12 +24,13 @@ import (
 // answers that wait until the test lets them go, and failures on demand. It lives outside of the page, so that a page can
 // be loaded again or crash while the files stay.
 type codeStudioTextLab struct {
-	t     *testing.T
-	page  *rod.Page
-	mu    sync.Mutex
-	files map[string]map[string]string
-	gates []*codeStudioGate
-	sent  []string
+	t       *testing.T
+	page    *rod.Page
+	fixture *codeStudioFixtureBackend
+	mu      sync.Mutex
+	files   map[string]map[string]string
+	gates   []*codeStudioGate
+	sent    []string
 	// Old versions of /workspace/go.mod for the timeline: id and text.
 	versions map[string]string
 }
@@ -53,9 +54,8 @@ func newCodeStudioTextLab(t *testing.T) *codeStudioTextLab {
 		},
 		codeStudioLabRemote: {"/workspace/README.md": "# The other computer\n", "/workspace/remote.txt": "remote\n"},
 	}}
-	page, _ := newCodeStudioBrowserOver(t, lab.over)
+	lab.page, lab.fixture = newCodeStudioBrowserOver(t, lab.over)
 	t.Cleanup(lab.letAllGo)
-	lab.page = page
 	lab.ready(1)
 	return lab
 }
@@ -85,7 +85,7 @@ func labTime(text string) time.Time {
 func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		route, ok := strings.CutPrefix(r.URL.Path, "/api/code-studio/")
-		if !ok || route == "terminal" || route == "lsp" || route == "status" {
+		if !ok || route == "terminal" || route == "lsp" || route == "status" || route == "drafts/key" {
 			next.ServeHTTP(w, r)
 			return
 		}

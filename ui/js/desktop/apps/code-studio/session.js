@@ -6,6 +6,10 @@
 
     const SESSION_MODEL = window.CodeStudioSessionModel;
     const SESSION_REST_MS = 400; // Opening folders comes in bursts.
+    // The names of files and projects in all of this are locked, see sealed-values.js.
+    const sessionsOf = { browser: sealedSessions('browser'), page: sealedSessions('page') };
+    const PROJECT_NAMES = ['runEntries', 'projectNames'];
+    const projectValues = sealedValue('browser', 'aurago.codeStudio.projects', { late: (own, stored) => Object.fromEntries(PROJECT_NAMES.map(name => [name, { ...stored[name], ...own[name] }])) });
 
     /* ---- This tab of the browser ---- */
 
@@ -18,16 +22,16 @@
         try { return window.sessionStorage; } catch (_) { return null; }
     }
 
-    function readSession(id, place) { return SESSION_MODEL.read(pageStorage(), id, place) || SESSION_MODEL.read(localStorage, id, place); }
+    function readSession(id, place) { return SESSION_MODEL.read(sessionsOf.page, id, place) || SESSION_MODEL.read(sessionsOf.browser, id, place); }
 
     // An own copy that cannot be written any more goes: it would hide the newer shared one. Tells whether that one is kept.
     function writeSession(id, place, session) {
-        const own = pageStorage();
+        const own = sessionsOf.page;
         if (!SESSION_MODEL.write(own, id, place, session)) SESSION_MODEL.forget(own, id);
-        return SESSION_MODEL.write(localStorage, id, place, session);
+        return SESSION_MODEL.write(sessionsOf.browser, id, place, session);
     }
 
-    function forgetSessions(id) { [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.forget(storage, id)); }
+    function forgetSessions(id) { Object.values(sessionsOf).forEach(storage => SESSION_MODEL.forget(storage, id)); }
 
     function lastWorkspace() { return WS_MODEL.knowsActive(pageStorage()) ? WS_MODEL.readActive(pageStorage()) : WS_MODEL.readActive(localStorage); }
 
@@ -78,7 +82,7 @@
         state.sessionPlace = 0;
         if (!free) return;
         workspaceWindows(id).filter(instance => instance.sessionPlace > free).sort((a, b) => a.sessionPlace - b.sessionPlace).forEach(instance => {
-            [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.swapPlaces(storage, id, free, instance.sessionPlace));
+            Object.values(sessionsOf).forEach(storage => SESSION_MODEL.swapPlaces(storage, id, free, instance.sessionPlace));
             [free, instance.sessionPlace] = [instance.sessionPlace, free];
         });
     }
@@ -108,12 +112,13 @@
         state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);
         state.layoutMode = LAYOUT_MODEL.mode(width);
         if (startsWithPage(session) && !state.launchPaths.length) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
-        takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
+        takeRecentFiles(state, SESSION_MODEL.readRecent(sessionsOf.browser, state.sessionWorkspace));
         state.expandedDirs = new FolderSet(bind(scheduleSessionSave));
         // Only a size the user chose is stored; the standard follows the updates of the app.
         state.editorFontSize = saved.editorZoomExplicit === true ? clampEditorFontSize(saved.editorFontSize) : DEFAULT_EDITOR_FONT_SIZE;
-        state.runEntries = valuesByWorkspace(saved.runEntries);
-        state.projectNames = valuesByWorkspace(saved.projectNames);
+        // Older builds kept them beside the docks.
+        if (!projectValues.get() && PROJECT_NAMES.some(name => saved[name])) projectValues.set(Object.fromEntries(PROJECT_NAMES.map(name => [name, valuesByWorkspace(saved[name])])));
+        takeProjectValues();
         watchCodeText();
         state.fontSizeShown = state.editorFontSize;
         registerDisposer(() => runWithInstance(instance, () => {
@@ -133,11 +138,17 @@
         return values && typeof values === 'object' && !Array.isArray(values) ? Object.assign({}, values) : {};
     }
 
+    // What Run runs, and what the projects are called.
+    function takeProjectValues() {
+        const kept = projectValues.get() || {};
+        PROJECT_NAMES.forEach(name => { state[name] = valuesByWorkspace(kept[name]); });
+    }
+
     // Older builds kept the tabs of the container beside the arrangement of the docks.
     function takeOldTabs(saved) {
-        if (!Array.isArray(saved.openTabs) || SESSION_MODEL.read(localStorage, WS_MODEL.LOCAL_ID)) return;
-        SESSION_MODEL.write(localStorage, WS_MODEL.LOCAL_ID, 1, saved);
-        SESSION_MODEL.changeRecent(localStorage, WS_MODEL.LOCAL_ID, () => saved.recentFiles || []);
+        if (!Array.isArray(saved.openTabs) || SESSION_MODEL.read(sessionsOf.browser, WS_MODEL.LOCAL_ID)) return;
+        SESSION_MODEL.write(sessionsOf.browser, WS_MODEL.LOCAL_ID, 1, saved);
+        SESSION_MODEL.changeRecent(sessionsOf.browser, WS_MODEL.LOCAL_ID, () => saved.recentFiles || []);
     }
 
     // The window shows this workspace now: its tabs, docks, folders and files used last. At the start loadState() has taken
@@ -160,7 +171,7 @@
         restoreDiffs(session && session.diffs); // Their places count the tabs beside a text.
         if (session && session.diffMode) state.diffMode = session.diffMode;
         state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
-        takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
+        takeRecentFiles(state, SESSION_MODEL.readRecent(sessionsOf.browser, id));
         restoreSplitPreference(session && session.split);
         restoreAuraConversation(session && session.conversation);
         if (!arrives) return;
@@ -177,24 +188,30 @@
         clearTimeout(state.sessionTimer);
         state.sessionTimer = 0;
         state.saveWaits = !state.booted;
-        if (state.booted) saveWorkspaceSession();
+        if (state.booted) {
+            saveWorkspaceSession();
+            saveProjectValues();
+        }
         shareEditorFontSize();
-        const stored = LAYOUT_MODEL.readState(localStorage, 0) || {};
         const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
-        // Another window may have changed what belongs to its own workspace.
-        for (const name of ['runEntries', 'projectNames']) {
-            const values = valuesByWorkspace(stored[name]);
-            const own = state[name][state.workspaceId];
-            if (own) values[state.workspaceId] = own;
-            else delete values[state.workspaceId];
-            if (Object.keys(values).length) payload[name] = values;
-        }
         try {
             localStorage.setItem(LAYOUT_MODEL.STATE_KEY, JSON.stringify(payload));
         } catch (_) {
             sayNothingIsKept();
         }
+    }
+
+    // Another window may have changed what belongs to its own workspace.
+    function saveProjectValues() {
+        const stored = projectValues.get() || {};
+        const values = Object.fromEntries(PROJECT_NAMES.map(name => {
+            const { [state.workspaceId]: _before, ...others } = valuesByWorkspace(stored[name]);
+            const own = state[name][state.workspaceId];
+            return [name, own ? { ...others, [state.workspaceId]: own } : others];
+        }));
+        const text = JSON.stringify(values);
+        if (text !== JSON.stringify({ runEntries: stored.runEntries || {}, projectNames: stored.projectNames || {} })) projectValues.set(values);
     }
 
     // The storage of the browser is full or switched off. Said once, because every change would say it again.
@@ -302,7 +319,7 @@
 
     // They belong to the workspace: every window of it shows the change.
     function changeRecentFiles(change) {
-        const list = SESSION_MODEL.changeRecent(localStorage, state.sessionWorkspace, change);
+        const list = SESSION_MODEL.changeRecent(sessionsOf.browser, state.sessionWorkspace, change);
         workspaceWindows().forEach(instance => runWithInstance(instance, () => {
             takeRecentFiles(state, list);
             refreshStartPage('recent');
@@ -329,10 +346,7 @@
     });
 
     // Another page of the desktop used a file.
-    window.addEventListener('storage', event => {
-        if (event.key !== SESSION_MODEL.SESSIONS_KEY || event.storageArea !== localStorage) return;
-        instances.forEach(instance => runWithInstance(instance, () => {
-            takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
-            refreshStartPage('recent');
-        }));
+    on('sealed-values', () => {
+        takeRecentFiles(state, SESSION_MODEL.readRecent(sessionsOf.browser, state.sessionWorkspace));
+        refreshStartPage('recent');
     });

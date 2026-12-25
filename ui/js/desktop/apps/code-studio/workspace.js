@@ -216,7 +216,7 @@
         if (!isLiveInstance(target)) return;
         addDisposer(target, () => workspaceClearRetry(target));
         const wanted = target.sessionWorkspace;
-        await workspaceLoadList(target);
+        await Promise.all([workspaceLoadList(target), sealedValuesKnown()]);
         if (!isLiveInstance(target)) return;
         const saved = wanted !== WS_MODEL.LOCAL_ID ? (target.workspaces || []).find(ws => ws.id === wanted) : null;
         runWithInstance(target, () => {
@@ -227,6 +227,7 @@
             } else if (wanted !== WS_MODEL.LOCAL_ID) {
                 rememberWorkspace(WS_MODEL.LOCAL_ID);
             }
+            takeProjectValues();
             applyWorkspaceSession(target.workspaceId);
             renderTabs();
             if (saved) coverEditor(tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(saved) }));

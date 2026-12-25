@@ -79,7 +79,7 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		picker().querySelector('[data-pin]').click();
 		filter('');
 		await tick();
-		const session=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')).local;
+		const session=(await csKept.sessions()).local;
 		return target.openTabs[0].pinned && current()===active && current().view===view
 			&& session.pinnedTabs.join()==='/workspace/src/app.js' && !JSON.stringify(session).includes('draft');
 	`)

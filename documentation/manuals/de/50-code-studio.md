@@ -198,14 +198,18 @@ Ein Punkt am Tab bedeutet: noch nicht gespeichert. Hat sich eine Datei auf der F
 
 ### Ungespeicherter Text
 
-Stürzt der Browser ab oder lädst du die Seite neu, ist dein Text wieder da: Der Browser hebt etwa eine Sekunde nach dem Tippen eine Kopie
-auf, auch von der Nachricht für einen Commit. Der Text kommt als ungespeichert zurück, und eine Meldung bietet **Verwerfen** an. Hat sich die
+Stürzt der Browser ab oder lädst du die Seite neu, ist dein Text wieder da: Der Browser hebt etwa eine Sekunde nach dem Tippen eine
+verschlüsselte Kopie auf, auch von der Nachricht für einen Commit. Der Text kommt als ungespeichert zurück, und eine Meldung bietet **Verwerfen** an. Hat sich die
 Datei inzwischen geändert, fragt dich Code Studio wie sonst auch.
 
 - Die Kopien liegen nur in diesem Browser. Sie verschwinden, sobald du speicherst oder verwirfst, spätestens nach 30 Tagen. Zusammen
   belegen sie höchstens 50 MB, dann gehen die ältesten zuerst.
-- Beim Abmelden bleiben sie erhalten. An einem fremden Computer löschst du sie vorher: **Einstellungen → Dateien → Alle Entwürfe löschen**.
-  Dort schaltest du sie auch ab.
+- Lesen lassen sie sich nur, solange du angemeldet bist: Den Schlüssel gibt AuraGo erst nach der Anmeldung heraus, und der Browser speichert
+  ihn nicht. Auch die Namen deiner offenen Dateien liegen verschlüsselt. Nach dem Abmelden bleiben die Kopien liegen und sind nach der
+  nächsten Anmeldung wieder da. Unter **Einstellungen → Dateien** löschst du sie alle oder schaltest sie ab.
+- Ohne Verschlüsselung hebt der Browser nichts auf. Das ist so, wenn du AuraGo in deinem Netzwerk über `http://` statt `https://` öffnest,
+  wenn AuraGo keinen Tresor hat und solange der Virtual Desktop schreibgeschützt ist. Dein Text und deine offenen Tabs bleiben dann nur, bis
+  du die Seite verlässt. Die Einstellungen nennen den Grund, und der Browser fragt vor dem Verlassen nach.
 - Dateien mit Geheimnissen, etwa `.env` oder private Schlüssel, bekommen **keine** Kopie. Speichere sie, bevor du die Seite verlässt.
 - In einem privaten Fenster hebt der Browser nichts auf. Die Einstellungen sagen es dir.
 
@@ -436,8 +440,8 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
   Dateien. Ein Shell-Befehl, den Aura ausführt, kann sie trotzdem ausgeben. Was sie nie sehen darf, gehört nicht in den
   Arbeitsbereich.
 - **Zugangsdaten** für SSH liegen im Tresor von AuraGo, nicht im Browser.
-- **Ungespeicherter Text** liegt als Kopie in deinem Browser (siehe [Ungespeicherter Text](#ungespeicherter-text)). Wer deinen Browser
-  benutzt, kann ihn lesen.
+- **Ungespeicherter Text** liegt als verschlüsselte Kopie in deinem Browser (siehe [Ungespeicherter Text](#ungespeicherter-text)). Wer deinen
+  Browser benutzt, kann ihn nur lesen, wenn du noch angemeldet bist.
 - **Schreibgeschützt:** In einem schreibgeschützten Virtual Desktop kannst du lesen und suchen. Speichern, Terminal, Ausführen, Aura und
   alles, was Git ändert, sind gesperrt.
 
