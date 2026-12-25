@@ -295,16 +295,18 @@ func TestCodeStudioProjectsForTheDesktopNeedAdmin(t *testing.T) {
 	for _, tc := range []struct {
 		route, body string
 		scopes      []string
+		off         bool
 		readOnly    bool
 		want        string
 	}{
-		{"/publish", "{", []string{desktopScopeRead, desktopScopeWrite}, false, "desktop_scope_required"},
-		{"/publish", "{", []string{desktopScopeAdmin}, true, "desktop_readonly"},
-		{"/publish", "{", []string{desktopScopeAdmin}, false, "invalid_request"},
-		{"", `{"template":"desktop-app","name":"app"}`, []string{desktopScopeRead, desktopScopeWrite}, false, "desktop_scope_required"},
-		{"", `{"template":"nothing","name":"app"}`, []string{desktopScopeRead, desktopScopeWrite}, false, "template_unknown"},
+		{"/publish", "{", []string{desktopScopeRead, desktopScopeWrite}, false, false, "desktop_scope_required"},
+		{"/publish", "{", []string{desktopScopeAdmin}, false, true, "desktop_readonly"},
+		{"/publish", "{", []string{desktopScopeAdmin}, false, false, "invalid_request"},
+		{"", `{"template":"desktop-app","name":"app"}`, []string{desktopScopeRead, desktopScopeWrite}, false, false, "desktop_scope_required"},
+		{"", `{"template":"nothing","name":"app"}`, []string{desktopScopeRead, desktopScopeWrite}, false, false, "template_unknown"},
+		{"", `{"template":"nothing","name":"app"}`, []string{desktopScopeRead, desktopScopeWrite}, true, false, "desktop_disabled"},
 	} {
-		s.Cfg.VirtualDesktop.ReadOnly = tc.readOnly
+		s.Cfg.VirtualDesktop.Enabled, s.Cfg.VirtualDesktop.ReadOnly = !tc.off, tc.readOnly
 		token, _, err := s.TokenManager.Create("studio", tc.scopes, nil)
 		if err != nil {
 			t.Fatal(err)

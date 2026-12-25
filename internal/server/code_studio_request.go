@@ -203,9 +203,11 @@ func (h codeStudioHandlers) toTheEnd(r *http.Request) (ctx context.Context, done
 	q.mu.Lock()
 	known := q.access != nil
 	q.mu.Unlock()
-	if !known { // the desktop was off when the gate looked, and is on again
+	if !known { // the desktop was off when the gate looked, and may be on again
 		admitted()
-		return nil, nil, errCodeStudioInterrupted
+		access := h.server.codeStudioAccessOf(r, codeStudioLocalWorkspaceID)
+		access.nowhere = true
+		return nil, nil, access.interruption()
 	}
 	ctx, leave := holdCodeStudioWork(ctx, func() *codeStudioRemoteError {
 		q.mu.Lock()
