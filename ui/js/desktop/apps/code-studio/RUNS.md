@@ -39,6 +39,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   when a workspace opens, when the page comes back and after own actions; nothing polls. When the server does not answer,
   `viewOfRun` says that nobody knows, not that it runs. A run missing from a list that knows none of the old ones has ended
   with AuraGo.
+- An answer that was asked for before a start does not know the new run. `takeRuns` keeps it (`asked`), or its end would be told
+  to every part. Verify `TestCodeStudioLateRunListBrowser`.
 - `runView` decides words, tone and actions for every state and code. A code nobody knows gets an honest general sentence.
   Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
 - Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
