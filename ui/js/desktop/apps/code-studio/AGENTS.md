@@ -40,6 +40,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   without DOM, and their rows in the settings. `sealing.js` and `seal-model.js` have the key and lock them, `sealed-values.js` and
   `session-names-model.js` do so with small values that name files. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
   move, go or are replaced, `desktop-files.js` opens files that come from the desktop.
+- `place-model.js`, `place.js` - Whether a window is still where a question or an action began; what an answer that got lost can mean.
+  `file-lost.js` looks at the folder after such an answer, `git-lost.js` at the repository.
 - `container-start-model.js`, `container-start.js` - What the server says about the container and what follows from it;
   the one start for all windows, requests and connections that wait for it, its question and its notes.
 - `tabs.js` - Tab strip with order, preview tab and duplicate-name labels. `tab-drop-model.js` has the places and halves a
@@ -85,6 +87,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `git.js` - Source control view: frame, notes and locks; its head comment names the duty of every `git-*.js` part.
   `git-repository.js` owns the state, the repositories and the one way to change something (`gitMutation`), `git-model.js` the
   rules without DOM. `git-note-files.js` writes the messages that name files, `git-programs.js` asks about programs of a repository.
+- `git-question.js` - Everything around a question about a repository. `git-message.js` - The text in the commit box while Git brings its
+  own. `git-aside.js` - Changes that a pull puts aside; its steps belong to the page.
 - `git-operation-model.js`, `git-operation-start.js`, `git-operations.js` - Merge, rebase, cherry-pick and revert: rules without
   DOM; the question before and the sentence after; going on, leaving a commit out, giving up.
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
@@ -125,7 +129,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   - `lsp-protocol.js`, `lsp-config.js` - Languages, paths and addresses; what a server is told when it starts, and its settings.
   - `lsp-transport.js`, `lsp-workspace.js` - Messages and the requests of a server; the client for files and saves, changes on the disk.
   - `lsp-editor.js`, `lsp-status.js` - Completion, hover, Ctrl+Click and safe Markdown; close codes and the status item.
-  - `lsp-actions.js`, `lsp-edits.js`, `lsp-apply.js` - Shared by all actions; edits without DOM; asking about and applying them.
+  - `lsp-actions.js`, `lsp-edits.js`, `lsp-versions.js`, `lsp-apply.js` - Shared by all actions; edits without DOM; whether the files are
+    still the ones a change was worked out for; asking about and applying it.
   - `lsp-references.js`, `lsp-rename.js`, `lsp-fixes.js` - References, renaming, quick fixes.
   - `lsp-hints.js`, `lsp-counts.js` and their models - Parameter names and types between the letters; numbers of references above functions.
   - `lsp-places-model.js`, `lsp-targets.js`, `lsp-hierarchy.js` - Places from an answer; definition and the like; the view "Calls".
@@ -155,16 +160,27 @@ shared parts, then each feature with its model before its consumers, and `app.js
   the bundle has loaded, except by parts further down. What is needed from outside is exposed at the end of `app.js`.
 - `state` is the window at hand only during synchronous work (`runWithInstance`, `bind`, `bindInstance`, `runAsyncStep`). Async handlers
   capture their instance, reject disposed/superseded requests and bind UI updates after awaits, timers and `requestMeasure()`.
-- An action that waits belongs to the window and workspace it began in: take `requestsOf(target)` or `sameWorkspace(target)` at its
-  start, because paths are the same in every workspace, send every request through it, and stop when the workspace is another one.
-  `mutatePath()` binds rename and delete to their window. Verify `editor-requests.test.cjs` and `window-steps.test.cjs`.
+- A question belongs to the place it was asked about: window, workspace, repository, branch, commit, list of files. When one of them
+  is another one at the moment of the answer, nothing happens and the user reads why. An undo and an "again" button that is pressed
+  later follow the same rule. Take the place **before** the question, never after it. There is one core, `stillAt()` in `place.js`:
+  - `sameWorkspace(target)` for whoever only waits, `requestsOf(target)` for whoever sends requests: `ask(request)`, `ask.here()`.
+  - `gitOwnerLive(target, review)` for the panel of a repository, `gitSteps()` for an action of several Git requests.
+  - `gitPlace()` with `askForGit()` around every question about a repository, `gitChangesStay()` when files belong to it, and
+    `whileGitStays()` for a button that is pressed later. `gitMutation(…, { place })` says the same when the server refuses.
+  - `askSurely(ask, request, landed)` or `SURELY.*` for whatever changes files. `mutatePath()` binds rename and delete to their window.
+  - A dialog registers its way to close in `target.questions`: `cancelQuestions()` gives up those of a workspace or repository that is left.
+  Verify `place-model`, `git-place`, `editor-requests`, `requests` and `window-steps.test.cjs`, and `ui/code_studio_place_browser_test.go`.
+- An answer that got lost (`PLACE.answerIsLost`: timeout, broken connection, `may_have_changed`) is no failure: the server may have done it.
+  Read the state again before anything is said (`SURELY`, `landed` of `gitMutation`), say what is true, and offer the undo when it is
+  possible. When nobody answers, say that it is not known. Never send the same change again by itself. Verify `file-lost.test.cjs`.
 - `shellPart()` answers null when a window is closed or not built; only `render()` writes the frame, because it also wires it.
 - No path loses text or claims a save that did not happen (`document-files.js`, rules without DOM in `document-model.js`). Every
   read keeps the `sha` of the server, every save sends it as `expected_sha`. A 409 `file_changed` leaves text and disk alone and
   shows a notice in the editor with load from disk and overwrite; undo brings the own text back after taking over. A clean file
   follows the disk when the window gets the focus. `tab.modified` compares with the saved text and is false again when the text is
   the same. Line ends of the file stay. Only a missing file loses its tab, and one line says so; every other failure keeps the tab
-  with the reason and a way to try again. A save without an answer counts as not saved. Verify
+  with the reason and a way to try again. A save without an answer counts as not saved. A tab that nobody typed in is not unsaved, also
+  when its file has gone: it says so, closes without a question, and "Save all" does not write it. Verify
   `TestCodeStudioEditorKeepsFilesSafeBrowser` and `document-model.test.cjs`.
 
 ### Unsaved text
@@ -478,13 +494,20 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   When the window shows another workspace the action stops, says how far it came, and `keepUndo()` offers Undo after switching
   back. Verify `TestCodeStudioStepsStayInTheirWorkspaceBrowser`.
 - Git uses the selected Docker or SSH workspace. Keep staged, unstaged and unmerged rows separate. A commit uses the index. With
-  an empty index the button names the number of files and asks before it sets `add_all`; the commit menu can switch that
-  question off. HTTP 409 `git_identity_required` retains the draft and offers repository-local identity. With nothing left to
+  an empty index the button names the number of files, asks, and sends these files as `paths`, never `add_all`; the commit menu can
+  switch that question off. Files that changed since stay unstaged, and the notice after the commit names them. HTTP 409 `git_identity_required` retains the draft and offers repository-local identity. With nothing left to
   commit the same button does the next step (push, pull, sync, publish); the second click of a double click never reaches it.
 - `state.gitReview` belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks `gitOwnerLive()`
   afterwards. `gitApi()` in `api.js` adds `repo` to every Git request; no part writes it by itself. From two repositories on the
-  view head shows a picker. The active repository follows the active file and owns the tree marks, the branch in the status bar
-  and the commit draft.
+  view head shows a picker. The active repository owns the tree marks, the branch in the status bar and the commit draft. It follows
+  a file that the user opens or brings to the front (`followGitRepository`), never one that comes to the front after an action, and it
+  stays while something runs, waits or was just done there. A list of repositories that could not be read is an error with "Try again",
+  never "no repository". It is read again after a program has ended, a clone, a new project, and when a listing shows a new `.git`.
+- Merge, rebase, cherry-pick, revert, commit and undo send the `branch` and `head` of the question; the server refuses others with 409
+  `git_branch_changed` or `git_head_changed`. The commits still to come of a chain (`review.course`) are for the branch they were begun on.
+  Text in the commit box from before waits (`review.laidMessage`) while Git brings its own, and comes back after the whole chain.
+- A pull that puts changes aside brings them back also when the window has gone (`git-aside.js`). Until then the browser asks before the
+  page goes, and when they cannot come back a notice of the desktop says where they are.
 - A comparison is opened with `openDiff(left, right, …)` only; both sides are sources of `doc-sources.js`, and the same pair has
   the same key everywhere. A `file` on the right is the file itself: `diff-live.js` hands every edit to the tab of the file in the
   same step and takes its edits, undo and redo from there. There is no second copy that could be saved, lost or be older; a file
