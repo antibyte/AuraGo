@@ -199,3 +199,46 @@ func TestCodeStudioSearchError(t *testing.T) {
 		}
 	}
 }
+
+// A file can be called like a complaint. Its name decides nothing.
+func TestCodeStudioNamesAreNoComplaint(t *testing.T) {
+	for output, want := range map[string]string{
+		"[Errno 2] No such file or directory: 'no space left'":                                 "file_not_found",
+		`[Errno 13] Permission denied: "it's no such file or directory"`:                       "permission_denied",
+		"[Errno 28] No space left on device: '/workspace/a' -> '/workspace/permission denied'": "disk_full",
+		"/workspace/permission denied: no such file or directory":                              "file_not_found",
+		"/workspace/no such file or directory: permission denied":                              "permission_denied",
+		"/workspace/a: no space left: not a regular file":                                      "not_a_file",
+		"it couldn't be done: No space left on device: 'permission denied'":                    "disk_full",
+		"cat: can't open 'read-only file system': No such file or directory":                   "file_not_found",
+		"rename 'no space left' failed in a new way":                                           "workspace_failed",
+		"target must be a regular file, not a symlink or directory":                            "not_a_file",
+	} {
+		if got := codeStudioAnswerTo(codeStudioBadRequest(output)).Code; got != want {
+			t.Errorf("%s: %s, want %s", output, got, want)
+		}
+	}
+	for output, pattern := range map[string]bool{
+		"grep: Unmatched ( or \\(\n":                         true,
+		"grep: Invalid regular expression\n":                 true,
+		"grep: bad regex '(': Unmatched ( or \\(\n":          true,
+		"grep: ./invalid/unmatched.txt: Permission denied\n": false,
+		"grep: 'unbalanced': No such file or directory\n":    false,
+	} {
+		if got := errors.Is(codeStudioSearchError(output), errCodeStudioSearchPattern); got != pattern {
+			t.Errorf("%q blames the pattern: %v", output, got)
+		}
+	}
+	for output, want := range map[string]string{
+		"error: unable to write file 'no space left on device': Permission denied\n":                                 "permission_denied",
+		"fatal: could not create work tree dir 'permission denied': No space left on device\n":                       "disk_full",
+		"fatal: repository 'https://host/connection-refused/connection refused.git/' not found\n":                    "clone_not_found",
+		"fatal: unable to access 'http://h/not found/': Failed to connect to h port 1: Couldn't connect to server\n": "clone_unreachable",
+		"fatal: transport 'ext' not allowed\n":                                                                       "clone_protocol_refused",
+		"fatal: unable to access 'https://host/not found/': Could not resolve host: host\n":                          "clone_unreachable",
+	} {
+		if got, _ := codeStudioCloneFailure(128, []byte(output)); got != want {
+			t.Errorf("%s: %s, want %s", output, got, want)
+		}
+	}
+}

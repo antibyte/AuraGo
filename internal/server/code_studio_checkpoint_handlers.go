@@ -377,7 +377,13 @@ func (h codeStudioHandlers) handleCheckpointRestore(w http.ResponseWriter, r *ht
 		return
 	}
 	// Goes on without the client: half an undo helps nobody.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), codeStudioUndoTimeout)
+	ctx, done, err := h.toTheEnd(r)
+	if err != nil {
+		h.writeCheckpointError(w, r, err)
+		return
+	}
+	defer done()
+	ctx, cancel := context.WithTimeout(ctx, codeStudioUndoTimeout)
 	defer cancel()
 	undo := newCodeStudioUndo(h, c)
 	undo.store = store

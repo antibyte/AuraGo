@@ -70,6 +70,13 @@ func (h *codeStudioRemoteLSPHost) Start(ctx context.Context, cmd []string, nonce
 	argv := append([]string{"/bin/sh", "-c", codeStudioRemoteLSPStartScript, "aurago-lsp", nonce}, cmd...)
 	proc, err := h.backend.StartProcess(ctx, argv, codeStudioWorkspaceRoot)
 	if err != nil {
+		if codeStudioMayRun(err) {
+			go func() {
+				ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), containerTerminalEndTimeout)
+				defer cancel()
+				_ = h.End(ctx, nonce)
+			}()
+		}
 		return nil, nil, err
 	}
 	stream := newCodeStudioRemoteLSPStream(proc, stderr)

@@ -213,8 +213,12 @@ func (u *codeStudioUndo) step(ctx context.Context, row *codeStudioUndoRow, run f
 	if err == nil {
 		return
 	}
+	ended := errors.Is(ctx.Err(), context.Canceled) // by a setting, see toTheEnd
+	if ended {
+		err = codeStudioEndedWork(ctx)
+	}
 	row.done, row.code = false, codeStudioUndoCode(err)
-	if codeStudioConnectionLost(err) || errors.Is(err, context.DeadlineExceeded) {
+	if ended || codeStudioConnectionLost(err) || errors.Is(err, context.DeadlineExceeded) {
 		u.stopped.Store(true)
 	}
 	u.h.warnCodeStudioFiles("Code Studio could not bring back a file of an agent turn", "code", row.code, "error", err)

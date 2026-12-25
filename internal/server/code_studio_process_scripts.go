@@ -66,6 +66,7 @@ const (
 	codeStudioCodeStartTimeout    = "start_timeout"
 	codeStudioCodeCanceled        = "canceled"
 	codeStudioCodeConnectionLost  = "ssh_connection_lost"
+	codeStudioCodeSilent          = "ssh_unreachable"
 )
 
 // codeStudioRefusedStart is the error of a start that ended without a program.

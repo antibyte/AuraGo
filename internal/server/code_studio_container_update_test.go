@@ -30,6 +30,8 @@ type updateTestEngine struct {
 	prepared   int           // execs that change something in the workspace
 	pulling    chan struct{} // the download waits until this is closed
 	stopping   func()        // runs while a container stops, if there is one
+	before     func(string)  // runs before each change, if there is one
+	network    string        // what new containers must ask for, "" is none
 }
 
 type updateTestContainer struct {
@@ -55,6 +57,9 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasSuffix(path, "/stop") && e.stopping != nil {
 		e.stopping()
+	}
+	if r.Method != http.MethodGet && e.before != nil {
+		e.before(path)
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -108,7 +113,7 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Binds       []string
 			}
 		}
-		if err := json.Unmarshal(body, &spec); err != nil || spec.HostConfig.NetworkMode != "none" || !slices.ContainsFunc(spec.HostConfig.Binds, func(bind string) bool {
+		if err := json.Unmarshal(body, &spec); err != nil || cmp.Or(spec.HostConfig.NetworkMode, "bridge") != cmp.Or(e.network, "none") || !slices.ContainsFunc(spec.HostConfig.Binds, func(bind string) bool {
 			return strings.HasPrefix(bind, e.workspace+":/workspace")
 		}) {
 			answer(http.StatusBadRequest, map[string]any{"message": "unexpected " + string(body)})
@@ -118,7 +123,7 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(spec.Image, "sha256:") {
 			image = spec.Image
 		}
-		e.containers[updateTestNewID+"1"] = &updateTestContainer{name: r.URL.Query().Get("name"), image: image}
+		e.containers[updateTestNewID+"1"] = &updateTestContainer{name: r.URL.Query().Get("name"), image: image, network: e.network}
 		answer(http.StatusCreated, map[string]any{"Id": updateTestNewID + "1"})
 	case kind == "exec" && action == "start":
 		w.Header().Set("Connection", "close") // the end of the output
@@ -175,7 +180,12 @@ func newUpdateTest(t *testing.T) *updateTest {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = svc.Close(), s.DesktopService.Close() }) // other settings bring another one
+	t.Cleanup(func() {
+		_ = svc.Close()
+		if s.DesktopService != nil { // other settings bring another one, and the shutdown none
+			_ = s.DesktopService.Close()
+		}
+	})
 	mux := http.NewServeMux()
 	registerCodeStudioRoutes(mux, s)
 	u := &updateTest{updateTestEngine: engine, s: s, mux: mux}
@@ -185,7 +195,9 @@ func newUpdateTest(t *testing.T) *updateTest {
 		default:
 			close(engine.pulling)
 		}
-		u.wait(t)
+		if s.DesktopService != nil {
+			u.wait(t)
+		}
 	})
 	return u
 }

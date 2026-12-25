@@ -657,6 +657,24 @@ Server-owned HTTP and cross-component integration contracts.
   `beginCodeStudioProcesses` check it for callers without a request. Switching it
   off ends runs, terminals and language servers. Verify
   `TestCodeStudioRoutesNeedTheSwitch`.
+- Every route of Code Studio but the sockets and the pages behind a token is registered with
+  `codeStudioRoute` (`code_studio_request.go`). The gate notes what it has allowed, and the
+  context of the request ends when `codeStudioAccess.refusal` refuses that. All writers of
+  errors ask `codeStudioCause`, so an answer names the setting or the login that has ended
+  the work, never what the work said while it was ended, and has `may_have_changed` when
+  files or the repository can be different. A handler that has only looked so far calls
+  `changesNothing`. A step that must not stop halfway runs under `toTheEnd`: only a setting
+  ends it, neither the page nor its login. A handler that ends itself with
+  `beginCodeStudioReading` is registered with `codeStudioLongReading`. Nobody asks for a
+  setting while holding the lock of a `codeStudioRequest`, because the change of a setting
+  calls `end`. Verify `TestCodeStudioRoutesNameTheRealCause` (Linux),
+  `TestCodeStudioRoutesKnowTheirRequest` and `TestCodeStudioUndoEndsWithASetting`.
+- Saving a setting never waits for a job in the container. `changeSettings` publishes under
+  `DesktopMu` and hands the container over without its lifecycle lock;
+  `Server.desktopContainerEnds` counts what still ends, the next service and the shutdown
+  wait for that, not the page. Without Code Studio the desktop keeps its service. Verify
+  `TestCodeStudioSettingsDuringContainerJobs`, `TestDesktopServiceStaysWithoutCodeStudio`,
+  `TestCodeStudioContainerOffAndOnAgain` and `TestShutdownWaitsForTheContainer`.
 - Saved settings end work of Code Studio only when `codeStudioAccess.refusal` refuses it
   afterwards. Its requests, programs and agent turns carry `withCodeStudioWork`, which
   gives them a registry of their own (`desktop_operation.go`). A feature that has to end
@@ -713,7 +731,10 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioRootedPaths` (Linux) and `TestCodeStudioUploadKeepsWhatItReplaces`.
 - A program whose output passes on while it comes, or that can take minutes, runs through
   `Stream` (`code_studio_stream.go`), never through `Exec` with a long timeout: when the
-  request ends, `Stream` ends the program in the workspace, too, and waits for it. `Long`
+  request ends, `Stream` ends the program in the workspace, too, and waits for it. A start
+  without an answer can have worked (`codeStudioMayRun`): whoever starts a program ends its
+  tag then, and `codeStudioStrayError` says that this is not certain. A command of the page
+  runs through `execCodeStudioOwned` for the same reason. `Long`
   is for what may take minutes on an SSH host; it uses places of its own. Bound every
   record with `codeStudioRecordLimit`. Scripts are files behind `code_studio_enter.sh`, which
   goes to a folder without following a link out of the workspace. From there on use `.` and
@@ -723,7 +744,11 @@ Server-owned HTTP and cross-component integration contracts.
   `code_studio_file_copy.go` (`POST file/copy`) and `code_studio_folder_pack.go`
   (`GET download` of a folder) are built on it. A list or an archive that is not complete
   has to say so: the list by its last line, the ZIP by breaking off or by its note file. A
-  copy appears under its name in one step. Verify `TestCodeStudioFileList*`,
+  copy appears under its name in one step, and only when `cp` ended with 0 and names, kinds
+  and sizes agree with the source (`compare` in `code_studio_file_copy.sh`). Its hidden folder
+  ignores itself with a `.gitignore` and is noted in `code_studio_copies`, so that the next use
+  of the workspace removes what a crash has left. Verify `TestCodeStudioCopy*`,
+  `TestCodeStudioFileList*`,
   `TestCodeStudioFileCopy*` and `TestCodeStudioFolder*` on Linux, and after a change of
   `Stream` or of the image `TestCodeStudioFilesRealImage`.
 - Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login
@@ -731,7 +756,9 @@ Server-owned HTTP and cross-component integration contracts.
   never answer with the text of a program, a host or the system: it goes to the log, the
   answer has a sentence. `codeStudioAnswerTo` gives any error of a workspace its status,
   code and sentence, `codeStudioGitFailure` any failure of Git; add a new case there and to
-  the table of codes. Only `git_commit_failed` and `git_hook_refused` show the output, because
+  the table of codes. Judge a program by its exit code first. Words in its complaint count only
+  without the names in it (`codeStudioWithoutNames`), because a file can be called "no space
+  left". Only `git_commit_failed` and `git_hook_refused` show the output, because
   it comes from a hook of the user. Verify `TestCodeStudioSourcesWriteNoErrorWithoutACode`,
   `TestCodeStudioRoutesAnswerErrorsWithACode` and `TestCodeStudioAnswerTo`.
 - The Code Studio terminal rejects an empty or foreign `Origin` with HTTP 403

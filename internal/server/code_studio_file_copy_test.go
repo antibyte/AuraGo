@@ -48,6 +48,16 @@ func studioSnapshot(t *testing.T, root string) map[string]string {
 	return found
 }
 
+func studioNamesBelow(t *testing.T, root string) (names []string) {
+	t.Helper()
+	for name := range studioSnapshot(t, root) {
+		if name != "." {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 func sameSnapshot(t *testing.T, what string, got, want map[string]string) {
 	t.Helper()
 	for name, value := range want {
@@ -65,7 +75,8 @@ func sameSnapshot(t *testing.T, what string, got, want map[string]string) {
 type studioCopied struct {
 	Status, Path, Type, Code, Reason string
 	NewPath                          string `json:"new_path"`
-	Skipped                          codeStudioNamed
+	Skipped, Changed, Missing        codeStudioNamed
+	Left                             []string
 	Kept                             []codeStudioKeptFile
 	NotKept                          codeStudioNotKept `json:"not_kept"`
 }
@@ -77,7 +88,7 @@ func (b *codeStudioKeepBench) copy(from, to string, replace bool, status int, co
 	if answer.Code != code {
 		b.t.Fatalf("%s to %s = %+v, want %q", from, to, answer, code)
 	}
-	if status == http.StatusOK && (answer.Status != "ok" || answer.Path != from || answer.NewPath != to || answer.Kept == nil || answer.NotKept.Paths == nil || answer.Skipped.Paths == nil) {
+	if status == http.StatusOK && (answer.Status != "ok" || answer.Path != from || answer.NewPath != to || answer.Kept == nil || answer.NotKept.Paths == nil || answer.Skipped.Paths == nil || answer.Changed.Paths == nil) {
 		b.t.Fatalf("%s to %s = %+v", from, to, answer)
 	}
 	return answer

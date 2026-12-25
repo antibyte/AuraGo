@@ -27,7 +27,7 @@ const (
 	codeStudioSSHRetireCheck = time.Second
 )
 
-var errCodeStudioSSHSilent error = &codeStudioRemoteError{Status: http.StatusGatewayTimeout, Code: "ssh_unreachable",
+var errCodeStudioSSHSilent error = &codeStudioRemoteError{Status: http.StatusGatewayTimeout, Code: codeStudioCodeSilent,
 	Message: "The SSH host does not answer."}
 
 // codeStudioSSHLimit says when a host counts as silent.
@@ -134,12 +134,16 @@ func (c *codeStudioSSHConn) openSession(ctx context.Context) (*ssh.Session, erro
 	return session, nil
 }
 
-// startSession starts a command. It may run although the answer is missing, so silence is
-// no error that a second try follows.
+// startSession starts a command. It may run although the answer is missing. So a second try
+// follows only after a refusal of the host, not after silence, a lost connection or the end
+// of the request.
 func (c *codeStudioSSHConn) startSession(ctx context.Context, session *ssh.Session, command string) error {
 	err := c.ask(ctx, func() error { return session.Start(command) })
-	if err == nil || errors.Is(err, errCodeStudioSSHSilent) {
-		return err
+	switch {
+	case err == nil:
+		return nil
+	case ctx.Err() != nil || codeStudioSSHBroken(err):
+		return codeStudioStrayError{err}
 	}
 	return codeStudioSSHSessionOpenError{err}
 }

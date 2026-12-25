@@ -372,6 +372,7 @@ type Server struct {
 	gameMakerSkillsReady      bool
 	DesktopMu                 sync.Mutex
 	desktopClosed             bool // shutdown closed Desktop storage; guarded by DesktopMu
+	desktopContainerEnds      desktop.ContainerEnds
 	desktopRuns               desktopRunRegistry
 	codeStudioWork            desktopRunRegistry                // see withCodeStudioWork
 	wasbasModelFetch          models.Fetcher                    // test seam for the WasBas model download; nil = public client
@@ -385,6 +386,7 @@ type Server struct {
 	codeStudioTools           codeStudioToolCache    // tools of the Code Studio workspaces, for five minutes
 	codeStudioDebug           codeStudioDAPSessions  // open debuggers of Code Studio
 	codeStudioContainerJobs   codeStudioContainerJobs
+	codeStudioCopies          codeStudioCopies // hidden folders of copies in the workspaces
 	storageRuns               desktopRunRegistry
 	retroNetOnce              sync.Once              // guards the lazy Retro-Net engine below
 	retroNetManager           *retronet.Manager      // lazy (see retroNet); tests pre-seed it
@@ -784,6 +786,9 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	RegisterLLMSecrets(cfg, s.Vault)
 	s.Cfg = cfg
 	s.cfgSnapshot.Store(cfg)
+	if svc := s.desktopPolicyService.Load(); svc != nil { // after the snapshot, see getDesktopService
+		svc.FollowSettings(desktop.ConfigFromAuraConfig(cfg))
+	}
 	s.updateFormaPolicy(previous, cfg)
 	if s.EggHub != nil && !cfg.InvasionControl.Enabled {
 		s.EggHub.DisconnectAll()

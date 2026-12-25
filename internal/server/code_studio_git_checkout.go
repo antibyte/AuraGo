@@ -33,9 +33,9 @@ func (h codeStudioHandlers) handleGitCheckout(w http.ResponseWriter, r *http.Req
 		h.writeGitError(w, r, err)
 		return
 	}
-	ctx, done, err := h.server.beginDesktopOperation(withCodeStudioWork(context.WithoutCancel(r.Context())), desktopWrite)
+	ctx, done, err := h.toTheEnd(r)
 	if err != nil {
-		writeCodeStudioOpError(w, h.server.codeStudioAccessOf(r, b.Info().ID).interruption())
+		writeCodeStudioOpError(w, err)
 		return
 	}
 	defer done()

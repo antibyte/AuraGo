@@ -249,9 +249,20 @@ func codeStudioSFTPError(err error, what string) error {
 	case errors.Is(err, os.ErrExist):
 		return codeStudioExistsError(what + ": already exists")
 	case errors.As(err, &status):
-		return codeStudioBadRequest(what + ": " + status.Error())
+		return codeStudioBadRequest(what + ": " + codeStudioSFTPComplaint(status))
 	}
 	return err
+}
+
+// codeStudioSFTPComplaint returns what the server has said. The library puts it in quotes, in
+// which codeStudioAnswerTo expects a name.
+func codeStudioSFTPComplaint(status *sftp.StatusError) string {
+	text := status.Error()
+	from, to := strings.Index(text, `"`), strings.LastIndex(text, `"`)
+	if said, err := strconv.Unquote(text[max(from, 0) : to+1]); err == nil && said != "" {
+		return said
+	}
+	return text
 }
 
 func (b *codeStudioSSHBackend) realRoot(files codeStudioSFTP) (string, error) {

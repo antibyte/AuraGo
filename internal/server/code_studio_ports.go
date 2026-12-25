@@ -107,6 +107,7 @@ func (h codeStudioHandlers) handlePortOpen(w http.ResponseWriter, r *http.Reques
 	if !h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopExecute) {
 		return
 	}
+	codeStudioRequestOf(r.Context()).changesNothing()
 	number, err := strconv.Atoi(r.PathValue("port"))
 	if err != nil || number < 1 || number > 65535 {
 		writeCodeStudioRemoteError(w, &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_port", Message: "The port must be between 1 and 65535."})

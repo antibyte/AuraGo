@@ -157,10 +157,8 @@ func (s *codeStudioRuns) startFailed(runCtx context.Context, entry *codeStudioRu
 			Message: "The workspace could not start the program.", Err: &codeStudioStartRefusal{Err: cause}}
 	}
 	var end codeStudioRunEnd
-	switch coded.Code {
-	case codeStudioCodeStartRefused, codeStudioCodeStartTimeout, codeStudioCodeCanceled, codeStudioCodeConnectionLost:
-		// The program may run even though the answer never came, or start a moment after
-		// this end. The next start looks once more.
+	if codeStudioMayRun(cause) {
+		// It can also start a moment after this end. The next start looks once more.
 		end.left, end.failed = s.endGroup(processes, entry.tag, 1)
 		end.unsure = true
 	}

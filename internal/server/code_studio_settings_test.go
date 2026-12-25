@@ -155,8 +155,8 @@ func TestCodeStudioContainerSurvivesOtherSettings(t *testing.T) {
 	if _, _, err := s.getDesktopService(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if docker.stopped() != 1 {
-		t.Errorf("%d stops after the network has been switched off", docker.stopped())
+	if err := s.desktopContainerEnds.Wait(t.Context()); err != nil || docker.stopped() != 1 {
+		t.Errorf("%d stops after the network has been switched off: %v", docker.stopped(), err)
 	}
 }
 

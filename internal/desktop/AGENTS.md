@@ -220,9 +220,10 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   fails or changes nothing. It removes the container by the full ID of the exact name
   `aurago-code-studio`, stopped, without force and without its volumes, and it deletes no
   image: if the new container does not start, one with the old image comes back. After
-  each failure, and when AuraGo ends in between, the normal start must work. Changed
-  settings cancel it only until something has ended. A new step needs a row in the
-  table of `TestCodeContainerUpdate`. Verify `TestCodeContainerUpdate*`.
+  each failure, and when AuraGo ends in between, the normal start must work. Settings that
+  no longer allow the container cancel an update or a start at every point, and what has
+  been created by then goes again; others wait for the next container. A new step needs a
+  row in the table of `TestCodeContainerUpdate`. Verify `TestCodeContainerUpdate*`.
 - Managed probes and workspace scripts use non-login shells to retain the image
   PATH, including `/usr/local/go/bin`. Never rebuild a healthy image because a
   login profile hid its tools. Verify `TestCodeStudioRuntimeRequiresCCompiler`.
@@ -234,8 +235,11 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   with the reason `busy`; an image loads outside of it. Verify
   `TestWaitingForTheContainerEndsWithTheRequest` and
   `TestRequestsDoNotWaitForeverForTheContainer`.
-  Do not retry uncertain writes. `Service.HandOverCodeContainer` gives the running
-  container to the service for changed settings; without it, `Close` would stop all
+  Do not retry uncertain writes. A change of settings takes only the state mutex, never the
+  lifecycle lock: `FollowSettings` forbids at once what is no longer allowed, and
+  `ContainerEnds` (`container_ends.go`) knows which containers still stop, so that the next
+  service waits for them (`HasLetGo`), not the page. `Service.HandOverCodeContainer` gives
+  the running container to the service for changed settings; without it, `Close` would stop all
   programs because of any Desktop setting. Only a container that the new settings do not
   allow stays behind and stops: network access switched off, another workspace folder or
   another Docker host. Verify `TestCodeStudioContainerSurvivesOtherSettings` in
