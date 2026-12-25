@@ -60,6 +60,23 @@ func TestCodeStudioViewersBrowser(t *testing.T) {
         return {ok:zoomed>large&&Math.abs(before[0]-after[0])<0.01&&Math.abs(before[1]-after[1])<0.01&&Math.abs(pinched-960)<8,before,after,zoomed,pinched};
     }`)
 
+	step("a picture dragged to the side stands in both halves, each with its own zoom, and one half can go again", `async()=>{
+        const tabs=()=>[...csRoot().querySelectorAll('[data-tabs] [data-tab]')], stages=()=>[...csRoot().querySelectorAll('[data-split-pane] .cs-picture')];
+        const at=csState().activeTabIndex, tab=tabs()[at], data=new DataTransfer(), box=lab.get('[data-editor]').getBoundingClientRect();
+        const send=(type,target)=>target.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:data,clientX:box.left+box.width*0.95,clientY:box.top+box.height*0.5}));
+        send('dragstart',tab);const zones=lab.get('[data-tab-zones]');
+        const offered=[...zones.querySelectorAll('[data-zone]')].map(sign=>sign.dataset.zone).join();
+        send('dragover',zones);send('drop',zones);send('dragend',tab);
+        await lab.wait('two pictures',()=>stages().length===2&&stages().every(stage=>stage.querySelector('img').naturalWidth));
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const wide=()=>stages().map(stage=>Math.round(parseFloat(stage.querySelector('img').style.width)));
+        const before=wide();csKey(stages()[1],{key:'1'});csKey(stages()[1],{key:'+'});const after=wide(), mode=csState().splitMode, count=tabs().length;
+        await CodeStudioApp.command('split-right',[],csState().windowId);
+        await lab.wait('one picture',()=>!csState().splitMode&&csRoot().querySelectorAll('.cs-picture').length===1);
+        csKey(lab.get('.cs-picture'),{key:'0'});
+        return {ok:offered.split(',').includes('right')&&mode==='right'&&count===at+1&&before[0]===after[0]&&after[1]===600,offered,mode,count,before,after};
+    }`)
+
 	step("a picture that is written anew changes on screen, one that is gone says so, and its URL ends with it", `async()=>{
         await new Promise(resolve=>setTimeout(resolve,2600)); // The least time between two looks at the folder.
         lab.put('images/planet.png',await lab.picture(640,400,'#c04060'));lab.look();
