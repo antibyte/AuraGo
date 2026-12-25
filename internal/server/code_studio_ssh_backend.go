@@ -16,6 +16,9 @@ import (
 	"sync"
 	"time"
 
+	"aurago/internal/desktop"
+	"aurago/internal/fileutil"
+
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 )
@@ -186,6 +189,8 @@ type codeStudioSSHBackend struct {
 	root   string
 	pool   *codeStudioSSHPool
 	target codeStudioSSHTarget
+	// programs is allowedPrograms, nil for a workspace that is not saved yet.
+	programs func(repo string) string
 }
 
 var _ codeStudioBackend = (*codeStudioSSHBackend)(nil)
@@ -207,6 +212,13 @@ func codeStudioSSHWorkspaceInfo(rec codeStudioWorkspaceRecord, target codeStudio
 		info.LastUsedAt = &used
 	}
 	return info
+}
+
+func (b *codeStudioSSHBackend) allowedPrograms(repo string) string {
+	if b.programs == nil {
+		return ""
+	}
+	return b.programs(repo)
 }
 
 func (b *codeStudioSSHBackend) Info() codeStudioWorkspaceInfo {
@@ -277,25 +289,41 @@ func (b *codeStudioSSHBackend) realRoot(files codeStudioSFTP) (string, error) {
 // the terminal and exec. It stops editor operations from silently following a symlink
 // out of the workspace. The nearest existing ancestor is resolved with RealPath.
 func (b *codeStudioSSHBackend) confine(files codeStudioSFTP, remote string) error {
+	_, err := b.placeOf(files, remote)
+	return err
+}
+
+// placeOf is confine and returns the path without links.
+func (b *codeStudioSSHBackend) placeOf(files codeStudioSFTP, remote string) (string, error) {
 	realRoot, err := b.realRoot(files)
 	if err != nil {
-		return err
+		return "", err
 	}
 	for p := remote; ; p = pathpkg.Dir(p) {
 		real, err := files.RealPath(p)
 		if err == nil {
 			if !codeStudioRemoteInside(realRoot, real) {
-				return codeStudioProbeRejection{message: "path is outside the workspace"}
+				return "", codeStudioProbeRejection{message: "path is outside the workspace"}
 			}
-			return nil
+			return pathpkg.Join(real, strings.TrimPrefix(remote, p)), nil
 		}
 		if !codeStudioSFTPNotExist(err) {
-			return codeStudioSFTPError(err, p)
+			return "", codeStudioSFTPError(err, p)
 		}
 		if p == b.root || p == "/" {
-			return nil
+			return remote, nil
 		}
 	}
+}
+
+// confineWrite is confine for the folder of a file that is about to be written. The agent
+// may write into none of the folders .git, also behind a link.
+func (b *codeStudioSSHBackend) confineWrite(ctx context.Context, files codeStudioSFTP, folder string) error {
+	place, err := b.placeOf(files, folder)
+	if err == nil && isCodeStudioAgentWrite(ctx) && fileutil.InGitFolder(place) {
+		err = desktop.ErrAgentGitFolder
+	}
+	return err
 }
 
 func (b *codeStudioSSHBackend) List(ctx context.Context, vdir string) ([]codeStudioFileEntry, error) {
@@ -421,13 +449,13 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 	}
 	parent := pathpkg.Dir(target)
 	return b.sftpDo(ctx, !createOnly, func(files codeStudioSFTP) error {
-		if err := b.confine(files, parent); err != nil {
+		if err := b.confineWrite(ctx, files, parent); err != nil {
 			return err
 		}
 		if err := files.MkdirAll(parent); err != nil {
 			return codeStudioSFTPError(err, vpath)
 		}
-		if err := b.confine(files, parent); err != nil {
+		if err := b.confineWrite(ctx, files, parent); err != nil {
 			return err
 		}
 		mode := os.FileMode(0o644)
@@ -674,7 +702,7 @@ func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd str
 
 // Git pins English messages (codeStudioGitNotRepository / identity checks parse them).
 func (b *codeStudioSSHBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return b.Exec(ctx, codeStudioGitCommand(b.root, codeStudioGitEnglish, args...), "", nil, timeout)
+	return b.Exec(ctx, codeStudioGitCommand(b, codeStudioGitEnglish, args...), "", nil, timeout)
 }
 
 func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {

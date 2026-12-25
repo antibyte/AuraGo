@@ -46,7 +46,7 @@ func codeStudioGitChangeFailure(result codeStudioExecResult) error {
 }
 
 func codeStudioGitRisk(ctx context.Context, b codeStudioBackend, args ...string) (map[string][]string, error) {
-	command := slices.Concat([]string{"sh", "-c", codeStudioProgram(codeStudioGitRiskScript), "aurago-risk"}, args, []string{"git", "-C", b.Info().Root, "--literal-pathspecs"})
+	command := slices.Concat(codeStudioGitAllowed(b), []string{"sh", "-c", codeStudioGitLook + codeStudioProgram(codeStudioGitRiskScript), "aurago-risk"}, args, codeStudioGitIn(b.Info().Root))
 	result, err := codeStudioGitRun(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitReadEnv, codeStudioGitStdoutScript, nil, codeStudioGitTimeout, command...)
 	if err != nil {
 		return nil, err

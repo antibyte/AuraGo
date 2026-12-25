@@ -196,8 +196,8 @@ func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head
 // refspec in args prevents push.default and configured push refspecs from publishing
 // other branches. Disable mirror and implicit tag pushes.
 func codeStudioGitRemoteExec(ctx context.Context, b codeStudioBackend, remote string, args ...string) string {
-	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs"}
-	result, err := b.Exec(ctx, slices.Concat(cmd, codeStudioGitRemoteSettings(remote), args), "", nil, 90*time.Second)
+	command := codeStudioGitCommand(b, append(slices.Clone(codeStudioGitEnglish), "GCM_INTERACTIVE=never"), append(codeStudioGitRemoteSettings(remote), args...)...)
+	result, err := b.Exec(ctx, command, "", nil, 90*time.Second)
 	if err == nil && result.ExitCode == 0 {
 		return ""
 	}
@@ -235,6 +235,7 @@ func codeStudioGitSyncError(code string) error {
 var (
 	errCodeStudioGitTargetChanged = codeStudioGitError(http.StatusConflict, "git_target_changed", "The branch or stash changed in the meantime.")
 	errCodeStudioGitDirty         = codeStudioGitError(http.StatusConflict, "git_dirty", "Commit or stash your changes first.")
+	errCodeStudioGitUnstaged      = codeStudioGitError(http.StatusConflict, "git_dirty", "Stage your changes first. They become a part of this commit.")
 )
 
 // An SSH workspace may point at a subdirectory of a larger checkout.
@@ -251,11 +252,11 @@ func codeStudioGitCheckRoot(ctx context.Context, b codeStudioBackend) error {
 }
 
 func codeStudioGitClean(ctx context.Context, b codeStudioBackend) error {
-	status, err := b.Git(ctx, 15*time.Second, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+	programs, status, err := readCodeStudioGitPrograms(ctx, b, "status", "--porcelain=v1", "-z", "--untracked-files=all")
 	if err != nil {
 		return err
 	}
-	if status.ExitCode != 0 || status.Output != "" {
+	if status.ExitCode != 0 || status.Output != "" && !codeStudioGitUnsure(programs, b.allowedPrograms(""), status.Output) {
 		return errCodeStudioGitDirty
 	}
 	return nil

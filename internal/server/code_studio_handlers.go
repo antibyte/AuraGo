@@ -104,6 +104,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/terminal", handlers.handleTerminal)
 	mux.HandleFunc("/api/code-studio/lsp", handlers.handleLSP)
 	mux.HandleFunc("/api/code-studio/git/status", handlers.handleGitStatus)
+	mux.HandleFunc("/api/code-studio/git/programs", handlers.handleGitPrograms)
 	mux.HandleFunc("/api/code-studio/git/diff", handlers.handleGitDiff)
 	mux.HandleFunc("/api/code-studio/git/hunk", handlers.handleGitHunk)
 	mux.HandleFunc("/api/code-studio/git/sync", handlers.handleGitSync)
@@ -510,7 +511,7 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	statusResult, err := b.Git(r.Context(), 15*time.Second, "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all")
+	programs, statusResult, err := readCodeStudioGitPrograms(r.Context(), b, "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all")
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
@@ -546,7 +547,14 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		statusFailed = true
 	}
 
-	writeJSON(w, map[string]interface{}{
+	consent := codeStudioGitConsent{}
+	if repo, err := codeStudioGitRepoOf(r); programs != "" && err == nil {
+		if consent, err = h.gitConsent(r.Context(), b.Info().ID, repo); err != nil {
+			writeCodeStudioBackendError(w, codeStudioUnavailableError{err})
+			return
+		}
+	}
+	writeJSON(w, programs.in(map[string]interface{}{
 		"status":        "ok",
 		"branch":        tracking.Branch,
 		"tracking":      tracking,
@@ -554,7 +562,7 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		"changes":       changes,
 		"log":           logEntries,
 		"is_repo":       isRepo,
-	})
+	}, consent))
 }
 
 func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request) {
@@ -742,10 +750,6 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 		}
 	}
 	writeJSON(w, map[string]interface{}{"status": "ok"})
-}
-
-func (h codeStudioHandlers) execGit(ctx context.Context, containerID string, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return h.docker.Exec(ctx, containerID, codeStudioGitCommand(codeStudioWorkspaceRoot, nil, args...), timeout)
 }
 
 func codeStudioGitAddPath(raw string) (string, error) {

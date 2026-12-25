@@ -81,7 +81,7 @@ func TestCodeStudioGitInputAttachesStdin(t *testing.T) {
 	if _, err := codeStudioGitInput(context.Background(), b, nil, time.Second, "hash-object", "-w", "--stdin"); err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"git", "-C", "/srv/my proj", "--literal-pathspecs", "hash-object", "-w", "--stdin"}; !slices.Equal(b.argv, want) {
+	if want := codeStudioGitIn("/srv/my proj", "hash-object", "-w", "--stdin"); !slices.Equal(b.argv, want) {
 		t.Fatalf("argv = %q, want %q", b.argv, want)
 	}
 	if b.stdin == nil {

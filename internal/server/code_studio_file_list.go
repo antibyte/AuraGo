@@ -28,6 +28,8 @@ var codeStudioEnterScript string
 //go:embed code_studio_file_list.sh
 var codeStudioFileListScript string
 
+var codeStudioFileList = codeStudioProgram(codeStudioGitShell, codeStudioGitRawShell, codeStudioEnterScript, codeStudioFileListScript)
+
 const (
 	// codeStudioFileListLimit is how many names one answer has at most.
 	codeStudioFileListLimit = 200000
@@ -99,7 +101,7 @@ func (h codeStudioHandlers) handleFileList(w http.ResponseWriter, r *http.Reques
 	answer := &codeStudioLines{w: w, controller: http.NewResponseController(w)}
 	names := newCodeStudioFileNames(path, limit, func(paths []string) error { return answer.send(map[string]any{"paths": paths}) })
 	code, err := streams.Stream(ctx, codeStudioStream{Stdout: names, Stderr: names.complaints(), Argv: []string{"sh", "-c",
-		codeStudioProgram(codeStudioEnterScript, codeStudioFileListScript), "aurago-list", b.Info().Root, codeStudioRelativePath(path)}})
+		codeStudioFileList, "aurago-list", b.Info().Root, codeStudioRelativePath(path)}})
 	if r.Context().Err() != nil {
 		return // the page has left
 	}

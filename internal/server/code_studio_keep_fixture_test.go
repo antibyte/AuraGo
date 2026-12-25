@@ -79,6 +79,7 @@ func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 	for name, value := range map[string]string{"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"} {
 		t.Setenv(name, value)
 	}
+	studioGitWatch(t)
 	patience := codeStudioGitTimeout
 	codeStudioGitTimeout = 4 * time.Minute
 	t.Cleanup(func() { codeStudioGitTimeout = patience })

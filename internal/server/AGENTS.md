@@ -776,12 +776,34 @@ Server-owned HTTP and cross-component integration contracts.
   An invalid line before that cap still fails the search. Verify
   `TestCodeStudioGitPorcelain*`, `TestCodeStudioSearchLeadingDash*` and
   `TestCodeStudioSearchCapsResults`.
+- What only shows a repository runs nothing that the project brings; what the user starts
+  runs as in the terminal, with its hooks and filters. Every GET, the checks before an
+  operation, the context of the AI and the look around a turn of the agent only show.
+  `code_studio_git_command.go` is the only place that begins a Git command: `codeStudioGitArgv`
+  or `codeStudioGitCommand` in Go, `ask_git` in a script behind `codeStudioGitShell`. Both
+  bring `codeStudioGitSettings`, which switch off settings that run a program without need. A
+  command that compares files (`status`, `diff`, `blame`) goes through
+  `code_studio_git_look.sh`: in the same call it asks for the filters, extensions of git-lfs and
+  hooks in the settings of the repository and of its submodules, and switches off what is
+  neither in the settings of the user, nor written by git-lfs or git-crypt, nor allowed.
+  Never keep that answer for a later command: a file that the settings include can change
+  meanwhile. `code_studio_git_programs.go` has the consent (`programs*` in the status,
+  `POST git/programs`), one for each repository of a workspace and for exactly these commands,
+  in the database of the desktop and not in the workspace. What is switched off can make a
+  file look changed that is not, so a check may not refuse for a ` M` alone
+  (`codeStudioGitUnsure`). Pass `--no-ext-diff` and `--no-textconv` where Git knows them. A
+  script goes to an SSH host as one command, for which Dropbear takes 9000 bytes. A new route
+  that shows something of Git belongs in `studioGitReads`, a new setting that runs a program in
+  `studioGitTraps`. Verify `TestCodeStudioShowingRunsNoProgramOfAProject`,
+  `TestCodeStudioWorkspaceThatIsAHiddenRepository`,
+  `TestCodeStudioGitCommandsComeFromOnePlace`, `TestCodeStudioGitScriptsFitIntoAnSSHCommand`
+  and `TestCodeStudioGit*Programs*` on Linux.
 - A Git command that only reads runs with `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_LAZY_FETCH=1`,
   one that writes without them: a switch in a partial clone has to load objects.
-  `codeStudioGitReads` (`code_studio_git_exec.go`) decides by the command and takes an
-  unknown one for a writing one; add new reading commands there. Build a command with
-  `codeStudioGitCommand`; scripts for `codeStudioGitShell` and `codeStudioGitScript` only
-  read. Verify `TestCodeStudioGitReads*`.
+  `codeStudioGitReads` (`code_studio_git_command.go`) decides by the command and takes an
+  unknown one for a writing one; add new reading commands there. Scripts for
+  `codeStudioGitRunReading`, `codeStudioGitLooking` and `codeStudioGitScript` only read.
+  Verify `TestCodeStudioGitReads*`.
 - GET `/api/code-studio/status` omits `workspace_host_path`. `network` follows
   the configured mode until the container is running, then the inspected Docker
   mode. `read_only` mirrors the desktop grant. A failed inspect keeps the
@@ -859,6 +881,10 @@ Server-owned HTTP and cross-component integration contracts.
   (Linux), `TestCodeStudioTurnDoesNotGetCredentials`,
   `TestCodeStudioTurnDoesNotDeleteCredentials`,
   `TestCodeStudioTurnContextsKeepCredentials` and `go test ./internal/codehistory`.
+- The agent writes nothing into a folder `.git`, in no spelling and through no link: settings
+  and hooks are commands, and a tool for files asks nobody. The desktop service refuses it for
+  every change with `SourceAgent` (`internal/desktop/AGENTS.md`), `codeStudioAgentWorkspace.Write`
+  and `confineWrite` for an SSH workspace. Verify `TestCodeStudioAgentWritesNothingIntoGit*`.
 - During the same turns the folder of the desktop is closed to every tool that is not one
   of the desktop service (`withClosedWorkspace` in `code_studio_agent_folder.go`; contract of
   `tools.WithClosedFolder` in `internal/tools/AGENTS.md`). Only the desktop service keeps

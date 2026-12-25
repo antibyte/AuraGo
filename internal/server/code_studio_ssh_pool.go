@@ -513,7 +513,9 @@ func (h *codeStudioHandlers) codeStudioBackendByID(ctx context.Context, id strin
 	if remote.shouldTouch(rec.ID, time.Now()) {
 		_ = store.Touch(ctx, rec.ID, nil)
 	}
-	return newCodeStudioSSHBackend(rec, remote.pool, h.codeStudioSSHTargetFor(remote, rec.DeviceID)), nil
+	b := newCodeStudioSSHBackend(rec, remote.pool, h.codeStudioSSHTargetFor(remote, rec.DeviceID))
+	b.programs = func(repo string) string { return h.allowedGitPrograms(rec.ID, repo) }
+	return b, nil
 }
 
 // codeStudioSSHTargetFor describes the device for Info() without dialing or reading the vault.

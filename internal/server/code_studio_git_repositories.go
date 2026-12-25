@@ -33,20 +33,20 @@ type codeStudioGitRepository struct {
 // .git that is no repository is skipped, and like in codeStudioGitRepoScript Git must not
 // answer for a folder above. One that Git refuses for another reason (foreign owner) stays
 // in the list, because its routes can tell the user why.
-const codeStudioGitRepositoriesScript = `cd -P "$1" || exit 1
+var codeStudioGitRepositoriesScript = codeStudioGitShell + `cd -P "$1" || exit 1
 command -v git >/dev/null || exit 127
 command -v find >/dev/null || { echo "find is not installed"; exit 1; }
 max=$2 depth=$3 root=${PWD%/} nl='
 '
 exec 2>/dev/null
 show() {
-  if names=$(git -C "$2" rev-parse HEAD --symbolic-full-name HEAD); then
+  if names=$(ask_git -C "$2" rev-parse HEAD --symbolic-full-name HEAD); then
     head=${names%%"$nl"*} ref=${names#*"$nl"}
   else
-    case "$(git -C "$2" rev-parse --git-dir 2>&1)" in *"not a git repository"*) return ;; esac
-    head= ref=$(git -C "$2" symbolic-ref --quiet HEAD)
+    case "$(ask_git -C "$2" rev-parse --git-dir 2>&1)" in *"not a git repository"*) return ;; esac
+    head= ref=$(ask_git -C "$2" symbolic-ref --quiet HEAD)
   fi
-  case $1 in *:*) if [ -n "$(git -C "$2" rev-parse --show-prefix)" ]; then return; fi ;; esac
+  case $1 in *:*) if [ -n "$(ask_git -C "$2" rev-parse --show-prefix)" ]; then return; fi ;; esac
   printf 'repo\000%s\000%s\000%s\000' "$1" "$ref" "$head"
 }
 show "" "$root/"
@@ -94,7 +94,7 @@ func (h codeStudioHandlers) handleGitRepositories(w http.ResponseWriter, r *http
 
 // codeStudioGitRepositories lists the root, when Git works there, and up to limit others.
 func codeStudioGitRepositories(ctx context.Context, b codeStudioBackend, limit int) ([]codeStudioGitRepository, bool, error) {
-	result, err := codeStudioGitShell(ctx, b, codeStudioGitRepositoriesScript, nil, codeStudioGitTimeout,
+	result, err := codeStudioGitRunReading(ctx, b, codeStudioGitRepositoriesScript, nil, codeStudioGitTimeout,
 		b.Info().Root, strconv.Itoa(limit), strconv.Itoa(codeStudioGitRepositoryDepth+1))
 	if err != nil {
 		return nil, false, err

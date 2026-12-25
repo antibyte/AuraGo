@@ -50,7 +50,7 @@ func TestCodeStudioGitBranchGetDoesNotMutate(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("create status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	want := []string{"git", "-C", "/workspace", "--literal-pathspecs", "switch", "-c", "feature/one"}
+	want := codeStudioGitIn("/workspace", "switch", "-c", "feature/one")
 	if !reflect.DeepEqual(docker.commands[0], want) {
 		t.Fatalf("create command=%#v", docker.commands[0])
 	}
@@ -75,9 +75,9 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 		t.Fatalf("commit status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	want := [][]string{
-		{"git", "-C", "/workspace", "--literal-pathspecs", "add", "--", "main.go"},
-		{"git", "-C", "/workspace", "--literal-pathspecs", "add", "--", "sub/a.txt"},
-		{"git", "-C", "/workspace", "--literal-pathspecs", "commit", "-m", "save work"},
+		codeStudioGitIn("/workspace", "add", "--", "main.go"),
+		codeStudioGitIn("/workspace", "add", "--", "sub/a.txt"),
+		codeStudioGitIn("/workspace", "commit", "-m", "save work"),
 		codeStudioGitCmd("rev-parse", "--short", "HEAD"),
 	}
 	if !reflect.DeepEqual(docker.commands, want) {
@@ -88,7 +88,7 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 	h.docker = docker
 	rec = httptest.NewRecorder()
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(`{"message":"index only"}`)))
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands[0], []string{"git", "-C", "/workspace", "--literal-pathspecs", "commit", "-m", "index only"}) {
+	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands[0], codeStudioGitIn("/workspace", "commit", "-m", "index only")) {
 		t.Fatalf("index commit status=%d commands=%#v body=%s", rec.Code, docker.commands, rec.Body.String())
 	}
 
@@ -96,7 +96,7 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 	h.docker = docker
 	rec = httptest.NewRecorder()
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(`{"message":"all","add_all":true,"paths":["main.go"]}`)))
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands[0], []string{"git", "-C", "/workspace", "--literal-pathspecs", "add", "-A"}) {
+	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands[0], codeStudioGitIn("/workspace", "add", "-A")) {
 		t.Fatalf("add all commands=%#v", docker.commands)
 	}
 	for _, cmd := range docker.commands {
@@ -132,8 +132,8 @@ func TestCodeStudioGitIdentityIsLocal(t *testing.T) {
 		t.Fatalf("identity status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	want := [][]string{
-		{"git", "-C", "/workspace", "--literal-pathspecs", "config", "--local", "user.name", "Ada Lovelace"},
-		{"git", "-C", "/workspace", "--literal-pathspecs", "config", "--local", "user.email", "ada@example.com"},
+		codeStudioGitIn("/workspace", "config", "--local", "user.name", "Ada Lovelace"),
+		codeStudioGitIn("/workspace", "config", "--local", "user.email", "ada@example.com"),
 	}
 	if !reflect.DeepEqual(docker.commands, want) {
 		t.Fatalf("commands=%#v", docker.commands)
@@ -164,7 +164,7 @@ func TestCodeStudioGitBranchSwitchUsesSwitchCommand(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("switch status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	want := []string{"git", "-C", "/workspace", "--literal-pathspecs", "switch", "--no-overwrite-ignore", "notes.txt"}
+	want := codeStudioGitIn("/workspace", "switch", "--no-overwrite-ignore", "notes.txt")
 	if len(docker.commands) == 0 || !reflect.DeepEqual(docker.commands[0], want) {
 		t.Fatalf("switch commands=%#v", docker.commands)
 	}

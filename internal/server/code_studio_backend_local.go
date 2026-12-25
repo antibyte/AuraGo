@@ -50,6 +50,10 @@ func (b *codeStudioLocalBackend) Info() codeStudioWorkspaceInfo {
 	return codeStudioLocalWorkspaceInfo()
 }
 
+func (b *codeStudioLocalBackend) allowedPrograms(repo string) string {
+	return b.h.allowedGitPrograms(codeStudioLocalWorkspaceID, repo)
+}
+
 func (b *codeStudioLocalBackend) pathOp(ctx context.Context, cmd []string) error {
 	result, err := b.h.docker.Exec(ctx, b.containerID, cmd, 30*time.Second)
 	if err != nil {
@@ -143,7 +147,7 @@ func (b *codeStudioLocalBackend) Exec(ctx context.Context, argv []string, vcwd s
 }
 
 func (b *codeStudioLocalBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return b.h.execGit(ctx, b.containerID, timeout, args...)
+	return b.h.docker.Exec(ctx, b.containerID, codeStudioGitCommand(b, nil, args...), timeout)
 }
 
 func (b *codeStudioLocalBackend) OpenTerminal(ctx context.Context, cols, rows int) (containerTerminalSession, error) {

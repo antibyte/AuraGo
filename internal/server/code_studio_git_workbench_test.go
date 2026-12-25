@@ -9,13 +9,9 @@ import (
 	"testing"
 )
 
-// codeStudioGitCmd is the docker exec command execGit builds for the given git arguments.
+// codeStudioGitCmd is the docker exec command for the given git arguments.
 func codeStudioGitCmd(args ...string) []string {
-	command := append([]string{"git", "-C", "/workspace", "--literal-pathspecs"}, args...)
-	if codeStudioGitReads(args) {
-		return append([]string{"env", "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1"}, command...)
-	}
-	return command
+	return codeStudioGitCommand(&codeStudioLocalBackend{}, nil, args...)
 }
 
 func TestCodeStudioGitPorcelainKeepsIndexAndWorktree(t *testing.T) {
@@ -61,7 +57,7 @@ func TestCodeStudioGitStatusReportsRepositoryState(t *testing.T) {
 		t.Fatalf("other git failures must not offer init: code=%d body=%+v", code, body)
 	}
 
-	body, docker, code = run(codeStudioExecResult{Output: "MM both.go\x00"}, codeStudioExecResult{Output: "main\n"}, codeStudioExecResult{})
+	body, docker, code = run(codeStudioExecResult{Output: "\x00MM both.go\x00"}, codeStudioExecResult{Output: "main\n"}, codeStudioExecResult{})
 	wantChanges := []map[string]string{{"path": "both.go", "status": "M", "staged": "true", "index": "M", "worktree": "M"}}
 	if code != http.StatusOK || body.IsRepo == nil || !*body.IsRepo || body.Branch != "main" || !reflect.DeepEqual(body.Changes, wantChanges) {
 		t.Fatalf("repository status: code=%d body=%+v", code, body)

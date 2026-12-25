@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -32,7 +31,7 @@ func (c realContainer) StartProcess(_ context.Context, _ string, spec codeStudio
 	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = c.real(codeStudioProcessCwd(spec))
-	cmd.Env = append(os.Environ(), codeStudioProcessEnv(spec)...)
+	cmd.Env = append(studioGitWatched(), codeStudioProcessEnv(spec)...)
 	output, outputErr := cmd.StdoutPipe()
 	complaints, complaintsErr := cmd.StderrPipe()
 	if err := errors.Join(outputErr, complaintsErr, cmd.Start()); err != nil {
@@ -73,7 +72,7 @@ func (p *realProcess) Wait(context.Context) (*int, error) {
 // pipeStudioCommand is codeStudioSSHFixture.pipe with a real shell.
 func pipeStudioCommand(line string, channel ssh.Channel) {
 	cmd := exec.Command("sh", "-c", line)
-	cmd.Stdout, cmd.Stderr = channel, channel.Stderr()
+	cmd.Stdout, cmd.Stderr, cmd.Env = channel, channel.Stderr(), studioGitWatched()
 	_ = cmd.Run()
 	_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{uint32(projectTestExit(cmd))}))
 	_ = channel.Close()

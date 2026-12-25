@@ -1,6 +1,7 @@
 # What a change of the whole working tree would take away. Lists of paths from the top of the
 # repository; code_studio_git_risk.go puts them together. Each one begins with a record "//"
-# and its name. The list "failed" says that the others are not complete.
+# and its name. The list "failed" says that the others are not complete. Behind
+# code_studio_git_look.sh.
 #
 #   way FROM TO steps|"" git...   files that Git does not track and where the change from FROM
 #                                 to TO writes; with steps also where a replay of the commits
@@ -35,11 +36,11 @@ there() {
 }
 
 list() {
-  printf '//%s\000' "$1"
+  printf "//%s\000" "$1"
 }
 
 failed() {
-  printf '//failed\000' >&3
+  printf "//failed\000" >&3
 }
 
 if [ "$action" = way ]; then
@@ -52,8 +53,9 @@ if [ "$action" = way ]; then
     fi
   } | untracked "$@"
 else
+  ask_programs "$3"
   list unmerged
-  { "$@" diff --name-only --diff-filter=U -z -- || failed; } | there
+  { look "$@" diff --name-only --ignore-submodules --diff-filter=U -z -- || failed; } | there
   list staged
   { "$@" diff --cached --name-only --no-renames --ignore-submodules --diff-filter=du -z HEAD -- || failed; } | there
   if [ -n "$one" ]; then
@@ -62,7 +64,7 @@ else
   fi
   if [ -n "$mode" ]; then
     list edited
-    { "$@" diff --name-only --no-renames --ignore-submodules -z -- || failed; } | there
+    { look "$@" diff --name-only --no-renames --ignore-submodules -z -- || failed; } | there
   fi
   list untracked
   { "$@" diff --cached --name-only --no-renames --diff-filter=D -z "$to" -- || failed; } | untracked "$@"

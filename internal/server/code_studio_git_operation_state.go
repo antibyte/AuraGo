@@ -14,6 +14,8 @@ import (
 //go:embed code_studio_git_operation.sh
 var codeStudioGitOperationScript string
 
+var codeStudioGitOperationSteps = codeStudioGitLook + strings.TrimSuffix(codeStudioGitStateScript, "exit 0") + codeStudioProgram(codeStudioGitOperationScript)
+
 const (
 	codeStudioGitMerge  = "merge"
 	codeStudioGitRebase = "rebase"
@@ -39,15 +41,14 @@ type codeStudioGitOperationState struct {
 	Message     string // for the commit that ends it
 	Conflicts   codeStudioGitConflictList
 	Identity    bool // Git knows who commits
-	Changed     bool // tracked files differ from the index
+	Changed     bool // tracked files differ from the index, and not only because a program is switched off
 	Staged      bool // the index differs from HEAD
 	Hooks       []string
 }
 
 func readCodeStudioGitOperation(ctx context.Context, b codeStudioBackend) (codeStudioGitOperationState, error) {
 	state := codeStudioGitOperationState{Conflicts: codeStudioGitConflictList{Paths: []string{}}}
-	script := strings.TrimSuffix(codeStudioGitStateScript, "exit 0") + codeStudioProgram(codeStudioGitOperationScript)
-	result, err := codeStudioGitScript(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, script, nil, codeStudioGitTimeout)
+	result, err := codeStudioGitLooking(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitOperationSteps)
 	if err != nil {
 		return state, err
 	}
@@ -79,7 +80,7 @@ func (s *codeStudioGitOperationState) parse(facts string) {
 	s.Step, _ = strconv.Atoi(found["step"])
 	s.Steps, _ = strconv.Atoi(found["steps"])
 	s.Original, s.Message = found["original"], found["message"]
-	s.Identity, s.Changed, s.Staged = found["identity"] != "", found["changed"] != "", found["staged"] != ""
+	s.Identity, s.Changed, s.Staged = found["identity"] != "", found["changed"] != "" && found["off"] == "", found["staged"] != ""
 	if name := found["rebasing"]; strings.HasPrefix(name, "refs/heads/") {
 		s.Rebasing = name
 	}

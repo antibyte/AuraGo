@@ -54,6 +54,7 @@ var codeStudioGatedRoutes = []struct {
 	{"GET", "git/file?ref=HEAD&path=a.go", desktopScopeRead, desktopRead},
 	{"POST", "git/stage-content", desktopScopeWrite, desktopWrite},
 	{"POST", "git/undo-commit", desktopScopeWrite, desktopWrite},
+	{"POST", "git/programs", desktopScopeWrite, desktopExecute},
 	{"GET", "git/remote", desktopScopeRead, desktopRead},
 	{"POST", "git/remote", desktopScopeWrite, desktopWrite},
 	{"GET", "git/tag", desktopScopeRead, desktopRead},

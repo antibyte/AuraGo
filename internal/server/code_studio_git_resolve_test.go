@@ -32,7 +32,7 @@ func TestCodeStudioGitResolve(t *testing.T) {
 	git("rm", "-q", "gone.txt", "drop.txt")
 	studioGitCommit(t, dir, 2, "main", "-a")
 	fixture := studioGitFixture{dir: dir, env: []string{"GIT_TRACE=1"}}
-	if result, err := fixture.Exec(t.Context(), "", []string{"git", "-C", "/workspace", "--literal-pathspecs", "merge", "side"}, codeStudioGitTimeout); err != nil || result.ExitCode != 1 {
+	if result, err := fixture.Exec(t.Context(), "", codeStudioGitIn("/workspace", "merge", "side"), codeStudioGitTimeout); err != nil || result.ExitCode != 1 {
 		t.Fatalf("merge: %+v %v", result, err)
 	}
 	h.docker = fixture

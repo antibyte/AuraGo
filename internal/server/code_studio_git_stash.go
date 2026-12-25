@@ -56,7 +56,7 @@ func codeStudioGitStashEntry(ctx context.Context, b codeStudioBackend, action, h
 			return codeStudioInvalidRequest("This commit is not a stash.")
 		}
 	}
-	command := []string{hash, action, "git", "-C", b.Info().Root}
+	command := append([]string{hash, action}, codeStudioGitWithPathspecs(b.Info().Root)...)
 	// Once begun it comes to its end, also when the page leaves: half of it can lose a stash.
 	result, err := codeStudioGitRun(context.WithoutCancel(ctx), b, nil, codeStudioGitStashScript, nil, codeStudioGitTimeout, command...)
 	switch {
@@ -163,8 +163,8 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 	// Stash generates its own pathspecs when cleaning untracked files.
 	// --literal-pathspecs would leave those files behind after a successful
 	// push. This command accepts no path operands from the client.
-	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "git", "-C", b.Info().Root}
-	result, err := b.Exec(r.Context(), append(cmd, args...), "", nil, 30*time.Second)
+	command := slices.Concat([]string{"env"}, codeStudioGitEnglish, codeStudioGitWithPathspecs(b.Info().Root, args...))
+	result, err := b.Exec(r.Context(), command, "", nil, 30*time.Second)
 	// An unsuccessful apply can leave conflict markers in the workspace.
 	h.notifyWorkspaceChange(b.Info().ID)
 	if err != nil {

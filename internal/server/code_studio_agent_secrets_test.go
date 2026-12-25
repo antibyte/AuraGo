@@ -140,9 +140,9 @@ func TestCodeStudioAgentWorkspaceKeepsCredentials(t *testing.T) {
 		t.Errorf("a search outside the workspace = %+v", found)
 	}
 
-	for _, name := range []string{".env", "notes.txt", "conf/config", "harmless.txt", ".git/config"} {
+	for name, says := range map[string]string{".env": "already exists", "notes.txt": "already exists", "conf/config": "already exists", "harmless.txt": "already exists", ".git/config": "in the terminal"} {
 		before, _ := os.ReadFile(filepath.Join(b.root, name))
-		if err := ws.Write(ctx, "/workspace/"+name, []byte("replaced")); err == nil || !strings.Contains(err.Error(), "already exists") {
+		if err := ws.Write(ctx, "/workspace/"+name, []byte("replaced")); err == nil || !strings.Contains(err.Error(), says) {
 			t.Errorf("write %s = %v", name, err)
 		}
 		if after, _ := os.ReadFile(filepath.Join(b.root, name)); string(after) != string(before) {

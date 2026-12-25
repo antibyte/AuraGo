@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	pathpkg "path"
+	"strconv"
 	"strings"
 )
 
@@ -11,11 +12,12 @@ import (
 // status, all untracked files in depth, and the files Git was told to take for unchanged,
 // which it replaces without showing them in the status. Each of the three lists ends with
 // an empty record; "/" in the second one means that Git could not make it.
-const codeStudioGitDiscardScript = `root=$3
-shift 4
-run() { git -C "$root" --literal-pathspecs "$@"; }
+var codeStudioGitDiscardScript = codeStudioGitLook + `root=$3
+shift ` + strconv.Itoa(len(codeStudioGitIn(""))) + `
+run() { ask_git -C "$root" --literal-pathspecs "$@"; }
+ask_programs "$root"
 exec 3>&1
-err=$(run status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
+err=$(look ask_git -C "$root" --literal-pathspecs status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
 printf 'prefix=%s\000\000' "$(run rev-parse --show-prefix 2>/dev/null)"
 run ls-files -o --exclude-standard -z -- "$@" 2>/dev/null || printf '/\000'
 printf '\000'
@@ -29,8 +31,7 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	listed, err := codeStudioGitScript(withCodeStudioExecLimit(r.Context(), codeStudioKeepNames), b, codeStudioGitDiscardScript,
-		nil, codeStudioGitTimeout, rels...)
+	listed, err := codeStudioGitLooking(withCodeStudioExecLimit(r.Context(), codeStudioKeepNames), b, codeStudioGitDiscardScript, rels...)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return

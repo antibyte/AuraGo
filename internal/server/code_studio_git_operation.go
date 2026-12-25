@@ -181,7 +181,7 @@ func (o *codeStudioGitOperation) run(ctx context.Context) (err error) {
 			return errCodeStudioGitIdentity
 		}
 		if o.before.Changed && running == codeStudioGitRebase {
-			return codeStudioGitError(http.StatusConflict, "git_dirty", "Stage your changes first. They become a part of this commit.")
+			return errCodeStudioGitUnstaged
 		}
 	case "skip":
 		if !o.before.Identity {
