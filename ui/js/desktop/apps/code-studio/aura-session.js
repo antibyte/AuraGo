@@ -393,14 +393,20 @@
         if (!isSourceTab(tab) || !canWrite()) return;
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
-        const vars = { target, path: tab.path };
+        const vars = { target, path: quotedPath(searchResultLabel(tab.path)) };
         const works = action === 'tests' && !auraBlock('agent');
-        const prompts = {
+        // The code goes along by itself, so a name that may not stand in a task is not missing there.
+        const prompts = vars.path ? {
             explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars),
             comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars),
             tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars)
                 : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
             refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
+        } : {
+            explain: tr('codeStudio.promptExplainThis', 'Explain this code.'),
+            comments: tr('codeStudio.promptCommentsThis', 'Add clear comments to this code. Return only the modified code.'),
+            tests: works ? tr('codeStudio.auraTestsThis', 'Write useful tests for this code and run them.') : tr('codeStudio.promptTestsThis', 'Generate useful tests for this code. Return code blocks for new or changed files.'),
+            refactor: tr('codeStudio.promptRefactorThis', 'Refactor this code. Return only the modified code.')
         };
         state.aura.leftOut = {}; // The task is about this file.
         askAura({ text: prompts[action] || prompts.explain, intent: action, mode: works ? 'agent' : 'ask', send: true });

@@ -94,3 +94,17 @@ test('an attachment names its place, and 20 of them fit into what the server tak
     const long = M.problemAttachment({ file: '/workspace/a.ts', line: 1, message: '\u20ac'.repeat(5000), source: 'tsc' }, '/workspace').text;
     assert.ok(Buffer.byteLength(long) * 20 < 64 * 1024);
 });
+
+test('a report goes along in pieces that the server takes whole', () => {
+    const report = (message, line = 1) => ({ line, message, source: 'tsc' });
+    assert.deepEqual(M.reportsOf([report('undefined: x\n\tsee  y')]), [report('undefined: x see y')], 'one line of each');
+    assert.deepEqual(M.reportsOf([report(''), report('  \n')]), []);
+    const words = Array.from({ length: 130 }, (_, index) => 'word' + index).join(' ');
+    const pieces = M.reportsOf([report(words, 7)]);
+    assert.ok(pieces.length > 1 && pieces.length <= 5 && pieces.every(({ line, message }) => line === 7 && Array.from(message).length <= 300));
+    assert.equal(pieces.map(({ message }) => message).join(' '), words, 'nothing is lost and no word is cut');
+    // Twenty of them at most, and every problem has its say before one of them has more.
+    const many = M.reportsOf(Array.from({ length: 19 }, (_, index) => report('x'.repeat(2000), index + 1)));
+    assert.equal(many.length, 20);
+    assert.equal(new Set(many.map(({ line }) => line)).size, 19);
+});

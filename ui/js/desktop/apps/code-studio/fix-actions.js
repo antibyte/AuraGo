@@ -3,8 +3,12 @@
     //
     // A problem is solved in the lines around it, as a change that the user takes or not. What has failed as a whole is a task for
     // the panel, because the reason is often in another file.
+    //
+    // The task itself is a sentence of ours, with the path of a file at most. What a compiler, a program, a test or Aura herself has
+    // written never stands in it: it goes along as something attached, and the server hands that over as data (task-path-model.js).
 
     const FIX_MODEL = window.CodeStudioFixModel;
+    const { quotedPath } = window.CodeStudioTaskPath;
 
     const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
     const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
@@ -32,8 +36,9 @@
     // A problem of state.problems. Resolves with false when nothing was started.
     function fixProblem(problem) { return fixProblems([problem]); }
 
-    // Problems of one place: the file opens there, and what Aura writes stands in it as a change to take.
-    async function fixProblems(problems) {
+    // Problems of one place: the file opens there, and what Aura writes stands in it as a change to take. now() says once the file
+    // is open what is to be fixed: a line that was known before it may be another one by then. [] is nothing.
+    async function fixProblems(problems, now = () => problems) {
         const [first] = problems;
         if (!first || auraIsMissing('edit')) return false;
         const target = state;
@@ -41,33 +46,36 @@
         if (first.file && first.file !== WORKSPACE_ROOT) {
             await jumpToProblem(first);
             if (!here()) return false;
-            const started = runWithInstance(target, () => {
-                const tab = activeTab();
-                const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
-                return !!view && !!view.state && startFix(view, problems);
-            });
-            if (started) return true;
         }
-        // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
-        return runWithInstance(target, () => giveAuraTask(problemsTask(problems), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false }));
+        return runWithInstance(target, () => {
+            const found = now();
+            if (!found.length) return false;
+            const tab = activeTab();
+            const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
+            if (view && view.state && startFix(view, found)) return true;
+            // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
+            return giveAuraTask(problemsTask(found), found.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false });
+        });
     }
 
     function startFix(view, problems) {
         const { doc } = view.state;
         const { from, to } = FIX_MODEL.fixRange(problems, symbolsOfTab(activeTab()), { lines: doc.lines, lineText: line => doc.line(line).text });
-        const message = problems.map(problem => FIX_MODEL.shorten(problem.message, 2000 / problems.length)).join('\n');
-        return startInlineEdit(view, {
-            from: doc.line(from).from, to: doc.line(to).to, send: true, diagnostics: problems.map(({ line, message: text, source }) => ({ line, message: text, source })),
-            instruction: problems.length === 1 ? tr('codeStudio.fixInstruction', 'Fix this problem: {{message}}', { message }) : tr('codeStudio.fixInstructionMany', 'Fix these problems:\n{{message}}', { message })
-        });
+        return startInlineEdit(view, { from: doc.line(from).from, to: doc.line(to).to, send: true, diagnostics: FIX_MODEL.reportsOf(problems), instruction: fixReportedText(problems.length) });
+    }
+
+    function fixReportedText(count) {
+        return count === 1 ? tr('codeStudio.fixReportedOne', 'Fix the reported problem') : tr('codeStudio.barAskFixProblems', 'Fix the reported problems');
     }
 
     function problemsTask(problems, left = 0) {
         const [{ file }] = problems;
-        const name = file && file !== WORKSPACE_ROOT ? searchResultLabel(file) : '';
+        const name = file && file !== WORKSPACE_ROOT ? quotedPath(searchResultLabel(file)) : '';
+        const [count, all] = [formatNumber(problems.length), formatNumber(problems.length + left)];
         const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
-            : left ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count: formatNumber(problems.length), all: formatNumber(problems.length + left), file: name })
-            : tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count: formatNumber(problems.length), file: name });
+            : left ? (name ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count, all, file: name })
+                : tr('codeStudio.fixTaskFirstAttached', 'Fix the {{count}} attached problems. They are the worst ones of {{all}}.', { count, all }))
+            : name ? tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count, file: name }) : tr('codeStudio.fixTaskAttached', 'Fix the {{count}} attached problems.', { count });
         return `${what} ${tr('codeStudio.fixTaskCare', 'Change only what this needs, and check afterwards that it is gone.')}`;
     }
 
@@ -84,7 +92,7 @@
         const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
         const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
         const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
-        return giveAuraTask(tr('codeStudio.fixRunTask', 'This command has failed: {{command}}\nFind the reason, fix it, and run it again.', { command: name }), [{ kind: 'output', label: name, text }]);
+        return giveAuraTask(tr('codeStudio.fixRunAttached', 'The attached command has failed. Find the reason, fix it, and run it again.'), [{ kind: 'output', label: name, text }]);
     }
 
     // A test that has failed: { name, path, line, message, output }. path is '' and line is 0 where they are not known. false:
@@ -94,7 +102,7 @@
         if (!label) return false;
         const printed = outputExcerpt(output);
         const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
-        return giveAuraTask(tr('codeStudio.fixTestTask', 'This test fails: {{name}}\nFind the reason and fix it. Leave the test as it is, unless the test itself is wrong.', { name: label }), [
+        return giveAuraTask(tr('codeStudio.fixTestAttached', 'The attached test fails. Find the reason and fix it. Leave the test as it is, unless the test itself is wrong.'), [
             { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
             ...(printed ? [{ kind: 'output', label, text: printed }] : [])
         ]);

@@ -520,6 +520,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/inline-edit-model.js',
       'ui/js/desktop/apps/code-studio/selection-bar-model.js',
       'ui/js/desktop/apps/code-studio/checkpoint-model.js',
+      'ui/js/desktop/apps/code-studio/task-path-model.js',
       'ui/js/desktop/apps/code-studio/fix-model.js',
       'ui/js/desktop/apps/code-studio/review-model.js',
       'ui/js/desktop/apps/code-studio/ai-api.js',

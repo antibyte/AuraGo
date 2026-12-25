@@ -30,7 +30,7 @@
     function aiRefusal(kind, body) {
         if (!canWrite()) return aiError('desktop_readonly', 403);
         const texts = kind === 'complete' ? [String(body.prefix || '') + (body.suffix || '')]
-            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction] : [];
+            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction, (body.diagnostics || []).map(({ message }) => message).join('\n')] : [];
         return ['', ...texts].some(text => holdsCredentials(body.path, text)) ? aiError('ai_secret_file', 422) : null;
     }
 

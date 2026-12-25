@@ -74,7 +74,7 @@ func TestCodeStudioReviewBrowser(t *testing.T) {
 	// Aura mends the lines around it, on a click.
 	lab.click(`kc.one('.cs-finding-card [data-finding-action="fix"]')`)
 	lab.until("the place in the editor has the task", `kc.edits.length===1`)
-	lab.is("with the finding, for the lines around it", `kc.edits[0].send===true&&kc.edits[0].instruction.includes('seen can fail')&&kc.edits[0].from<=8&&kc.edits[0].to>=8&&!kc.one('.cs-finding-card')`)
+	lab.is("with the finding, for the lines around it", `kc.edits[0].send===true&&kc.edits[0].diagnostics[0].message.includes('seen can fail')&&kc.edits[0].from<=8&&kc.edits[0].to>=8&&!kc.one('.cs-finding-card')`)
 	lab.click(`kc.sign()`)
 	lab.press(0, input.Escape)
 	lab.is("Escape closes the card", `!kc.one('.cs-finding-card')`)
@@ -174,7 +174,7 @@ func TestCodeStudioFixWithAuraBrowser(t *testing.T) {
 	lab.until("the rows", `kc.all('[data-problem-aura]').length>=4`)
 	lab.do(`kc.all('[data-row]').find(row=>row.textContent.includes('undefined: seen')).querySelector('[data-problem-aura]').click()`)
 	lab.until("the place in the editor", `kc.edits.length===1`)
-	lab.is("with the problem", `kc.edits[0].send===true&&kc.edits[0].instruction.includes('undefined: seen')&&kc.edits[0].diagnostics.length===1&&kc.edits[0].diagnostics[0].line===5&&kc.edits[0].text.includes('seen()')`)
+	lab.is("with the problem", `kc.edits[0].send===true&&kc.edits[0].diagnostics.length===1&&kc.edits[0].diagnostics[0].message==='undefined: seen'&&kc.edits[0].diagnostics[0].line===5&&kc.edits[0].text.includes('seen()')`)
 	lab.do(`ks.front(0).view.dispatch({selection:{anchor:ks.front(0).view.state.doc.line(5).from+2}});ks.front(0).view.focus()`)
 	lab.press(input.ControlLeft, input.Period)
 	lab.until("the menu at the line", `[...document.querySelectorAll('[role="menuitem"]')].some(item=>item.textContent.includes(kc.word('fixWithAura','Fix it with Aura')))`)
@@ -187,7 +187,7 @@ func TestCodeStudioFixWithAuraBrowser(t *testing.T) {
 	lab.is("nothing was sent", `!csAura.turns.length&&kc.edits.length===1`)
 	// The editor may refuse, for example while another change waits there. The task is not lost then.
 	lab.do(`csAura.type('');kc.takes=false;kc.all('[data-row]').find(row=>row.textContent.includes('save is deprecated')).querySelector('[data-problem-aura]').click()`)
-	lab.until("the draft with the problem of the file", `kc.edits.length===2&&csAura.box().value.includes(kc.word('fixTaskOne','Fix the problem in {{file}}.',{file:'store.go'}))`)
+	lab.until("the draft with the problem of the file", `kc.edits.length===2&&csAura.box().value.includes(kc.word('fixTaskOne','Fix the problem in {{file}}.',{file:String.fromCharCode(96)+'store.go'+String.fromCharCode(96)}))`)
 	lab.is("it waits for the user, too", `!csAura.turns.length`)
 	lab.do(`kc.takes=true;csAura.type('');kc.one('.cs-search-file [data-problem-aura]').click()`)
 	lab.until("the task", `csAura.turns.length===1`)
