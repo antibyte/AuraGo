@@ -127,7 +127,7 @@ func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 		b.used = func() int { return int(commands.Load()) }
 	}
 	for path, handler := range map[string]http.HandlerFunc{"file": b.handlers.handleFile, "files": b.handlers.handleFiles, "files/list": b.handlers.handleFileList,
-		"git/discard": b.handlers.handleGitDiscard, "git/resolve": b.handlers.handleGitResolve,
+		"file/copy": b.handlers.handleFileCopy, "git/discard": b.handlers.handleGitDiscard, "git/resolve": b.handlers.handleGitResolve,
 		"history": b.handlers.handleHistory, "history/{id}": b.handlers.handleHistoryVersion, "history/restore": b.handlers.handleHistoryRestore} {
 		b.mux.HandleFunc("/api/code-studio/"+path, handler)
 	}
