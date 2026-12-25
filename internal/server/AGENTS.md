@@ -1262,8 +1262,8 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioDebugSourceRealImage`.
 - `GET drafts/key` (`code_studio_drafts.go`) gives a page the key for the drafts that it keeps
   in the browser. It is derived from the master key (`security.Vault.DeriveKey`) for this one
-  purpose and the same for every login; without a Vault there is none, and the page must then
-  store nothing. Never reuse its label. Verify `TestCodeStudioDraftsKey`.
+  purpose and the same for every login; a read-only desktop gives it too. Without a Vault there
+  is none, and the page must then store no text. Never reuse its label. Verify `TestCodeStudioDraftsKey`.
 - The front end is tested with recorded conversations of the real adapters in
   `ui/testdata/code-studio-debug`. Never edit one by hand: `TestCodeStudioDAPRecord`
   makes them, also after a change of the image or an adapter. Its `README.md` has the

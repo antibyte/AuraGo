@@ -22,8 +22,9 @@ type codeStudioDraftsKey struct {
 // files in the browser, where they stay after signing out. It encrypts them with this key, which
 // it never stores: whoever comes next can read them only with a login. The key is derived from
 // the master key of the Vault, so nothing is stored here either.
+// A read-only desktop gives it as well: a page has its tabs locked with it too.
 func (h codeStudioHandlers) handleDraftsKey(w http.ResponseWriter, r *http.Request) {
-	if !h.permit(w, r, http.MethodGet, desktopScopeWrite, desktopWrite) {
+	if !h.permit(w, r, http.MethodGet, desktopScopeWrite, desktopRead) {
 		return
 	}
 	codeStudioRequestOf(r.Context()).changesNothing()

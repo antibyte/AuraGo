@@ -83,8 +83,11 @@ func TestCodeStudioDraftsKey(t *testing.T) {
 	ask(http.MethodPost, signedIn, http.StatusMethodNotAllowed, "method_not_allowed")
 	ask(http.MethodGet, http.Header{}, http.StatusUnauthorized, "")
 	ask(http.MethodGet, reader, http.StatusForbidden, "")
+	// Nothing is written here, and the page needs the key to know its tabs again.
 	configureServer(s, func(cfg *config.Config) { cfg.VirtualDesktop.ReadOnly = true })
-	ask(http.MethodGet, signedIn, http.StatusForbidden, "desktop_readonly")
+	ask(http.MethodGet, signedIn, http.StatusOK, "")
+	configureServer(s, func(cfg *config.Config) { cfg.VirtualDesktop.CodeStudio.Enabled = false })
+	ask(http.MethodGet, signedIn, http.StatusForbidden, "code_studio_disabled")
 
 	if scrubbed := security.Scrub("the key " + first.Key); strings.Contains(scrubbed, first.Key) {
 		t.Error("the key is not known as a secret")
