@@ -25,7 +25,8 @@
      nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
      when it has none. fitsParts(parts, name) says whether a name can be made from them
      createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
-     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives. */
+     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives.
+     waiting() is the length of the text that is still to be read, 0 for none. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -385,7 +386,7 @@
             push(text) { if (text) add({ text }); },
             gap() { add({ call: () => parser.gap() }); },
             end(run) { add({ call: () => parser.end(run), isEnd: true }); },
-            waiting: () => steps.length > 0
+            waiting: () => steps.reduce((sum, { text }) => sum + (text ? text.length : 1), 0) - at
         };
     }
 

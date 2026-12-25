@@ -194,9 +194,9 @@ test('a long run is read in portions, in order, and none of them is longer than 
     feed.gap();
     feed.push('b');
     feed.end({});
-    assert.deepEqual([planned.length, feed.waiting()], [1, true], 'one step is planned, however much came');
+    assert.deepEqual([planned.length, feed.waiting() > 40000], [1, true], 'one step is planned, however much came');
     while (planned.length) planned.shift()();
-    assert.equal(feed.waiting(), false);
+    assert.equal(feed.waiting(), 0);
     assert.deepEqual(results.flatMap(({ events }) => events), [...Array(9).fill(4096), 3136, 'gap', 1, 'end']);
     assert.deepEqual(results.map(({ isAtEnd }) => isAtEnd), results.map((_, at) => at === results.length - 1));
     assert.equal(results.map(({ text }) => text).join(''), 'a'.repeat(40000) + 'b');
@@ -231,7 +231,7 @@ test('one portion for each picture of the page, and at once in a tab that is hid
     assert.deepEqual([seen.length, waiting.messages.length, waiting.frames.length, waiting.timers.size], [2, 1, 0, 0]);
     port.onmessage();
     late();
-    assert.deepEqual([seen.join('').length, feed.waiting(), waiting.messages.length], [9000, false, 1]);
+    assert.deepEqual([seen.join('').length, feed.waiting(), waiting.messages.length], [9000, 0, 1]);
 });
 
 // 100,000 results at once, as after a reload of the page: no portion may take 8 ms. The numbers are printed. Only the usual
