@@ -108,6 +108,8 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/git/hunk", handlers.handleGitHunk)
 	mux.HandleFunc("/api/code-studio/git/sync", handlers.handleGitSync)
 	mux.HandleFunc("/api/code-studio/git/operation", handlers.handleGitOperation)
+	mux.HandleFunc("/api/code-studio/git/checkout", handlers.handleGitCheckout)
+	mux.HandleFunc("/api/code-studio/git/fetch", handlers.handleGitFetch)
 	mux.HandleFunc("/api/code-studio/git/stash", handlers.handleGitStash)
 	mux.HandleFunc("/api/code-studio/git/commit", handlers.handleGitCommit)
 	mux.HandleFunc("/api/code-studio/git/branch", handlers.handleGitBranch)
@@ -664,7 +666,7 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	args := []string{"switch", name}
+	args := []string{"switch", "--no-overwrite-ignore", name} // Git would replace files that it ignores
 	switch action {
 	case "create":
 		args = []string{"switch", "-c", name}

@@ -34,7 +34,8 @@ type studioGitBench struct {
 
 func newStudioGitBench(b *codeStudioKeepBench) *studioGitBench {
 	b.t.Helper()
-	for path, handler := range map[string]http.HandlerFunc{"git/operation": b.handlers.handleGitOperation} {
+	for path, handler := range map[string]http.HandlerFunc{"git/operation": b.handlers.handleGitOperation, "git/checkout": b.handlers.handleGitCheckout,
+		"git/fetch": b.handlers.handleGitFetch, "git/stash": b.handlers.handleGitStash, "git/graph": b.handlers.handleGitGraph} {
 		b.mux.HandleFunc("/api/code-studio/"+path, handler)
 	}
 	g := &studioGitBench{codeStudioKeepBench: b, git: studioGitStart(b.t, b.root)}
@@ -343,7 +344,7 @@ func TestCodeStudioGitOperationSparesWhatGitIgnores(t *testing.T) {
 		g.git("commit", "-q", "-m", "a link")
 		linked := g.git("rev-parse", "HEAD")
 		const odd = "it's \"odd\"\n -x.log"
-		g.branch("logs", base, map[string]string{"own.log": "theirs", "deep/er.log": "theirs", odd: "theirs", "folder.log": "theirs", "free.txt": "free"})
+		logs := g.branch("logs", base, map[string]string{"own.log": "theirs", "deep/er.log": "theirs", odd: "theirs", "folder.log": "theirs", "free.txt": "free"})
 		g.git("switch", "-q", "-c", "between", linked)
 		g.commit("adds", map[string]string{"own.log": "in between"})
 		g.git("rm", "-q", "own.log")
@@ -367,6 +368,7 @@ func TestCodeStudioGitOperationSparesWhatGitIgnores(t *testing.T) {
 				t.Errorf("%s in the way of: %+v", kind, answer.Files)
 			}
 		}
+		g.ask(http.StatusConflict, g.one, http.MethodPost, "git/checkout", map[string]any{"hash": logs}, &studioGitOperation{})
 		if err := os.Remove(filepath.Join(g.root, "deep")); err != nil {
 			t.Fatal(err)
 		}

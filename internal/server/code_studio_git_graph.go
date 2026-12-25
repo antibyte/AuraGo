@@ -45,6 +45,7 @@ type codeStudioGitGraph struct {
 	NextSkip    int                        `json:"next_skip"`
 	// RefsTruncated: too many tags or remote branches to list, so some labels are missing.
 	RefsTruncated bool `json:"refs_truncated"`
+	Shallow       bool `json:"shallow"` // the older commits were not cloned
 }
 
 type codeStudioGitGraphQuery struct {
@@ -119,6 +120,7 @@ func readCodeStudioGitGraph(ctx context.Context, b codeStudioBackend, query code
 	}
 	graph.Head, graph.Branch = state.Head, strings.TrimPrefix(state.Branch, "refs/heads/")
 	graph.DefaultHash, graph.Revision, graph.RefsTruncated = refs.defaultHash, refs.revision, refs.truncated
+	graph.Shallow = state.Shallow
 	if query.headOnly {
 		graph.DefaultHash = state.Head
 	}

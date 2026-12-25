@@ -42,6 +42,7 @@ dir=$("$@" rev-parse --git-dir 2>/dev/null) || exec "$@" rev-parse --git-dir
 printf 'prefix=%s\000' "$("$@" rev-parse --show-prefix 2>/dev/null)"
 printf 'head=%s\000' "$("$@" rev-parse --verify --quiet HEAD 2>/dev/null)"
 printf 'branch=%s\000' "$("$@" symbolic-ref --quiet HEAD 2>/dev/null)"
+if [ -s "$("$@" rev-parse --git-path shallow 2>/dev/null)" ]; then printf 'shallow=1\000'; fi
 for name in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply sequencer BISECT_LOG; do
   if [ -e "$dir/$name" ]; then printf 'running=%s\000' "$name"; fi
 done
@@ -452,6 +453,7 @@ type codeStudioGitRepoState struct {
 	Head    string // "" before the first commit
 	Branch  string // full ref name, "" when HEAD is detached
 	Running bool   // merge, rebase, cherry-pick, revert, am or bisect
+	Shallow bool   // the older commits were not cloned
 }
 
 func codeStudioGitState(ctx context.Context, b codeStudioBackend) (codeStudioGitRepoState, error) {
@@ -479,6 +481,8 @@ func parseCodeStudioGitState(output string) (codeStudioGitRepoState, error) {
 			state.Branch, seen = value, true
 		case "running":
 			state.Running = true
+		case "shallow":
+			state.Shallow = true
 		}
 	}
 	if !seen || state.Head != "" && !codeStudioGitObjectPattern.MatchString(state.Head) {

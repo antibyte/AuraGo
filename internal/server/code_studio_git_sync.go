@@ -136,13 +136,20 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 // refspec in args prevents push.default and configured push refspecs from publishing
 // other branches. Disable mirror and implicit tag pushes.
 func codeStudioGitRemoteExec(ctx context.Context, b codeStudioBackend, remote string, args ...string) string {
-	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs",
-		"-c", "remote." + remote + ".mirror=false", "-c", "protocol.ext.allow=never"}
-	result, err := b.Exec(ctx, append(cmd, args...), "", nil, 90*time.Second)
+	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs"}
+	result, err := b.Exec(ctx, slices.Concat(cmd, codeStudioGitRemoteSettings(remote), args), "", nil, 90*time.Second)
 	if err == nil && result.ExitCode == 0 {
 		return ""
 	}
-	output := strings.ToLower(result.Output)
+	return codeStudioGitRemoteFailure(result.Output)
+}
+
+func codeStudioGitRemoteSettings(remote string) []string {
+	return []string{"-c", "remote." + remote + ".mirror=false", "-c", "protocol.ext.allow=never"}
+}
+
+func codeStudioGitRemoteFailure(output string) string {
+	output = strings.ToLower(output)
 	switch {
 	case strings.Contains(output, "tag already exists"):
 		return "git_tag_exists"
