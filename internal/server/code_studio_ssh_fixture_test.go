@@ -34,6 +34,8 @@ type codeStudioSSHFixture struct {
 	exec           func(cmd string, stdin []byte) (string, uint32)
 	// launch, if set, plays the managed processes; it owns the channel.
 	launch func(cmd, modes string, ch ssh.Channel)
+	// pipe, if set, runs the programs whose output is passed on; it owns the channel, too.
+	pipe func(cmd string, ch ssh.Channel)
 	// forward, if set, answers the connections to ports of the host.
 	forward func(host string, port int) (net.Conn, ssh.RejectionReason)
 	// socket, if set, does so for Unix sockets of the host.
@@ -207,6 +209,10 @@ func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request,
 			_ = req.Reply(true, nil)
 			if f.launch != nil && strings.Contains(p.Command, "aurago-run") {
 				go f.launch(p.Command, modes, ch)
+				continue
+			}
+			if f.pipe != nil && strings.Contains(p.Command, "export "+codeStudioSessionEnv+"=") {
+				go f.pipe(p.Command, ch)
 				continue
 			}
 			go func(cmd string, echo bool) {

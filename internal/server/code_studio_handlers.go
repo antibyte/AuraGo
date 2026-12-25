@@ -93,6 +93,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	handlers := newCodeStudioHandlers(s)
 	mux.HandleFunc("/api/code-studio/status", handlers.handleStatus)
 	mux.HandleFunc("/api/code-studio/files", handlers.handleFiles)
+	mux.HandleFunc("/api/code-studio/files/list", handlers.handleFileList)
 	mux.HandleFunc("/api/code-studio/file", handlers.handleFile)
 	mux.HandleFunc("/api/code-studio/directory", handlers.handleDirectory)
 	mux.HandleFunc("/api/code-studio/upload", handlers.handleUpload)
