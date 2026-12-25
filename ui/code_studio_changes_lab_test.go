@@ -100,7 +100,7 @@ func (lab *codeStudioChangesLab) handles() {
 }
 
 // The parts of the studio live in one closure. The tests get a few of them, by one line in front of what the studio exports.
-const codeStudioChangesSeam = `window.csInside={mountChangeCard,fixRun,fixTest,fixProblem,setProblems,openGitDiff,stageGitPaths,withGitRepository,runCommand,emit,within:(fn,index=0)=>runWithInstance([...instances.values()][index],fn),
+const codeStudioChangesSeam = `window.csInside={mountChangeCard,fixRun,fixTest,fixProblem,setProblems,openGitDiff,stageGitPaths,withGitRepository,runCommand,emit,startInlineEdit,within:(fn,index=0)=>runWithInstance([...instances.values()][index],fn),
 	inlineEdit(fn){startInlineEdit=fn;}};
 `
 
