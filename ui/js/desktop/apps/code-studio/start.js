@@ -234,7 +234,7 @@
     function sendFromStart() {
         const { box } = state.startPage;
         const message = box.value.trim();
-        if (auraOutage()) return;
+        if (auraBlock('ask')) return;
         if (!message) {
             box.focus();
             return;
@@ -247,7 +247,7 @@
 
     function drawStartField() {
         const { box, send, mic, note, growField } = state.startPage;
-        const reason = auraOutage();
+        const { text: reason } = auraBlock('ask') || { text: '' }; // Without the right to work on the files she still answers.
         [box, send, mic].forEach(part => { if (part) part.disabled = !!reason; });
         setText(note, reason);
         note.hidden = !reason;

@@ -1,0 +1,8 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.000s
+
+OK
+aurago-test:recorded {"type": "notice", "code": "no_tests", "text": ""}
+aurago-test:recorded {"type": "finish"}

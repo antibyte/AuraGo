@@ -1,0 +1,40 @@
+{"Time":"2026-12-25T09:44:22.782218593Z","Action":"start","Package":"example.com/orbit/internal/hang"}
+{"Time":"2026-12-25T09:44:22.785633187Z","Action":"run","Package":"example.com/orbit/internal/hang","Test":"TestBefore"}
+{"Time":"2026-12-25T09:44:22.785739064Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestBefore","Output":"=== RUN   TestBefore\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:22.785808319Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestBefore","Output":"--- PASS: TestBefore (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:22.785816402Z","Action":"pass","Package":"example.com/orbit/internal/hang","Test":"TestBefore","Elapsed":0}
+{"Time":"2026-12-25T09:44:22.785828705Z","Action":"run","Package":"example.com/orbit/internal/hang","Test":"TestHangs"}
+{"Time":"2026-12-25T09:44:22.78583217Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"=== RUN   TestHangs\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:23.788375685Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"panic: test timed out after 1s\n"}
+{"Time":"2026-12-25T09:44:23.78846427Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\trunning tests:\n"}
+{"Time":"2026-12-25T09:44:23.788472973Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t\tTestHangs (1s)\n"}
+{"Time":"2026-12-25T09:44:23.788476682Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\n"}
+{"Time":"2026-12-25T09:44:23.788480894Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"goroutine 19 [running]:\n"}
+{"Time":"2026-12-25T09:44:23.788486589Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.(*M).startAlarm.func1()\n"}
+{"Time":"2026-12-25T09:44:23.788491379Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2961 +0x34a\n"}
+{"Time":"2026-12-25T09:44:23.788495724Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"created by time.goFunc\n"}
+{"Time":"2026-12-25T09:44:23.788499409Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/time/sleep.go:182 +0x2d\n"}
+{"Time":"2026-12-25T09:44:23.788502371Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\n"}
+{"Time":"2026-12-25T09:44:23.788506265Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"goroutine 1 [chan receive]:\n"}
+{"Time":"2026-12-25T09:44:23.78851108Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.(*T).Run(0xb17449ae008, {0x555f17?, 0xb1744924aa0?}, 0x6d5e88)\n"}
+{"Time":"2026-12-25T09:44:23.788515449Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2268 +0x4f2\n"}
+{"Time":"2026-12-25T09:44:23.788518564Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.runTests.func1(0xb17449ae008)\n"}
+{"Time":"2026-12-25T09:44:23.788528384Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2744 +0x37\n"}
+{"Time":"2026-12-25T09:44:23.788531435Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.tRunner(0xb17449ae008, 0xb1744924bc8)\n"}
+{"Time":"2026-12-25T09:44:23.788534172Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2195 +0xea\n"}
+{"Time":"2026-12-25T09:44:23.788537081Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.runTests({0x55859d, 0x11}, {0x55cb46, 0x1f}, 0xb17448720c0, {0x6f1970, 0x2, 0x2}, {0xc2c3ac9deed13215, 0x3b9fc2fd, ...})\n"}
+{"Time":"2026-12-25T09:44:23.788542136Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2742 +0x510\n"}
+{"Time":"2026-12-25T09:44:23.788544799Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.(*M).Run(0xb1744878280)\n"}
+{"Time":"2026-12-25T09:44:23.788547533Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2602 +0x6af\n"}
+{"Time":"2026-12-25T09:44:23.788550298Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"main.main()\n"}
+{"Time":"2026-12-25T09:44:23.788552884Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t_testmain.go:48 +0x9b\n"}
+{"Time":"2026-12-25T09:44:23.788555349Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\n"}
+{"Time":"2026-12-25T09:44:23.788558035Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"goroutine 6 [select (no cases)]:\n"}
+{"Time":"2026-12-25T09:44:23.78856112Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"example.com/orbit/internal/hang.TestHangs(0xb17449ae488?)\n"}
+{"Time":"2026-12-25T09:44:23.788565486Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/workspace/internal/hang/hang_test.go:7 +0xf\n"}
+{"Time":"2026-12-25T09:44:23.788568679Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"testing.tRunner(0xb17449ae488, 0x6d5e88)\n"}
+{"Time":"2026-12-25T09:44:23.788574153Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2195 +0xea\n"}
+{"Time":"2026-12-25T09:44:23.788578938Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-25T09:44:23.788582379Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"\t/usr/local/go/src/testing/testing.go:2260 +0x4d4\n"}
+{"Time":"2026-12-25T09:44:23.789072301Z","Action":"output","Package":"example.com/orbit/internal/hang","Output":"FAIL\texample.com/orbit/internal/hang\t1.006s\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:23.789130244Z","Action":"fail","Package":"example.com/orbit/internal/hang","Elapsed":1.007}

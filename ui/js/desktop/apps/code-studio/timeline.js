@@ -131,8 +131,7 @@
             activate: openTimelineRow,
             menu: (event, item) => {
                 if (item.commit) openMenu(event, gitTimelineItems(item.commit, fileTimeline().git.path));
-                else if (item.version) openMenu(event, versionMenuItems(timelinePath(), item));
-                else if (item.menu) openMenu(event, item.menu());
+                else if (item.version || item.menu) openMenu(event, [...(item.menu ? [...item.menu(), { type: 'separator' }] : []), ...(item.version ? versionMenuItems(timelinePath(), item) : [])]);
             },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
@@ -179,8 +178,8 @@
 
     function openTimelineRow(item) {
         const path = timelinePath();
-        if (item.version) openTimelineVersion(path, item);
         if (item.open) item.open();
+        else if (item.version) openTimelineVersion(path, item);
         if (!item.commit) return;
         const { commit, before } = item;
         const repository = gitRepositoryFor(path);

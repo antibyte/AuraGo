@@ -1,0 +1,77 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/workspace[39m
+
+[90mstdout[2m | src/other.test.ts[2m > [22m[2mtakes a while
+[22m[39mone
+
+aurago-test:recorded {"type":"output","name":"takes a while","path":[],"file":"src/other.test.ts","line":0,"text":"one\n"}
+aurago-test:recorded {"type":"start","name":"takes a while","path":[],"file":"src/other.test.ts","line":0}
+[90mstdout[2m | src/slow.test.ts[2m > [22m[2mtakes a while
+[22m[39mone
+
+aurago-test:recorded {"type":"output","name":"takes a while","path":[],"file":"src/slow.test.ts","line":0,"text":"one\n"}
+aurago-test:recorded {"type":"start","name":"takes a while","path":[],"file":"src/slow.test.ts","line":0}
+[90mstderr[2m | src/other.test.ts[2m > [22m[2mtakes a while
+[22m[39mtwo
+
+aurago-test:recorded {"type":"output","name":"takes a while","path":[],"file":"src/other.test.ts","line":0,"text":"two\n"}
+aurago-test:recorded {"type":"end","name":"takes a while","path":[],"file":"src/other.test.ts","line":0,"state":"passed","ms":405.172053,"failure":null}
+aurago-test:recorded {"type":"start","name":"takes too long","path":[],"file":"src/other.test.ts","line":0}
+[90mstderr[2m | src/slow.test.ts[2m > [22m[2mtakes a while
+[22m[39mtwo
+
+aurago-test:recorded {"type":"output","name":"takes a while","path":[],"file":"src/slow.test.ts","line":0,"text":"two\n"}
+aurago-test:recorded {"type":"end","name":"takes a while","path":[],"file":"src/slow.test.ts","line":0,"state":"passed","ms":407.48434599999996,"failure":null}
+aurago-test:recorded {"type":"start","name":"takes too long","path":[],"file":"src/slow.test.ts","line":0}
+aurago-test:recorded {"type":"end","name":"takes too long","path":[],"file":"src/other.test.ts","line":0,"state":"failed","ms":309.175386,"failure":{"message":"TestTimeoutError: Test timed out in 300ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".","file":"src/other.test.ts","line":4,"stack":"TestTimeoutError: Test timed out in 300ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at /workspace/src/other.test.ts:4:1"}}
+aurago-test:recorded {"type":"start","name":"comes after it","path":[],"file":"src/other.test.ts","line":0}
+aurago-test:recorded {"type":"end","name":"comes after it","path":[],"file":"src/other.test.ts","line":0,"state":"passed","ms":201.0270549999999,"failure":null}
+ [31m❯[39m src/other.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 918[2mms[22m[39m
+   [33m[2m✓[22m[39m takes a while[33m 405[2mms[22m[39m
+[31m   [31m×[31m takes too long[39m[33m 309[2mms[22m[39m
+   [32m✓[39m comes after it[32m 201[2mms[22m[39m
+aurago-test:recorded {"type":"end","name":"takes too long","path":[],"file":"src/slow.test.ts","line":0,"state":"failed","ms":306.7762640000001,"failure":{"message":"TestTimeoutError: Test timed out in 300ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".","file":"src/slow.test.ts","line":4,"stack":"TestTimeoutError: Test timed out in 300ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n    at /workspace/src/slow.test.ts:4:1"}}
+aurago-test:recorded {"type":"start","name":"comes after it","path":[],"file":"src/slow.test.ts","line":0}
+aurago-test:recorded {"type":"end","name":"comes after it","path":[],"file":"src/slow.test.ts","line":0,"state":"passed","ms":200.6999169999999,"failure":null}
+ [31m❯[39m src/slow.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 922[2mms[22m[39m
+   [33m[2m✓[22m[39m takes a while[33m 407[2mms[22m[39m
+[31m   [31m×[31m takes too long[39m[33m 307[2mms[22m[39m
+   [32m✓[39m comes after it[32m 201[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/other.test.ts[2m > [22mtakes too long
+[31m[1mTestTimeoutError[22m: Test timed out in 300ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[36m [2m❯[22m src/other.test.ts:[2m4:1[22m[39m
+    [90m  2|[39m [35mconst[39m wait [33m=[39m (ms[33m:[39m number) [33m=>[39m [35mnew[39m [33mPromise[39m(done [33m=>[39m [34msetTimeout[39m(done[33m,[39m ms))[33m;[39m
+    [90m  3|[39m test('takes a while', async () => { console.log('one'); await wait(400…
+    [90m  4|[39m [34mtest[39m([32m'takes too long'[39m[33m,[39m [35masync[39m () [33m=>[39m { [35mawait[39m [34mwait[39m([34m1500[39m)[33m;[39m }[33m,[39m [34m300[39m)[33m;[39m
+    [90m   |[39m [31m^[39m
+    [90m  5|[39m [34mtest[39m([32m'comes after it'[39m[33m,[39m [35masync[39m () [33m=>[39m { [35mawait[39m [34mwait[39m([34m200[39m)[33m;[39m })[33m;[39m
+    [90m  6|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/slow.test.ts[2m > [22mtakes too long
+[31m[1mTestTimeoutError[22m: Test timed out in 300ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[36m [2m❯[22m src/slow.test.ts:[2m4:1[22m[39m
+    [90m  2|[39m [35mconst[39m wait [33m=[39m (ms[33m:[39m number) [33m=>[39m [35mnew[39m [33mPromise[39m(done [33m=>[39m [34msetTimeout[39m(done[33m,[39m ms))[33m;[39m
+    [90m  3|[39m test('takes a while', async () => { console.log('one'); await wait(400…
+    [90m  4|[39m [34mtest[39m([32m'takes too long'[39m[33m,[39m [35masync[39m () [33m=>[39m { [35mawait[39m [34mwait[39m([34m1500[39m)[33m;[39m }[33m,[39m [34m300[39m)[33m;[39m
+    [90m   |[39m [31m^[39m
+    [90m  5|[39m [34mtest[39m([32m'comes after it'[39m[33m,[39m [35masync[39m () [33m=>[39m { [35mawait[39m [34mwait[39m([34m200[39m)[33m;[39m })[33m;[39m
+    [90m  6|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m4 passed[39m[22m[90m (6)[39m
+[2m   Start at [22m 09:44:51
+[2m   Duration [22m 1.37s[2m (tests 95%, import 3%, worker 2%, transform 1%)[22m
+
+JSON report written to /tmp/cs-test-GFA7Wr/report.json
+aurago-test:recorded {"type":"finish"}

@@ -194,6 +194,7 @@
     });
 
     on('agent-turn', () => refreshStartPage('aura'));
+    on('ai', ({ kind }) => { if (kind === 'state') refreshStartPage('aura'); });
     on('workspace', () => {
         refreshStartPage();
         if (startPageIsShown() && document.activeElement === document.body && studioHasFocus()) focusStartPage();

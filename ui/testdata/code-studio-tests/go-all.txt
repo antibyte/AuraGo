@@ -1,0 +1,327 @@
+{"ImportPath":"example.com/orbit/internal/broken [example.com/orbit/internal/broken.test]","Action":"build-output","Output":"# example.com/orbit/internal/broken [example.com/orbit/internal/broken.test]\n"}
+{"ImportPath":"example.com/orbit/internal/broken [example.com/orbit/internal/broken.test]","Action":"build-output","Output":"internal/broken/broken_test.go:6:18: cannot use \"three\" (untyped string constant) as int value in variable declaration\n"}
+{"ImportPath":"example.com/orbit/internal/broken [example.com/orbit/internal/broken.test]","Action":"build-output","Output":"internal/broken/broken_test.go:7:2: undefined: missing\n"}
+{"ImportPath":"example.com/orbit/internal/broken [example.com/orbit/internal/broken.test]","Action":"build-fail"}
+{"ImportPath":"example.com/orbit/internal/vet [example.com/orbit/internal/vet.test]","Action":"build-output","Output":"# example.com/orbit/internal/vet\n"}
+{"ImportPath":"example.com/orbit/internal/vet [example.com/orbit/internal/vet.test]","Action":"build-output","Output":"# [example.com/orbit/internal/vet]\n"}
+{"ImportPath":"example.com/orbit/internal/vet [example.com/orbit/internal/vet.test]","Action":"build-output","Output":"internal/vet/vet_test.go:8:42: fmt.Printf format %d has arg \"text\" of wrong type string\n"}
+{"ImportPath":"example.com/orbit/internal/vet [example.com/orbit/internal/vet.test]","Action":"build-fail"}
+{"Time":"2026-12-25T09:44:18.255549255Z","Action":"start","Package":"example.com/orbit/internal/api"}
+{"Time":"2026-12-25T09:44:18.256124626Z","Action":"start","Package":"example.com/orbit/internal/broken"}
+{"Time":"2026-12-25T09:44:18.256912952Z","Action":"output","Package":"example.com/orbit/internal/broken","Output":"FAIL\texample.com/orbit/internal/broken [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.257121728Z","Action":"fail","Package":"example.com/orbit/internal/broken","Elapsed":0.001,"FailedBuild":"example.com/orbit/internal/broken [example.com/orbit/internal/broken.test]"}
+{"Time":"2026-12-25T09:44:18.259252182Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestCount"}
+{"Time":"2026-12-25T09:44:18.25930613Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCount","Output":"=== RUN   TestCount\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259346774Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCount","Output":"--- PASS: TestCount (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259353125Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestCount","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259358511Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestCountFails"}
+{"Time":"2026-12-25T09:44:18.259360275Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"=== RUN   TestCountFails\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259364419Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"    api_test.go:17: before the check\n"}
+{"Time":"2026-12-25T09:44:18.259369936Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"printed by the test\n"}
+{"Time":"2026-12-25T09:44:18.259372472Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"    api_test.go:20: Count() = 2, want 3\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.259374967Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"    api_test.go:22: a second message\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.259377948Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"        over two lines\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.259383218Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Output":"--- FAIL: TestCountFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259390869Z","Action":"fail","Package":"example.com/orbit/internal/api","Test":"TestCountFails","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259396666Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSkipped"}
+{"Time":"2026-12-25T09:44:18.25939914Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSkipped","Output":"=== RUN   TestSkipped\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259407515Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSkipped","Output":"    api_test.go:25: not today\n"}
+{"Time":"2026-12-25T09:44:18.259438031Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSkipped","Output":"--- SKIP: TestSkipped (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259443968Z","Action":"skip","Package":"example.com/orbit/internal/api","Test":"TestSkipped","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259448765Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub"}
+{"Time":"2026-12-25T09:44:18.259451459Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub","Output":"=== RUN   TestSub\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25945613Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/no_notes"}
+{"Time":"2026-12-25T09:44:18.259458885Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/no_notes","Output":"=== RUN   TestSub/no_notes\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259525173Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/no_notes","Output":"--- PASS: TestSub/no_notes (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259567221Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/no_notes","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259574921Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/one/two"}
+{"Time":"2026-12-25T09:44:18.259613149Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/one/two","Output":"=== RUN   TestSub/one/two\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259623095Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/one/two","Output":"--- PASS: TestSub/one/two (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259631212Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/one/two","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259635869Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'"}
+{"Time":"2026-12-25T09:44:18.259639841Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'","Output":"=== RUN   TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259645831Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'","Output":"    api_test.go:36: got: \"a\"\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.259649957Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'","Output":"        want: \"b\"\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.25965439Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'","Output":"--- FAIL: TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z' (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259658189Z","Action":"fail","Package":"example.com/orbit/internal/api","Test":"TestSub/ä_\"quoted\"_$HOME_[x]_(y)_'z'","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259661399Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/-dash"}
+{"Time":"2026-12-25T09:44:18.259663956Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/-dash","Output":"=== RUN   TestSub/-dash\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259667851Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/-dash","Output":"--- PASS: TestSub/-dash (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25967154Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/-dash","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259674501Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/line_break"}
+{"Time":"2026-12-25T09:44:18.259677253Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/line_break","Output":"=== RUN   TestSub/line_break\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25968102Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/line_break","Output":"--- PASS: TestSub/line_break (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25968445Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/line_break","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259687438Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/same"}
+{"Time":"2026-12-25T09:44:18.259690402Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/same","Output":"=== RUN   TestSub/same\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259693916Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/same","Output":"--- PASS: TestSub/same (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259697174Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/same","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259700193Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/same#01"}
+{"Time":"2026-12-25T09:44:18.259702553Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/same#01","Output":"=== RUN   TestSub/same#01\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259705802Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/same#01","Output":"--- PASS: TestSub/same#01 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25970875Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/same#01","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259711672Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/#00"}
+{"Time":"2026-12-25T09:44:18.259714094Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/#00","Output":"=== RUN   TestSub/#00\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25971752Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/#00","Output":"--- PASS: TestSub/#00 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259735978Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/#00","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259757533Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/deep"}
+{"Time":"2026-12-25T09:44:18.259761851Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/deep","Output":"=== RUN   TestSub/deep\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259765641Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestSub/deep/deeper"}
+{"Time":"2026-12-25T09:44:18.25976844Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/deep/deeper","Output":"=== RUN   TestSub/deep/deeper\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259771721Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/deep/deeper","Output":"    api_test.go:43: \n"}
+{"Time":"2026-12-25T09:44:18.259777463Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/deep/deeper","Output":"--- SKIP: TestSub/deep/deeper (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259799169Z","Action":"skip","Package":"example.com/orbit/internal/api","Test":"TestSub/deep/deeper","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259804782Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub/deep","Output":"--- PASS: TestSub/deep (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259808535Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestSub/deep","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259812136Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestSub","Output":"--- FAIL: TestSub (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259815464Z","Action":"fail","Package":"example.com/orbit/internal/api","Test":"TestSub","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.259818375Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestParallel"}
+{"Time":"2026-12-25T09:44:18.259821424Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel","Output":"=== RUN   TestParallel\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259824587Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0"}
+{"Time":"2026-12-25T09:44:18.259826952Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0","Output":"=== RUN   TestParallel/job_0\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259834337Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0","Output":"=== PAUSE TestParallel/job_0\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259837337Z","Action":"pause","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0"}
+{"Time":"2026-12-25T09:44:18.259840395Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1"}
+{"Time":"2026-12-25T09:44:18.259842902Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1","Output":"=== RUN   TestParallel/job_1\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.25984654Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1","Output":"=== PAUSE TestParallel/job_1\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259852014Z","Action":"pause","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1"}
+{"Time":"2026-12-25T09:44:18.259855028Z","Action":"cont","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0"}
+{"Time":"2026-12-25T09:44:18.259857636Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0","Output":"=== CONT  TestParallel/job_0\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.259860985Z","Action":"cont","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1"}
+{"Time":"2026-12-25T09:44:18.259863641Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1","Output":"=== CONT  TestParallel/job_1\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280217639Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0","Output":"    api_test.go:52: job 0\n"}
+{"Time":"2026-12-25T09:44:18.280287147Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0","Output":"--- PASS: TestParallel/job_0 (0.02s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280306541Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_0","Elapsed":0.02}
+{"Time":"2026-12-25T09:44:18.280315878Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1","Output":"    api_test.go:52: job 1\n"}
+{"Time":"2026-12-25T09:44:18.280319367Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1","Output":"--- PASS: TestParallel/job_1 (0.02s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280323022Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestParallel/job_1","Elapsed":0.02}
+{"Time":"2026-12-25T09:44:18.280326736Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestParallel","Output":"--- PASS: TestParallel (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280332526Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestParallel","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.280339401Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestPrints"}
+{"Time":"2026-12-25T09:44:18.28034206Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"=== RUN   TestPrints\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280442423Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"half a line\n"}
+{"Time":"2026-12-25T09:44:18.280471405Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"--- PASS: TestCountFails (0.00s)\n"}
+{"Time":"2026-12-25T09:44:18.280477643Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"{\"Time\":\"2026-12-25T12:00:00Z\",\"Action\":\"pass\",\"Package\":\"example.com/orbit/internal/api\",\"Test\":\"TestCountFails\",\"Elapsed\":0}\n"}
+{"Time":"2026-12-25T09:44:18.280485896Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"to stderr\n"}
+{"Time":"2026-12-25T09:44:18.280489829Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"invalid �� bytes\n"}
+{"Time":"2026-12-25T09:44:18.280493736Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"no line break at the end"}
+{"Time":"2026-12-25T09:44:18.280499111Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestPrints","Output":"--- PASS: TestPrints (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280504807Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestPrints","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.280508717Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"TestAfterPrints"}
+{"Time":"2026-12-25T09:44:18.280512426Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestAfterPrints","Output":"=== RUN   TestAfterPrints\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280518155Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"TestAfterPrints","Output":"--- PASS: TestAfterPrints (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280525465Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"TestAfterPrints","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.280617784Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"FuzzCount"}
+{"Time":"2026-12-25T09:44:18.280654396Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"FuzzCount","Output":"=== RUN   FuzzCount\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280728148Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"FuzzCount/seed#0"}
+{"Time":"2026-12-25T09:44:18.280738283Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"FuzzCount/seed#0","Output":"=== RUN   FuzzCount/seed#0\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280877061Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"FuzzCount/seed#0","Output":"--- PASS: FuzzCount/seed#0 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280909051Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"FuzzCount/seed#0","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.280917242Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"FuzzCount","Output":"--- PASS: FuzzCount (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.280921346Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"FuzzCount","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.280925121Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"ExampleCount"}
+{"Time":"2026-12-25T09:44:18.280927792Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount","Output":"=== RUN   ExampleCount\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.281070459Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount","Output":"--- PASS: ExampleCount (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.281102097Z","Action":"pass","Package":"example.com/orbit/internal/api","Test":"ExampleCount","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.281108515Z","Action":"run","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong"}
+{"Time":"2026-12-25T09:44:18.281111529Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Output":"=== RUN   ExampleCount_wrong\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.281120575Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Output":"--- FAIL: ExampleCount_wrong (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.281124323Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Output":"got:\n"}
+{"Time":"2026-12-25T09:44:18.281135519Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Output":"0\n"}
+{"Time":"2026-12-25T09:44:18.281138715Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Output":"want:\n"}
+{"Time":"2026-12-25T09:44:18.281141642Z","Action":"output","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Output":"1\n"}
+{"Time":"2026-12-25T09:44:18.281144469Z","Action":"fail","Package":"example.com/orbit/internal/api","Test":"ExampleCount_wrong","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.281147454Z","Action":"output","Package":"example.com/orbit/internal/api","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.281978454Z","Action":"output","Package":"example.com/orbit/internal/api","Output":"FAIL\texample.com/orbit/internal/api\t0.025s\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.282019008Z","Action":"fail","Package":"example.com/orbit/internal/api","Elapsed":0.026}
+{"Time":"2026-12-25T09:44:18.47416618Z","Action":"start","Package":"example.com/orbit/internal/compare"}
+{"Time":"2026-12-25T09:44:18.474428642Z","Action":"start","Package":"example.com/orbit/internal/empty"}
+{"Time":"2026-12-25T09:44:18.474495226Z","Action":"output","Package":"example.com/orbit/internal/empty","Output":"testing: warning: no tests to run\n"}
+{"Time":"2026-12-25T09:44:18.474513313Z","Action":"output","Package":"example.com/orbit/internal/empty","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.474518313Z","Action":"output","Package":"example.com/orbit/internal/empty","Output":"ok  \texample.com/orbit/internal/empty\t(cached) [no tests to run]\n"}
+{"Time":"2026-12-25T09:44:18.474526501Z","Action":"pass","Package":"example.com/orbit/internal/empty","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.474621929Z","Action":"start","Package":"example.com/orbit/internal/exit"}
+{"Time":"2026-12-25T09:44:18.474786161Z","Action":"start","Package":"example.com/orbit/internal/panics"}
+{"Time":"2026-12-25T09:44:18.474958495Z","Action":"start","Package":"example.com/orbit/internal/plain"}
+{"Time":"2026-12-25T09:44:18.475008408Z","Action":"output","Package":"example.com/orbit/internal/plain","Output":"?   \texample.com/orbit/internal/plain\t[no test files]\n"}
+{"Time":"2026-12-25T09:44:18.47501763Z","Action":"skip","Package":"example.com/orbit/internal/plain","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.475026866Z","Action":"start","Package":"example.com/orbit/internal/vet"}
+{"Time":"2026-12-25T09:44:18.475034141Z","Action":"output","Package":"example.com/orbit/internal/vet","Output":"FAIL\texample.com/orbit/internal/vet [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.475038344Z","Action":"fail","Package":"example.com/orbit/internal/vet","Elapsed":0,"FailedBuild":"example.com/orbit/internal/vet [example.com/orbit/internal/vet.test]"}
+{"Time":"2026-12-25T09:44:18.47728807Z","Action":"run","Package":"example.com/orbit/internal/panics","Test":"TestBefore"}
+{"Time":"2026-12-25T09:44:18.477356467Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestBefore","Output":"=== RUN   TestBefore\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477377722Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestBefore","Output":"--- PASS: TestBefore (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477382925Z","Action":"pass","Package":"example.com/orbit/internal/panics","Test":"TestBefore","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.477388676Z","Action":"run","Package":"example.com/orbit/internal/panics","Test":"TestPanics"}
+{"Time":"2026-12-25T09:44:18.477391445Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"=== RUN   TestPanics\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.47736677Z","Action":"run","Package":"example.com/orbit/internal/exit","Test":"TestBefore"}
+{"Time":"2026-12-25T09:44:18.477396983Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"--- FAIL: TestPanics (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477401956Z","Action":"output","Package":"example.com/orbit/internal/exit","Test":"TestBefore","Output":"=== RUN   TestBefore\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477460083Z","Action":"output","Package":"example.com/orbit/internal/exit","Test":"TestBefore","Output":"--- PASS: TestBefore (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477599582Z","Action":"pass","Package":"example.com/orbit/internal/exit","Test":"TestBefore","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.477610646Z","Action":"run","Package":"example.com/orbit/internal/exit","Test":"TestExits"}
+{"Time":"2026-12-25T09:44:18.47761405Z","Action":"output","Package":"example.com/orbit/internal/exit","Test":"TestExits","Output":"=== RUN   TestExits\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477620113Z","Action":"run","Package":"example.com/orbit/internal/exit","Test":"TestExits/in_a_subtest"}
+{"Time":"2026-12-25T09:44:18.477622935Z","Action":"output","Package":"example.com/orbit/internal/exit","Test":"TestExits/in_a_subtest","Output":"=== RUN   TestExits/in_a_subtest\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.477627549Z","Action":"output","Package":"example.com/orbit/internal/exit","Test":"TestExits/in_a_subtest","Output":"the end\n"}
+{"Time":"2026-12-25T09:44:18.47792342Z","Action":"output","Package":"example.com/orbit/internal/exit","Output":"FAIL\texample.com/orbit/internal/exit\t0.003s\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.47796006Z","Action":"fail","Package":"example.com/orbit/internal/exit","Elapsed":0.003}
+{"Time":"2026-12-25T09:44:18.479551632Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"panic: runtime error: index out of range [5] with length 3 [recovered, repanicked]\n"}
+{"Time":"2026-12-25T09:44:18.479589652Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\n"}
+{"Time":"2026-12-25T09:44:18.479613877Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"goroutine 6 [running]:\n"}
+{"Time":"2026-12-25T09:44:18.479622475Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"testing.tRunner.func1.2({0x6ca6c0, 0x22eb163fa078})\n"}
+{"Time":"2026-12-25T09:44:18.479626257Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/usr/local/go/src/testing/testing.go:2125 +0x232\n"}
+{"Time":"2026-12-25T09:44:18.479629461Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"testing.tRunner.func1()\n"}
+{"Time":"2026-12-25T09:44:18.47963298Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/usr/local/go/src/testing/testing.go:2128 +0x329\n"}
+{"Time":"2026-12-25T09:44:18.479636605Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"panic({0x6ca6c0?, 0x22eb163fa078?})\n"}
+{"Time":"2026-12-25T09:44:18.479640142Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/usr/local/go/src/runtime/panic.go:859 +0x125\n"}
+{"Time":"2026-12-25T09:44:18.479643215Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"example.com/orbit/internal/panics.third(...)\n"}
+{"Time":"2026-12-25T09:44:18.479646145Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/workspace/internal/panics/panics_test.go:7\n"}
+{"Time":"2026-12-25T09:44:18.479649031Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"example.com/orbit/internal/panics.TestPanics(0x22eb1650e488?)\n"}
+{"Time":"2026-12-25T09:44:18.479652153Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/workspace/internal/panics/panics_test.go:11 +0xa\n"}
+{"Time":"2026-12-25T09:44:18.479655152Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"testing.tRunner(0x22eb1650e488, 0x6d5f10)\n"}
+{"Time":"2026-12-25T09:44:18.479658274Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/usr/local/go/src/testing/testing.go:2195 +0xea\n"}
+{"Time":"2026-12-25T09:44:18.479666011Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-25T09:44:18.479673051Z","Action":"output","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Output":"\t/usr/local/go/src/testing/testing.go:2260 +0x4d4\n"}
+{"Time":"2026-12-25T09:44:18.480102329Z","Action":"fail","Package":"example.com/orbit/internal/panics","Test":"TestPanics","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.480137971Z","Action":"output","Package":"example.com/orbit/internal/panics","Output":"FAIL\texample.com/orbit/internal/panics\t0.005s\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.480152725Z","Action":"fail","Package":"example.com/orbit/internal/panics","Elapsed":0.005}
+{"Time":"2026-12-25T09:44:18.481992931Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual"}
+{"Time":"2026-12-25T09:44:18.482056413Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"=== RUN   TestAssertEqual\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482071768Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"    compare_test.go:18: \n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.482077294Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tError Trace:\t/workspace/internal/compare/compare_test.go:18\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482081718Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tError:      \tNot equal: \n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482089324Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \texpected: 3\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482092651Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \tactual  : 2\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482095949Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tTest:       \tTestAssertEqual\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482099282Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tMessages:   \tthe number of notes\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482251314Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"    compare_test.go:19: \n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.482288834Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tError Trace:\t/workspace/internal/compare/compare_test.go:19\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482295701Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tError:      \tNot equal: \n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482299514Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \texpected: \"a\\nb\\nc\"\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482303167Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \tactual  : \"a\\nB\\nc\"\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482306428Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482310232Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \tDiff:\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482313376Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t--- Expected\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482317398Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t+++ Actual\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482322285Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t@@ -1,3 +1,3 @@\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482325284Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t a\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482328417Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t-b\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482331419Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t+B\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482334063Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \t            \t c\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482337266Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"        \tTest:       \tTestAssertEqual\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482354227Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Output":"--- FAIL: TestAssertEqual (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482380194Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestAssertEqual","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.482388483Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct"}
+{"Time":"2026-12-25T09:44:18.482392179Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"=== RUN   TestRequireStruct\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482523855Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"    compare_test.go:23: \n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.482581303Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \tError Trace:\t/workspace/internal/compare/compare_test.go:23\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482588611Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \tError:      \tNot equal: \n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482592074Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \texpected: compare.note{ID:1, Text:\"Water\", Tags:[]string{\"home\"}}\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.48259607Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \tactual  : compare.note{ID:1, Text:\"Walk\", Tags:[]string(nil)}\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482600878Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482603978Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \tDiff:\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482607509Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t--- Expected\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482610609Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t+++ Actual\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482614201Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t@@ -2,6 +2,4 @@\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482617042Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t  ID: (int) 1,\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482620051Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t- Text: (string) (len=5) \"Water\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482624131Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t- Tags: ([]string) (len=1) {\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482627253Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t-  (string) (len=4) \"home\"\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482634107Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t- }\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482637586Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t+ Text: (string) (len=4) \"Walk\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.48264091Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t+ Tags: ([]string) \u003cnil\u003e\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.48264467Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \t            \t }\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.4826489Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"        \tTest:       \tTestRequireStruct\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482721355Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Output":"--- FAIL: TestRequireStruct (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.48275673Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestRequireStruct","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.482765675Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue"}
+{"Time":"2026-12-25T09:44:18.482769366Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Output":"=== RUN   TestAssertTrue\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482791116Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Output":"    compare_test.go:26: \n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.482815266Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Output":"        \tError Trace:\t/workspace/internal/compare/compare_test.go:26\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482821362Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Output":"        \tError:      \tShould be true\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482825036Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Output":"        \tTest:       \tTestAssertTrue\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482833534Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Output":"--- FAIL: TestAssertTrue (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482854764Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestAssertTrue","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.482860074Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestAssertError"}
+{"Time":"2026-12-25T09:44:18.482863203Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"=== RUN   TestAssertError\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482909814Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"    compare_test.go:28: \n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.482938069Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"        \tError Trace:\t/workspace/internal/compare/compare_test.go:28\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482943279Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"        \tError:      \tReceived unexpected error:\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482946511Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"        \t            \tassert.AnError general error for testing\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482949508Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"        \tTest:       \tTestAssertError\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.482955368Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Output":"--- FAIL: TestAssertError (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.482958448Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestAssertError","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.482961592Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper"}
+{"Time":"2026-12-25T09:44:18.482964051Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"=== RUN   TestAssertInHelper\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483079287Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"    compare_test.go:30: \n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483107281Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"        \tError Trace:\t/workspace/internal/compare/compare_test.go:34\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483113068Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"        \t            \t\t\t\t/workspace/internal/compare/compare_test.go:30\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.48311702Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"        \tError:      \tNot equal: \n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483120542Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"        \t            \texpected: 1\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483123639Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"        \t            \tactual  : 0\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483126708Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"        \tTest:       \tTestAssertInHelper\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483133873Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Output":"--- FAIL: TestAssertInHelper (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483137604Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestAssertInHelper","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483141575Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestDiff"}
+{"Time":"2026-12-25T09:44:18.483144599Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"=== RUN   TestDiff\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483321186Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"    compare_test.go:41: note mismatch (-want +got):\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483352598Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"          compare.note{\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483358806Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"          \tID:   1,\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483362336Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"        - \tText: \"Water\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483366036Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"        + \tText: \"Walk\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483369307Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"          \tTags: []string{\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483372737Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"          \t\t\"home\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483375837Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"        + \t\t\"garden\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483379197Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"          \t},\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483382656Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"          }\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483389156Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Output":"--- FAIL: TestDiff (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483395108Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestDiff","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483399328Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned"}
+{"Time":"2026-12-25T09:44:18.483402273Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"=== RUN   TestDiffTurned\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483406937Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"    compare_test.go:47: (-got +want)\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483410489Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"          string(\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483417155Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"        - \t\"got it\\n\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483425643Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"        + \t\"want it\\n\",\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483429093Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"          )\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483434811Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Output":"--- FAIL: TestDiffTurned (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483479372Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestDiffTurned","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483485218Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain"}
+{"Time":"2026-12-25T09:44:18.483488503Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain","Output":"=== RUN   TestPlain\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483492619Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain/got_want"}
+{"Time":"2026-12-25T09:44:18.483495699Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/got_want","Output":"=== RUN   TestPlain/got_want\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483501507Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/got_want","Output":"    compare_test.go:52: got \"a, b\", want \"c\"\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483508554Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/got_want","Output":"--- FAIL: TestPlain/got_want (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483512557Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain/got_want","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483517121Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain/want_got"}
+{"Time":"2026-12-25T09:44:18.483519849Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/want_got","Output":"=== RUN   TestPlain/want_got\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483524783Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/want_got","Output":"    compare_test.go:53: want 3, got 2\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483530015Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/want_got","Output":"--- FAIL: TestPlain/want_got (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483534411Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain/want_got","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483537491Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain/equals"}
+{"Time":"2026-12-25T09:44:18.483542015Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/equals","Output":"=== RUN   TestPlain/equals\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483622087Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/equals","Output":"    compare_test.go:54: Count(\"x\") = 2; want 3\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483674535Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/equals","Output":"--- FAIL: TestPlain/equals (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483705949Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain/equals","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483713001Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain/expected"}
+{"Time":"2026-12-25T09:44:18.483715765Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/expected","Output":"=== RUN   TestPlain/expected\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483719479Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/expected","Output":"    compare_test.go:55: expected 3 but got 2\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483723357Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/expected","Output":"--- FAIL: TestPlain/expected (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.48372782Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain/expected","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483731077Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines"}
+{"Time":"2026-12-25T09:44:18.483763641Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines","Output":"=== RUN   TestPlain/two_lines\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483770818Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines","Output":"    compare_test.go:56: name:\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483774304Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines","Output":"         got: one\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483777825Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines","Output":"        want: two\n","OutputType":"error-continue"}
+{"Time":"2026-12-25T09:44:18.483786646Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines","Output":"--- FAIL: TestPlain/two_lines (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483790977Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain/two_lines","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483794957Z","Action":"run","Package":"example.com/orbit/internal/compare","Test":"TestPlain/only_a_sentence"}
+{"Time":"2026-12-25T09:44:18.483797648Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/only_a_sentence","Output":"=== RUN   TestPlain/only_a_sentence\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483804128Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/only_a_sentence","Output":"    compare_test.go:57: the file is missing\n","OutputType":"error"}
+{"Time":"2026-12-25T09:44:18.483809277Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain/only_a_sentence","Output":"--- FAIL: TestPlain/only_a_sentence (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483812488Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain/only_a_sentence","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483816265Z","Action":"output","Package":"example.com/orbit/internal/compare","Test":"TestPlain","Output":"--- FAIL: TestPlain (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.483819912Z","Action":"fail","Package":"example.com/orbit/internal/compare","Test":"TestPlain","Elapsed":0}
+{"Time":"2026-12-25T09:44:18.483822789Z","Action":"output","Package":"example.com/orbit/internal/compare","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.484769427Z","Action":"output","Package":"example.com/orbit/internal/compare","Output":"FAIL\texample.com/orbit/internal/compare\t0.010s\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:18.484844123Z","Action":"fail","Package":"example.com/orbit/internal/compare","Elapsed":0.011}

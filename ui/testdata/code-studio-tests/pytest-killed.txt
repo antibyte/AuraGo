@@ -1,0 +1,9 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-7.2.1, pluggy-1.0.0+repack
+rootdir: /workspace
+collected 2 items
+aurago-test:recorded {"type": "start", "name": "test_before", "path": [], "file": "test_hangs.py", "line": 3}
+
+test_hangs.py .aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.5129499986651354, "reason": null, "failure": null, "name": "test_before", "path": [], "file": "test_hangs.py", "line": 3}
+aurago-test:recorded {"type": "start", "name": "test_hangs", "path": [], "file": "test_hangs.py", "line": 6}

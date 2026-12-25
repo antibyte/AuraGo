@@ -19,7 +19,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `runs.js` - The list of runs and the only caller of `/api/code-studio/runs`. `run-control.js` starts, stops and restarts and draws
   the group in the deck. `run-screen.js` has the rows and screens. `run-dialog.js`, `run-notice.js` - Own entries; the end of a run.
 - `tools-model.js`, `tools.js`, `tools-view.js`, `missing-bar.js` - Which programs are there and what helps when one is not.
-- `test-*.js`, `tests-*.js` - Finding, starting and reading tests; view, results and signs in the editor.
+- `test-runners.js`, `test-script.js`, `test-scan.js` - Which tool runs the tests of a project and with which command; the script
+  "test" of a `package.json`; the tests in source lines. `test-events.js`, `test-parse-*.js` - What a run says, as the same
+  events for every tool. `test-helpers.js`, `test-helpers-python.js` - The programs that report from inside the tools.
+- `test-model.js`, `tests-*.js` - The list of tests, view, results and signs in the editor.
 - `port-model.js`, `ports.js`, `ports-view.js`, `port-open.js`, `port-preview.js`, `port-info.js` - Every decision about ports without
   DOM; the list, when it is asked for, and the offer; the view; opening in the dock or a tab and the ways on after an error; the page in
   the preview; what it cannot do and why.
@@ -81,6 +84,22 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - The list belongs to the server. Add an error to `run-codes.js` and its way on to `portErrorInfo()`; the test of the model asks for both.
 - Verify `port-model.test.cjs` and `TestCodeStudio{Ports,PortLinks,PortErrors}Browser`, whose pages lie on a second origin
   (`ui/code_studio_ports_fixture_test.go`).
+
+### Tests
+
+- The tools report through their own extension points: a reporter for Node, vitest and jest, a plugin for pytest, a result class
+  for unittest; Go and Rust say enough by themselves. The program travels in `CS_TEST_HELPER` (at most 32 KiB). It writes nothing
+  into the project, ends with the exit code of the tool and leaves the flags of the user's own script as they are.
+- A line counts only with the key of its run. Whatever a test prints stays output and changes no result.
+- Nothing is made up. A test without an end has no result, whatever the exit code is; a run that did not come to its end says
+  `incomplete`; a value that was read from a text says `from: 'text'`.
+- `testCommand` runs just what was asked for. When a tool cannot, `context.asked` says what runs instead, or there is no command.
+  `can` of a runner is what its tool really reports: change it only with a recording.
+- `testId` is the same in the scan, in a run of everything and in a run of one test. The scan leaves out what it is not sure of.
+- A parser changes with a recording of the real tool, never with a text from memory. `ui/testdata/code-studio-tests` has them with
+  their commands, versions and exit codes; record in the image with `--network none`.
+- A long run is read by `createTestFeed`: at most one portion of a few milliseconds in each picture of the page, the rest belongs to
+  the editor. Verify `node --test` for `test-*.test.cjs`, on Windows and in the image, which has pytest.
 
 ### Shells
 
