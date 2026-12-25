@@ -160,7 +160,8 @@ Eine Vorschau führt nichts aus, was in der Datei steht.
 Bei jedem Speichern hebt AuraGo eine Version des Textes auf, auch wenn Aura die Datei geändert hat. Du findest sie in der **Zeitachse**.
 
 - Ein Klick auf eine Zeile vergleicht die Version mit der Datei von jetzt, ein Klick auf einen Commit zeigt, was er geändert hat.
-- **Diese Version wiederherstellen** holt den alten Text zurück. Ist die Datei offen, kommt er in den Editor, und **Strg+Z** nimmt ihn
+  Rechts steht die Datei selbst: Du kannst dort weiterschreiben oder mit dem Pfeil an einer Änderung nur diese Zeilen zurückholen.
+- **Diese Version wiederherstellen** über dem Vergleich holt den ganzen alten Text zurück. Ist die Datei offen, kommt er in den Editor, und **Strg+Z** nimmt ihn
   wieder heraus.
 - Aufgehoben werden bis zu 100 Versionen je Datei, 30 Tage lang. Gibt es für eine Datei keine, sagt die Zeitachse warum.
 - **Datei → Lokaler Verlauf** löscht die Versionen einer Datei oder des ganzen Arbeitsbereichs. Ausschalten kannst du den Verlauf in den
@@ -254,8 +255,15 @@ unter **Dateien** ein.
 
 **Strg+Umschalt+G** öffnet die Quellcodeverwaltung. Hat der Ordner noch kein Repository, legst du es dort an.
 
-- **Vormerken:** Fahre über eine Datei und nimm das Plus. Ein Klick auf die Datei zeigt ihre Änderungen. Dort kannst du auch einzelne
-  Blöcke vormerken oder verwerfen.
+- **Vormerken:** Fahre über eine Datei und nimm das Plus. Ein Klick auf die Datei zeigt ihre Änderungen.
+- **Vergleichen:** Links steht die alte Fassung, rechts die neue. Den Knopf für eine oder zwei Spalten findest du darüber, in einem schmalen
+  Bereich ist es immer eine. Gehört die neue Fassung zu deiner Datei, schreibst du direkt hinein. Es ist derselbe Text wie im Editor, auch
+  für **Strg+S** und **Strg+Z**. An jeder Änderung merkst du genau diese vor, nimmst sie wieder heraus oder holst die alten Zeilen zurück.
+  **Alt+F5** geht zur nächsten Änderung, am Ende einer Datei zur nächsten Datei. Gleiche Zeilen sind eingeklappt, ein Klick zeigt sie.
+  Unter **Git** in den Einstellungen wählst du, wie Vergleiche aussehen und ob Leerraum zählt.
+- **Andere Vergleiche:** **Vergleichen mit…** im Menü einer Datei stellt zwei Dateien gegenüber. **Mit gespeichertem Stand vergleichen** im
+  Menü eines Tabs zeigt, was du seit dem Speichern geändert hast. Hat etwas anderes die Datei geändert, führt **Vergleichen** in der
+  Meldung dorthin: Du holst einzelne Stellen von der Festplatte in deinen Text und überschreibst dann.
 - **Geänderte Zeilen:** Im Editor steht neben den Zeilennummern, was vom letzten Commit abweicht: grün für neue, blau für geänderte
   Zeilen und ein kleiner Keil, wo Zeilen gelöscht wurden. Vorgemerktes ist hohl gezeichnet. Ein Klick auf die Marke oder **Alt+F5** zeigt die
   alten Zeilen an Ort und Stelle. Von dort merkst du genau diese Änderung vor oder verwirfst sie. **Strg+Z** holt Verworfenes zurück.

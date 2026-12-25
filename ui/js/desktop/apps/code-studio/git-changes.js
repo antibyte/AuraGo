@@ -51,7 +51,7 @@
         buildGitStashes(host);
         host.addEventListener('dblclick', bind(event => {
             // A second click keeps the tab with the changes; the next file opens in one of its own.
-            if (event.target.closest('[data-git-file]') && !event.target.closest('button')) keepGitReview();
+            if (event.target.closest('[data-git-file]') && !event.target.closest('button') && activeDiff()) keepTab(activeTab());
         }));
     }
 
@@ -225,7 +225,7 @@
         const renamed = change.original && staged ? change.original : '';
         const text = gitStatusText(change, code);
         const numbers = kind === 'conflicts' ? null : state.gitReview.numbers[kind].get(change.path);
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'diff' && !tab.stashHash && tab.gitPath === change.path && tab.staged === staged));
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'diff' && tab.gitPath === change.path && tab.staged === staged));
         setAttribute(row, 'data-git-file', change.path);
         setAttribute(row, 'data-git-staged', staged ? 'true' : 'false');
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));

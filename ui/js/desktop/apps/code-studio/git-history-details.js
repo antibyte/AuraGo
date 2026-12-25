@@ -331,23 +331,3 @@
             { label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', run: () => copyTextToClipboard(searchResultLabel(path)) }
         ];
     }
-
-    // The change of one file as a tab, in the form of the diff editor: what it was before the commit, and after it. preview:
-    // the next file that is only looked at takes the same tab.
-    function openGitCommitFile(commit, file, { preview = false } = {}) {
-        const { hash, parents = [] } = commit;
-        const repository = state.gitRepository;
-        const key = ['commit', repository, hash, file.path].join('\n');
-        const old = file.old_path || file.path;
-        const side = (ref, path) => ({ type: 'git', ref, path: GIT_MODEL.workspacePath(repository, path), repository });
-        const short = hash.slice(0, 7);
-        const open = state.openTabs.find(tab => tab.kind === 'diff' && tab.key === key);
-        const reuse = !open && preview && state.openTabs.find(tab => tab.kind === 'diff' && tab.commitHash && tab.preview && !tab.pinned);
-        if (reuse) reuse.key = key;
-        revealGitEditor();
-        return openEditorKind('diff', {
-            key, title: `${baseName(file.path)} (${short})`, path: GIT_MODEL.workspacePath(repository, file.path),
-            left: parents.length ? side(hash + '^', old) : { type: 'text', text: '', label: tr('codeStudio.gitNoVersionBefore', 'Not there before') }, right: side(hash, file.path),
-            repository, commitHash: hash, gitPath: file.path, preview: preview && (!open || !!open.preview)
-        });
-    }

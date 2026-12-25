@@ -106,7 +106,6 @@
             if (!state.gitIsRepo || state.gitReview.error) return;
             refreshGitDetails();
             refreshGitHistory();
-            refreshGitReviews();
         });
     }
 

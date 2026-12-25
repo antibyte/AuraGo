@@ -2,7 +2,7 @@
     // start page and the event bus. The parts of the bundle register here while it loads, so every table is complete
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
-    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
+    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
@@ -258,10 +258,11 @@
         return value;
     }
 
-    // For createCodeMirrorEditor: the extensions go into the new editor, attach(view) makes them switchable afterwards.
-    function mountEditorExtensions(cm, tab) {
+    // For createCodeMirrorEditor: the extensions go into the new editor, attach(view) makes them switchable afterwards. names:
+    // an editor that is no editor of a file (a comparison) takes only these.
+    function mountEditorExtensions(cm, tab, names) {
         const compartments = new Map();
-        const extensions = byExtensionOrder(editorExtensionTable).map(entry => {
+        const extensions = byExtensionOrder(editorExtensionTable).filter(entry => !names || names.includes(entry.name)).map(entry => {
             const compartment = new cm.Compartment();
             compartments.set(entry.name, compartment);
             return compartment.of(editorExtensionValue(entry, tab, cm));

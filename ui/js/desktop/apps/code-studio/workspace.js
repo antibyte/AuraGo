@@ -451,10 +451,18 @@
         }
     }
 
+    // The last choice counts: a connection that is under way is called off, and a workspace that is still opening is left. While
+    // the window asks about the old one, the next choice waits for the answer.
     async function switchWorkspace(id, options = {}) {
         const target = state;
-        if (!isLiveInstance(target) || target.workspaceSwitching) return false;
         const nextId = WS_MODEL.normalizeId(id);
+        while (target.workspaceSwitching && !target.workspaceTurn.opens) {
+            const { id: goesTo, ended } = target.workspaceTurn;
+            if (target.workspaceSwitchStop && nextId !== goesTo) target.workspaceSwitchStop.abort();
+            await ended;
+            if (nextId === goesTo) return target.workspaceId === nextId;
+        }
+        if (!isLiveInstance(target)) return false;
         if (nextId === target.workspaceId) {
             // Same workspace (a host-key review ended in the dialog): take the fresh data and refresh.
             if (options.workspace && WS_MODEL.isRemote(nextId)) {
@@ -468,6 +476,8 @@
         }
         let next = nextId === WS_MODEL.LOCAL_ID ? WS_MODEL.localWorkspace() : (options.workspace || (target.workspaces || []).find(ws => ws.id === nextId));
         if (!next) return false;
+        const turn = target.workspaceTurn = { id: nextId, opens: false }; // opens: the window has turned already, the rest may be left
+        turn.ended = new Promise(resolve => { turn.end = resolve; });
         target.workspaceSwitching = true;
         const given = new Map();
         try {
@@ -479,6 +489,7 @@
             }
             if (!isLiveInstance(target)) return false;
             runWithInstance(target, () => workspaceActivate(next));
+            turn.opens = true;
             const opened = runAsyncStep(target, () => workspaceOpen());
             if (next.kind === 'ssh') return await opened;
             // A container that takes minutes, or has trouble, opens the workspace later. The way back stays free meanwhile.
@@ -486,7 +497,8 @@
             await Promise.race([opened, containerSettles().then(() => (target.containerWait ? null : opened))]);
             return isLiveInstance(target);
         } finally {
-            if (isLiveInstance(target)) target.workspaceSwitching = false;
+            if (target.workspaceTurn === turn) target.workspaceSwitching = false;
+            turn.end();
         }
     }
 
@@ -561,6 +573,7 @@
         forgetLaunchPath(instance);
         applyWorkspaceSession(next.id);
         setProblems([]);
+        hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();

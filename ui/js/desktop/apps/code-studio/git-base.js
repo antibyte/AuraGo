@@ -165,9 +165,15 @@
         }
     }
 
-    registerDocSource('git', async ({ ref, path, repository = gitBaseRepository(path) }) => {
-        const label = gitVersionLabel(ref);
-        if (repository === null) return { label, missing: true };
-        const answer = await apiClient.gitFile(gitFileIn(repository, path), ref, '', repository);
-        return { label, text: answer.content, missing: answer.missing || answer.submodule, binary: answer.binary, truncated: answer.truncated };
+    // known: an answer of before; when Git still has the same text it is not sent again and the same answer comes back. Beyond
+    // what every source says there are the text as Git has it (raw), its blob, the mode and whether it is a submodule.
+    // first: the commit has none before it, so the file was not there.
+    registerDocSource('git', async ({ ref, path, repository = gitBaseRepository(path), renamed, first }, { known } = {}) => {
+        const label = first ? tr('codeStudio.gitNoVersionBefore', 'Not there before') : gitVersionLabel(ref);
+        if (repository === null || first) return { label, path, missing: true };
+        const same = known && known.blob && known.path === path ? known : null;
+        const { content, blob, mode, commit, size, missing, binary, truncated, submodule, conflicted, unchanged } = await apiClient.gitFile(gitFileIn(repository, path), ref, same ? same.blob : '', repository);
+        const facts = { label, path, renamed: !!renamed, mode, commit, size, conflicted: !!conflicted };
+        if (unchanged && same) return Object.assign(same, facts);
+        return { ...facts, text: content, raw: typeof content === 'string' ? content : '', blob: missing ? '' : blob, missing, binary, truncated, submodule: !!submodule };
     });

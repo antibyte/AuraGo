@@ -35,6 +35,10 @@
             // Git in the editor: the bar beside changed lines, and who wrote the line of the caret.
             changeMarks: value.changeMarks !== false,
             blameLine: value.blameLine !== false,
+            // Comparisons: how a new window begins, and what is left out.
+            diffMode: value.diffMode === 'unified' ? 'unified' : 'split',
+            diffFold: value.diffFold !== false,
+            diffBlank: value.diffBlank === true,
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
             // The history of Git: the lines of the branches, and what a click on a commit opens.
             gitGraph: value.gitGraph !== false,

@@ -5,7 +5,7 @@
         if (id === 'run-current') id = 'run';
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
         if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
-        return ['save', 'run', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
+        return ['save', 'run', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(id === 'save' && comparedTab(tab) || tab));
     }
 
     // Why a command cannot run now, for its tooltip.
@@ -33,7 +33,7 @@
         state.context.readonly = readOnly;
         if (state.containerInfo) state.containerInfo.read_only = readOnly;
         state.openTabs.forEach(tab => (tab.views || []).forEach(view => {
-            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(editorPolicyExtensions(state.cmModule)) });
+            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(view.csPolicyOf ? view.csPolicyOf() : editorPolicyExtensions(state.cmModule)) });
             if (view.textarea) view.textarea.readOnly = readOnly;
         }));
         lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway

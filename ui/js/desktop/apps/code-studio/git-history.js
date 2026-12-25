@@ -2,7 +2,7 @@
     // it. This part builds the view and reads the list. The rest:
     //   git-graph-model.js     lanes, labels            git-history-pages.js    rows that come and go
     //   git-history-rows.js    drawing a row, its menu  git-history-filter.js   text, author, branch, file
-    //   git-history-details.js the chosen commit        git-version-diff.js     the change of one file in a commit
+    //   git-history-details.js the chosen commit        diff-open.js            the change of one file in a commit
     //
     // Only the pages around the visible rows are kept. Every answer of the server names the revision of all branches and tags;
     // when it is another one, the list is read again behind the scenes and takes the place of the old one without moving.

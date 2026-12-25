@@ -44,5 +44,14 @@
         return { chosen, older: drafts.filter(draft => draft.at < byPath.get(draft.path).at) };
     }
 
-    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose };
+    // What a page that was left has put into localStorage: [{ draft, text }]. Anything else there is ignored.
+    function parseLeft(value) {
+        let items = null;
+        try { items = JSON.parse(value); } catch (_) { /* not ours */ }
+        const isDraft = draft => !!draft && ['key', 'kind', 'workspace', 'path', 'page', 'id'].every(name => typeof draft[name] === 'string')
+            && Number.isFinite(draft.at) && Number.isFinite(draft.size) && draft.key === keyOf(draft.kind, draft.workspace, draft.page, draft.path);
+        return Array.isArray(items) ? items.filter(item => !!item && typeof item.text === 'string' && isDraft(item.draft)) : [];
+    }
+
+    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose, parseLeft };
 });

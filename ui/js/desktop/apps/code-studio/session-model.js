@@ -24,6 +24,7 @@
     const MAX_TABS = 200;
     const MAX_FOLDERS = 200;
     const MAX_RECENT = 20;
+    const MAX_DIFFS = 40;
 
     function isObject(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
     function timeValue(value) {
@@ -66,6 +67,10 @@
         // Older builds did not store these. Then nothing is known, which is not the same as "no folder is open".
         if (Array.isArray(raw.folders)) session.folders = paths(raw.folders, MAX_FOLDERS);
         if (isObject(raw.layout)) session.layout = raw.layout;
+        // The comparisons among the tabs, checked by those who open them again (diff-open.js).
+        const diffs = (Array.isArray(raw.diffs) ? raw.diffs : []).filter(isObject).slice(0, MAX_DIFFS);
+        if (diffs.length) session.diffs = diffs;
+        if (raw.diffMode === 'split' || raw.diffMode === 'unified') session.diffMode = raw.diffMode;
         if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
         return session;
     }
