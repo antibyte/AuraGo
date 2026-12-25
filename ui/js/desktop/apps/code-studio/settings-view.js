@@ -282,18 +282,20 @@
         return view.sections.flatMap(section => section.rows).filter(row => row.reset && !row.shared && !row.isStandard());
     }
 
-    async function resetAllSettings(view) {
+    // agreed: the settings that the user has read about in the question. Another window can have changed more since.
+    async function resetAllSettings(view, agreed = null) {
         const target = state;
         const rows = settingsToReset(view);
         if (!rows.length) return;
-        const names = rows.map(row => row.label).join(', ');
-        if (!await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' })) return;
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => {
-            const font = rows.some(row => row.id === 'fontSize');
+        const ids = rows.map(row => row.id);
+        if (agreed && !PLACE.listSince(agreed, ids).fresh.length) {
             updateEditorSettings(normalizeEditorSettings(null));
-            if (font) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
-        });
+            if (ids.includes('fontSize')) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
+            return;
+        }
+        const names = rows.map(row => row.label).join(', ');
+        const yes = await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' });
+        if (yes && isLiveInstance(target)) await runWithInstance(target, () => resetAllSettings(view, ids));
     }
 
     /* ---- Search and sections ---- */

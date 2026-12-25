@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: サーバーが無効な変更を送信しました",
   "codeStudio.lspFailStale": "{{path}}: 言語サーバーの処理中に変更されました",
   "codeStudio.lspFailEdits": "{{path}}: サーバーが重複した変更または範囲外の変更を送信しました",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: 非表示のタブに未保存の変更があります。保存してからもう一度お試しください",
   "codeStudio.previewTitle": "プレビュー",
   "codeStudio.previewOpenTab": "プレビュー: ブラウザーのタブで開く",
   "codeStudio.previewOpenMenu": "プレビューを開く",

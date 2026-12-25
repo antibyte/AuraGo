@@ -23,7 +23,7 @@ func TestCodeStudioGitStagingSourceAndLocales(t *testing.T) {
 	markers := map[string][]string{
 		"git.js":            {"data-git-init", "git_identity_required"},
 		"git-changes.js":    {"data-git-", "['stage', 'stage'", "['unstage', 'unstage'", "['discard', 'discard'"},
-		"git-commit.js":     {"const addAll = plan.what === 'all';", "await confirmAllFiles(plan)", "data-git-identity"},
+		"git-commit.js":     {"await agreeOnGitFiles(plan, place, again)", "confirmAllFiles(plan)", "data-git-identity"},
 		"git-repository.js": {"filesChangedOnDisk"},
 		"git-history.js":    {"openGitCommit"},
 		"git-blame.js":      {"cs-blame-gutter", "codeStudio.gitNotCommitted", "csBlame"},

@@ -82,7 +82,7 @@
     // the user is asked before.
     async function pasteIntoTerminal(session, raw) {
         const instance = state;
-        const { term } = session;
+        const { term, ws } = session;
         const { text, lines } = TERMINAL_MODEL.cleanPaste(raw);
         if (!text || !canWrite() || session.status !== 'open') return;
         if (lines > 1 && !term.modes.bracketedPasteMode) {
@@ -93,7 +93,15 @@
                 details: lines > shown.length ? [...shown, '…'] : shown,
                 choices: [{ id: 'paste', kind: 'primary', label: tr('codeStudio.paste', 'Paste') }]
             });
-            if (answer !== 'paste' || !isLiveInstance(instance) || !canWrite(instance)) return;
+            if (answer !== 'paste' || !isLiveInstance(instance)) return;
+            // The lines were meant for the shell that was there: a new one can stand in another folder.
+            if (session.ws !== ws || session.status !== 'open' || !canWrite(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    tone: 'warning', text: tr('codeStudio.pasteNothing', 'Nothing was pasted'),
+                    detail: canWrite() ? tr('codeStudio.pasteEnded', 'This terminal has ended since.') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
+                }));
+                return;
+            }
         }
         term.scrollToBottom();
         term.paste(text);

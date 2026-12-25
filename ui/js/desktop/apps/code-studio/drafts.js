@@ -318,10 +318,12 @@
     /* ---- The message of a commit ---- */
 
     // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft. While the last
-    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction.
-    function hasCommitText(instance) { return !!(instance.gitCommitMessage || (instance.gitReview.amend && instance.gitReview.amend.draft)); }
+    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction, and while a merge waits
+    // (git-message.js) the one that waits for its end.
+    function hasCommitText({ gitCommitMessage, gitReview: { amend, laidMessage } }) { return !!(gitCommitMessage || laidMessage || (amend && amend.draft)); }
 
     function followCommitDraft() {
+        state.gitReview.typedFor = state.gitReview.operation;
         const owner = state.gitReview.messageDraft = state.gitReview.messageDraft || {};
         if (!hasCommitText(state)) dropDraft(owner);
         else if (draftsWanted()) scheduleDraft(owner, writeCommitDraft);
@@ -331,8 +333,8 @@
         const owner = state.gitReview.messageDraft;
         clearTimeout(owner.draftTimer);
         owner.draftSince = 0;
-        const { amend } = state.gitReview;
-        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', amend ? { amend: { ...amend } } : {});
+        const { amend, laidMessage: laid, typedFor } = state.gitReview;
+        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', { typedFor, laid, ...(amend && { amend: { ...amend } }) });
     }
 
     // Before the window shows another repository or workspace: the copy stays and waits there.
@@ -347,11 +349,13 @@
         const found = (await draftsFor(target, 'commit', [repository])).get(repository);
         if (!found || !here() || target.gitRepository !== repository) return;
         runWithInstance(target, () => {
+            const review = state.gitReview;
             // The message Git prepared for a merge is no text of the user.
-            if (state.gitCommitMessage && state.gitCommitMessage !== state.gitReview.prepared) return;
+            if (state.gitCommitMessage && state.gitCommitMessage !== review.prepared) return;
+            const { amend = null, typedFor = '', laid = '', key, id } = found.draft;
             state.gitCommitMessage = found.text;
-            state.gitReview.amend = found.draft.amend || null;
-            state.gitReview.messageDraft = { draft: { key: found.draft.key, id: found.draft.id } };
+            Object.assign(review, { amend, typedFor, laidMessage: laid, messageDraft: { draft: { key, id } } });
+            if (review.loaded) takeGitMessage(review.running); // Else the first look at the repository does it.
             renderGitCommit();
         });
     }

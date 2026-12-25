@@ -20,6 +20,7 @@
         const choose = quiet ? () => false : holdRunChoice(name, { waits: true });
         try {
             filesChangedOnDisk([projectPath(folder)]);
+            windowsOnWorkspace(instance.workspaceId).forEach(lookForGitRepositories);
             const files = open.length ? open : await projectReadme(folder);
             if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
             if (!here()) return;

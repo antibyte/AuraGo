@@ -410,6 +410,9 @@
 .cs-lsp-dialog-title { margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-modal :is(.cs-lsp-dialog-summary, .cs-lsp-dialog-note) { color: var(--cs-muted); }
 .cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger); }
+.cs-modal .cs-lsp-dialog-note.is-moved { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--cs-text); }
+.cs-lsp-dialog-note.is-moved .cs-icon { flex: none; margin-top: 2px; color: var(--cs-warning); }
+.cs-lsp-dialog-files .is-moved .cs-lsp-dialog-where { color: var(--cs-warning); }
 .cs-lsp-dialog-files,
 .cs-lsp-dialog-skipped { min-height: 0; max-height: 40vh; margin: 0; padding: 4px; overflow: auto; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); list-style: none; scrollbar-width: thin; }
 .cs-lsp-dialog-files li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 7px; }

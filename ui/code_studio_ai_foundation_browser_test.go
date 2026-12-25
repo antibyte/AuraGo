@@ -71,7 +71,7 @@ func TestCodeStudioFilesWrittenElsewhereBrowser(t *testing.T) {
 	lab.until("both in the tree", `ks.row(0,'/workspace/plan.md')&&!ks.row(0,'/workspace/README.md')&&ks.row(1,'/workspace/plan.md')&&!ks.row(1,'/workspace/README.md')`)
 	lab.until("the tab knows that its file is gone", `ks.tab(1,'/workspace/README.md').conflict?.kind==='deleted'`)
 	lab.do(`ks.command(1,'closeTab',ks.windows()[1].openTabs.indexOf(ks.tab(1,'/workspace/README.md')))`)
-	lab.click(`ks.choice('discard')`)
+	lab.until("it closes without a question, because nobody has typed in it", `!ks.tab(1,'/workspace/README.md')&&!ks.dialog()`)
 
 	// The second window goes to another computer. A file of the same name there is another file.
 	lab.do(`await ks.command(1,'switchWorkspace','ws-1')`)

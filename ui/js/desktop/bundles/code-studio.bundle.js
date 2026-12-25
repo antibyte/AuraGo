@@ -1384,8 +1384,9 @@
 /* ui/js/desktop/apps/code-studio/lost-answer.js */
 /* A request whose answer never came. The server may have carried it out all the same, so "it did not work" would be a guess: who
    sent it looks first at what the server has now.
-     isLost(err)                 nobody knows whether it was carried out: the connection broke off, something between here and
-                                 AuraGo has given up waiting, or the answer was cut off. False for every refusal
+     isLost(err)                 the one rule for this: nobody knows whether it was carried out. The connection broke off, something
+                                 on the way has given up waiting, the answer was cut off, or it says so itself (may_have_changed).
+                                 False for every refusal, and when the workspace was never reached
      requestId(bytes)            the name of one start, from 16 random bytes. A server that knows it gives the same run for it
                                  when the browser or the user sends the start again
      ownStart(runs, sent)        the runs of the list that this start has made: { run, twins }, or null. sent: { request, known,
@@ -1400,13 +1401,16 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const GAVE_UP = [408, 502, 504];                      // a proxy, without a word of AuraGo
-    const UNKNOWN = ['workspace_timeout', 'answer_unreadable'];
+    const GAVE_UP = [408, 502, 503, 504];                 // a proxy, without a word of AuraGo
+    const UNKNOWN = ['workspace_timeout', 'timeout', 'git_timeout', 'ssh_connection_lost', 'connection_lost', 'answer_unreadable', 'bad_gateway', 'gateway_timeout'];
     const CLOCK_MS = 3000;                                // so much can lie between the clocks of the page and the server
 
     function isLost(err) {
-        if (!err || err.name === 'AbortError') return false;
-        return err.code ? UNKNOWN.includes(err.code) : !err.status || GAVE_UP.includes(err.status);
+        const { status, code, name, body } = err || {};
+        if (body && body.may_have_changed) return true;
+        if (code === 'workspace_unavailable') return status !== 503; // With 503 it was never reached.
+        if (code) return UNKNOWN.includes(code);
+        return status ? GAVE_UP.includes(status) : name === 'TypeError'; // fetch() without an answer; AbortError: given up here.
     }
 
     function requestId(bytes) { return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''); }
@@ -1424,6 +1428,113 @@
 
     return { isLost, requestId, ownStart };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/place-model.js */
+/* The place that something began at, without DOM access and without texts. A question and an undo belong to the place they were
+   asked about: the window, the workspace, the repository, the branch, the commit and the list of files.
+   Runs in the code-studio bundle (window.CodeStudioPlaceModel) and under node (place-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPlaceModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // From the outside in: in another workspace every repository is another one as well.
+    const PARTS = ['window', 'workspace', 'repository', 'branch', 'commit'];
+
+    // The first part that is another one now, '' while all is as it was. asked holds only the parts that count.
+    function movedOn(asked, now) {
+        return PARTS.find(part => Object.hasOwn(asked, part) && asked[part] !== now[part]) || '';
+    }
+
+    // What became of a list of names that somebody has agreed to: those that are still there, those that are gone, and those
+    // that have come since.
+    function listSince(asked, now) {
+        const [before, today] = [new Set(asked), new Set(now)];
+        return { still: [...before].filter(name => today.has(name)), gone: [...before].filter(name => !today.has(name)), fresh: [...today].filter(name => !before.has(name)) };
+    }
+
+    return { PARTS, movedOn, listSince };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/place.js */
+    // Whoever waits asks afterwards whether this is still the place it began at. A window can show another workspace by then,
+    // where the same path lies on another computer, or another repository. There is one core, stillAt(), and one name for each
+    // use of it:
+    //
+    //   sameWorkspace(target)          => here(). For files: one window and the workspace it shows now.
+    //   requestsOf(target)             => ask(request), ask.here(), ask.window. The same for whoever sends requests. Nothing is
+    //                                  sent from another workspace, and an answer that comes too late is dropped with
+    //                                  workspace_changed.
+    //   gitOwnerLive(target, review)   For the panel of a repository: review is the target.gitReview it began with.
+    //   gitSteps()                     => ask(request), ask.here(). For an action of several Git requests: each goes only to
+    //                                  the repository it began in. What was done there is reported all the same.
+    //   gitPlace(), askForGit()        Around a question about a repository, see git-question.js: branch and commit count too.
+    //
+    // Always taken before the question is asked, never after it: what is taken afterwards belongs to the wrong place already.
+
+    const PLACE = window.CodeStudioPlaceModel;
+    const LOST = window.CodeStudioLostAnswer;
+
+    function placeNow(target) {
+        const [last] = target.gitLog || [];
+        return {
+            window: isLiveInstance(target) ? target : null, workspace: target.workspaceId, repository: target.gitReview, branch: target.gitBranch || '', commit: last ? last.hash : ''
+        };
+    }
+
+    // parts: what counts besides the window and its workspace.
+    function placeOf(target, parts = []) {
+        const now = placeNow(target);
+        return { window: target, ...Object.fromEntries(['workspace', ...parts].map(part => [part, now[part]])) };
+    }
+
+    function stillAt(target, place) { return !PLACE.movedOn(place, placeNow(target)); }
+
+    function sameWorkspace(target = state) {
+        const place = placeOf(target);
+        return () => stillAt(target, place);
+    }
+
+    function gitOwnerLive(target, review) { return stillAt(target, { window: target, repository: review }); }
+
+    // Every request after an await goes through one of these two. It belongs to one window and to the place it has now:
+    //     const ask = requestsOf(target);          at the start of the function
+    //     await ask(() => apiClient.deletePath(path));
+    // ask.here() says whether the window is still where it was; a loop over many files stops when it is not.
+    function requestsOf(target = state) { return askingFrom(target, sameWorkspace(target), false); }
+
+    function gitSteps() {
+        const target = state;
+        const place = placeOf(target, ['repository']);
+        return askingFrom(target, () => stillAt(target, place), true);
+    }
+
+    // reports: an answer counts although the window has gone elsewhere meanwhile.
+    function askingFrom(target, here, reports) {
+        const ask = async request => {
+            if (!here()) throw workspaceChangedError(false);
+            const [answer] = await Promise.allSettled([runWithInstance(target, async () => request())]);
+            const done = answer.status === 'fulfilled';
+            if (!here() && !(done && reports)) throw workspaceChangedError(done, answer.value);
+            if (!done) throw answer.reason;
+            return answer.value;
+        };
+        return Object.assign(ask, { here, window: target });
+    }
+
+    // sent: the server has done it, only this window no longer needs the answer.
+    function workspaceChangedError(sent, answer) {
+        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
+        error.code = 'workspace_changed';
+        error.sent = sent;
+        error.answer = answer;
+        return error;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/api.js */
@@ -1524,34 +1635,6 @@
         return currentInstance();
     }
 
-    // Every request after an await goes through this. It belongs to one window and to the workspace that window has now:
-    //     const ask = requestsOf(target);          at the start of the function
-    //     await ask(() => apiClient.deletePath(path));
-    // When the window is closed or shows another workspace, nothing more is sent. An answer that comes too late is dropped
-    // with the same error, code workspace_changed: what it says is not about the files the window shows now. ask.here() says
-    // whether the window is still where it was; a loop over many files stops when it is not.
-    function requestsOf(instance = state) {
-        const workspaceId = instance.workspaceId;
-        const here = () => isLiveInstance(instance) && instance.workspaceId === workspaceId;
-        const ask = async request => {
-            if (!here()) throw workspaceChangedError(false);
-            const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
-            if (answer.status === 'rejected') throw answer.reason;
-            return answer.value;
-        };
-        return Object.assign(ask, { here });
-    }
-
-    // sent: the server has done it, only this window no longer needs the answer.
-    function workspaceChangedError(sent, answer) {
-        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
-        error.code = 'workspace_changed';
-        error.sent = sent;
-        error.answer = answer;
-        return error;
-    }
-
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
     // without it the request means the workspace root. repository: a path below the root for a request that does not mean
     // the active one, such as the diff of a tab that stayed open.
@@ -1575,6 +1658,7 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
+        // These change files. Whoever says afterwards what has happened takes them through SURELY, see file-lost.js.
         // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
         // answer names the old one in "kept" or "not_kept".
         renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
@@ -1616,11 +1700,12 @@
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
-        // Commits the index as it is; addAll stages every change first, after the user confirmed it.
+        // Commits the index as it is. paths are staged before, addAll stages every change there is by then.
         // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
-        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
-        gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
+        // branch, here and below: the one the user sees, '' for none. Refused with git_branch_changed when it is another one.
+        gitCommit: (message, { paths = [], addAll, amend, head, branch, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll && !paths.length, paths, branch, ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
+        gitUndoCommit: (head, branch) => gitApi('/api/code-studio/git/undo-commit', null, { head, branch }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
         gitTags: () => gitApi('/api/code-studio/git/tag'),
@@ -1635,7 +1720,7 @@
         gitFetch: options => gitApi('/api/code-studio/git/fetch', null, options),
         // A merge, rebase, cherry-pick or revert that waits. ref: what one with this commit or branch would mean.
         gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
-        // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
+        // { kind, action, head } and, to start one, { branch, ref, hash, parent }. See git-operations.js.
         gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
         // What the user says about the programs that a repository names, see git-programs.js.
         gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
@@ -6831,8 +6916,13 @@
         } };
     }
 
-    function cancelQuestions(instance) {
-        [...(instance.questions || [])].reverse().forEach(cancel => cancel());
+    // Gives up the questions of a window, with about only those that were asked about it, see askForGit(). Returns how many
+    // still waited for an answer: a dialog that shows a result by now has answered false to asks().
+    function cancelQuestions(instance, about = null) {
+        const open = [...(instance.questions || [])].reverse().filter(cancel => !about || cancel.about === about);
+        const asked = open.filter(cancel => !cancel.asks || cancel.asks()).length;
+        open.forEach(cancel => cancel());
+        return asked;
     }
 
 ;
@@ -7128,6 +7218,7 @@
         history_unavailable: () => tr('codeStudio.errorHistory', 'The local history does not answer.'),
         // Git
         git_target_changed: () => tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.'),
+        git_branch_changed: () => tr('codeStudio.errorGitBranchMoved', 'Another branch is checked out now. Nothing was changed.'),
         git_head_changed: () => tr('codeStudio.errorGitHead', 'There are new commits in the meantime. Check the refreshed list.'),
         git_would_overwrite: () => tr('codeStudio.errorGitOverwrite', 'Your changes would be overwritten. Commit or stash them first.'),
         git_branch_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
@@ -7715,7 +7806,7 @@
         const { kept, lost } = model.readKept(...(answers || []));
         return {
             workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
-            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
+            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => SURELY.restore(ask, item)))
         };
     }
 
@@ -7760,11 +7851,9 @@
         }
         target.removals = target.removals.filter(item => item !== entry);
         // A window keeps its name while it changes to another workspace. The files belong to the workspace, not to the window.
-        const here = () => isLiveInstance(target) && target.workspaceId === entry.workspaceId;
-        const ask = async request => {
-            if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
-        };
+        // What came back is counted, whatever the window shows by then.
+        const here = sameWorkspace(target);
+        const ask = askingFrom(target, here, true);
         const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
         // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
@@ -7794,8 +7883,8 @@
     function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
         if (changed.length) lines.push(changedText(fileNames(changed)));
-        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
-        const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
+        if (failed.length) lines.push(failedFilesText(failed));
+        const text = !restored.length ? nothingDoneText(tr('codeStudio.undoNothing', 'Nothing was undone'), failed)
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
             : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
         showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
@@ -8016,7 +8105,8 @@
     //   eol       the line end on disk, mixed for a file with several,
     //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
     //             file of last time whose tab was not opened yet, see tab-restore.js,
-    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
+    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then. The file
+    //             of a tab can also be gone while nobody has typed in it: such a tab is not unsaved, see tabIsLeftOver(),
     //   saveError the kind of the last failed save,
     //   draft     the copy of the unsaved text in this browser, restored { at } when the text came from it, see drafts.js,
     //   preview   true for a tab that the next preview replaces.
@@ -8052,6 +8142,7 @@
         const was = tab.modified;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
+        if (was !== tab.modified && tab.conflict) renderTabNotice(tab); // It matters now whether there is a file.
         if (tab.restored) {
             tab.restored = null; // Whoever goes on typing has taken the text back.
             renderTabNotice(tab);
@@ -8088,12 +8179,6 @@
 
     function tabHasLocalState(tab) {
         return !tab || isVirtualTab(tab) || tab.modified || tabWork(tab).length > 0;
-    }
-
-    // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
-    function sameWorkspace(target) {
-        const workspaceId = target.workspaceId;
-        return () => isLiveInstance(target) && target.workspaceId === workspaceId;
     }
 
     /* ---- Reading ---- */
@@ -8271,8 +8356,9 @@
     function setTabConflict(tab, conflict) {
         tab.conflict = conflict;
         tab.saveError = tab.sent = null; // The answer is known: the disk has something else.
-        // Without a file on disk every text is unsaved, also the one that was never touched here.
-        if (conflict && conflict.kind === 'deleted') tab.saved = null;
+        // What somebody has typed is only here now. A text that nobody has touched stays the one that was on disk: it goes without
+        // a question and comes back to no disk by itself, or switching a branch would bring files of the other one along.
+        if (conflict && conflict.kind === 'deleted' && tab.modified) tab.saved = null;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
         renderTabs();
@@ -8280,6 +8366,9 @@
         renderStatus();
         emit('file-disk', { tab, path: tab.path, ends: false });
     }
+
+    // The file is gone and the tab holds nothing but its last text.
+    function tabIsLeftOver(tab) { return !!tab.conflict && tab.conflict.kind === 'deleted' && !tab.modified; }
 
     // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
     // listing per folder is enough, the text is only read when the file is another one.
@@ -8647,6 +8736,7 @@
     // One line for places without room for the notice.
     function saveFailureLine(tab) {
         const name = baseName(tab.path);
+        if (tabIsLeftOver(tab)) return tr('codeStudio.fileLeft', '{{name}} is no longer there', { name });
         if (tab.conflict) return tab.conflict.kind === 'deleted' ? tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }) : tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name });
         return tr('codeStudio.notSaved', '{{name}} is not saved', { name }) + '. ' + saveFailureReason(tab);
     }
@@ -8655,6 +8745,16 @@
         const name = baseName(tab.path);
         const locked = !canWrite();
         const reason = tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (tabIsLeftOver(tab)) {
+            return {
+                key: 'gone', icon: 'file', tone: 'quiet', title: tr('codeStudio.fileLeft', '{{name}} is no longer there', { name }),
+                text: tr('codeStudio.fileLeftText', 'It was deleted or renamed, or a branch without it is checked out. This is its last text.'),
+                actions: [
+                    { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), primary: true, run: () => closeTab(state.openTabs.indexOf(tab)) },
+                    { id: 'create', label: tr('codeStudio.createAgain', 'Create again'), disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
+                ]
+            };
+        }
         if (tab.conflict && tab.conflict.kind === 'deleted') {
             return {
                 key: 'deleted', icon: 'warning', title: tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }), text: tr('codeStudio.conflictDeletedText', 'Your text is only here in the tab now.'),
@@ -9515,10 +9615,12 @@
     /* ---- The message of a commit ---- */
 
     // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft. While the last
-    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction.
-    function hasCommitText(instance) { return !!(instance.gitCommitMessage || (instance.gitReview.amend && instance.gitReview.amend.draft)); }
+    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction, and while a merge waits
+    // (git-message.js) the one that waits for its end.
+    function hasCommitText({ gitCommitMessage, gitReview: { amend, laidMessage } }) { return !!(gitCommitMessage || laidMessage || (amend && amend.draft)); }
 
     function followCommitDraft() {
+        state.gitReview.typedFor = state.gitReview.operation;
         const owner = state.gitReview.messageDraft = state.gitReview.messageDraft || {};
         if (!hasCommitText(state)) dropDraft(owner);
         else if (draftsWanted()) scheduleDraft(owner, writeCommitDraft);
@@ -9528,8 +9630,8 @@
         const owner = state.gitReview.messageDraft;
         clearTimeout(owner.draftTimer);
         owner.draftSince = 0;
-        const { amend } = state.gitReview;
-        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', amend ? { amend: { ...amend } } : {});
+        const { amend, laidMessage: laid, typedFor } = state.gitReview;
+        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', { typedFor, laid, ...(amend && { amend: { ...amend } }) });
     }
 
     // Before the window shows another repository or workspace: the copy stays and waits there.
@@ -9544,11 +9646,13 @@
         const found = (await draftsFor(target, 'commit', [repository])).get(repository);
         if (!found || !here() || target.gitRepository !== repository) return;
         runWithInstance(target, () => {
+            const review = state.gitReview;
             // The message Git prepared for a merge is no text of the user.
-            if (state.gitCommitMessage && state.gitCommitMessage !== state.gitReview.prepared) return;
+            if (state.gitCommitMessage && state.gitCommitMessage !== review.prepared) return;
+            const { amend = null, typedFor = '', laid = '', key, id } = found.draft;
             state.gitCommitMessage = found.text;
-            state.gitReview.amend = found.draft.amend || null;
-            state.gitReview.messageDraft = { draft: { key: found.draft.key, id: found.draft.id } };
+            Object.assign(review, { amend, typedFor, laidMessage: laid, messageDraft: { draft: { key, id } } });
+            if (review.loaded) takeGitMessage(review.running); // Else the first look at the repository does it.
             renderGitCommit();
         });
     }
@@ -9677,8 +9781,10 @@
         return result && isLiveInstance(target);
     }
 
-    // A save the user asked for. A deleted file is written again, which auto save never does.
+    // A save the user asked for. A deleted file is written again with the text that somebody has typed, which auto save never
+    // does. For a text that nobody has touched there is a button in the notice.
     function saveForGood(target, tab) {
+        if (tabIsLeftOver(tab)) return Promise.resolve(false);
         if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
         return saveTabWithActions(target, tab);
     }
@@ -10809,7 +10915,7 @@
         const active = index === state.activeTabIndex;
         const label = studioTabLabel(tab);
         const note = tabStateText(tab);
-        const alert = !!(tab.conflict || tab.saveError);
+        const alert = !!(tab.conflict || tab.saveError) && !tabIsLeftOver(tab);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
             tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem', inlineTabText(tab) && 'has-inline'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
@@ -21241,7 +21347,7 @@
         const row = {
             id: 'draftsStored', label: tr('codeStudio.settingsDraftsStored', 'Kept texts'), hint: '\u2026', words: ['draft', 'drafts', 'delete', 'entwürfe', 'löschen', 'privacy', 'datenschutz'],
             control() {
-                button = studioButton('cs-btn is-small', askToDeleteDrafts);
+                button = studioButton('cs-btn is-small', () => askToDeleteDrafts());
                 button.dataset.setting = 'draftsStored';
                 button.innerHTML = `${csIcon('trash', 14)}<span>${esc(tr('codeStudio.draftsDeleteAll', 'Delete all drafts'))}</span>`;
                 return button;
@@ -21260,13 +21366,16 @@
         return row;
     }
 
-    // Text that is on screen stays there. What is nowhere else is named before it goes.
-    async function askToDeleteDrafts() {
+    // Text that is on screen stays there. What is nowhere else is named before it goes. When another window has left more of it
+    // since, the question comes again with all of them. agreed: the keys of those that the user has read.
+    async function askToDeleteDrafts(agreed = null) {
         const target = state;
         const drafts = await listDrafts();
         const shown = await shownDrafts(drafts.map(draft => draft.key));
         if (!isLiveInstance(target) || (!drafts.length && !draftStore.closed.length)) return;
         const only = drafts.filter(draft => !shown.has(draft.key));
+        const names = only.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, names).fresh.length) return void await deleteAllDrafts();
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.draftsDeleteTitle', 'Delete all drafts?'),
             message: !drafts.length ? tr('codeStudio.draftsDeleteClosed', 'Nobody can read these texts any more.') : only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
@@ -21274,7 +21383,7 @@
             details: only.map(draftLabel),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
-        if (answer === 'delete') await deleteAllDrafts();
+        if (answer === 'delete') await runAsyncStep(target, () => askToDeleteDrafts(names));
     }
 
     on('drafts', () => {
@@ -21987,18 +22096,20 @@
         return view.sections.flatMap(section => section.rows).filter(row => row.reset && !row.shared && !row.isStandard());
     }
 
-    async function resetAllSettings(view) {
+    // agreed: the settings that the user has read about in the question. Another window can have changed more since.
+    async function resetAllSettings(view, agreed = null) {
         const target = state;
         const rows = settingsToReset(view);
         if (!rows.length) return;
-        const names = rows.map(row => row.label).join(', ');
-        if (!await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' })) return;
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => {
-            const font = rows.some(row => row.id === 'fontSize');
+        const ids = rows.map(row => row.id);
+        if (agreed && !PLACE.listSince(agreed, ids).fresh.length) {
             updateEditorSettings(normalizeEditorSettings(null));
-            if (font) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
-        });
+            if (ids.includes('fontSize')) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
+            return;
+        }
+        const names = rows.map(row => row.label).join(', ');
+        const yes = await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' });
+        if (yes && isLiveInstance(target)) await runWithInstance(target, () => resetAllSettings(view, ids));
     }
 
     /* ---- Search and sections ---- */
@@ -22971,7 +23082,10 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
-            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
+            const git = (result.files || []).some(entry => entry.name === '.git');
+            // Once for each change: not every .git is a repository.
+            if (git !== tree.withGit.has(path) && gitIsNews(target, path, git)) lookForGitRepositories(target);
+            tree.withGit[git ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;
@@ -24157,18 +24271,23 @@
         return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
-    function pasteTreeFiles(folder) {
+    async function pasteTreeFiles(folder) {
         const reason = pasteReason();
         if (reason) {
             flashStatus(reason, 6000);
             return undefined;
         }
-        const { cut, entries } = treeClipboard;
+        const clipboard = treeClipboard;
+        const { cut, entries } = clipboard;
         flashStatus(''); // It still says that a folder has to be chosen.
         if (!cut) return copyPaths(entries, folder);
         if (!mayChangeFiles()) return undefined;
-        giveUpCut();
-        return movePaths(entries, folder);
+        // Without a move it stays cut: another job is still running, or the user did not want to replace what is there.
+        const moved = await movePaths(entries, folder);
+        if (!moved || treeClipboard !== clipboard) return undefined;
+        treeClipboard = null;
+        drawAllTrees();
+        return undefined;
     }
 
     // What was cut or copied got another path, or is gone.
@@ -24631,6 +24750,182 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/file-lost.js */
+    // Changes of files whose answer may get lost. A timeout or a broken connection says nothing about the file: the server can
+    // have done it all the same, or still be at it. So the folder is read before anything is said, and the answer is made up
+    // from what is there now. With it the tabs follow and the undo stays possible.
+    //
+    //   await SURELY.remove(ask, entry)                     each resolves like the request of apiClient, also when only the
+    //   await SURELY.move(ask, from, to, replaces)          folder says that it was done, and throws a sentence that is true
+    //   await SURELY.copy(ask, from, to, replaces, signal)  otherwise. ask: from requestsOf()
+    //   await SURELY.makeFolder(ask, path)
+    //   await SURELY.write(ask, path, content, options)     options: { createOnly, sha }, for a file that no tab shows
+    //   await SURELY.upload(ask, path, size, replaces, send)
+    //   await SURELY.restore(ask, item)                     item: { path, id, sha }, an entry of "kept"
+    //   await keptSince(ask, files, at)                     what a lost answer would have named in "kept", from the local
+    //                                                       history. files: from knownFile() before the request
+
+    const LOST_PAUSES = [0, 700, 1500, 3000]; // It can still be at work.
+    const KEPT_LOOKS = 4; // so many at a time
+
+    // landed: resolves with what the lost answer would have said, or with null when nothing of it has happened.
+    async function askSurely(ask, request, landed) {
+        try {
+            return await ask(request);
+        } catch (err) {
+            if (!LOST.isLost(err)) throw err;
+            let looked = false;
+            for (const pause of LOST_PAUSES) {
+                if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+                try {
+                    const answer = await landed();
+                    if (answer) return answer;
+                    looked = true;
+                } catch (trouble) {
+                    if (trouble.code === 'workspace_changed') throw trouble;
+                    looked = false;
+                }
+            }
+            throw Object.assign(new Error(looked ? tr('codeStudio.lostNothing', 'The answer got lost. Looking again shows that nothing has changed.')
+                : tr('codeStudio.lostUnknown', 'The answer got lost, and nobody answers now. So it is not known whether it was done.')), { code: 'answer_lost', looked });
+        }
+    }
+
+    // What the window of ask knows, whoever is the current one by now.
+    const knownTo = (ask, read, what) => runWithInstance(ask.window, () => read(what));
+
+    const SURELY = {
+        remove(ask, { path, type }) {
+            const at = runsNow();
+            const { files, all } = knownTo(ask, knownFilesOf, { path, type });
+            return askSurely(ask, () => apiClient.deletePath(path), async () => {
+                if (await listedNow(ask, path)) return null;
+                return { ...await keptSince(ask, files, at), partly: !all };
+            });
+        },
+        move(ask, from, to, replaces) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, to);
+            return askSurely(ask, () => apiClient.renamePath(from, to, replaces), async () => {
+                const [before, after] = await Promise.all([listedNow(ask, from), listedNow(ask, to)]);
+                return before || !after ? null : replaces ? keptSince(ask, [old], at) : {};
+            });
+        },
+        copy(ask, from, to, replaces, signal) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, to);
+            return askSurely(ask, () => apiClient.copyPath(from, to, replaces, signal), async () => {
+                if (!await listedNow(ask, to)) return null;
+                if (!replaces) return {}; // The server shows a copy only when all of it is there.
+                const [one, other] = await Promise.all([from, to].map(path => ask(() => apiClient.file(path))));
+                return one.sha === other.sha ? keptSince(ask, [old], at) : null;
+            });
+        },
+        makeFolder: (ask, path) => askSurely(ask, () => apiClient.createDirectory(path), async () => (await listedNow(ask, path) ? {} : null)),
+        write: (ask, path, content, { createOnly = false, sha } = {}) => askSurely(ask, () => apiClient.writeFile(path, content, createOnly, sha), async () => {
+            const now = await fileNow(ask, path);
+            return now && now.content === content ? { sha: now.sha } : null;
+        }),
+        upload(ask, path, size, replaces, send) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, path);
+            const stamp = DOC.fileStamp(knownTo(ask, knownEntry, path));
+            return askSurely(ask, send, async () => {
+                const entry = await listedNow(ask, path);
+                if (!entry || entry.size !== size) return null;
+                return !replaces ? {} : DOC.fileStamp(entry) === stamp ? null : keptSince(ask, [old], at);
+            });
+        },
+        restore: (ask, item) => askSurely(ask, () => apiClient.restoreVersion(item), async () => {
+            const [now, { versions = [] }] = await Promise.all([fileNow(ask, item.path), ask(() => apiClient.fileHistory(item.path))]);
+            const version = versions.find(({ id }) => id === item.id);
+            return now && version && version.sha === now.sha ? { sha: now.sha } : null;
+        })
+    };
+
+    // Those that did not work, as [{ path, error }]. Of a file that nobody can look at now it is not said that nothing happened.
+    const isUnsure = ({ error }) => !!error && error.code === 'answer_lost' && !error.looked;
+
+    function failedFilesText(failed) {
+        const unsure = failed.filter(isUnsure);
+        const refused = failed.filter(item => !isUnsure(item));
+        return [
+            refused.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(refused), error: refused[0].error ? errorText(refused[0].error) : '' }) : '',
+            unsure.length ? tr('codeStudio.filesUnsure', 'The answer about {{names}} got lost, and nobody answers now. Look at the folder before you try again.', { names: fileNames(unsure) }) : ''
+        ].filter(Boolean).join(' ');
+    }
+
+    // text: what is said when nothing was done, "Nothing was moved".
+    function nothingDoneText(text, failed) { return failed.some(isUnsure) ? tr('codeStudio.filesNobodyKnows', 'It is not known whether this was done') : text; }
+
+    const fileIsMissing = err => ['gone', 'missing'].includes(DOC.readErrorKind(err));
+
+    // The entry of a folder that is read now, null when there is none. Without its folder there is no file either.
+    async function listedNow(ask, path) {
+        try {
+            return ((await ask(() => apiClient.files(parentPath(path)))).files || []).find(entry => entry.path === path) || null;
+        } catch (err) {
+            if (fileIsMissing(err)) return null;
+            throw err;
+        }
+    }
+
+    async function fileNow(ask, path) {
+        try {
+            return await ask(() => apiClient.file(path));
+        } catch (err) {
+            if (fileIsMissing(err)) return null;
+            throw err;
+        }
+    }
+
+    function knownEntry(path) { return (state.treeCache[parentPath(path)] || []).find(entry => entry.path === path); }
+
+    // A file as this window knows it.
+    function knownFile(path) {
+        const tab = state.openTabs.find(item => item.path === path && !isVirtualTab(item));
+        const entry = knownEntry(path);
+        return { path, sha: tab && tab.sha || '', size: entry && entry.type !== 'directory' ? entry.size : undefined };
+    }
+
+    // all: false when there can be more in a folder than the tree has shown.
+    function knownFilesOf({ path, type }) {
+        if (type !== 'directory') return { files: [knownFile(path)], all: true };
+        const inside = [path, ...Object.keys(state.treeCache).filter(folder => TREE_MODEL.isInside(folder, path))];
+        const entries = inside.flatMap(folder => state.treeCache[folder] || []);
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && FILE_MOVES.isWithin(tab.path, path)).map(tab => tab.path);
+        const files = new Set([...entries.filter(entry => entry.type !== 'directory').map(entry => entry.path), ...tabs]);
+        return { files: Array.from(files, knownFile), all: !!state.treeCache[path] && entries.every(entry => entry.type !== 'directory' || !!state.treeCache[entry.path]) };
+    }
+
+    // at: when it began, in the time of the server. A version counts when it was made since, or when it is the known content.
+    // Everything else could be older than what was lost.
+    async function keptSince(ask, files, at) {
+        const kept = [];
+        const lost = [];
+        const waiting = files.slice(0, window.CodeStudioUndoModel.MAX_FILES);
+        const look = async () => {
+            for (let file = waiting.shift(); file; file = waiting.shift()) {
+                const { path, sha, size } = file;
+                try {
+                    const { versions = [], enabled } = await ask(() => apiClient.fileHistory(path));
+                    const [version] = versions;
+                    const isIt = enabled !== false && version && (Date.parse(version.created_at) >= at - 2000 || (sha ? version.sha === sha : size !== undefined && version.size === size));
+                    if (!isIt) throw new Error('not kept');
+                    const now = await fileNow(ask, path);
+                    kept.push({ path, id: version.id, sha: now ? now.sha || '' : '' });
+                } catch (err) {
+                    if (err.code === 'workspace_changed') throw err;
+                    lost.push(path);
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: KEPT_LOOKS }, look));
+        lost.push(...files.slice(window.CodeStudioUndoModel.MAX_FILES).map(file => file.path));
+        return { kept, not_kept: { count: lost.length, paths: lost, reasons: {} } };
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/file-actions.js */
     // Making, renaming, deleting and downloading files. The names are typed in the tree, see tree-edit.js. Moving files is in
     // file-moves.js, bringing files from the computer in file-uploads.js.
@@ -24689,7 +24984,7 @@
             async save(name, edit) {
                 const path = joinPath(directory, name);
                 try {
-                    await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
+                    await (type === 'directory' ? SURELY.makeFolder(ask, path) : SURELY.write(ask, path, '', { createOnly: true }));
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
                     throw nameError(err, path);
@@ -24721,7 +25016,7 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => {
+                    await changePath(target, entry, () => SURELY.move(ask, entry.path, to), { follow: () => {
                         pathHasMoved(workspaceId, entry, to);
                         filesChangedOnDisk([to], { gone: [entry.path], followed: [to], workspaceId });
                     } });
@@ -24826,7 +25121,14 @@
         for (const entry of entries) {
             if (job.stopped || !ask.here() || !canWrite(target)) break;
             try {
-                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })), { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
+                await changePath(target, entry, async () => {
+                    try {
+                        answers.push(await SURELY.remove(ask, entry));
+                    } catch (err) {
+                        if (err.sent && err.answer) answers.push(err.answer);
+                        throw err;
+                    }
+                }, { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
                 gone.push(entry);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
@@ -24852,11 +25154,13 @@
             }
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
-                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+                failedFilesText(failed),
+                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
+                // The answer that would have named all of them got lost.
+                answers.some(answer => answer && answer.partly) ? tr('codeStudio.deletePartly', 'Undo only knows the files that the tree had shown.') : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
-            else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
+            else if (detail) showNotice({ text: nothingDoneText(tr('codeStudio.nothingDeleted', 'Nothing was deleted'), failed), detail, tone: 'danger', stays: true });
         });
         await runAsyncStep(target, treeIsRead);
     }
@@ -25023,14 +25327,15 @@
     // Moving and copying files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules
     // in file-move-model.js, the way back of a copy in file-copies.js.
 
+    // Resolves with the number of those that were moved.
     async function movePaths(entries, folder) {
-        if (!mayChangeFiles()) return;
+        if (!mayChangeFiles()) return 0;
         const { entries: moving, reason } = FILE_MOVES.movable(entries, folder);
         if (!moving.length) {
             flashStatus(reason === 'inside' ? tr('codeStudio.moveInside', 'A folder cannot be moved into itself.') : tr('codeStudio.moveSame', 'It is in this folder already.'), 5000);
-            return;
+            return 0;
         }
-        await transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
+        return transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
     }
 
     // What is in the folder already gets a copy beside it.
@@ -25057,14 +25362,15 @@
     //   landed(done)   once the tree shows them
     //   bringBack      for undo
     //   detail         more to say, from the answers and the errors
+    // Resolves with the number of those that are done.
     async function transferEntries(items, way) {
         const target = state;
         const { workspaceId } = target;
         const ask = requestsOf(target);
         const { words } = way;
-        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: words.nothing(), detail, tone: 'danger' })); };
+        const nothing = (detail, unsure = []) => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: nothingDoneText(words.nothing(), unsure), detail, tone: 'danger' })); };
         const job = startTreeJob((at, count) => (count === 1 ? words.doingOne(items[0].name) : words.doingMany(formatNumber(at), formatNumber(count))), items.length, { stops: way.stops || items.length > 1 });
-        if (!job) return;
+        if (!job) return 0;
         const done = [];
         const answers = [];
         const failed = [];
@@ -25082,28 +25388,28 @@
         if (isLiveInstance(target) && ask.here()) done.map(record => parentPath(record.path)).filter(folder => folder !== target.currentPath).forEach(folder => target.expandedDirs.add(folder));
         const { paths, ...news } = way.news(done);
         filesChangedOnDisk(paths, { ...news, workspaceId });
-        if (!isLiveInstance(target)) return;
         const count = done.length;
+        if (!isLiveInstance(target)) return count;
         const undo = { count, items: done.slice().reverse(), answers, bringBack: way.bringBack };
         if (!ask.here()) {
             const wanted = items.length - skipped;
             if (!count) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
             else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === wanted ? words.done(done, items) : words.stopped(formatNumber(count), formatNumber(wanted)) }));
-            return;
+            return count;
         }
         // What was stopped in the middle is taken away again by the server. Whether it was in time shows the folder.
         if (job.stopped) await runAsyncStep(target, () => reloadTreeFolders(Array.from(new Set(items.map(item => item.folder)))));
         await runAsyncStep(target, treeIsRead);
-        if (!ask.here()) return;
+        if (!ask.here()) return count;
         runWithInstance(target, () => {
             const left = items.length - skipped - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
                 way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
-                if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
+                if (failed.length) nothing(detail, failed); // Otherwise the user wanted none of it.
                 else if (job.stopped) flashStatus(words.nothing(), 4000);
                 return;
             }
@@ -25111,6 +25417,7 @@
             landOnTreeRow(done[0].path);
             offerUndo({ ...undo, text: words.done(done, items), detail, tone: failed.length || (way.warns && way.warns(answers)) ? 'warning' : '' });
         });
+        return count;
     }
 
     const MOVING = {
@@ -25131,7 +25438,7 @@
             try {
                 await changePath(target, item, async () => {
                     try {
-                        answer = await ask(() => apiClient.renamePath(item.path, path, replaces));
+                        answer = await SURELY.move(ask, item.path, path, replaces);
                     } catch (err) {
                         answer = err.answer;
                         throw err;
@@ -25157,13 +25464,13 @@
             let isBack = false;
             try {
                 const entry = { path: item.path, name: item.name, type: item.type };
-                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.path, item.from)), { follow: () => {
+                await changePath(target, entry, () => SURELY.move(ask, item.path, item.from), { follow: () => {
                     pathHasMoved(workspaceId, entry, item.from);
                     result.restored.push({ path: item.from, was: item.path });
                     isBack = true;
                 } });
                 if (item.replaced) {
-                    await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
+                    await SURELY.restore(ask, { path: item.path, id: item.replaced, sha: '' });
                     result.restored.at(-1).again = true;
                 }
             } catch (error) {
@@ -25209,7 +25516,7 @@
                 done({ path, from: item.path, name: baseName(path), type: item.type, replaces, replaced, unsaved }, answer);
             };
             try {
-                made(await ask(() => apiClient.copyPath(item.path, path, replaces, job.signal)));
+                made(await SURELY.copy(ask, item.path, path, replaces, job.signal));
             } catch (err) {
                 if (err.code === 'workspace_changed' && err.sent) made(err.answer);
                 throw err;
@@ -25253,7 +25560,7 @@
             try {
                 if (item.replaces) {
                     if (!item.replaced) continue; // The history did not take it, and that was said.
-                    await ask(() => apiClient.restoreVersion(item.replaced));
+                    await SURELY.restore(ask, item.replaced);
                     result.restored.push({ path });
                     continue;
                 }
@@ -25262,7 +25569,7 @@
                     result.changed.push({ path });
                     continue;
                 }
-                await changePath(target, item, () => ask(() => apiClient.deletePath(path)), { follow: () => {
+                await changePath(target, item, () => SURELY.remove(ask, item), { follow: () => {
                     isBack = true;
                     filesHaveGone(workspaceId, [item], new Map(), target);
                     result.restored.push({ path, removed: true });
@@ -25430,8 +25737,8 @@
         else runWithInstance(target, () => nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.')));
     }
 
-    function nothingUploaded(detail) {
-        showNotice({ text: tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), detail, tone: 'danger', stays: true });
+    function nothingUploaded(detail, failed = []) {
+        showNotice({ text: nothingDoneText(tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), failed), detail, tone: 'danger', stays: true });
     }
 
     function pickFilesOfComputer() {
@@ -25473,7 +25780,7 @@
                     if ((kept && kept.length) || (not_kept && not_kept.count)) result.answers.push({ kept, not_kept });
                 };
                 try {
-                    arrived(await ask(() => sendFile(item, to, !replaces, job.signal)));
+                    arrived(await SURELY.upload(ask, joinPath(item.folder, to), item.file.size, replaces, () => sendFile(item, to, !replaces, job.signal)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
                     throw err;
@@ -25490,7 +25797,7 @@
             // Empty folders. One that is there already is what was wanted.
             for (const path of found.folders) {
                 if (left || !ask.here() || !canWrite(target) || job.stopped) break;
-                await ask(() => apiClient.createDirectory(joinPath(directory, path)));
+                await SURELY.makeFolder(ask, joinPath(directory, path));
                 result.folders.push(path);
             }
         } catch (err) {
@@ -25527,7 +25834,7 @@
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 refused ? errorText(refused) : '',
                 stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) })
                     : left && count ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
@@ -25535,7 +25842,7 @@
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
             if (!count && !folders.length) {
-                if (detail) nothingUploaded(detail);
+                if (detail) nothingUploaded(detail, failed);
             } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers });
             else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
             else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);
@@ -26687,7 +26994,7 @@
             if (!['gone', 'missing'].includes(DOC.readErrorKind(err))) throw err;
         }
         // The server writes only while the file is still this one, or still not there.
-        const done = await ask(() => apiClient.restoreVersion({ id: version.id, sha: before }));
+        const done = await SURELY.restore(ask, { path, id: version.id, sha: before });
         const answer = before ? await ask(() => apiClient.fileHistory(path)).catch(() => null) : null;
         const old = answer && (answer.versions || []).find(item => item.sha === before);
         if (!ask.here()) return;
@@ -26705,6 +27012,7 @@
     // path: '' for all files of the workspace.
     async function deleteHistory(path = '') {
         const target = state;
+        const ask = requestsOf(target);
         const { versions } = fileTimeline();
         const count = path && versions.path === path && versions.list ? versions.list.length : 0;
         const name = baseName(path);
@@ -26715,10 +27023,13 @@
             message: path ? for1 : tr('codeStudio.historyDeleteAllText', 'All versions of this workspace are deleted, and with them the way back for files you have deleted. The files themselves and the commits stay. This cannot be undone.'),
             choices: [{ id: 'delete', label: tr('codeStudio.historyDelete', 'Delete history'), kind: 'danger', icon: 'trash' }]
         });
-        if (answer !== 'delete' || !isLiveInstance(target)) return;
-        const ask = requestsOf(target);
+        if (answer !== 'delete' || !ask.here()) return;
         try {
-            const { deleted = 0 } = await ask(() => apiClient.deleteHistory(path)) || {};
+            // Of all files nobody can look whether it was done. Asking for it once more does no harm.
+            const { deleted = 0 } = await (path ? askSurely(ask, () => apiClient.deleteHistory(path), async () => {
+                const { versions: left = [] } = await ask(() => apiClient.fileHistory(path));
+                return left.length ? null : { deleted: count };
+            }) : ask(() => apiClient.deleteHistory(path))) || {};
             runWithInstance(target, () => {
                 const { saves } = fileTimeline();
                 if (path) saves.delete(path);
@@ -28404,13 +28715,14 @@
         const groups = projectReplaceGroups(job);
         const totals = projectReplaceTotals(groups);
         if (!totals.count) return;
+        const ask = requestsOf(target);
         const confirmed = await confirmValue(
             countedText('codeStudio.replaceAllConfirm', ['Replace 1 occurrence in 1 file?', 'Replace {{count}} occurrences in 1 file?', 'Replace {{count}} occurrences in {{files}} files?'], totals.count, totals.files)
                 + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
             { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
-        if (!confirmed || !isLiveInstance(target)) return;
-        await runProjectReplace(target, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
+        if (!confirmed || !ask.here()) return;
+        await runProjectReplace(target, ask, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
     }
 
     async function projectReplaceFile(path) {
@@ -28419,7 +28731,7 @@
         if (!job) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         if (!group || !group.count) return;
-        await runProjectReplace(target, job, [projectReplaceJobFile(group)], [], 'file');
+        await runProjectReplace(target, requestsOf(target), job, [projectReplaceJobFile(group)], [], 'file');
     }
 
     // One match: the exact line and the occurrence index on that line, re-checked before anything changes.
@@ -28430,16 +28742,16 @@
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         const row = group && group.rows.find(item => item.line === line);
         if (!row || !Number.isInteger(occurrence) || occurrence < 0 || occurrence >= row.matches) return;
-        await runProjectReplace(target, job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
+        await runProjectReplace(target, requestsOf(target), job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
     }
 
     // Files one after the other; a failing file is reported and the loop goes on. It ends when the window shows another
-    // workspace: the same path may be another file there.
-    async function runProjectReplace(target, job, files, noMatchGroups, mode) {
+    // workspace: the same path may be another file there. ask: from before the user has agreed.
+    async function runProjectReplace(target, ask, job, files, noMatchGroups, mode) {
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
         const { workspaceId } = target;
-        const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
+        const { here } = ask;
         const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
         const written = [];
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
@@ -28452,7 +28764,7 @@
                 if (!here()) break;
                 let outcome;
                 try {
-                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
+                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, ask, file, job));
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err, target);
                 }
@@ -28486,19 +28798,19 @@
     }
 
     // Resolves with undefined when the window left the workspace before anything was written.
-    async function projectReplaceInFile(target, file, job, here) {
+    async function projectReplaceInFile(target, ask, file, job) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
         let sha;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await runWithInstance(target, () => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
             sha = result && result.sha;
         } catch (err) {
             return projectReplaceFailure(file, err, target);
         }
-        if (!here()) return undefined;
+        if (!ask.here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => projectReplaceTab(file.path));
         if (opened) return runWithInstance(target, () => projectReplaceInTab(opened, file, job));
@@ -28511,9 +28823,11 @@
         let saved;
         try {
             // The server refuses when somebody has written the file since it was read here.
-            saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
+            saved = await SURELY.write(ask, file.path, plan.content, { sha });
         } catch (err) {
-            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (err.code !== 'workspace_changed') return err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (!err.sent) return undefined;
+            saved = err.answer; // It was written before the window went.
         }
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
@@ -28554,8 +28868,7 @@
     // Takes a replace back: a closed file while nobody has written it since, an open one while its text is the same.
     function undoProjectReplace(ask, records) {
         const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
-        return window.CodeStudioUndoModel.bringBack(records, record => ask(() => {
-            if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
+        return window.CodeStudioUndoModel.bringBack(records, record => !record.tab ? SURELY.write(ask, record.path, record.content, { sha: record.sha }) : ask(() => {
             if (!state.openTabs.includes(record.tab) || editorValue(record.tab) !== record.after) throw changed();
             return applyTabChanges(record.tab, record.changes, 'input.replace');
         }));
@@ -29268,7 +29581,7 @@
     // The state of source control: which repository is shown, what Git says about it, and the one way to change something.
     //
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
-    // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
+    // afterwards (see place.js), so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
     //
     // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
@@ -29277,6 +29590,8 @@
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
+    const GIT_LIST_REST = 5000;          // after a look that has failed
+    const GIT_ACTED_STAYS = 14000;       // so long the view stays with what was done, as long as a notice with buttons
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
     const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
@@ -29285,27 +29600,14 @@
         return {
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
-            operation: '', running: null, course: null, prepared: '', // git-operations.js
+            operation: '', running: null, course: null, courses: [], prepared: '', // git-operations.js
             read: 0, missed: false, // somebody wanted a look while a change was running
             moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            questions: 0, acted: 0, aside: null, // what keeps the view here, see gitKeepsView()
+            typedFor: '', laidMessage: '', // git-message.js
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
-            history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
-        };
-    }
-
-    function gitOwnerLive(target, review) {
-        return isLiveInstance(target) && target.gitReview === review;
-    }
-
-    // For an action of several requests: const ask = gitSteps(); await ask(() => apiClient.gitStash(...)). Each of them only
-    // goes to the workspace and the repository the action began in; otherwise it ends with the error workspace_changed.
-    function gitSteps() {
-        const target = state;
-        const review = target.gitReview;
-        return async request => {
-            if (!gitOwnerLive(target, review)) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
+            history: newGitHistory(), found: found || { list: [], loaded: 0, known: false, error: null, tried: 0, followed: '', shots: new Map() }
         };
     }
 
@@ -29324,7 +29626,12 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? gitNoneText() : own ? own() : '');
+    }
+
+    // No repository is shown. That there is none is only true when the list of them could be read.
+    function gitNoneText() {
+        return state.gitReview.found.error ? tr('codeStudio.gitListFailed', 'The repositories could not be looked up') : tr('codeStudio.gitNone', 'This folder has no repository yet');
     }
 
     // Without the moment in which a change runs.
@@ -29373,7 +29680,7 @@
         let operation = null;
         if (available) {
             try {
-                if (!target.gitReview.found.loaded) await loadGitRepositories(target);
+                if (gitListIsDue(target.gitReview.found)) await loadGitRepositories(target);
                 if (!current()) return;
                 result = await runAsyncStep(target, () => apiClient.gitStatus(target.gitRepository));
                 if (current()) operation = await runAsyncStep(target, () => readGitOperation(target, result));
@@ -29383,6 +29690,7 @@
             if (current() && target.gitRepository && GIT_MODEL.errorCode(error) === 'git_not_repository') {
                 // Its folder is gone: the list is read again, and another one shown.
                 const before = target.gitRepository;
+                target.gitReview.found.known = false;
                 await runAsyncStep(target, () => loadGitRepositories(target)).catch(() => {});
                 if (current() && target.gitRepository !== before) {
                     runWithInstance(target, renderGitHistory);
@@ -29424,6 +29732,9 @@
             state.gitLog = result && Array.isArray(result.log) ? result.log : [];
             review.tracking = result && result.tracking || null;
             takeGitOperation(operation);
+            const { note } = review;
+            if (review.busy && note) note.branch = state.gitBranch; // The change itself has switched.
+            else if (note && note.branch !== state.gitBranch) review.note = null;
         }
         refreshGitMarkers();
         renderGitPanel();
@@ -29474,21 +29785,47 @@
 
     /* ---- Several repositories ---- */
 
+    // found.known: a list was read, and one of it was chosen. found.error: the last look has failed. What was known stays then,
+    // the root is tried without a list, and every refresh looks again.
     async function loadGitRepositories(target) {
         const { found } = target.gitReview;
+        found.tried = Date.now();
         try {
-            const list = GIT_MODEL.normalizeRepositories(await apiClient.gitRepositories());
+            const list = GIT_MODEL.normalizeRepositories(await runWithInstance(target, () => apiClient.gitRepositories()));
             if (!isLiveInstance(target) || target.gitReview.found !== found) return;
-            found.list = list;
+            Object.assign(found, { list, loaded: Date.now(), error: null });
         } catch (err) {
-            // Without the list the root is tried; its answer says what is wrong.
             if (GIT_MODEL.errorCode(err) === 'git_not_installed') throw err;
+            if (isLiveInstance(target) && target.gitReview.found === found) found.error = err;
+            return;
         }
-        found.loaded = Date.now();
         runWithInstance(target, () => {
-            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, gitActivePath());
-            if (chosen !== state.gitRepository) switchGitRepository(chosen);
+            // The file in front decides only once. Later the view stays where it is as long as there is something.
+            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
+            found.known = found.list.length > 0;
+            if (chosen === state.gitRepository) return;
+            switchGitRepository(chosen);
+            renderGitHistory();
         });
+    }
+
+    function gitListIsDue(found) { return !found.loaded && Date.now() - found.tried > GIT_LIST_REST; }
+
+    // Something can have made or removed a repository: a program that has ended, a new project, a listing that has another .git
+    // than before (tree-folders.js). Nobody looks for them otherwise, and "no repository yet" would stay on screen.
+    function lookForGitRepositories(instance = state) {
+        const { found } = instance.gitReview;
+        found.loaded = found.tried = 0;
+        runWithInstance(instance, scheduleGitRefresh);
+    }
+
+    // For a program in a terminal as well, as far as its end is known. Runs of the workspace come into each of its windows.
+    on('run-exit', () => lookForGitRepositories());
+
+    // path: a folder that was read, there: whether it has a .git. Without a list there is nothing to compare: it is read anyway.
+    function gitIsNews(instance, path, there) {
+        const { found } = instance.gitReview;
+        return found.loaded > 0 && there !== found.list.some(repository => GIT_MODEL.workspacePath(repository.path, '') === path);
     }
 
     function gitActivePath() {
@@ -29500,6 +29837,7 @@
     // the one before waits there.
     function switchGitRepository(path) {
         const { found } = state.gitReview;
+        cancelQuestions(state, state.gitReview);
         leaveCommitDraft();
         found.shots.set(state.gitRepository, {
             review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
@@ -29531,7 +29869,9 @@
 
     // For the button of a notice that is still there after another repository was chosen.
     function withGitRepository(path, fn) {
-        return state.gitRepository === path || selectGitRepository(path) ? fn() : undefined;
+        if (state.gitRepository === path || selectGitRepository(path)) return fn();
+        flashStatus(gitBlockedReason() || tr('codeStudio.placeRepository', 'Another repository is shown now.'), 5000);
+        return undefined;
     }
 
     // The repository of a file: the one that Git commands for this file mean.
@@ -29540,10 +29880,20 @@
         return own ? own.path : state.gitRepository;
     }
 
-    // The panel follows the active file. A file outside of all repositories changes nothing.
+    // The panel follows the file that the user opens or turns to, never the end of an action: what somebody has begun in a
+    // repository, what waits there and what was done there a moment ago stays in sight. A file outside of all repositories
+    // changes nothing, and neither does a click into the text that was in front already.
     function followGitRepository() {
         const path = gitActivePath();
-        if (path && state.gitReview.found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+        const { found } = state.gitReview;
+        if (!path || path === found.followed || gitKeepsView()) return;
+        found.followed = path;
+        if (found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+    }
+
+    function gitKeepsView() {
+        const { busy, syncing, moving, questions, aside, operation, course, amend, acted } = state.gitReview;
+        return !!(busy || syncing || moving || questions || aside || operation || amend || state.gitIdentityPrompt || (course && course.rest.length)) || Date.now() - acted < GIT_ACTED_STAYS;
     }
 
     on('file-open', followGitRepository);
@@ -29554,27 +29904,49 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
+    //   place: what the user has agreed to, from gitPlace(). The request names it too, and the server may refuse
+    //   landed: what became of it when its answer was lost, see git-lost.js
+    //   moved: its own words for that refusal, instead of tellGitMoved()
     //   again: the same action once more, for the message about what was in its way
     //   asIs: the same, but files with the marks of a conflict are taken as they are
     //   givesUp: it ends an operation that waits
     //   stashes: it puts the changes aside itself
-    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
+    async function gitMutation(label, execute, success, { files, step, place = null, landed = null, ...ways } = {}) {
         const target = state;
         const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
+        const before = placeOf(target, ['branch', 'commit']);
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
         dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
+        const live = () => gitOwnerLive(target, review);
+        let read = false; // the state after the change
+        let tell = null;  // what can only be said when that is known
         try {
-            const result = await execute();
-            if (!gitOwnerLive(target, review)) return false;
+            let result;
+            try {
+                result = await execute();
+            } catch (err) {
+                if (!live() || !LOST.isLost(err)) throw err;
+                const found = err.looked || await lookAfterLostAnswer(target, review, landed && (() => landed(before)));
+                if (!live()) throw workspaceChangedError(false);
+                read = true;
+                if (!found.answer) {
+                    runWithInstance(target, () => showGitLost(label, err, { ...found, again: ways.again }));
+                    return false;
+                }
+                result = found.answer;
+            }
+            if (!live()) return false;
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
+            const moved = ['git_branch_changed', 'git_head_changed'].includes(GIT_MODEL.errorCode(err));
+            if (live() && moved) tell = () => (ways.moved || tellGitMoved)(place || { ...before, root: state.gitRepository }, ways.again, err);
+            else if (live()) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
@@ -29583,18 +29955,19 @@
             else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
-            if (gitOwnerLive(target, review)) {
+            if (live()) {
                 try {
                     review.stashesOld = review.historyOld = true;
                     review.missed = false;
-                    await runAsyncStep(target, () => refreshGitStatus(review));
+                    if (!read) await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
-                    if (gitOwnerLive(target, review)) {
+                    if (live()) {
                         review.busy = '';
+                        review.acted = Date.now();
                         runWithInstance(target, () => {
                             updateGitControls();
-                            followGitRepository();
-                            if (review.missed && state.gitReview === review) refreshGitStatus();
+                            if (tell) tell();
+                            if (review.missed) refreshGitStatus();
                         });
                     }
                 }
@@ -29629,6 +30002,144 @@
             }]
         });
         return true;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-question.js */
+    // A question about a repository belongs to what it names: the branch that is checked out, its last commit, the repository and
+    // the workspace. When one of them is another one by the time of the answer, nothing happens and the user reads why.
+    //
+    //   const place = gitPlace();                          before anything is waited for. parts: what counts besides the
+    //                                                      repository, 'branch' and 'commit' without it
+    //   if (!await askForGit(place, () => confirmValue(…), { again })) return;
+    //       The answer, or false when it is a no or counts no longer. again() asks the same anew, about what is there now.
+    //       within: the question is a step of an action that has announced itself in review.syncing
+    //   gitMutation(…, { place, again })                   the server looks once more, at the moment it begins. When it refuses,
+    //                                                      the message is the same one: tellGitMoved()
+
+    const GIT_ONLY_REPOSITORY = [];
+
+    function gitPlace(parts = ['branch', 'commit']) {
+        return { ...placeOf(state, ['repository', ...parts]), root: state.gitRepository };
+    }
+
+    async function askForGit(place, ask, { again, within = false } = {}) {
+        const { window: target, repository: review } = place;
+        const here = () => {
+            if (stillAt(target, place)) return true;
+            if (isLiveInstance(target)) runWithInstance(target, () => tellGitMoved(place, again));
+            return false;
+        };
+        if (!here()) return false;
+        const others = new Set(target.questions);
+        review.questions += 1; // The view stays with it, see followGitRepository().
+        let answer;
+        try {
+            const asked = runWithInstance(target, ask);
+            target.questions.forEach(cancel => { if (!others.has(cancel)) cancel.about = review; });
+            answer = await asked;
+        } finally {
+            review.questions -= 1;
+        }
+        if (!answer || answer === 'cancel' || !here()) return false;
+        const reason = within ? '' : runWithInstance(target, gitBlockedReason);
+        if (reason) runWithInstance(target, () => sayNothingChanged(reason, again));
+        return reason ? false : answer;
+    }
+
+    // Files belong to the question as well. Reads the status once more and says whether each of them still has the change that
+    // was named, for what cannot simply be done again. When it has not, nothing happens and the user reads why.
+    async function gitChangesStay(place, changes, again) {
+        const { window: target, repository: review } = place;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => sayNothingChanged(errorText(err), () => again(changes)));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        const look = change => [change.path, change.index, change.worktree].join('\n');
+        const there = new Set((now.changes || []).map(change => look(GIT_MODEL.normalizeChange(change))));
+        const still = changes.filter(change => there.has(look(change)));
+        const moved = (now.branch || '') !== place.branch;
+        if (!moved && still.length === changes.length) return true;
+        runWithInstance(target, () => {
+            showGitStatus(now, null, review.running);
+            if (moved) tellGitMoved(place, null);
+            else sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), still.length ? () => again(still) : null);
+        });
+        return false;
+    }
+
+    // For a button that takes something back, or does it once more, and that may be pressed much later. place: where it was done.
+    function whileGitStays(place, run) {
+        return () => withGitRepository(place.root, () => (stillAt(state, place) ? run() : tellGitMoved(place, null)));
+    }
+
+    // What is checked out, by the name of the branch or the short number of the commit.
+    function gitPlaceName({ branch, commit }) { return branch || (commit || '').slice(0, 7); }
+
+    // err: how the server has refused it. The window has looked again since, but it can still show what it showed before.
+    function tellGitMoved(place, again, err = null, title = '') {
+        const now = placeNow(place.window);
+        const names = { branch: gitPlaceName(now), asked: gitPlaceName(place) };
+        const moved = PLACE.movedOn(place, now);
+        const text = {
+            window: '', workspace: tr('codeStudio.placeWorkspace', 'Another workspace is open now.'),
+            repository: tr('codeStudio.placeRepository', 'Another repository is shown now.'),
+            branch: names.branch ? tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', names) : tr('codeStudio.placeNoBranch', 'This was about {{asked}}, which is no longer checked out.', names),
+            commit: tr('codeStudio.placeCommit', 'There are other commits on {{branch}} now than at the time of the question.', names)
+        }[moved] || (err ? errorText(err) : '');
+        sayNothingChanged(text, again && moved !== 'workspace' ? () => withGitRepository(place.root, again) : null, title);
+    }
+
+    function sayNothingChanged(detail, again, title = '') {
+        showNotice({
+            tone: 'warning', stays: true, text: title || tr('codeStudio.nothingChanged', 'Nothing was changed'), detail,
+            actions: again ? [{ id: 'ask-again', icon: 'refresh', label: tr('codeStudio.askAgain', 'Ask again'), run: again }] : []
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-lost.js */
+    // After an answer that was lost. The request was sent, and Git may have done all of it: a merge even goes on to its end
+    // without anybody who waits. So the repository is read again before anything is said.
+    //
+    //   gitMutation(…, { landed })   landed(before) => what the lost answer would have said, as far as the repository shows it
+    //                                now, or null when nothing of it has happened. before: the place at the start. An action
+    //                                of several requests may look by itself; its error then has the result in "looked".
+    // What was kept of the files then says keptSince() in file-lost.js.
+
+    // Resolves with { answer } when it was done after all, else with { known, checked }: whether the repository has said
+    // anything, and whether somebody could look for the very thing, which is not there.
+    async function lookAfterLostAnswer(target, review, landed) {
+        let known = false;
+        for (const pause of LOST_PAUSES) {
+            if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+            if (!gitOwnerLive(target, review)) return { known: false };
+            await runAsyncStep(target, () => refreshGitStatus(review));
+            if (!gitOwnerLive(target, review)) return { known: false };
+            known = !review.error;
+            if (!known) continue;
+            if (!landed) return { known, checked: false };
+            const answer = await runWithInstance(target, landed);
+            if (answer) return { known, answer };
+        }
+        return { known, checked: true };
+    }
+
+    // What is known then.
+    function showGitLost(label, err, { known, checked, again }) {
+        const text = tr('codeStudio.gitLost', '{{action}}: the answer was lost', { action: label });
+        appendOutput(`${text}. ${errorReason(err)}`, 'git');
+        showGitNote({
+            tone: 'warning', text,
+            detail: !known ? tr('codeStudio.gitLostUnknown', 'Git does not answer, so nobody knows yet whether it was done.')
+                : checked ? tr('codeStudio.gitLostNothing', 'The list was read again: nothing has changed.')
+                : tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.'),
+            actions: known && checked && again ? [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }] : []
+        });
     }
 
 ;
@@ -29712,7 +30223,7 @@
     }
 
     function refreshGitView() {
-        state.gitReview.found.loaded = 0;
+        Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
         state.gitReview.stashesOld = true;
         return refreshGitStatus();
     }
@@ -29812,8 +30323,13 @@
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+        const { found } = review;
+        if (found.error) return {
+            icon: 'error', attribute: 'data-git-list-failed', title: gitNoneText(), alert: true, actions: [terminal, { ...retry, primary: true }],
+            hint: `${errorText(found.error)} ${tr('codeStudio.gitListFailedHint', 'So it is not known whether there is one in a folder below.')}`
+        };
         return {
-            icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
+            icon: 'git', title: gitNoneText(),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
@@ -29827,7 +30343,7 @@
 
     function initGitRepository() {
         return gitMutation(tr('codeStudio.gitCreate', 'Create repository'), () => apiClient.gitInit(), () => {
-            state.gitReview.found.loaded = 0;
+            Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
             flashStatus(tr('codeStudio.gitCreated', 'Repository created'), 4000);
         });
     }
@@ -29837,15 +30353,17 @@
     // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
     // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
     // view is out of sight the same words come as a notice, which leads to the files.
+    // branch: it was written for this one. When the terminal checks out another one, its buttons would mean that one.
     // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
-        state.gitReview.note = note;
+        state.gitReview.note = { ...note, branch: state.gitBranch };
         if (gitViewIsVisible() && state.gitIsRepo) {
             renderGitNotes();
             return;
         }
+        const place = gitPlace(['branch']);
         const files = note.files && { id: 'files', icon: 'files', label: tr('codeStudio.gitShowFiles', 'Show the files'), run: () => showView('git', { focus: true }) };
-        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || [])].filter(Boolean), stays: note.tone === 'danger' || !!files });
+        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || []).map(action => ({ ...action, run: whileGitStays(place, action.run) }))].filter(Boolean), stays: note.tone === 'danger' || !!files });
     }
 
     function hideGitNote() {
@@ -29862,6 +30380,11 @@
             review.error && {
                 id: 'old', tone: 'warning', text: tr('codeStudio.gitOld', 'This list may be out of date'), detail: review.error,
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
+            },
+            // Without the list the repository that is shown is fine, but nobody knows of the others.
+            !review.error && review.found.error && {
+                id: 'list', tone: 'warning', text: gitNoneText(), detail: errorText(review.found.error),
+                actions: [{ id: 'retry-list', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
             gitOperationNote(),
             review.note && { ...review.note, id: 'note', closes: true },
@@ -30083,6 +30606,7 @@
     // files when nothing is staged, or end a merge. After the last file it goes on with what is next: push, pull or both.
 
     const GIT_PREFERENCES = 'aurago.codeStudio.git.v1';
+    const GIT_PATHS_AT_ONCE = 50; // so many files go along with the request for the commit
 
     // { push: also push after every commit, all: commit all files without asking }
     function gitPreferences() {
@@ -30331,22 +30855,38 @@
             askGitMessage();
             return undefined;
         }
-        const addAll = plan.what === 'all';
-        if (addAll) {
-            if (gitNeedsSave(null, () => commitGitChanges({ push, asIs }))) return undefined;
-            if (!gitPreferences().all && !await confirmAllFiles(plan)) return undefined;
-            if (!gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return undefined;
+        const again = () => commitGitChanges({ push, asIs });
+        const place = gitPlace(['branch']);
+        const course = plan.what === 'finish' ? gitCourseHere() : null;
+        const { hash: head = '' } = target.gitLog[0] || {};
+        let files = null; // which ones go into it, when they are not staged yet
+        if (plan.what === 'all') {
+            if (gitNeedsSave(null, again)) return undefined;
+            files = await agreeOnGitFiles(plan, place, again);
+            if (!files || !gitOwnerLive(target, review)) return undefined;
+            if (target.gitCommitMessage !== draft) {
+                runWithInstance(target, () => sayNothingChanged(tr('codeStudio.gitMessageMoved', 'The message is another one now than at the time of the question.'), again));
+                return undefined;
+            }
         }
         // Only one accepted commit is pushed, never what was there before a failure.
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll, asIs }), result => {
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => sendGitCommit(draft.trim(), files, { branch: place.branch, asIs }), result => {
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+            if (files && files.fresh.length + files.gone.length) sayGitFilesLeft(files);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
             followCommitDraft();
             state.gitIdentityPrompt = false;
-        }, { again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }) }));
+        }, {
+            place, again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }),
+            // A new commit on top of the one from before.
+            landed: () => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== head && state.gitBranch === place.branch && (plan.what === 'finish' || (below ? below.hash : '') === head) ? { hash: last.hash } : null;
+            }
+        }));
         if (!gitOwnerLive(target, review)) return done;
-        if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
+        if (done && plan.what === 'finish') await runWithInstance(target, () => goOnAfterGitCommit(course));
         else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
         else if (!done && target.gitIdentityPrompt) {
             review.identityThen = null;
@@ -30357,6 +30897,68 @@
             });
         }
         return done;
+    }
+
+    // Nothing is staged, so all changed files are meant: those that the button has counted and the question names. Resolves with
+    // { paths, fresh, gone } after one more look, or with null. fresh came since and stays as it is, gone has no changes any more.
+    async function agreeOnGitFiles(plan, place, again) {
+        const { window: target, repository: review } = place;
+        const asked = gitCommitPaths(target.gitChanges);
+        if (!gitPreferences().all && !await askForGit(place, () => confirmAllFiles(plan), { again })) return null;
+        if (!gitOwnerLive(target, review)) return null;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, { again }));
+            return null;
+        }
+        if (!gitOwnerLive(target, review)) return null;
+        return runWithInstance(target, () => {
+            if ((now.branch || '') !== place.branch) {
+                showGitStatus(now, null, review.running);
+                tellGitMoved(place, again);
+                return null;
+            }
+            const { staged, conflicts } = GIT_MODEL.changeGroups(now.changes || []);
+            const { still: paths, fresh, gone } = PLACE.listSince(asked, gitCommitPaths(now.changes || []));
+            // Somebody has begun to stage meanwhile, or nothing is left: that is another commit than the one that was meant.
+            if (paths.length && !conflicts.length && !staged.some(change => !asked.includes(change.path))) return { paths, fresh, gone };
+            showGitStatus(now, null, review.running);
+            sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), paths.length ? again : null);
+            return null;
+        });
+    }
+
+    // A rename is only whole with both names.
+    function gitCommitPaths(changes) {
+        return changes.flatMap(change => {
+            const { path, original } = GIT_MODEL.normalizeChange(change);
+            return original ? [path, original] : [path];
+        });
+    }
+
+    // The server checks the branch before it stages a file. It stages them one by one, which takes long for many: those go into
+    // the index beforehand in one step, and out of it again when the commit is refused for its branch.
+    async function sendGitCommit(message, files, options) {
+        if (!files || files.paths.length <= GIT_PATHS_AT_ONCE) return apiClient.gitCommit(message, { ...options, paths: files ? files.paths : [] });
+        const ask = gitSteps();
+        await ask(() => gitPathRequests(files.paths, apiClient.gitStage));
+        try {
+            return await ask(() => apiClient.gitCommit(message, options));
+        } catch (err) {
+            if (err.code === 'git_branch_changed') await ask(() => gitPathRequests(files.paths, apiClient.gitUnstage));
+            throw err;
+        }
+    }
+
+    function sayGitFilesLeft({ fresh, gone }) {
+        showNotice({
+            tone: 'success', text: tr('codeStudio.committed', 'Committed'), detail: [
+                fresh.length && countedText('codeStudio.gitFilesFresh', ['1 file has changed since the question. It is not in the commit: {{names}}.', '', '{{count}} files have changed since the question. They are not in the commit: {{names}}.'], fresh.length, 0, { names: fileNames(fresh) }),
+                gone.length && countedText('codeStudio.gitFilesGone', ['1 file had no changes any more: {{names}}.', '', '{{count}} files had no changes any more: {{names}}.'], gone.length, 0, { names: fileNames(gone) })
+            ].filter(Boolean).join(' ')
+        });
     }
 
     function confirmAllFiles(plan) {
@@ -30559,10 +31161,18 @@
             return false;
         }
         if (addAll && gitNeedsSave(null, () => commitGitAmend({ addAll }))) return false;
-        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head }), result => {
+        const under = target.gitLog[1] ? target.gitLog[1].hash : '';
+        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head, branch: target.gitBranch }), result => {
             leaveGitAmend(state.gitCommitMessage === draft ? '' : state.gitCommitMessage);
             state.gitIdentityPrompt = false;
             flashStatus(tr('codeStudio.gitAmended', 'Commit amended') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+        }, {
+            place: { ...gitPlace(['branch']), commit: amend.head },
+            // Another commit in the place of the old one.
+            landed: ({ branch }) => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== amend.head && state.gitBranch === branch && (below ? below.hash : '') === under ? { hash: last.hash } : null;
+            }
         });
     }
 
@@ -30573,8 +31183,10 @@
     async function undoGitCommit() {
         const reason = gitUndoReason();
         if (reason || gitBlockedReason() || !state.gitLog[0]) return false;
-        const { hash } = state.gitLog[0];
-        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash), result => {
+        const [{ hash }, below] = state.gitLog;
+        const place = gitPlace();
+        const target = state;
+        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash, place.branch), result => {
             const { amend } = state.gitReview;
             const box = (state.gitCommitMessage || '').trim();
             const message = String(result.message || '').trim();
@@ -30584,6 +31196,15 @@
                 tone: 'info', text: tr('codeStudio.gitUndone', 'Commit undone'),
                 detail: tr('codeStudio.gitUndoneHint', 'Its files are staged and its message is back in the box.')
             });
+        }, {
+            place,
+            // The commit is no longer on the branch, but Git still knows it, and with it the message.
+            async landed() {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (last !== (below ? below.hash : '') || state.gitBranch !== place.branch) return null;
+                const { subject = '', body = '' } = await requestsOf(target)(() => apiClient.gitShow(hash)).catch(() => ({}));
+                return { message: [subject, body].filter(Boolean).join('\n\n') };
+            }
         });
     }
 
@@ -31025,7 +31646,7 @@
                 review.moves = [];
                 refreshGitStatus();
             }
-            followGitRepository();
+            review.acted = Date.now();
         });
         return done;
     }
@@ -31052,6 +31673,7 @@
         const review = target.gitReview;
         if (!changes.length || gitBlockedReason() || gitNeedsSave(changes.map(change => change.path), () => discardGitChanges(changes))) return false;
         const root = target.gitRepository;
+        const place = gitPlace();
         const fresh = changes.filter(GIT_MODEL.isUntracked).length;
         // Bringing back a deleted file takes nothing away.
         const taken = changes.filter(change => change.worktree !== 'D');
@@ -31059,28 +31681,44 @@
         const outlook = taken.length ? await runAsyncStep(target, () => removalOutlook(taken.map(change => ({ path: GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), folder: change.path.endsWith('/') })))) : '';
         if (!gitOwnerLive(target, review)) return false;
         const only = fresh === changes.length;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
+        const confirmed = await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
             ? { confirmLabel: only ? tr('desktop.delete', 'Delete') : tr('codeStudio.discard', 'Discard'), confirmIcon: only ? 'trash' : 'discard' }
             : { confirmLabel: tr('codeStudio.gitBringBack', 'Bring back'), confirmIcon: 'check' }));
-        if (!confirmed || !gitOwnerLive(target, review)) return false;
+        if (!confirmed || !await gitChangesStay(place, changes, discardGitChanges)) return false;
         const { workspaceId } = target;
         const names = fileNames(changes);
         const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
         const sent = { answers: [], count: 0 };
-        const discarded = some => {
-            const paths = some.map(change => [GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), GIT_MODEL.isUntracked(change)]);
+        const file = change => GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, ''));
+        const begun = runsNow();
+        const known = runWithInstance(target, () => new Map(taken.map(change => [change, knownFile(file(change))])));
+        const some = count => tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: count, count: changes.length });
+        const discarded = list => {
+            const paths = list.map(change => [file(change), GIT_MODEL.isUntracked(change)]);
             filesChangedOnDisk(paths.map(([path]) => path), { gone: paths.filter(([, fresh]) => fresh).map(([path]) => path), workspaceId });
         };
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
-            discarded(changes);
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), ({ gone = changes } = {}) => {
+            discarded(gone);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
-            else offerUndo({ text: finished, answers: sent.answers });
-        }, { again: () => discardGitChanges(changes.slice(sent.count)) }));
+            else offerUndo({ text: gone.length < changes.length ? some(gone.length) : finished, answers: sent.answers });
+        }, {
+            again: () => discardGitChanges(changes.slice(sent.count)),
+            // Those that are no longer in the list. What they had is in the local history.
+            async landed() {
+                const there = new Set(gitChangeGroups().changes.map(change => change.path));
+                const gone = changes.filter(change => !there.has(change.path));
+                if (gone.length <= sent.count) return null;
+                const kept = new Set(sent.answers.flatMap(answer => (answer.kept || []).map(item => item.path)));
+                const missing = gone.slice(sent.count).filter(change => known.has(change) && !change.path.endsWith('/') && !kept.has(file(change)));
+                sent.answers.push(await keptSince(requestsOf(target), missing.map(change => known.get(change)), begun));
+                return { gone };
+            }
+        }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
             discarded(changes.slice(0, sent.count));
             keepUndo(workspaceId, {
-                answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
+                answers: sent.answers, text: sent.count < changes.length ? some(sent.count) : finished
             });
         });
         return done;
@@ -31126,6 +31764,7 @@
         const target = state;
         const review = target.gitReview;
         const { path } = change;
+        const place = gitPlace();
         if (gitBlockedReason()) return false;
         if (action === 'mark') {
             // The server checks the saved file and refuses while it still holds conflict marks.
@@ -31137,10 +31776,13 @@
             if (!gitOwnerLive(target, review)) return false;
             const question = action === 'delete' ? tr('codeStudio.gitResolveDeleteAsk', 'Delete {{name}} and end the conflict?', { name: path })
                 : tr('codeStudio.gitResolveSideAsk', 'Replace all of {{name}} with one version? Changes that are only in the other one get lost.', { name: path });
-            const confirmed = await runWithInstance(target, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
-            if (!confirmed || !gitOwnerLive(target, review)) return false;
+            const confirmed = await askForGit(place, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
+            if (!confirmed || !await gitChangesStay(place, [change], () => resolveGitConflict(change, action))) return false;
         }
         const { workspaceId } = target;
+        const file = GIT_MODEL.workspacePath(target.gitRepository, path);
+        const begun = runsNow();
+        const known = runWithInstance(target, () => knownFile(file));
         const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) });
         let answer = null;
         const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitResolving', 'Resolving'), async () => { answer = await apiClient.gitResolve(path, action); }, () => {
@@ -31151,20 +31793,141 @@
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
-            const file = GIT_MODEL.workspacePath(state.gitRepository, path);
             filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
-        }, { again: () => resolveGitConflict(change, action) }));
+        }, {
+            again: () => resolveGitConflict(change, action),
+            async landed() {
+                if (gitChangeGroups().conflicts.some(item => item.path === path)) return null;
+                answer = action === 'mark' ? {} : await keptSince(requestsOf(target), [known], begun);
+                return answer;
+            }
+        }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
         return done;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-aside.js */
+    // Open changes that a pull has put aside for a moment. They have to come back whatever becomes of the window, so these steps
+    // belong to the page: each request names the workspace and the repository itself, and a window that is closed or shows
+    // something else by then only no longer hears of them. As long as changes are aside, the browser asks before the page goes.
+    //
+    //   const aside = await putChangesAside();   the changes of the shown repository, or null when Git had nothing to put aside
+    //   await bringChangesBack(aside);           throws when they could not come back; they are in the stash then
+    //   aside.back                               they are back where they were
+    //   tellAsideStays(aside)                    says where they are, on the desktop when the window is gone
+
+    const GIT_SYNC_STASH = 'Code Studio sync';
+    const GIT_ASIDE_PAUSES = [0, 700, 1500, 3000, 6000];
+    const GIT_ASIDE_NEWS_MS = 60000;
+
+    const gitAsides = new Set();
+
+    window.addEventListener('beforeunload', event => {
+        if (!gitAsides.size) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+
+    async function putChangesAside() {
+        const { workspaceId, gitRepository, context } = state;
+        const aside = {
+            workspaceId, context, stash: null, back: false, error: null, saved: false,
+            name: [workspaceDisplayLabel(), gitRepository && gitRepositoryName(gitRepository)].filter(Boolean).join(', '),
+            send(name, body) {
+                const path = `/api/code-studio/git/${name}${gitRepository ? '?' + new URLSearchParams({ repo: gitRepository }) : ''}`;
+                return sendRequest(path, body && { method: 'POST', body: JSON.stringify(body) }, workspaceId);
+            }
+        };
+        const newest = async () => ((await aside.send('stash')).stashes || [])[0] || null;
+        const before = await newest();
+        gitAsides.add(aside);
+        try {
+            await aside.send('stash', { action: 'save', message: GIT_SYNC_STASH });
+            aside.saved = true;
+        } catch (err) {
+            if (!LOST.isLost(err)) {
+                gitAsides.delete(aside);
+                throw err;
+            }
+            aside.error = err;
+        }
+        // The list tells which one it is, also when the answer was lost.
+        const after = await insist(newest).catch(err => { aside.error = err; });
+        if (after && (!before || after.hash !== before.hash)) {
+            Object.assign(aside, { stash: after, error: null });
+            return aside;
+        }
+        if (after === undefined) {
+            // They are away, and nobody can say under which number. Nothing else may happen to this repository now.
+            tellAsideStays(aside);
+            throw aside.error;
+        }
+        gitAsides.delete(aside);
+        if (!aside.saved) throw aside.error;
+        return null;
+    }
+
+    // Tries again while nobody answers.
+    async function insist(request) {
+        for (const [turn, pause] of GIT_ASIDE_PAUSES.entries()) {
+            if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+            try {
+                return await request();
+            } catch (err) {
+                if (turn === GIT_ASIDE_PAUSES.length - 1 || !(LOST.isLost(err) || err.code === 'git_locked')) throw err;
+            }
+        }
+        return undefined;
+    }
+
+    // The stash goes only after the changes are there.
+    async function bringChangesBack(aside) {
+        const { hash } = aside.stash;
+        try {
+            await insist(async () => {
+                try {
+                    await aside.send('stash', { action: 'apply', hash });
+                } catch (err) {
+                    if (!LOST.isLost(err)) throw err;
+                    // The folder was clean, so changes in it are the ones that came back.
+                    const { changes = [] } = await insist(() => aside.send('status'));
+                    if (!changes.length) throw err;
+                }
+            });
+        } catch (err) {
+            aside.error = err;
+            throw err;
+        }
+        aside.back = true;
+        gitAsides.delete(aside);
+        // Left in the list it does no harm.
+        await aside.send('stash', { action: 'drop', hash }).catch(() => {});
+    }
+
+    // After the window has gone or shows another repository.
+    async function bringChangesBackLater(aside, target) {
+        await bringChangesBack(aside).catch(() => {});
+        if (!aside.back) tellAsideStays(aside, target);
+    }
+
+    // target: a window that is still open, which then says it itself.
+    function tellAsideStays(aside, target = null) {
+        gitAsides.delete(aside); // From here on the user knows.
+        if (isLiveInstance(target)) return;
+        const { context, name, error } = aside;
+        if (!context || typeof context.notify !== 'function') return;
+        context.notify({
+            appId: 'code-studio', type: 'warning', duration: GIT_ASIDE_NEWS_MS, title: tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+            message: `${tr('codeStudio.gitAsideWaitsIn', 'The pull could not bring them back. Nothing is lost: they are in the stash "{{stash}}" of {{name}}.', { stash: GIT_SYNC_STASH, name })} ${error ? errorText(error) : ''}`.trim()
+        });
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-sync.js */
     // Fetch, pull, push and publish. Sync does all of it in one go: it fetches, takes in what is new and pushes what is ready.
     // It asks before the first push to a branch in this window, before publishing, and whenever both sides have moved on.
-
-    const GIT_SYNC_STASH = 'Code Studio sync';
 
     registerStudioCommands('git', [
         ['git-sync', () => tr('codeStudio.gitSyncCommand', 'Git: Sync'), { icon: 'sync', writes: true, why: gitWhy(gitPushReason), when: () => ['sync', 'publish'].includes(gitSyncPlan().kind), run: () => synchronizeGit() }],
@@ -31237,12 +32000,13 @@
     }
 
     // Which branch goes where was confirmed once in this window. Publishing creates something on a server and always asks.
-    async function confirmGitPush(plan) {
+    // within: it is asked in the middle of a sync.
+    async function confirmGitPush(plan, { within = false, again = null } = {}) {
         const target = state;
         if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
         const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
             : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
-        const answer = await confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' });
+        const answer = await askForGit(gitPlace(), () => confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
         if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
         return answer;
     }
@@ -31265,21 +32029,30 @@
         const pushes = only !== 'fetch' && only !== 'pull';
         // Where both sides have new commits, the question about the merge names the push as well.
         const asked = pushes && start.push && !start.behind;
-        if (asked && (!await confirmGitPush(start) || !live())) return false;
+        const again = () => synchronizeGit({ only });
+        const place = gitPlace(['branch']);
+        if (asked && (!await confirmGitPush(start, { again }) || !live())) return false;
         const before = { ahead: start.ahead, behind: 0 };
         let finished = false;
-        review.aside = '';
+        review.aside = null;
         // Every step is a change of its own: afterwards the status is fresh, and the next step goes by it.
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
-            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again: () => synchronizeGit({ only }) }));
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again }));
         };
+        // Between two steps the terminal can check out something else. What comes next was not meant for that.
+        const branchStays = () => {
+            if (stillAt(target, place)) return true;
+            if (live()) inside(() => tellGitMoved(place, again, null, tr('codeStudio.gitSyncStopped', 'Sync has stopped')));
+            return false;
+        };
+        const pushed = () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.push ? {} : null; };
         const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
             // A push alone needs no fetch: the server says when it has something newer.
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
-            if (!live()) return false;
+            if (!branchStays()) return false;
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
@@ -31289,23 +32062,25 @@
             if (plan.behind && only !== 'push') {
                 before.behind = plan.behind;
                 if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
-                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, pushes) : await pullGitCommits(target, plan, step, request('pull', plan));
-                if (!taken || !live()) return false;
+                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
+                if (!taken || !branchStays()) return false;
                 plan = inside(gitSyncPlan);
             }
             if (pushes && plan.push) {
                 before.ahead = plan.ahead;
-                if (!asked && (!await inside(() => confirmGitPush(plan)) || !live())) return false;
-                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan)) || !live()) return false;
+                if (!asked && (!await inside(() => confirmGitPush(plan, { within: true, again })) || !live())) return false;
+                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan), { landed: pushed }) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
             finished = true;
             return true;
         } finally {
             review.syncing = '';
+            const { aside } = review;
+            review.aside = null;
             if (isLiveInstance(target)) inside(() => {
-                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), review.aside
-                    ? tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: review.aside }) : '');
+                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), !aside ? '' : aside.back ? tr('codeStudio.gitAsideBack', 'Your open changes are back there.')
+                    : tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: GIT_SYNC_STASH }));
                 updateGitControls();
                 renderGitLists();
             });
@@ -31318,53 +32093,49 @@
         return parts.length ? `${plan.target}: ${parts.join(', ')}` : tr('codeStudio.gitUpToDate', 'Up to date with {{target}}', { target: plan.target });
     }
 
-    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards.
-    async function pullGitCommits(target, plan, step, pull) {
+    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards, whether
+    // pulling worked or not, and also when the window has gone meanwhile.
+    async function pullGitCommits(target, plan, step, pull, again) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const pulling = tr('codeStudio.gitPulling', 'Pulling');
-        if (!target.gitChanges.length) return step(pulling, pull, { files: true });
+        const pulls = { files: true, landed: () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.behind ? {} : null; } };
+        if (!target.gitChanges.length) return step(pulling, pull, pulls);
         if (gitChangeGroupsOf(target).conflicts.length) {
             inside(() => showGitNote({ tone: 'warning', text: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') }));
             return false;
         }
         const count = plan.behind === 1 ? tr('codeStudio.gitPullAsideOne', 'One new commit from {{target}}. Your open changes are put aside for a moment and come back after it.', { target: plan.target })
             : tr('codeStudio.gitPullAside', '{{count}} new commits from {{target}}. Your open changes are put aside for a moment and come back after them.', { count: plan.behind, target: plan.target });
-        const agreed = await inside(() => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
-        let stash = null;
-        const ask = inside(gitSteps);
-        if (!await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            review.aside = GIT_SYNC_STASH; // until they are back
-            stash = await putGitAside(GIT_SYNC_STASH);
-            if (stash === undefined) throw new Error(tr('codeStudio.gitStashFailed', 'The stashes could not be read.'));
-            if (!stash) review.aside = '';
-        }, { files: true })) return false;
-        const pulled = await step(pulling, pull, { files: true });
+        if (!await askForGit(inside(gitPlace), () => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }), { within: true, again })) return false;
+        let aside = null;
+        const put = await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => { aside = review.aside = await putChangesAside(); }, { files: true });
+        const pulled = put && await step(pulling, pull, pulls);
+        if (!aside) return pulled;
         const failure = review.note;
-        if (!stash || !gitOwnerLive(target, review)) return pulled;
-        // The changes come back whether pulling worked or not. The stash goes only after they are there.
-        const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
-            await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
-            review.aside = '';
-            await ask(() => apiClient.gitStash({ action: 'drop', hash: stash.hash }));
-        }, { files: true });
+        if (gitOwnerLive(target, review)) await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), () => bringChangesBack(aside), { files: true });
+        // The window has left before that, or it may not write any more.
+        if (!aside.back && !aside.error) {
+            await bringChangesBackLater(aside, target);
+            filesChangedOnDisk(null, { head: true, workspaceId: aside.workspaceId });
+        } else if (!aside.back) tellAsideStays(aside, target);
         if (!gitOwnerLive(target, review)) return false;
-        if (!back) {
+        if (!aside.back) {
+            const fits = ['git_stash_conflict', 'git_would_overwrite'].includes(aside.error.code);
             inside(() => {
                 setSectionOpen('git-stash', true);
                 renderGitLists();
                 showGitNote({
-                    tone: 'warning', text: tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits'),
-                    detail: tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_MODEL.stashName(stash.message) })
+                    tone: 'warning', text: fits ? tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits') : tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+                    detail: [!fits && errorText(aside.error), tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_SYNC_STASH })].filter(Boolean).join(' ')
                 });
             });
         } else if (!pulled && failure) inside(() => showGitNote(failure));
-        return pulled && back;
+        return pulled && aside.back;
     }
 
     // Both sides have commits of their own. A merge keeps all of them.
-    async function mergeGitUpstream(target, plan, step, pushes) {
+    async function mergeGitUpstream(target, plan, step, { pushes, again }) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const ask = inside(gitSteps);
@@ -31377,20 +32148,23 @@
             return false;
         }
         const values = { branch: plan.branch, target: plan.target, ahead: plan.ahead, behind: plan.behind };
-        const agreed = await inside(() => confirmValue(pushes
+        const place = inside(gitPlace);
+        const agreed = await askForGit(place, () => confirmValue(pushes
             ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
             : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
-        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
+        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
+        if (!agreed) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
-        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, head: plan.head });
+        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, branch: plan.branch, head: plan.head });
         const request = { action: 'start', ref: plan.upstream };
         let answer = null;
         const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => {
-            answer = await ask(() => apiClient.gitOperate({ kind: 'merge', head: plan.head, ...request }));
+            answer = await gitCourseStep(target, review, course, request, ask);
             OPERATION.noteStep(course, request, answer);
-            review.course = answer.operation ? course : null;
-        }, { files: true });
+            if (!answer.operation) return;
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }, { files: true, place });
         if (!merged || !answer.operation) return merged;
         if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
         return false;
@@ -31457,13 +32231,42 @@
 
     // What was begun in this window, until it has ended. A cherry-pick or a revert of several commits is one request for each.
     //   name    what is merged, or what the branch is moved to
+    //   branch  the one it was begun on. The commits still to come are for this one, whatever is checked out later
     //   start   the commit before all of it, '' when it was begun elsewhere
     //   head    the commit after the last step
     //   rest    the commits that are still to come: { hash, subject, parent }; the first one is the next
     //   made, empty, left   how many became a commit, had nothing to add and were left out
     //   alone   nobody else has made a commit in between, so everything after start belongs to it
-    function newCourse({ kind, name = '', head, rest = [], started = true }) {
-        return { kind, name, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true };
+    //   waits   one of its steps has stopped and waits
+    function newCourse({ kind, name = '', branch = '', head, rest = [], started = true }) {
+        return { kind, name, branch, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true, waits: false };
+    }
+
+    // Does what waits belong to this course? Somebody can have ended its step in the terminal and begun another one of the same
+    // kind. While a merge, a cherry-pick or a revert waits, the last commit is still the one from before it.
+    function isOf(course, running, branch) {
+        if (!course || !course.waits || !running || course.kind !== running.kind) return false;
+        return course.kind === 'rebase' || (running.head === course.head && branch === course.branch);
+    }
+
+    // Is what waits now still what somebody was asked about? Two merges can begin at the same commit.
+    function sameOperation(a, b) { return !!a && !!b && ['kind', 'message', 'head', 'branch', 'step', 'steps'].every(part => a[part] === b[part]); }
+
+    // The answer to a request got lost, and this is what the repository shows since: { running, branch, log }, before: the last
+    // commit and what waited at the time of the request. Resolves to an answer for noteStep(), or null when nothing has happened.
+    function answerAfterLoss(course, { action }, before, { running, branch, log }) {
+        const head = log[0] ? log[0].hash : '';
+        const moved = head !== before.head;
+        if (running && running.kind === course.kind) {
+            const goesOn = action === 'start' || (action !== 'abort' && !sameOperation(running, before.running));
+            return goesOn ? { result: 'conflicts', operation: running.kind, head: running.head || head, conflicts: running.conflicts } : null;
+        }
+        if (running || (course.kind !== 'rebase' && branch !== course.branch)) return null;
+        if (action === 'abort') return { result: 'done', operation: '', head };
+        // A commit that was made has the one from before right below it.
+        const isChain = course.kind === 'cherry-pick' || course.kind === 'revert';
+        if (moved) return isChain && !(log[1] && log[1].hash === before.head) ? null : { result: 'done', operation: '', head };
+        return action === 'start' ? null : { result: action === 'skip' ? 'done' : 'nothing', operation: '', head };
     }
 
     function nextStep({ rest }) {
@@ -31485,6 +32288,7 @@
         course.head = head;
         if (action === 'start') course.rest = course.rest.slice(1);
         if (action === 'abort') course.rest = [];
+        course.waits = !!operation;
         if (operation) return;
         if (result === 'nothing') course.empty += 1;
         else if (action === 'skip' && !moved) course.left += 1;
@@ -31500,8 +32304,60 @@
         return !!text && text !== String(prepared || '').trim();
     }
 
-    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, nextStep, atHead, noteStep, wayBack, ownMessage };
+    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, isOf, sameOperation, answerAfterLoss, nextStep, atHead, noteStep, wayBack, ownMessage };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/git-message.js */
+    // The message box while a merge, a cherry-pick or a revert waits. Git has prepared a message for the commit that ends it, and
+    // that one stands in the box. What was typed there before belongs to the next commit: it is laid aside and comes back when
+    // the operation is over, like the text behind an amended commit.
+    //
+    //   review.prepared      the message of Git while it is on offer, '' otherwise
+    //   review.typedFor      the operation that waited when the text in the box was typed, '' for an ordinary commit
+    //   review.laidMessage   the text that waits. The copy of the draft has it too, see drafts.js
+
+    function takeGitMessage(running) {
+        const review = state.gitReview;
+        const kind = running ? running.kind : '';
+        const prepared = running && kind !== 'rebase' ? running.message : '';
+        const box = (state.gitCommitMessage || '').trim();
+        if (prepared) {
+            const own = !!box && box !== review.prepared;
+            const older = own && review.typedFor !== kind;
+            if (older) layGitMessageAside();
+            if (older || !own) state.gitCommitMessage = prepared;
+        } else if (review.prepared && box === review.prepared) {
+            state.gitCommitMessage = '';
+            followCommitDraft();
+        }
+        review.prepared = prepared;
+        if (!kind) bringGitMessageBack();
+    }
+
+    function layGitMessageAside() {
+        const review = state.gitReview;
+        const { amend } = review;
+        // A correction of the last commit ends with it: its text stands in the box again and waits like any other.
+        if (amend) leaveGitAmend(state.gitCommitMessage === amend.message ? '' : state.gitCommitMessage);
+        review.laidMessage = [state.gitCommitMessage || '', review.laidMessage].filter(text => text.trim()).join('\n\n');
+        state.gitCommitMessage = '';
+        followCommitDraft();
+    }
+
+    function bringGitMessageBack() {
+        const review = state.gitReview;
+        review.typedFor = '';
+        if (!review.laidMessage) return;
+        state.gitCommitMessage = [state.gitCommitMessage || '', review.laidMessage].filter(text => text.trim()).join('\n\n');
+        review.laidMessage = '';
+        followCommitDraft();
+    }
+
+    // For the banner above the lists.
+    function gitMessageWaits() {
+        return state.gitReview.laidMessage ? tr('codeStudio.gitMessageWaits', 'The message you had typed before comes back after it.') : '';
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-operations.js */
@@ -31511,6 +32367,7 @@
     //   review.operation   its kind, '' when nothing waits. 'am' and 'bisect' can only be ended in the terminal
     //   review.running     what the server says about it: OPERATION.operationState()
     //   review.course      what was begun in this window, with the commits that are still to come: OPERATION.newCourse()
+    //   review.courses     others whose commits are still to come: for another branch, or behind something begun elsewhere
 
     const OPERATION = window.CodeStudioOperationModel;
 
@@ -31531,6 +32388,8 @@
     }
 
     function gitContinueReason() {
+        const { operation, course } = state.gitReview;
+        if (!operation && course && course.rest.length && course.branch !== state.gitBranch) return gitRestElsewhere(course);
         if (!gitOperationWaits()) return tr('codeStudio.gitNoOperation', 'No merge, rebase, cherry-pick or revert is waiting.');
         return gitChangeGroups().conflicts.length ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : '';
     }
@@ -31543,27 +32402,28 @@
         const review = target.gitReview;
         if (!result || result.is_repo === false || result.status_failed || result.programs_blocked) return null;
         if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
-        return apiClient.gitOperation().then(OPERATION.operationState, () => review.running);
+        return runWithInstance(target, () => apiClient.gitOperation()).then(OPERATION.operationState, () => review.running);
     }
 
     function takeGitOperation(running) {
         const review = state.gitReview;
-        const kind = running ? running.kind : '';
-        const typed = (state.gitCommitMessage || '').trim();
-        const prepared = running && kind !== 'rebase' ? running.message : '';
-        // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
-        if (prepared && (!typed || typed === review.prepared)) state.gitCommitMessage = review.prepared = prepared;
-        else if (!prepared && review.prepared && typed === review.prepared) {
-            state.gitCommitMessage = '';
-            followCommitDraft();
-        }
-        if (!prepared) review.prepared = '';
-        review.operation = kind;
-        review.running = kind ? running : null;
+        review.operation = running ? running.kind : '';
+        review.running = review.operation ? running : null;
+        takeGitMessage(review.running);
         review.loaded = true;
-        // The terminal has ended it, or has begun another one.
         const { course } = review;
-        if (course && !review.busy && (kind ? kind !== course.kind : !course.rest.length)) review.course = null;
+        if (review.busy) return;
+        // The terminal has ended it, or has begun another one. The commits that are still to come stay on offer.
+        if (course && !OPERATION.isOf(course, review.running, state.gitBranch)) course.waits = false;
+        chooseGitCourse();
+    }
+
+    // The course that the view speaks of: the one that waits, else the one for this branch.
+    function chooseGitCourse() {
+        const review = state.gitReview;
+        const open = [review.course, ...review.courses].filter(course => course && (course.waits || course.rest.length));
+        review.course = open.find(course => course.waits) || open.find(course => course.branch === state.gitBranch) || open[0] || null;
+        review.courses = open.filter(course => course !== review.course);
     }
 
     // The words for each kind of operation. The commands are those of Git.
@@ -31593,9 +32453,10 @@
     // The banner above the lists.
     function gitOperationNote() {
         const { operation: kind, running, course } = state.gitReview;
-        const after = course && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const giveUp = { id: 'abort', icon: 'close', write: true, run: () => abortGitOperation() };
-        if (!kind) return after ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        if (!kind) return course && course.rest.length ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        const own = OPERATION.isOf(course, running, state.gitBranch);
+        const after = own && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const texts = gitOperationTexts(kind);
         if (!OPERATION.endsHere(kind)) {
             return { id: 'operation', icon: 'merge', tone: 'info', text: texts.waits, detail: tr('codeStudio.gitEndInTerminal', 'It can only be ended in the terminal.'), actions: [gitTerminalAction()] };
@@ -31607,10 +32468,10 @@
             left === 1 ? tr('codeStudio.gitOneConflict', 'One file still has a conflict.') : left ? tr('codeStudio.gitManyConflicts', '{{count}} files still have conflicts.', { count: formatNumber(left) })
                 : tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
             running && running.steps > 1 && tr('codeStudio.gitStepOf', 'This is commit {{step}} of {{steps}}.', { step: formatNumber(running.step), steps: formatNumber(running.steps) }),
-            after
+            after, gitMessageWaits()
         ].filter(Boolean).join(' ');
         // Leaving out the only commit is the same as giving up.
-        const more = kind === 'rebase' || !course || !!after;
+        const more = kind === 'rebase' || !own || !!after;
         return {
             id: 'operation', icon: 'merge', tone: left ? 'warning' : 'info', text: texts.waits, detail,
             actions: [
@@ -31624,19 +32485,26 @@
     }
 
     // Git waits for nothing, but some of the chosen commits have not been done yet: one was refused, or the terminal has ended
-    // the one that waited.
+    // the one that waited. They go on where they were begun and nowhere else.
     function gitCourseNote(course, giveUp) {
         const count = course.rest.length;
+        const elsewhere = course.branch !== state.gitBranch;
         return {
             id: 'operation', icon: course.kind, tone: 'info',
             text: course.kind === 'revert' ? countedText('codeStudio.gitRevertRest', ['1 commit is not taken back yet', '', '{{count}} commits are not taken back yet'], count)
                 : countedText('codeStudio.gitPickRest', ['1 commit is not taken over yet', '', '{{count}} commits are not taken over yet'], count),
-            detail: tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) }),
+            detail: [elsewhere && gitRestElsewhere(course), tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) })].filter(Boolean).join(' '),
             actions: [
-                { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                !elsewhere && { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                elsewhere && course.branch && { id: 'switch', icon: 'branch', label: tr('codeStudio.gitSwitchTo', 'Switch to {{name}}', { name: course.branch }), write: true, primary: true, run: () => changeGitBranch(course.branch, 'switch') },
                 { ...giveUp, label: tr('codeStudio.gitRestLeave', 'Leave them out') }
-            ]
+            ].filter(Boolean)
         };
+    }
+
+    function gitRestElsewhere({ branch }) {
+        return branch ? tr('codeStudio.gitRestFor', 'The commits still to come are for {{branch}}.', { branch })
+            : tr('codeStudio.gitRestForNone', 'The commits still to come were begun without a branch.');
     }
 
     function gitDetachedNote() {
@@ -31662,37 +32530,46 @@
 
     // step: { action, … } of the next request; without it the next commit of the course. Goes on with the commits that follow
     // until Git stops or all of them are done. Resolves with true when nothing was refused.
-    async function runGitCourse(course, step) {
+    //   place, again   for a course that begins now: what the user has agreed to, and the question once more
+    async function runGitCourse(course, step, { place = null, again = null } = {}) {
         const target = state;
         const review = target.gitReview;
         if (gitBlockedReason()) return false;
         const ask = gitSteps();
         const known = review.running ? review.running.head : state.gitLog[0] && state.gitLog[0].hash;
-        if (known) OPERATION.atHead(course, known);
-        review.course = course;
+        // Whoever goes on means the commit that is shown now. What was just agreed to keeps the one that the question was about.
+        if (known && !place) OPERATION.atHead(course, known);
+        if (review.course !== course) {
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }
         let next = step || OPERATION.nextStep(course);
         const answers = [];
+        const begun = () => course.made + course.empty + course.left > 0;
         const done = await gitMutation(gitCourseLabel(course, next), async () => {
             while (next) {
                 if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitProgress(gitCourseLabel(course, next)));
-                const answer = await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...next }));
+                const answer = await gitCourseStep(target, review, course, next, ask);
                 answers.push(answer);
                 OPERATION.noteStep(course, next, answer);
                 next = answer.operation ? null : OPERATION.nextStep(course);
             }
         }, null, {
-            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action),
+            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action), place,
             // The last step can have been refused for what only the user could change, so his own way is taken once more.
-            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next)), asIs: () => continueGitOperation({ asIs: true })
+            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next, { place, again })), asIs: () => continueGitOperation({ asIs: true }),
+            // The banner has the way on for the commits that are still to come.
+            moved: (asked, _again, err) => (begun() ? tellGitMoved(asked, null, err, tr('codeStudio.gitCourseStopped', 'The remaining commits were not taken')) : tellGitMoved(asked, again, err))
         });
         if (!gitOwnerLive(target, review)) return done;
         if (!done) {
             // Nothing has begun yet, so nothing waits either.
-            if (!review.operation && !course.made && !course.empty && !course.left) review.course = null;
+            if (!review.operation && !begun()) review.course = null;
             runWithInstance(target, () => {
+                chooseGitCourse();
                 renderGitNotes();
                 if (!state.gitIdentityPrompt) return;
-                review.identityThen = () => runGitCourse(course, next);
+                review.identityThen = () => runGitCourse(course, next, { place, again });
                 renderGitCommit();
                 focusGitIdentity();
             });
@@ -31702,6 +32579,19 @@
         if (answers.length) runWithInstance(target, () => showGitKeptFiles(answers, action === 'abort' ? gitOperationTexts(course.kind).aborted : tr('codeStudio.gitSkipped', 'The commit was left out')));
         if (done) runWithInstance(target, () => showGitCourseEnd(course, answers.at(-1), action));
         return done;
+    }
+
+    // One request. Its answer can get lost while Git goes on to the end: then the repository tells what became of the step.
+    async function gitCourseStep(target, review, course, step, ask) {
+        const before = { head: course.head, running: review.running };
+        try {
+            return await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...step, ...(step.action === 'start' && { branch: course.branch }) }));
+        } catch (err) {
+            if (!LOST.isLost(err) || !gitOwnerLive(target, review)) throw err;
+            const looked = await lookAfterLostAnswer(target, review, () => OPERATION.answerAfterLoss(course, step, before, { running: state.gitReview.running, branch: state.gitBranch, log: state.gitLog }));
+            if (looked.answer) return looked.answer;
+            throw Object.assign(err, { looked });
+        }
     }
 
     // While several commits are done: which of them it is.
@@ -31716,14 +32606,13 @@
     }
 
     function showGitCourseEnd(course, answer, action) {
-        const review = state.gitReview;
         if (answer.operation) {
             // A rebase can also stop where it was told to; then the banner has it all.
             if (answer.result === 'stopped') showGitStopReason(answer);
             else leadToGitConflicts(gitOperationTexts(course.kind).conflicts);
             return;
         }
-        if (!course.rest.length) review.course = null;
+        chooseGitCourse();
         flashStatus(''); // It may still speak of the conflicts.
         renderGitNotes();
         tellGitCourse(course, action);
@@ -31750,7 +32639,8 @@
     // The course of what waits. One that was begun in the terminal has none yet.
     function gitCourseHere() {
         const { operation, course, running } = state.gitReview;
-        return course && (!operation || course.kind === operation) ? course : OPERATION.newCourse({ kind: operation, head: running ? running.head : '', started: false });
+        if (course && (!operation || OPERATION.isOf(course, running, state.gitBranch))) return course;
+        return OPERATION.newCourse({ kind: operation, branch: running ? running.branch : state.gitBranch, head: running ? running.head : '', started: false });
     }
 
     // asIs: also files that still have the marks of a conflict.
@@ -31769,10 +32659,13 @@
         return runGitCourse(gitCourseHere(), { action: 'continue', ...(asIs && { as_is: true }) });
     }
 
-    // After the commit box has ended what waited, with another message than the one of Git.
-    async function goOnAfterGitCommit() {
-        const { course } = state.gitReview;
-        if (!course || !state.gitLog[0]) return;
+    // After the commit box has ended what waited, with another message than the one of Git. course: whose step that was.
+    async function goOnAfterGitCommit(course) {
+        if (state.gitReview.course !== course || !state.gitLog[0]) {
+            chooseGitCourse();
+            renderGitNotes();
+            return;
+        }
         OPERATION.noteStep(course, { action: 'continue' }, { result: 'done', operation: '', head: state.gitLog[0].hash });
         if (course.rest.length) await runGitCourse(course);
         else showGitCourseEnd(course, { operation: '' }, 'continue');
@@ -31787,14 +32680,29 @@
             : tr('codeStudio.gitChangesLost', 'What you have changed in the files since then is lost.');
     }
 
-    async function askGitStep(question, options, still) {
+    // Resolves with true when the answer was yes and still counts. Another merge can begin at the same commit as the one before
+    // it, and only its message tells them apart, so there is one more look before anything is thrown away.
+    async function askGitStep(question, options) {
         const target = state;
         const review = target.gitReview;
-        const live = () => gitOwnerLive(target, review) && still();
-        const outlook = review.operation ? await gitLossOutlook() : '';
-        if (!live()) return false;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), options));
-        return confirmed && live();
+        const { running } = review;
+        const place = gitPlace();
+        const outlook = await gitLossOutlook();
+        if (!await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), options))) return false;
+        let now;
+        try {
+            now = OPERATION.operationState(await requestsOf(target)(() => apiClient.gitOperation()));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        if (OPERATION.sameOperation(running, now)) return true;
+        runWithInstance(target, () => {
+            refreshGitStatus();
+            sayNothingChanged(now.kind ? tr('codeStudio.gitOtherOperation', 'By now something else waits here than what you were asked about.') : errorText({ code: 'git_operation_missing' }));
+        });
+        return false;
     }
 
     async function skipGitCommit() {
@@ -31804,7 +32712,7 @@
         if (!OPERATION.canSkip(kind) || gitBlockedReason()) return false;
         const question = kind === 'rebase' ? tr('codeStudio.gitSkipRebaseAsk', 'Leave this commit out? Its changes are not in the branch afterwards, and the rebase goes on with the next one.')
             : tr('codeStudio.gitSkipAsk', 'Leave this commit out? The files go back to where they were before it.');
-        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' }, () => review.operation === kind)) return false;
+        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'skip' }));
     }
 
@@ -31812,18 +32720,19 @@
         const target = state;
         const review = target.gitReview;
         const kind = review.operation;
-        const course = review.course;
+        const { course } = review;
         if (!gitOperationWaits() || gitBlockedReason()) return false;
         if (!kind) {
             // Nothing runs. The commits that were still to come are left out, nothing else changes.
-            review.course = null;
-            renderGitNotes();
             tellGitCourse(course, 'rest');
+            course.rest = [];
+            chooseGitCourse();
+            renderGitNotes();
             return true;
         }
         const texts = gitOperationTexts(kind);
-        const made = course && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
-        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' }, () => review.operation === kind)) return false;
+        const made = OPERATION.isOf(course, review.running, state.gitBranch) && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
+        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'abort' }));
     }
 
@@ -31855,7 +32764,8 @@
     function gitStartReason() {
         const { operation, course } = state.gitReview;
         if (operation) return gitOperationTexts(operation).waits;
-        if (course && course.rest.length) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
+        // Those for another branch wait there.
+        if (course && course.rest.length && course.branch === state.gitBranch) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
         return state.gitLog.length ? gitLastingReason() : tr('codeStudio.gitNoCommits', 'No commits yet');
     }
 
@@ -31919,7 +32829,8 @@
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
         const ask = requestsOf(target);
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace(); // What is compared here is what the question is about.
+        const head = place.commit;
         flashStatus(tr('codeStudio.gitComparing', 'Comparing with {{name}}…', { name }), 8000);
         let found = null;
         let page = null;
@@ -31954,12 +32865,12 @@
             countedText('codeStudio.gitRebaseMakes', ['1 commit of {{branch}} is made anew on top of {{name}}.', '', '{{count}} commits of {{branch}} are made anew on top of {{name}}.'], ahead, 0, values),
             forced && tr('codeStudio.gitRebasePublished', 'Some of this is already on the server. There it stays as it was, so the next push is refused unless it is forced, and others get these commits twice.')
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
-        const agreed = await runWithInstance(target, () => askGitCommits({
+        const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
             text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
-        }));
+        }), { again });
         if (!agreed || !live()) return false;
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, head }), { action: 'start', ref, hash }));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));
     }
 
     // Resolves with true, or with false when the answer was no.
@@ -31988,11 +32899,11 @@
         }
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace();
         const one = commits.length === 1;
         const rest = [];
         for (const commit of OPERATION.chainOrder(kind, commits)) {
-            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit)) : 0;
+            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit, place, again)) : 0;
             if (parent === null || !live()) return false;
             rest.push({ hash: commit.hash, subject: commit.subject, parent });
         }
@@ -32001,31 +32912,31 @@
             const count = commits.length;
             const values = { branch: runWithInstance(target, gitHereName) };
             const pick = kind === 'cherry-pick';
-            const agreed = await runWithInstance(target, () => askGitCommits({
+            const agreed = await askForGit(place, () => askGitCommits({
                 title: pick ? countedText('codeStudio.gitPickTitle', ['Cherry-pick this commit?', '', 'Cherry-pick {{count}} commits?'], count) : countedText('codeStudio.gitRevertTitle', ['Revert this commit?', '', 'Revert {{count}} commits?'], count),
                 text: [pick ? countedText('codeStudio.gitPickMakes', ['Its change is made once more, as a new commit on {{branch}}.', '', 'Their changes are made once more, as new commits on {{branch}}, in this order.'], count, 0, values)
                     : countedText('codeStudio.gitRevertMakes', ['A new commit on {{branch}} takes its change back. The commit itself stays in the history.', '', 'New commits on {{branch}} take their changes back, in this order. The commits themselves stay in the history.'], count, 0, values)],
                 commits: rest, choice: { kind: 'primary', icon: kind, label: pick ? tr('codeStudio.gitPick', 'Cherry-pick') : tr('codeStudio.gitRevert', 'Revert') }
-            }));
+            }), { again });
             if (!agreed || !live()) return false;
         }
         // They are on their way: a second click on the button for the chosen ones must not mean them again.
         if (!one && target.gitHistoryList) target.gitHistoryList.clearSelection();
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, head, rest })));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, branch: place.branch, head: place.commit, rest }), null, { place, again }));
     }
 
     // A merge commit differs from each of its parents. Which of these differences is meant: the number of the parent that stays
     // as it is, or null when the question was given up.
-    async function askGitSide(kind, commit) {
+    async function askGitSide(kind, commit, place, again) {
         const target = state;
         const review = target.gitReview;
         const pick = kind === 'cherry-pick';
         const subjects = await Promise.all(commit.parents.map(hash => gitSubjectOf(target, hash)));
         if (!gitOwnerLive(target, review)) return null;
-        return runWithInstance(target, async () => {
+        const answer = await askForGit(place, () => {
             const names = commit.parents.map((hash, index) => gitCommitName({ hash, subject: subjects[index] }));
             const [here, ...brought] = names;
-            const answer = await askChoice({
+            return askChoice({
                 title: pick ? tr('codeStudio.gitPickMergeTitle', 'Cherry-pick a merge?') : tr('codeStudio.gitRevertMergeTitle', 'Revert a merge?'),
                 message: pick ? tr('codeStudio.gitPickSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take over?', { name: gitCommitName(commit), branch: gitHereName() })
                     : tr('codeStudio.gitRevertSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take back?', { name: gitCommitName(commit), branch: gitHereName() }),
@@ -32036,8 +32947,8 @@
                     ...brought.map((name, index) => ({ id: String(index + 2), label: brought.length === 1 ? tr('codeStudio.gitSideTakeHere', 'What was there before') : tr('codeStudio.gitSideWithout', 'All but {{name}}', { name: name.slice(0, 7) }) }))
                 ]
             });
-            return answer === 'cancel' ? null : Number(answer);
-        });
+        }, { again });
+        return answer ? Number(answer) : null;
     }
 
     // '' when nobody knows it: then the hash has to do.
@@ -32081,14 +32992,19 @@
             action === 'abort' && made && `${picked()}.`, empty && countedText('codeStudio.gitCommitsEmpty', ['1 commit had nothing new.', '', '{{count}} commits had nothing new.'], empty), made && left && `${omitted}.`
         ].filter(Boolean).join(' ');
         const start = OPERATION.wayBack(course);
-        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => prepareGitReset(start, course.head) } : null;
+        const root = state.gitRepository;
+        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => withGitRepository(root, () => prepareGitReset(start, course)) } : null;
         const notice = showNotice({ tone: 'success', text, detail, actions: back ? [back] : [] });
-        if (back) state.gitBackNotice = { notice, head: course.head };
+        if (back) state.gitBackNotice = { notice, head: course.head, branch: course.branch };
     }
 
     // The server has no route for a branch that goes back over several commits or a merge. The command stands in the terminal, and
     // Enter runs it. --keep refuses to touch files with changes of their own.
-    async function prepareGitReset(start, head) {
+    async function prepareGitReset(start, { head, branch }) {
+        if (state.gitBranch !== branch) {
+            sayNothingChanged(tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', { branch: gitHereName(), asked: branch || head.slice(0, 7) }));
+            return;
+        }
         if (!state.gitLog[0] || state.gitLog[0].hash !== head) {
             showNotice({ tone: 'warning', text: tr('codeStudio.gitBackTooLate', 'There are newer commits now, so this can no longer be undone in one step.') });
             return;
@@ -32102,7 +33018,7 @@
     // With the next commit the way back would lead too far.
     on('git-status', () => {
         const { gitBackNotice: back } = state;
-        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head)) return;
+        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head && state.gitBranch === back.branch)) return;
         state.gitBackNotice = null;
         if (back.notice && back.notice.isConnected) hideNotice();
     });
@@ -32492,16 +33408,23 @@
             flashStatus(action === 'delete' ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
                 : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name }), 4000);
             if (action !== 'delete') state.gitReview.remote = '';
-        }, { files: action !== 'delete', again: () => changeGitBranch(name, action) });
+        }, {
+            files: action !== 'delete', again: () => changeGitBranch(name, action),
+            async landed() {
+                if (action !== 'delete') return state.gitBranch === name ? { current: name } : null;
+                return gitBranchNames(await apiClient.gitBranch()).local.includes(name) ? null : {};
+            }
+        });
     }
 
     // startPoint is for the history: a branch at an older commit.
     async function createGitBranch(startPoint) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason()) return;
-        const name = String(await promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), '') || '').trim().replace(/\s+/g, '-');
-        if (!name || !gitOwnerLive(target, review)) return;
+        // Without a commit of its own it begins at what is checked out now.
+        const answer = await askForGit(gitPlace(startPoint ? GIT_ONLY_REPOSITORY : undefined), () => promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), ''), { again: () => createGitBranch(startPoint) });
+        const name = String(answer || '').trim().replace(/\s+/g, '-');
+        if (!name) return;
         await runWithInstance(target, () => (startPoint && target.gitLog[0] && startPoint !== target.gitLog[0].hash ? branchFromGitCommit(name, startPoint) : changeGitBranch(name, 'create')));
     }
 
@@ -32530,10 +33453,9 @@
 
     async function deleteGitBranch(name) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason() || !name || name === target.gitBranch) return;
-        const confirmed = await confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name }));
-        if (!confirmed || !gitOwnerLive(target, review)) return;
+        const confirmed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name })));
+        if (!confirmed) return;
         await runWithInstance(target, () => changeGitBranch(name, 'delete'));
     }
 
@@ -32654,9 +33576,8 @@
 
     async function nameGitStash() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitStashName', 'Name of the stash'), '') || '').trim();
-        if (name && gitOwnerLive(target, review)) await runWithInstance(target, () => saveGitStash(name));
+        const name = String(await askForGit(gitPlace(['branch']), () => promptValue(tr('codeStudio.gitStashName', 'Name of the stash'), ''), { again: nameGitStash }) || '').trim();
+        if (name) await runWithInstance(target, () => saveGitStash(name));
     }
 
     async function newestGitStash() {
@@ -32666,10 +33587,10 @@
 
     // Puts the open changes aside. Resolves with their stash, with null when Git had nothing to put aside, as with changes
     // inside a submodule: the newest stash is then an older one that nobody may apply or drop. undefined: put aside, but the
-    // list could not be read.
-    async function putGitAside(message) {
+    // list could not be read. known: gets the stash that was the newest one before.
+    async function putGitAside(message, known = {}) {
         const ask = gitSteps();
-        const before = await ask(newestGitStash);
+        const before = known.before = await ask(newestGitStash);
         await ask(() => apiClient.gitStash({ action: 'save', message }));
         const stash = await ask(newestGitStash).catch(err => {
             if (err && err.code === 'workspace_changed') throw err;
@@ -32684,11 +33605,18 @@
         const review = target.gitReview;
         if (gitBlockedReason() || !gitCanStash() || gitNeedsSave(null, () => saveGitStash(name))) return false;
         const files = state.gitChanges.length;
-        const root = state.gitRepository;
+        const known = { before: undefined };
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            saved = await putGitAside(name);
-        }, null, { files: true, again: () => saveGitStash(name), stashes: true });
+            saved = await putGitAside(name, known);
+        }, null, {
+            files: true, again: () => saveGitStash(name), stashes: true,
+            async landed() {
+                const newest = known.before === undefined ? null : await requestsOf(target)(newestGitStash).catch(() => null);
+                if (!newest || (known.before && newest.hash === known.before.hash)) return null;
+                return { saved: saved = newest };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         if (saved === null) {
             runWithInstance(target, () => showNotice({
@@ -32696,9 +33624,10 @@
             }));
             return false;
         }
+        const place = runWithInstance(target, () => gitPlace(['branch']));
         runWithInstance(target, () => showNotice({
             tone: 'success', text: files === 1 ? tr('codeStudio.gitStashedOne', 'Put aside: the changes of one file') : tr('codeStudio.gitStashed', 'Put aside: the changes of {{count}} files', { count: files }),
-            actions: saved ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => applyGitStash(saved, true)) }] : []
+            actions: saved ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: whileGitStays(place, () => applyGitStash(saved, true)) }] : []
         }));
         return done;
     }
@@ -32714,14 +33643,21 @@
             return false;
         }
         const ask = gitSteps();
+        let dropped = false;
         const done = await gitMutation(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: entry.hash }));
-            if (drop) await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
-        }, null, { files: true, again: () => applyGitStash(entry, drop) });
+            if (!drop) return;
+            await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+            dropped = true;
+        }, null, {
+            files: true, again: () => applyGitStash(entry, drop),
+            // Nothing was open before, so changes are the ones that came back. The stash is only gone when that was said.
+            landed: () => (state.gitChanges.length ? {} : null)
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
-            tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: drop ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
-            actions: drop ? [] : [{ id: 'drop', icon: 'trash', label: tr('codeStudio.gitStashDrop', 'Delete stash'), run: () => withGitRepository(root, () => deleteGitStash(entry)) }]
+            tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: dropped ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
+            actions: dropped ? [] : [{ id: 'drop', icon: 'trash', label: tr('codeStudio.gitStashDrop', 'Delete stash'), run: () => withGitRepository(root, () => deleteGitStash(entry)) }]
         }));
         return done;
     }
@@ -32731,7 +33667,12 @@
         const review = target.gitReview;
         const root = target.gitRepository;
         if (gitBlockedReason()) return false;
-        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }), null, {
+            async landed() {
+                const { stashes = [] } = await requestsOf(target)(() => apiClient.gitStashes());
+                return stashes.some(stash => stash.hash === entry.hash) ? null : {};
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         // Git keeps the commit of a deleted stash for a while, so it can be put on the list again.
         runWithInstance(target, () => showNotice({
@@ -32807,7 +33748,12 @@
                     await runWithInstance(target, () => gitMutation(label, () => execute().then(result => { answer = result || {}; }, err => { failure = err; })));
                     view.busy = false;
                     box.removeAttribute('aria-busy');
-                    if (failure && box.isConnected) view.say(runWithInstance(target, () => errorText(failure)));
+                    if (failure && box.isConnected) {
+                        // Without an answer nobody knows what became of it, but the list does.
+                        const lost = LOST.isLost(failure);
+                        if (lost) await view.load();
+                        view.say(runWithInstance(target, () => (lost ? tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.') : errorText(failure))));
+                    }
                     return failure ? null : answer;
                 };
                 runWithInstance(target, () => {
@@ -33093,9 +34039,8 @@
 
     async function deleteGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const text = tr('codeStudio.gitTagDeleteAsk', 'Delete the tag {{name}} here? On the server it stays, if it was pushed.', { name });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagDeleting', 'Deleting the tag'), { action: 'delete', name }, view));
         if (done) runWithInstance(target, () => flashStatus(tr('codeStudio.gitTagDeleted', 'Tag {{name}} deleted', { name }), 4000));
         return done;
@@ -33104,7 +34049,6 @@
     // To the remote the other commands mean as well.
     async function pushGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const plan = gitSyncPlan();
         const remote = plan.remote || gitRemoteNames()[0];
         const reason = !remote ? tr('codeStudio.gitNoRemote', 'This repository has no remote.') : plan.blocked ? gitPushReason() : '';
@@ -33114,7 +34058,7 @@
             return false;
         }
         const text = tr('codeStudio.gitTagPushAsk', 'Push the tag {{name}} to {{remote}}?', { name, remote });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagPushing', 'Pushing the tag'), { action: 'push', name, remote }, view));
         if (!done) return false;
         const said = tr('codeStudio.gitTagPushed', 'Tag {{name}} is on {{remote}} now', { name, remote });
@@ -33830,8 +34774,10 @@
             }
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+            const { error } = state.gitReview.found;
+            if (error) return { kind: 'page', failed: true, title: gitNoneText(), text: errorText(error), action: { ...again, run: refreshGitView } };
             return {
-                kind: 'page', title: tr('codeStudio.gitNone', 'This folder has no repository yet'), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
+                kind: 'page', title: gitNoneText(), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }
             };
         }
@@ -34206,14 +35152,21 @@
         if (gitBlockedReason() || gitNeedsSave(null, again)) return false;
         const target = state;
         const review = target.gitReview;
+        const { root, branch: from, commit: head } = gitPlace();
         let before = null;
-        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, { files: true, again });
+        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, {
+            files: true, again, landed: () => {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (state.gitBranch || last === head && !from || !last.startsWith(commit.hash)) return null;
+                return before = { previous: head, previous_branch: from };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         const { previous, previous_branch: branch } = before;
         const back = { label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: branch || String(previous || '').slice(0, 7) }), icon: 'branch-switch' };
         runWithInstance(target, () => showNotice({
             tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: commit.hash.slice(0, 7) }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
-            actions: branch ? [{ id: 'back', ...back, run: () => changeGitBranch(branch, 'switch') }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => checkoutGitCommit({ hash: previous }) }] : []
+            actions: branch ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => changeGitBranch(branch, 'switch')) }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => checkoutGitCommit({ hash: previous })) }] : []
         }));
         return true;
     }
@@ -34447,9 +35400,10 @@
 
     async function askGitHistoryAuthor() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), review.history.filter.author) || '').trim().slice(0, 200);
-        if (name && gitOwnerLive(target, review)) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
+        const { author } = target.gitReview.history.filter;
+        const typed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), author), { within: true });
+        const name = String(typed || '').trim().slice(0, 200);
+        if (name) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
     }
 
     // Counts the authors of the commits that arrive, each page once.
@@ -48787,7 +49741,7 @@
     // the user is asked before.
     async function pasteIntoTerminal(session, raw) {
         const instance = state;
-        const { term } = session;
+        const { term, ws } = session;
         const { text, lines } = TERMINAL_MODEL.cleanPaste(raw);
         if (!text || !canWrite() || session.status !== 'open') return;
         if (lines > 1 && !term.modes.bracketedPasteMode) {
@@ -48798,7 +49752,15 @@
                 details: lines > shown.length ? [...shown, '…'] : shown,
                 choices: [{ id: 'paste', kind: 'primary', label: tr('codeStudio.paste', 'Paste') }]
             });
-            if (answer !== 'paste' || !isLiveInstance(instance) || !canWrite(instance)) return;
+            if (answer !== 'paste' || !isLiveInstance(instance)) return;
+            // The lines were meant for the shell that was there: a new one can stand in another folder.
+            if (session.ws !== ws || session.status !== 'open' || !canWrite(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    tone: 'warning', text: tr('codeStudio.pasteNothing', 'Nothing was pasted'),
+                    detail: canWrite() ? tr('codeStudio.pasteEnded', 'This terminal has ended since.') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
+                }));
+                return;
+            }
         }
         term.scrollToBottom();
         term.paste(text);
@@ -50692,22 +51654,31 @@
         return target.workspaces;
     }
 
-    async function workspaceRemove(id) {
+    // agreed: the drafts that the user has read about in the question. When there are more of them by then, it comes again.
+    async function workspaceRemove(id, agreed = null) {
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
         const drafts = await draftsOfWorkspace(id);
         if (!isLiveInstance(target)) return;
+        const named = drafts.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, named).fresh.length) return void await runAsyncStep(target, () => workspaceTakeOut(id));
         const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
             + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
         const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
-        if (!confirmed || !isLiveInstance(target)) return;
+        if (confirmed) await runAsyncStep(target, () => workspaceRemove(id, named));
+    }
+
+    async function workspaceTakeOut(id) {
+        const target = state;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
             await apiClient.deleteWorkspace(id);
         } catch (err) {
+            const lost = LOST.isLost(err);
+            if (lost) await workspaceLoadList(target);
             if (!isLiveInstance(target)) return;
-            if (err.status !== 404) {
+            if (err.status !== 404 && !(lost && !(target.workspaces || []).some(item => item.id === id))) {
                 runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
@@ -51030,6 +52001,7 @@
     // Tears the old workspace down (explorer, search, git, problems, terminals, LSP, tabs) and applies the new session.
     function workspaceActivate(next) {
         const instance = state;
+        const questions = cancelQuestions(instance); // They are about the old one.
         saveState(); // the leaving workspace's session
         leaveCommitDraft();
         closeOverlays(instance.windowId);
@@ -51083,6 +52055,10 @@
         applyWorkspaceSession(next.id);
         setProblems([]);
         hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
+        if (questions) showNotice({
+            tone: 'warning', stays: true, text: tr('codeStudio.questionGivenUp', 'The question was closed, and nothing was changed'),
+            detail: tr('codeStudio.questionGivenUpHint', 'It was about the workspace that was open before. Now it is {{workspace}}.', { workspace: workspaceDisplayLabel(next) })
+        });
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();
@@ -51410,6 +52386,7 @@
             return false;
         }
         noteContainerPhase('asking');
+        const here = sameWorkspace(target);
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
             details: [
@@ -51420,7 +52397,7 @@
             // It comes unasked, maybe while somebody types: Enter must not end any programs.
             focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
         }));
-        if (answer !== 'replace' && isLiveInstance(target)) box.keptFor = need;
+        if (answer !== 'replace' && here()) box.keptFor = need; // Otherwise nobody has said no.
         return answer === 'replace';
     }
 
@@ -54501,12 +55478,6 @@
         return String(tab.content || '');
     }
 
-    function lspActSameDoc(before, now) {
-        if (before === now) return true;
-        if (before == null || now == null) return false;
-        return (typeof before === 'string' || typeof now === 'string') && String(before) === String(now);
-    }
-
     // What every open file looked like when a request went out; an edit for a buffer that changed since is stale.
     function lspActCaptureDocs() {
         return new Map(state.openTabs.filter(isSourceTab).map(tab => [tab, lspActDocKey(tab)]));
@@ -54741,15 +55712,108 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/lsp-versions.js */
+    // A language server works out a change for the files as they are at that moment, and names lines and columns. Applied to
+    // another version of a file, they hit something else. So every file keeps the version it was worked out for, and before the
+    // first one is written all of them are compared once more:
+    //
+    //   await lspActKeepVersions(target, files, settings, here)   when the change arrives; sets file.base
+    //   await lspActCompareVersions(target, files, here)          before anything is written
+    //       Both resolve with { moved, now }. moved: [{ file, why }], those that are something else now. Nothing is written then,
+    //       or half of a rename would be. now: Map(path -> version), what the changes are applied to
+    //
+    // A version is { text, tab } for an open file, { text, sha, eol } for one on disk, or { problem }, a sentence.
+
+    const LSP_ACT_READS = 6; // so many at a time
+
+    async function lspActKeepVersions(target, files, settings, here) {
+        const now = await lspActVersions(target, files, here);
+        files.forEach(file => {
+            const version = now.get(file.path);
+            // What was typed while the server was still thinking is not in its answer.
+            const before = version.tab && settings.docsBefore ? settings.docsBefore.get(version.tab) : undefined;
+            file.base = before === undefined ? version : { ...version, text: before };
+        });
+        return { moved: lspActMoved(files.filter(({ base }) => !base.problem), now), now };
+    }
+
+    async function lspActCompareVersions(target, files, here) {
+        const now = await lspActVersions(target, files, here);
+        return { moved: lspActMoved(files, now), now };
+    }
+
+    function lspActMoved(files, now) { return files.map(file => ({ file, why: lspActWhyMoved(file, now.get(file.path)) })).filter(({ why }) => why); }
+
+    // '' while the change still fits. 'unsaved': the server only knows the saved text of a tab that is not in front.
+    function lspActWhyMoved({ base }, version) {
+        if (version.problem || !DOC.sameText(base.text, version.text)) return 'changed';
+        const { tab } = version;
+        if (!tab) return '';
+        return tab.pathMutation ? 'changed' : tab.modified && !lspActLiveView(tab) ? 'unsaved' : '';
+    }
+
+    async function lspActVersions(target, files, here) {
+        const versions = new Map();
+        const waiting = files.slice();
+        const read = async () => {
+            for (let file = waiting.shift(); file && here(); file = waiting.shift()) versions.set(file.path, await lspActVersion(target, file.path));
+        };
+        await Promise.all(Array.from({ length: LSP_ACT_READS }, read));
+        if (!here()) throw workspaceChangedError(false);
+        return versions;
+    }
+
+    async function lspActVersion(target, path) {
+        const inTab = () => runWithInstance(target, () => {
+            const tab = lspActOpenTab(path);
+            return tab && { tab, text: lspActDocKey(tab) };
+        });
+        const label = searchResultLabel(path);
+        const open = inTab();
+        if (open) return open;
+        let file;
+        try {
+            file = await runAsyncStep(target, () => apiClient.file(path));
+        } catch (err) {
+            return { problem: lspActFailure(label, err) };
+        }
+        // It can have been opened meanwhile, or the window has gone.
+        const opened = file && inTab();
+        if (opened || !file) return opened || { problem: lspActMovedText(label) };
+        const { text, eol } = DOC.splitDiskText(file.content);
+        // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
+        if (file.binary === true || text.includes(LSP_ACT_INVALID_TEXT)) return { problem: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
+        return { text, eol, sha: typeof file.sha === 'string' ? file.sha : undefined };
+    }
+
+    // The same action for the files as they are now. Unsaved text is saved first; without that the server does not know it.
+    async function lspActAgain(target, moved, again) {
+        const tabs = moved.filter(({ why }) => why === 'unsaved').map(({ file }) => runWithInstance(target, () => lspActOpenTab(file.path))).filter(Boolean);
+        const here = sameWorkspace(target);
+        const saved = await Promise.all(tabs.map(tab => saveForGood(target, tab)));
+        if (!here()) return;
+        runWithInstance(target, () => {
+            if (!saved.every(Boolean)) {
+                showUnsavedTabs(tabs.filter((tab, index) => !saved[index]));
+                return;
+            }
+            lspNotifyFilesChanged(moved.map(({ file }) => ({ path: file.path, type: 2 })));
+            again();
+        });
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/lsp-apply.js */
     // Changes that a language server sends, for a rename or a quick fix: first a dialog that lists the files, then one applier.
     // Open tabs change in their editor as one step that can be undone and stay unsaved; closed files are read and written
-    // through the file API. The pure helpers are in lsp-edits.js.
+    // through the file API. All of them, or none when one is not the version any more that the change was worked out for, see
+    // lsp-versions.js. The pure helpers are in lsp-edits.js.
 
-    // Lists the files of an edit with their change counts before anything is applied, and after Apply the files that
-    // failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
-    // options: { title, files, skipped } for the preview, or { title, result: { summary, note, failures } }.
-    // Returns { decision, showResult, close }; decision resolves to true on Apply.
+    // Lists the files of an edit with their change counts before anything is applied, those that have changed since, and after
+    // Apply the files that failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
+    // options: { title, files, skipped, moved, again } for the preview, or { title, result: { summary, note, failures } }.
+    // Returns { decision, showMoved, showResult, close, isClosed }; decision resolves to true on Apply, to 'again' when the user wants
+    // the change worked out anew. showMoved(moved) shows the preview once more and returns the next decision.
     function lspActDialog(target, options) {
         const settings = options || {};
         const title = settings.title
@@ -54763,7 +55827,8 @@
         let closed = false;
         let unregister = () => {};
         let resolveDecision = () => {};
-        const decision = new Promise(resolve => { resolveDecision = resolve; });
+        const nextDecision = () => new Promise(resolve => { resolveDecision = resolve; });
+        const decision = nextDecision();
         const onKey = event => {
             if (event.key !== 'Escape' || mode === 'busy') return;
             event.preventDefault();
@@ -54775,6 +55840,7 @@
             closed = true;
             resolveDecision(false);
             unregister();
+            target.questions.delete(close);
             overlay.removeEventListener('keydown', onKey);
             layer.release();
         }
@@ -54789,34 +55855,52 @@
             ${body}
             <div class="cs-modal-actions">${actions}</div>
         </div>`;
-        function showPreview() {
+        // moved: files that are something else now. Then there is nothing to apply, only to begin again.
+        function showPreview(moved) {
             const files = settings.files || [];
+            const unfit = new Map(moved.map(({ file, why }) => [file.path, why]));
             const skipped = settings.skipped || [];
             const total = files.reduce((sum, file) => sum + file.count, 0);
-            const rows = files.slice(0, LSP_ACT_MAX_DIALOG_FILES).map(file => {
+            const rows = files.slice().sort((a, b) => unfit.has(b.path) - unfit.has(a.path)).slice(0, LSP_ACT_MAX_DIALOG_FILES).map(file => {
                 const open = runWithInstance(target, () => !!lspActOpenTab(file.path));
-                const where = open
-                    ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
+                const where = unfit.has(file.path) ? (unfit.get(file.path) === 'unsaved' ? tr('codeStudio.lspMovedUnsaved', 'not saved yet') : tr('codeStudio.lspMovedFile', 'changed since'))
+                    : open ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
                     : tr('codeStudio.lspPreviewDisk', 'written to disk');
-                return `<li><span class="cs-lsp-dialog-path" title="${esc(file.path)}">${esc(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
+                return `<li${unfit.has(file.path) ? ' class="is-moved"' : ''}><span class="cs-lsp-dialog-path" title="${esc(file.path)}">${esc(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
             }).join('') + (files.length > LSP_ACT_MAX_DIALOG_FILES
                 ? `<li class="cs-lsp-dialog-more">${esc(lspActMoreText(files.length - LSP_ACT_MAX_DIALOG_FILES))}</li>`
                 : '');
             const skippedPart = skipped.length
                 ? `<p class="cs-lsp-dialog-note">${esc(tr('codeStudio.lspPreviewSkipped', 'These parts are not applied:'))}</p>${list(skipped, 'cs-lsp-dialog-skipped', LSP_ACT_MAX_DIALOG_SKIPPED)}`
                 : '';
+            const movedPart = moved.length ? `<p class="cs-lsp-dialog-note is-moved" role="alert">${csIcon('warning', 14)}<span>${esc(lspActMovedNote(moved, !!settings.again))}</span></p>` : '';
+            const saves = moved.some(({ why }) => why === 'unsaved');
+            const go = !moved.length ? `<button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                : !settings.again ? ''
+                : `<button type="button" class="cs-btn is-primary" data-lsp-again>${csIcon('refresh', 14)}<span>${esc(saves ? tr('codeStudio.lspAgainSave', 'Save and work out again') : tr('codeStudio.lspAgain', 'Work out again'))}</span></button>`;
             overlay.innerHTML = frame(
-                `<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
-                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button><button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                `${movedPart}<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
+                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>${go}`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
-            const apply = overlay.querySelector('[data-lsp-apply]');
-            apply.addEventListener('click', () => {
-                mode = 'busy';
-                overlay.querySelectorAll('button').forEach(button => { button.disabled = true; });
-                resolveDecision(true);
-            });
+            const agree = (hook, answer) => {
+                const button = overlay.querySelector(hook);
+                if (button) button.addEventListener('click', () => {
+                    mode = 'busy';
+                    overlay.querySelectorAll('button').forEach(item => { item.disabled = true; });
+                    resolveDecision(answer);
+                });
+            };
+            agree('[data-lsp-apply]', true);
+            agree('[data-lsp-again]', 'again');
             layer.focus();
+        }
+        function showMoved(moved) {
+            if (closed) return Promise.resolve(false);
+            mode = 'preview';
+            const next = nextDecision();
+            showPreview(moved);
+            return next;
         }
         function showResult(result) {
             if (closed) return;
@@ -54833,21 +55917,33 @@
             layer.focus();
         }
         runWithInstance(target, () => { unregister = registerDisposer(close); });
+        close.asks = () => mode === 'preview';
+        target.questions = target.questions || new Set();
+        target.questions.add(close); // It goes with the workspace, see cancelQuestions().
         overlay.addEventListener('keydown', onKey);
         overlay.addEventListener('mousedown', event => {
             if (event.target === overlay && mode !== 'busy') close();
         });
         if (settings.result) showResult(settings.result);
-        else showPreview();
-        return { decision, showResult, close };
+        else showPreview(settings.moved || []);
+        return { decision, showMoved, showResult, close, isClosed: () => closed };
+    }
+
+    // One sentence for all: the list below says which files it is.
+    function lspActMovedNote(moved, canRepeat) {
+        const text = moved.every(({ why }) => why === 'unsaved')
+            ? countedText('codeStudio.lspUnsavedNote', ['1 file has text that is not saved, and the language server does not know it. Nothing was written.', '', '{{count}} files have text that is not saved, and the language server does not know it. Nothing was written.'], moved.length, 0)
+            : countedText('codeStudio.lspMovedNote', ['1 file has changed since this was worked out, so the places do not fit any more. Nothing was written.', '', '{{count}} files have changed since this was worked out, so the places do not fit any more. Nothing was written.'], moved.length, 0);
+        return canRepeat ? text : `${text} ${tr('codeStudio.lspStartAgain', 'Start it once more.')}`;
     }
 
     // --- WorkspaceEdit applier ---
 
-    // Applies a WorkspaceEdit. options: { mode: 'rename' | 'fix' | 'server', title, originPath, docsBefore, focusView }.
+    // Applies a WorkspaceEdit. options: { mode: 'rename' | 'fix' | 'server', title, originPath, docsBefore, focusView, again }.
     // A rename always shows the preview. Other edits show it when they touch another file than originPath (the file
-    // the user is in) or carry parts that cannot be applied. A server edit applies directly only with allowDirect
-    // (a command the user started is in flight). Resolves to { applied, cancelled, reason }.
+    // the user is in), carry parts that cannot be applied, or do not fit any more. A server edit applies directly only with
+    // allowDirect (a command the user started is in flight). again() starts the same anew for the files as they are then.
+    // Resolves to { applied, cancelled, reason }.
     async function lspActApplyWorkspaceEdit(target, edit, options) {
         const settings = options || {};
         if (!canWrite(target)) {
@@ -54859,7 +55955,8 @@
             return { applied: false, reason: 'Another edit is being applied.' };
         }
         const { workspaceId } = target;
-        const here = sameWorkspace(target);
+        const ask = requestsOf(target);
+        const { here } = ask;
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
         if (!plan.files.length) {
@@ -54873,22 +55970,41 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoChanges', 'Nothing to change.')));
             return { applied: true };
         }
-        const direct = settings.mode !== 'rename' && (settings.mode !== 'server' || settings.allowDirect === true) && !skipped.length && plan.files.length === 1
-            && !!settings.originPath && plan.files[0].path === settings.originPath;
         target.lspActBusy = true;
         let dialog = null;
         let report;
         try {
-            if (!direct) {
-                dialog = runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', files: plan.files, skipped }));
-                const confirmed = await dialog.decision;
-                if (!confirmed || !canWrite(target)) {
+            let { moved, now } = await lspActKeepVersions(target, plan.files, settings, here);
+            // What cannot be read or written at all stands in the preview, not in the message after half of it.
+            const files = plan.files.filter(({ base }) => !base.problem);
+            skipped.push(...plan.files.filter(({ base }) => base.problem).map(({ base }) => base.problem));
+            const direct = settings.mode !== 'rename' && (settings.mode !== 'server' || settings.allowDirect === true) && !skipped.length && files.length === 1
+                && !!settings.originPath && files[0].path === settings.originPath;
+            if (!files.length) {
+                runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result: { summary: tr('codeStudio.lspResultNone', 'Nothing was changed.'), failures: skipped } }));
+                return { applied: false, reason: skipped.join('\n') };
+            }
+            if (!direct || moved.length) {
+                dialog = runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', files, skipped, moved, again: settings.again }));
+                let decision = await dialog.decision;
+                // While the user reads, somebody else can write. Nothing goes to the disk before all files were looked at.
+                while (decision === true && canWrite(target)) {
+                    ({ moved, now } = await lspActCompareVersions(target, files, here));
+                    if (!moved.length) break;
+                    decision = await dialog.showMoved(moved);
+                }
+                if (decision !== true || !canWrite(target)) {
                     dialog.close();
-                    if (confirmed && isLiveInstance(target)) runWithInstance(target, () => flashStatus(lspActReadOnlyText()));
-                    return { applied: false, cancelled: true, reason: 'The user cancelled the edit.' };
+                    if (decision === 'again') setTimeout(() => lspActAgain(target, moved, settings.again), 0); // After this one has ended.
+                    else if (decision && isLiveInstance(target)) runWithInstance(target, () => flashStatus(lspActReadOnlyText()));
+                    return { applied: false, cancelled: true, reason: moved.length ? 'The files have changed since the edit was computed.' : 'The user cancelled the edit.' };
                 }
             }
-            report = await lspActApplyFiles(target, plan.files, settings, here);
+            report = await lspActApplyFiles(target, ask, files, now);
+        } catch (err) {
+            if (dialog) dialog.close();
+            if (err.code !== 'workspace_changed') throw err;
+            return { applied: false, reason: 'Another workspace is open now.' };
         } finally {
             target.lspActBusy = false;
         }
@@ -54901,18 +56017,18 @@
     }
 
     // Files one after the other: one file's failure never stops the others, and what was applied stays applied. Only a change
-    // of the workspace stops the rest.
-    async function lspActApplyFiles(target, files, settings, here) {
+    // of the workspace stops the rest. now: the versions that were just compared.
+    async function lspActApplyFiles(target, ask, files, now) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
         for (const file of files) {
             const label = searchResultLabel(file.path);
-            if (!here()) {
+            if (!ask.here()) {
                 report.failures.push(lspActMovedText(label));
                 continue;
             }
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings, here);
+                outcome = await lspActApplyFile(target, ask, file, label, now.get(file.path));
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -54932,53 +56048,35 @@
         return label + ': ' + tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.');
     }
 
-    // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
-    // write when something else changed the file in between.
-    async function lspActApplyFile(target, file, label, settings, here) {
+    // An open tab takes the change in its buffer, also one that was opened a moment ago. A closed file is written back; the
+    // server refuses that when something else has changed it since it was compared.
+    async function lspActApplyFile(target, ask, file, label, version) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
-        if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
-        let read;
-        try {
-            read = await runAsyncStep(target, () => apiClient.file(file.path));
-        } catch (err) {
-            return { ok: false, message: lspActFailure(label, err) };
-        }
-        if (!here()) return { ok: false, message: lspActMovedText(label) };
-        // A tab opened while the file was read takes the change in its buffer instead.
-        const opened = runWithInstance(target, () => lspActOpenTab(file.path));
-        if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
-        // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
-        const disk = DOC.splitDiskText(read && read.content);
-        if (!read || read.binary === true || disk.text.includes(LSP_ACT_INVALID_TEXT)) {
-            return { ok: false, message: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
-        }
+        if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label));
+        const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
+        if (version.tab) return stale; // It was closed just now.
         let next;
         try {
-            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(disk.text, file.batches).text, disk.eol);
+            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(version.text, file.batches).text, version.eol);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await runAsyncStep(target, () => putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined));
+            await SURELY.write(ask, file.path, next, { sha: version.sha });
         } catch (err) {
-            if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
-            return { ok: false, message: lspActFailure(label, err) };
+            if (err.code === 'workspace_changed') return err.sent ? { ok: true, buffer: false } : { ok: false, message: lspActMovedText(label) };
+            return DOC.saveErrorKind(err) === 'file_changed' ? stale : { ok: false, message: lspActFailure(label, err) };
         }
         return { ok: true, buffer: false };
     }
 
-    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save. A tab that is not
-    // on screen is refused while it has unsaved changes: the server may have computed the edit on the saved file.
-    function lspActApplyToTab(tab, file, label, settings) {
+    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save.
+    function lspActApplyToTab(tab, file, label) {
         if (!canWrite()) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
-        const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
-        if (tab.pathMutation) return stale;
-        if (settings.docsBefore && settings.docsBefore.has(tab) && !lspActSameDoc(settings.docsBefore.get(tab), lspActDocKey(tab))) return stale;
+        const text = lspActDocKey(tab);
+        if (lspActWhyMoved(file, { tab, text })) return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
         try {
-            if (tab.modified && !lspActLiveView(tab)) {
-                return { ok: false, message: tr('codeStudio.lspFailHiddenUnsaved', '{{path}}: unsaved changes in a hidden tab; save it and try again', { path: label }) };
-            }
             const plan = CodeStudioLSPEdits.planTextEdits(editorValue(tab), file.batches);
             if (plan.steps.length) applyTabChanges(tab, lspActChanges(tab, plan), 'input.lsp');
             return { ok: true, buffer: true };
@@ -55007,7 +56105,7 @@
             : '';
         if (report.failures.length) {
             const result = { summary, note, failures: report.failures };
-            if (dialog) dialog.showResult(result);
+            if (dialog && !dialog.isClosed()) dialog.showResult(result);
             else lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result });
             return;
         }
@@ -55273,9 +56371,12 @@
     // Rename a symbol (F2 in the editor; F2 in the file tree still renames files): a small box at the symbol, then the preview
     // of lsp-apply.js.
 
-    async function lspActRename(view) {
+    // again: { from, to } when a file has changed since the last answer. The cursor has moved along with the text, so the symbol
+    // is still there; the new name is known.
+    async function lspActRename(view, again = null) {
         const target = state;
         const ctx = lspActContext(view);
+        if (again && (!ctx || !view.dom.isConnected)) lspActSymbolMoved(again.from);
         if (!ctx) return;
         if (!canWrite(target)) {
             flashStatus(lspActReadOnlyText());
@@ -55319,7 +56420,11 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.')));
             return;
         }
-        const newName = await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
+        if (again && current !== again.from) {
+            runWithInstance(target, () => lspActSymbolMoved(again.from));
+            return;
+        }
+        const newName = again ? again.to : await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
         if (!newName || newName === current || !isLiveInstance(target) || !view.dom.isConnected || view.state.doc !== doc) return;
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
         runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
@@ -55341,8 +56446,13 @@
             title: tr('codeStudio.lspPreviewRename', 'Rename {{from}} to {{to}}', { from: current, to: newName }),
             originPath: ctx.path,
             docsBefore,
-            focusView: view
+            focusView: view,
+            again: () => lspActStart(view, () => lspActRename(view, { from: current, to: newName })) || lspActSymbolMoved(current)
         }));
+    }
+
+    function lspActSymbolMoved(name) {
+        showNotice({ tone: 'warning', text: tr('codeStudio.lspSymbolMoved', '{{name}} is no longer at the cursor', { name }), detail: tr('codeStudio.lspSymbolMovedHint', 'Nothing was changed. Go to the name and rename it there.') });
     }
 
     // The new name goes into a small box at the symbol: Enter renames, Escape or a click elsewhere cancels.
@@ -55470,7 +56580,8 @@
             return;
         }
         if (!view.dom.isConnected) return;
-        const run = Object.assign({}, ctx, { client, view, docsBefore });
+        const again = () => lspActStart(view, () => lspActQuickFixes(view, wholeLine ? pos : view.state.selection.main.head, wholeLine));
+        const run = Object.assign({}, ctx, { client, view, docsBefore, again });
         runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, line.number, action => {
             let pending;
             try {
@@ -55529,7 +56640,8 @@
                 title: item.title,
                 originPath: ctx.path,
                 docsBefore: ctx.docsBefore,
-                focusView: ctx.view
+                focusView: ctx.view,
+                again: ctx.again
             }));
             if (!outcome.applied) return;
         }
@@ -57597,6 +58709,15 @@
         return { checkpoint: { ...checkpoint, state: answer.state === 'restored' ? 'restored' : checkpoint.state, files }, failed: codes };
     }
 
+    // The answer of a reset that got lost, made up from the checkpoint as it is now: null when nothing of it has happened. rows:
+    // the files that were meant, which were all open before.
+    function answerFromLook(rows, now) {
+        const back = new Set(now.files.filter(file => file.restored).map(file => file.path));
+        const restored = rows.filter(file => back.has(file.path)).map(file => file.path);
+        if (!restored.length && now.state !== 'restored') return null;
+        return { state: now.state, restored, failed: rows.filter(file => file.restorable && !back.has(file.path)).map(({ path }) => ({ path, code: 'timeout' })) };
+    }
+
     // The folder of a file when its name does not say which one it is: a hidden folder, and a name that others have as well.
     // paths: all that are shown with it, relative to the workspace like this one.
     function folderFor(path, paths = []) {
@@ -57619,7 +58740,7 @@
     }
 
     return {
-        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, folderFor, isLost, touchedBy
+        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, answerFromLook, folderFor, isLost, touchedBy
     };
 });
 
@@ -61092,6 +62213,8 @@
         const ask = requestsOf(target);
         const { workspaceId } = target;
         const body = { ...(all ? {} : { paths: rows.map(file => file.path) }), ...(force ? { force: true } : {}) };
+        const at = runsNow();
+        const replaced = force ? rows.filter(file => file.stale).map(file => knownFile(file.path)) : [];
         beginCheckpointWork(entry, 'reset');
         const end = beginReset(workspaceId); // From here on no turn begins, so one that is not there now does not come either.
         let answer = null;
@@ -61099,7 +62222,13 @@
         let working = null;
         try {
             working = await findAuraAtWork(workspaceId);
-            if (!working) answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
+            if (!working) {
+                answer = await askSurely(ask, () => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) }), async () => {
+                    const now = CHECKPOINT_MODEL.readCheckpoint(await ask(() => api(checkpointURL(entry.id))));
+                    const landed = now && CHECKPOINT_MODEL.answerFromLook(rows, now);
+                    return landed && { ...landed, ...await keptSince(ask, replaced.filter(({ path }) => landed.restored.includes(path)), at) };
+                }) || {};
+            }
         } catch (err) {
             failure = err;
             if (AURA_IN_THE_WAY.includes(err.code)) await findAuraAtWork(workspaceId); // Whoever it is can be stopped.
@@ -61724,7 +62853,7 @@
         const add = (key, text, more) => lines.push({ key, text, ...more });
         const again = trouble && trouble.again && { label: tr('codeStudio.tryAgain', 'Try again'), run: trouble.again };
         if (trouble && trouble.error) {
-            const lost = CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status;
+            const lost = trouble.error.code !== 'answer_lost' && (CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status);
             const why = errorText(trouble.error);
             const says = why.includes(hostOrContainerText()); // "No connection to dev@host" needs nothing in front of it.
             add('trouble', [lost && !says ? tr('codeStudio.changesLost', 'The connection is lost.') : '', why].filter(Boolean).join(' '), { tone: 'warning', action: again });
@@ -63207,8 +64336,12 @@
             return;
         }
         const before = draft.text;
+        const place = placeOf(target, state.gitRepository === draft.repository ? ['repository', 'branch'] : []);
         if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
-        if (!isLiveInstance(target) || draft.job) return;
+        // In another repository the draft keeps its own, and the answer names the branch that was read.
+        const moved = PLACE.movedOn(place, placeNow(target));
+        if (moved === 'branch') runWithInstance(target, () => showNotice({ text: pullOtherBranch(draft), tone: 'warning' }));
+        if ((moved && moved !== 'repository') || draft.job) return;
         const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
         // The answer names the branch as the server of the project does. That is no sign that Aura has read another one, but
         // somebody who has switched meanwhile is.
@@ -63260,6 +64393,11 @@
         showNotice({
             text: tr('codeStudio.pullReplaced', 'Aura has written title and text anew'), actions: [{
                 id: 'pull-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    if (draft.job || pullIsOwn(draft)) {
+                        const why = draft.job ? tr('codeStudio.pullWritesAgain', 'Aura is writing title and text once more.') : tr('codeStudio.pullTypedSince', 'You have changed the new text since.');
+                        showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: why, tone: 'warning' });
+                        return;
+                    }
                     draft.text = before;
                     pullChanged(draft);
                 }
@@ -67114,7 +68252,6 @@ chmod +x "$file"
     const RUNS_LOST_LOOKS_MS = [150, 900, 2500];  // after a start or a stop whose answer never came
     const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
     const RUNS_OURS_MAX = 64;
-    const LOST = window.CodeStudioLostAnswer;
     const runBooks = new Map();                  // The id of the workspace and its runs
     let runClock = 0;                            // How far the clock of the server is ahead
 
@@ -78770,14 +79907,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to.
    A sentence is a label { key, text, vars } for tr(), as in run-codes.js. The server has the last word: these are its rules
    (code_studio_templates/templates.go, codeStudioNewFolderPath), and ui/code_studio_templates_contract_test.go compares them.
-   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog, behind lost-answer.js)
-   and under node. */
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioLostAnswer, root && root.CodeStudioLimits);
+    const api = factory(root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, (LOST, SERVER) => {
+})(typeof window !== 'undefined' ? window : null, SERVER => {
     'use strict';
 
     const NAME_MAX = 49;
@@ -78913,12 +80049,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return template && template.app ? 'name' : 'folder';
     }
 
-    // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
-    function isUnsure(err) {
-        return LOST.isLost(err) || !!(err && err.body && err.body.may_have_changed);
-    }
-
-    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError };
 });
 
 ;
@@ -79848,7 +80979,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (err.sent && err.answer) showNotice({ text: tr('codeStudio.projectElsewhere', '{{name}} was created in the other workspace.', { name: project.name }), tone: 'success' });
                 return;
             }
-            if (PROJECT_DIALOG.isUnsure(err) && await lookForProject(err, project)) return;
+            if (LOST.isLost(err) && await lookForProject(err, project)) return;
             if (isLiveInstance(instance)) runWithInstance(instance, () => sayRefused(err, project));
         }
 
@@ -80526,6 +81657,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const choose = quiet ? () => false : holdRunChoice(name, { waits: true });
         try {
             filesChangedOnDisk([projectPath(folder)]);
+            windowsOnWorkspace(instance.workspaceId).forEach(lookForGitRepositories);
             const files = open.length ? open : await projectReadme(folder);
             if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
             if (!here()) return;

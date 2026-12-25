@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: serwer wysłał nieprawidłową zmianę",
   "codeStudio.lspFailStale": "{{path}}: zmieniono w trakcie pracy serwera językowego",
   "codeStudio.lspFailEdits": "{{path}}: serwer wysłał nakładające się zmiany lub zmiany poza zakresem",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: niezapisane zmiany w ukrytej karcie; zapisz ją i spróbuj ponownie",
   "codeStudio.previewTitle": "Podgląd",
   "codeStudio.previewOpenTab": "Podgląd: otwórz w karcie przeglądarki",
   "codeStudio.previewOpenMenu": "Otwórz podgląd",

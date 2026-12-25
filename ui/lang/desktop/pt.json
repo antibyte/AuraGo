@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: o servidor enviou uma alteração inválida",
   "codeStudio.lspFailStale": "{{path}}: alterado enquanto o servidor de linguagem trabalhava",
   "codeStudio.lspFailEdits": "{{path}}: o servidor enviou alterações sobrepostas ou fora do intervalo",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: alterações por guardar num separador oculto; guarde-o e tente novamente",
   "codeStudio.previewTitle": "Pré-visualização",
   "codeStudio.previewOpenTab": "Pré-visualização: abrir num separador do navegador",
   "codeStudio.previewOpenMenu": "Abrir pré-visualização",

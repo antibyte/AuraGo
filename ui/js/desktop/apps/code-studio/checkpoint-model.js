@@ -147,6 +147,15 @@
         return { checkpoint: { ...checkpoint, state: answer.state === 'restored' ? 'restored' : checkpoint.state, files }, failed: codes };
     }
 
+    // The answer of a reset that got lost, made up from the checkpoint as it is now: null when nothing of it has happened. rows:
+    // the files that were meant, which were all open before.
+    function answerFromLook(rows, now) {
+        const back = new Set(now.files.filter(file => file.restored).map(file => file.path));
+        const restored = rows.filter(file => back.has(file.path)).map(file => file.path);
+        if (!restored.length && now.state !== 'restored') return null;
+        return { state: now.state, restored, failed: rows.filter(file => file.restorable && !back.has(file.path)).map(({ path }) => ({ path, code: 'timeout' })) };
+    }
+
     // The folder of a file when its name does not say which one it is: a hidden folder, and a name that others have as well.
     // paths: all that are shown with it, relative to the workspace like this one.
     function folderFor(path, paths = []) {
@@ -169,6 +178,6 @@
     }
 
     return {
-        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, folderFor, isLost, touchedBy
+        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, answerFromLook, folderFor, isLost, touchedBy
     };
 });

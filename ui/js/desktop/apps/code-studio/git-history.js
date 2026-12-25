@@ -501,8 +501,10 @@
             }
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+            const { error } = state.gitReview.found;
+            if (error) return { kind: 'page', failed: true, title: gitNoneText(), text: errorText(error), action: { ...again, run: refreshGitView } };
             return {
-                kind: 'page', title: tr('codeStudio.gitNone', 'This folder has no repository yet'), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
+                kind: 'page', title: gitNoneText(), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }
             };
         }

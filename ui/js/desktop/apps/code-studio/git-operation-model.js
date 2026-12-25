@@ -55,13 +55,42 @@
 
     // What was begun in this window, until it has ended. A cherry-pick or a revert of several commits is one request for each.
     //   name    what is merged, or what the branch is moved to
+    //   branch  the one it was begun on. The commits still to come are for this one, whatever is checked out later
     //   start   the commit before all of it, '' when it was begun elsewhere
     //   head    the commit after the last step
     //   rest    the commits that are still to come: { hash, subject, parent }; the first one is the next
     //   made, empty, left   how many became a commit, had nothing to add and were left out
     //   alone   nobody else has made a commit in between, so everything after start belongs to it
-    function newCourse({ kind, name = '', head, rest = [], started = true }) {
-        return { kind, name, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true };
+    //   waits   one of its steps has stopped and waits
+    function newCourse({ kind, name = '', branch = '', head, rest = [], started = true }) {
+        return { kind, name, branch, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true, waits: false };
+    }
+
+    // Does what waits belong to this course? Somebody can have ended its step in the terminal and begun another one of the same
+    // kind. While a merge, a cherry-pick or a revert waits, the last commit is still the one from before it.
+    function isOf(course, running, branch) {
+        if (!course || !course.waits || !running || course.kind !== running.kind) return false;
+        return course.kind === 'rebase' || (running.head === course.head && branch === course.branch);
+    }
+
+    // Is what waits now still what somebody was asked about? Two merges can begin at the same commit.
+    function sameOperation(a, b) { return !!a && !!b && ['kind', 'message', 'head', 'branch', 'step', 'steps'].every(part => a[part] === b[part]); }
+
+    // The answer to a request got lost, and this is what the repository shows since: { running, branch, log }, before: the last
+    // commit and what waited at the time of the request. Resolves to an answer for noteStep(), or null when nothing has happened.
+    function answerAfterLoss(course, { action }, before, { running, branch, log }) {
+        const head = log[0] ? log[0].hash : '';
+        const moved = head !== before.head;
+        if (running && running.kind === course.kind) {
+            const goesOn = action === 'start' || (action !== 'abort' && !sameOperation(running, before.running));
+            return goesOn ? { result: 'conflicts', operation: running.kind, head: running.head || head, conflicts: running.conflicts } : null;
+        }
+        if (running || (course.kind !== 'rebase' && branch !== course.branch)) return null;
+        if (action === 'abort') return { result: 'done', operation: '', head };
+        // A commit that was made has the one from before right below it.
+        const isChain = course.kind === 'cherry-pick' || course.kind === 'revert';
+        if (moved) return isChain && !(log[1] && log[1].hash === before.head) ? null : { result: 'done', operation: '', head };
+        return action === 'start' ? null : { result: action === 'skip' ? 'done' : 'nothing', operation: '', head };
     }
 
     function nextStep({ rest }) {
@@ -83,6 +112,7 @@
         course.head = head;
         if (action === 'start') course.rest = course.rest.slice(1);
         if (action === 'abort') course.rest = [];
+        course.waits = !!operation;
         if (operation) return;
         if (result === 'nothing') course.empty += 1;
         else if (action === 'skip' && !moved) course.left += 1;
@@ -98,5 +128,5 @@
         return !!text && text !== String(prepared || '').trim();
     }
 
-    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, nextStep, atHead, noteStep, wayBack, ownMessage };
+    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, isOf, sameOperation, answerAfterLoss, nextStep, atHead, noteStep, wayBack, ownMessage };
 });

@@ -62,7 +62,12 @@
                     await runWithInstance(target, () => gitMutation(label, () => execute().then(result => { answer = result || {}; }, err => { failure = err; })));
                     view.busy = false;
                     box.removeAttribute('aria-busy');
-                    if (failure && box.isConnected) view.say(runWithInstance(target, () => errorText(failure)));
+                    if (failure && box.isConnected) {
+                        // Without an answer nobody knows what became of it, but the list does.
+                        const lost = LOST.isLost(failure);
+                        if (lost) await view.load();
+                        view.say(runWithInstance(target, () => (lost ? tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.') : errorText(failure))));
+                    }
                     return failure ? null : answer;
                 };
                 runWithInstance(target, () => {

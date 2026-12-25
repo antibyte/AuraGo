@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: सर्वर ने अमान्य बदलाव भेजा",
   "codeStudio.lspFailStale": "{{path}}: भाषा सर्वर के काम करते समय बदल गई",
   "codeStudio.lspFailEdits": "{{path}}: सर्वर ने ओवरलैप होने वाले या सीमा से बाहर के बदलाव भेजे",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: छिपे टैब में बिना सहेजे बदलाव हैं; उसे सहेजें और फिर से कोशिश करें",
   "codeStudio.previewTitle": "पूर्वावलोकन",
   "codeStudio.previewOpenTab": "पूर्वावलोकन: ब्राउज़र टैब में खोलें",
   "codeStudio.previewOpenMenu": "पूर्वावलोकन खोलें",

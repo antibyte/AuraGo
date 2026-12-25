@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: de server stuurde een ongeldige wijziging",
   "codeStudio.lspFailStale": "{{path}}: gewijzigd terwijl de taalserver bezig was",
   "codeStudio.lspFailEdits": "{{path}}: de server stuurde overlappende wijzigingen of wijzigingen buiten het bestand",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: niet-opgeslagen wijzigingen in een verborgen tabblad; sla het op en probeer het opnieuw",
   "codeStudio.previewTitle": "Voorbeeld",
   "codeStudio.previewOpenTab": "Voorbeeld: in browsertabblad openen",
   "codeStudio.previewOpenMenu": "Voorbeeld openen",

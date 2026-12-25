@@ -1,7 +1,8 @@
 /* A request whose answer never came. The server may have carried it out all the same, so "it did not work" would be a guess: who
    sent it looks first at what the server has now.
-     isLost(err)                 nobody knows whether it was carried out: the connection broke off, something between here and
-                                 AuraGo has given up waiting, or the answer was cut off. False for every refusal
+     isLost(err)                 the one rule for this: nobody knows whether it was carried out. The connection broke off, something
+                                 on the way has given up waiting, the answer was cut off, or it says so itself (may_have_changed).
+                                 False for every refusal, and when the workspace was never reached
      requestId(bytes)            the name of one start, from 16 random bytes. A server that knows it gives the same run for it
                                  when the browser or the user sends the start again
      ownStart(runs, sent)        the runs of the list that this start has made: { run, twins }, or null. sent: { request, known,
@@ -16,13 +17,16 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const GAVE_UP = [408, 502, 504];                      // a proxy, without a word of AuraGo
-    const UNKNOWN = ['workspace_timeout', 'answer_unreadable'];
+    const GAVE_UP = [408, 502, 503, 504];                 // a proxy, without a word of AuraGo
+    const UNKNOWN = ['workspace_timeout', 'timeout', 'git_timeout', 'ssh_connection_lost', 'connection_lost', 'answer_unreadable', 'bad_gateway', 'gateway_timeout'];
     const CLOCK_MS = 3000;                                // so much can lie between the clocks of the page and the server
 
     function isLost(err) {
-        if (!err || err.name === 'AbortError') return false;
-        return err.code ? UNKNOWN.includes(err.code) : !err.status || GAVE_UP.includes(err.status);
+        const { status, code, name, body } = err || {};
+        if (body && body.may_have_changed) return true;
+        if (code === 'workspace_unavailable') return status !== 503; // With 503 it was never reached.
+        if (code) return UNKNOWN.includes(code);
+        return status ? GAVE_UP.includes(status) : name === 'TypeError'; // fetch() without an answer; AbortError: given up here.
     }
 
     function requestId(bytes) { return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''); }

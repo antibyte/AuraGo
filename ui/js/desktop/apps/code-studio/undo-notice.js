@@ -134,7 +134,7 @@
         const { kept, lost } = model.readKept(...(answers || []));
         return {
             workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
-            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
+            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => SURELY.restore(ask, item)))
         };
     }
 
@@ -179,11 +179,9 @@
         }
         target.removals = target.removals.filter(item => item !== entry);
         // A window keeps its name while it changes to another workspace. The files belong to the workspace, not to the window.
-        const here = () => isLiveInstance(target) && target.workspaceId === entry.workspaceId;
-        const ask = async request => {
-            if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
-        };
+        // What came back is counted, whatever the window shows by then.
+        const here = sameWorkspace(target);
+        const ask = askingFrom(target, here, true);
         const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
         // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
@@ -213,8 +211,8 @@
     function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
         if (changed.length) lines.push(changedText(fileNames(changed)));
-        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
-        const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
+        if (failed.length) lines.push(failedFilesText(failed));
+        const text = !restored.length ? nothingDoneText(tr('codeStudio.undoNothing', 'Nothing was undone'), failed)
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
             : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
         showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
