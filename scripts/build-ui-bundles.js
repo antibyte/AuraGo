@@ -588,6 +588,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/publish.js',
       'ui/js/desktop/apps/code-studio/tools-view.js',
       'ui/js/desktop/apps/code-studio/missing-bar.js',
+      'ui/js/desktop/apps/code-studio/tools-list-model.js',
       'ui/js/desktop/apps/code-studio/start-model.js',
       'ui/js/desktop/apps/code-studio/start.js',
       'ui/js/desktop/apps/code-studio/start-lists.js',

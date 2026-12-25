@@ -5,20 +5,56 @@ const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
 const M = pureModel('tools-model.js');
-const project = more => ({ dir: 'shop', kinds: ['node'], manifests: ['package.json'], manager: 'pnpm', locks: [], packages: 'missing', environment: '', dependencies: ['vite'], ...more });
-const python = more => project({ kinds: ['python'], manifests: ['requirements.txt'], manager: '', packages: '', ...more });
+const project = more => ({ dir: 'shop', kinds: ['node'], manifests: ['package.json'], manager: 'pnpm', locks: [], packages: 'missing', environment: '', dependencies: ['vite'], python: null, ...more });
+const python = more => project({ kinds: ['python'], manifests: ['requirements.txt'], manager: '', packages: '', dependencies: ['flask'], ...more });
+const toml = (...tables) => ({ name: '', scripts: [], dependencies: [], tables });
+const command = (tool, one) => M.remedyFor(tool, { project: one }).command;
+const say = (tool, context) => { const { text, action, command: line } = M.remedyFor(tool, context); return [text.key.replace('codeStudio.', ''), action, line].join(' ').trim(); };
 
 test('packages are installed with the manager of the project, in its folder', () => {
     const remedy = M.remedyFor('node-packages', { project: project() });
     assert.deepEqual([remedy.command, remedy.dir, remedy.action, remedy.offline], ['pnpm install', 'shop', 'install', false]);
     assert.equal(M.remedyFor('node-packages', { project: project(), network: false }).offline, true);
     assert.equal(M.remedyFor('node-packages', { project: project(), network: false, remote: true }).offline, false, 'the setting is about the local workspace');
+    // A clean installation would delete node_modules and refuse an edited package.json.
+    assert.equal(command('node-packages', project({ manager: 'npm', locks: ['package-lock.json'] })), 'npm install');
+    assert.equal(say('node-packages', { project: project({ packages: 'installed' }) }), 'toolPackagesAgain install pnpm install');
+});
+
+test('when the program that would install them is missing, that comes first', () => {
+    assert.equal(say('node-packages', { project: project({ manager: 'bun', locks: ['bun.lock'] }), tools: { bun: false } }), 'toolNotInImage');
+    assert.equal(say('node-packages', { project: project({ manager: 'npm' }), tools: { npm: false }, remote: true }), 'toolInstallServer');
+    assert.equal(say('python-packages', { project: python(), tools: { python3: false }, remote: true }), 'toolInstallServer');
+    assert.match(say('node-packages', { project: project(), tools: { npm: false } }), /^toolNodePackages install/, 'only the one it needs');
 });
 
 test('Python: an environment of its own, never the one of the system', () => {
-    assert.equal(M.remedyFor('python-packages', { project: python() }).command, 'python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt');
-    assert.equal(M.remedyFor('python-packages', { project: python({ manifests: ['pyproject.toml'], environment: 'venv' }) }).command, 'venv/bin/python -m pip install -e .');
-    assert.equal(M.remedyFor('pytest', { project: python() }).command, 'python3 -m venv .venv && .venv/bin/python -m pip install pytest');
+    const fresh = 'python3 -m venv .venv && .venv/bin/python ';
+    assert.equal(command('python-packages', python()), fresh + '-m pip install -r requirements.txt');
+    assert.equal(command('python-packages', python({ manifests: ['pyproject.toml'], python: toml('build-system', 'project') })), fresh + '-m pip install -e .');
+    assert.equal(command('python-packages', python({ manifests: ['pyproject.toml'], python: toml('tool.poetry', 'tool.poetry.dependencies') })), fresh + '-m pip install -e .');
+    // With both files the versions come from requirements.txt. The project itself is installed when it is a package.
+    assert.equal(command('python-packages', python({ manifests: ['pyproject.toml', 'requirements.txt'], python: toml('build-system', 'project') })), fresh + '-m pip install -r requirements.txt -e .');
+    assert.equal(command('python-packages', python({ manifests: ['pyproject.toml', 'requirements.txt'], python: toml('project', 'tool.black') })), fresh + '-m pip install -r requirements.txt');
+    // A list of packages without [build-system] is no package that pip could install.
+    const listed = command('python-packages', python({ manifests: ['pyproject.toml'], python: toml('project') }));
+    assert.ok(listed.startsWith(fresh + '-c "import subprocess, sys, tomllib;') && !listed.includes('-e .'), listed);
+    assert.doesNotMatch(listed.slice(listed.indexOf('"') + 1, -1), /["$`\\]/, 'one text for the shell');
+});
+
+test('Python: an environment that is there is only emptied when it is known to be broken', () => {
+    const pip = '{ venv/bin/python -m pip --version || venv/bin/python -m ensurepip; }';
+    assert.equal(command('python-packages', python({ environment: 'venv' })), pip + ' && venv/bin/python -m pip install -r requirements.txt');
+    assert.equal(say('pytest', { project: python({ environment: 'venv' }) }), `toolPytest install ${pip} && venv/bin/python -m pip install pytest`);
+    const broken = python({ environment: '.venv', brokenEnvironment: true });
+    assert.equal(M.missingPackages(broken), 'python');
+    assert.equal(say('python-packages', { project: broken }), 'toolPythonBroken install { .venv/bin/python -m pip --version || .venv/bin/python -m ensurepip || python3 -m venv --clear .venv; }'
+        + ' && .venv/bin/python -m pip install -r requirements.txt');
+});
+
+test('pytest does not take the place of the packages of the project', () => {
+    assert.equal(command('pytest', python()), 'python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m pip install pytest');
+    assert.equal(command('pytest', python({ dependencies: [] })), 'python3 -m venv .venv && .venv/bin/python -m pip install pytest');
 });
 
 test('what is missing in a project, only when it is certain', () => {
@@ -26,20 +62,41 @@ test('what is missing in a project, only when it is certain', () => {
         ['node', '', '', 'python', '', '', '']);
 });
 
+test('Rust: a pinned installer that is checked before it runs, for both kinds of computers', () => {
+    const { command: line, note, action, dir } = M.remedyFor('cargo', { setups: { cargo: M.RUST_SETUP }, project: project() });
+    assert.equal(action, 'install');
+    assert.equal(dir, 'shop');
+    assert.deepEqual([note.key, note.vars.download > 0, note.vars.space > note.vars.download], ['codeStudio.toolRustNote', true, true], 'the size is named before');
+    const steps = line.split('\n');
+    const at = text => steps.findIndex(step => step.includes(text));
+    assert.equal(steps[0], 'set -eu', 'the first step that fails ends it');
+    assert.ok(at('curl ') < at('sha256sum --check') && at('sha256sum --check') < at('chmod +x') && at('chmod +x') < at('-y --no-modify-path'));
+    assert.match(line, /static\.rust-lang\.org\/rustup\/archive\/1\.29\.4\/\$arch-unknown-linux-gnu\/rustup-init/);
+    assert.match(line, /x86_64\) arch=x86_64 sum=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 /);
+    assert.match(line, /arm64\) arch=aarch64 sum=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 /);
+    assert.match(line, /--profile minimal --component rustfmt,clippy --default-toolchain 1\.101\.0$/);
+    // Containers from before have no CARGO_HOME. The installer takes the home folder by itself.
+    assert.doesNotMatch(line, /CARGO_HOME|RUSTUP_HOME/);
+    assert.equal(say('cargo', { setups: { cargo: M.RUST_SETUP }, remote: true }), 'toolInstallServer', 'nothing is guessed about a server');
+    assert.equal(M.remedyFor('cargo', { setups: { cargo: M.RUST_SETUP }, network: false }).offline, true);
+});
+
 test('nothing is promised that does not work in this workspace, and never sudo', () => {
-    const say = (tool, context) => { const { text, action, command } = M.remedyFor(tool, context); return [text.key.replace('codeStudio.', ''), action, command].join(' ').trim(); };
     assert.equal(say('go'), 'toolNotInImage');
-    assert.equal(say('go', { outdated: true }), 'toolNewerImage renew');
-    assert.equal(say('go', { remote: true, outdated: true }), 'toolInstallServer');
-    assert.equal(say('wasbas_dev'), 'toolNewerImage renew');
+    assert.equal(say('go', { outdated: true }), 'toolNewerImage');
+    assert.equal(say('go', { outdated: true, renewable: true }), 'toolNewerImage renew');
+    assert.equal(say('go', { remote: true, outdated: true, renewable: true }), 'toolInstallServer');
+    assert.equal(say('wasbas_dev'), 'toolNewerImage', 'without a newer image there is nothing to press');
+    assert.equal(say('wasbas_dev', { renewable: true }), 'toolNewerImage renew');
     assert.equal(say('wasbas_dev', { remote: true }), 'toolWasbasSource');
     assert.equal(say('docker'), 'toolNoDocker');
     assert.equal(say('docker', { remote: true }), 'toolInstallServer');
     assert.equal(say('bun', { project: project() }), 'toolNpmWorks');
     assert.equal(say('bun', { project: project({ locks: ['bun.lock'] }) }), 'toolNotInImage');
-    assert.equal(say('cargo', { commands: { cargo: 'sh setup' } }), 'toolSetUp install sh setup');
+    const contexts = [true, false].flatMap(remote => [project(), python(), python({ environment: 'venv', brokenEnvironment: true }), python({ manifests: ['pyproject.toml'], python: toml('project') }), null]
+        .map(one => ({ remote, project: one, setups: { cargo: M.RUST_SETUP }, outdated: true, renewable: true })));
     for (const tool of [...Object.keys(M.TOOLS), 'node-packages', 'python-packages', 'new-thing']) {
-        for (const remote of [true, false]) assert.doesNotMatch(M.remedyFor(tool, { remote, project: project() }).command, /sudo/);
+        for (const context of contexts) assert.doesNotMatch(M.remedyFor(tool, context).command, /sudo|\bapt|\bdnf|\bapk\b/, tool);
     }
 });
 

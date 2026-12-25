@@ -1,6 +1,6 @@
 /* What to do when a tool or the packages of a project are missing. A remedy only names what really works in this kind of
    workspace, with the exact command; it runs after a click and as a run everybody sees. Texts are labels { key, text, vars }
-   as in run-model.js. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioToolsModel) and
+   as in run-model.js. What the tab says about each tool is in tools-list-model.js. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioToolsModel) and
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
@@ -28,49 +28,121 @@
         return Object.hasOwn(TOOLS, name) ? name : '';
     }
 
-    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no.
+    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. brokenEnvironment: a program of the environment
+    // could not be started, see missing-bar.js.
     function missingPackages(project) {
         if (!project) return '';
         if (project.packages === 'missing') return 'node';
-        return project.kinds.includes('python') && !project.environment && project.dependencies.length > 0 ? 'python' : '';
+        return project.kinds.includes('python') && (!project.environment || project.brokenEnvironment) && project.dependencies.length > 0 ? 'python' : '';
     }
 
-    // One program of the environment of a Python project; without one it is made first.
-    function pip(project, what) {
-        const environment = project && project.environment;
-        return `${environment ? '' : 'python3 -m venv .venv && '}${environment || '.venv'}/bin/python -m pip install ${what}`;
+    /* ---- The commands ---- */
+
+    // Always "install", also with a lock file. "npm ci" would delete node_modules first and refuse as soon as somebody has
+    // edited package.json, which is when most people press this button. "npm install" keeps to the lock file while it fits.
+    function nodeCommand(project) { return `${project && project.manager || 'npm'} install`; }
+
+    // A Python project gets an environment of its own; nothing goes into the Python of the system. One that is there stays: it
+    // only gets the pip it may lack, when uv has made it or a new image has brought another Python. It is emptied and made
+    // anew when its Python has not started before and does not start now either.
+    function environmentCommand(project) {
+        const folder = project && project.environment;
+        if (!folder) return 'python3 -m venv .venv';
+        const python = folder + '/bin/python';
+        return `{ ${python} -m pip --version || ${python} -m ensurepip${project.brokenEnvironment ? ` || python3 -m venv --clear ${folder}` : ''}; }`;
     }
+
+    // requirements.txt has the exact versions, so it wins. With [build-system] the project itself is a package: "-e ." installs
+    // it with all it needs, and its programs. Without, pip would have to guess what belongs to the package and often fails, so
+    // only the list in [project] is installed.
+    function pythonCommand(project) {
+        const python = `${project && project.environment || '.venv'}/bin/python`;
+        const tables = project && project.python ? project.python.tables : [];
+        const requirements = !!project && project.manifests.includes('requirements.txt');
+        const listed = tables.includes('project') && !tables.includes('build-system');
+        const install = what => `${environmentCommand(project)} && ${python} ${what}`;
+        if (requirements) return install(`-m pip install -r requirements.txt${tables.includes('build-system') ? ' -e .' : ''}`);
+        if (!listed) return install('-m pip install -e .');
+        return install(`-c "import subprocess, sys, tomllib; wanted = tomllib.load(open('pyproject.toml', 'rb'))['project'].get('dependencies'); `
+            + `sys.exit(subprocess.call([sys.executable, '-m', 'pip', 'install', '--', *wanted]) if wanted else 0)"`);
+    }
+
+    // An environment with pytest alone would look as if the packages of the project were there.
+    function pytestCommand(project) {
+        const first = missingPackages(project) === 'python' ? pythonCommand(project) : environmentCommand(project);
+        return `${first} && ${project && project.environment || '.venv'}/bin/python -m pip install pytest`;
+    }
+
+    // Rust for the home folder: the installer of one version, checked before it runs, with the parts Code Studio uses. rustup
+    // checks what it downloads by itself. A new version means new checksums, from the .sha256 file beside each installer.
+    const RUSTUP = {
+        version: '1.29.4', toolchain: '1.101.0',
+        x86_64: 'dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13',
+        aarch64: '62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125'
+    };
+    const RUST_SETUP = {
+        command: `set -eu
+case "$(uname -m)" in
+  x86_64) arch=x86_64 sum=${RUSTUP.x86_64} ;;
+  aarch64 | arm64) arch=aarch64 sum=${RUSTUP.aarch64} ;;
+  *) echo "There is no installer for $(uname -m) here." >&2; exit 1 ;;
+esac
+file="$HOME/.cache/rustup-init-${RUSTUP.version}"
+mkdir -p "$HOME/.cache"
+curl --fail --proto =https --output "$file" \\
+  "https://static.rust-lang.org/rustup/archive/${RUSTUP.version}/$arch-unknown-linux-gnu/rustup-init"
+echo "$sum  $file" | sha256sum --check
+chmod +x "$file"
+"$file" -y --no-modify-path --profile minimal --component rustfmt,clippy --default-toolchain ${RUSTUP.toolchain}`,
+        note: label('toolRustNote', 'Downloads about {{download}} MB and then takes about {{space}} MB in your home folder in the workspace. After the workspace is renewed, Rust has to be set up again.', { download: 150, space: 600 })
+    };
+
+    /* ---- What helps ---- */
 
     // tool: a name of GET /tools, 'node-packages' or 'python-packages'. context:
-    //   remote     whether the workspace is an SSH server
-    //   network    false when the local workspace has no network
-    //   outdated   image_outdated of GET /tools
-    //   project    the one it is needed for
-    //   commands   { tool: command } for what another part knows how to set up, such as Rust
-    // => { tool, text, command, dir, action, offline }
+    //   remote      whether the workspace is an SSH server
+    //   network     false when the local workspace has no network
+    //   outdated    image_outdated of GET /tools
+    //   renewable   whether a newer image waits, see container-update.js
+    //   project     the one it is needed for
+    //   tools       { name: true | false } of GET /tools
+    //   setups      { tool: { command, note } } for what goes into the home folder of the local workspace, such as Rust
+    // => { tool, text, note, command, dir, action, offline }
     //   text       what is wrong, or what the user can do. A label
+    //   note       what one should know before, null when there is nothing
     //   command    for a run of kind "task" in dir, '' when there is none
-    //   action     'install' (run command), 'renew' (a newer image) or '' (only the text)
+    //   action     'install' (run command), 'renew' (a newer image waits) or '' (only the text)
     //   offline    true when the command needs a network the workspace does not have: say that first
-    function remedyFor(tool, { remote = false, network = null, outdated = false, project = null, commands = {} } = {}) {
+    // On an SSH server only the packages of a project are installed from here. How its system gets a program is not guessed.
+    function remedyFor(tool, context = {}) {
+        const { remote = false, network = null, outdated = false, renewable = false, project = null, tools = {}, setups = {} } = context;
         const dir = project ? project.dir : '';
-        const install = (text, command) => ({ tool, text, command, dir, action: 'install', offline: network === false && !remote });
-        const say = (text, action = '') => ({ tool, text, command: '', dir, action, offline: false });
+        const install = (text, command, note = null) => ({ tool, text, note, command, dir, action: 'install', offline: network === false && !remote });
+        const say = (text, action = '') => ({ tool, text, note: null, command: '', dir, action, offline: false });
         const name = TOOLS[tool] || tool;
-        if (tool === 'node-packages') return install(label('toolNodePackages', 'The packages of this project are not installed yet.'), `${project && project.manager || 'npm'} install`);
-        if (tool === 'python-packages') {
-            const what = project && project.manifests.includes('requirements.txt') ? '-r requirements.txt' : '-e .';
-            return install(label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.'), pip(project, what));
+        // The program that would install them can be missing itself.
+        const needed = { 'node-packages': project && project.manager || 'npm', 'python-packages': 'python3', pytest: 'python3' }[tool];
+        if (needed && tools[needed] === false) return remedyFor(needed, context);
+        if (tool === 'node-packages') {
+            return install(project && project.packages === 'installed' ? label('toolPackagesAgain', 'Installs what has changed in the list of packages.')
+                : label('toolNodePackages', 'The packages of this project are not installed yet.'), nodeCommand(project));
         }
-        if (tool === 'pytest') return install(label('toolPytest', 'pytest is not installed in the environment of this project.'), pip(project, 'pytest'));
-        if (Object.hasOwn(commands, tool)) return install(label('toolSetUp', '{{name}} is not installed yet.', { name }), commands[tool]);
+        if (tool === 'python-packages') {
+            const folder = project && project.environment;
+            const text = folder && project.brokenEnvironment ? label('toolPythonBroken', 'The environment in {{folder}} does not start. It is made anew, with the packages of this project.', { folder })
+                : folder ? label('toolPackagesAgain', 'Installs what has changed in the list of packages.')
+                    : label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.');
+            return install(text, pythonCommand(project));
+        }
+        if (tool === 'pytest') return install(label('toolPytest', 'pytest is not installed in the environment of this project.'), pytestCommand(project));
         if (remote) return say(tool === 'wasbas_dev' ? label('toolWasbasSource', 'wasbas-dev comes with the source code of AuraGo.') : label('toolInstallServer', 'Install {{name}} on this server.', { name }));
+        if (Object.hasOwn(setups, tool)) return install(label('toolSetUp', '{{name}} is not installed yet.', { name }), setups[tool].command, setups[tool].note);
         if (tool === 'docker') return say(label('toolNoDocker', 'There is no Docker in the local workspace.'));
-        if (NEWER_IMAGE.includes(tool) || outdated) return say(label('toolNewerImage', '{{name}} comes with a newer image.', { name }), 'renew');
+        if (NEWER_IMAGE.includes(tool) || outdated) return say(label('toolNewerImage', '{{name}} comes with a newer image.', { name }), renewable ? 'renew' : '');
         // npm reads the same package.json. A lock file of another manager says that somebody wants that one.
         if (['pnpm', 'yarn', 'bun'].includes(tool) && project && !project.locks.length) return say(label('toolNpmWorks', '{{name}} is not in the image. npm works here as well.', { name }));
         return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
     }
 
-    return { TOOLS, toolOfProgram, missingPackages, remedyFor };
+    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, remedyFor };
 });
