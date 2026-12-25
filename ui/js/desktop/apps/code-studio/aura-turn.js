@@ -84,7 +84,7 @@
         const resend = { ...aiAction('resend', { again }), ...(auraResendLabel(turn) && { label: auraResendLabel(turn) }) };
         const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
         const doubt = last && auraDoubt(turn) ? auraDoubtText() : null;
-        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
+        if (turn.status === 'stopped' || (turn.stoppedHere && AURA_HISTORY.lifeOf(turn) === 'silent')) return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
         if (doubt && !turn.closed && turn.status === 'interrupted') return { ...doubt, tone: 'plain', icon: 'info', actions: [auraLookAction(), resend] };
         if (turn.status === 'interrupted') {
             const text = turn.closed ? tr('codeStudio.auraClosed', 'Broken off, because the window was closed.') : tr('codeStudio.auraNoAnswer', 'No answer was kept for this.');

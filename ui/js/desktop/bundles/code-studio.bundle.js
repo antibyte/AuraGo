@@ -43404,7 +43404,7 @@
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
         const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
-        if (conversation) conversation.endedAt = Date.now();
+        if (conversation) Object.assign(conversation, { endedAt: Date.now(), stoppedHere: !!session.stopAt });
         readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }
@@ -44665,7 +44665,7 @@
         const resend = { ...aiAction('resend', { again }), ...(auraResendLabel(turn) && { label: auraResendLabel(turn) }) };
         const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
         const doubt = last && auraDoubt(turn) ? auraDoubtText() : null;
-        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
+        if (turn.status === 'stopped' || (turn.stoppedHere && AURA_HISTORY.lifeOf(turn) === 'silent')) return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
         if (doubt && !turn.closed && turn.status === 'interrupted') return { ...doubt, tone: 'plain', icon: 'info', actions: [auraLookAction(), resend] };
         if (turn.status === 'interrupted') {
             const text = turn.closed ? tr('codeStudio.auraClosed', 'Broken off, because the window was closed.') : tr('codeStudio.auraNoAnswer', 'No answer was kept for this.');
@@ -46323,7 +46323,10 @@
         const own = (Array.isArray(checkpoints) ? checkpoints : []).filter(checkpoint => checkpoint && checkpoint.conversation_id === conversation.id);
         const stored = AURA_HISTORY.storedTurns(messages, own, readAuraMemory().turns.get(conversation.id));
         conversation.turns = AURA_HISTORY.mergeTurns(conversation.turns, stored).map(turn => (turn.user ? turn : asAuraTurn(turn)));
-        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now() });
+        const last = conversation.turns.at(-1);
+        // Without an answer, "Stopped" says more than that none was kept.
+        if (last && conversation.stoppedHere && AURA_HISTORY.lifeOf(last) === 'silent') last.stoppedHere = true;
+        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now(), stoppedHere: false });
         watchLastAuraTurn(conversation, running, own);
     }
 
