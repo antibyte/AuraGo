@@ -241,12 +241,7 @@
         }
         box.value = '';
         drawStartField();
-        if (state.agentBusy) {
-            draftForAura(message);
-            flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
-            return;
-        }
-        sendAgentMessage(message);
+        askAura({ text: message, send: true });
         focusAgentInput();
     }
 

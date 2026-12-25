@@ -76,7 +76,9 @@
     }
 
     on('workspace', () => scheduleProjectRead());
-    on('file-save', ({ path }) => { if (PROJECT_FILES.includes(codeStudioDesktopPath(path)) || /\/main\.(go|rs)$/.test(path)) scheduleProjectRead(); });
+    const decidesAboutProject = path => PROJECT_FILES.includes(codeStudioDesktopPath(path)) || /\/main\.(go|rs)$/.test(path);
+    on('file-save', ({ path }) => { if (decidesAboutProject(path)) scheduleProjectRead(); });
+    on('files-changed', ({ paths }) => { if (!paths || paths.some(decidesAboutProject)) scheduleProjectRead(); });
 
     /* ---- What Run runs ---- */
 

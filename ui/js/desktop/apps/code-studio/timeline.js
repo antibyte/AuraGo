@@ -132,6 +132,7 @@
             menu: (event, item) => {
                 if (item.commit) openMenu(event, gitTimelineItems(item.commit, fileTimeline().git.path));
                 else if (item.version) openMenu(event, versionMenuItems(timelinePath(), item));
+                else if (item.menu) openMenu(event, item.menu());
             },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
@@ -169,7 +170,7 @@
         setText(row.querySelector('.cs-row-label'), text);
         setText(row.querySelector('.cs-row-end'), gitRelativeDate(date, { numeric: 'auto', style: 'short' }));
         setAttribute(row, 'title', [text, commit && commit.author, version && formatBytes(version.size), gitAbsoluteDate(date), now && tr('codeStudio.historyIsNow', 'The file is this version.')].filter(Boolean).join('\n'));
-        row.classList.toggle('is-still', !commit && !version);
+        row.classList.toggle('is-still', !commit && !version && !item.open);
         row.classList.toggle('is-now', !!now);
         setAttribute(row, 'aria-current', now ? 'true' : null);
         row.lastElementChild.hidden = !version || !!now || !canWrite();
@@ -179,6 +180,7 @@
     function openTimelineRow(item) {
         const path = timelinePath();
         if (item.version) openTimelineVersion(path, item);
+        if (item.open) item.open();
         if (!item.commit) return;
         const { commit, before } = item;
         const repository = gitRepositoryFor(path);
@@ -206,7 +208,7 @@
         timeline.path = path;
         const kept = !!versions.list && versions.enabled && !versions.skipped;
         const tab = textTabOf(path);
-        const rows = TIMELINE_MODEL.timelineRows(saves.get(path) || [], key ? git.commits : [], kept || (versions.list && versions.list.length) ? versions.list : null, tab && tab.sha);
+        const rows = TIMELINE_MODEL.timelineRows(saves.get(path) || [], key ? git.commits : [], kept || (versions.list && versions.list.length) ? versions.list : null, tab && tab.sha, checkpointRows(path));
         timeline.list.set(rows);
         const waiting = versions.loading && !versions.list || (key && git.loading);
         const failed = [versions.error && tr('codeStudio.timelineVersionsFailed', 'The saved versions could not be read. {{error}}', { error: versions.error }),

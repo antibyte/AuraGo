@@ -345,8 +345,11 @@
     }
 
     // Saving makes the list old. It is brought up to date once the files rest.
-    on('file-save', () => {
+    function refreshSearchSoon() {
         const target = state;
         clearTimeout(target.searchRefresh);
         if (state.searchPerformed && viewIsVisible('search')) target.searchRefresh = setTimeout(bindInstance(target, () => { if (!state.projectReplaceBusy) rerunProjectSearch(); }), 800);
-    });
+    }
+
+    on('file-save', refreshSearchSoon);
+    on('files-changed', refreshSearchSoon);

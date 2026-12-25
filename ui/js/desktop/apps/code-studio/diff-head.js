@@ -17,6 +17,7 @@
                 ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}
                 ${tab.commitHash ? `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-diff-do="commit" title="${esc(tr('codeStudio.gitShowDetails', 'Show details'))}">${csIcon('commit', 13)}${esc(tab.commitHash.slice(0, 7))}</button>` : ''}
                 ${version ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-restore" data-diff-do="restore" aria-label="${esc(tr('codeStudio.historyRestore', 'Restore this version'))}">${csIcon('file-restore', 13)}<span>${esc(tr('codeStudio.historyRestore', 'Restore this version'))}</span></button>` : ''}
+                <span class="cs-diff-ai" data-diff-ai hidden></span>
                 <span class="cs-diff-space"></span>
                 <span class="cs-diff-nav">${button('previous', 'change-previous', commandTitle('previous-change'))}<span class="cs-diff-place" dir="ltr"></span>${button('next', 'change-next', commandTitle('next-change'))}</span>
                 <span class="cs-seg cs-diff-modes" role="group" aria-label="${esc(tr('codeStudio.diffMode', 'How to show the changes'))}">${mode('unified', tr('codeStudio.diffUnified', 'Unified'))}${mode('split', tr('codeStudio.diffSplit', 'Side by side'))}</span>
@@ -79,6 +80,7 @@
                     setAttribute(label, 'title', texts[side]);
                 });
             }
+            drawDiffReview(part('[data-diff-ai]'), diff);
             refreshDiffActs(diff);
             drawPlace();
         }
@@ -119,6 +121,7 @@
         const item = id => (commandAvailable(id) || diffCommandReason(id) ? { label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: shortcutText(commandTable.get(id).shortcut || ''), disabled: !commandAvailable(id), reason: diffCommandReason(id), run: () => runCommand(id) } : null);
         const file = diffFileActions(diff);
         const versions = comparedVersionItems(tab, restoreReason(diff));
+        const review = diffReviewItems(diff);
         const mode = (id, label) => ({ type: 'radio', label, checked: diff.unified === (id === 'unified'), disabled: narrow || single, reason: single ? tr('codeStudio.diffOneText', 'There is only one version') : tr('codeStudio.diffNoRoom', 'There is too little room for two columns'), run: () => setDiffMode(id) });
         return [
             ...(listed ? [item('next-changed-file'), item('previous-changed-file'), { type: 'separator' }] : []),
@@ -126,6 +129,8 @@
             file.length > 0 && { type: 'separator' },
             ...versions,
             versions.length > 0 && { type: 'separator' },
+            ...review,
+            review.length > 0 && { type: 'separator' },
             surface && mode('unified', tr('codeStudio.diffUnified', 'Unified')), surface && mode('split', tr('codeStudio.diffSplit', 'Side by side')),
             surface && { type: 'separator' },
             ...diffParentMenu(tab), tab.parents && tab.parents.length > 1 && { type: 'separator' },
@@ -172,6 +177,7 @@
         // Git turns the line ends of the disk into its own for many files: that is no change.
         if (why === 'ends' && (kind === 'unstaged' || kind === 'head') && !gitListHas(tab, 'changes') && !gitListHas(tab, 'staged')) why = 'same';
         switch (why) {
+            case 'reason': return tell('info', tr('codeStudio.diffNotShown', 'There is no comparison of this file'), (left.reason ? left : right).reason, open, goOn, close);
             case 'no-version': return tell('history', tr('codeStudio.diffVersionGone', 'This version is no longer in the local history'), tr('codeStudio.diffVersionGoneHint', 'The history of the file was deleted, or the version had become too old.'), open, close);
             case 'gone': return tell('file', tr('codeStudio.diffGone', 'Neither version has this file'), tr('codeStudio.diffGoneHint', 'It was renamed, deleted or committed in the meantime.'), goOn, close);
             case 'submodule': return tell('git', tr('codeStudio.diffSubmodule', 'A submodule'), tr('codeStudio.diffSubmoduleHint', 'Another repository lies in this folder. Git only keeps which of its commits belongs here: {{from}} → {{to}}', {

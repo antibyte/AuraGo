@@ -1,6 +1,6 @@
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
     // names the repository inside the workspace when it is not the workspace root itself.
-    // An error carries status, code and body of the answer.
+    // An error carries status, code and body of the answer, and with retryAfter the seconds that the server asks to wait.
 
     async function api(path, options) {
         // Scoped requests name their workspace. The id is read when the request starts, so a request on its
@@ -37,6 +37,7 @@
             try { body = text ? JSON.parse(text) : null; } catch (_) { body = null; }
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
+            error.retryAfter = window.CodeStudioAIModel.retryAfterSeconds(response.headers.get('Retry-After')); // in seconds, 0 when nobody said
             if (body && typeof body === 'object') {
                 error.body = body;
                 error.code = body.code || '';
@@ -149,10 +150,6 @@
         deleteHistory: path => api('/api/code-studio/history' + (path ? '?path=' + encodeURIComponent(path) : ''), { method: 'DELETE' }), // without a path: of all files
         historyEnabled: async path => (await api('/api/code-studio/history?path=' + encodeURIComponent(path))).enabled !== false,
         restoreVersion: item => api('/api/code-studio/history/restore', { method: 'POST', body: JSON.stringify({ id: item.id, expected_sha: item.sha }) }),
-        agentChat: (message, context) => api('/api/desktop/chat', {
-            method: 'POST',
-            body: JSON.stringify({ message, context })
-        }),
         gitRepositories: () => api('/api/code-studio/git/repositories'),
         gitStatus: repository => gitApi('/api/code-studio/git/status', null, undefined, repository),
         // Without a file: the patch of all files.

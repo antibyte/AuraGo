@@ -1,0 +1,4 @@
+/* What Aura has changed and what she has found: the card at the end of a turn, "Fix it with Aura", the review and the pull request. */
+
+/* The places in the Git view that git-ai.js and pull-request.js fill. */
+[data-git-proposal] { margin-top: 8px; color: var(--cs-soft); }

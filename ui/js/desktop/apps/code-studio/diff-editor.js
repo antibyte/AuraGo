@@ -2,7 +2,8 @@
     //
     //   openEditorKind('diff', { key, title, path, left, right, reveal })        opened by the functions in diff-open.js
     //     left, right   sources: { type: 'git', ref, path, repository } | { type: 'file' | 'disk', path } | { type: 'history', id }
-    //                   | { type: 'text', text, label }. A file on the right is the file itself and can be edited (diff-live.js).
+    //                   | { type: 'checkpoint', id, path, side: 'before' | 'after' } | { type: 'text', text, label }
+    //                   A file on the right is the file itself and can be edited (diff-live.js).
     //     reveal        { line, side: 'a' | 'b' } | 'first' | 'last': where it opens, once
     //
     //     fromLastTime  it comes from the memory of the window: without its version the tab goes away again
@@ -212,6 +213,7 @@
             });
             Object.assign(diff.surface, { leftMissing: left.missing, rightMissing: right.missing });
             diff.surface.allowEdits(diff.writable);
+            showReviewInDiff(diff);
             showNotes();
             if (activeTab() === tab) syncFindWidget();
             reveal(tab.reveal, kept && kept.keep);

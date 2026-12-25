@@ -5,7 +5,8 @@ const vm = require('node:vm');
 const test = require('node:test');
 
 const mod = { exports: {} };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'undo-model.js'), 'utf8'), { module: mod, window: {}, Promise });
+const page = vm.createContext({ module: mod, window: {}, Promise });
+['sensitive-model.js', 'undo-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), page));
 const U = mod.exports;
 const json = value => JSON.parse(JSON.stringify(value));
 

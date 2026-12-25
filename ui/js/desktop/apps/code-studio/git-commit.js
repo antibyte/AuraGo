@@ -54,7 +54,9 @@
                 <div class="cs-git-commit-row">
                     <button type="button" class="cs-btn is-primary" data-git-commit data-git-write="next"><span></span></button>
                     <button type="button" class="cs-btn" data-git-commit-more data-git-write title="${esc(more)}" aria-label="${esc(more)}" aria-haspopup="menu">${csIcon('chevron-down', 12)}</button>
+                    <span data-git-propose hidden></span>
                 </div>
+                <div data-git-proposal hidden></div>
             </div>`;
     }
 
@@ -184,6 +186,7 @@
         const form = area.querySelector('[data-git-identity]');
         form.hidden = !state.gitIdentityPrompt;
         area.querySelector('.cs-git-commit-row').hidden = !form.hidden; // the form has the button that commits
+        drawCommitProposal(area.querySelector('[data-git-propose]'), area.querySelector('[data-git-proposal]'));
         if (!form.hidden && !form.contains(document.activeElement)) {
             form.elements.name.value = state.gitIdentityName || '';
             form.elements.email.value = state.gitIdentityEmail || '';

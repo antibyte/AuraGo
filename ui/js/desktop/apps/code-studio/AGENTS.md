@@ -112,6 +112,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
   connection, safe text and code blocks, questions, the drawn conversation, chips and context, field with drafts and the
   ready-made tasks (explain/tests/comments/refactor), code to take over, sending and stopping, and the view.
+- `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
+  limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
 - `terminal.js`, `terminal-connection.js`, `terminal-view.js`, `terminal-list.js`, `terminal-commands.js`,
   `terminal-input.js`, `terminal-links.js`, `terminal-find.js`, `terminal-model.js` - Terminals: sessions with xterm.js,
   socket and how it ends, panes, split and size, the list with names, commands and the free shell for a run, copy, paste
@@ -191,7 +193,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   page is hidden or left. The database can lose what it has not confirmed by then, so that also goes into `localStorage`, from where
   `listDrafts()` takes it. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
-    screen is never trimmed. Files that hold secrets (`isSecretPath`) get none; keep the manual and the hint in the settings true.
+    screen is never trimmed. Files that hold secrets (`sensitive-model.js`) get none; keep the manual and the hint in the settings true.
   - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. When the file on disk has another `sha`
     the usual conflict notice shows it, now with "Compare".
   - Each page (tab of the browser) writes copies of its own. Before it takes, replaces or deletes one of another page it asks over a
@@ -202,9 +204,13 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     `allow-same-origin` or on another port. Keep it that way: a frame with foreign code and this origin could read every draft.
   - Without a storage everything works; `draftStore.trouble` and one line in the settings say so.
 - A file with two looks (`viewer-source.js`, `beside.js`) keeps its text as well. `openAsPicture()` asks with `textMayGo()`, `openAsText()` reads
-  a file only when the tab has no text yet. An SVG with a draft comes back as text (`readWithDraft`). The page beside a text holds
-  nothing of its own: it goes without a question, stays while the text stays, and a file has one at most. Whoever writes a file past
-  its tab calls `lookAgainEverywhere()`. Verify `ui/code_studio_views_keep_text_browser_test.go`.
+  a file only when the tab has no text yet. An SVG with a draft comes back as text (`readWithDraft`). The page beside a text holds nothing of its
+  own: it goes without a question, stays while the text stays, and a file has one at most. Verify
+  `ui/code_studio_views_keep_text_browser_test.go`.
+- Whoever writes a file past its tab says so: a part of the page with `lookAgainEverywhere(workspaceId, paths)`, news from outside with
+  `filesChangedOnDisk(paths, { gone })`. Both end in the event `files-changed` (`{ paths, gone }`, no `paths` = many), which every window
+  on the workspace gets once; tabs, tree, search, tasks, index, Git and language servers each listen for themselves. One change is read
+  once for all windows. Only `file-watch.js` listens to the events of the server. Verify `TestCodeStudioFilesWrittenElsewhereBrowser`.
 - Files that come from the desktop belong to this computer. The desktop asks `showsThisComputer(windowId)` before it takes a
   window for a file. A window with an SSH folder hands a dropped file on, another or a new window opens it (`desktop-files.js`).
   In a window that starts, files keep their order and wait for `tabsKnown`, not for the text of every tab (`desktop-files.test.cjs`).
@@ -457,7 +463,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   text or a name. Verify `TestCodeStudioTasksBrowser` and `todo-model.test.cjs`.
 - Everything that takes contents out of the workspace uses `undo-notice.js`: `removalOutlook()` writes the sentence for the
   question, `offerUndo()` the notice with Undo from the `kept` and `not_kept` of the answer. The question only promises what the
-  server keeps; the rules in `undo-model.js` repeat `internal/codehistory/sensitive.go` and `internal/server/code_studio_keep.go`.
+  server keeps; `sensitive-model.js` repeats `internal/codehistory/sensitive.go`, `undo-model.js` `internal/server/code_studio_keep.go`.
 - An action of several requests belongs to the window and to the workspace it began in. Git chains send each request through
   `gitSteps()`, undo through the `ask` that `bringBack(ask, items)` gets, loops over files check the workspace before each one.
   When the window shows another workspace the action stops, says how far it came, and `keepUndo()` offers Undo after switching
@@ -568,45 +574,39 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     record the answer in `ui/testdata/code-studio-lsp/` (its README says how).
   - Verify `TestDesktopCodeStudioCodeIntelligenceBrowser`, `TestDesktopCodeStudioWithoutLanguageServerBrowser`,
     `TestDesktopCodeStudioLSPBrowser` and `lsp-*.test.cjs`, `symbols-model.test.cjs`.
-- C source and header files reuse the bundled CodeMirror C/C++ parser. Run compiles `.c` as C17 with GCC into a private
-  temporary directory, executes only a successful build and cleans up afterward. Rust uses that same `mktemp` directory and
-  `"$cs_run_dir/program"`. Headers and other files stay editable and do not run. The first visit to the container, without a
-  launch path, opens the available `hello.go`, `hello.py`, `hello.c`, `hello.js` and `hello.ts` samples as tabs. Verify
-  `TestDesktopCodeStudioC` and the CodeContainer sample/runtime tests.
-- The JavaScript family is a first-class language. `languageForPath` returns `javascript` for `.js`, `.mjs` and `.cjs`, `jsx`
-  for `.jsx`, `typescript` for `.ts` and `tsx` for `.tsx`; the editor picks the CodeMirror dialect from that id and the textarea
-  fallback maps `jsx` to `javascript` and `tsx` to `typescript` for highlight.js. Run executes `.js`, `.mjs` and `.cjs` with
-  `node` and `.jsx`, `.ts` and `.tsx` with `tsx`. The problems panel checks JavaScript with `node --check` and TypeScript with
-  the project compiler when the project has one, otherwise the runtime compiler; `npx --no-install` never resolves a global
-  binary and must not be used for it. The outline shares the JavaScript rules with JSX and adds the TypeScript `interface`,
-  `type` and `enum` declarations for TypeScript and TSX. Verify `TestDesktopCodeStudioNode`.
-- WasBas is a first-class language. `languageForPath` returns `wasbas` for `.bas` (no CodeMirror mode) and Run writes
-  `wasbas-dev run '<workspace>'` when the workspace has an entry file (`wasbas.json`, `src/main.bas` or `main.bas`), so that the
-  modules of the entry resolve, and `wasbas-dev run '<path>'` otherwise. The project check runs `wasbas-dev check .` (source
-  `wasbas-dev`; its `path:line:col: severity CODE: message` and location-less `severity CODE: message` lines become problems).
-  The outline reads `Function`, `Sub`, `Property`, `Operator`, `Class`, `Interface`, `Enum`, `Type`, `Const`, `Dim` and `Static`
-  declarations behind any modifier words, `Dim Shared`, an operator named by its token and a field written without `Dim`. Format
-  Document asks the language server (`textDocument/formatting`) because the image ships no WasBas formatter binary.
-  `lsp-protocol.js` lists five servers (source `wasbas`, binary `wasbas-lsp`), `lsp.js` starts them and `lsp-fixes.js` takes the
-  quick fixes a finding carries in `data`. Verify `lsp-protocol.test.cjs`, `outline-wasbas.test.cjs`, `run-command.test.cjs`.
+- C and Rust: Run compiles (C17 with GCC) into a private `mktemp` directory (`$cs_run_dir`), starts only a successful build and cleans up.
+  The first visit to the container opens its `hello.*` samples as tabs. Verify `TestDesktopCodeStudioC` and the CodeContainer tests.
+- JavaScript family: `languageForPath` returns `javascript` (`.js`, `.mjs`, `.cjs`), `jsx`, `typescript` or `tsx`; the editor picks the
+  CodeMirror dialect from that id, the textarea fallback maps `jsx` and `tsx` for highlight.js. Run takes `node`, and `tsx` for `.jsx`,
+  `.ts` and `.tsx`. Problems come from `node --check` or the TypeScript compiler of the project, else of the runtime; never use
+  `npx --no-install` for it, which finds no global binary. Verify `TestDesktopCodeStudioNode`.
+- WasBas: `languageForPath` returns `wasbas` for `.bas` (no CodeMirror mode). Run writes `wasbas-dev run '<workspace>'` when the
+  workspace has an entry file (`wasbas.json`, `src/main.bas` or `main.bas`), so that its modules resolve, else `wasbas-dev run '<path>'`.
+  The project check is `wasbas-dev check .`. Format Document asks the language server, because the image has no formatter;
+  `lsp-fixes.js` takes the quick fixes a finding carries in `data`. Verify `lsp-protocol`, `outline-wasbas` and `run-command.test.cjs`.
 
-### Aura and the preview
+### Aura, AI and the preview
 
-- The chat with Aura reads `POST /api/desktop/chat/stream` (`aura-stream.js`). `aura-model.js` (no DOM) turns the events into a
-  turn of parts: text, steps, questions, notes. The text of the model is untrusted: `aura-markdown.js` only takes tokens from
-  markdown-it and builds every element from a fixed list, never through `innerHTML`. Pictures stay text, links go through
-  `linkTarget` (http, https, mailto, files of the workspace). Finished blocks keep their elements while the rest streams in. The
-  log follows the end only while the reader is there. The composer is built once; the draft lives in `state.agentDraft` and, for a
-  reload, in `sessionStorage` per workspace. `addAuraTask(text)` puts a task below an existing draft and never sends it. Stop
-  aborts the request and keeps the answer so far. Verify `TestCodeStudioAuraBrowser` and `aura-model.test.cjs`.
-- AI suggestions retain their window, tab identity, path, revision, range and action intent. Only a single code block from
-  Refactor/Comments may replace source; Apply revalidates the original document and uses one editor transaction. Other output and
-  stale suggestions stay copyable. Cancelled or superseded replies cannot change messages, busy state or pending suggestions.
-- The preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from
-  that frame, with origin `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and
-  layouts change its size, never its address. Console messages of the page are untrusted text and reach Aura only as a draft.
-  Verify `TestCodeStudioPreviewDevicesBrowser`, `TestDesktopCodeStudioPreviewBrowser`, `TestCodeStudioSurfaceKeepsViewsBrowser`
-  and `preview-model.test.cjs`.
+- The chat with Aura reads `POST /api/desktop/chat/stream` (`aura-stream.js`). `aura-model.js` (no DOM) turns the events into a turn of
+  parts: text, steps, questions, notes. The text of the model is untrusted: `aura-markdown.js` only takes tokens from markdown-it and
+  builds every element from a fixed list, never through `innerHTML`. Pictures stay text, links go through `linkTarget` (http, https,
+  mailto, files of the workspace). Finished blocks keep their elements while the rest streams in. The log follows the end only while the
+  reader is there. Conversation, running turn, draft and attachments are `state.aura`, the elements `state.auraPanel`; the draft also lies
+  in `sessionStorage` per workspace. Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is
+  there, nothing is sent while a turn runs. Stop aborts the request and keeps the answer so far. Verify `TestCodeStudioAuraBrowser` and
+  `aura-model.test.cjs`.
+- Everything else goes through `aiRequest(kind, body, { signal, repo })`: the provider comes from the settings, and the request ends with
+  its window or workspace. Text that `holdsCredentials()` never leaves the page, also not with a message to Aura. `aiState(feature)` says
+  whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps.
+  `ai-model.test.cjs`, `sensitive-model.test.cjs` compare codes, limits and rules with the server's sources, `ai-api.test.cjs` what is sent.
+- What takes a while calls `beginAIWork({ kind, label, stop })` and `done()` in `finally`: it stands in the status bar and can be stopped
+  there. Verify `TestCodeStudioRunningAIWorkBrowser`.
+- Text of a model changes a tab through `applyTabChanges()` as one undo step, and only where the text is still the one it was asked about
+  (window, tab, path, revision, range). Else it stays copyable. A late reply cannot change messages, busy state or pending suggestions.
+- The preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from that frame, with origin
+  `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and layouts change its size, never its
+  address. Console messages of the page are untrusted text and reach Aura only as a draft. Verify `TestCodeStudioPreviewDevicesBrowser`,
+  `TestDesktopCodeStudioPreviewBrowser`, `TestCodeStudioSurfaceKeepsViewsBrowser` and `preview-model.test.cjs`.
 
 ## Work Guidance
 

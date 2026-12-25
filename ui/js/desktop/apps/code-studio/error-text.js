@@ -119,8 +119,67 @@
         git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
         git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
         git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
-        git_workspace_subfolder: () => tr('codeStudio.errorGitSubfolder', 'The repository begins above this folder. Open the folder of the repository.')
+        git_workspace_subfolder: () => tr('codeStudio.errorGitSubfolder', 'The repository begins above this folder. Open the folder of the repository.'),
+        // The AI routes and the chat. ai_nothing_staged, turn_cut and network are names of the page, see errorInfo() in ai-model.js.
+        ai_provider_unavailable: () => tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'),
+        ai_budget: () => tr('codeStudio.auraBudget', 'The budget for language models is used up.'),
+        ai_busy: () => tr('codeStudio.aiError_ai_busy', 'Aura has her hands full at the moment.'),
+        ai_rate_limited: err => (err.retryAfter > 0 ? tr('codeStudio.aiError_ai_rate_limited', 'Too many requests. It goes on in {{count}} s.', { count: err.retryAfter }) : tr('codeStudio.errorTooMany', 'Too much at once. Try again in a moment.')),
+        ai_failed: err => aiFailedText(err.body && err.body.reason),
+        ai_timeout: () => tr('codeStudio.aiError_ai_timeout', 'The language model took too long.'),
+        ai_unreadable: () => tr('codeStudio.aiError_ai_unreadable', 'The answer could not be used.'),
+        ai_truncated: () => tr('codeStudio.aiError_ai_truncated', 'The answer was too long and was cut off. Choose less.'),
+        ai_secret_file: () => tr('codeStudio.aiError_ai_secret_file', 'This looks like login data, so Aura does not get it.'),
+        ai_secret_copied: () => tr('codeStudio.aiError_ai_secret_copied', 'The answer would have written login data to another place, so it was not taken over.'),
+        ai_ignored_file: () => tr('codeStudio.aiError_ai_ignored_file', 'Git ignores this file, so there are no suggestions here.'),
+        ai_file_unchecked: err => (err.body && err.body.reason === 'no_answer' ? tr('codeStudio.aiError_ai_file_unchecked_no_answer', 'Git does not answer whether it ignores this file, so nothing of it is sent.')
+            : tr('codeStudio.aiError_ai_file_unchecked', 'Git has not said yet whether it ignores this file. Until then nothing of it is sent.')),
+        ai_too_large: () => tr('codeStudio.aiError_ai_too_large', 'That is too much at once. Choose less.'),
+        ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
+        ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
+        ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
+        ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch of your own.'),
+        invalid_attachment: () => tr('codeStudio.aiError_invalid_attachment', 'Something of this cannot be sent along. Take it out and try again.'),
+        attachments_too_large: () => tr('codeStudio.aiError_attachments_too_large', 'That is too much to send along. Take something out.'),
+        invalid_mode: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        turn_failed: () => tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'),
+        turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
+        turn_cut: () => tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'),
+        network: () => tr('codeStudio.auraOffline', 'No connection to AuraGo.'),
+        conversation_not_found: () => tr('codeStudio.conversationError_conversation_not_found', 'This conversation does not exist any more.'),
+        conversation_running: () => tr('codeStudio.conversationError_conversation_running', 'Aura is still answering here. Stop her first.'),
+        conversations_unavailable: () => tr('codeStudio.conversationError_conversations_unavailable', 'The conversations are not available at the moment.'),
+        conversations_failed: () => tr('codeStudio.conversationError_conversations_failed', 'The conversations could not be read.'),
+        deletion_incomplete: () => tr('codeStudio.conversationError_deletion_incomplete', 'The conversation is gone from the list. AuraGo removes the rest of it shortly.'),
+        // The state before a task, and the files that are reset to it
+        checkpoint_unavailable: () => tr('codeStudio.checkpointError_checkpoint_unavailable', 'The state before the task could not be kept.'),
+        checkpoint_failed: () => tr('codeStudio.checkpointError_checkpoint_failed', 'AuraGo could not read or write the kept states. Its log names the reason.'),
+        checkpoint_not_found: () => tr('codeStudio.checkpointError_checkpoint_not_found', 'This state has expired.'),
+        checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        checkpoint_running: () => tr('codeStudio.checkpointError_checkpoint_running', 'Aura is still working on this.'),
+        checkpoint_stale: () => tr('codeStudio.checkpointError_checkpoint_stale', 'Files were changed since then, so nothing was reset.'),
+        checkpoint_file_not_found: () => tr('codeStudio.checkpointError_checkpoint_file_not_found', 'This file does not belong to the task.'),
+        checkpoint_file_sensitive: () => tr('codeStudio.checkpointError_checkpoint_file_sensitive', 'The file can hold login data, so its content is not shown.'),
+        checkpoint_file_binary: () => tr('codeStudio.checkpointError_checkpoint_file_binary', 'This is not a text file, so there is nothing to compare.'),
+        checkpoint_file_too_large: () => tr('codeStudio.checkpointError_checkpoint_file_too_large', 'The file is too large to compare.'),
+        checkpoint_content_missing: () => tr('codeStudio.checkpointError_checkpoint_content_missing', 'The old content of this file was never kept.'),
+        checkpoint_content_lost: () => tr('codeStudio.checkpointError_checkpoint_content_lost', 'The old content of this file is no longer there.'),
+        write_failed: () => tr('codeStudio.checkpointError_write_failed', 'The file could not be written.'),
+        timeout: () => tr('codeStudio.errorTooSlow', 'It took too long. Try again.'),
+        skipped: () => tr('codeStudio.checkpointError_skipped', 'It was left alone, because another file could not be reset.')
     };
+
+    // What the provider of the language model has said.
+    function aiFailedText(reason) {
+        switch (reason) {
+            case 'auth': return tr('codeStudio.aiError_ai_failed_auth', 'The provider does not accept the key.');
+            case 'quota': return tr('codeStudio.aiError_ai_failed_quota', 'The credit at the provider is used up.');
+            case 'rate_limit': return tr('codeStudio.aiError_ai_failed_rate_limit', 'The provider slows down at the moment. Try again in a moment.');
+            case 'refused': return tr('codeStudio.aiError_ai_failed_refused', 'The provider has refused this request.');
+            default: return tr('codeStudio.aiError_ai_failed', 'The language model did not answer.');
+        }
+    }
 
     // After an await no window is at hand (state), and with two windows a guess could name the wrong computer.
     function silentWorkspaceText() {
@@ -147,7 +206,7 @@
         const kind = DOC.saveErrorKind(err);
         const status = Number(err && err.status) || 0;
         const sentence = text => (/[\p{L}\p{N})]$/u.test(text) ? text + '.' : text);
-        if (Object.hasOwn(ERROR_TEXTS, code)) return sentence(ERROR_TEXTS[code]());
+        if (Object.hasOwn(ERROR_TEXTS, code)) return sentence(ERROR_TEXTS[code](err));
         // On an SSH computer that replaces in two steps, the second one failed. The reason is the new name of the old file.
         if (code === 'replace_incomplete') return tr('codeStudio.errorReplaceHalf', 'The file could not be replaced. The old one is still there, its name is {{name}} now.', { name: err.body && err.body.reason || '?' });
         if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');

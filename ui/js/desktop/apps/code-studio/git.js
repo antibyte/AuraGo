@@ -52,6 +52,7 @@
                     <div data-git-repository-place></div>
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
+                    <div data-git-pull-request hidden></div>
                     ${gitFilterMarkup()}
                 </div>
                 <div class="cs-git-lists cs-scroll" data-git-lists></div>
@@ -114,7 +115,7 @@
             ...gitMenu(['git-fetch', 'git-pull', 'git-push']), ...gitRemoteItems(), { type: 'separator' },
             ...gitMenu(['git-switch-branch', 'git-new-branch', 'git-tags', 'git-remotes']), { type: 'separator' },
             ...gitMenu(['git-stage-all', 'git-unstage-all', 'git-stash', 'git-stash-named']), { type: 'separator' },
-            ...gitMenu(['git-amend', 'git-undo-commit']), { type: 'separator' },
+            ...gitMenu(['git-amend', 'git-undo-commit']), ...gitReviewItems(), { type: 'separator' },
             ...gitMenu(['git-history', 'git-filter', 'git-refresh'])
         ];
     }
@@ -134,6 +135,7 @@
             renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]'));
             renderGitNotes();
             renderGitCommit();
+            drawPullRequestSection(host.querySelector('[data-git-pull-request]'));
             renderGitLists();
         }
         updateGitControls();

@@ -509,7 +509,8 @@
                 to,
                 severity: problem.severity === 'warning' ? 'warning' : (problem.severity === 'info' ? 'info' : 'error'),
                 message: problem.message,
-                source: problem.source || undefined
+                source: problem.source || undefined,
+                actions: hintFixActions(problem)
             };
         }).filter(diagnostic => diagnostic.to > diagnostic.from);
         try {
