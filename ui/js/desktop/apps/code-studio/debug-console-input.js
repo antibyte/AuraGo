@@ -190,7 +190,7 @@
         const { value: item } = answer;
         const { value } = item.shown;
         const covered = DEBUG_VALUES.coverValue(text, value);
-        if (item.ref > 0 || covered !== value) return { text: covered, item: item.ref > 0 ? item : { ...item, ref: 0 }, tree: true, program, name: debugMark(text).slice(0, 120) };
+        if (item.ref > 0 || covered !== value) return { text: [DEBUG_VALUES.typeBeside(item), covered].filter(Boolean).join(' '), item, tree: true, program, name: debugMark(text).slice(0, 120) };
         if (value) return { text: value, look: DEBUG_VALUES.toneOf(value) };
         // print() has said something itself.
         return spoke ? null : { text: tr('codeStudio.debugNoResult', 'Done, without a result'), look: 'muted' };

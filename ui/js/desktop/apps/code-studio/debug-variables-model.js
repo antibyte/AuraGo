@@ -17,8 +17,9 @@
      partsOf(tree, node) -> { item, options } or null    what to ask for it; null when that is known without a question
      beginLoad(tree, node)          useParts(tree, node, items)     failLoad(tree, node, { why, text })     retryLoad(tree, node)
      setOpen(tree, node, open)      showMore(tree, node)     uncover(tree, node, on)
+     endTree(tree)                  nothing can be asked for any more: what was read stays, all else is only its text
      rowsOf(tree) -> [row]          { key, kind, node, level, size, place, parent, open, parts }, see there
-     shownOf(tree, node) -> { name, type, text, covered, secret }
+     shownOf(tree, node) -> { name, type, text, covered, secret }     typeBeside(item) -> its type, where the value does not say it
      node      { path, item, name, kind: 'scope', 'value' or 'group', changed, … }. The path is the same at every stop */
 (function (root, factory) {
     'use strict';
@@ -297,6 +298,12 @@
         else tree.wish.set(node.path, open);
     }
 
+    function endTree(tree) {
+        tree.nodes.forEach(node => {
+            if (!node.kids && node.item && node.item.ref > 0) Object.assign(node, { item: { ...node.item, ref: 0 }, ended: true });
+        });
+    }
+
     function toLoad(tree) {
         const found = [];
         const visit = path => {
@@ -438,6 +445,6 @@
 
     return {
         GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
-        uncover, shownOf, rowsOf
+        endTree, uncover, shownOf, typeBeside, rowsOf
     };
 });

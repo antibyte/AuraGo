@@ -289,6 +289,11 @@
             }
             return;
         }
+        // Its answer was too late, and that says nothing about the program. See debug-ports.js.
+        if (page.outlasted) {
+            if (!page.timer && !portPageIsPaused(page)) loadPortPageAgain(page);
+            return;
+        }
         if (!book.known || book.trouble || book.askedAt < page.loadedAt) return;
         if (['desktop_readonly', 'unauthorized'].includes(waiting)) {
             if (book.askedAt > page.trouble.at && !portPageIsTired(page)) loadPortPageAgain(page);

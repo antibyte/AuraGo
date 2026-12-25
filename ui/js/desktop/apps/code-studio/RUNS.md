@@ -82,7 +82,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   without saying is not written.
 - `run-notice.js` keeps what this tab has started in the session storage until its end was seen or told: a notification only for
   runs of at least ten seconds, only from the window that started them and only while nobody looks; after a reload one message for
-  all. `setRunNotice(kind, fn)` words it for other kinds of runs. `previewWish(run)` is `ask`, `open` or `never`; "open" is
+  all. `setRunNotice(kind, fn)` words it for other kinds of runs. A stop at the debugger is told the same way, without the ten seconds:
+  only while nobody looks, with file and line and never with a value or the text of an error. `previewWish(run)` is `ask`, `open` or `never`; "open" is
   carried out here, once for each start, with `openPort`.
 - Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away. Runs
   of tests and clones make none. A line of output can have megabytes, because wrapped rows are joined: `run-crash-model.js` cuts it and
@@ -143,6 +144,10 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   `notePortsIn()` what a program prints, so that a named port is found at once.
 - A port is offered once for each entry in a tab of the browser, as one sentence in the status bar; its number stays there and at the run. Databases, ports of other programs and
   high ports nobody has named are listed, not offered.
+- A debugged program counts like a run (`debug-ports.js`): the server names it in `debug_session`, `portRuns()` has both. While it
+  stands still the preview keeps the page and says why it waits, with "Continue" beside it. A time limit that ran out meanwhile
+  (`page.outlasted`) is no error: it loads again when the program goes on. That counts as a load nobody has asked for, because a
+  breakpoint in the handler of the page stops the program anew with each of them.
 - When its program ends, the page stays under a cover and loads by itself once another process answers; the same process loads
   nothing. The end of the login and a read-only desktop remove the frame, because the server ends the access with them. Leaving the
   workspace forgets the page.

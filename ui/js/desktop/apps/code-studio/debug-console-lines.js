@@ -9,10 +9,18 @@
     const DEBUG_DRAW_MS = 5;        // in one frame, for what nobody looks at
     const DEBUG_NEAR_PX = 600;
     const DEBUG_END_PX = 24;
+    const DEBUG_RUSH_MS = 80;
 
     function drawDebugConsoleSoon() {
         const { debugConsole: view } = state;
-        if (view && !view.frame) view.frame = requestAnimationFrame(bind(drawDebugConsole));
+        if (!view || view.frame) return;
+        const draw = bind(() => {
+            // Nobody can read hundreds of lines in each frame. They wait a moment, and whoever types has the time for himself.
+            const rushes = view.page && view.page.book.turn - view.turn > DEBUG_BLOCK;
+            if (rushes && performance.now() - view.drawnAt < DEBUG_RUSH_MS) view.frame = requestAnimationFrame(draw);
+            else drawDebugConsole();
+        });
+        view.frame = requestAnimationFrame(draw);
     }
 
     function drawDebugConsole() {
@@ -36,6 +44,7 @@
         if (view.turn !== book.turn) view.opened = null;
         view.turn = book.turn;
         keepDebugEnd(view);
+        view.drawnAt = performance.now();
         const head = [lines.length > 0, view.follow, activeDebugPrograms().length, page.program && page.program.id].join(' ');
         if (view.head === head) return;
         view.head = head;
@@ -160,7 +169,7 @@
     function debugLineEntry(page, line) {
         const known = page.lines.elements.get(line.id);
         if (known && known.turn === line.turn) return known;
-        const entry = known || { element: document.createElement('div'), wrote: 0, fold: null, box: null, tree: null, opened: false };
+        const entry = known || { element: document.createElement('div'), wrote: 0, fold: null, box: null, tree: null, opened: false, ended: false };
         entry.turn = line.turn;
         entry.element.csLine = line;
         page.lines.elements.set(line.id, entry);
@@ -174,6 +183,10 @@
         if (line.depth) element.style.setProperty('--cs-depth', line.depth);
         setAttribute(element, 'title', line.gone && !entry.opened ? tr('codeStudio.debugNotOpenable', 'cannot be opened any more') : null);
         if (entry.fold) entry.fold.hidden = !!line.gone && !entry.opened;
+        if (line.gone && entry.tree && !entry.ended) {
+            entry.ended = true;
+            entry.tree.end();
+        }
         // Only new words are a reason to touch what somebody may have selected or opened.
         if (entry.wrote === line.wrote) return;
         entry.wrote = line.wrote;

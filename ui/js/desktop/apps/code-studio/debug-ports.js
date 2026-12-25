@@ -11,7 +11,7 @@
     const PORT_LATE_CODES = ['port_timeout', 'port_connection_lost'];
 
     const debugAsRun = program => ({
-        id: program.id, kind: 'debug', name: program.label, entry: program.entryKey, state: DEBUG_OVER.includes(program.state) ? 'exited' : 'running',
+        id: program.id, kind: 'debug', name: program.label, entry: program.entryKey, get state() { return DEBUG_OVER.includes(program.state) ? 'exited' : 'running'; },
         // By the clock of the server, as that of a run.
         started_at: new Date(runsNow() - (program.startedAt ? debugNow() - program.startedAt : 0)).toISOString(), debugged: program
     });

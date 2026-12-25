@@ -32,12 +32,17 @@ const codeStudioDebugViewLab = `()=>{
 // madeCodeStudioDebug writes a made conversation and returns its name, as the player takes it.
 func madeCodeStudioDebug(t *testing.T, options string) string {
 	t.Helper()
+	return madeCodeStudioDebugBy(t, "debug-view.fixture.cjs", options)
+}
+
+func madeCodeStudioDebugBy(t *testing.T, script, options string) string {
+	t.Helper()
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("NOT CHECKED: node is not installed")
 	}
 	file := filepath.Join(t.TempDir(), "made.jsonl")
-	if out, err := exec.Command(node, filepath.FromSlash("js/desktop/apps/code-studio/debug-view.fixture.cjs"), options, file).CombinedOutput(); err != nil {
+	if out, err := exec.Command(node, filepath.FromSlash("js/desktop/apps/code-studio/"+script), options, file).CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	folder, err := filepath.Abs(filepath.FromSlash("testdata/code-studio-debug"))

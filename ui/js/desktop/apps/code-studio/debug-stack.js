@@ -17,7 +17,8 @@
 
     // Go writes the whole path of a package before a function. The last part of it is the name that stands in the code.
     function debugFunctionName(program, name) {
-        return program.adapter === 'go' ? name.replace(/^[^\s([]*\//, '') : name;
+        const own = program.adapter === 'go' ? name.replace(/^[^\s([]*\//, '') : name;
+        return DEBUG_VALUES.coverText(own); // Some adapters write the arguments behind it.
     }
 
     function debugStackText(frames) {

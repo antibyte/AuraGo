@@ -330,3 +330,18 @@ test('values have the colours of the code', () => {
     const tones = { string: ['"a"', "'a'", '`a`', "b'a'"], number: ['1', '-0.5', '0x1f', '1e9', 'NaN', '18:42:11.204'], keyword: ['true', 'False', 'nil', 'None', 'undefined'], '': ['{ID: 1}', 'len: 3', '', 'Infinite'] };
     Object.entries(tones).forEach(([tone, values]) => values.forEach(value => assert.equal(MODEL.toneOf(value), tone, value)));
 });
+
+test('when the program has gone on, what was read stays and nothing else has an arrow', () => {
+    const tree = MODEL.newTree();
+    stop(tree, 1, [variable('a', 'A', { ref: 5 }), variable('b', 'B', { ref: 6 }), variable('n', 1)]);
+    MODEL.setOpen(tree, node(tree, 'a'), true);
+    MODEL.useParts(tree, node(tree, 'a'), [variable('part', 'P', { ref: 7 })]);
+    MODEL.setOpen(tree, node(tree, 'b'), true); // still being read
+    MODEL.endTree(tree);
+    assert.deepEqual(names(tree), ['-a', ' part', 'b', 'n']);
+    assert.deepEqual(MODEL.toLoad(tree), []);
+    assert.deepEqual([...tree.nodes.values()].filter(other => other.ended).map(other => other.name), ['b', 'part']);
+    MODEL.setOpen(tree, node(tree, 'b'), true);
+    MODEL.setOpen(tree, node(tree, 'a'), false);
+    assert.deepEqual(names(tree), ['+a', 'b', 'n']);
+});

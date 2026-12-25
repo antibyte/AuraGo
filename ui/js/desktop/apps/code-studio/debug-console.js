@@ -18,13 +18,13 @@
 
     /* ---- Pages ---- */
 
-    function newDebugPage() { return { program: null, book: DEBUG_BOOK.newBook(), begun: false, halt: null, note: '', heardAt: 0, asks: 0, saidInput: false, lines: null }; }
+    function newDebugPage() { return { program: null, run: null, book: DEBUG_BOOK.newBook(), begun: false, halt: null, note: '', heardAt: 0, asks: 0, saidInput: false, lines: null }; }
 
     function debugPageOf(program) {
         if (!debugPages.has(program)) {
             const last = state.debugPage;
             const page = last && (!last.program || DEBUG_OVER.includes(last.program.state)) ? last : newDebugPage();
-            Object.assign(page, { program, begun: false, halt: null, note: '' });
+            Object.assign(page, { program, run: debugAsRun(program), begun: false, halt: null, note: '' });
             debugPages.set(program, page);
             state.debugPage = page;
             program.onOutput(bind(item => hearDebugOutput(page, item)));
@@ -52,7 +52,7 @@
     function hearDebugOutput(page, item) {
         const { book, program } = page;
         page.heardAt = performance.now();
-        if (['stdout', 'stderr'].includes(item.category)) notePortsIn(debugAsRun(program), item.text);
+        if (['stdout', 'stderr'].includes(item.category)) notePortsIn(page.run, item.text);
         if (item.own || (item.code && item.category === 'important')) {
             // Why it has ended is said at its end.
             const words = debugNoticeText(item.code) || (Object.hasOwn(DEBUG_ENDS.TEXTS, item.code) ? '' : item.text.trim());
@@ -222,7 +222,7 @@
                 <div class="cs-debug-console-scroll cs-scroll" role="log" aria-live="off" tabindex="0" aria-label="${esc(label)}"><p class="cs-debug-console-gone" hidden></p></div>
                 <div class="cs-debug-console-none" hidden>${emptyPageParts('debug-console', '', tr('codeStudio.debugConsoleEmpty', 'What the program prints appears here. While it is paused you can evaluate expressions.'))}</div>`;
             const [find, scroller, none] = host.children;
-            const view = state.debugConsole = { host, find, scroller, gone: scroller.firstElementChild, none, page: null, follow: true, opened: null, turn: 0, filter: '', frame: 0, program: '', input: null, near: null, top: 0 };
+            const view = state.debugConsole = { host, find, scroller, gone: scroller.firstElementChild, none, page: null, follow: true, opened: null, turn: 0, drawnAt: 0, filter: '', frame: 0, program: '', input: null, near: null, top: 0 };
             view.input = mountDebugInput(host);
             watchDebugScroller(view);
             mountDebugFilter(view);
