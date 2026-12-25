@@ -12,7 +12,8 @@ import (
 	"time"
 )
 
-// toolsTestHome is a home folder with commands in bin, which is the whole PATH.
+// toolsTestHome is a home folder with commands in bin, which is the whole PATH. Only its user
+// can write in there, whatever the settings of this computer say.
 func toolsTestHome(t *testing.T, files map[string]string) (home string, env []string) {
 	t.Helper()
 	home = t.TempDir()
@@ -25,7 +26,33 @@ func toolsTestHome(t *testing.T, files map[string]string) (home string, env []st
 			t.Fatal(err)
 		}
 	}
+	if err := filepath.WalkDir(home, func(path string, entry os.DirEntry, err error) error {
+		if err == nil && entry.IsDir() {
+			err = os.Chmod(path, 0o755)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	toolsTestLink(t, home, "find", "id")
 	return home, []string{"HOME=" + home, "PATH=" + filepath.Join(home, "bin")}
+}
+
+// toolsTestLink puts commands of this computer into the PATH of a home folder.
+func toolsTestLink(t *testing.T, home string, commands ...string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(home, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range commands {
+		path, err := exec.LookPath(command)
+		if err == nil {
+			err = os.Symlink(path, filepath.Join(home, "bin", command))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func toolsTestPID(t *testing.T, path string) string {

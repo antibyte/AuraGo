@@ -47,6 +47,8 @@ type codeStudioDAPEnd struct {
 	Reason string
 	Tool   string // that is missing
 	Detail string // what the workspace printed
+	// Refused is why Tool was not started although it is there. A pointer: ends are compared.
+	Refused *codeStudioDebugDoubt
 }
 
 func (e codeStudioDAPEnd) Error() string { return e.Reason }
@@ -100,6 +102,10 @@ func codeStudioDAPStartFailure(err error) codeStudioDAPEnd {
 	var missing codeStudioDAPMissingTool
 	if errors.As(err, &missing) {
 		end.Close, end.Tool = codeStudioDAPCloseMissing, missing.Tool
+	}
+	var unsafe codeStudioDAPUnsafeTool
+	if errors.As(err, &unsafe) {
+		end.Close, end.Tool, end.Refused = codeStudioDAPCloseMissing, unsafe.Tool, unsafe.Doubt
 	}
 	var refusal *codeStudioStartRefusal
 	if errors.As(err, &refusal) {

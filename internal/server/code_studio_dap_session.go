@@ -187,7 +187,10 @@ func (s *codeStudioDAPSession) startFailure(err error) codeStudioDAPEnd {
 	}
 	s.logger.Warn("Code Studio debugger did not start", "error", err)
 	var missing codeStudioDAPMissingTool
+	var unsafe codeStudioDAPUnsafeTool
 	switch {
+	case errors.As(err, &unsafe):
+		err = &codeStudioRemoteError{Status: http.StatusConflict, Code: "debugger_folder_unsafe", Message: unsafe.Error() + ".", Err: err}
 	case errors.As(err, &missing):
 		message := missing.Error()
 		if s.host != "" {

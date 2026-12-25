@@ -43,7 +43,7 @@ var codeStudioToolChecks = []struct{ name, command string }{
 	{"make", `make --version`},
 	{"git", `git --version`},
 	{"bash", `bash --version`},
-	{"dlv", `dlv version`},
+	{"dlv", `"$dlv" version`},
 	{"debugpy", `python3 -m debugpy --version`},
 	{"js_debug", `node "$js_debug" --help`},
 	{"wasbas_dev", `wasbas-dev --help`},
@@ -56,7 +56,7 @@ func codeStudioToolProgram(tool string) string {
 	for _, check := range codeStudioToolChecks {
 		if check.name == tool {
 			program, _, _ := strings.Cut(check.command, " ")
-			return program
+			return strings.Trim(program, `"$`)
 		}
 	}
 	return tool
@@ -68,17 +68,10 @@ var codeStudioDebugTools = []string{"dlv", "debugpy", "js_debug"}
 // codeStudioToolSet says for every name in codeStudioToolChecks whether the tool is there.
 type codeStudioToolSet map[string]bool
 
-// codeStudioDebugAdapterPaths lets a shell find the two adapters that are no commands. The
-// image has them below /opt/aurago-debug (Dockerfile.code-studio). Elsewhere python3 finds
-// the debugpy its user installed, and js-debug lies in a folder of its own in the home folder.
-const codeStudioDebugAdapterPaths = `export PYTHONPATH="/opt/aurago-debug/debugpy${PYTHONPATH:+:$PYTHONPATH}"
-js_debug=/opt/aurago-debug/js-debug/src/dapDebugServer.js
-[ -f "$js_debug" ] || js_debug="$HOME/.local/share/aurago/js-debug/src/dapDebugServer.js"`
-
 // codeStudioToolsScript starts all tools side by side and prints has=<name> for each that
-// is there, then done=1. A tool still busy after $1 seconds is ended and counts as there:
-// it did start, and "not installed" would be wrong. The end can come between "sleep &" and
-// "nap=$!"; $! then names the sleep.
+// is there, then done=1. Before that it prints what parseCodeStudioDebugFolder reads. A tool
+// still busy after $1 seconds is ended and counts as there: it did start, and "not installed"
+// would be wrong. The end can come between "sleep &" and "nap=$!"; $! then names the sleep.
 //
 // The checks run in / and not in the workspace, whose files could change what they start.
 // They leave nothing in the home folder: their settings lie in a folder that nobody can make,
@@ -95,6 +88,16 @@ cd /
 export GOTOOLCHAIN=local XDG_CONFIG_HOME=/proc/none PYTHONDONTWRITEBYTECODE=1
 export RUSTUP_AUTO_INSTALL=0 COREPACK_ENABLE_NETWORK=0 npm_config_logs_max=0
 ` + codeStudioDebugAdapterPaths + `
+echo "common=$common"
+doubted() {
+  if [ -n "$doubt" ]; then printf 'doubt=%s\n' "$1 $doubt"; fi
+  doubt=
+}
+doubtful_way; doubted -
+find_dlv; doubted dlv
+find_js_debug; doubted js_debug
+debugpy=
+find_shared_debugpy; doubted debugpy
 names= pids=
 try() {
   names="$names $1"
@@ -102,7 +105,8 @@ try() {
   ( exec "$@" ) >/dev/null </dev/null &
   pids="$pids $!"
 }
-` + tries.String() + `(
+` + tries.String() + `[ -z "$debugpy" ] || try debugpy python3 "$debugpy" --version
+(
   stop() { kill -9 ${nap:-$!}; exit; } # a fork that is not sleep yet can swallow TERM
   trap stop TERM
   sleep "$1" & nap=$!
@@ -139,7 +143,13 @@ func parseCodeStudioTools(output string) (codeStudioToolSet, error) {
 	return tools, nil
 }
 
-func checkCodeStudioTools(ctx context.Context, b codeStudioBackend) (codeStudioToolSet, error) {
+// codeStudioToolReport is what one check has found.
+type codeStudioToolReport struct {
+	tools codeStudioToolSet
+	debug codeStudioDebugFolder
+}
+
+func checkCodeStudioTools(ctx context.Context, b codeStudioBackend) (codeStudioToolReport, error) {
 	script := codeStudioToolsScript
 	if b.Info().Kind == codeStudioWorkspaceKindSSH {
 		script = codeStudioRemoteLSPPath + "\n" + script
@@ -147,9 +157,10 @@ func checkCodeStudioTools(ctx context.Context, b codeStudioBackend) (codeStudioT
 	wait := strconv.Itoa(int(codeStudioToolWait / time.Second))
 	result, err := b.Exec(ctx, []string{"/bin/sh", "-c", script, "aurago-tools", wait}, "", nil, codeStudioToolsTimeout)
 	if err != nil {
-		return nil, err
+		return codeStudioToolReport{}, err
 	}
-	return parseCodeStudioTools(result.Output)
+	tools, err := parseCodeStudioTools(result.Output)
+	return codeStudioToolReport{tools, parseCodeStudioDebugFolder(result.Output)}, err
 }
 
 // handleTools is GET /api/code-studio/tools. With refresh=1 it checks again.
@@ -157,7 +168,7 @@ func (h codeStudioHandlers) handleTools(w http.ResponseWriter, r *http.Request) 
 	if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
 		return
 	}
-	tools, outdated, err := h.workspaceTools(r)
+	found, outdated, err := h.workspaceTools(r)
 	if err != nil {
 		var known *codeStudioRemoteError
 		if !errors.As(err, &known) {
@@ -171,52 +182,56 @@ func (h codeStudioHandlers) handleTools(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, map[string]any{"tools": tools, "image_outdated": outdated})
+	answer := map[string]any{"tools": found.tools, "image_outdated": outdated}
+	if workspace, err := codeStudioWorkspaceID(r); err == nil && workspace != codeStudioLocalWorkspaceID {
+		answer["debuggers"] = found.debug.debuggers(found.tools)
+	}
+	writeJSON(w, answer)
 }
 
 // workspaceTools returns the tools of the workspace of r and whether the container comes
 // from a default image without the debuggers. It never starts a container: what a stopped
 // one has is unknown (409, see codeStudioStartNeeded). While a container is starting for
 // another request, it waits a while for that start.
-func (h *codeStudioHandlers) workspaceTools(r *http.Request) (tools codeStudioToolSet, outdated bool, err error) {
+func (h *codeStudioHandlers) workspaceTools(r *http.Request) (found codeStudioToolReport, outdated bool, err error) {
 	ctx := r.Context()
 	workspace, err := codeStudioWorkspaceID(r)
 	if err != nil {
-		return nil, false, err
+		return found, false, err
 	}
 	if workspace != codeStudioLocalWorkspaceID {
 		b, err := h.backendFor(r)
 		if err != nil {
-			return nil, false, err
+			return found, false, err
 		}
-		tools, err := h.keptTools(r, codeStudioToolsKey(b.Info()), b)
-		return tools, false, err
+		found, err = h.keptTools(r, codeStudioToolsKey(b.Info()), b)
+		return found, false, err
 	}
 	service, _, err := h.server.getDesktopService(ctx)
 	if err != nil {
-		return nil, false, err
+		return found, false, err
 	}
 	if service.CodeContainer() == nil {
-		return nil, false, errors.New("code studio container service is not available")
+		return found, false, errors.New("code studio container service is not available")
 	}
 	status := service.CodeContainer().Status(ctx)
 	switch {
 	case status.Error != "":
-		return nil, false, errors.New(status.Error)
+		return found, false, errors.New(status.Error)
 	case status.StartNeeded != "":
-		return nil, false, codeStudioStartNeeded(status.StartNeeded)
+		return found, false, codeStudioStartNeeded(status.StartNeeded)
 	}
 	container, id, err := h.codeContainer(ctx, (*desktop.CodeContainerService).ContainerID)
 	if err != nil {
-		return nil, false, codeStudioContainerError(err)
+		return found, false, codeStudioContainerError(err)
 	}
-	tools, err = h.keptTools(r, id, &codeStudioLocalBackend{h: *h, container: container, containerID: id})
-	return tools, err == nil && codeStudioImageOutdated(status.Image, tools), err
+	found, err = h.keptTools(r, id, &codeStudioLocalBackend{h: *h, container: container, containerID: id})
+	return found, err == nil && codeStudioImageOutdated(status.Image, found.tools), err
 }
 
-func (h *codeStudioHandlers) keptTools(r *http.Request, key string, b codeStudioBackend) (codeStudioToolSet, error) {
+func (h *codeStudioHandlers) keptTools(r *http.Request, key string, b codeStudioBackend) (codeStudioToolReport, error) {
 	refresh := r.URL.Query().Get("refresh") == "1"
-	return h.server.codeStudioTools.get(r.Context(), key, refresh, func(ctx context.Context) (codeStudioToolSet, error) {
+	return h.server.codeStudioTools.get(r.Context(), key, refresh, func(ctx context.Context) (codeStudioToolReport, error) {
 		return checkCodeStudioTools(ctx, b)
 	})
 }
@@ -254,9 +269,9 @@ type codeStudioToolCache struct {
 }
 
 type codeStudioToolEntry struct {
-	done    chan struct{} // closed when tools and err are final
+	done    chan struct{} // closed when found and err are final
 	checked time.Time     // zero while the check runs
-	tools   codeStudioToolSet
+	found   codeStudioToolReport
 	err     error
 }
 
@@ -272,8 +287,8 @@ func (e *codeStudioToolEntry) answers(now time.Time, refresh bool) bool {
 	return e.err == nil && age < codeStudioToolsKept
 }
 
-// get returns a set that all callers share: nobody may change it.
-func (c *codeStudioToolCache) get(ctx context.Context, key string, refresh bool, check func(context.Context) (codeStudioToolSet, error)) (codeStudioToolSet, error) {
+// get returns a report that all callers share: nobody may change it.
+func (c *codeStudioToolCache) get(ctx context.Context, key string, refresh bool, check func(context.Context) (codeStudioToolReport, error)) (codeStudioToolReport, error) {
 	c.mu.Lock()
 	now := time.Now()
 	maps.DeleteFunc(c.entries, func(_ string, e *codeStudioToolEntry) bool {
@@ -291,18 +306,18 @@ func (c *codeStudioToolCache) get(ctx context.Context, key string, refresh bool,
 	c.mu.Unlock()
 	select {
 	case <-entry.done:
-		return entry.tools, entry.err
+		return entry.found, entry.err
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return codeStudioToolReport{}, ctx.Err()
 	}
 }
 
-func (c *codeStudioToolCache) fill(ctx context.Context, entry *codeStudioToolEntry, check func(context.Context) (codeStudioToolSet, error)) {
+func (c *codeStudioToolCache) fill(ctx context.Context, entry *codeStudioToolEntry, check func(context.Context) (codeStudioToolReport, error)) {
 	ctx, cancel := context.WithTimeout(ctx, codeStudioToolsTimeout)
 	defer cancel()
-	tools, err := check(ctx)
+	found, err := check(ctx)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	entry.tools, entry.err, entry.checked = tools, err, time.Now()
+	entry.found, entry.err, entry.checked = found, err, time.Now()
 	close(entry.done)
 }

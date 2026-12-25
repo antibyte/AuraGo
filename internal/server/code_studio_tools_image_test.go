@@ -45,10 +45,11 @@ func TestCodeStudioToolsRealImage(t *testing.T) {
 		cfg: tools.DockerConfig{Host: dockerutil.NormalizeHost(os.Getenv("AURAGO_STUDIO_DOCKER_HOST"))}, logger: slog.Default()}}
 	for range 2 {
 		began := time.Now()
-		have, err := checkCodeStudioTools(t.Context(), &codeStudioLocalBackend{h: h, containerID: name})
+		report, err := checkCodeStudioTools(t.Context(), &codeStudioLocalBackend{h: h, containerID: name})
 		if err != nil {
 			t.Fatal(err)
 		}
+		have := report.tools
 		t.Logf("%v: %v", time.Since(began).Round(time.Millisecond), have)
 		for _, check := range codeStudioToolChecks {
 			if want := !slices.Contains(notInImage, check.name); have[check.name] != want {
