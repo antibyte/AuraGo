@@ -12,7 +12,7 @@
  *      black-matrix, ...) gets optics that COMPLEMENT that scene instead of
  *      repeating it: ocean shows marine snow, not a second set of caustics.
  *
- *      ThreeDee and Galaxy get none: their scenes and still pictures fill the
+ *      ThreeDee, Galaxy and Lollipop get none: their scenes and still pictures fill the
  *      page, and a second WebGL context would only delay the start of the first.
  *
  *   2. The Standard theme ("dark") gets no backdrop at all. Its stylesheet
@@ -54,13 +54,6 @@
             palette: { primary: '#041018', secondary: '#22e0ff', accent: '#ff3b6b' },
             intensity: 0.55,
             speed: 1.15,
-            blend: 'screen'
-        },
-        'lollipop': {
-            optics: 'facet',
-            palette: { primary: '#ffe3f1', secondary: '#dff6ff', accent: '#ffffff' },
-            intensity: 0.95,
-            speed: 0.5,
             blend: 'screen'
         },
         'dark-sun': {

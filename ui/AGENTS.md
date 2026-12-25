@@ -1434,7 +1434,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   chat lane sits between them (`--galaxy-lane-inset`). Phones show the navigation as a strip and hide the status
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
-  `galaxy-interface.js` lazily relocates the real composer/drawer controls;
+  The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
+  shared with Lollipop; `galaxy-interface.js` and `lollipop-interface.js` only configure
+  it and load after it. It builds class names from the theme prefix, shares the
+  `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
   actionable controls or change other themes' inline desktop toolbar behavior.
   Live is the existing realtime-speech launcher and retains its dialog and session
@@ -1448,6 +1451,28 @@ New app-scoped prefixes must contain no `ad` substring; verify
   accessible Tools popover.
   Theme exit removes owned nodes/observers/timers; hidden tabs pause the clock.
   No additional render loop. Keep matching full-scene fallback posters current.
+- Lollipop is a candy valley with a chocolate river. `js/chat/lollipop-scene.js` owns start and stop, framing, the chat
+  lane, chat reactions and the quality levels; `lollipop-world.js` the valley layers on their relief, sky, lollipops,
+  chocolate, sprinkles and splashes; `lollipop-folk.js` the bears and the train. They share `galaxy-post.js` and load
+  in this order from `theme-effects.js`, so run `npm run build:ui` after changes there.
+- The chat steers it through `aurago:chat-activity`: `sent` lets the train depart, `busy` makes the bears dance,
+  `received` rains sprinkles, `error` drops the yellow bear into the chocolate, from which it returns by itself; a finished
+  answer calls the train back. The scene emits `scene:whistle`, `scene:train`, `scene:arrive`, `scene:sprinkles`,
+  `scene:plop`, `scene:giggle`, `scene:boing` and `scene:yawn` with `pan`.
+- Starting must not block typing: pictures are decoded with `createImageBitmap`, and `breath()` gives the page a turn
+  between the steps of the build. Keep new work split the same way. Nothing is drawn before everything is ready.
+- The cream lane behind the chat is mixed after the conversion to sRGB; mixed in linear light it turns the dark chocolate
+  milky. Governor, pausing, disposal and still pictures (`img/lollipop/poster-*.webp`, `AuraGoLollipop.debug()`,
+  `?v=lollipop-N`) follow the Galaxy rules above. Models and layers: `../assets/chat-lollipop/`.
+- The Lollipop interface wears the same slim rail chrome in bright milk glass: plum
+  text, raspberry actions, no frames, dots or candy pills. Its eight own texts are
+  `chat.lollipop_*`; its mark is an inline SVG swirl that turns on hover only.
+  Schoolbell is used for the greeting title and `h1`-`h3` in messages only. The
+  `#lollipop-scene` canvas lies above `--lollipop-poster` (CSS default, sized by the scene script)
+  and a CSS sky gradient, so the interface works without the scene. It has no
+  theme-optics recipe. Text needs 4.5:1 and icons 3:1 on the bright picture. Keep
+  styles scoped to `[data-theme="lollipop"]`. Static contract:
+  `TestChatFrontend_LollipopSlimGlassChrome`.
 
 
 - RuView's pinned upstream UI is regenerated through `scripts/ruview/vendor-ui.mjs`;
@@ -1642,6 +1667,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.
   Page layout is checked over the still picture, the scene itself at one size. Steps are advanced through
   `AuraGoGalaxy.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Lollipop picker, real rendering, chat reactions, layout, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run LollipopBrowserSmoke`.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.
