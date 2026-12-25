@@ -10,7 +10,8 @@
     //   eol       the line end on disk, mixed for a file with several,
     //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
     //             file of last time whose tab was not opened yet, see tab-restore.js,
-    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
+    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then. The file
+    //             of a tab can also be gone while nobody has typed in it: such a tab is not unsaved, see tabIsLeftOver(),
     //   saveError the kind of the last failed save,
     //   draft     the copy of the unsaved text in this browser, restored { at } when the text came from it, see drafts.js,
     //   preview   true for a tab that the next preview replaces.
@@ -46,6 +47,7 @@
         const was = tab.modified;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
+        if (was !== tab.modified && tab.conflict) renderTabNotice(tab); // It matters now whether there is a file.
         if (tab.restored) {
             tab.restored = null; // Whoever goes on typing has taken the text back.
             renderTabNotice(tab);
@@ -259,8 +261,9 @@
     function setTabConflict(tab, conflict) {
         tab.conflict = conflict;
         tab.saveError = tab.sent = null; // The answer is known: the disk has something else.
-        // Without a file on disk every text is unsaved, also the one that was never touched here.
-        if (conflict && conflict.kind === 'deleted') tab.saved = null;
+        // What somebody has typed is only here now. A text that nobody has touched stays the one that was on disk: it goes without
+        // a question and comes back to no disk by itself, or switching a branch would bring files of the other one along.
+        if (conflict && conflict.kind === 'deleted' && tab.modified) tab.saved = null;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
         renderTabs();
@@ -268,6 +271,9 @@
         renderStatus();
         emit('file-disk', { tab, path: tab.path, ends: false });
     }
+
+    // The file is gone and the tab holds nothing but its last text.
+    function tabIsLeftOver(tab) { return !!tab.conflict && tab.conflict.kind === 'deleted' && !tab.modified; }
 
     // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
     // listing per folder is enough, the text is only read when the file is another one.

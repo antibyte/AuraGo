@@ -87,8 +87,10 @@
         return result && isLiveInstance(target);
     }
 
-    // A save the user asked for. A deleted file is written again, which auto save never does.
+    // A save the user asked for. A deleted file is written again with the text that somebody has typed, which auto save never
+    // does. For a text that nobody has touched there is a button in the notice.
     function saveForGood(target, tab) {
+        if (tabIsLeftOver(tab)) return Promise.resolve(false);
         if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
         return saveTabWithActions(target, tab);
     }
