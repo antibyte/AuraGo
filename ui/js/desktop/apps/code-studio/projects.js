@@ -19,6 +19,7 @@
     const PROJECT_REST_MS = 250;
     const PROJECT_INDEX_MS = 1500;       // The list of files is read ahead after so long, see project-index.js.
     const PROJECT_PAUSE_MS = 5000;       // Between two looks because of commands in a terminal.
+    const PROJECT_RETRY_MS = 15000;      // After the server has not answered.
     const PROJECT_SIGNS = ['node_modules', '.venv', 'venv', '.code-studio'];
     const projectBooks = new Map();      // The id of the workspace and what is known about its projects
 
@@ -50,6 +51,14 @@
 
     /* ---- Reading ---- */
 
+    // For a request that failed: null when the server says no to this one folder or file, which is no reason to know nothing
+    // about the others. When nobody answers, or the login has ended, the whole reading ends and what is known stays.
+    function projectRefusal(err) {
+        err.unanswered = !err.status || [401, 502, 503, 504].includes(err.status);
+        if (err.unanswered || err.code === 'workspace_changed') throw err;
+        return null;
+    }
+
     // The names around the root, known after a few requests: the start page and the run button wait for them.
     async function readNearNames(ask) {
         const names = new Map([['', await readProjectFolder(ask, '')]]);
@@ -61,10 +70,7 @@
     }
 
     async function readProjectFolder(ask, dir) {
-        const answer = await ask(() => apiClient.files(projectPath(dir))).catch(err => {
-            if (err.code === 'workspace_changed') throw err;
-            return null; // A folder that cannot be read is no reason to know nothing about the others.
-        });
+        const answer = await ask(() => apiClient.files(projectPath(dir))).catch(projectRefusal);
         return answer ? answer.files || [] : null;
     }
 
@@ -90,10 +96,7 @@
         const stamp = `${entry.size}|${entry.modified}`;
         const known = book.texts.get(path);
         if (known && known.stamp === stamp) return known.text;
-        const text = entry.size > PROJECTS.MAX_BYTES ? null : await ask(() => apiClient.file(path)).then(file => String(file.content || ''), err => {
-            if (err.code === 'workspace_changed') throw err;
-            return null;
-        });
+        const text = entry.size > PROJECTS.MAX_BYTES ? null : await ask(() => apiClient.file(path)).then(file => String(file.content || ''), projectRefusal);
         book.texts.set(path, { stamp, text });
         return text;
     }
@@ -104,8 +107,7 @@
             const file = await ask(() => apiClient.file(path));
             return { path, ...RUN_CONFIG.parseRunConfig(file.content), sha: typeof file.sha === 'string' ? file.sha : undefined };
         } catch (err) {
-            if (err.code === 'workspace_changed') throw err;
-            return null;
+            return projectRefusal(err);
         }
     }
 
@@ -198,7 +200,11 @@
         const load = async () => {
             do {
                 book.again = false;
-                await loadProjects(instance, book).catch(err => { if (err.code !== 'workspace_changed') reportExtensionError('reading the projects', err); });
+                await loadProjects(instance, book).catch(err => {
+                    if (err.code === 'workspace_changed') return;
+                    if (!err.unanswered) reportExtensionError('reading the projects', err);
+                    else if (err.status !== 401) book.timer = setTimeout(bindInstance(instance, () => { refreshProjects(); }), PROJECT_RETRY_MS);
+                });
             } while (book.again && isLiveInstance(instance) && instance.workspaceId === id);
             book.loading = null;
             // The window that was reading has gone, another one still shows the workspace.

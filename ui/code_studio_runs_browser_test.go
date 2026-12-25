@@ -227,3 +227,34 @@ func TestDesktopOpenAppReloadBrowser(t *testing.T) {
 		return csRoot()===root&&state.windows.size===windows?'':'a built-in app was drawn anew';
 	}`)
 }
+
+// What a manifest says: project-model.test.cjs. Here: that all are found, that new ones appear, and that nothing is forgotten.
+func TestCodeStudioProjectsBrowser(t *testing.T) {
+	page, check, ready, backend := newCodeStudioSurface(t, 1400, 840)
+	backend.mu.Lock()
+	for path, text := range map[string]string{
+		"api/go.mod": "module example.com/api\n", "api/main.go": "package main\n", "web/package.json": `{"name":"web","scripts":{"dev":"vite"}}`, "web/pnpm-lock.yaml": "",
+		"tools/seed/pyproject.toml": "[project]\nname = \"seed\"\n", "engine/Cargo.toml": "[package]\nname = \"engine\"\n", "ops/Makefile": "deploy:\n\techo\n",
+		"web/node_modules/vite/package.json": `{"name":"vite"}`, "api/vendor/example.com/x/go.mod": "module example.com/x\n",
+	} {
+		backend.files["/workspace/"+path] = text
+	}
+	backend.mu.Unlock()
+	page.MustReload().MustWaitLoad()
+	page.MustEval(`async()=>{await fixtureReady;}`)
+	ready()
+	const found = `window.dirs=()=>csInner('studioProjects')().map(p=>p.dir).filter(Boolean).sort().join();window.known=want=>csWait(()=>dirs()===want,9000).then(()=>'',()=>'found '+dirs());`
+	check("all five are found, and none of what others have written", `async()=>{`+found+`return known('api,engine,ops,tools/seed,web');}`)
+	check("a new one appears when it is said that files are there", `async()=>{
+		await csInner('api')('/api/code-studio/file',{method:'PUT',body:JSON.stringify({path:'/workspace/shop/package.json',content:'{"name":"shop"}'})});
+		csInner('filesChangedOnDisk')(['/workspace/shop']);
+		return known('api,engine,ops,shop,tools/seed,web');
+	}`)
+	check("while nobody answers, what is known stays", `async()=>{
+		const real=window.fetch;
+		window.fetch=()=>Promise.reject(new TypeError('Failed to fetch'));
+		try{await csInner('refreshProjects')({wait:true});}finally{window.fetch=real;}
+		return known('api,engine,ops,shop,tools/seed,web');
+	}`)
+	check("no browser errors", `()=>fixtureErrors.join('\n')`)
+}
