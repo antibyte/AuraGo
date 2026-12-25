@@ -118,6 +118,7 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
+        // These change files. Whoever says afterwards what has happened takes them through SURELY, see file-lost.js.
         // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
         // answer names the old one in "kept" or "not_kept".
         renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {

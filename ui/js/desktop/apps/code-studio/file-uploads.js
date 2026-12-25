@@ -67,7 +67,7 @@
                     if ((kept && kept.length) || (not_kept && not_kept.count)) result.answers.push({ kept, not_kept });
                 };
                 try {
-                    arrived(await ask(() => sendFile(item, to, !replaces, job.signal)));
+                    arrived(await SURELY.upload(ask, joinPath(item.folder, to), item.file.size, replaces, () => sendFile(item, to, !replaces, job.signal)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
                     throw err;
@@ -84,7 +84,7 @@
             // Empty folders. One that is there already is what was wanted.
             for (const path of found.folders) {
                 if (left || !ask.here() || !canWrite(target) || job.stopped) break;
-                await ask(() => apiClient.createDirectory(joinPath(directory, path)));
+                await SURELY.makeFolder(ask, joinPath(directory, path));
                 result.folders.push(path);
             }
         } catch (err) {

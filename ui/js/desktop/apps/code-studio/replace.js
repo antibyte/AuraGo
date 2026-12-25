@@ -371,13 +371,14 @@
         const groups = projectReplaceGroups(job);
         const totals = projectReplaceTotals(groups);
         if (!totals.count) return;
+        const ask = requestsOf(target);
         const confirmed = await confirmValue(
             countedText('codeStudio.replaceAllConfirm', ['Replace 1 occurrence in 1 file?', 'Replace {{count}} occurrences in 1 file?', 'Replace {{count}} occurrences in {{files}} files?'], totals.count, totals.files)
                 + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
             { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
-        if (!confirmed || !isLiveInstance(target)) return;
-        await runProjectReplace(target, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
+        if (!confirmed || !ask.here()) return;
+        await runProjectReplace(target, ask, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
     }
 
     async function projectReplaceFile(path) {
@@ -386,7 +387,7 @@
         if (!job) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         if (!group || !group.count) return;
-        await runProjectReplace(target, job, [projectReplaceJobFile(group)], [], 'file');
+        await runProjectReplace(target, requestsOf(target), job, [projectReplaceJobFile(group)], [], 'file');
     }
 
     // One match: the exact line and the occurrence index on that line, re-checked before anything changes.
@@ -397,16 +398,16 @@
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         const row = group && group.rows.find(item => item.line === line);
         if (!row || !Number.isInteger(occurrence) || occurrence < 0 || occurrence >= row.matches) return;
-        await runProjectReplace(target, job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
+        await runProjectReplace(target, requestsOf(target), job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
     }
 
     // Files one after the other; a failing file is reported and the loop goes on. It ends when the window shows another
-    // workspace: the same path may be another file there.
-    async function runProjectReplace(target, job, files, noMatchGroups, mode) {
+    // workspace: the same path may be another file there. ask: from before the user has agreed.
+    async function runProjectReplace(target, ask, job, files, noMatchGroups, mode) {
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
         const { workspaceId } = target;
-        const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
+        const { here } = ask;
         const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
         const written = [];
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
@@ -419,7 +420,7 @@
                 if (!here()) break;
                 let outcome;
                 try {
-                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
+                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, ask, file, job));
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err, target);
                 }
@@ -453,7 +454,7 @@
     }
 
     // Resolves with undefined when the window left the workspace before anything was written.
-    async function projectReplaceInFile(target, file, job, here) {
+    async function projectReplaceInFile(target, ask, file, job) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
@@ -465,7 +466,7 @@
         } catch (err) {
             return projectReplaceFailure(file, err, target);
         }
-        if (!here()) return undefined;
+        if (!ask.here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => projectReplaceTab(file.path));
         if (opened) return runWithInstance(target, () => projectReplaceInTab(opened, file, job));
@@ -478,9 +479,11 @@
         let saved;
         try {
             // The server refuses when somebody has written the file since it was read here.
-            saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
+            saved = await SURELY.write(ask, file.path, plan.content, { sha });
         } catch (err) {
-            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (err.code !== 'workspace_changed') return err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (!err.sent) return undefined;
+            saved = err.answer; // It was written before the window went.
         }
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }

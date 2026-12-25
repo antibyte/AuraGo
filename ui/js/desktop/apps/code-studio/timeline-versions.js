@@ -144,7 +144,7 @@
             if (!['gone', 'missing'].includes(DOC.readErrorKind(err))) throw err;
         }
         // The server writes only while the file is still this one, or still not there.
-        const done = await ask(() => apiClient.restoreVersion({ id: version.id, sha: before }));
+        const done = await SURELY.restore(ask, { path, id: version.id, sha: before });
         const answer = before ? await ask(() => apiClient.fileHistory(path)).catch(() => null) : null;
         const old = answer && (answer.versions || []).find(item => item.sha === before);
         if (!ask.here()) return;
@@ -162,6 +162,7 @@
     // path: '' for all files of the workspace.
     async function deleteHistory(path = '') {
         const target = state;
+        const ask = requestsOf(target);
         const { versions } = fileTimeline();
         const count = path && versions.path === path && versions.list ? versions.list.length : 0;
         const name = baseName(path);
@@ -172,8 +173,7 @@
             message: path ? for1 : tr('codeStudio.historyDeleteAllText', 'All versions of this workspace are deleted, and with them the way back for files you have deleted. The files themselves and the commits stay. This cannot be undone.'),
             choices: [{ id: 'delete', label: tr('codeStudio.historyDelete', 'Delete history'), kind: 'danger', icon: 'trash' }]
         });
-        if (answer !== 'delete' || !isLiveInstance(target)) return;
-        const ask = requestsOf(target);
+        if (answer !== 'delete' || !ask.here()) return;
         try {
             const { deleted = 0 } = await ask(() => apiClient.deleteHistory(path)) || {};
             runWithInstance(target, () => {

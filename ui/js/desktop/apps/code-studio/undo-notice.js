@@ -134,7 +134,7 @@
         const { kept, lost } = model.readKept(...(answers || []));
         return {
             workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
-            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
+            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => SURELY.restore(ask, item)))
         };
     }
 
