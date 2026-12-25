@@ -99,6 +99,7 @@ func TestCodeStudioGitScriptsFitIntoAnSSHCommand(t *testing.T) {
 		"bounded":   run(codeStudioGitBoundedScript, codeStudioGitArgv(workspace, "diff")...),
 		"programs":  run(codeStudioGitProgramsScript),
 		"risk":      run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitLook+codeStudioProgram(codeStudioGitRiskScript)),
+		"hidden":    run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitLook+codeStudioProgram(codeStudioGitHiddenScript)),
 		"operation": run(codeStudioGitOperationSteps),
 		"discard":   run(codeStudioGitDiscardScript),
 		"way": run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitWaySteps, "aurago-way", root, "way",

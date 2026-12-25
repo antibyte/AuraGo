@@ -857,13 +857,15 @@ Server-owned HTTP and cross-component integration contracts.
   into the table of `TestCodeStudioGitReplacesNothing`. `abort` and `skip` always lead on:
   `keepCodeStudioGitLosses` (`code_studio_git_risk.go`) puts what they remove into the local
   history, `giveUp` stages it so that Git has no reason to refuse, and only what the history
-  cannot keep is a refusal, with the names. `continue` and a commit that ends a merge look
+  cannot keep is a refusal, with the names. Files whose changes are hidden with
+  `--assume-unchanged` get `--skip-worktree` for the length of an operation and of a saved
+  stash (`code_studio_git_hidden.go`), because Git resets them without a word. `continue` and a commit that ends a merge look
   for the marks of conflicts in what is staged (`code_studio_git_markers.go`). A commit
   without parents in a shallow clone is `git_history_incomplete`, never the first one. A
   name of a request becomes a full ref or a hash first (`findCodeStudioGitCommit`). Drop a
   stash by its hash only, and let a drop that has begun come to its end. Verify
   `TestCodeStudioGitReplacesNothing`, `TestCodeStudioGitWayOf*`, `TestCodeStudioGitGiveUp*`,
-  `TestCodeStudioGitNeverCommitsMarkers`,
+  `TestCodeStudioGitNeverCommitsMarkers`, `TestCodeStudioGitSparesHiddenChanges`,
   `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`, `TestCodeStudioGitPageLeaves`,
   `TestCodeStudioGitStashByHash`, `TestCodeStudioGitFetchUnshallow` and
   `TestCodeStudioGitGraphOfBranch` on Linux.

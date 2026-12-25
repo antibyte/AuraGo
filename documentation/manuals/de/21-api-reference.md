@@ -4031,7 +4031,8 @@ schreibt, sucht Code Studio nach Dateien von Dir, die im Weg sind, auch nach sol
 ignoriert. Die Antwort ist dann `409 git_would_overwrite` mit `files` (`{"count", "paths"}`,
 höchstens 20 Namen), und nichts ist verändert. `skip` und `abort` legen Deine Änderungen seit
 dem Start im lokalen Verlauf ab (`kept`). Kann der Verlauf eine davon nicht aufnehmen, werden
-sie mit den Namen der Dateien abgelehnt.
+sie mit den Namen der Dateien abgelehnt. Auch Änderungen, die Du mit
+`git update-index --assume-unchanged` vor Git verbirgst, bleiben erhalten.
 
 **Konflikte.** `continue` und ein Commit, der einen Merge beendet, liefern
 `409 git_conflict_markers` mit `files`, solange eine Datei noch die Marken ihres Konflikts

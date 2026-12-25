@@ -4049,6 +4049,7 @@ files of yours that are in the way, also for those that Git ignores. The answer 
 `409 git_would_overwrite` with `files` (`{"count", "paths"}`, at most 20 names), and nothing
 has changed. `skip` and `abort` put your changes since the start into the local history
 (`kept`). If the history cannot keep one, they are refused with the names of the files.
+Changes that you hide from Git with `git update-index --assume-unchanged` stay as well.
 
 **Conflicts.** `continue` and a commit that ends a merge are `409 git_conflict_markers` with
 `files` while a file still contains the marks of its conflict. `"as_is": true` takes the

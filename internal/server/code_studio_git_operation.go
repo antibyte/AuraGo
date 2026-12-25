@@ -84,6 +84,8 @@ type codeStudioGitOperation struct {
 	req    codeStudioGitOperationRequest
 	before codeStudioGitOperationState
 	losses codeStudioGitLosses
+	// settings of every command: they protect what the user has hidden from Git
+	settings []string
 
 	after  codeStudioGitOperationState
 	result string
@@ -388,7 +390,12 @@ func (o *codeStudioGitOperation) planOne(target codeStudioGitNamed) (args []stri
 
 // git runs one command and finds out what is true afterwards.
 func (o *codeStudioGitOperation) git(ctx context.Context, settings []string, args ...string) error {
-	settings = slices.Clone(settings)
+	hidden, done, err := o.h.protectCodeStudioGitHidden(ctx, o.b)
+	if err != nil {
+		return err
+	}
+	defer done()
+	o.settings, settings = hidden, slices.Concat(hidden, settings)
 	for _, setting := range []string{"merge.autoStash=false", "rebase.autoStash=false", "rebase.autoSquash=false", "rebase.updateRefs=false",
 		"merge.stat=false", "rebase.stat=false", "submodule.recurse=false"} {
 		settings = append(settings, "-c", setting)
@@ -436,7 +443,7 @@ func (o *codeStudioGitOperation) waits(ctx context.Context, result codeStudioExe
 		return nil
 	case o.picks() && !o.after.Staged && codeStudioGitIsEmpty(result):
 		// The branch has this change already. Git waits for somebody to say that this is fine.
-		if skipped, err := codeStudioGitLong(ctx, o.b, codeStudioGitTakeBackTime, false, o.req.Kind, "--skip"); err != nil {
+		if skipped, err := codeStudioGitLong(ctx, o.b, codeStudioGitTakeBackTime, false, append(o.settings, o.req.Kind, "--skip")...); err != nil {
 			return err
 		} else if skipped.ExitCode != 0 {
 			return codeStudioGitFailure(skipped)
@@ -466,7 +473,7 @@ func codeStudioGitIsEmpty(result codeStudioExecResult) bool {
 
 // takeBack ends what this request has begun and could not bring to an end.
 func (o *codeStudioGitOperation) takeBack(ctx context.Context) {
-	result, err := codeStudioGitLong(ctx, o.b, codeStudioGitTakeBackTime, false, o.req.Kind, "--abort")
+	result, err := codeStudioGitLong(ctx, o.b, codeStudioGitTakeBackTime, false, append(o.settings, o.req.Kind, "--abort")...)
 	if err == nil && result.ExitCode != 0 {
 		err = codeStudioGitFailure(result)
 	}

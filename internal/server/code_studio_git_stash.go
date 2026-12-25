@@ -179,8 +179,17 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 		}
 		// Apply, never pop: keep the original snapshot even on success.
 		args = append(settings, "stash", "apply", "--index", body.Hash)
-	} else if message := strings.TrimSpace(body.Message); message != "" {
-		args = append(args, "-m", message)
+	} else {
+		if message := strings.TrimSpace(body.Message); message != "" {
+			args = append(args, "-m", message)
+		}
+		settings, done, err := h.protectCodeStudioGitHidden(r.Context(), b)
+		if err != nil {
+			h.writeGitError(w, r, err)
+			return
+		}
+		defer done()
+		args = append(settings, args...)
 	}
 	// Stash generates its own pathspecs when cleaning untracked files.
 	// --literal-pathspecs would leave those files behind after a successful
