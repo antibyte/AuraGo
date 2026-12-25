@@ -10,6 +10,7 @@
     const COUNT_PAUSE_MS = 250;
     const COUNT_TIMEOUT_MS = 10000;
     // A server that is refused right after a file was opened takes its empty rows with it: nobody has read far yet.
+    const COUNT_PLACES_KEPT = 200;
     const COUNT_REFUSED_MS = 1500;
     const countJobs = new Set(); // { instance, tab, path, key, doc, ask } in all windows
 
@@ -130,7 +131,9 @@
             if (!late && !['disconnected', 'unavailable'].includes(failure.message)) known.set(key, { ...(known.get(key) || { count: null }), old: false });
             return;
         }
-        known.set(key, { count: COUNTS_MODEL.countPlaces(answer, uri => LSP_PROTOCOL.pathForUri(uri)), old: false });
+        // The places are for the tests, see tests-editor.js.
+        const places = (Array.isArray(answer) ? answer : []).slice(0, COUNT_PLACES_KEPT).map(place => ({ path: place && place.uri ? LSP_PROTOCOL.pathForUri(place.uri) : '', line: place && place.range ? place.range.start.line + 1 : 0 })).filter(({ path, line }) => path && line);
+        known.set(key, { count: COUNTS_MODEL.countPlaces(answer, uri => LSP_PROTOCOL.pathForUri(uri)), places, old: false });
         drawCounts(tab);
     }
 

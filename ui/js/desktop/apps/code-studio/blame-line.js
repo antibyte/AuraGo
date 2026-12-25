@@ -101,7 +101,7 @@
         const wanted = () => {
             const { doc, selection: { main, ranges } } = view.state;
             const line = doc.lineAt(main.head);
-            return main.empty && ranges.length === 1 && line.length <= BLAME_LINE_LENGTH && view === focusedEditorView(tab) && !editorIsBusyAt(tab, view, line) ? line.number : 0;
+            return main.empty && ranges.length === 1 && line.length <= BLAME_LINE_LENGTH && view === focusedEditorView(tab) && !editorIsBusyAt(tab, view, line) && !testTextAt(view, line.number) ? line.number : 0;
         };
         const line = wanted();
         let found = line ? blameOfLine(tab, line) : null;
