@@ -28,12 +28,33 @@
         return Object.hasOwn(TOOLS, name) ? name : '';
     }
 
-    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. brokenEnvironment: a program of the environment
-    // could not be started, see missing-bar.js.
+    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. project.trouble: see packagesTrouble().
     function missingPackages(project) {
         if (!project) return '';
         if (project.packages === 'missing') return 'node';
-        return project.kinds.includes('python') && (!project.environment || project.brokenEnvironment) && project.dependencies.length > 0 ? 'python' : '';
+        if (project.kinds.includes('python') && !project.environment && project.dependencies.length > 0) return 'python';
+        return project.trouble ? project.trouble.packages : '';
+    }
+
+    // What the runs tell about the packages of a project and its files do not. A folder can be there although its installation
+    // has failed, and the Python of an environment is a link that leads nowhere after a move or with another image.
+    // runs: { task, entry, state, exit_code, dir, program }, the newest first. setups: { node, python }, the entries of the two
+    // installations. => { packages: 'node' | 'python', why } or null
+    //   why   'unfinished' (the last installation), 'python' (the Python of the environment does not start), 'program'
+    function packagesTrouble(project, runs, setups) {
+        const told = { node: false, python: false, start: false };
+        for (const run of runs) {
+            const packages = ['node', 'python'].find(name => run.task && run.entry === setups[name]);
+            const exited = run.state === 'exited';
+            if (packages && (exited || ['stopped', 'lost'].includes(run.state)) && !told[packages]) {
+                if (!exited || run.exit_code !== 0) return { packages, why: 'unfinished' };
+                told[packages] = true;
+            } else if (exited && !told.python && !told.start && project.environment && run.dir === project.dir && run.program.startsWith(project.environment + '/bin/')) {
+                if (run.exit_code === 126 || run.exit_code === 127) return { packages: 'python', why: /\/python[\d.]*$/.test(run.program) ? 'python' : 'program' };
+                told.start = true;
+            }
+        }
+        return null;
     }
 
     /* ---- The commands ---- */
@@ -44,12 +65,12 @@
 
     // A Python project gets an environment of its own; nothing goes into the Python of the system. One that is there stays: it
     // only gets the pip it may lack, when uv has made it or a new image has brought another Python. It is emptied and made
-    // anew when its Python has not started before and does not start now either.
+    // anew when something went wrong with it before and its Python does not start now either.
     function environmentCommand(project) {
         const folder = project && project.environment;
         if (!folder) return 'python3 -m venv .venv';
         const python = folder + '/bin/python';
-        return `{ ${python} -m pip --version || ${python} -m ensurepip${project.brokenEnvironment ? ` || python3 -m venv --clear ${folder}` : ''}; }`;
+        return `{ ${python} -m pip --version || ${python} -m ensurepip${project.trouble && project.trouble.packages === 'python' ? ` || python3 -m venv --clear ${folder}` : ''}; }`;
     }
 
     // requirements.txt has the exact versions, so it wins. With [build-system] the project itself is a package: "-e ." installs
@@ -82,9 +103,11 @@
     };
     const RUST_SETUP = {
         command: `set -eu
+x86_64=${RUSTUP.x86_64}
+aarch64=${RUSTUP.aarch64}
 case "$(uname -m)" in
-  x86_64) arch=x86_64 sum=${RUSTUP.x86_64} ;;
-  aarch64 | arm64) arch=aarch64 sum=${RUSTUP.aarch64} ;;
+  x86_64) arch=x86_64 sum=$x86_64 ;;
+  aarch64 | arm64) arch=aarch64 sum=$aarch64 ;;
   *) echo "There is no installer for $(uname -m) here." >&2; exit 1 ;;
 esac
 file="$HOME/.cache/rustup-init-${RUSTUP.version}"
@@ -98,6 +121,17 @@ chmod +x "$file"
     };
 
     /* ---- What helps ---- */
+
+    function packagesText(project, packages) {
+        const why = project && project.trouble && project.trouble.packages === packages ? project.trouble.why : '';
+        const folder = project && project.environment || '';
+        if (why === 'unfinished') return label('toolUnfinished', 'The last installation of the packages did not finish.');
+        if (why === 'python') return label('toolPythonBroken', 'The environment in {{folder}} does not start. It is made anew, with the packages of this project.', { folder });
+        if (why === 'program') return label('toolPythonProgram', 'A program this project needs is missing in {{folder}}. The packages are installed again.', { folder });
+        if (packages === 'node' ? project && project.packages === 'installed' : folder) return label('toolPackagesAgain', 'Installs what has changed in the list of packages.');
+        return packages === 'node' ? label('toolNodePackages', 'The packages of this project are not installed yet.')
+            : label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.');
+    }
 
     // tool: a name of GET /tools, 'node-packages' or 'python-packages'. context:
     //   remote      whether the workspace is an SSH server
@@ -123,20 +157,13 @@ chmod +x "$file"
         // The program that would install them can be missing itself.
         const needed = { 'node-packages': project && project.manager || 'npm', 'python-packages': 'python3', pytest: 'python3' }[tool];
         if (needed && tools[needed] === false) return remedyFor(needed, context);
-        if (tool === 'node-packages') {
-            return install(project && project.packages === 'installed' ? label('toolPackagesAgain', 'Installs what has changed in the list of packages.')
-                : label('toolNodePackages', 'The packages of this project are not installed yet.'), nodeCommand(project));
-        }
-        if (tool === 'python-packages') {
-            const folder = project && project.environment;
-            const text = folder && project.brokenEnvironment ? label('toolPythonBroken', 'The environment in {{folder}} does not start. It is made anew, with the packages of this project.', { folder })
-                : folder ? label('toolPackagesAgain', 'Installs what has changed in the list of packages.')
-                    : label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.');
-            return install(text, pythonCommand(project));
+        if (tool === 'node-packages' || tool === 'python-packages') {
+            const packages = tool.replace('-packages', '');
+            return install(packagesText(project, packages), packages === 'node' ? nodeCommand(project) : pythonCommand(project));
         }
         if (tool === 'pytest') return install(label('toolPytest', 'pytest is not installed in the environment of this project.'), pytestCommand(project));
         if (remote) return say(tool === 'wasbas_dev' ? label('toolWasbasSource', 'wasbas-dev comes with the source code of AuraGo.') : label('toolInstallServer', 'Install {{name}} on this server.', { name }));
-        if (Object.hasOwn(setups, tool)) return install(label('toolSetUp', '{{name}} is not installed yet.', { name }), setups[tool].command, setups[tool].note);
+        if (Object.hasOwn(setups, tool)) return { ...install(label('toolSetUp', '{{name}} is not installed yet.', { name }), setups[tool].command, setups[tool].note), dir: '' }; // The home folder is one for all projects.
         if (tool === 'docker') return say(label('toolNoDocker', 'There is no Docker in the local workspace.'));
         if (NEWER_IMAGE.includes(tool) || outdated) return say(label('toolNewerImage', '{{name}} comes with a newer image.', { name }), renewable ? 'renew' : '');
         // npm reads the same package.json. A lock file of another manager says that somebody wants that one.
@@ -144,5 +171,5 @@ chmod +x "$file"
         return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
     }
 
-    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, remedyFor };
+    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, packagesTrouble, remedyFor };
 });

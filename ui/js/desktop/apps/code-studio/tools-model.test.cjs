@@ -46,7 +46,7 @@ test('Python: an environment that is there is only emptied when it is known to b
     const pip = '{ venv/bin/python -m pip --version || venv/bin/python -m ensurepip; }';
     assert.equal(command('python-packages', python({ environment: 'venv' })), pip + ' && venv/bin/python -m pip install -r requirements.txt');
     assert.equal(say('pytest', { project: python({ environment: 'venv' }) }), `toolPytest install ${pip} && venv/bin/python -m pip install pytest`);
-    const broken = python({ environment: '.venv', brokenEnvironment: true });
+    const broken = python({ environment: '.venv', trouble: { packages: 'python', why: 'python' } });
     assert.equal(M.missingPackages(broken), 'python');
     assert.equal(say('python-packages', { project: broken }), 'toolPythonBroken install { .venv/bin/python -m pip --version || .venv/bin/python -m ensurepip || python3 -m venv --clear .venv; }'
         + ' && .venv/bin/python -m pip install -r requirements.txt');
@@ -57,6 +57,29 @@ test('pytest does not take the place of the packages of the project', () => {
     assert.equal(command('pytest', python({ dependencies: [] })), 'python3 -m venv .venv && .venv/bin/python -m pip install pytest');
 });
 
+test('what the runs tell: an installation that failed, and an environment that does not start', () => {
+    const setups = { node: 'shop|setup:node-packages', python: 'shop|setup:python-packages' };
+    const setup = (packages, state, exit_code) => ({ task: true, entry: setups[packages], state, exit_code, dir: 'shop', program: 'npm' });
+    const start = (program, exit_code, dir = 'shop') => ({ task: false, entry: '', state: 'exited', exit_code, dir, program });
+    const one = python({ environment: '.venv' });
+    const tell = (...runs) => { const trouble = M.packagesTrouble(one, runs, setups); return trouble ? [trouble.packages, trouble.why].join(' ') : ''; };
+    assert.equal(tell(), '');
+    assert.equal(tell(setup('python', 'exited', 1)), 'python unfinished', '.venv is there, its packages are not');
+    assert.equal(tell(setup('node', 'stopped')), 'node unfinished');
+    assert.equal(tell(setup('node', 'failed'), setup('node', 'exited', 0)), '', 'it was never started, so nothing has changed');
+    assert.equal(tell(setup('node', 'running'), setup('node', 'exited', 1)), 'node unfinished', 'the next one has not ended yet');
+    assert.equal(tell(setup('python', 'exited', 0), start('.venv/bin/python', 127), setup('python', 'exited', 1)), '', 'the newest one counts');
+    assert.equal(tell(start('.venv/bin/python3.13', 127)), 'python python');
+    assert.equal(tell(start('.venv/bin/flask', 127)), 'python program');
+    assert.equal(tell(start('.venv/bin/python', 1), start('.venv/bin/python', 127)), '', 'it starts again');
+    assert.equal(tell(start('python3', 127), start('.venv/bin/python', 127, 'other')), '');
+    const unfinished = python({ environment: '.venv', trouble: { packages: 'python', why: 'unfinished' } });
+    assert.equal(M.missingPackages(unfinished), 'python');
+    assert.match(say('python-packages', { project: unfinished }), /^toolUnfinished install \{ .* \|\| python3 -m venv --clear \.venv; \} && /);
+    assert.match(say('node-packages', { project: project({ packages: 'installed', trouble: { packages: 'node', why: 'unfinished' } }) }), /^toolUnfinished install pnpm install$/);
+    assert.match(say('python-packages', { project: python({ environment: '.venv', trouble: { packages: 'python', why: 'program' } }) }), /^toolPythonProgram install /);
+});
+
 test('what is missing in a project, only when it is certain', () => {
     assert.deepEqual([project(), project({ packages: '' }), project({ packages: 'installed' }), python(), python({ environment: '.venv' }), python({ dependencies: [] }), null].map(M.missingPackages),
         ['node', '', '', 'python', '', '', '']);
@@ -65,15 +88,15 @@ test('what is missing in a project, only when it is certain', () => {
 test('Rust: a pinned installer that is checked before it runs, for both kinds of computers', () => {
     const { command: line, note, action, dir } = M.remedyFor('cargo', { setups: { cargo: M.RUST_SETUP }, project: project() });
     assert.equal(action, 'install');
-    assert.equal(dir, 'shop');
+    assert.equal(dir, '', 'one installation for all projects');
     assert.deepEqual([note.key, note.vars.download > 0, note.vars.space > note.vars.download], ['codeStudio.toolRustNote', true, true], 'the size is named before');
     const steps = line.split('\n');
     const at = text => steps.findIndex(step => step.includes(text));
     assert.equal(steps[0], 'set -eu', 'the first step that fails ends it');
     assert.ok(at('curl ') < at('sha256sum --check') && at('sha256sum --check') < at('chmod +x') && at('chmod +x') < at('-y --no-modify-path'));
     assert.match(line, /static\.rust-lang\.org\/rustup\/archive\/1\.29\.4\/\$arch-unknown-linux-gnu\/rustup-init/);
-    assert.match(line, /x86_64\) arch=x86_64 sum=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13 /);
-    assert.match(line, /arm64\) arch=aarch64 sum=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125 /);
+    assert.match(line, /\nx86_64=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13\n[^]*x86_64\) arch=x86_64 sum=\$x86_64 ;;/);
+    assert.match(line, /\naarch64=62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125\n[^]*aarch64 \| arm64\) arch=aarch64 sum=\$aarch64 ;;/);
     assert.match(line, /--profile minimal --component rustfmt,clippy --default-toolchain 1\.101\.0$/);
     // Containers from before have no CARGO_HOME. The installer takes the home folder by itself.
     assert.doesNotMatch(line, /CARGO_HOME|RUSTUP_HOME/);
@@ -93,7 +116,7 @@ test('nothing is promised that does not work in this workspace, and never sudo',
     assert.equal(say('docker', { remote: true }), 'toolInstallServer');
     assert.equal(say('bun', { project: project() }), 'toolNpmWorks');
     assert.equal(say('bun', { project: project({ locks: ['bun.lock'] }) }), 'toolNotInImage');
-    const contexts = [true, false].flatMap(remote => [project(), python(), python({ environment: 'venv', brokenEnvironment: true }), python({ manifests: ['pyproject.toml'], python: toml('project') }), null]
+    const contexts = [true, false].flatMap(remote => [project(), python(), python({ environment: 'venv', trouble: { packages: 'python', why: 'python' } }), python({ manifests: ['pyproject.toml'], python: toml('project') }), null]
         .map(one => ({ remote, project: one, setups: { cargo: M.RUST_SETUP }, outdated: true, renewable: true })));
     for (const tool of [...Object.keys(M.TOOLS), 'node-packages', 'python-packages', 'new-thing']) {
         for (const context of contexts) assert.doesNotMatch(M.remedyFor(tool, context).command, /sudo|\bapt|\bdnf|\bapk\b/, tool);
