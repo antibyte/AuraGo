@@ -180,7 +180,7 @@
             next.missingShown = tool;
             const instance = state;
             next.endMissing = tool ? showMissing(part('missing'), {
-                tool, project: studioProjects().find(project => project.dir === next.dir) || null,
+                tool, close: false, project: studioProjects().find(project => project.dir === next.dir) || null,
                 then: bindInstance(instance, () => {
                     if (state.projectNext !== next) return;
                     next.missing = next.missing.filter(other => other !== tool);
