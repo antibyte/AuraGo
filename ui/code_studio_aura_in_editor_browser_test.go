@@ -46,7 +46,7 @@ func TestCodeStudioAuraFixesInEditorBrowser(t *testing.T) {
 
 	// Another problem while it waits: the task is not lost, and neither is the proposal.
 	lab.do(`ieFix('save is deprecated')`)
-	lab.until("the draft in the panel", `csAura.box().value.includes('Fix the problem in store.go.')`)
+	lab.until("the draft in the panel", `csAura.box().value.includes(kc.word('fixTaskOne','Fix the problem in {{file}}.',{file:'`+"`store.go`"+`'}))`)
 	lab.is("nobody was asked", `ie.phase()==='result'&&csAI.asked.length===1&&!csAura.turns.length`)
 	lab.do(`csAura.type('')`)
 	lab.click(`ie.button('Take over')`)
@@ -73,7 +73,7 @@ func TestCodeStudioAuraFixesInEditorBrowser(t *testing.T) {
 	lab.do(`if(!kc.one('.cs-finding-card'))kc.finding('seen can fail').click()`)
 	lab.click(`kc.one('.cs-finding-card [data-finding-action="fix"]')`)
 	lab.until("the question about the finding", `csAI.of('edit').length===2&&ie.phase()==='waiting'`)
-	lab.is("with its words", `csAI.asked[1].body.instruction.includes('seen can fail')&&!kc.one('.cs-finding-card')`)
+	lab.is("with its words as data", `(({instruction,diagnostics})=>instruction==='Fix the reported problem'&&diagnostics.length===1&&diagnostics[0].message.includes('seen can fail'))(csAI.asked[1].body)&&!kc.one('.cs-finding-card')`)
 	lab.press(0, input.Escape)
 	lab.is("Escape stops it", `csAI.asked[1].aborted&&ie.phase()==='input'&&ie.text()===ieStart`)
 	lab.done()

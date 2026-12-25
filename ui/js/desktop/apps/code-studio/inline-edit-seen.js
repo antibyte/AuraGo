@@ -1,7 +1,8 @@
     // What is taken has been seen. "Take over" and Ctrl+Enter go through pressInlineTake(), and a proposal goes into the text only
     // when nothing of it is left to look at:
-    //   1. Every new line was in the open part of the pane, and where only old ones go, those. The key and the button go to the first
-    //      that was not. A proposal that is there as a whole is taken with the first press.
+    //   1. Every new line was in the open part of the pane, and where only old ones go, those. What lies under the bar below, under the
+    //      lines at the top or under the keyboard of a phone was not. The key and the button go to the first that was not. A proposal
+    //      that is there as a whole is taken with the first press.
     //   2. Lines that the card does not draw are named with their number. They are in the comparison, which has to be opened.
     //   3. Signs that nobody sees are marked and counted, and it takes a second press, on a button that names them.
     // Which rows were there is kept with each attempt: attempt.seen has a list for each changed part, see seen-model.js.
@@ -13,6 +14,7 @@
 
     const SEEN = window.CodeStudioSeenModel;
     const INLINE_PAUSE_MS = 400; // The second press of a double click is no look at anything.
+    const INLINE_BAR_GAP = 10;
 
     /* ---- What was there ---- */
 
@@ -36,8 +38,11 @@
             read: bind(() => (edit.revealing ? null : { rows: inlineRowsThere(edit, view), away: edit.model.phase === 'result' && !edit.card.host.hidden && !inlineCardThere(edit, view) })),
             write: bind(found => {
                 if (!found) return;
-                if (keepInlineSeen(edit, found.rows)) drawInlineCard(edit);
+                const isNew = found.away && !edit.bar;
+                // Before the bar is there, nobody knows what it covers.
+                if (!isNew && keepInlineSeen(edit, found.rows)) drawInlineCard(edit);
                 placeInlineBar(edit, view, found.away);
+                if (isNew) noteInlineSeen(edit);
             })
         });
     }
@@ -50,7 +55,8 @@
         const { doc } = view.state;
         const first = doc.lineAt(edit.from).number;
         const pad = view.documentPadding.top;
-        const [from, to] = [scrollTop + stickyHeight(view), scrollTop + clientHeight].map(edge => edge * view.scaleY - pad);
+        const paneTop = view.scrollDOM.getBoundingClientRect().top;
+        const [from, to] = inlineOpenPart(edit, view).map(edge => scrollTop * view.scaleY + edge - paneTop - pad);
         const edges = part => [part.top, part.bottom];
         return hunks.map(({ a0, a1, rows }) => {
             if (rows.length) return SEEN.openRows(inlineParts().rowsBelow(view, a1 ? first + a1 - 1 : 0, edit.from).map(edges), from, to);
@@ -66,6 +72,24 @@
             return there && there.map(row => row + start - first - a0);
         });
     }
+
+    // From where to where nothing covers the code, in the coordinates of the window.
+    function inlineOpenPart(edit, view) {
+        const pane = visibleCode(view, true);
+        const isEnd = inlineAtEnd(view);
+        // At the end of the file nothing moves up any more from under a keyboard or the edge of the screen.
+        const bottom = isEnd ? view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.clientHeight * view.scaleY : pane.bottom;
+        const covered = inlineBarSpace(edit, view, bottom - pane.top);
+        return isEnd ? [pane.top + covered, bottom] : [pane.top, bottom - covered];
+    }
+
+    // How much of the pane the bar takes. Where it would hide some lines at both of its places it does not count.
+    function inlineBarSpace(edit, view, room) {
+        const covered = edit.bar ? edit.bar.element.getBoundingClientRect().height + INLINE_BAR_GAP : 0;
+        return room < 2 * covered + view.defaultLineHeight * view.scaleY ? 0 : covered;
+    }
+
+    function inlineAtEnd({ scrollDOM: { scrollTop, scrollHeight, clientHeight } }) { return scrollTop + clientHeight >= scrollHeight - 2; }
 
     const inlineRowsOf = ({ rows, a0, a1 }) => rows.length || a1 - a0;
 
@@ -145,9 +169,13 @@
         const first = doc.lineAt(edit.from).number;
         const parts = rows.length ? inlineParts().rowsBelow(view, a1 ? first + a1 - 1 : 0, edit.from) : null;
         const { top, height } = parts ? parts[Math.floor(row)] : view.lineBlockAt(doc.line(first + a0 + Math.floor(row)).from);
-        const place = (top + (row % 1) * height + view.documentPadding.top) / view.scaleY;
-        // The line before it stays in sight.
-        view.scrollDOM.scrollTop = Math.max(0, place - stickyHeight(view) - Math.min(view.defaultLineHeight, view.scrollDOM.clientHeight / 8));
+        const { scrollHeight, clientHeight } = view.scrollDOM;
+        const place = (top + (row % 1) * height + view.documentPadding.top) / view.scaleY - stickyHeight(view);
+        const end = scrollHeight - clientHeight;
+        // The line before it stays in sight. Right at the end the bar would stand above, on the row that is looked for.
+        const next = place - Math.min(view.defaultLineHeight, clientHeight / 8);
+        const isUnderBar = next >= end - 2 && place - end < inlineBarSpace(edit, view, clientHeight * view.scaleY) / view.scaleY;
+        view.scrollDOM.scrollTop = Math.max(0, isUnderBar ? end - 3 : next);
         noteInlineSeen(edit);
         sayInStudio(inlineRestText(rest));
     }
@@ -208,6 +236,11 @@
         return box.height > 0 && box.top >= pane.top - 2 && box.bottom <= pane.bottom + 2;
     }
 
+    // At the lower edge. At the end of the file above, because the last lines cannot move out from under it.
+    function inlineBarTop(view, pane, height) {
+        return inlineAtEnd(view) ? pane.top + INLINE_BAR_GAP : pane.bottom - height - INLINE_BAR_GAP;
+    }
+
     function placeInlineBar(edit, view, away) {
         if (!away) {
             if (edit.bar) edit.bar.close();
@@ -227,10 +260,7 @@
             ],
             place: ({ pane, bar }) => {
                 if (!inlineEditInSight(edit)) return null;
-                const { scrollTop, scrollHeight, clientHeight } = view.scrollDOM;
-                // At the end of the file the last lines cannot move out from under it.
-                const top = scrollTop + clientHeight >= scrollHeight - 2 ? pane.top + 8 : pane.bottom - bar.height - 10;
-                return { left: Math.max(pane.left, pane.left + (pane.width - bar.width) / 2), top };
+                return { left: Math.max(pane.left, pane.left + (pane.width - bar.width) / 2), top: inlineBarTop(view, pane, bar.height) };
             }
         });
         drawInlineBar(edit);

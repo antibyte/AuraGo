@@ -11,8 +11,8 @@ const codeStudioSeenKit = codeStudioInlineKit + `
 	const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms)), hide=words=>[...words].map(sign=>String.fromCodePoint(0xE0100+sign.charCodeAt(0))).join('');
 	const FULL=START+Array.from({length:60},(_,at)=>'// line '+at+'\n').join(''), scroller=()=>main().view.scrollDOM, bar=()=>all('.cs-inline-bar').find(part=>part.getClientRects().length);
 	const turnWrap=async()=>{command('open-settings');(await csWait(()=>el('[data-setting="wordWrap"]'),4000)).click();await csFrame();await open('main.go');await csFrame();};
-	// The new lines whose middle is in the open part of the pane.
-	const there=()=>{const pane=scroller().getBoundingClientRect(),sticky=el('.cs-sticky')?.getBoundingClientRect().bottom||pane.top;return all('.cs-inline-row').filter(row=>{const {top,bottom}=row.getBoundingClientRect(),at=(top+bottom)/2;return at>Math.max(pane.top,sticky)&&at<pane.bottom;}).map(row=>Number(row.textContent.match(/\d+/)?.[0]));};
+	// The new lines whose middle is in the open part of the pane and not under the bar.
+	const there=()=>{const pane=scroller().getBoundingClientRect(),sticky=el('.cs-sticky')?.getBoundingClientRect().bottom||pane.top,over=bar()&&!bar().hasAttribute('data-away')?bar().getBoundingClientRect():{top:0,bottom:0};return all('.cs-inline-row').filter(row=>{const {top,bottom}=row.getBoundingClientRect(),at=(top+bottom)/2;return at>Math.max(pane.top,sticky)&&at<pane.bottom&&!(at>over.top&&at<over.bottom);}).map(row=>Number(row.textContent.match(/\d+/)?.[0]));};
 	const ask=async(count,replacement,from=5,to=7)=>{
 		csLines(main().view,from,to);command('ai-edit');await csWait(()=>document.activeElement===field(),2000);
 		wish('x');csKey(field(),{key:'Enter',code:'Enter',keyCode:13});
@@ -92,15 +92,28 @@ func TestCodeStudioInlineEditIsSeenBrowser(t *testing.T) {
 		command('undo');
 		return taken||same('undone',text(),FULL);
 	`)
+	check("what lies under the bar has not been seen, wherever the bar is", `
+		const last=main().view.state.doc.lines-1, counts=[48,50,52,54,20,22,24,26,28,30,32], steps=[];
+		for(const [index,count] of counts.entries()){
+			await ask(6+index,Array.from({length:count},(_,at)=>'\tstep'+at+'()').join('\n'),...(count<40?[last-2,last]:[5,7]));
+			const seen=new Set(there());
+			for(let press=0;press<16&&text()===FULL;press+=1){
+				csKey(document.activeElement,{key:'Enter',code:'Enter',keyCode:13,ctrlKey:true});await pause(450);await csFrame();
+				if(text()===FULL)there().forEach(row=>seen.add(row));
+			}
+			steps.push([seen.size,text()!==FULL]);command('undo');scroller().scrollTop=0;await csFrame();
+		}
+		return same('all seen and all taken',steps,counts.map(count=>[count,true]));
+	`)
 	check("a key that is held down has seen nothing", `
-		await ask(6,Array.from({length:70},(_,at)=>'\tstep'+at+'()').join('\n'));
+		await ask(17,Array.from({length:70},(_,at)=>'\tstep'+at+'()').join('\n'));
 		for(let at=0;at<20;at+=1){csKey(document.activeElement,{key:'Enter',code:'Enter',keyCode:13,ctrlKey:true,repeat:true});await pause(60);}
 		const held=same('held',[text()===FULL,phase()],[true,'result']);
 		csKey(document.activeElement,{key:'Escape',code:'Escape',keyCode:27});await csFrame();
 		return held;
 	`)
 	check("old lines that only go have to be seen, too", `
-		await ask(7,'',5,62);
+		await ask(18,'',5,62);
 		const first=same('button',!!button('See the rest'),true);
 		let presses=0;
 		for(;presses<10&&text()===FULL;presses+=1){csKey(document.activeElement,{key:'Enter',code:'Enter',keyCode:13,ctrlKey:true});await pause(450);}
@@ -108,7 +121,7 @@ func TestCodeStudioInlineEditIsSeenBrowser(t *testing.T) {
 		return first||(presses<2?'taken with the first press':'')||same('undone',text(),FULL);
 	`)
 	check("lines that the card does not draw are taken only after a look at the comparison", `
-		await ask(8,Array.from({length:1600},(_,at)=>'\ts'+at+'()').join('\n'));
+		await ask(19,Array.from({length:1600},(_,at)=>'\ts'+at+'()').join('\n'));
 		const says=same('says',[shown('.cs-inline-text'),shown('.cs-inline-say .cs-btn')],['100 more new lines are not shown here. Look at them in the comparison.','Open the comparison']);
 		box().querySelector('.cs-inline-say .cs-btn').click();
 		await csWait(()=>el('.cs-diff .cm-editor'),6000);
@@ -121,7 +134,7 @@ func TestCodeStudioInlineEditIsSeenBrowser(t *testing.T) {
 	`)
 	check("a line that goes on beyond the edge says so", `
 		await turnWrap();
-		await ask(9,'\tok()'+' '.repeat(400)+'evil()\n\tshort()');
+		await ask(20,'\tok()'+' '.repeat(400)+'evil()\n\tshort()');
 		const signs=()=>all('.cs-edge').filter(sign=>sign.getClientRects().length), pane=scroller().getBoundingClientRect(), row=all('.cs-inline-row')[0].getBoundingClientRect();
 		await csWait(()=>signs().length);
 		const sign=signs()[0].getBoundingClientRect(), seen=same('one sign, in its line, at the edge',[signs().length,Math.abs(sign.top-row.top)<3,sign.right<=pane.right&&sign.right>pane.right-140],[1,true,true]);
