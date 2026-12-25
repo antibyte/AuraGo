@@ -1,0 +1,59 @@
+{
+  "pinout": "canopen_rj45",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 2,
+        "ground": 3,
+        "nc": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CAN_H",
+          "type": "data",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        },
+        {
+          "number": "2",
+          "name": "CAN_L",
+          "type": "data",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        },
+        {
+          "number": "4",
+          "name": "RES",
+          "type": "nc",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        },
+        {
+          "number": "7",
+          "name": "GND*",
+          "type": "ground",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        },
+        {
+          "number": "8",
+          "name": "CAN_V+",
+          "type": "power",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Bus connector",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        },
+        {
+          "param": "interface",
+          "text": "CANopen",
+          "ref": "CiA 303-1, Table 7, Pinning for RJ45 connector"
+        }
+      ]
+    }
+  ]
+}

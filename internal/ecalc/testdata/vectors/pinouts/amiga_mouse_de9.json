@@ -1,0 +1,58 @@
+{
+  "pinout": "amiga_mouse_de9",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "power": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "V",
+          "type": "signal",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        },
+        {
+          "number": "2",
+          "name": "H",
+          "type": "signal",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        },
+        {
+          "number": "5",
+          "name": "B2",
+          "type": "signal",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        },
+        {
+          "number": "8",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        },
+        {
+          "number": "9",
+          "name": "B3",
+          "type": "signal",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Quadrature mouse",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        },
+        {
+          "param": "interface",
+          "text": "DE-9",
+          "ref": "Commodore Amiga 3000 User’s Guide, Appendix B, I/O Connectors, B-8"
+        }
+      ]
+    }
+  ]
+}
