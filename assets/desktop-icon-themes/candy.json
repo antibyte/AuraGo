@@ -165,6 +165,12 @@
     "file-plus": {
       "supplement": "file-plus"
     },
+    "flask": {
+      "supplement": "flask"
+    },
+    "flip": {
+      "supplement": "flip"
+    },
     "folder": {
       "source": "places/16/folder.svg"
     },
@@ -203,6 +209,9 @@
     },
     "help": {
       "supplement": "help"
+    },
+    "history": {
+      "supplement": "history"
     },
     "home": {
       "source": "places/16/go-home.svg"
@@ -255,6 +264,9 @@
     "network": {
       "source": "places/16/network-workgroup.svg"
     },
+    "next": {
+      "supplement": "next"
+    },
     "notes": {
       "supplement": "notes"
     },
@@ -276,6 +288,9 @@
     "plus": {
       "supplement": "plus"
     },
+    "previous": {
+      "supplement": "previous"
+    },
     "printer": {
       "supplement": "printer"
     },
@@ -290,6 +305,9 @@
     },
     "refresh": {
       "supplement": "refresh"
+    },
+    "repeat": {
+      "supplement": "repeat"
     },
     "restore": {
       "supplement": "restore"
@@ -314,6 +332,9 @@
     },
     "shield": {
       "supplement": "shield"
+    },
+    "shuffle": {
+      "supplement": "shuffle"
     },
     "sliders": {
       "supplement": "sliders"
@@ -642,6 +663,9 @@
     },
     "forms": {
       "supplement": "file"
+    },
+    "fritz-deluxe": {
+      "supplement": "router"
     },
     "galaxa-deluxe": {
       "supplement": "rocket"
