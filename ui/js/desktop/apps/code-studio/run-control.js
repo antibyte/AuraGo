@@ -213,8 +213,8 @@
         click('[data-run-entry]', openRunMenu);
     }
 
-    function openRunMenu(button = shellPart('[data-run-entry]')) {
-        return button && openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 });
+    function openRunMenu(button = state.deck.element.querySelector('[data-run-entry]')) {
+        return openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 });
     }
 
     // Called after every step, so it writes only what is different.

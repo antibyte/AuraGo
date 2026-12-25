@@ -262,6 +262,8 @@
     on('run-exit', ({ run }) => {
         const book = projectBook();
         if (run && ['clone', 'task'].includes(run.kind)) {
+            refreshFiles(state.currentPath);
+            scheduleGitRefresh();
             refreshProjects();
             return;
         }
