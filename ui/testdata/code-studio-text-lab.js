@@ -24,8 +24,15 @@
         choice: id => { const dialog = ks.dialog(); return dialog && dialog.querySelector('[data-choice="' + id + '"]'); },
         notice: index => ks.root(index).querySelector('.cs-notice'),
         docNotice: index => [...ks.root(index).querySelectorAll('.cs-doc-notice')].find(shown),
-        // What the browser keeps: the paths and texts of the drafts.
-        drafts: () => new Promise((resolve, reject) => {
+        // What the browser keeps: the paths and texts of the drafts, opened with the key of the server.
+        async drafts() {
+            const [key, records] = await Promise.all([csKept.key(), ks.draftRecords()]);
+            const open = (part, record, sealed) => CodeStudioSealModel.open(crypto, key, [part, record.key, record.workspace, record.id], sealed);
+            const found = await Promise.all(records.map(async ([record, text]) => (record.sealed ? [JSON.parse(await open('draft', record, record))?.path, await open('text', record, text)] : [record.path, text])));
+            return found.filter(([path]) => path !== undefined);
+        },
+        // The same as it lies there: [[record, text]].
+        draftRecords: () => new Promise((resolve, reject) => {
             const request = indexedDB.open('aurago.codeStudio.drafts');
             request.onerror = () => reject(request.error);
             request.onsuccess = () => {
@@ -33,9 +40,16 @@
                 if (!db.objectStoreNames.contains('drafts')) { db.close(); resolve([]); return; }
                 const work = db.transaction(['drafts', 'texts']);
                 const [drafts, keys, texts] = [work.objectStore('drafts').getAll(), work.objectStore('texts').getAllKeys(), work.objectStore('texts').getAll()];
-                work.oncomplete = () => { db.close(); resolve(drafts.result.map(draft => [draft.path, texts.result[keys.result.indexOf(draft.key)]])); };
+                work.oncomplete = () => { db.close(); resolve(drafts.result.map(draft => [draft, texts.result[keys.result.indexOf(draft.key)]])); };
             };
         }),
+        // Everything of the studio that lies in this browser, as somebody reads it who has the browser but not the key.
+        async lies() {
+            const values = [localStorage, sessionStorage].flatMap(storage => Object.keys(storage).filter(key => key.startsWith('aurago.codeStudio')).map(key => key + '=' + storage.getItem(key)));
+            const text = value => (value instanceof Uint8Array || value instanceof ArrayBuffer ? new TextDecoder('latin1').decode(value)
+                : value && typeof value === 'object' ? Object.entries(value).map(([name, part]) => name + ':' + text(part)).join(' ') : String(value));
+            return [...values, ...(await ks.draftRecords()).map(text)].join('\n');
+        },
         async until(fn, ms) {
             for (const end = Date.now() + ms; ;) {
                 let done = false;

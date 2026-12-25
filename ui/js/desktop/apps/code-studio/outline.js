@@ -75,53 +75,59 @@
     }
 
     function scanDocumentSymbols(tab) {
-        const code = editorValue(tab);
-        if (!code) return [];
         const language = outlineLanguage(tab);
-        if (!language) return [];
-        const lines = code.split('\n');
-        if (language === 'markdown') return scanHeadings(lines);
-        const rules = OUTLINE_RULES[language];
-        const symbols = [];
-        let depth = 0;
-        lines.forEach((raw, index) => {
-            const text = raw.trim();
-            if (!text || text.startsWith('//') || text.startsWith('#') && language === 'python' && !/^#\s*def/.test(text)) {
-                depth += countBrackets(raw);
-                return;
-            }
-            const level = language === 'python' ? indentLevel(raw) : depth;
-            for (const rule of rules) {
-                const match = rule.regex.exec(raw);
-                if (!match || match[1] === '_') continue;
-                symbols.push({
-                    name: match[1],
-                    kind: rule.kind,
-                    sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
-                    line: index + 1,
-                    column: raw.indexOf(match[1], raw.length - raw.trimStart().length) + 1,
-                    level: Math.max(0, level)
-                });
-                break;
-            }
-            depth += countBrackets(raw);
-        });
-        return symbols;
+        const code = language ? editorValue(tab) : '';
+        return code ? symbolsOfLines(code.split('\n').map(lineReader(language))) : [];
     }
 
-    // The headings of a Markdown text. What looks like one inside of a code block is none.
-    function scanHeadings(lines) {
-        const symbols = [];
-        let fence = '';
-        lines.forEach((raw, index) => {
-            const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
-            if (mark && !fence) fence = mark[1];
-            else if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = '';
-            else if (!mark && !fence) {
-                const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
-                const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
-                if (name) symbols.push({ name, kind: 'heading', sign: '', line: index + 1, column: raw.indexOf('#') + 1, level: heading[1].length - 1 });
+    // What one line says, whatever stands around it: line => null or { same, turn, fence, symbol }, see line-scan-model.js. same is
+    // the line itself where it has a symbol.
+    // turn: how many brackets it opens or closes. fence: the mark of a code block in Markdown. symbol: { name, kind, sign, column,
+    // level }, level only where the line itself says how deep it is.
+    function lineReader(language) {
+        if (language === 'markdown') return readHeading;
+        const rules = OUTLINE_RULES[language] || [];
+        const indented = language === 'python';
+        return raw => {
+            const text = raw.trim();
+            if (!text) return null;
+            const turn = countBrackets(raw);
+            const comment = text.startsWith('//') || (text.startsWith('#') && indented && !/^#\s*def/.test(text));
+            for (const rule of comment ? [] : rules) {
+                const match = rule.regex.exec(raw);
+                if (!match || match[1] === '_') continue;
+                return { same: raw, turn, fence: null, symbol: {
+                    name: match[1], kind: rule.kind, sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
+                    column: raw.indexOf(match[1], raw.length - raw.trimStart().length) + 1, level: indented ? indentLevel(raw) : null
+                } };
             }
+            return turn ? { same: turn, turn, fence: null, symbol: null } : null;
+        };
+    }
+
+    function readHeading(raw) {
+        const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
+        if (mark) return { same: raw, turn: 0, fence: { sign: mark[1], alone: !mark[2].trim() }, symbol: null };
+        const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
+        const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
+        return name ? { same: raw, turn: 0, fence: null, symbol: { name, kind: 'heading', sign: '', column: raw.indexOf('#') + 1, level: heading[1].length - 1 } } : null;
+    }
+
+    // The symbols of all lines together: how deep they stand, and no headings inside of a code block.
+    function symbolsOfLines(found) {
+        const symbols = [];
+        let depth = 0;
+        let block = '';
+        found.forEach((entry, index) => {
+            if (!entry) return;
+            const { fence, symbol } = entry;
+            if (fence && !block) block = fence.sign;
+            else if (fence && fence.sign.startsWith(block) && fence.alone) block = '';
+            else if (symbol && !block) {
+                const { name, kind, sign, column, level } = symbol;
+                symbols.push({ name, kind, sign, line: index + 1, column, level: Math.max(0, level === null ? depth : level) });
+            }
+            depth += entry.turn;
         });
         return symbols;
     }
@@ -132,6 +138,7 @@
     }
 
     function countBrackets(raw) {
+        if (!raw.includes('{') && !raw.includes('}')) return 0;
         const clean = stripCodeNoise(raw);
         let depth = 0;
         for (const char of clean) {
@@ -218,17 +225,22 @@
         if (!section || !outline || !drawFilesSection(section, 'outline')) return;
         const tab = activeTab();
         const source = isSourceTab(tab) && !tab.problem;
-        const rows = source ? outlineRows(symbolsOfTab(tab), outlineLanguage(tab)) : [];
+        const symbols = source ? shownSymbols(tab) : [];
         const path = source ? tab.path : '';
         const other = outline.path !== path;
+        if (!symbols && !other) return; // Read again after a long paste: what is there stays until then.
+        const rows = !other && symbols === outline.symbols ? outline.rows : outlineRows(symbols || [], outlineLanguage(tab));
         const place = other ? null : outlinePlace();
         if (other) outline.scroller.scrollTop = 0;
-        Object.assign(outline, { rows, path, current: outlineAtCaret(rows) });
-        outline.list.set(rows);
+        const known = { rows: outline.rows, current: outline.current };
+        Object.assign(outline, { rows, symbols, path });
+        outline.current = outlineAtCaret(rows);
+        if (rows !== known.rows) outline.list.set(rows);
+        else if (outline.current !== known.current) outline.list.refresh();
         const now = place ? rows.findIndex(row => row.key === place.key) : -1;
         if (now >= 0 && now !== place.index) outline.scroller.scrollTop = place.top + (now - place.index) * place.height;
         const note = outline.scroller.querySelector('.cs-files-note');
-        note.hidden = !!rows.length;
+        note.hidden = !!rows.length || !symbols; // A long file is still being read.
         setText(note, rows.length ? '' : isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
         if (other) showCurrentSymbol();
     }
@@ -248,7 +260,7 @@
     function outlineAtCaret(rows) {
         const tab = activeTab();
         if (!rows.length || !focusedEditorView(tab)) return '';
-        const around = DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+        const around = DOC.symbolPath(state.outline.symbols || [], codeStudioCursor().line);
         const row = rows.filter(item => around.includes(item.symbol)).pop();
         return row ? row.key : '';
     }

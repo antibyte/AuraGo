@@ -3,7 +3,6 @@
     //   refreshFiles(folder)      reads the tree again. Another folder than before becomes the only one it shows
     //   revealInTree(path)        unfolds the way to a file and brings its row into sight
     //   revealFileInTree(path)    the same for somebody who asked for it: ends the filter, leaves a folder shown alone
-    //   treeFilesChanged(paths)   these files were made, moved or deleted: every window on this workspace reads their folders
 
     const TREE_MODEL = window.CodeStudioTreeModel;
     const TREE_READS = 6;            // folders that are read at the same time
@@ -16,8 +15,8 @@
         if (!instance.fileTree || instance.fileTree.workspaceId !== workspaceId) {
             if (instance.fileTree && instance.fileTree.edit) instance.fileTree.edit.resolve(null);
             instance.fileTree = {
-                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), looked: new Set(), looking: new Set(), followed: new Set(),
-                query: '', toggled: new Set(), hits: null, cut: [], cutEntries: [], edit: null, drop: null, revealed: ''
+                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), withGit: new Set(), looked: new Set(), chains: null, looking: new Set(), followed: new Set(),
+                query: '', toggled: new Set(), hits: null, finder: null, findTimer: 0, edit: null, drop: null, revealed: ''
             };
         }
         return instance.fileTree;
@@ -38,6 +37,7 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
+            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;
@@ -118,33 +118,33 @@
         if (gone(target.selectedDir)) target.selectedDir = parentPath(folder);
     }
 
-    // Reads folders again that the tree shows or has read before, in these windows, else in all on this workspace. A folder the
-    // tree does not know yet leads to the next one above, which may have to show it now.
-    async function reloadTreeFolders(folders, windows) {
+    // Reads folders again that the tree shows or has read before. For a folder it has never read those above it are read, too, up
+    // to one that it knows: that one may have to show it now.
+    async function reloadTreeFolders(folders) {
         const target = state;
-        const { workspaceId } = target;
-        projectIndex(target).changed = true;
-        const shown = windows || Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.workspaceId === workspaceId);
-        await Promise.all(shown.map(async instance => {
-            const here = sameWorkspace(instance);
-            const wanted = new Set();
-            folders.forEach(folder => {
-                let at = normalizeCodeStudioPath(folder);
-                while (at !== WORKSPACE_ROOT && !instance.treeCache[at] && !instance.expandedDirs.has(at)) at = parentPath(at);
-                if (instance.treeCache[at] || at === instance.currentPath || instance.expandedDirs.has(at)) wanted.add(at);
-            });
-            await treeInParallel(Array.from(wanted), here, folder => runAsyncStep(instance, () => readTreeFolder(folder, { fresh: true })));
-            if (here()) runWithInstance(instance, filesChanged);
-        }));
-    }
-
-    function treeFilesChanged(paths) {
-        return reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
+        const here = sameWorkspace(target);
+        const wanted = new Set();
+        folders.forEach(folder => {
+            for (let at = normalizeCodeStudioPath(folder); ; at = parentPath(at)) {
+                const known = !!target.treeCache[at];
+                if (known || at === target.currentPath || target.expandedDirs.has(at)) wanted.add(at);
+                if (known || at === target.currentPath || at === WORKSPACE_ROOT) break;
+            }
+        });
+        await treeInParallel(Array.from(wanted), here, folder => runAsyncStep(target, () => readTreeFolder(folder, { fresh: true })));
+        if (here()) runWithInstance(target, filesChanged);
     }
 
     // Git names files the tree does not know: something else has made or deleted them, a command in the terminal or Aura.
-    // Each folder is read once for the same finding, whatever comes back.
-    on('git-status', () => {
+    // Each folder is read once for the same finding, whatever comes back. What the tree is reading now it may know in a moment.
+    on('git-status', (_detail, target) => {
+        renderTree();
+        const { files } = state.gitReview;
+        const here = sameWorkspace(target);
+        treeIsRead().then(() => { if (here() && target.gitReview.files === files) runWithInstance(target, followGitFiles); });
+    });
+
+    function followGitFiles() {
         const tree = fileTree();
         const stale = new Set();
         const found = new Set();
@@ -159,15 +159,18 @@
             if (!tree.followed.has(path + there)) stale.add(folder);
         });
         tree.followed = found;
-        if (stale.size) reloadTreeFolders(Array.from(stale), [state]);
-        else renderTree();
-    });
+        if (stale.size) reloadTreeFolders(Array.from(stale));
+    }
 
     // A folder that is still there is read itself, too: something was unpacked into it.
-    on('files-changed', ({ paths, gone }, instance) => {
-        if (paths) reloadTreeFolders([...paths.map(parentPath), ...paths.filter(path => !gone.includes(path) && state.treeCache[path])], [instance]);
-        else refreshFiles(state.currentPath);
+    on('files-changed', change => {
+        const tree = fileTree();
+        const { paths, gone } = change;
+        const reading = paths ? reloadTreeFolders([...paths.map(parentPath), ...textsToRead(change).filter(path => !gone.includes(path) && state.treeCache[path])]) : refreshFiles(state.currentPath);
+        tree.reading = Promise.allSettled([tree.reading, reading]);
     });
+
+    function treeIsRead() { return fileTree().reading || Promise.resolve(); }
 
     /* ---- Unfolding ---- */
 
@@ -227,7 +230,7 @@
     // opens them, as in "cmd/orbit".
     function scheduleTreeChains() {
         clearTimeout(state.treeChainTimer);
-        if (!state.booted || fileTree().query || !projectFiles().length) return;
+        if (!state.booted || fileTree().query || !projectFiles().length || projectIndex().growing) return;
         state.treeChainTimer = setTimeout(bind(findTreeChains), 250);
     }
 
@@ -235,11 +238,27 @@
         const target = state;
         const { treeView } = target;
         if (!treeView) return;
-        const { looked, looking } = treeView.tree;
-        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path));
-        const folders = TREE_MODEL.likelyChains(unknown, projectFiles(), WORKSPACE_ROOT, TREE_CHAIN_LOOKS);
-        folders.forEach(folder => looked.add(folder));
+        const { tree } = treeView;
+        const { looked, looking } = tree;
         const here = sameWorkspace(target);
+        const names = projectFiles();
+        // The same list of files says the same about a folder each time.
+        if (!tree.chains || tree.chains.names !== names) tree.chains = { names, asked: new Set() };
+        const { asked } = tree.chains;
+        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path) && !asked.has(row.path)).map(row => row.path);
+        if (!unknown.length) return;
+        unknown.forEach(folder => asked.add(folder));
+        const finder = TREE_MODEL.chainFinder(unknown, WORKSPACE_ROOT);
+        const rest = workInPieces();
+        for (let at = 0; at < names.length; at += 1) {
+            finder.add(names[at]);
+            if (at % 1000 === 999) await rest();
+        }
+        if (!here()) return;
+        const found = finder.found();
+        const folders = found.slice(0, TREE_CHAIN_LOOKS);
+        folders.forEach(folder => looked.add(folder));
+        found.slice(TREE_CHAIN_LOOKS).forEach(folder => asked.delete(folder)); // They come next.
         await treeInParallel(folders, here, async folder => {
             // The row stays as it is until the end is known: a name that grows piece by piece would be restless.
             looking.add(folder);
@@ -259,7 +278,6 @@
     // The list of all files is on its way when a workspace opens, see project-index.js.
     on('workspace', () => {
         const target = state;
-        if (!canWrite()) return; // Then it is only made when somebody needs it.
         const here = sameWorkspace(target);
         clearTimeout(target.treeIndexTimer);
         target.treeIndexTimer = setTimeout(() => {

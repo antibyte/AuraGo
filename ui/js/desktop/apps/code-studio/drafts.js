@@ -1,7 +1,7 @@
     // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, every commit
-    // message and every message to Aura has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
+    // message and every message to Aura has a locked copy in this browser: about a second after the last key, every five seconds
     // while somebody goes on typing, and at once when the page is hidden or left. The copy goes when the text is on disk, taken
-    // back or given up. The rules are in drafts-model.js.
+    // back or given up. The rules are in drafts-model.js, the storage is in drafts-store.js.
     //
     //   followDraft(tab)             the text, the version on disk or the name of a tab is another one: write or delete
     //   dropDraft(tab)               the text was given up
@@ -9,24 +9,13 @@
     //   takeDraft(tab, found)        the tab gets the text back; the caller then compares it with the disk
     //
     // Each page (tab of the browser) writes copies of its own and asks the others over a channel whether they still show one,
-    // so nobody takes or deletes text that is on screen somewhere else. Files that hold secrets get no copy. Without
-    // IndexedDB, or when it is full, everything works as before; the settings say it.
-    //
-    // A browser with much to do loses a transaction whose page goes a few milliseconds after it was sent. What the database has
-    // not confirmed when the page is left therefore also goes into localStorage, which the browser writes in any case.
-    // listDrafts() brings it into the database, so whoever looks for drafts finds it there.
+    // so nobody takes or deletes text that is on screen somewhere else. Files that hold secrets get no copy. Where nothing can
+    // be kept, the page has them as long as it lives, also those of closed windows; the settings say it, and the browser asks
+    // before the page goes.
 
-    const DRAFTS = window.CodeStudioDraftsModel;
-    const DRAFTS_NAME = 'aurago.codeStudio.drafts';
     const DRAFTS_PAGE_KEY = 'aurago.codeStudio.page';
     const DRAFTS_ASK_MS = 120;
     const DRAFTS_ADOPT_MS = 1500;
-    const DRAFTS_RETRY_MS = 60000;
-    const DRAFTS_LEFT_KEY = 'aurago.codeStudio.draftsLeft.';
-    const DRAFTS_LEFT_MAX = 1000000; // characters; a longer text has to trust the database
-
-    // trouble: '', 'unavailable' or 'full'.
-    const draftStore = { db: null, opening: null, failedAt: 0, trouble: '', page: '', channel: null, questions: new Map(), load: '', trimmedAt: 0, unconfirmed: new Map(), left: false };
 
     function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
@@ -43,170 +32,6 @@
         return draftStore.page;
     }
 
-    /* ---- The storage ---- */
-
-    function setDraftTrouble(trouble) {
-        if (draftStore.trouble === trouble) return;
-        draftStore.trouble = trouble;
-        emitToAll('drafts', {});
-    }
-
-    function openDraftStore() {
-        if (draftStore.db) return Promise.resolve(draftStore.db);
-        if (draftStore.opening) return draftStore.opening;
-        if (draftStore.failedAt && Date.now() - draftStore.failedAt < DRAFTS_RETRY_MS) return Promise.resolve(null);
-        listenToDraftPages();
-        draftStore.opening = new Promise(resolve => {
-            const request = indexedDB.open(DRAFTS_NAME, 1);
-            request.onupgradeneeded = () => {
-                request.result.createObjectStore('drafts', { keyPath: 'key' });
-                request.result.createObjectStore('texts');
-            };
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = event => {
-                event.preventDefault();
-                resolve(null);
-            };
-        }).catch(() => null).then(db => {
-            draftStore.opening = null;
-            draftStore.failedAt = db ? 0 : Date.now();
-            setDraftTrouble(db ? '' : 'unavailable');
-            if (!db) return null;
-            draftStore.db = db;
-            const forget = () => { if (draftStore.db === db) draftStore.db = null; };
-            db.onclose = forget; // Somebody cleared the data of the browser.
-            db.onversionchange = () => { db.close(); forget(); };
-            return db;
-        });
-        return draftStore.opening;
-    }
-
-    // One transaction. work(drafts, texts) may return a request, whose result is the answer; null without a storage. With an
-    // open storage the requests are sent before this returns: a page that is being left has no time after it.
-    async function inDraftStore(mode, work) {
-        const db = draftStore.db || await openDraftStore();
-        if (!db) return null;
-        let transaction;
-        try {
-            transaction = db.transaction(['drafts', 'texts'], mode);
-        } catch (_) {
-            if (draftStore.db === db) draftStore.db = null; // It was closed; the next one opens it again.
-            return null;
-        }
-        return new Promise((resolve, reject) => {
-            const request = work(transaction.objectStore('drafts'), transaction.objectStore('texts'), transaction);
-            transaction.oncomplete = () => resolve(request ? request.result : undefined);
-            transaction.onabort = event => {
-                event.preventDefault();
-                reject(transaction.error || new Error('drafts'));
-            };
-            transaction.onerror = event => event.preventDefault();
-        });
-    }
-
-    // When the storage is full, this text gets no copy. An older one that nobody has seen again yet is worth as much.
-    async function putDraft(draft, text) {
-        const { unconfirmed } = draftStore;
-        const item = { draft, text };
-        unconfirmed.set(draft.key, item);
-        try {
-            if (await writeRecord(draft, text) === null) return;
-        } catch (_) {
-            setDraftTrouble('full');
-            return;
-        } finally {
-            if (unconfirmed.get(draft.key) === item) unconfirmed.delete(draft.key);
-            if (!unconfirmed.size) forgetLeftDrafts();
-        }
-        setDraftTrouble('');
-        emitToAll('drafts', {});
-        if (Date.now() - draftStore.trimmedAt > DRAFTS_RETRY_MS) trimDrafts();
-    }
-
-    function writeRecord(draft, text) {
-        return inDraftStore('readwrite', (drafts, texts, transaction) => {
-            drafts.put(draft);
-            texts.put(text, draft.key);
-            if (transaction.commit) transaction.commit();
-        });
-    }
-
-    // The page is being left. The shortest texts first, so that a long one does not take the room of the others.
-    function leaveDrafts() {
-        let size = 0;
-        const items = Array.from(draftStore.unconfirmed.values()).sort((a, b) => a.text.length - b.text.length).filter(({ text }) => (size += text.length) <= DRAFTS_LEFT_MAX);
-        if (!items.length) return;
-        try {
-            localStorage.setItem(DRAFTS_LEFT_KEY + draftPage(), JSON.stringify(items));
-            draftStore.left = true;
-        } catch (_) { /* full: only the database can have it */ }
-    }
-
-    // The page stayed after all, and the database has everything.
-    function forgetLeftDrafts() {
-        if (!draftStore.left) return;
-        draftStore.left = false;
-        try { localStorage.removeItem(DRAFTS_LEFT_KEY + draftPage()); } catch (_) { /* no storage */ }
-    }
-
-    async function takeLeftDrafts() {
-        let left = [];
-        try {
-            left = Object.keys(localStorage).filter(key => key.startsWith(DRAFTS_LEFT_KEY)).map(key => ({ key, value: localStorage.getItem(key) }));
-        } catch (_) { /* no storage */ }
-        for (const { key, value } of left) {
-            const done = await inDraftStore('readwrite', (drafts, texts) => {
-                DRAFTS.parseLeft(value).forEach(({ draft, text }) => {
-                    drafts.get(draft.key).onsuccess = event => {
-                        const known = event.target.result;
-                        if (known && known.at >= draft.at) return;
-                        drafts.put(draft);
-                        texts.put(text, draft.key);
-                    };
-                });
-            }).then(answer => answer !== null, () => false);
-            try {
-                if (done && localStorage.getItem(key) === value) localStorage.removeItem(key);
-            } catch (_) { /* no storage */ }
-        }
-    }
-
-    // Deletes a draft that nobody has written over since. Whoever has unsaved text of the same file writes it again.
-    async function removeDraft({ key, id }) {
-        let removed = false;
-        await inDraftStore('readwrite', (drafts, texts) => {
-            drafts.get(key).onsuccess = event => {
-                const draft = event.target.result;
-                if (!draft || draft.id !== id) return;
-                removed = true;
-                drafts.delete(key);
-                texts.delete(key);
-            };
-        }).catch(() => {});
-        if (!removed) return;
-        rewriteDraft(key);
-        if (draftStore.channel) draftStore.channel.postMessage({ gone: key });
-        emitToAll('drafts', {});
-    }
-
-    async function listDrafts() {
-        await takeLeftDrafts();
-        return await inDraftStore('readonly', drafts => drafts.getAll()).catch(() => null) || [];
-    }
-
-    // Too old or too much. What somebody still has on screen stays.
-    async function trimDrafts() {
-        draftStore.trimmedAt = Date.now();
-        const all = await listDrafts();
-        const shown = await shownDrafts(all.map(draft => draft.key));
-        const held = all.filter(draft => shown.has(draft.key)).reduce((sum, draft) => sum + draft.size, 0);
-        const keys = DRAFTS.leaving(all.filter(draft => !shown.has(draft.key)), Date.now(), held);
-        if (!keys.length) return;
-        await inDraftStore('readwrite', (drafts, texts) => {
-            keys.forEach(key => { drafts.delete(key); texts.delete(key); });
-        }).catch(() => {});
-    }
-
     // Unsaved text of a workspace that leaves the list. Nobody would find it again.
     async function draftsOfWorkspace(workspaceId) { return (await listDrafts()).filter(draft => draft.workspace === workspaceId); }
 
@@ -214,14 +39,6 @@
         const drafts = await draftsOfWorkspace(workspaceId);
         const shown = await shownDrafts(drafts.map(draft => draft.key));
         await Promise.all(drafts.filter(draft => !shown.has(draft.key)).map(removeDraft));
-    }
-
-    // For the settings. Text in open tabs stays there and gets a new copy with the next change.
-    async function deleteAllDrafts() {
-        await takeLeftDrafts();
-        await inDraftStore('readwrite', (drafts, texts) => { drafts.clear(); texts.clear(); }).catch(() => {});
-        forgetWrittenDrafts();
-        if (draftStore.channel) draftStore.channel.postMessage({ cleared: true });
     }
 
     function forgetWrittenDrafts() {
@@ -328,7 +145,10 @@
 
     function scheduleDraft(owner, write) {
         const now = performance.now();
-        owner.draftSince = owner.draftSince || now;
+        if (!owner.draftSince) {
+            owner.draftSince = now;
+            keepRoomToLeave();
+        }
         clearTimeout(owner.draftTimer);
         owner.draftTimer = setTimeout(bind(() => {
             // Making the string of a long file must not meet the next key.
@@ -352,8 +172,8 @@
             key: draftKey(state, kind, path), kind, workspace: state.workspaceId, path, page: draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
         };
         owner.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
-        putDraft(draft, content);
-        if (before && before.key !== draft.key) removeDraft(before);
+        const kept = putDraft(draft, content);
+        if (before && before.key !== draft.key) kept.then(() => removeDraft(before));
     }
 
     function dropDraft(owner) {
@@ -377,7 +197,12 @@
     }
 
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushDrafts(); });
-    window.addEventListener('beforeunload', flushDrafts);
+    window.addEventListener('beforeunload', event => {
+        flushDrafts();
+        if (!draftStore.unconfirmed.size || !(sealTrouble() || draftStore.trouble)) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
     window.addEventListener('pagehide', flushDrafts);
 
     /* ---- Coming back ---- */
@@ -390,8 +215,8 @@
         const { chosen, older } = DRAFTS.choose(wanted.filter(draft => !shown.has(draft.key)), draftPage());
         const found = new Map();
         for (const draft of chosen) {
-            const text = await inDraftStore('readonly', (_drafts, texts) => texts.get(draft.key)).catch(() => null);
-            if (typeof text === 'string') found.set(draft.path, { draft, text });
+            const text = await readDraftText(draft);
+            if (text !== null) found.set(draft.path, { draft, text });
         }
         older.forEach(removeDraft);
         return found;
@@ -461,10 +286,12 @@
         tabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
     }
 
-    on('workspace', (_detail, instance) => {
+    function lookForDrafts(instance) {
         adoptDrafts(instance).catch(err => reportExtensionError('looking for drafts', err));
         takeCommitDraft(instance);
-    });
+    }
+
+    on('workspace', (_detail, instance) => { lookForDrafts(instance); });
 
     // The unsaved text goes away and the one on disk is shown. One undo brings it back. Nobody can tell what is on disk while
     // the file cannot be read; then there is nothing to undo either, and it is asked first.

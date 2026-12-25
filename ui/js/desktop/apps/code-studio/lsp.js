@@ -6,8 +6,8 @@
     //
     // instance.lsp.connections[language] holds one connection ("conn") in one of the contract states:
     // off | starting | ready | disconnected | not-installed | too-many | stopped | error. A session is one LSPClient. It starts
-    // with the first editor of its language, survives reconnects (1, 2, 5, 10, 10 s) and the 10-minute idle close,
-    // and ends when the server refuses it, after the last failed reconnect, on a restart and when LSP is switched off.
+    // with the first editor of its language, survives reconnects (1, 2, 5, 10, 10 s) and the 10-minute idle close, waits
+    // without trying while the container is away, and ends when the server refuses it, after the last failed reconnect, on a restart and when LSP is switched off.
     //
     // Editors carry the LSP extensions in a compartment of their own (view.csLsp), attached once the session's client
     // has connected, so nothing waits on a client that never started. The Workspace subclass keeps one LSP document
@@ -76,6 +76,7 @@
         if (!lspAvailable(instance, instance.cmModule)) return;
         lspClearTimers(conn);
         conn.retries = 0;
+        conn.cause = '';
         conn.attached = false;
         conn.linked = false;
         try {
@@ -135,6 +136,7 @@
 
     function lspOpenSocket(conn) {
         const instance = conn.instance;
+        if (lspWaitsForContainer(conn)) return;
         let socket;
         try {
             // The bridge serves the active workspace; a switch shuts the sessions down and later opens new sockets.
@@ -199,6 +201,7 @@
             lspEndSession(conn, ended || 'error');
             return;
         }
+        if (lspWaitsForContainer(conn)) return;
         if (conn.retries >= LSP_BACKOFF_MS.length) {
             lspEndSession(conn, 'error');
             return;
@@ -208,7 +211,13 @@
         conn.retries += 1;
         conn.state = 'disconnected';
         lspScheduleStatus(instance);
-        conn.retryTimer = setTimeout(bindInstance(instance, () => {
+        conn.retryTimer = setTimeout(bindInstance(instance, async () => {
+            // A socket that breaks does not say why. A missing container is no reason to try five times.
+            if (cause !== 'settings' && !workspaceIsRemote(instance)) {
+                const timer = conn.retryTimer;
+                await requestsOf(instance)(askContainer).catch(() => {});
+                if (conn.retryTimer !== timer) return;
+            }
             conn.retryTimer = 0;
             if (conn.state !== 'disconnected' || !conn.client) return;
             if (!lspAvailable(instance, instance.cmModule)) {
@@ -217,6 +226,16 @@
             }
             lspOpenSocket(conn);
         }), delay);
+    }
+
+    // Without the container nothing is tried: the session waits until workspaceCatchUp() starts it again.
+    function lspWaitsForContainer(conn) {
+        if (workspaceIsRemote(conn.instance) || !containerIsAway()) return false;
+        conn.state = 'disconnected';
+        conn.cause = 'container';
+        conn.retries = 0;
+        lspScheduleStatus(conn.instance);
+        return true;
     }
 
     function lspEndSession(conn, nextState, reconfigure = true) {
@@ -378,6 +397,7 @@
         if (!conn || !lspAvailable(instance, instance.cmModule)) return;
         lspEndSession(conn, 'off', false);
         lspStart(conn, true);
+        if (conn.cause === 'container') startContainer({ again: true }).catch(() => {}); // The window says why it does not run.
     }
 
     // 4429: the next focus of an editor of that language tries again.

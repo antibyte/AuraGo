@@ -152,11 +152,8 @@
             const show = filesAreBack(path);
             if (old && before !== done.sha) offerUndo({ text, answers: [{ kept: [{ path, id: old.id, sha: done.sha }] }], restored: show });
             else showNotice({ text, tone: 'success' });
-            lookAgainEverywhere(target.workspaceId, [path]);
+            filesChangedOnDisk([path]);
             show([path]);
-            lspNotifyFilesChanged([{ path, type: before ? 2 : 1 }]);
-            scheduleGitRefresh();
-            versionsChanged(path);
         });
     }
 

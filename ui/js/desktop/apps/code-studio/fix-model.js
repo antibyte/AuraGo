@@ -13,6 +13,8 @@
     const RANGE_LINES = 60;         // a function up to this length is changed as a whole
     const PROBLEMS_MOST = 20;       // as many attachments as the server takes
     const MESSAGE_MOST = 700;       // characters of each of them: 20 have to fit into the 64 KiB of the server
+    const REPORT_MOST = 300;        // characters that the server takes of one problem beside code that is changed
+    const REPORTS_OF_ONE = 5;       // a longer message goes along in so many of them
     const SEVERITIES = ['error', 'warning', 'info'];
 
     // Half of a character that needs two places is none.
@@ -90,6 +92,29 @@
         return { problems: chosen, left: wanted.length - chosen.length };
     }
 
+    // The problems as startInlineEdit() sends them: [{ line, message, source }]. The server takes one line of each and cuts it, so
+    // a long message goes along in pieces. Every problem has its first piece before one of them has a second.
+    function reportsOf(problems) {
+        const all = problems.slice(0, PROBLEMS_MOST).map(({ line, message, source }) => {
+            const pieces = [];
+            let rest = Array.from(String(message || '').replace(/\s+/g, ' ').trim());
+            while (rest.length > REPORT_MOST && pieces.length < REPORTS_OF_ONE - 1) {
+                const blank = rest.lastIndexOf(' ', REPORT_MOST);
+                const end = blank > REPORT_MOST / 2 ? blank : REPORT_MOST;
+                pieces.push(rest.slice(0, end).join('').trim());
+                rest = rest.slice(end);
+            }
+            return [...pieces, rest.join('').trim()].filter(Boolean).map(text => ({ line, message: text, source }));
+        });
+        let room = PROBLEMS_MOST - all.filter(pieces => pieces.length).length;
+        return all.flatMap(([first, ...more]) => {
+            if (!first) return [];
+            const taken = more.slice(0, room);
+            room -= taken.length;
+            return [first, ...taken];
+        });
+    }
+
     // One problem as askAura() sends it. root: the folder that stands for the whole workspace.
     function problemAttachment({ file, line, endLine, message, source }, root) {
         const place = file && file !== root ? { path: file, from: line, to: Math.max(line, endLine || line) } : {};
@@ -97,5 +122,5 @@
         return { kind: 'problem', ...place, label: place.path ? `${name}:${line}` : source || name, text: [shorten(message, MESSAGE_MOST), source && `(${source})`].filter(Boolean).join(' ') };
     }
 
-    return { RANGE_LINES, PROBLEMS_MOST, shorten, excerpt, blockEnd, fixRange, chooseProblems, problemAttachment };
+    return { RANGE_LINES, PROBLEMS_MOST, shorten, excerpt, blockEnd, fixRange, chooseProblems, reportsOf, problemAttachment };
 });

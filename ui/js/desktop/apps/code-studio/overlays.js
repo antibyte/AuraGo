@@ -410,7 +410,7 @@
             return `<div class="cs-menu-item" role="${checkable ? 'menuitem' + entry.type : 'menuitem'}" tabindex="-1" data-index="${index}"`
                 + (checkable ? ` aria-checked="${entry.checked}"` : '') + (entry.disabled ? ' aria-disabled="true"' : '')
                 + (entry.items ? ' aria-haspopup="menu" aria-expanded="false"' : '') + (entry.tone ? ` data-tone="${esc(entry.tone)}"` : '')
-                + (reasonId ? ` aria-describedby="${reasonId}"` : '') + '>'
+                + (reasonId ? ` aria-describedby="${reasonId}"` : '') + (entry.item.id ? ` data-menu-id="${esc(entry.item.id)}"` : '') + '>'
                 + (lead ? `<span class="cs-menu-lead">${picture || check}</span>` : '')
                 + `<span class="cs-menu-text"><span class="cs-menu-label">${esc(entry.label)}</span>`
                 + (entry.hint ? `<span class="cs-menu-hint">${esc(entry.hint)}</span>` : '')

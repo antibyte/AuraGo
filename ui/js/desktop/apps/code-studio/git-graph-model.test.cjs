@@ -309,22 +309,24 @@ test('whether a server already has a commit', () => {
     assert.deepEqual(['m', 'b', 'a'].map(hash => GRAPH.remoteWith(list.concat(commits('a')), hash)), ['origin/main', 'origin/old', 'origin/old']);
 });
 
-test('the commits of one branch, page by page', () => {
+test('the commits of one branch, page by page: its last one stands on the left', () => {
     const list = wild(600, 5);
     list[4].refs = [{ type: 'branch', name: 'topic' }];
     const parents = new Map(list.map(commit => [commit.hash, commit.parents]));
     const reach = new Set(['c4']);
     reach.forEach(hash => parents.get(hash).forEach(parent => reach.add(parent)));
-    const wanted = list.filter(commit => reach.has(commit.hash)).map(commit => commit.hash);
-    const pages = createHistoryPages({ seed: 'c4', branch: 'topic' });
-    while (pages.more) pages.append({ commits: list.slice(pages.next, pages.next + 50), more: pages.next + 50 < 600, next_skip: pages.next + 50 }, 50);
-    assert.deepEqual(Array.from({ length: pages.length }, (_, index) => pages.at(index).hash), wanted);
-    assert.deepEqual(trace(Array.from({ length: pages.length }, (_, index) => pages.at(index).row)), edges(list.filter(commit => reach.has(commit.hash))));
+    const branch = list.filter(commit => reach.has(commit.hash)); // what the server answers
+    const pages = createHistoryPages({ seed: 'c4' });
+    while (pages.more) pages.append({ commits: branch.slice(pages.next, pages.next + 50), more: pages.next + 50 < branch.length, next_skip: pages.next + 50 }, 50);
+    const rows = Array.from({ length: pages.length }, (_, index) => pages.at(index));
+    assert.deepEqual(rows.map(row => row.hash), branch.map(commit => commit.hash));
+    assert.deepEqual([rows[0].hash, rows[0].row.lane], ['c4', 0]);
+    assert.deepEqual(trace(rows.map(entry => entry.row)), edges(branch));
 });
 
-test('a list with gaps has no lanes, and members decide what is in it', () => {
-    const pages = createHistoryPages({ plain: true, members: new Set(['a', 'c']) });
-    assert.equal(pages.append({ commits: commits('a:b b:c c'), more: false, next_skip: 3 }, 200), 2);
+test('a list with gaps has no lanes', () => {
+    const pages = createHistoryPages({ plain: true });
+    assert.equal(pages.append({ commits: commits('a:b c'), more: false, next_skip: 2 }, 200), 2);
     assert.deepEqual([pages.at(0), pages.at(1)].map(entry => [entry.hash, entry.row]), [['a', null], ['c', null]]);
     assert.equal(pages.carry, null);
 });

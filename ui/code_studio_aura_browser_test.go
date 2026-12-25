@@ -142,8 +142,8 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	lab.idle()
 	lab.is("the field was left alone", `au.box().value==='halb getippt'`)
 
-	// Turn 4 was cut off before the server had its words. The next one gets that number, and it ends well.
-	lab.do(`const key='aurago.codeStudio.aura.v1',memory=JSON.parse(localStorage.getItem(key));memory.cut['` + id + `'].push(4);localStorage.setItem(key,JSON.stringify(memory));`)
+	// A turn with the words of the next one was cut off before the server had them. The next one ends well.
+	lab.do(`au.remember(({turns},history)=>turns.set('` + id + `',[...(turns.get('` + id + `')||[]),{key:1,mark:history.markOf('Drei'),at:0,mode:'agent',cut:true}]))`)
 	lab.again()
 	lab.until("three turns", `au.asked().join()==='Eins,Zwei,Zwei'`)
 	lab.do(`await au.ask({text:'Drei',send:true})`)
@@ -153,6 +153,7 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	lab.idle()
 	lab.again()
 	lab.until("all four, and only the second was broken off", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.aura().turns.map(turn=>turn.status).join()==='done,interrupted,done,done'`)
+	lab.until("the text in the field again", `au.box().value==='halb getippt'`)
 
 	// A text with a key has no copy in the browser, and it is still there after a look at another workspace.
 	const secret = `halb getippt\n-----BEGIN ` + `PRIVATE KEY-----\nMIIEv`
@@ -170,7 +171,7 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	turn.done()
 	lab.idle()
 	lab.do(`await CodeStudioApp.command('switchWorkspace',['local']);await csWait(()=>au.window().workspaceId==='local',12000)`)
-	lab.until("the first conversation and its field", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.box().value==='` + secret + `'`)
+	lab.until("the first conversation and its field", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.box().value==='`+secret+`'`)
 	lab.clean()
 }
 
@@ -313,15 +314,30 @@ func TestCodeStudioAuraContextBrowser(t *testing.T) {
 
 	// Login data: the open file, a file that is named, and what is typed.
 	lab.open(0, "/workspace/.env")
-	lab.until("the lock", `au.chips().join()==='file secret'`)
+	lab.until("the lock, and the names of the other files", `au.chips().join()==='file secret,names'`)
+	lab.click(`au.$('[data-chip="names"] .cs-aura-chip-show')`)
+	lab.until("all the names that go along", `document.querySelector('.cs-aura-chip-text')?.textContent.includes('/workspace/store/store.go')&&!document.querySelector('.cs-aura-chip-text').textContent.includes('.env')`)
+	lab.shot("names")
+	lab.press(0, input.Escape)
 	lab.click(`au.$('[data-chip="file"] .cs-aura-chip-show')`)
 	lab.until("the reason", `document.querySelector('.cs-popover-head')`)
 	lab.is("the page does not show it as sent", `![...document.querySelectorAll('.cs-popover')].some(e=>e.textContent.includes('streng-geheim'))`)
 	lab.press(0, input.Escape)
 	lab.do(`const v=ks.front(0).view;v.dispatch({selection:{anchor:0,head:v.state.doc.length}});`)
 	turn = lab.task("Was steht hier?")
+	if names := fmt.Sprint(turn.Context["open_files"]); names != "[/workspace/store/store.go]" {
+		lab.fatal("the names of the open files: %s", names)
+	}
 	lab.expect("the name goes along", text(turn.Context["current_file"]), "/workspace/.env")
 	lab.expect("its text does not", text(turn.Context["current_content"])+text(turn.Context["selected_text"]), "")
+	turn.done()
+	lab.idle()
+	lab.click(`au.$('[data-chip="names"] .cs-aura-chip-out')`)
+	lab.until("no names any more", `!au.chips().includes('names')&&au.chips().includes('file secret')`)
+	turn = lab.task("Und nun?")
+	if names := turn.Context["open_files"]; names != nil && fmt.Sprint(names) != "[]" {
+		lab.fatal("names that were taken out are sent: %v", names)
+	}
 	turn.done()
 	lab.idle()
 	lab.clean()

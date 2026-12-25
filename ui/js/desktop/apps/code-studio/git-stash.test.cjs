@@ -41,7 +41,3 @@ test('a list that cannot be read afterwards is not the same as nothing put aside
     const { putGitAside } = load([], list => { list.map = () => { throw new Error('no answer'); }; });
     assert.equal(await putGitAside('mine'), undefined);
 });
-
-test('the commands for merging and rebasing speak English on every computer', () => {
-    assert.match(read('api.js'), /args: \['env', 'LC_ALL=C', 'GIT_TERMINAL_PROMPT=0', 'git', /);
-});

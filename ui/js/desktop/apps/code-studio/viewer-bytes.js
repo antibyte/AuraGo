@@ -165,7 +165,7 @@
         const looks = () => [editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm)];
         const editor = new cm.EditorView({
             parent: box, doc: text, extensions: [
-                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(),
+                cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(),
                 cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
                 cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': name }),
                 colours.of(looks()), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)

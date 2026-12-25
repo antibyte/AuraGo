@@ -1,11 +1,15 @@
-    // Aura: the conversation on the page. Messages keep their elements for as long as they exist; only what changed is drawn.
-    // The log follows the end while the reader is there and stays where it is as soon as the reader scrolls up.
+    // Aura: the conversation on the page. Messages keep their elements for as long as they exist; only what changed is drawn. What
+    // is out of sight is not laid out, see .cs-agent-message in the styles. The log follows the end while the reader is there and
+    // stays where it is as soon as the reader scrolls up.
+    //
+    // All of it comes from a model or a server. What cannot be drawn is the text it is made of, see syncAuraParts(); it never stops
+    // what stands beside it, sending, or the end of a turn.
 
     const AURA_FOLLOW_RANGE = 32;   // px above the end that still count as being at the end
     const AURA_DRAW_MS = 100;
-    const AURA_STEPS_SHOWN = 4;     // of a turn that runs
     const AURA_QUIET_MS = 4000;     // no word for that long, in the middle of a text
-    const AURA_LONG_MS = 3000;      // from there on the time of a step is worth a number
+    const AURA_READER_MS = 400;     // so long after a wheel or a key a scroll is that of the reader
+    const AURA_NO_ANCHORS = ['earlier', 'unread', 'loading'];
 
     function createAuraLog(host) {
         const frame = document.createElement('div');
@@ -34,7 +38,7 @@
         setAttribute(status, 'role', 'status');
         frame.append(log, jump);
         host.append(frame, status);
-        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, away: false, drawTimer: 0, cost: 0, cards: new Map() });
+        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, height: 0, away: false, drawTimer: 0, textTimer: 0, cost: 0, cards: new Map(), place: null, placeTurn: 0, near: [] });
         watchAuraScroll(state.auraPanel);
     }
 
@@ -42,12 +46,20 @@
         const { log, list, jump } = panel;
         const atEnd = () => log.scrollHeight - log.clientHeight - log.scrollTop <= AURA_FOLLOW_RANGE;
         const showJump = () => { jump.hidden = panel.follow || atEnd(); };
+        let readerAt = 0;
+        ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(type => log.addEventListener(type, () => { readerAt = performance.now(); }, { passive: true }));
+        // Only a reader scrolls up. Messages above that turn out lower than they were thought to be move the page as well.
+        const byReader = () => log.scrollTop < panel.top - 1 && (log.scrollHeight === panel.height || performance.now() - readerAt < AURA_READER_MS);
+        const note = () => {
+            panel.top = log.scrollTop;
+            panel.height = log.scrollHeight;
+            showJump();
+        };
         log.addEventListener('scroll', () => {
             if (!log.clientHeight) return; // hidden: the browser reports 0
             if (atEnd()) panel.follow = true;
-            else if (log.scrollTop < panel.top - 1) panel.follow = false; // only a reader scrolls up
-            panel.top = log.scrollTop;
-            showJump();
+            else if (byReader()) panel.follow = false;
+            note();
         }, { passive: true });
         // The answer grows, the field below gets a second line, the dock gets wider: the end stays the end. A panel that was
         // hidden has forgotten its place.
@@ -58,15 +70,16 @@
             }
             if (panel.follow) log.scrollTop = log.scrollHeight;
             else if (panel.away) log.scrollTop = panel.top;
+            else holdAuraPlace(panel);
             panel.away = false;
-            panel.top = log.scrollTop;
-            showJump();
+            note();
         });
         observer.observe(log);
         observer.observe(list);
         registerDisposer(() => {
             observer.disconnect();
             clearTimeout(panel.drawTimer);
+            clearTimeout(panel.textTimer);
             panel.cards.forEach(({ card }) => { if (card) card.dispose(); });
         });
     }
@@ -79,19 +92,76 @@
         jump.hidden = true;
     }
 
-    // Draws and keeps what the reader looks at where it is, also when something above it grows or folds.
+    // Draws and keeps what the reader looks at where it is, also when something above it comes, grows or folds. For these frames the
+    // log does it alone: a browser that corrects the same shift as well would move the page by twice of it.
     function keepAuraPlace(draw) {
-        const { log, list, follow } = state.auraPanel;
-        const edge = log.getBoundingClientRect().top;
-        const inSight = parent => Array.from(parent.children).find(child => child.getBoundingClientRect().bottom > edge + 1);
-        const anchors = [];
-        if (!follow && log.clientHeight) for (let at = inSight(list); at && anchors.length < 4; at = inSight(at)) anchors.push({ at, top: at.getBoundingClientRect().top });
+        const panel = state.auraPanel;
+        const { log, follow } = panel;
+        if (follow || !log.clientHeight) {
+            draw();
+            return;
+        }
+        log.style.overflowAnchor = 'none';
+        holdAuraPlace(panel); // what has grown since the last drawing
+        const places = auraPlaces(panel);
         draw();
-        const anchor = anchors.reverse().find(({ at }) => at.isConnected && at.offsetParent);
-        const moved = anchor ? anchor.at.getBoundingClientRect().top - anchor.top : 0;
-        if (Math.abs(moved) < 1) return;
+        panel.place = places.find(({ at }) => at.isConnected && at.offsetParent) || null;
+        // What comes into sight has only a guess for a height, and gets its real one here instead of in the next frame.
+        for (let round = 0; holdAuraPlace(panel) && round < 6; round += 1) {
+            const fresh = freshAuraTurns(panel);
+            fresh.forEach(turn => turn.classList.add('is-near'));
+            panel.near.push(...fresh);
+        }
+        Object.assign(panel, { top: log.scrollTop, height: log.scrollHeight });
+        const turn = panel.placeTurn += 1;
+        const later = (frames, run) => requestAnimationFrame(() => { if (turn === panel.placeTurn) (frames > 1 ? () => later(frames - 1, run) : run)(); });
+        later(2, () => {
+            panel.near.splice(0).forEach(near => near.classList.remove('is-near'));
+            later(1, () => {
+                panel.place = null;
+                log.style.overflowAnchor = '';
+            });
+        });
+    }
+
+    // What the eye may rest on: the best is what begins in sight, next to the upper edge. Drawing may replace some of it. Where it is
+    // counts from the start of the page, so a reader who scrolls on in the meantime does so. A long conversation comes in many
+    // drawings: the place of the first one stays while it is in sight, because the turns above it are still without their text.
+    function auraPlaces({ log, list, place }) {
+        const edge = log.getBoundingClientRect().top;
+        const inSight = parent => Array.from(parent.children).filter(child => !AURA_NO_ANCHORS.includes(child.dataset.key)).find(child => child.getBoundingClientRect().bottom > edge + 1);
+        const places = [];
+        for (let at = inSight(list), depth = 0; at && depth < 4; at = inSight(at), depth += 1) {
+            for (let next = at, count = 0; next && count < 4; next = next.nextElementSibling, count += 1) places.push({ at: next, top: offsetInAuraLog(log, next), off: next.getBoundingClientRect().top - edge });
+        }
+        const far = ({ off }) => (off < -1 ? 1e6 : 0) + Math.abs(off);
+        places.sort((one, other) => far(one) - far(other));
+        const kept = place && place.at.isConnected ? place.top - log.scrollTop : -1;
+        return kept >= 0 && kept < log.clientHeight ? [place, ...places] : places;
+    }
+
+    function offsetInAuraLog(log, at) {
+        return at.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+    }
+
+    // true: something above has moved the place, and the page with it.
+    function holdAuraPlace({ log, place }) {
+        if (!place || !place.at.isConnected) return false;
+        const top = offsetInAuraLog(log, place.at);
+        const moved = top - place.top;
+        if (Math.abs(moved) < 0.5) return false;
+        place.top = top;
         log.scrollTop += moved;
-        state.auraPanel.top = log.scrollTop;
+        return true;
+    }
+
+    function freshAuraTurns({ log, list }) {
+        const { top, bottom } = log.getBoundingClientRect();
+        return Array.from(list.children).filter(turn => {
+            if (!turn.classList.contains('agent') || turn.classList.contains('is-near')) return false;
+            const place = turn.getBoundingClientRect();
+            return place.bottom > top && place.top < bottom;
+        });
     }
 
     // What a screen reader hears, and nothing else of the stream. Without the panel it stands in the status bar.
@@ -117,14 +187,16 @@
     // The log, the chips and the field.
     function renderAura() {
         if (!state.auraPanel) return;
-        renderAuraLog();
-        renderAuraChips();
-        updateAuraComposer();
+        [renderAuraLog, renderAuraChips, updateAuraComposer].forEach(draw => tryAura(draw));
     }
 
     function renderAuraLog() {
         if (!state.auraPanel || !viewIsVisible('aura')) return; // It catches up when it is shown.
-        keepAuraPlace(() => syncChildren(state.auraPanel.list, auraLogItems(), createAuraItem, updateAuraItem));
+        const start = performance.now();
+        keepAuraPlace(() => {
+            syncAuraParts(state.auraPanel.list, auraLogItems(), createAuraItem, updateAuraItem, auraItemWords);
+            drawAuraTexts(start + AURA_TASK_MS);
+        });
         const { cards } = state.auraPanel;
         cards.forEach(({ host, card }, id) => {
             if (host.isConnected) return;
@@ -132,6 +204,70 @@
             cards.delete(id);
         });
     }
+
+    // The answers, the newest first. What does not fit into this task comes in the next ones.
+    function drawAuraTexts(until) {
+        const panel = state.auraPanel;
+        clearTimeout(panel.textTimer);
+        const waiting = Array.from(panel.list.querySelectorAll('.cs-md')).reverse();
+        if (waiting.every(host => drawAuraText(host, until))) return;
+        panel.textTimer = setTimeout(bind(() => {
+            if (viewIsVisible('aura')) keepAuraPlace(() => drawAuraTexts(performance.now() + AURA_TASK_MS));
+        }), 0);
+    }
+
+    function drawAuraText(host, until) {
+        const { auraText: wanted } = host;
+        if (!wanted || host.auraFailed === wanted.text) return true;
+        try { return renderAuraMarkdown(host, wanted.text, wanted.live, until); } catch (err) {
+            console.error('Code Studio: an answer cannot be drawn', err);
+            host.auraFailed = wanted.text;
+            host.auraBlocks = null;
+            plainAuraPart(host, wanted.text);
+            return true;
+        }
+    }
+
+    /* ---- What cannot be drawn ---- */
+
+    function tryAura(run, instead) {
+        try { return run(); } catch (err) {
+            console.error('Code Studio: a part of the conversation cannot be drawn', err);
+            return instead;
+        }
+    }
+
+    // syncChildren() for what comes from outside. An item whose create() or update() fails is its words(item) as plain text, until
+    // the words are other ones.
+    function syncAuraParts(host, items, create, update, words) {
+        const wordsOf = item => tryAura(() => String(words(item) || ''), '');
+        const failed = new Map(Array.from(host.children).filter(element => element.auraPlain !== undefined).map(element => [element.dataset.key, element]));
+        if (failed.size) items.forEach(item => { if (failed.has(item.key) && failed.get(item.key).auraPlain !== wordsOf(item)) failed.get(item.key).remove(); });
+        const plain = (element, item) => {
+            element.auraPlain = wordsOf(item);
+            plainAuraPart(element, element.auraPlain);
+            return element;
+        };
+        const sorry = Symbol();
+        syncChildren(host, items, item => {
+            const element = tryAura(() => create(item), sorry);
+            return element === sorry ? plain(document.createElement(host.matches('ul') ? 'li' : 'div'), item) : element;
+        }, (element, item) => {
+            if (element.auraPlain === undefined && tryAura(() => update(element, item), sorry) === sorry) plain(element, item);
+        });
+    }
+
+    function plainAuraPart(element, text) {
+        const words = text || tr('codeStudio.auraCannotShow', 'This part cannot be shown.');
+        const line = document.createElement('div');
+        line.className = 'cs-md-plain';
+        element.replaceChildren(line);
+        if (tryAura(() => { drawAuraPlain(line, words); return true; }, false)) return;
+        line.replaceChildren(words);
+    }
+
+    // What an item of the log is made of, for syncAuraParts().
+    function auraItemWords({ turn, asked, activity }) { return !turn ? activity : asked ? turn.user.text : AURA_MODEL.turnText(turn); }
 
     function auraLogItems() {
         const { conversation } = state.aura;
@@ -141,7 +277,7 @@
         if (phase === 'failed') items.unshift({ key: 'unread' });
         if (!turns.length && phase === 'loading') return Date.now() - conversation.since < AURA_LOAD_NOTE_MS ? [] : [{ key: 'loading' }];
         if (!turns.length && !phase) items.push({ key: 'welcome' });
-        const activity = running ? auraActivity(running) : '';
+        const activity = running ? tryAura(() => auraActivity(running), '') : '';
         if (activity) items.push({ key: 'activity', activity, running });
         return items;
     }
@@ -183,11 +319,14 @@
             element.append(again);
         } else if (asked) {
             element.className = 'cs-aura-asked';
-            const text = Object.assign(document.createElement('div'), { className: 'cs-agent-message user', textContent: turn.user.text });
+            const text = Object.assign(document.createElement('div'), { className: 'cs-agent-message user' });
             setAttribute(element, 'aria-label', tr('codeStudio.auraYou', 'You'));
+            drawAuraPlain(text, turn.user.text);
             element.append(text);
             if (turn.user.chips.length) {
-                const along = Object.assign(document.createElement('small'), { textContent: turn.user.chips.join(', '), title: turn.user.chips.join('\n') });
+                const along = document.createElement('small');
+                setSignText(along, turn.user.chips.join(', '));
+                along.title = signText(turn.user.chips.join('\n'));
                 element.append(along);
             }
         } else {
@@ -215,304 +354,6 @@
         const seconds = Math.round(ms / 1000);
         return seconds < 60 ? tr('codeStudio.auraSeconds', '{{count}} s', { count: seconds })
             : tr('codeStudio.auraMinutes', '{{minutes}} min {{seconds}} s', { minutes: Math.floor(seconds / 60), seconds: seconds % 60 });
-    }
-
-    /* ---- A turn ---- */
-
-    // Nothing of a turn that is over changes by itself, so it is only looked at when something around it is another one.
-    function updateAuraTurn(element, turn) {
-        const { conversation, running } = state.aura;
-        const last = conversation.turns.at(-1) === turn;
-        const stamp = turn.status === 'running' ? '' : [turn.status, last, !!running, auraElsewhere(), canWrite(), turn.checkpointId, turn.version || 0].join();
-        if (stamp && element.auraStamp === stamp) return;
-        element.auraStamp = stamp;
-        const items = [];
-        const steps = auraStepPlan(turn);
-        turn.parts.forEach(part => {
-            if (part.kind === 'steps') {
-                if (steps.head && steps.first === part) items.push({ key: 'steps', steps });
-                items.push({ key: 'p' + part.id, part, steps });
-            } else if (part.kind !== 'text' || AURA_MODEL.visibleText(part.text)) items.push({ key: 'p' + part.id, part });
-        });
-        const offer = auraOffer(turn, last);
-        if (offer) items.push({ key: 'offer', offer });
-        // A turn that somebody else still works on has no end yet.
-        if (['stopped', 'failed', 'interrupted'].includes(turn.status) && !(last && conversation.remote)) items.push({ key: 'end' });
-        if (turn.checkpointId && turn.heard && turn.status !== 'running') items.push({ key: 'card' });
-        if (turn.status === 'done' && (AURA_MODEL.turnText(turn) || turn.tokens)) items.push({ key: 'foot', last });
-        syncChildren(element, items, item => createAuraPart(item, turn), (part, item) => updateAuraPart(part, item, turn));
-    }
-
-    function redrawAuraTurn(turn) {
-        turn.version = (turn.version || 0) + 1;
-        auraWindows(state.aura.conversation).forEach(instance => runWithInstance(instance, renderAuraLog));
-    }
-
-    function createAuraPart({ key, part }, turn) {
-        if (key === 'steps') return createAuraStepHead(turn);
-        if (key === 'offer') return createAuraOffer(turn);
-        if (key === 'end') return createAuraEnd();
-        if (key === 'card') return createAuraCard(turn);
-        if (key === 'foot') return createAuraFoot(turn);
-        const element = document.createElement('div');
-        element.className = { text: 'cs-md', steps: 'cs-steps-fold', question: 'cs-aura-question cs-card', note: 'cs-aura-note', file: 'cs-aura-file' }[part.kind];
-        if (part.kind === 'steps') element.append(Object.assign(document.createElement('ul'), { className: 'cs-steps' }));
-        if (part.kind === 'question') fillAuraQuestion(element, part);
-        if (part.kind === 'note' || part.kind === 'file') {
-            element.innerHTML = `<span class="cs-aura-icon">${csIcon(part.kind === 'note' ? 'warning' : 'file', 14)}</span>`;
-            element.append(Object.assign(document.createElement('p'), { textContent: part.text }));
-        }
-        return element;
-    }
-
-    function updateAuraPart(element, { key, part, steps, offer, last }, turn) {
-        if (key === 'steps') updateAuraStepHead(element, steps, turn);
-        else if (key === 'offer') updateAuraOffer(element, offer);
-        else if (key === 'end') updateAuraEnd(element, turn);
-        else if (key === 'foot') updateAuraFoot(element, turn, last);
-        else if (!part) return;
-        else if (part.kind === 'text') renderAuraMarkdown(element, part.text, !part.closed);
-        else if (part.kind === 'steps') renderAuraSteps(element, part, steps);
-        else if (part.kind === 'question') updateAuraQuestion(element, part);
-    }
-
-    /* ---- The end of a turn ---- */
-
-    // { text, detail, tone, icon, actions: [{ id, label, run }] }
-    function auraFailure(turn) {
-        const again = () => retryAuraTurn(turn);
-        const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
-        const resend = aiAction('resend', ways);
-        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
-        if (turn.status === 'interrupted') {
-            const text = !turn.closed ? tr('codeStudio.auraNoAnswer', 'No answer was kept for this.') : turn.checkpointId
-                ? tr('codeStudio.auraClosedChanges', 'Broken off, because the window was closed. The changes are below.') : tr('codeStudio.auraClosed', 'Broken off, because the window was closed.');
-            return { text, tone: 'muted', icon: 'warning', actions: [resend] };
-        }
-        const info = aiErrorInfo(turn.error, 'chat', ways);
-        if (turn.lacksCheckpoint) {
-            return {
-                text: tr('codeStudio.auraNotKept', 'The state before the task could not be kept, so these changes could not be reset.'), detail: info.code === 'checkpoint_unavailable' ? '' : info.text,
-                tone: 'danger', icon: 'error', actions: [aiAction('send-anyway', ways), aiAction('ask', ways)]
-            };
-        }
-        const { action } = info;
-        const retry = turn.heard || !action || ['again', 'resend'].includes(action.id) ? resend : null;
-        return {
-            text: info.text || tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'), detail: '', tone: 'danger', icon: 'error',
-            actions: [action && !['again', 'resend'].includes(action.id) ? action : null, retry].filter(Boolean)
-        };
-    }
-
-    function createAuraEnd() {
-        const element = document.createElement('div');
-        element.className = 'cs-aura-end';
-        element.innerHTML = '<span class="cs-aura-icon"></span><p><span></span><small></small></p><div class="cs-aura-end-actions"></div>';
-        return element;
-    }
-
-    function updateAuraEnd(element, turn) {
-        const { text, detail, tone, icon, actions } = auraFailure(turn);
-        const [sign, words, buttons] = element.children;
-        element.dataset.csTone = tone;
-        setIcon(sign, icon, 14);
-        setText(words.firstElementChild, text);
-        setText(words.lastElementChild, detail || '');
-        const busy = !!state.aura.running || !!auraElsewhere();
-        syncChildren(buttons, actions.map(action => ({ key: action.id, action })), ({ action }) => {
-            const button = studioButton('cs-btn is-small', () => button.auraRun());
-            if (action.id === 'resend') button.dataset.agentAgain = '';
-            button.dataset.endAction = action.id;
-            return button;
-        }, (button, { action }) => {
-            button.auraRun = action.run;
-            setText(button, action.label);
-            button.disabled = ['resend', 'send-anyway', 'ask'].includes(action.id) && (busy || !!auraBlock('ask'));
-        });
-    }
-
-    function createAuraFoot(turn) {
-        const element = document.createElement('div');
-        element.className = 'cs-aura-foot';
-        const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(AURA_MODEL.turnText(turn)));
-        setIcon(copy, 'copy', 14);
-        setAttribute(copy, 'title', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
-        setAttribute(copy, 'aria-label', copy.title);
-        const tokens = document.createElement('span');
-        tokens.className = 'cs-aura-tokens';
-        element.append(copy, tokens);
-        return element;
-    }
-
-    function updateAuraFoot(element, turn, last) {
-        const [copy, tokens] = element.children;
-        copy.hidden = !AURA_MODEL.turnText(turn);
-        element.classList.toggle('is-quiet', !last);
-        const { count = 0, estimated = false } = turn.tokens || {};
-        const text = tr('codeStudio.auraTokens', '{{count}} tokens', { count: formatNumber(count) });
-        setText(tokens, !count ? '' : estimated ? tr('codeStudio.auraAbout', 'about {{text}}', { text }) : text);
-    }
-
-    // What Aura has changed. An ended turn whose files are not compared yet gets its card with the event of the server.
-    function createAuraCard(turn) {
-        const host = document.createElement('div');
-        host.className = 'cs-aura-card';
-        state.auraPanel.cards.set(turn.id, { host, turn, card: mountAuraCard(host, turn) });
-        return host;
-    }
-
-    function mountAuraCard(host, { checkpointId }) {
-        const card = mountChangeCard(host, { checkpointId });
-        if (!card) host.hidden = true;
-        return card;
-    }
-
-    on('checkpoint', ({ id }) => {
-        if (!state.auraPanel) return;
-        state.auraPanel.cards.forEach(entry => {
-            if (entry.turn.checkpointId !== id) return;
-            if (entry.card) entry.card.update();
-            else {
-                entry.host.hidden = false;
-                entry.card = mountAuraCard(entry.host, entry.turn);
-            }
-        });
-    });
-
-    /* ---- Steps ---- */
-
-    // Which lines are shown: the last ones while the turn runs, none when it is over, all when somebody has opened them. One line
-    // needs no line above it.
-    function auraStepPlan(turn) {
-        const parts = turn.parts.filter(part => part.kind === 'steps').map(part => ({ part, lines: AURA_MODEL.stepLines(part.steps) }));
-        const count = parts.reduce((sum, { lines }) => sum + lines.length, 0);
-        const runs = turn.status === 'running';
-        const most = turn.open || count < 2 ? count : runs ? AURA_STEPS_SHOWN : 0;
-        let before = 0;
-        const shown = new Map(parts.map(({ part, lines }) => {
-            const from = Math.max(0, count - most - before);
-            before += lines.length;
-            return [part, { lines, from }];
-        }));
-        return { shown, first: parts.length ? parts[0].part : null, head: count > 1 && (!runs || count > AURA_STEPS_SHOWN), sum: AURA_MODEL.stepSum(turn), open: !!turn.open };
-    }
-
-    function createAuraStepHead(turn) {
-        const button = studioButton('cs-steps-head', () => {
-            turn.open = !turn.open;
-            redrawAuraTurn(turn);
-        });
-        button.dataset.auraSteps = '';
-        button.innerHTML = `<span class="cs-aura-icon">${csIcon('chevron-right', 12)}</span><span></span>`;
-        return button;
-    }
-
-    function updateAuraStepHead(button, { sum, open }, turn) {
-        const steps = sum.count === 1 ? tr('codeStudio.auraOneStep', '1 step') : tr('codeStudio.auraSteps', '{{count}} steps', { count: formatNumber(sum.count) });
-        setAttribute(button, 'aria-expanded', String(open));
-        const failed = !sum.failed ? '' : sum.failed === 1 ? tr('codeStudio.auraOneFailed', '1 failed') : tr('codeStudio.auraFailedSteps', '{{count}} failed', { count: formatNumber(sum.failed) });
-        setText(button.children[1], [steps, turn.took >= 1000 ? auraDuration(turn.took) : '', failed].filter(Boolean).join(', '));
-    }
-
-    function renderAuraSteps(element, part, { shown }) {
-        const { lines, from } = shown.get(part);
-        element.classList.toggle('is-folded', from >= lines.length);
-        element.inert = from >= lines.length;
-        // Folded lines stay until the fold is closed, so nothing vanishes in the middle of it.
-        const first = from >= lines.length ? Math.max(0, lines.length - AURA_STEPS_SHOWN) : from;
-        syncChildren(element.firstElementChild, lines.slice(first).map(line => ({ key: line.id, line })), createAuraStep, updateAuraStep);
-    }
-
-    function createAuraStep({ line }) {
-        const row = document.createElement('li');
-        row.className = 'cs-step';
-        row.innerHTML = `<div class="cs-step-line"><span class="cs-aura-icon"></span><span class="cs-step-text"></span><span class="cs-aura-time"></span></div>`;
-        row.auraSince = line.state === 'running' ? Date.now() : 0;
-        const more = studioButton('cs-iconbtn is-small cs-step-more', () => toggleAuraStep(row));
-        setIcon(more, 'chevron-down', 12);
-        const head = row.firstElementChild;
-        head.append(more);
-        head.addEventListener('click', bind(event => {
-            if (more.hidden || event.target.closest('a, button') || String(window.getSelection())) return;
-            toggleAuraStep(row);
-        }));
-        return row;
-    }
-
-    function updateAuraStep(row, { line }) {
-        row.auraLine = line;
-        const [icon, text, time, more] = row.firstElementChild.children;
-        const states = { running: tr('codeStudio.auraStateRunning', 'Running'), waiting: tr('codeStudio.auraStateWaiting', 'Waits for your approval'),
-            failed: tr('codeStudio.auraStateFailed', 'Failed'), cancelled: tr('codeStudio.auraStateCancelled', 'Not finished'), done: tr('codeStudio.auraStateDone', 'Done') };
-        row.dataset.state = line.state;
-        icon.classList.toggle('is-running', line.state === 'running');
-        setIcon(icon, { running: '', waiting: 'lock', failed: 'error', cancelled: 'skipped', done: 'check' }[line.state], 14);
-        setAttribute(icon, 'role', 'img');
-        setAttribute(icon, 'aria-label', states[line.state]);
-        const note = line.state === 'failed' ? line.error : line.state === 'waiting' ? states.waiting : '';
-        const { key, code, vars } = line.label;
-        const words = code || tr(key, line.label.text, vars);
-        const drawn = words + '|' + note;
-        if (text.dataset.drawn !== drawn) {
-            text.dataset.drawn = drawn;
-            text.replaceChildren(...(code ? [Object.assign(document.createElement('code'), { textContent: code })] : auraStepWords(line)));
-            if (note) text.append(Object.assign(document.createElement('small'), { textContent: note }));
-        }
-        const ms = line.state === 'running' && row.auraSince ? Date.now() - row.auraSince : line.ms;
-        setText(time, ms >= AURA_LONG_MS ? auraDuration(ms) : '');
-        const details = AURA_MODEL.stepDetails(line);
-        more.hidden = !details.length;
-        setAttribute(more, 'aria-label', tr('codeStudio.auraStepDetails', 'Details: {{step}}', { step: words }));
-        setAttribute(more, 'aria-expanded', String(!!row.children[1]));
-        if (row.children[1]) fillAuraStep(row, details);
-    }
-
-    // The sentence with the names of its files as links to them. The place of a name in it is a matter of the language.
-    function auraStepWords({ verb, steps, label }) {
-        const { key, text, vars = {} } = label;
-        if (!['read', 'write'].includes(verb)) return [tr(key, text, vars)];
-        const names = Object.keys(vars).filter(name => name !== 'count');
-        const mark = String.fromCharCode(1);
-        const parts = tr(key, text, { ...vars, ...Object.fromEntries(names.map(name => [name, mark + name + mark])) }).split(mark);
-        return parts.map((part, index) => {
-            if (index % 2 === 0) return part;
-            const step = steps.find(item => baseName(item.subject) === vars[part]);
-            return step ? auraFileLink(step.subject, vars[part]) : vars[part];
-        });
-    }
-
-    // A file that a step or the answer names. What leads out of the workspace is only its name.
-    function auraFileLink(path, text) {
-        const target = AURA_MODEL.linkTarget(path);
-        if (!target || target.kind !== 'file') return text;
-        const link = auraLink(target);
-        link.className = 'cs-md-file';
-        link.textContent = text;
-        return link;
-    }
-
-    function toggleAuraStep(row) {
-        keepAuraPlace(() => {
-            if (row.children[1]) row.children[1].remove();
-            else {
-                row.append(Object.assign(document.createElement('div'), { className: 'cs-step-details' }));
-                fillAuraStep(row, AURA_MODEL.stepDetails(row.auraLine));
-            }
-        });
-        setAttribute(row.querySelector('.cs-step-more'), 'aria-expanded', String(!!row.children[1]));
-    }
-
-    function fillAuraStep(row, details) {
-        const host = row.children[1];
-        const drawn = JSON.stringify(details);
-        if (host.auraDrawn === drawn) return;
-        host.auraDrawn = drawn;
-        host.replaceChildren(...details.flatMap(({ path, text }) => {
-            const name = path ? document.createElement('p') : null;
-            if (name) name.append(auraFileLink(path, codeStudioDesktopPath(path)));
-            const body = text ? Object.assign(document.createElement('pre'), { textContent: text, tabIndex: 0 }) : null;
-            return [name, body].filter(Boolean);
-        }));
     }
 
     function focusAuraLog() {

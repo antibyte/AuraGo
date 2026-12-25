@@ -1,11 +1,33 @@
 package ui
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/gorilla/websocket"
+)
 
 // TestCodeStudioContainerStartBrowser takes the workspace container away and gives it back. A small server in the page
 // answers like internal/server/code_studio_start.go: 409 with a reason, 202 with a job, GET /status with its state.
 func TestCodeStudioContainerStartBrowser(t *testing.T) {
-	page, _ := newCodeStudioBrowser(t)
+	page, backend := newCodeStudioBrowser(t)
+	// A language server that only says that it is there.
+	backend.mu.Lock()
+	backend.lspHandler = func(conn *websocket.Conn, _ string) {
+		for {
+			var message struct {
+				ID     json.RawMessage `json:"id"`
+				Method string          `json:"method"`
+			}
+			if conn.ReadJSON(&message) != nil {
+				return
+			}
+			if message.Method == "initialize" {
+				_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"jsonrpc":"2.0","id":`+string(message.ID)+`,"result":{"capabilities":{}}}`))
+			}
+		}
+	}
+	backend.mu.Unlock()
 	step := func(name, js string) {
 		t.Helper()
 		result, err := page.Eval(js)
@@ -141,6 +163,26 @@ func TestCodeStudioContainerStartBrowser(t *testing.T) {
 		await csWait(()=>refused&&box.state==='running'&&first.terminalSessions.every(s=>s.status==='open'),15000);
 		window.WebSocket=Real;
 		return {ok:take('/start').length===1&&refused===1,refused};
+	}`)
+
+	step("a language server waits for the container and comes back with it", `async()=>{
+		await CodeStudioApp.openFile('/workspace/main.go',true);
+		await csWait(()=>first.lsp?.connections.go?.state==='ready',9000);
+		const Real=window.WebSocket, dials=[];
+		window.WebSocket=class extends Real{constructor(url){super(box.state==='running'?url:url.replace('/lsp','/refused'));if(String(url).includes('/lsp'))dials.push(box.state);}};
+		// Whoever asks for a file would bring the container back at once, so its start fails for now.
+		Object.assign(box,{state:'stopped',loads:0,jobs:0,fail:'image_pull_failed'});sent=[];
+		const conn=first.lsp.connections.go;conn.socket.close(3001,'gone');
+		await csWait(()=>conn.cause==='container',9000);
+		// Three tries would have been made by then.
+		await new Promise(r=>setTimeout(r,8500));
+		const quiet=!dials.length&&!conn.retryTimer, state=conn.state;
+		await CodeStudioApp.api.files('/workspace').catch(()=>{});await csWait(()=>banner()==='danger',4000);
+		const starts=take('/start').length;
+		box.fail=null;press('again');
+		await csWait(()=>first.lsp.connections.go.state==='ready',9000);
+		window.WebSocket=Real;
+		return {ok:starts===1&&quiet&&state==='disconnected'&&dials.join()==='running'&&!first.lsp.connections.go.cause,starts,quiet,state,dials};
 	}`)
 
 	step("a read-only desktop names who can help", `async()=>{

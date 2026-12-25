@@ -401,5 +401,6 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 .desktop-body .cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-ask-list > li { padding: 2px 12px; overflow: hidden; color: var(--cs-text); text-overflow: ellipsis; white-space: nowrap; }
+.cs-ask-list > li > code { margin-right: 5px; color: var(--cs-soft); font: 400 12px/1 var(--cs-mono-font); }
 .cs-ask-list.is-prose > li { white-space: normal; }
 .cs-ask .cs-modal-actions { flex-flow: row wrap; flex: none; }

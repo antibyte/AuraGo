@@ -34,11 +34,11 @@
         };
         const reset = button('reset', 'is-ghost', tr('codeStudio.changesReset', 'Reset'), () => resetChanges(entry));
         // It is grey while Aura works, and a click says what can be done about it.
-        reset.addEventListener('click', bind(() => { if (reset.getAttribute('aria-disabled') === 'true' && canWrite() && auraWritesHere()) tellAuraBusy(); }));
+        reset.addEventListener('click', bind(() => { if (reset.getAttribute('aria-disabled') === 'true' && canWrite() && auraInTheWay()) tellAuraBusy(); }));
         actions.append(
             button('keep', 'is-ai', tr('codeStudio.changesKeep', 'Keep'), () => keepChanges(entry)),
             button('review', '', tr('codeStudio.changesReview', 'Review'), () => reviewChanges(entry)),
-            reset
+            reset, Object.assign(document.createElement('small'), { className: 'cs-changes-why' })
         );
         host.replaceChildren(card);
 
@@ -50,7 +50,7 @@
             drawHead(now);
             const rows = now === 'changed' ? entry.checkpoint.files : [];
             const shown = all || rows.length <= CARD_FILES + 1 ? rows : rows.slice(0, CARD_FILES);
-            syncChildren(files, shown.map(file => ({ key: file.path, file })), () => changedFileRow(entry), (row, item) => drawChangedFile(entry, row, item.file));
+            syncAuraParts(files, shown.map(file => ({ key: file.path, file })), () => changedFileRow(entry), (row, item) => drawChangedFile(entry, row, item.file), ({ file }) => file.path);
             files.hidden = !shown.length;
             more.hidden = rows.length <= CARD_FILES + 1;
             if (!more.hidden) setText(more, all ? tr('codeStudio.changesFewer', 'Show fewer') : tr('codeStudio.changesMore', 'Show all {{count}} files', { count: formatNumber(rows.length) }));
@@ -82,13 +82,15 @@
             const readOnly = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
             const reasons = {
                 keep: readOnly, review: '',
-                reset: readOnly || (auraWritesHere() ? auraBusyText() : '') || (CHECKPOINT_MODEL.canReset(entry.checkpoint) ? '' : tr('codeStudio.resetNoneKept', 'The old contents of these files were never kept.'))
+                reset: readOnly || auraInTheWay() || (CHECKPOINT_MODEL.canReset(entry.checkpoint) ? '' : tr('codeStudio.resetNoneKept', 'The old contents of these files were never kept.'))
             };
             actions.querySelectorAll('[data-changes]').forEach(element => {
                 const reason = reasons[element.dataset.changes];
                 setAttribute(element, 'aria-disabled', reason || entry.busy ? 'true' : null);
                 setAttribute(element, 'title', reason || null);
             });
+            // It is grey for a while only, so the reason stands beside it.
+            setText(actions.lastElementChild, readOnly || entry.busy ? '' : auraInTheWay() || '');
         }
 
         const unwatch = watchCheckpoint(entry, bind(draw));
@@ -104,7 +106,7 @@
 
     function changesTitle(now, checkpoint, own) {
         switch (now) {
-            case 'waiting': return own ? auraBusyText() : tr('codeStudio.changesWaiting', 'Putting the changes together');
+            case 'waiting': return own ? tr('codeStudio.auraStillWorks', 'Aura is still working.') : tr('codeStudio.changesWaiting', 'Putting the changes together');
             case 'kept': return keptChangesText();
             case 'gone': return errorText(aiError('checkpoint_not_found', 404));
             case 'reset': return tr('codeStudio.changesAreReset', 'Reset. The files are as they were before the task.');
@@ -136,10 +138,10 @@
         const row = document.createElement('li');
         row.className = 'cs-changes-file';
         const open = studioButton('cs-row', () => reviewChanges(entry, row.dataset.key));
-        open.innerHTML = '<span class="cs-changes-badge"></span><span class="cs-changes-name"></span><span class="cs-changes-state"></span><span class="cs-git-numbers" dir="ltr"></span>';
+        open.innerHTML = '<span class="cs-changes-badge"></span><span class="cs-changes-name"><span></span><small></small></span><span class="cs-changes-state"></span><span class="cs-git-numbers" dir="ltr"></span>';
         const back = studioButton('cs-iconbtn is-small', () => { if (back.getAttribute('aria-disabled') !== 'true') resetChanges(entry, row.dataset.key); });
         back.innerHTML = csIcon('checkpoint-reset', 14);
-        row.append(open, back, document.createElement('small'));
+        row.append(open, back, Object.assign(document.createElement('small'), { className: 'cs-changes-trouble' }));
         row.addEventListener('contextmenu', bind(event => {
             const file = entry.checkpoint.files.find(item => item.path === row.dataset.key);
             if (!file) return;
@@ -151,7 +153,7 @@
 
     function changedFileState(file) {
         if (file.restored) return tr('codeStudio.changedReset', 'reset');
-        const kind = { created: tr('codeStudio.changedNew', 'new'), deleted: tr('codeStudio.changedDeleted', 'deleted'), moved: tr('codeStudio.changedMoved', 'was {{path}}', { path: searchResultLabel(file.from) }) }[file.kind] || '';
+        const kind = { created: tr('codeStudio.changedNew', 'new'), deleted: tr('codeStudio.changedDeleted', 'deleted'), moved: tr('codeStudio.changedMoved', 'was {{path}}', { path: signText(searchResultLabel(file.from)) }) }[file.kind] || '';
         const since = file.mixed ? tr('codeStudio.changedMixed', 'also changed by others') : file.stale ? tr('codeStudio.changedSince', 'changed since then') : '';
         return [kind, since].filter(Boolean).join(', ');
     }
@@ -169,12 +171,15 @@
     function drawChangedFile(entry, row, file) {
         const [open, back, why] = row.children;
         const [badge, name, what, numbers] = open.children;
-        const label = searchResultLabel(file.path);
+        const label = signText(searchResultLabel(file.path));
         if (badge.dataset.path !== file.path) {
             badge.dataset.path = file.path;
             badge.innerHTML = fileBadge(file.path);
         }
-        drawFileName(name, baseName(file.path));
+        if (HIDDEN_SIGNS.has(baseName(file.path))) setSignText(name.firstElementChild, baseName(file.path));
+        else drawFileName(name.firstElementChild, baseName(file.path));
+        const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(file.path), entry.checkpoint.files.flatMap(item => [item.path, item.from]).filter(Boolean).map(path => searchResultLabel(path)));
+        setText(name.lastElementChild, signText(folder));
         row.dataset.state = file.restored ? 'reset' : file.kind;
         const words = changedFileState(file);
         setText(what, words);

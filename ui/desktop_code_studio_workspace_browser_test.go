@@ -165,7 +165,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		await CodeStudioApp.refreshFiles('/workspace',csState().windowId);
 		const files=wsStub.requests.slice(before).filter(r=>r.url.startsWith('/api/code-studio/files'));
 		if(!files.length||files.some(r=>r.ws))throw new Error('local requests still carry a workspace');
-		const sessions=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1'));
+		const sessions=await csKept.sessions();
 		if(!sessions['ws-1']||!sessions['ws-1'].openTabs.includes('/workspace/main.go'))throw new Error('ws-1 session not kept');
 		if(csRoot().closest('.vd-window').querySelector('.vd-window-subtitle').textContent!=='')throw new Error('subtitle not cleared');
 		return true;

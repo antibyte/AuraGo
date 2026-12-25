@@ -28,12 +28,13 @@
     const OTHERS_CODE = new Set(['node_modules', 'vendor', 'target', 'dist', 'build', '.venv', 'venv']);
     // The files a start entry is made of, seen from the folder of the project.
     const PROGRAM = /^(?:main\.go|cmd\/[^/]+\/main\.go|src\/main\.rs|src\/bin\/(?:[^/]+\.rs|[^/]+\/main\.rs)|manage\.py|main\.py|app\.py|app\/main\.py)$/;
-    const PROGRAM_NAMES = /(?:^|\/)(?:main\.go|manage\.py|main\.py|app\.py|[^/]+\.rs)$/;
+    // How such a path ends: of a long list only these are looked at further.
+    const PROGRAM_NAMES = /(?:^|\/)(?:main\.(?:go|rs|py)|manage\.py|app\.py|src\/bin\/[^/]+\.rs)$/;
 
     function clean(path) {
         let text = String((path && typeof path === 'object' ? path.path : path) || '').replaceAll('\x5c', '/');
         if (text.startsWith('/workspace/')) text = text.slice(11);
-        return text.replace(/^(?:\.?\/)+/, '');
+        return text[0] === '/' || text[0] === '.' ? text.replace(/^(?:\.?\/)+/, '') : text;
     }
 
     /* ---- Finding ---- */

@@ -35,7 +35,7 @@
         const element = document.createElement('div');
         element.className = 'cs-agent-suggestion';
         const button = studioButton('cs-btn is-small', () => {
-            if (button.dataset.offer === 'take') takeAuraCode(turn);
+            if (button.dataset.offer === 'take') askAboutSigns(button, auraCodeOf(turn), { without: tr('codeStudio.signTakeWithout', 'Take over without them'), asIs: tr('codeStudio.signTakeAsIs', 'Take over as it is'), run: code => takeAuraCode(turn, code) });
             else askAura({ text: tr('codeStudio.auraDoItTask', 'Carry out what you have suggested in your last answer.'), mode: 'agent', send: true });
         });
         const note = document.createElement('small');
@@ -53,16 +53,18 @@
         setAttribute(button, 'data-agent-do', takes ? null : '');
         button.classList.toggle('is-ai', takes);
         setText(button, takes ? tr('codeStudio.auraApply', 'Take over') : tr('codeStudio.auraDoIt', 'Let Aura do it'));
-        button.disabled = !canWrite() || (!takes && (!!block || !!state.aura.running || !!auraElsewhere()));
-        const file = takes ? baseName(source.path) : '';
+        setAttribute(button, 'title', !takes && !block && auraHold() || null);
+        button.disabled = !canWrite() || (!takes && (!!block || !!auraHold()));
+        const file = takes ? signText(baseName(source.path)) : '';
         setText(note, !takes ? (block ? block.text : '') : source.file ? tr('codeStudio.auraReplacesFile', 'Replaces the text of {{file}}', { file })
             : source.line ? tr('codeStudio.auraReplacesFrom', 'In {{file}} from line {{line}} on', { file, line: formatNumber(source.line) }) : tr('codeStudio.auraReplacesPart', 'Replaces the part in {{file}}', { file }));
     }
 
-    async function takeAuraCode(turn) {
+    function auraCodeOf(turn) { return AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn)).filter(Boolean)[0] || ''; }
+
+    async function takeAuraCode(turn, code) {
         const target = state;
         const { source } = turn.request.along;
-        const [code] = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn)).filter(Boolean);
         const ask = requestsOf(target);
         if (activeTab() !== textTabOf(source.path) || !activeTab()) {
             try { await ask(() => openFile(source.path, true)); } catch (err) {

@@ -3,7 +3,11 @@
     //
     //   the symbols of the language server as long as they fit the text. An edit moves them with their lines until the server has
     //   read the text again, which it is asked to do once nobody has typed for SYMBOL_PAUSE_MS;
-    //   otherwise what the scan of the outline finds: without a server, while it starts, when it fails or takes too long.
+    //   otherwise what the scan of the outline finds: without a server, while it starts, when it fails or takes too long. It
+    //   reads each line once and after an edit only the lines that are others (line-scan-model.js).
+    //
+    // shownSymbols(tab) is for what only stands there while somebody works. It is null while a long file has not been read yet:
+    // that goes on in pieces, and "symbols" comes when it is done.
     //
     // The event "symbols" { tab } says that the server has answered, or that the scan has taken over again. The list is kept
     // while nothing changes, so its entries can be compared. The shape of an entry stands in symbols-model.js.
@@ -13,20 +17,67 @@
     const SYMBOL_TIMEOUT_MS = 6000;
     // More edits than this between two answers are not followed one by one.
     const SYMBOL_EDITS = 2000;
+    const SCAN = window.CodeStudioLineScanModel;
+    const SCAN_PIECE_MS = 4;
 
     function symbolsOfTab(tab) {
         return serverSymbols(tab) || scannedSymbols(tab);
     }
 
-    // The scan reads the whole text, so one result serves until the text changes.
-    function scannedSymbols(tab) {
-        const known = tab.symbolScan;
-        if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
-        const lines = editorValue(tab).split('\n');
-        const symbols = SYMBOL_MODEL.completeScan(scanDocumentSymbols(tab), { language: LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '', lineText: line => lines[line - 1] });
-        tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
-        return symbols;
+    function shownSymbols(tab) {
+        const known = serverSymbols(tab);
+        const scan = known ? null : scanOf(tab);
+        if (!scan || scan.found.length >= scan.doc.lines) return known || scannedSymbols(tab);
+        if (!scan.timer) readPiece(tab, scan);
+        return scan.timer ? null : scannedSymbols(tab);
     }
+
+    // The first piece at once: a file of the usual length needs no second one.
+    function readPiece(tab, scan) {
+        const later = !!scan.timer;
+        scan.timer = 0;
+        if (tab.symbolScan !== scan || !state.openTabs.includes(tab)) return;
+        if (!SCAN.readOn(scan, scan.doc, SCAN_PIECE_MS)) scan.timer = setTimeout(bind(() => readPiece(tab, scan)), 0);
+        else if (later) emit('symbols', { tab });
+    }
+
+    // tab.symbolScan: { path, language, doc, found, changed, symbols, timer }. null where the text is in a plain text field.
+    function scanOf(tab) {
+        const doc = tabDoc(tab);
+        const language = outlineLanguage(tab);
+        const known = tab.symbolScan;
+        if (!doc) return null;
+        if (known && known.doc && known.path === tab.path && known.language === language && (known.doc === doc || known.doc.eq(doc))) {
+            known.doc = doc;
+            return known;
+        }
+        if (known) clearTimeout(known.timer);
+        return tab.symbolScan = Object.assign(SCAN.newScan(lineReader(language)), { path: tab.path, language, doc, symbols: [], timer: 0 });
+    }
+
+    // The same list comes back until a line says something else.
+    function scannedSymbols(tab) {
+        const complete = (symbols, lineText) => SYMBOL_MODEL.completeScan(symbols, { language: LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '', lineText });
+        const scan = scanOf(tab);
+        if (!scan) {
+            const known = tab.symbolScan;
+            if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
+            const lines = editorValue(tab).split('\n');
+            tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols: complete(scanDocumentSymbols(tab), line => lines[line - 1]) };
+            return tab.symbolScan.symbols;
+        }
+        SCAN.readOn(scan, scan.doc);
+        if (scan.changed) Object.assign(scan, { symbols: complete(symbolsOfLines(scan.found), line => scan.found[line - 1].same), changed: false });
+        return scan.symbols;
+    }
+
+    on('file-change', ({ tab, changes }) => {
+        const scan = tab.symbolScan;
+        const doc = scan && scan.doc && changes ? tabDoc(tab) : null;
+        if (!doc || scan.doc === doc || changes.length !== scan.doc.length || changes.newLength !== doc.length) return;
+        SCAN.followEdit(scan, scan.doc, doc, changes);
+        scan.doc = doc;
+    });
 
     // tab.serverSymbols: { path, client, doc, symbols, edits, changed, failed }. doc is the text that the symbols fit once the
     // edits have moved them.

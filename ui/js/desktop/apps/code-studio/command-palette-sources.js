@@ -12,12 +12,15 @@
     // but nothing in it fits, so it is read once more), tail and empty: the sentence that is shown when it has no rows.
 
     const PALETTE_MODEL = window.CodeStudioPaletteModel;
+    const PALETTE_QUERY = window.CodeStudioPaletteQuery;
     const RECENT_COMMANDS_KEY = 'aurago.codeStudio.recentCommands';
     const PALETTE_MODES = [
         ['commands', '>', () => tr('codeStudio.commands', 'Commands')], ['symbols', '@', () => tr('codeStudio.symbols', 'Symbols')],
         ['project', '#', () => tr('codeStudio.paletteProject', 'Project')], ['line', ':', () => tr('codeStudio.paletteLine', 'Line')]
     ];
     const PALETTE_ROWS = 200;
+    const PALETTE_LONG_LIST = 10000; // from so many files on a search is done in slices of so many milliseconds
+    const PALETTE_SLICE = 10;
 
     /* ---- Files ---- */
 
@@ -56,14 +59,49 @@
         return Array.from(new Set(seen.map(codeStudioDesktopPath))).filter(name => name && !names.has(name));
     }
 
+    const recentAges = () => new Map(recentNames().map((name, age) => [name, age]));
+
+    // Searches a long list in slices, so that keys and frames get their turn. Returns whether the answer for the text in the
+    // field is there; if not, come() is called when it is. One for a list that has grown since is good enough to be shown.
+    function searchLongList(session, come) {
+        const { files } = projectIndex();
+        const { mode, text } = session.query;
+        const same = search => search && search.files === files && search.text === text;
+        if (mode !== 'files' || !text || !files || files.count < PALETTE_LONG_LIST) {
+            session.finding = session.found = null;
+            return true;
+        }
+        if (same(session.found) && session.found.count === files.count) return true;
+        if (same(session.finding)) return false;
+        const search = session.finding = { files, text, count: files.count, steps: PALETTE_MODEL.searchFiles(files, text, { recent: recentAges(), limit: PALETTE_ROWS }) };
+        const goOn = () => {
+            if (session.finding !== search) return false;
+            const until = performance.now() + PALETTE_SLICE;
+            let step;
+            do step = search.steps.next(); while (!step.done && performance.now() < until);
+            if (!step.done) {
+                setTimeout(bind(() => { if (palette === session && goOn()) come(); }));
+                return false;
+            }
+            // Another part has searched the same list in between: once more, in one go.
+            session.found = { files, text, count: search.count, result: step.value || PALETTE_MODEL.findFiles(files, text, { recent: recentAges(), limit: PALETTE_ROWS }) };
+            session.finding = null;
+            return true;
+        };
+        return goOn();
+    }
+
     // The unlisted files and the recent ones stay the same while the list and the open files do.
     function findPaletteFiles(text, limit, session) {
         const { files } = projectIndex();
-        if (!session.extra || session.extra.files !== files) {
-            session.extra = { files, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: new Map(recentNames().map((name, age) => [name, age])) };
+        const count = files ? files.count : 0;
+        if (!session.extra || session.extra.files !== files || session.extra.count !== count) {
+            session.extra = { files, count, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: recentAges() };
         }
         const { unlisted, recent } = session.extra;
-        const lists = [files, unlisted].filter(index => index && index.count).map(index => PALETTE_MODEL.findFiles(index, text, { recent, limit }));
+        const { found } = session;
+        const lists = [files, unlisted].filter(index => index && index.count).map(index => (
+            index === files && found && found.files === files && found.text === text ? found.result : PALETTE_MODEL.findFiles(index, text, { recent, limit })));
         return {
             rows: lists.flatMap(list => Array.from(list.rows)).sort((a, b) => b.score - a.score).slice(0, limit),
             total: lists.reduce((sum, list) => sum + list.total, 0)
@@ -71,12 +109,12 @@
     }
 
     function fileGroup(query, session) {
-        const { loading, files } = projectIndex();
+        const { loading, files, growing } = projectIndex();
         const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
         return {
             id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
             best: rows.length ? rows[0].score : 0,
-            pending: !!loading && (!files || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files
+            pending: !!loading && (!files || growing || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files && !growing
         };
     }
 
@@ -186,7 +224,7 @@
 
     // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
     function auraGroup({ mode, text }) {
-        const question = mode === 'commands' || PALETTE_MODEL.isQuestion(text);
+        const question = mode === 'commands' || PALETTE_QUERY.isQuestion(text);
         const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text });
         return {
             id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
@@ -297,7 +335,7 @@
             const steps = nextSteps(query, session);
             const missing = mode === 'files' && listIsMissing() && tr('codeStudio.indexMissingSearch', 'The file list could not be read. Only files you have already seen were searched.');
             const empty = groups.map(group => group.empty).find(Boolean) || missing || (text ? tr('codeStudio.nothingFound', 'No file, symbol or command is called that.') : tr('codeStudio.noFilesYet', 'This workspace has no files yet.'));
-            groups = [{ id: 'none', rows: steps, empty: PALETTE_MODEL.isQuestion(text) ? '' : empty }];
+            groups = [{ id: 'none', rows: steps, empty: PALETTE_QUERY.isQuestion(text) ? '' : empty }];
         }
         if (text && ['files', 'commands', 'project'].includes(mode)) groups.push(auraGroup(query));
         return groups.filter(group => group.rows.length || group.pending || group.empty);
@@ -311,8 +349,11 @@
             return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
         }
         if (mode !== 'files') return {};
-        const { error, partial, files } = projectIndex();
+        const { error, partial, files, growing, unreadable } = projectIndex();
         if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };
-        if (partial === 'limit') return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count: files.count.toLocaleString() }) };
-        return partial ? { text: tr('codeStudio.indexFolders', 'Not all folders were read') } : {};
+        const count = files ? formatNumber(files.count) : '';
+        if (growing) return { text: tr('codeStudio.indexGrowing', '{{count}} files so far', { count }) };
+        if (partial === 'repositories') return { text: tr('codeStudio.indexRepositories', 'Not all repositories were read'), title: tr('codeStudio.indexRepositoriesHint', 'There are too many Git repositories in this workspace, or one lies too deep. Their files are missing in the list.') };
+        if (partial) return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count }), title: partial === 'time' ? tr('codeStudio.indexTime', 'Reading all names took too long.') : error };
+        return unreadable ? { text: tr('codeStudio.indexFolders', 'Not all folders were read'), title: tr('codeStudio.indexUnreadable', 'Not allowed to open: {{names}}', { names: countedNames(unreadable, 5) }) } : {};
     }

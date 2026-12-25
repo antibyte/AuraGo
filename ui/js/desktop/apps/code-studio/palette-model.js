@@ -13,10 +13,10 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const MODES = { '>': 'commands', '@': 'symbols', '#': 'project', ':': 'line' };
     // Weak matches are only worth showing when there is nothing better. Next to a name that begins with what was typed, one
     // that merely has its letters somewhere is noise.
     const GOOD = 600;
+    const SLICE = 1000; // names that are looked at in one step of a search
     const floorFor = best => (best >= 880 ? 400 : best >= GOOD ? 250 : 0);
 
     /* ---- Text ---- */
@@ -226,38 +226,6 @@
         return Math.max(110, 330 + (startsWord(raw, spanStart) ? 40 : 0) - (spanEnd - spanStart - word.length) * 14);
     }
 
-    /* ---- The query ---- */
-
-    // '>' commands, '@' symbols of the file, '#' symbols of the project, ':' a line, otherwise files. A place as compilers
-    // write it, store.go:44:21, opens the file there.
-    function parseQuery(value) {
-        const input = String(value || '').replace(/^\s+/, '');
-        const mode = MODES[input[0]];
-        if (mode === 'line') {
-            const place = /^\s*(\d+)\s*(?:[:,]\s*(\d+)?\s*)?$/.exec(input.slice(1));
-            return { mode, prefix: ':', text: input.slice(1).trim(), line: place ? Number(place[1]) : 0, column: place && place[2] ? Number(place[2]) : 0 };
-        }
-        if (mode) return { mode, prefix: input[0], text: input.slice(1).trim(), line: 0, column: 0 };
-        let text = input.trim().replace(/^["'`]+|["'`]+$/g, '');
-        let line = 0;
-        let column = 0;
-        const place = /^(\S+?):(\d+)(?::(\d+))?(?::.*)?$/.exec(text) || /^(\S+?)\((\d+)(?:,\s*(\d+))?\)?(?::.*)?$/.exec(text);
-        if (place) {
-            text = place[1];
-            line = Number(place[2]);
-            column = Number(place[3] || 0);
-        }
-        // "store.go:" is on its way to "store.go:44".
-        text = text.split(String.fromCharCode(92)).join('/').replace(/^(?:\.\/|\/workspace\/)+/, '').replace(/([^:(])[:(]$/, '$1');
-        return { mode: 'files', prefix: '', text, line, column };
-    }
-
-    // A sentence for Aura rather than a name.
-    function isQuestion(text) {
-        const words = String(text || '').trim().split(/\s+/);
-        return words.length > 3 || (words.length > 1 && /\?$/.test(text.trim()));
-    }
-
     const wordsOf = text => fold(text).split(/\s+/).filter(Boolean).slice(0, 6);
 
     /* ---- Files ---- */
@@ -265,29 +233,30 @@
     const GENERATED = /(?:^|\/)(?:node_modules|vendor|dist|build|out|target|coverage|bundles?|__pycache__|third_party)\/|\.min\.|\.map$|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum|cargo\.lock)$/;
     const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|testdata|fixtures?)\/|[._-](?:test|spec)s?\.|(?:^|\/)test_/;
 
-    // The list of the project, prepared for many searches. paths are relative to the workspace. fill(index, from, to) does
-    // the work in pieces, so that a large project does not hold up the page.
-    function newFileIndex(paths) {
-        const count = paths.length;
-        return {
-            paths, count, folders: [], folderIds: new Map(), folder: new Int32Array(count), lower: new Array(count), start: new Uint16Array(count), stem: new Uint16Array(count), mask: new Int32Array(count), nameMask: new Int32Array(count),
-            extra: new Int16Array(count), ids: new Int32Array(count), scores: new Int16Array(count), possible: new Int32Array(count), last: null
-        };
+    // The list of the project, prepared for many searches. paths are relative to the workspace. It can be searched while it
+    // still grows: addFiles() takes the next names.
+    const FILE_COLUMNS = { folder: Int32Array, start: Uint16Array, stem: Uint16Array, mask: Int32Array, nameMask: Int32Array, extra: Int16Array, ids: Int32Array, scores: Int16Array, possible: Int32Array };
+    function makeRoom(index, room) {
+        for (const [name, Column] of Object.entries(FILE_COLUMNS)) {
+            const before = index[name] || [];
+            (index[name] = new Column(room)).set(before);
+        }
+        return index;
     }
 
-    function fillFileIndex(index, from, to) {
-        for (let i = from; i < Math.min(to, index.count); i += 1) {
-            const path = index.paths[i];
+    function addFiles(index, paths) {
+        const count = index.count + paths.length;
+        if (count > index.mask.length) makeRoom(index, Math.max(count, index.mask.length * 2, 1024));
+        index.last = null; // What the last search has found is no longer everything.
+        for (const path of paths) {
+            const i = index.paths.push(path) - 1;
             const text = fold(path);
             const start = text.lastIndexOf('/') + 1;
             const dot = text.lastIndexOf('.');
-            let depth = 0;
-            for (let at = text.indexOf('/'); at >= 0; at = text.indexOf('/', at + 1)) depth += 1;
             const above = text.slice(0, start);
             let folder = index.folderIds.get(above);
             if (folder === undefined) {
-                folder = index.folders.length;
-                index.folders.push(above.split('/').filter(Boolean));
+                folder = index.folders.push(above.split('/').filter(Boolean)) - 1;
                 index.folderIds.set(above, folder);
             }
             index.folder[i] = folder;
@@ -296,15 +265,14 @@
             index.stem[i] = dot > start ? dot : text.length;
             index.mask[i] = letterMask(text);
             index.nameMask[i] = start ? letterMask(text.slice(start)) : index.mask[i];
-            index.extra[i] = -Math.min(8, depth) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
+            index.extra[i] = -Math.min(8, index.folders[folder].length) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
         }
-    }
-
-    function prepareFiles(paths) {
-        const index = newFileIndex(paths);
-        fillFileIndex(index, 0, index.count);
+        index.count = count;
         return index;
     }
+
+    const newFileIndex = () => makeRoom({ paths: [], count: 0, folders: [], folderIds: new Map(), lower: [], last: null }, 0);
+    const prepareFiles = paths => addFiles(newFileIndex(), paths);
 
     function segmentScore(query, segment) {
         if (segment === query) return 100;
@@ -385,22 +353,38 @@
         };
     }
 
-    // The best matches, the shorter path first where two are equal. Counting how often every score appears tells where to stop.
-    function bestFiles(index, count, floor, limit) {
-        const amounts = new Uint32Array(1200);
+    // The best matches, the shorter path first where two are equal. Thousands can be equal, so only the best so far are kept.
+    function* bestFiles(index, count, floor, limit) {
+        const before = (a, b) => b.score - a.score || a.path.length - b.path.length || (a.path < b.path ? -1 : 1);
         const rows = [];
         let total = 0;
-        for (let i = 0; i < count; i += 1) if (index.scores[i] >= floor) { amounts[index.scores[i]] += 1; total += 1; }
-        let least = amounts.length - 1;
-        for (let sum = 0; least > 0; least -= 1) { sum += amounts[least]; if (sum >= limit) break; }
-        for (let i = 0; i < count; i += 1) if (index.scores[i] >= Math.max(least, floor)) rows.push({ path: index.paths[index.ids[i]], score: index.scores[i] });
-        rows.sort((a, b) => b.score - a.score || a.path.length - b.path.length || (a.path < b.path ? -1 : 1));
-        return { rows: rows.slice(0, limit), total };
+        for (let i = 0; i < count; i += 1) {
+            if (i % SLICE === SLICE - 1) yield;
+            const score = index.scores[i];
+            if (score < floor) continue;
+            total += 1;
+            if (rows.length === limit && score < rows[limit - 1].score) continue;
+            const row = { path: index.paths[index.ids[i]], score };
+            if (rows.length === limit && before(row, rows[limit - 1]) > 0) continue;
+            let low = 0;
+            for (let high = rows.length; low < high;) { const mid = (low + high) >> 1; if (before(rows[mid], row) < 0) low = mid + 1; else high = mid; }
+            rows.splice(low, 0, row);
+            if (rows.length > limit) rows.pop();
+        }
+        return { rows, total };
     }
 
     // Returns { rows: [{ path, score }], total }. recent maps a path to how recently it was used, 0 first.
     function findFiles(index, text, options) {
+        const search = searchFiles(index, text, options);
+        for (;;) { const { done, value } = search.next(); if (done) return value; }
+    }
+
+    // The same in steps of SLICE names, for a list that is long. The names may grow meanwhile, they count the next time. When
+    // another search has begun on the same list, this one ends with null.
+    function* searchFiles(index, text, options) {
         const { recent, limit = 200 } = options || {};
+        const turn = index.turn = {};
         const words = wordsOf(text).map(word => (word.includes('/') ? pathWord(word) : compile(word)));
         if (!words.length) return { rows: [], total: 0 };
         const mask = words.reduce((bits, word) => bits | word.mask, 0);
@@ -408,7 +392,9 @@
         const only = words.length === 1 ? words[0].text : '';
         // Typing one more letter can only take files away.
         const narrow = only && index.last && only.startsWith(index.last.text) ? index.last.count : -1;
-        const size = narrow < 0 ? index.count : narrow;
+        const all = index.count;
+        const size = narrow < 0 ? all : narrow;
+        index.last = null;
         let count = 0;
         let kept = 0;
         let top = 0;
@@ -420,6 +406,7 @@
             if (at === count) count += 1;
         };
         for (let n = 0; n < size; n += 1) {
+            if (n % SLICE === SLICE - 1) { yield; if (index.turn !== turn) return null; }
             const i = narrow < 0 ? n : index.possible[n];
             if ((index.mask[i] & mask) !== mask) continue;
             let sum = 0;
@@ -431,18 +418,29 @@
             }
             if (sum) take(i, sum / words.length);
         }
-        index.last = only ? { text: only, count: kept } : null;
-        if (top < 520) addMistyped(index, words, mask, take, new Map(Array.from(index.ids.subarray(0, count), (id, at) => [id, at])));
-        return bestFiles(index, count, Math.max(1, floorFor(top)), limit);
+        const rest = function* () {
+            if (top < 520) yield* addMistyped(index, all, words, mask, take, count);
+            return yield* bestFiles(index, count, Math.max(1, floorFor(top)), limit);
+        }();
+        for (;;) {
+            const { done, value } = rest.next();
+            if (done && only && index.count === all) index.last = { text: only, count: kept };
+            if (done) return value;
+            yield;
+            if (index.turn !== turn) return null;
+        }
     }
 
-    // Only when nothing fits well: names that differ by a typing error. found: where the files are that matched anyhow.
-    function addMistyped(index, words, mask, take, found) {
+    // Only when nothing fits well: names that differ by a typing error. found: how many files matched anyhow, in the order of the list.
+    function* addMistyped(index, all, words, mask, take, found) {
         const errors = words.reduce((sum, word) => sum + word.errors, 0);
         if (!errors || words.some(word => word.path)) return;
         // "stroe.go": the ending is right, and the error lies in the name.
         const stems = words.map(word => compile(word.text.replace(/\.[a-z0-9]{1,4}$/, '') || word.text));
-        for (let i = 0; i < index.count; i += 1) {
+        let at = 0;
+        for (let i = 0; i < all; i += 1) {
+            if (i % SLICE === SLICE - 1) yield;
+            while (at < found && index.ids[at] < i) at += 1;
             if (countBits(mask & ~index.mask[i]) > errors) continue;
             let sum = 0;
             for (let w = 0; w < words.length; w += 1) {
@@ -452,7 +450,7 @@
                 if (!score) { sum = 0; break; }
                 sum += score;
             }
-            if (sum) take(i, sum / words.length, found.get(i));
+            if (sum) take(i, sum / words.length, at < found && index.ids[at] === i ? at : undefined);
         }
     }
 
@@ -570,30 +568,7 @@
         }, []);
     }
 
-    /* ---- Late results ---- */
-
-    // Files and symbols can arrive after the list is on the screen. Nothing above the chosen row may move then, and the chosen
-    // row stays: new rows go behind the ones of their group, a new group comes last, before the one with tail: true. The next
-    // letter brings the usual order. When the last group itself is chosen, nothing more is added.
-    // groups: [{ id, rows: [{ key }], total, pending, tail }].
-    function mergeGroups(shown, fresh, chosenKey) {
-        const chosen = shown.findIndex(group => group.rows.some(row => row.key === chosenKey));
-        if (chosen < 0) return fresh;
-        if (shown[chosen].tail) return shown.map(group => Object.assign({}, group, { pending: false })).filter(group => group.rows.length);
-        const merged = shown.map((group, at) => {
-            const next = fresh.find(other => other.id === group.id);
-            if (!next) return group.pending ? null : group;
-            const known = new Set(group.rows.map(row => row.key));
-            const added = at < chosen ? [] : next.rows.filter(row => !known.has(row.key));
-            return Object.assign({}, next, { rows: group.rows.concat(added), total: Math.max(next.total || 0, group.rows.length + added.length) });
-        }).filter(Boolean);
-        const added = fresh.filter(group => !merged.some(other => other.id === group.id));
-        const tail = merged.findIndex(group => group.tail);
-        merged.splice(tail < 0 ? merged.length : tail, 0, ...added);
-        return merged;
-    }
-
     return {
-        fold, startsWord, parseQuery, isQuestion, newFileIndex, fillFileIndex, prepareFiles, findFiles, findCommands, findSymbols, marks, mergeGroups
+        fold, startsWord, newFileIndex, addFiles, prepareFiles, findFiles, searchFiles, findCommands, findSymbols, marks
     };
 });

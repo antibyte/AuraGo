@@ -8,6 +8,7 @@
          files  its test files. tool: its name for hasTool() of tools.js, '' for one of the project itself, which is not listed there
      testProjects(projects, paths, { lines }) -> [{ project, runners }] for a whole workspace. A test file belongs to the
        innermost project that can run it. paths are those of the workspace, lines has them too
+     mattersForTests(path) -> false for a file that changes nothing in these answers. Most of a large workspace can be left out by it
      testCommand(runner, project, scope) -> { command, env, entry, context } for startRun() in the folder of the project, or null
        when the tool cannot run just that. scope is null for everything or
          { files: [paths below the project] }
@@ -54,6 +55,8 @@
     /* ---- Which files ---- */
 
     const OTHERS_CODE = /(?:^|\/)(?:node_modules|vendor|testdata|target|dist|build|coverage|__pycache__|site-packages|\.[^/]+|venv)\//;
+    const MATTERS = /_test\.go$|\.(?:py|rs|[cm]?[jt]sx?)$|(?:^|\/)\.?pytest\.(?:ini|toml)$/;
+    const mattersForTests = path => MATTERS.test(path);
     const JS_TEST = /(?:^|\/)__tests__\/.+\.[cm]?[jt]sx?$|[^/]\.(?:test|spec)\.[cm]?[jt]sx?$/;
     // Where node --test looks by itself.
     const NODE_TEST = /(?:^|\/)test\/.+\.[cm]?[jt]s$|(?:^|\/)(?:test|test-[^/]+|[^/]+[._-]test)\.[cm]?[jt]s$/;
@@ -463,5 +466,5 @@
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, testCommand, testContextOf, testEntryKey };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey };
 });

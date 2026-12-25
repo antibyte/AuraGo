@@ -3,14 +3,14 @@
     //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
     //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be. isMissed: somebody looks for a file that is
     //                           not in it, so it is read again at once unless that takes long
-    // The names come from a script in the workspace (project-index-model.js). On a read-only desktop no command may run, so
-    // there the folders are read one after the other.
+    //   followProjectIndex(fn)  the same, and calls fn() when there is more to see
+    // The names come in pieces while the workspace still looks (GET /files/list). The first list can be searched while it
+    // grows, a later one takes the place of the one before when it is whole.
 
     const INDEX_MODEL = window.CodeStudioProjectIndexModel;
     const INDEX_FRESH_MS = 10000;
     const INDEX_QUICK_MS = 1500;
-    const INDEX_FOLDERS = 400;
-    const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
+    const INDEX_DRAW_MS = 250;
     const SYMBOL_HITS = 400;
     const SYMBOL_SEARCH_MS = 2000;
     const projectIndexes = new Map(); // The id of the workspace and its list
@@ -18,7 +18,7 @@
     function projectIndex(instance = state) {
         const id = instance.workspaceId;
         if (!projectIndexes.has(id)) {
-            projectIndexes.set(id, { files: null, names: new Set(), repositories: [], partial: '', error: '', at: 0, took: 0, changed: true, loading: null, symbols: new Map() });
+            projectIndexes.set(id, { files: null, names: new Set(), repositories: [], unreadable: null, partial: '', error: '', at: 0, took: 0, changed: true, loading: null, growing: false, stop: null, symbols: new Map() });
         }
         return projectIndexes.get(id);
     }
@@ -28,93 +28,114 @@
         return files ? files.paths : [];
     }
 
-    // Long work in pieces, so that a key press never waits for it. step() returns true when it is done.
-    async function workInSlices(step) {
-        for (;;) {
-            const until = performance.now() + 8;
-            do { if (step()) return; } while (performance.now() < until);
+    // Long work in pieces, so that a key press never waits for it: await rest() between two pieces.
+    function workInPieces() {
+        let until = performance.now() + 8;
+        return async () => {
+            if (performance.now() < until) return;
             await new Promise(done => { setTimeout(done); });
-        }
-    }
-
-    async function readIndexScript(instance) {
-        const result = await runAsyncStep(instance, () => api('/api/code-studio/exec', {
-            method: 'POST', body: JSON.stringify({ command: INDEX_MODEL.indexScript(), cwd: WORKSPACE_ROOT, timeout_seconds: 60 })
-        }));
-        if (!result) return null;
-        const reader = INDEX_MODEL.indexReader(result.output);
-        await workInSlices(() => reader.read(400));
-        const list = reader.result();
-        return list && Object.assign(list, { partial: list.partial ? 'limit' : '' });
-    }
-
-    async function readIndexFolders(instance) {
-        const id = instance.workspaceId;
-        const paths = [];
-        const waiting = [WORKSPACE_ROOT];
-        let read = 0;
-        while (waiting.length && read < INDEX_FOLDERS) {
-            const folders = waiting.splice(0, Math.min(4, INDEX_FOLDERS - read));
-            read += folders.length;
-            const answers = await Promise.all(folders.map(folder => runAsyncStep(instance, () => apiClient.files(folder)).catch(err => {
-                if (folder === WORKSPACE_ROOT) throw err;
-                return { files: [] }; // One folder that cannot be read is no reason to know nothing.
-            })));
-            if (!isLiveInstance(instance) || instance.workspaceId !== id) return null; // The rest would come from another workspace.
-            answers.forEach(answer => ((answer && answer.files) || []).forEach(file => {
-                if (file.type !== 'directory') paths.push(codeStudioDesktopPath(file.path));
-                else if (!INDEX_SKIPPED.has(file.name)) waiting.push(file.path);
-            }));
-        }
-        return { paths, repositories: [], partial: waiting.length ? 'folders' : '' };
+            until = performance.now() + 8;
+        };
     }
 
     async function loadProjectIndex(instance, entry) {
         const started = performance.now();
-        const id = instance.workspaceId;
-        const mayRun = canWrite(instance);
-        let failure = null;
-        let list = mayRun ? await readIndexScript(instance).catch(err => { failure = err; return null; }) : null;
-        // A command that never ran, because the container or the host is away, would fail the same way for each folder.
-        if (!list && isLiveInstance(instance) && instance.workspaceId === id && !(failure && !failure.status)) list = await readIndexFolders(instance);
-        if (!list) throw failure || new Error('');
-        entry.partial = list.partial;
-        entry.repositories = list.repositories;
-        const same = entry.files && entry.files.count === list.paths.length && list.paths.every((path, i) => path === entry.files.paths[i]);
-        if (!same) {
-            const files = PALETTE_MODEL.newFileIndex(list.paths);
-            let at = 0;
-            await workInSlices(() => {
-                PALETTE_MODEL.fillFileIndex(files, at, at += 200);
-                return at >= files.count;
-            });
-            entry.names = new Set(list.paths);
-            entry.files = files;
-            entry.symbols.clear();
-        }
+        const before = entry.files;
+        const rest = workInPieces();
+        const list = { files: PALETTE_MODEL.newFileIndex(), names: new Set() };
+        const read = []; // The new names, as long as the list before may be the same.
+        let end = null;
+        const add = async paths => {
+            for (let at = 0; at < paths.length; at += 200) {
+                const piece = paths.slice(at, at + 200);
+                PALETTE_MODEL.addFiles(list.files, piece);
+                piece.forEach(name => list.names.add(name));
+                await rest();
+            }
+        };
+        const take = async answer => {
+            if (!answer.paths) end = answer;
+            else if (before) answer.paths.forEach(name => read.push(name));
+            else {
+                if (!entry.files) Object.assign(entry, list, { growing: true });
+                await add(answer.paths);
+            }
+            await rest();
+        };
+        entry.stop = new AbortController();
+        let trouble = null;
+        await runWithInstance(instance, () => apiClient.fileList(take, entry.stop.signal)).catch(err => { trouble = err; });
+        if (!trouble && (!end || end.reason === 'failed')) trouble = Object.assign(new Error((end && end.error) || tr('codeStudio.indexBroken', 'The list of files broke off.')), { code: (end && end.code) || '' });
+        // A piece of a list is better than none, and worse than the whole one of before.
+        if (trouble && (before || !entry.files)) throw trouble;
+        if (before) {
+            let same = before.count === read.length;
+            for (let i = 0; same && i < read.length; i += 1) {
+                same = read[i] === before.paths[i];
+                if (i % 1000 === 999) await rest();
+            }
+            if (!same) {
+                await add(read);
+                Object.assign(entry, list);
+                entry.symbols.clear();
+            }
+        } else Object.assign(entry, list);
+        entry.partial = trouble ? 'broken' : end.complete ? '' : end.reason;
+        entry.repositories = (end && end.repositories) || [];
+        entry.unreadable = (end && end.unreadable && end.unreadable.count && end.unreadable) || null;
         entry.took = performance.now() - started;
+        if (trouble) throw trouble;
     }
 
     // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
     // what went wrong stands in error, and the last list stays.
     function refreshProjectIndex(instance = state, { isMissed = false } = {}) {
+        if (!isLiveInstance(instance)) return Promise.resolve();
+        watchIndex(instance);
         const entry = projectIndex(instance);
         const age = Date.now() - entry.at;
         if (entry.loading) return entry.loading;
         const isFresh = !(isMissed && entry.took < INDEX_QUICK_MS) && age < Math.max(INDEX_FRESH_MS, entry.took * 20);
         if (entry.files && !entry.changed && isFresh) return Promise.resolve();
         entry.changed = false;
-        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
-            entry.at = Date.now();
-            entry.loading = null;
-        });
+        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => {
+            entry.error = runWithInstance(instance, () => errorText(err));
+            entry.changed = true;
+        }).then(() => Object.assign(entry, { at: Date.now(), loading: null, growing: false, stop: null }));
         return entry.loading;
+    }
+
+    // Reads the list when it has to, and calls draw() while the first one grows and when it is there.
+    function followProjectIndex(draw, options) {
+        const entry = projectIndex();
+        const loading = refreshProjectIndex(state, options);
+        let shown = entry.files ? entry.files.count : 0;
+        const timer = setInterval(() => {
+            if (!entry.growing || entry.files.count === shown) return;
+            shown = entry.files.count;
+            draw();
+        }, INDEX_DRAW_MS);
+        return loading.then(() => {
+            clearInterval(timer);
+            draw();
+        });
     }
 
     // A window that closes or changes its workspace leaves a list behind that nobody needs.
     function forgetUnusedIndexes() {
         const used = new Set(Array.from(instances.values(), instance => instance.workspaceId));
-        projectIndexes.forEach((_, id) => { if (!used.has(id)) projectIndexes.delete(id); });
+        projectIndexes.forEach((entry, id) => {
+            if (used.has(id)) return;
+            projectIndexes.delete(id);
+            if (entry.stop) entry.stop.abort();
+        });
+    }
+
+    // From the first question on, which can come before the window has started.
+    function watchIndex(instance) {
+        if (instance.indexWatched) return;
+        instance.indexWatched = true;
+        runWithInstance(instance, () => registerDisposer(() => setTimeout(forgetUnusedIndexes)));
     }
 
     // The list is read ahead, so that the first Ctrl+P does not have to wait.
@@ -122,11 +143,7 @@
         const instance = state;
         const id = instance.workspaceId;
         forgetUnusedIndexes();
-        if (!instance.indexWatched) {
-            instance.indexWatched = true;
-            registerDisposer(() => setTimeout(forgetUnusedIndexes));
-        }
-        setTimeout(bindInstance(instance, () => { if (instance.workspaceId === id && canWrite()) refreshProjectIndex(); }), 1500);
+        setTimeout(bindInstance(instance, () => { if (instance.workspaceId === id) refreshProjectIndex(); }), 1500);
     });
     on('git-status', () => { projectIndex().changed = true; });
     on('file-save', ({ path }) => {

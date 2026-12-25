@@ -129,6 +129,7 @@
     // Brings the first of the tabs that could not be saved to the front, where its notice says why, and names them all.
     function showUnsavedTabs(tabs) {
         if (!tabs.includes(activeTab())) activateTab(state.openTabs.indexOf(tabs[0]));
+        closeDockOverlays();
         pointAtNotice(activeTab());
         flashStatus(tabs.length === 1 ? saveFailureLine(tabs[0])
             : tr('codeStudio.notSavedMany', 'Not saved: {{names}}', { names: tabs.map(tab => baseName(tab.path)).join(', ') }), 8000);
@@ -178,7 +179,7 @@
             const wasActive = state.activeTabIndex === index;
             const restoreFocus = shellPart('[data-tabs]')?.contains(document.activeElement)
                 || shellPart('[data-editor]')?.contains(document.activeElement);
-            rememberClosedTabs([tab]);
+            const closed = rememberClosedTabs([tab]);
             // Closing the secondary pane's tab closes the split; the primary pane's tab stays active.
             const splitKeep = closeSplitForTab(tab);
             destroyTabView(tab, true);
@@ -194,6 +195,7 @@
             renderStatus();
             saveState();
             if (restoreFocus) focusAfterTabClose();
+            tellClosedProposals(closed);
         });
         return true;
     }
@@ -210,7 +212,7 @@
         }
         runWithInstance(target, () => {
             const keep = activeTab();
-            rememberClosedTabs(victims);
+            const closed = rememberClosedTabs(victims);
             victims.forEach(tab => {
                 destroyTabView(tab, true);
                 dropDraft(tab);
@@ -223,6 +225,7 @@
             renderEditor();
             renderStatus();
             saveState();
+            tellClosedProposals(closed);
         });
         return true;
     }

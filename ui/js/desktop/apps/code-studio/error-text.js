@@ -109,6 +109,12 @@
         git_filtered_file: () => tr('codeStudio.errorGitFiltered', 'Git converts this file (for example with LFS). Only the whole of it can be staged.'),
         git_blob_unreadable: () => tr('codeStudio.errorGitBroken', 'Git cannot read this version. The repository may be damaged.'),
         git_output_too_large: () => tr('codeStudio.errorGitTooMuch', 'The answer of Git is too large to show.'),
+        git_parent_required: () => tr('codeStudio.errorGitParent', 'This commit has joined two lines. Choose which of them is meant.'),
+        git_unrelated_histories: () => tr('codeStudio.errorGitUnrelated', 'The two have no commit in common, so Git does not join them.'),
+        git_hook_refused: () => tr('codeStudio.errorGitHook', 'A hook of this repository has refused it.'),
+        git_operation_missing: () => tr('codeStudio.errorGitNoOperation', 'Nothing is waiting any more. Check the refreshed list.'),
+        git_remote_missing: () => tr('codeStudio.errorGitWhichRemote', 'It is not clear which server is meant. Set one for this branch first.'),
+        git_graph_end: () => tr('codeStudio.errorGitGraphEnd', 'The list of commits ends here.'),
         git_ref_not_found: () => tr('codeStudio.errorGitRef', 'This branch, tag or commit does not exist any more.'),
         git_invalid_ref: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
         git_detached_head: () => tr('codeStudio.errorGitDetached', 'No branch is checked out. Switch to a branch first.'),
@@ -123,6 +129,14 @@
         git_remote_tag_exists: () => tr('codeStudio.errorGitTagRemote', 'The server already has another tag with this name.'),
         git_tag_not_found: () => tr('codeStudio.errorGitTagGone', 'This tag does not exist any more.'),
         git_tag_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_history_incomplete: () => tr('codeStudio.gitHistoryCutOff', 'The older commits of this repository were not downloaded, and this needs them. Get all commits first.'),
+        git_bare_repository: () => tr('codeStudio.gitBareRepository', 'This folder is a repository without files of its own. Code Studio does not open it.'),
+        git_files_elsewhere: () => tr('codeStudio.gitFilesElsewhere', 'The settings of this repository say that its files are in another folder. Code Studio does not open it.'),
+        git_operation_damaged: () => tr('codeStudio.gitOperationDamaged', "Git's notes about this operation are damaged. End it in the terminal."),
+        git_programs_changed: () => tr('codeStudio.gitProgramsChanged', 'The programs of this repository have changed in the meantime. Look at them again.'),
+        git_programs_hidden: () => tr('codeStudio.gitProgramsHidden', 'These programs cannot be shown completely, so you cannot allow them here. Put the settings that you trust into your own Git settings.'),
+        git_programs_blocked: () => tr('codeStudio.gitProgramsBlocked', 'Git cannot show this without a program that the repository names. Allow its programs first, or remove the setting.'),
+        copy_failed: err => (err.body && err.body.left && err.body.left.length ? tr('codeStudio.nothingCopied', 'Nothing was copied') : tr('codeStudio.errorCopy', 'The copy could not be made. Nothing is left of it.')),
         git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
         git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
         git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
@@ -142,6 +156,9 @@
         ai_file_unchecked: err => (err.body && err.body.reason === 'no_answer' ? tr('codeStudio.aiError_ai_file_unchecked_no_answer', 'Git does not answer whether it ignores this file, so nothing of it is sent.')
             : tr('codeStudio.aiError_ai_file_unchecked', 'Git has not said yet whether it ignores this file. Until then nothing of it is sent.')),
         ai_too_large: () => tr('codeStudio.aiError_ai_too_large', 'That is too much at once. Choose less.'),
+        ai_many_staged: () => tr('codeStudio.aiError_ai_many_staged', 'These are too many changes at once. Stage fewer of them.'),
+        ai_many_changes: () => tr('codeStudio.aiError_ai_many_changes', 'These are too many changes at once. Stage some of them, then Aura reviews only those.'),
+        ai_long_branch: () => tr('codeStudio.aiError_ai_long_branch', 'This branch changes too much at once. Compare it with a branch that is closer to it.'),
         ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
         ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
         ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
@@ -152,8 +169,10 @@
         invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
         turn_failed: () => tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'),
         turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
+        restore_running: () => tr('codeStudio.aiError_restore_running', 'Files of this workspace are being reset. Send the task again after that.'),
         turn_cut: () => tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'),
         network: () => tr('codeStudio.auraOffline', 'No connection to AuraGo.'),
+        answer_unreadable: () => tr('codeStudio.errorAnswerUnreadable', 'The answer of AuraGo arrived damaged or was replaced on its way, for example by a proxy.'),
         conversation_not_found: () => tr('codeStudio.conversationError_conversation_not_found', 'This conversation does not exist any more.'),
         conversation_running: () => tr('codeStudio.conversationError_conversation_running', 'Aura is still answering here. Stop her first.'),
         conversations_unavailable: () => tr('codeStudio.conversationError_conversations_unavailable', 'The conversations are not available at the moment.'),
@@ -165,6 +184,7 @@
         checkpoint_not_found: () => tr('codeStudio.checkpointError_checkpoint_not_found', 'This state has expired.'),
         checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
         checkpoint_running: () => tr('codeStudio.checkpointError_checkpoint_running', 'Aura is still working on this.'),
+        agent_working: () => tr('codeStudio.checkpointError_agent_working', 'Aura is working in this workspace. You can reset when the task is done.'),
         checkpoint_stale: () => tr('codeStudio.checkpointError_checkpoint_stale', 'Files were changed since then, so nothing was reset.'),
         checkpoint_file_not_found: () => tr('codeStudio.checkpointError_checkpoint_file_not_found', 'This file does not belong to the task.'),
         checkpoint_file_sensitive: () => tr('codeStudio.checkpointError_checkpoint_file_sensitive', 'The file can hold login data, so its content is not shown.'),
@@ -208,7 +228,13 @@
     // The kinds that document-model.js reads from an answer without a code.
     const ERROR_KINDS = ['offline', 'signed-out', 'locked', 'access', 'denied', 'disk-full'];
 
+    // may_have_changed: the work was ended in the middle, for example because a setting was changed.
     function errorText(err) {
+        const text = errorReason(err);
+        return err && err.body && err.body.may_have_changed ? `${text} ${tr('codeStudio.mayHaveChanged', 'Some of it can have happened already. Look at the files before you try again.')}` : text;
+    }
+
+    function errorReason(err) {
         const code = GIT_MODEL.errorCode(err);
         const kind = DOC.saveErrorKind(err);
         const status = Number(err && err.status) || 0;

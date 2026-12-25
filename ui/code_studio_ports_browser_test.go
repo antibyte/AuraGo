@@ -206,6 +206,29 @@ func TestCodeStudioPortsBrowser(t *testing.T) {
 		await lab.ready();
 		return {ok:got.steps.join()==='start'&&got.inert&&got.status==='',...got};
 	}`)
+	d.step("the empty preview offers what answers before a file to look for", `async()=>{
+		csInner('showPreviewSource')('page');
+		const card=await lab.wait('the card',()=>csRoot().querySelector('[data-hp-card]:not([hidden])'));
+		const got={title:card.querySelector('[data-hp-card-title]').innerText,buttons:[...card.querySelectorAll('button')].map(b=>b.innerText.trim()),main:card.querySelectorAll('.is-primary').length};
+		card.querySelector('.is-primary').click();
+		await lab.wait('the page of the port',()=>csInner('previewSourceId')()==='port');
+		return {ok:got.title.includes('8080')&&got.buttons[0]===csInner('tr')('codeStudio.previewShowPort','Show port {{port}}',{port:8080})&&got.main===1,...got};
+	}`)
+	d.step("a text that is marked in the editor does not hold the buttons above the output", `async()=>{
+		csInner('showPreviewSource')('page');csInner('showView')('terminal');
+		const view=csState().openTabs[0].view;
+		view.dispatch({selection:{anchor:0,head:4}});view.focus();
+		await lab.wait('the marked text',()=>String(document.getSelection()));
+		const at=(await lab.wait('the button',()=>csRoot().querySelector('[data-run-head="port"]:not([hidden])'))).getBoundingClientRect();
+		window.portButton=[at.x+at.width/2,at.y+at.height/2];
+		return {ok:at.width>0};
+	}`)
+	button := d.page.MustEval(`()=>portButton`).Arr()
+	d.page.Mouse.MustMoveTo(button[0].Num(), button[1].Num()).MustClick(proto.InputMouseButtonLeft)
+	d.step("and a click on one of them works", `async()=>{
+		await lab.wait('the page of the port',()=>csInner('previewSourceId')()==='port');
+		return {ok:true};
+	}`)
 	d.step("no address in a storage", `()=>{
 		const all=JSON.stringify([{...localStorage},{...sessionStorage}]);
 		return {ok:!/code-studio-port|cs-0/.test(all)&&!/code-studio-port|cs-0/.test(csRoot().innerText+document.title),all};

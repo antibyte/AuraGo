@@ -1,4 +1,7 @@
     // Aura: a question in the middle of a task. The task waits on the server until it is answered, runs out of time or is stopped.
+    // The question and its answers are words of a model: what a button sends stands on it, or below it when it is something else.
+
+    const AURA_ANSWER_LENGTH = 300; // signs of an answer that are shown at first
 
     // The question that waits for an answer in this conversation, or null.
     function openAuraQuestion(conversation = state.aura.conversation) {
@@ -18,7 +21,7 @@
         else {
             // The task stands still and the time runs, so it must be seen from everywhere.
             const element = showNotice({
-                text, detail: part.text.slice(0, 200), stays: true, actions: [{
+                text, detail: signText(part.text.slice(0, 200)), stays: true, actions: [{
                     id: 'answer', label: tr('codeStudio.auraReply', 'Reply'), run() {
                         showConversation(conversation);
                         showView('aura');
@@ -52,21 +55,16 @@
         const id = `cs-aura-question-${studioDomId()}-${part.id}`;
         setAttribute(card, 'role', 'group');
         setAttribute(card, 'aria-labelledby', id);
-        const question = document.createElement('p');
+        const head = Object.assign(document.createElement('p'), { className: 'cs-aura-question-head', textContent: tr('codeStudio.auraAsksHead', 'Aura asks. The question and the answers are her words.') });
+        const question = document.createElement('div');
         question.id = id;
         question.className = 'cs-aura-question-text';
-        question.textContent = part.text;
-        card.append(question);
-        part.options.forEach(option => {
-            const button = studioButton('cs-row', () => answerAuraQuestion(card, part, option.value, '', option.label));
-            button.dataset.questionOption = option.value;
-            const label = document.createElement('span');
-            label.className = 'cs-row-label';
-            label.textContent = option.label;
-            if (option.description) label.append(Object.assign(document.createElement('small'), { textContent: option.description }));
-            button.append(label);
-            card.append(button);
-        });
+        if (!tryAura(() => { drawAuraPlain(question, part.text); return true; }, false)) question.textContent = part.text;
+        const options = document.createElement('div');
+        options.className = 'cs-aura-options';
+        card.append(head, question, options);
+        syncAuraParts(options, part.options.map((option, index) => ({ key: 'o' + index, option })), item => auraOption(card, part, item, id), () => {}, ({ option }) => [option.label, option.value].join('\n'));
+        if (part.more) options.append(Object.assign(document.createElement('p'), { className: 'cs-aura-question-note', textContent: tr('codeStudio.auraMoreAnswers', '{{count}} more answers do not fit here.', { count: formatNumber(part.more) }) }));
         if (part.freeText) card.append(auraAnswerForm(card, part));
         const note = document.createElement('p');
         note.className = 'cs-aura-question-note';
@@ -82,6 +80,32 @@
             event.preventDefault();
             all[(at + step + all.length) % all.length].focus();
         }));
+    }
+
+    // The button shows what Aura gets. When that is something else than its label, or too long for a button, it stands below, whole.
+    function auraOption(card, part, { key, option }, id) {
+        const { value, label: words, description } = option;
+        const host = document.createElement('div');
+        host.className = 'cs-aura-option';
+        host.auraValue = value;
+        const button = studioButton('cs-row', () => answerAuraQuestion(card, part, value, '', words));
+        button.dataset.questionOption = value;
+        const label = auraSigned('span', words.length > AURA_ANSWER_LENGTH ? words.slice(0, AURA_ANSWER_LENGTH) + '\u2026' : words);
+        label.className = 'cs-row-label';
+        if (description) label.append(auraSigned('small', description.length > AURA_ANSWER_LENGTH ? description.slice(0, AURA_ANSWER_LENGTH) + '\u2026' : description));
+        button.append(label);
+        host.append(button);
+        if (value !== words || words.length > AURA_ANSWER_LENGTH) {
+            const sends = document.createElement('div');
+            sends.className = 'cs-aura-option-sends';
+            sends.id = `${id}-${key}`;
+            const text = document.createElement('span');
+            drawAuraPlain(text, value, AURA_ANSWER_LENGTH);
+            sends.append(Object.assign(document.createElement('span'), { textContent: tr('codeStudio.auraGets', 'Aura gets:') }), ' ', text);
+            setAttribute(button, 'aria-describedby', sends.id);
+            host.append(sends);
+        }
+        return host;
     }
 
     function auraAnswerForm(card, part) {
@@ -108,15 +132,16 @@
     function updateAuraQuestion(card, part) {
         card.dataset.state = part.state;
         const open = part.state === 'open';
-        card.querySelectorAll('button, input').forEach(control => {
+        card.querySelectorAll('[data-question-option], form :is(button, input)').forEach(control => {
             if (!open || part.sending) control.disabled = true;
             else if (control.type !== 'submit') control.disabled = false;
         });
         // What was not chosen has done its work; the question and the answer stay.
-        card.querySelectorAll('[data-question-option], form').forEach(control => { control.hidden = !open; });
+        card.querySelectorAll('[data-question-option], form, .cs-aura-question-head, .cs-aura-options > .cs-aura-question-note').forEach(control => { control.hidden = !open; });
+        card.querySelectorAll('.cs-aura-option').forEach(option => { option.hidden = !open && !(part.state === 'answered' && option.auraValue === part.value && option.children.length > 1); });
         const note = card.querySelector('.cs-aura-question-note');
         note.classList.toggle('is-error', !!part.failed && open);
-        setText(note, {
+        setSignText(note, {
             answered: tr('codeStudio.auraAnswered', 'Your answer: {{answer}}', { answer: part.answer }), expired: tr('codeStudio.auraQuestionExpired', 'No answer in time. Aura goes on without it.'),
             closed: tr('codeStudio.auraQuestionClosed', 'The question is not open any more.'), open: part.failed ? tr('codeStudio.auraAnswerFailed', 'Your answer did not arrive. Try again.') : ''
         }[part.state]);

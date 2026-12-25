@@ -32,7 +32,10 @@ const SAMPLES = {
         '/workspace/auth.json', 'auth.json', '/workspace/.composer/auth.json', '/workspace/home/.config/composer/auth.json', '/workspace/.codex/auth.json',
         '/workspace/.config/containers/auth.json', '/workspace/.local/share/opencode/auth.json', '/workspace/.gemini/oauth_creds.json', '/workspace/.my.cnf', '/workspace/.s3cfg',
         '/workspace/.config/rclone/rclone.conf', '/workspace/.env.local.bak', '/workspace/tls/server.key.old', '/workspace/credentials.json.orig', '/workspace/.docker',
-        '/workspace/.docker/contexts/tls/a/ca.crt', '/workspace/.aws/sso/cache/1f.json', '/workspace/.aws/credentials'
+        '/workspace/.docker/contexts/tls/a/ca.crt', '/workspace/.aws/sso/cache/1f.json', '/workspace/.aws/credentials',
+        '/workspace/_netrc', '/workspace/home/_NETRC', '/workspace/.boto', '/workspace/office.ovpn', '/workspace/vpn/client.ovpn.bak', '/workspace/wg0.conf',
+        '/workspace/etc/wireguard/wg-home.conf', '/workspace/wg.conf', '/workspace/wg0.conf.old', '/workspace/a.PPK', '/workspace/.config/sops/age/keys.txt',
+        '/workspace/.config/age/keys.txt', '/workspace/.age/keys.txt', '/workspace/sops/keys.txt~'
     ],
     ordinarySamples: [
         '', '/workspace', '/workspace/main.go', '/workspace/.env.example', '/workspace/.env.sample', '/workspace/web/.env.template', '/workspace/.gitignore',
@@ -45,7 +48,10 @@ const SAMPLES = {
         '/workspace/gradle/wrapper/gradle-wrapper.properties', '/workspace/testdata/auth.json', '/workspace/locales/en/auth.json', '/workspace/src/containers/auth.json',
         '/workspace/auth.ts', '/workspace/.docker/php/Dockerfile', '/workspace/.docker/nginx/default.conf', '/workspace/.docker/entrypoint.sh',
         '/workspace/.docker/docker-compose.yml', '/workspace/.aws/task-definition.json', '/workspace/.env.dist', '/workspace/.env.example.bak', '/workspace/main.go.orig',
-        '/workspace/~'
+        '/workspace/~',
+        '/workspace/netrc.go', '/workspace/my_netrc', '/workspace/boto.py', '/workspace/boto/config.py', '/workspace/ovpn.go', '/workspace/docs/ovpn.md',
+        '/workspace/wg0.conf.example', '/workspace/wg.go', '/workspace/wg/nginx.conf', '/workspace/awg.conf', '/workspace/shaders/wgsl.conf.js', '/workspace/keys.txt',
+        '/workspace/i18n/keys.txt', '/workspace/storage/keys.txt', '/workspace/age/ages.txt', '/workspace/age/keys.txt.go'
     ]
 };
 
@@ -62,6 +68,25 @@ test('a whole file holds a key when it shows its BEGIN line', () => {
         assert.equal(S.hasPrivateKey('key = `' + mark('BEGIN', label) + '\nMIIE\n`'), true, label);
     }
     for (const text of ['', 'PRIVATE KEY', mark('BEGIN', 'PUBLIC KEY'), mark('BEGIN', 'CERTIFICATE'), mark('BEGIN', 'a PRIVATE KEY'), mark('END', 'PRIVATE KEY')]) {
+        assert.equal(S.hasPrivateKey(text), false, text);
+    }
+});
+
+test('the keys of age, PuTTY and WireGuard count, and code that looks for them does not', () => {
+    // Made up at run time, as above.
+    const age = 'AGE-SECRET-KEY-' + '1' + 'QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L'.repeat(2).slice(0, 58);
+    const putty = 'PuTTY-User-Key-File-3: ssh-ed25519\r\nEncryption: none\r\nComment: a\r\nPublic-Lines: 1\r\nAAAA\r\nPrivate-Lines: 1\r\n' + 'aB3/'.repeat(12) + '\r\nPrivate-MAC: ' + '0a'.repeat(32) + '\r\n';
+    const guard = 'aB3/'.repeat(10) + 'aB8=';
+    const keys = {
+        'age': `# public key: age1abc\n${age}\n`, 'age in code': `key := "${age}"`, 'age, hybrid': age.replace('KEY-1', 'KEY-PQ-1'), 'PuTTY': putty, 'PuTTY in JSON': putty.replaceAll('\r\n', '\\r\\n'),
+        'WireGuard': `[Interface]\nAddress = 10.0.0.2/32\nPrivateKey = ${guard}\n`, 'WireGuard, Windows': `privatekey=${guard}\r\n[Peer]\r\n`,
+        'WireGuard, shared': `[Peer]\n  PresharedKey = ${guard} # of the office`, 'WireGuard, switched off': `#PrivateKey = ${guard}`
+    };
+    for (const [name, text] of Object.entries(keys)) assert.deepEqual([S.hasPrivateKey(text), S.showsPrivateKey(text)], [true, true], name);
+    assert.equal(S.showsPrivateKey(putty.split('Private-Lines: 1\r\n')[1]), true, 'the end of a PuTTY key says what stands before it');
+    for (const text of ['if strings.HasPrefix(line, "AGE-SECRET-KEY-1") {', 'AGE-SECRET-KEY-1...', 'const agePattern = /AGE-SECRET-KEY-1[A-Z0-9]{58}/',
+        'strings.Contains(text, "PuTTY-User-Key-File-") && strings.Contains(text, "Private-Lines: ")', 'Private-Lines: 14\n<base64>', 'PrivateKey = <your key>', 'PrivateKey = ',
+        `PublicKey = ${guard}`, `PrivateKey: "${guard}",`, `PrivateKey = load(${guard})`, 'privateKey = crypto.createPrivateKey(options)']) {
         assert.equal(S.hasPrivateKey(text), false, text);
     }
 });

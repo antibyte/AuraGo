@@ -93,7 +93,10 @@
         row.classList.toggle('is-modified', !!tab && !!tab.modified);
         row.classList.toggle('selected', folder && state.selectedDir === item.path && item.path !== state.currentPath);
         row.classList.toggle('is-chosen', picked);
-        row.classList.toggle('is-cut', tree.cut.some(path => path === item.path || TREE_MODEL.isInside(item.path, path)));
+        const cut = cutInTree(item);
+        row.classList.toggle('is-cut', !!cut);
+        row.classList.toggle('is-cut-top', cut === 'top');
+        setAttribute(row, 'aria-description', cut ? tr('codeStudio.cutState', 'Cut') : null);
         row.classList.toggle('is-menu', view.menuKey === item.key);
         row.draggable = view.canDrag && !editing;
         setAttribute(row, 'aria-current', active ? 'true' : null);

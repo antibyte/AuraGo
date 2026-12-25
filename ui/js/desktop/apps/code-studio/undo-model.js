@@ -61,7 +61,8 @@
     }
 
     // Brings the files back, a few at a time. restore(item) writes one and throws the error of the server.
-    //   restored, changed (somebody has written the file since), failed: lists of { path, error? }
+    //   restored, changed (somebody has written the file since), failed: lists of { path, error? }. restored has open: true for
+    //   an item whose text was in an open tab, not in its file
     //   left: the items that were not touched because the window shows another workspace now
     async function bringBack(kept, restore) {
         const result = { restored: [], changed: [], failed: [], left: [] };
@@ -70,7 +71,7 @@
             for (let item = waiting.shift(); item; item = waiting.shift()) {
                 try {
                     await restore(item);
-                    result.restored.push({ path: item.path });
+                    result.restored.push(item.tab ? { path: item.path, open: true } : { path: item.path });
                 } catch (error) {
                     const code = error && error.code;
                     if (code === 'workspace_changed') {

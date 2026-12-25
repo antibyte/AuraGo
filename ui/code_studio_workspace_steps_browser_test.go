@@ -41,7 +41,7 @@ func TestCodeStudioStepsStayInTheirWorkspaceBrowser(t *testing.T) {
             const target=new URL(String(url),location.origin), path=target.pathname.replace('/api/code-studio/',''), q=target.searchParams;
             const method=options&&options.method||'GET', body=typeof options?.body==='string'?JSON.parse(options.body):{};
             const name=path==='file'?(file.test(q.get('path')||body.path)?(method==='PUT'?'write':'read'):''):
-                path==='search'||path==='history/restore'?path:path==='exec'&&body.args?'exec':path.startsWith('git/')?(method==='POST'?path+'!':path):'';
+                path==='search'||path==='history/restore'?path:path.startsWith('git/')?(method==='POST'?path+'!':path):'';
             if(!name&&path!=='history')return before(url,options);
             if(name)lab.sent.push({name,workspace:(options&&options.headers||{})['X-Code-Studio-Workspace']||'local',body});
             if(lab.gate&&lab.gate.name===name&&!lab.gate.reached){lab.gate.reached=true;await lab.gate.open;}
@@ -123,26 +123,28 @@ func TestCodeStudioStepsStayInTheirWorkspaceBrowser(t *testing.T) {
             written,read,button,text,back};
     }`)
 
-	// The number of a stash means another one in another repository.
+	// A stash is brought back and then deleted: the second request belongs to the workspace of the first.
 	step("another workspace stops deleting a stash", `async()=>{
         lab.changes=[];lab.stashes=[{hash:'aaaa',message:'On main: half',date:'2026-11-20T10:00:00+01:00',ref:'stash@{0}'}];
         lab.get('[data-activity="git"]').click();
         CodeStudioApp.command('git-refresh',[],lab.a.windowId);
         const section=await lab.wait('the section',()=>{const s=lab.get('[data-git-section="stash"]');return s&&!s.hidden&&s;});
         if(section.querySelector('[data-git-section-toggle]').getAttribute('aria-expanded')!=='true')section.querySelector('[data-git-section-toggle]').click();
-        const drop=await lab.wait('the stash',()=>!lab.a.gitReview.busy&&section.querySelector('[data-git-stash-drop]'));
+        const row=await lab.wait('the stash',()=>!lab.a.gitReview.busy&&section.querySelector('[data-git-stash-view]'));
+        row.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:300}));
+        const [,pop]=await lab.wait('its menu',()=>{const items=document.querySelectorAll('.cs-menu-item');return items.length===4&&items;}); // Show, apply and delete, apply, delete
         lab.sent=[];
-        const gate=lab.hold('git/stash');
-        drop.click();
-        await lab.wait('the list',()=>gate.reached);
+        const gate=lab.hold('git/stash!');
+        pop.click();
+        await lab.wait('the first request',()=>gate.reached);
         const moved=lab.go('ws-1');
         await lab.wait('the other workspace',()=>lab.a.workspaceId==='ws-1');
         gate.release();
         await moved;
         await lab.wait('the message',()=>lab.notice());
-        const run=lab.take('exec').filter(r=>r.body.args.includes('drop'));
+        const run=lab.take('git/stash!').map(r=>[r.workspace,r.body.action,r.body.hash].join(' '));
         await lab.go('local');
-        return {ok:!run.length,run};
+        return {ok:run.join()==='local apply aaaa',run};
     }`)
 
 	step("another workspace stops a long discard", `async()=>{

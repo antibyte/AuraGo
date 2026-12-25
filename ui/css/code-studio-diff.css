@@ -71,6 +71,10 @@
 .code-studio .cs-editor .cs-diff :is(.cm-line.cs-diff-del, .cs-diff-old) { background: var(--cs-diff-old-soft); }
 .cs-diff :is(.cs-diff-part, .cs-peek-part) { border-radius: 2px; background: color-mix(in srgb, var(--cs-diff-new) 24%, transparent); }
 .cs-diff :is(.cs-diff-del .cs-diff-part, .cs-diff-old .cs-peek-part) { background: color-mix(in srgb, var(--cs-diff-old) 21%, transparent); }
+/* Without the colours the signs behind the numbers stay, and the parts that differ are underlined. */
+@media (forced-colors: active) {
+    .code-studio :is(.cs-diff-part, .cs-peek-part) { text-decoration: underline 2px; text-underline-offset: 2px; }
+}
 
 /* No line of this side stands here. The band goes on under the numbers, which let it through there. */
 .cs-diff-gap {

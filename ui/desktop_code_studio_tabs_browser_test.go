@@ -79,7 +79,7 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		picker().querySelector('[data-pin]').click();
 		filter('');
 		await tick();
-		const session=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')).local;
+		const session=(await csKept.sessions()).local;
 		return target.openTabs[0].pinned && current()===active && current().view===view
 			&& session.pinnedTabs.join()==='/workspace/src/app.js' && !JSON.stringify(session).includes('draft');
 	`)
@@ -98,7 +98,7 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		const closed=target.tabNavigation.closed;
 		return target.openTabs.length===2 && target.openTabs[0].pinned && target.openTabs[1].modified
 			&& closed.length===2 && closed[0].path==='/workspace/docs/app.js'
-			&& closed.every(item=>Object.keys(item).sort().join()==='anchor,head,path');
+			&& closed.every(item=>Object.keys(item).sort().join()==='anchor,head,inline,path'&&item.inline===null);
 	`)
 	check("reopen reads the saved file, clamps selection and preserves the draft", `
 		await app.api.writeFile('/workspace/docs/app.js','new');

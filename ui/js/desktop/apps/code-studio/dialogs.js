@@ -114,7 +114,7 @@
     // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
     function askChoice(question) {
         const { title = '', message = '', details = [], also = null, choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
-        const list = (texts, wraps) => `<ul class="cs-ask-list${wraps ? ' is-prose' : ''}"${texts.length > 7 ? ' tabindex="0"' : ''}>${texts.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>`;
+        const list = (texts, wraps) => `<ul class="cs-ask-list${wraps ? ' is-prose' : ''}"${texts.length > 7 ? ' tabindex="0"' : ''}>${texts.map(askLineHTML).join('')}</ul>`;
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
@@ -134,6 +134,12 @@
                 return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }
         });
+    }
+
+    // A line of the details: a text, or [mark, text] for one that begins with the hash of a commit.
+    function askLineHTML(line) {
+        const [mark, text] = Array.isArray(line) ? line : ['', line];
+        return `<li title="${esc([mark, text].filter(Boolean).join(' '))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${esc(text)}</li>`;
     }
 
     // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own), also.

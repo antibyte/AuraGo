@@ -1,29 +1,31 @@
 /* Code Studio, Aura: what a turn of the chat is, without DOM access - the events of the stream folded into parts (text, steps,
-   questions, notes), a stored conversation as turns, the wording of the steps, the split of an answer into finished blocks and
-   its growing end, and where a link of the answer may lead. Runs in the code-studio bundle (window.CodeStudioAuraModel) and under node
-   (aura-model.test.cjs). Labels are { key, text, vars } for tr(). */
+   questions, notes), how it ends, and the wording of the steps. The text itself is read by aura-text-model.js, whose functions
+   are here as well; stored conversations are in aura-history-model.js. Runs in the code-studio bundle
+   (window.CodeStudioAuraModel) and under node (aura-model.test.cjs). Labels are { key, text, vars } for tr(). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root.CodeStudioAuraTextModel);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioAuraModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+    root.CodeStudioAuraModel = api;
+})(window, TEXT => {
     'use strict';
 
     const MAX_SUBJECT = 160;
     const MAX_DETAIL = 4000;
     const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
-    const LABEL_CHARACTERS = 160; // The server names a checkpoint after the first characters of the message.
+    const MAX_OPTIONS = 50; // answers of a question that are shown
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
     const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
     const SHELL_TOOLS = ['execute_shell', 'execute_remote_shell', 'execute_python', 'execute_sandbox'];
+    const { visibleText, withoutCall } = TEXT;
 
     /* ---- A turn ---- */
 
     // status: running, done, stopped, failed, interrupted. interrupted is for a stored turn without an answer; closed then says
     // that the window went away during it. parts: { id, kind: 'text' | 'steps' | 'question' | 'note' | 'file', ... } in their
-    // order. heard: the server has answered with anything at all, so the turn has begun there. tokens: null | { count, estimated }.
+    // order. heard: the server has answered with anything at all, so the turn has begun there. unseen: this page has not seen its end.
+    // tokens: null | { count, estimated }.
     function newTurn() {
         return { status: 'running', parts: [], error: null, preparing: '', thinking: false, heard: false, tokens: null, subjects: [], nextId: 1 };
     }
@@ -104,14 +106,14 @@
         return part;
     }
 
-    function addNote(turn, text) {
-        if (!text || turn.parts.some(part => part.kind === 'note' && part.text === text)) return null;
-        return addPart(turn, { kind: 'note', text });
+    function addNote(turn, words) {
+        if (!words || turn.parts.some(part => part.kind === 'note' && part.text === words)) return null;
+        return addPart(turn, { kind: 'note', text: words });
     }
 
     // The stored answer of the turn: it is complete and clean, the streamed text may lack its end or hold a discarded attempt.
-    function finalText(turn, text) {
-        const answer = visibleText(text);
+    function finalText(turn, stored) {
+        const answer = visibleText(stored);
         if (!answer) return null;
         const bare = value => value.replace(/\s+/g, '');
         const part = lastPart(turn);
@@ -128,6 +130,7 @@
     function endTurn(turn, { complete = true, stopped = false, error = null } = {}) {
         turn.preparing = '';
         turn.thinking = false;
+        turn.unseen = !complete && !turn.error; // What it said as its last word may still come from the store.
         if (stopped) turn.error = null;
         else if (error) turn.error = error;
         if (!turn.error && !stopped && !complete) turn.error = { code: 'connection_lost', text: '' };
@@ -145,225 +148,14 @@
         return turn.parts.filter(part => part.kind === 'text').map(part => visibleText(part.text)).filter(Boolean).join('\n\n');
     }
 
-    /* ---- A stored conversation ---- */
-
     // The server takes a message that begins with a slash for a command. In backticks the first word reaches the model.
-    function sentText(text) {
-        return String(text || '').replace(/^\s*(\/\S+)/, (_, word) => (word.includes('`') ? `"${word}"` : '`' + word + '`'));
+    function sentText(words) {
+        return String(words || '').replace(/^\s*(\/\S+)/, (_, word) => (word.includes('`') ? `"${word}"` : '`' + word + '`'));
     }
 
-    function shownText(text) { return String(text || '').replace(/^`(\/[^`\s]+)`/, '$1'); }
+    function shownText(words) { return String(words || '').replace(/^`(\/[^`\s]+)`/, '$1'); }
 
-    function checkpointLabel(text) { return Array.from(sentText(text).trim().split(/\s+/).join(' ')).slice(0, LABEL_CHARACTERS).join(''); }
-
-    const STOP_NOTE = /^\s*\u23f9\ufe0f?\s*Stopped\.\s*$/;
-
-    // messages: [{ role, content }] as the server keeps them. Steps are not kept, so none are shown. checkpoints: the states before
-    // the turns, in any order. cuts: the numbers of the turns whose window was closed or loaded again while they ran, from 1.
-    function storedTurns(messages, checkpoints = [], cuts = []) {
-        const turns = [];
-        (Array.isArray(messages) ? messages : []).forEach(({ role, content, timestamp }) => {
-            if (role === 'user') {
-                turns.push(Object.assign(newTurn(), { heard: true, status: 'interrupted', text: shownText(content), at: Date.parse(timestamp) || 0, checkpointId: '' }));
-                return;
-            }
-            const turn = turns[turns.length - 1];
-            if (role !== 'assistant' || !turn) return;
-            if (STOP_NOTE.test(content)) turn.status = 'stopped';
-            else if (visibleText(content)) {
-                addPart(turn, { kind: 'text', text: String(content), closed: true });
-                turn.status = 'done';
-            }
-        });
-        cuts.map(number => turns[number - 1]).filter(Boolean).forEach(turn => Object.assign(turn, { status: 'interrupted', closed: true })); // The words of a half answer are kept.
-        // Both lists run in the order of time; a turn can lack its checkpoint, and an old checkpoint its turn.
-        let next = 0;
-        const time = checkpoint => Date.parse(checkpoint.created_at) || 0;
-        [...checkpoints].sort((a, b) => time(a) - time(b)).forEach(checkpoint => {
-            const at = turns.findIndex((turn, index) => index >= next && checkpointLabel(turn.text) === String(checkpoint.label || '').trim());
-            if (at < 0) return;
-            turns[at].checkpointId = checkpoint.id;
-            next = at + 1;
-        });
-        return turns;
-    }
-
-    // What this page has seen of a conversation knows more than what is stored: the steps, how it ended. The stored list knows
-    // what other windows have added. known, stored and began are lists of turns, the text of one of this page is in user.text.
-    // began: those that were sent while the stored list was read. It may have them already.
-    function mergeTurns(known, stored, began = []) {
-        const same = (turn, other) => sentText(turn.user.text).trim() === sentText(other.text).trim();
-        const others = stored.slice();
-        began.slice().reverse().forEach(turn => { if (others.length && same(turn, others[others.length - 1])) others.pop(); });
-        const kept = known.filter(turn => turn.heard);
-        let shared = 0;
-        while (shared < kept.length && shared < others.length && same(kept[shared], others[shared])) shared += 1;
-        const whole = shared === kept.length || shared === others.length;
-        return [...(whole ? [...known, ...others.slice(kept.length)] : others), ...began];
-    }
-
-    // The conversations by day: [{ id: 'today' | 'yesterday' | 'older', items }], without empty groups.
-    function conversationGroups(list, now = new Date()) {
-        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-        const groups = { today: [], yesterday: [], older: [] };
-        list.forEach(item => {
-            const at = Date.parse(item.last_active_at || item.created_at) || 0;
-            groups[at >= day.getTime() ? 'today' : at >= before.getTime() ? 'yesterday' : 'older'].push(item);
-        });
-        return Object.keys(groups).filter(id => groups[id].length).map(id => ({ id, items: groups[id] }));
-    }
-
-    /* ---- Text of the model ---- */
-
-    // Models without native tool calls write them into the text, and some leave marks behind. Neither is an answer. Code that
-    // the user asked for stays: a call in a code block goes only when the turn ran it (see addStep).
-    function visibleText(text) {
-        return String(text || '')
-            .replace(/<(think|thinking)>[\s\S]*?(<\/\1>|$)/gi, '')
-            .replace(/<((?:minimax:)?tool_call|invoke)\b[^>]*>[\s\S]*?(<\/\1>|$)/gi, '')
-            .replace(/<\/?(?:minimax:)?tool_call[^>]*>/gi, '')
-            .replace(/<\/?external_data\b[^>]*>/gi, '')
-            .replace(/<done\s*\/?>/gi, '')
-            .replace(/^\s*\{\s*"(?:action|tool|tool_call|tool_name)"\s*:[\s\S]*$/, '')
-            .trim();
-    }
-
-    function withoutCall(text) {
-        return text.replace(/(?:^|\n)(?:```(?:json)?\s*)?\{\s*"(?:action|tool|tool_call|tool_name)"\s*:[\s\S]*$/, '').trimEnd();
-    }
-
-    // Finished blocks never change again, so each is drawn once; only the end is drawn anew while it grows. A block ends at an
-    // empty line, unless the next line continues a list, and code is a block of its own. known: the last result for the same
-    // text when it was shorter; then only what came after its finished blocks is read.
-    function splitMarkdown(source, known = null) {
-        const text = String(source || '').replace(/\r\n?/g, '\n');
-        const goesOn = !!known && text.startsWith(known.text);
-        const closed = goesOn ? known.closed.slice() : [];
-        let start = goesOn ? known.start : 0; // where the block at hand begins
-        const lines = text.slice(start).split('\n');
-        let at = start;
-        let block = [];
-        let fence = '';
-        let gap = false;
-        let list = false;
-        for (const [index, line] of lines.entries()) {
-            const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
-            const from = at;
-            at += line.length + 1;
-            if (!fence && !line.trim()) {
-                gap = block.length > 0;
-                if (gap) block.push(line);
-                continue;
-            }
-            if (!fence && gap) {
-                // The last line may still be on its way: a mark without its text can become an item.
-                const item = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line) || (index === lines.length - 1 && /^\s*(?:[-*+]|\d{1,9}[.)]?)?$/.test(line));
-                if (!(list && (item || /^\s{2,}\S/.test(line)))) {
-                    closed.push(block.join('\n').trimEnd());
-                    block = [];
-                    list = false;
-                }
-            }
-            gap = false;
-            if (mark && !fence && block.length && !list) {
-                closed.push(block.join('\n').trimEnd());
-                block = [];
-            }
-            if (!block.length) {
-                start = from;
-                list = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line);
-            }
-            block.push(line);
-            if (mark && !fence) fence = mark[1];
-            else if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) {
-                fence = '';
-                if (list || index === lines.length - 1) continue; // The last line may still get more signs.
-                closed.push(block.join('\n'));
-                block = [];
-                start = at;
-            }
-        }
-        return { closed, tail: block.join('\n').trimEnd(), text, start };
-    }
-
-    // The code of a block that is still being written, { info, code }, or null when the text ends with something else. What may
-    // become the closing mark is not shown yet.
-    function growingCode(tail) {
-        const open = /^ {0,3}(`{3,}|~{3,})([^\n`]*)(?:\n|$)/.exec(tail);
-        if (!open) return null;
-        const code = tail.slice(open[0].length);
-        const last = code.lastIndexOf('\n') + 1;
-        const closing = new RegExp(`^ {0,3}${open[1][0]}+\\s*$`).test(code.slice(last));
-        return { info: open[2].trim(), code: closing ? code.slice(0, Math.max(0, last - 1)) : code };
-    }
-
-    // The growing end without half a mark: a word becomes bold with its first letter, not with the closing stars.
-    function healTail(tail) {
-        if (/^\s*(`{3,}|~{3,})/.test(tail) || /\n\s*(`{3,}|~{3,})/.test(tail)) return tail;
-        const at = tail.lastIndexOf('\n') + 1;
-        let line = tail.slice(at).replace(/!?\[([^\]\n]*)\]\([^)\n]*$/, '$1').replace(/(^|\s)!?\[([^\]\n]*)$/, '$1$2');
-        if ((line.match(/`/g) || []).length % 2) line = /`$/.test(line) ? line.slice(0, -1) : line + '`';
-        const words = line.replace(/`[^`]*`/g, '');
-        if ((words.match(/\*\*/g) || []).length % 2) line = /\*\*$/.test(line) ? line.slice(0, -2) : line.replace(/\*$/, '').trimEnd() + '**';
-        else if (/(^|\s)\*$/.test(line) && line.trim() !== '*') line = line.slice(0, -1);
-        return tail.slice(0, at) + line;
-    }
-
-    // The code blocks of an answer that are complete.
-    function codeBlocks(text) {
-        const found = [];
-        let fence = '';
-        let body = null;
-        String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(line => {
-            const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
-            if (body && mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) {
-                found.push(body.join('\n').trimEnd());
-                body = null;
-            } else if (body) body.push(line);
-            else if (mark) { fence = mark[1]; body = []; }
-        });
-        return found;
-    }
-
-    // What stands behind the opening marks of a code block: the language as a file ending, and a file name when there is one.
-    const LANGUAGE_ENDINGS = {
-        javascript: 'js', typescript: 'ts', python: 'py', python3: 'py', golang: 'go', rust: 'rs', bash: 'sh', shell: 'sh', zsh: 'sh', console: 'sh', 'shell-session': 'sh',
-        powershell: 'ps1', yaml: 'yml', markdown: 'md', 'c++': 'cpp', jsonc: 'json', json5: 'json', svg: 'xml', patch: 'diff', text: 'txt', plaintext: 'txt', plain: 'txt', wasbas: 'bas'
-    };
-
-    const LANGUAGE_FILES = { dockerfile: 'Dockerfile', docker: 'Dockerfile', makefile: 'Makefile', make: 'Makefile' };
-
-    function codeInfo(info) {
-        const text = String(info || '').trim();
-        const path = (/(?:^|[\s:="'])((?:[\w@.-]+\/)*[\w@.-]*\w\.\w{1,8})(?=$|[\s"'])/.exec(text) || [])[1] || '';
-        const word = path && text === path ? '' : ((/^[\w+#-]+/.exec(text) || [])[0] || '').toLowerCase();
-        const known = map => (Object.hasOwn(map, word) ? map[word] : '');
-        return { word, path, name: path || known(LANGUAGE_FILES) || (word ? 'x.' + (known(LANGUAGE_ENDINGS) || word) : '') };
-    }
-
-    /* ---- Links ---- */
-
-    // Where a link of an answer leads: { kind: 'web' | 'mail', url }, { kind: 'file', path, line }, or null for nowhere.
-    function linkTarget(href) {
-        const value = String(href || '').trim();
-        if (!value || value.startsWith('#') || value.startsWith('//') || /[\u0000-\u001f]/.test(value)) return null;
-        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value);
-        if (scheme && !/^[^/]+\.\w+:\d+$/.test(value)) {
-            const name = scheme[1].toLowerCase();
-            if (name !== 'http' && name !== 'https' && name !== 'mailto') return null;
-            try { return { kind: name === 'mailto' ? 'mail' : 'web', url: new URL(value).href }; } catch (_) { return null; }
-        }
-        let path = value;
-        try { path = decodeURIComponent(value); } catch (_) { /* a stray percent sign belongs to the name */ }
-        const place = /^(.*?)(?:#L(\d+)(?:-L?\d+)?|:(\d+)(?::\d+)?)?$/.exec(path);
-        path = place[1].replace(/[?#].*$/, '');
-        if (!path || /\\|\u0000/.test(path) || path.split('/').includes('..')) return null;
-        if (path.startsWith('/') && !path.startsWith('/workspace/')) return null;
-        return { kind: 'file', path, line: Number(place[2] || place[3]) || 0 };
-    }
-
-    /* ---- Steps ---- */
+    /* ---- Questions and steps ---- */
 
     function addQuestion(turn, event) {
         let question = payloadOf(event);
@@ -371,12 +163,12 @@
         if (!question || !question.question) return null;
         const id = String(question.question_id || '');
         if (turn.parts.some(part => part.kind === 'question' && part.questionId === id)) return null;
-        const options = (Array.isArray(question.options) ? question.options : []).map(option => ({
+        const options = (Array.isArray(question.options) ? question.options : []).filter(option => option && typeof option === 'object').map(option => ({
             value: String(option.value || option.label || ''), label: String(option.label || option.value || ''), description: String(option.description || '')
         })).filter(option => option.value);
         return addPart(turn, {
-            kind: 'question', state: 'open', questionId: id, sessionId: String(question.session_id || ''), text: String(question.question), options,
-            freeText: !!question.allow_free_text || !options.length, seconds: Number(question.timeout_seconds) || 120, answer: ''
+            kind: 'question', state: 'open', questionId: id, sessionId: String(question.session_id || ''), text: String(question.question),
+            options: options.slice(0, MAX_OPTIONS), more: Math.max(0, options.length - MAX_OPTIONS), freeText: !!question.allow_free_text || !options.length, seconds: Number(question.timeout_seconds) || 120, answer: ''
         });
     }
 
@@ -564,7 +356,6 @@
     }
 
     return {
-        newTurn, reduceTurn, endTurn, turnText, sentText, shownText, checkpointLabel, storedTurns, mergeTurns, conversationGroups, visibleText, splitMarkdown, growingCode, healTail,
-        codeBlocks, codeInfo, linkTarget, subjectOfCall, stepLines, stepDetails, stepSum, turnActivity
+        ...TEXT, newTurn, addPart, reduceTurn, finalText, endTurn, turnText, sentText, shownText, subjectOfCall, stepLines, stepDetails, stepSum, turnActivity
     };
 });

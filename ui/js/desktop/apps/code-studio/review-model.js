@@ -20,8 +20,11 @@
     const LINE_TEXT = 200;   // so many characters of a line come from the server
     const MAIN_BRANCHES = ['main', 'master', 'develop'];
 
-    // Signs that turn the direction of a text or show nothing could make a finding look like something else.
-    const plain = text => SIGNS.without(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n')).trim();
+    // Signs that turn the direction of a text or show nothing could make it look like something else. In what is only read each of
+    // them is a point. What goes into a field has none of them, and hidden says how many that were.
+    const lines = text => String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n');
+    const shown = text => lines(text).split('\n').map(line => SIGNS.mark(line).text).join('\n').trim();
+    const cleaned = text => ({ text: SIGNS.without(lines(text)).trim(), hidden: SIGNS.parts(lines(text)).filter(({ sign }) => sign).length });
 
     // A finding is about a file of the repository. No name leads out of it, whatever the model writes.
     const isInside = path => path !== '' && !path.startsWith('/') && !/^[a-z]:[\\/]/i.test(path) && !path.split(/[\\/]/).includes('..');
@@ -32,8 +35,8 @@
         (Array.isArray(list) ? list : []).forEach(item => {
             const line = Math.floor(Number(item && item.line));
             const path = item && typeof item.path === 'string' ? item.path : '';
-            const detail = plain(item && item.detail);
-            const title = plain(item && item.title).replace(/\s+/g, ' ') || detail.split('\n')[0];
+            const detail = shown(item && item.detail);
+            const title = shown(item && item.title).replace(/\s+/g, ' ') || detail.split('\n')[0];
             if (!isInside(path) || !(line >= 1) || !title) return;
             read.push({
                 id: 'f' + (read.length + 1), path: pathOf(path), line, severity: SEVERITIES.includes(item.severity) ? item.severity : 'low', title,
@@ -106,5 +109,5 @@
         return { url: url.href, host: url.host };
     }
 
-    return { SEVERITIES, SEARCHED, LINE_TEXT, plain, readFindings, relocate, startOfLine, stands, groupFindings, baseBranches, comparePage };
+    return { SEVERITIES, SEARCHED, LINE_TEXT, cleaned, readFindings, relocate, startOfLine, stands, groupFindings, baseBranches, comparePage };
 });

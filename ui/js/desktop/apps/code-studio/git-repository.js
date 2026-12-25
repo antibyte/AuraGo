@@ -3,18 +3,26 @@
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
     // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
+    //
+    // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
+    // of its own, those of 'elsewhere' lie in another folder. review.error says so in words. Nothing is listed then, because an
+    // empty list would read as "no changes".
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
+    const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
     // found: the repositories of the workspace, shared by the reviews of all of them.
     function newGitReview(found) {
         return {
-            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
-            numbers: { staged: new Map(), changes: new Map() }, loaded: false, operation: '', prepared: '', note: null,
-            read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
+            numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
+            operation: '', running: null, course: null, prepared: '', // git-operations.js
+            read: 0, missed: false, // somebody wanted a look while a change was running
+            moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
+            programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }
@@ -49,7 +57,7 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
     }
 
     // Without the moment in which a change runs.
@@ -70,13 +78,26 @@
         }), 200);
     }
 
+    function gitRefreshIsDue() { return !!state.gitRefreshTimer; }
+
+    function dropGitRefresh(target) {
+        clearTimeout(target.gitRefreshTimer);
+        target.gitRefreshTimer = null;
+    }
+
     on('files-changed', scheduleGitRefresh);
 
-    // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
+    // owner: the review whose own change is running, for the look at its end. Everybody else waits for that one, and a wish
+    // that comes while it is being read gets another one: Git may have looked at that file already.
     async function refreshGitStatus(owner) {
         const target = state;
-        if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
+        if (!isLiveInstance(target)) return;
+        if (target.gitReview.busy && target.gitReview !== owner) {
+            target.gitReview.missed = true;
+            return;
+        }
         const { workspaceId } = target;
+        dropGitRefresh(target); // Whoever wanted a look gets this one.
         const request = target.gitRequest = Symbol();
         const current = () => isLiveInstance(target) && target.workspaceId === workspaceId && target.gitRequest === request;
         const available = workspaceHas('git', target);
@@ -116,9 +137,18 @@
         const code = GIT_MODEL.errorCode(error);
         review.read = Date.now();
         review.missing = code === 'git_not_installed';
-        if (error || (result && result.status_failed)) {
+        const blocked = !!result && !!result.programs_blocked;
+        if (GIT_SHUT[code] || (!error && result)) takeGitPrograms(result || {});
+        // Without a list, because the settings have just changed, there is nothing to allow: then the look has failed.
+        review.shut = GIT_SHUT[code] || (blocked && review.programs.count ? 'programs' : '');
+        if (review.shut) {
+            review.error = errorText(error || { code: 'git_programs_blocked' });
+            review.tracking = null;
+            Object.assign(state, { gitIsRepo: null, gitBranch: '', gitChanges: [], gitLog: [] });
+            takeGitOperation(null);
+        } else if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.
-            review.error = error && !review.missing ? errorText(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+            review.error = error && !review.missing ? errorText(error) : blocked ? errorText({ code: 'git_programs_blocked' }) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
         } else {
             review.error = '';
             state.gitIsRepo = result ? result.is_repo !== false : null;
@@ -257,14 +287,18 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
-    async function gitMutation(label, execute, success, { files, step } = {}) {
+    //   again: the same action once more, for the message about what was in its way
+    //   asIs: the same, but files with the marks of a conflict are taken as they are
+    //   givesUp: it ends an operation that waits
+    //   stashes: it puts the changes aside itself
+    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
         const target = state;
-        const review = target.gitReview;
+        const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
-        clearTimeout(target.gitRefreshTimer);
+        dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
         try {
@@ -273,20 +307,19 @@
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
+            // The other windows on this workspace show the same repository, also when this one has left it meanwhile.
+            if (files) filesChangedOnDisk(null, { head: true, workspaceId });
+            else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
             if (gitOwnerLive(target, review)) {
-                refreshOtherWindows(target, files);
                 try {
                     review.stashesOld = review.historyOld = true;
-                    if (files) runWithInstance(target, () => {
-                        refreshGitWorkspaceView();
-                        lspNotifyBranchSwitch();
-                    });
+                    review.missed = false;
                     await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
                     if (gitOwnerLive(target, review)) {
@@ -294,22 +327,12 @@
                         runWithInstance(target, () => {
                             updateGitControls();
                             followGitRepository();
+                            if (review.missed && state.gitReview === review) refreshGitStatus();
                         });
                     }
                 }
             }
         }
-    }
-
-    // The other windows on this workspace show the same repository.
-    function refreshOtherWindows(target, files) {
-        instances.forEach(instance => {
-            if (instance === target || instance.workspaceId !== target.workspaceId) return;
-            runWithInstance(instance, () => {
-                if (files) refreshGitWorkspaceView();
-                scheduleGitRefresh();
-            });
-        });
     }
 
     // Who stages file after file, or stages and commits, is faster than Git. The next step waits for the list instead of
@@ -339,12 +362,4 @@
             }]
         });
         return true;
-    }
-
-    // Files on disk are others now: the tree and the tabs without local edits are read again. reloadCleanTabFromDisk skips
-    // pending saves, edits and virtual tabs.
-    async function refreshGitWorkspaceView() {
-        const target = state;
-        target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
-        await runAsyncStep(target, () => refreshFiles(target.currentPath));
     }

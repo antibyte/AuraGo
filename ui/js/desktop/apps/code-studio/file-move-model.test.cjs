@@ -126,3 +126,44 @@ test('paths follow a folder that was moved, and only its own', () => {
     assert.equal(M.movedPath('/w/a', '/w/a', '/w/c'), '/w/c');
     assert.equal(M.movedPath('/w/ab/b.txt', '/w/a', '/w/c'), '/w/ab/b.txt');
 });
+
+test('a copy beside its original says so in its name', () => {
+    assert.equal(M.copyName('store.go', new Set(['store.go'])), 'store copy.go');
+    assert.equal(M.copyName('store.go', new Set(['store.go', 'store copy.go'])), 'store copy 2.go');
+    assert.equal(M.copyName('store copy.go', new Set(['store.go', 'store copy.go'])), 'store copy 2.go');
+    assert.equal(M.copyName('store copy 9.go', new Set(['store copy 9.go'])), 'store copy 10.go');
+    assert.equal(M.copyName('backup.tar.gz', new Set()), 'backup copy.tar.gz');
+    assert.equal(M.copyName('v1.2', new Set(), true), 'v1.2 copy');
+    assert.equal(M.copyName('.env', new Set()), '.env copy');
+    assert.equal(M.copyName(' copy', new Set()), ' copy copy', 'a name needs more than the word');
+    assert.equal(M.copyName('-rf "a"\n .txt', new Set()), '-rf "a"\n  copy.txt');
+});
+
+test('a new name is never longer than a disk takes', () => {
+    const bytes = text => Buffer.byteLength(text);
+    const long = 'ü'.repeat(125) + '.md';
+    [M.copyName(long, new Set()), M.freeName(long, new Set()), M.copyName('x'.repeat(255), new Set(), true), M.copyName('a.' + 'y'.repeat(253), new Set())].forEach(name => {
+        assert.ok(bytes(name) <= 255 && !name.includes(String.fromCharCode(0xfffd)), name);
+    });
+    assert.match(M.copyName(long, new Set()), /^ü+ copy\.md$/);
+});
+
+test('what is copied into its own folder stands beside itself, and no folder goes into itself', () => {
+    assert.equal(M.copyable([dir('/w/a')], '/w/a').reason, 'inside');
+    assert.equal(M.copyable([dir('/w/a')], '/w/a/deep').reason, 'inside');
+    assert.deepEqual(json(M.copyable([file('/w/b'), file('/w/c/d')], '/w')).entries.map(entry => [entry.path, !!entry.beside]), [['/w/b', true], ['/w/c/d', false]]);
+    const run = arrive([{ name: 'a.txt', beside: true }, { name: 'docs', type: 'directory', beside: true }], { listed: ['a.txt', 'docs'], taken: { 'a.txt': 'file', 'A copy.txt': 'file', docs: 'folder' } });
+    assert.deepEqual(run, { asked: [], sent: ['a copy.txt?', 'docs copy', 'a copy 2.txt'], left: 0 }, 'nobody is asked, also when the disk knows the name in other letters');
+    assert.deepEqual(arrive([{ name: 'a.txt', beside: true }], {}).sent, ['a copy.txt'], 'also when nobody has listed the folder');
+});
+
+test('a copy is taken back only as long as it is what its original was', () => {
+    const at = (folder, name, stamp, type = 'file') => ({ name, path: folder + '/' + name, type, stamp });
+    const same = (own, original) => json(M.sameListing(own, original, entry => entry.stamp));
+    const original = [at('/w/a', 'x', '1/5'), at('/w/a', 'y', '2/5'), at('/w/a', 'in', '', 'directory')];
+    assert.deepEqual(same([at('/w/b', 'x', '1/5'), at('/w/b', 'in', '', 'directory')], original), [['/w/b/in', '/w/a/in']]);
+    assert.equal(same([at('/w/b', 'x', '9/5')], original), null, 'somebody has written it');
+    assert.equal(same([at('/w/b', 'new', '1/5')], original), null, 'somebody has made it');
+    assert.equal(same([at('/w/b', 'in', '1/5')], original), null, 'it is another thing');
+    assert.equal(same([at('/w/b', 'x', '')], [at('/w/a', 'x', '')]), null, 'without a time nobody knows');
+});

@@ -86,9 +86,28 @@
         if (button) setAttribute(button, 'aria-disabled', left ? 'true' : null);
     }
 
+    // The way out of "too much at once": the list from which the user takes something.
+    function showChangesFor(repository, kind) {
+        withGitRepository(repository, () => {
+            showView('git');
+            const list = state.gitLists && state.gitLists[kind];
+            if (list && list.items.length) list.focus(0);
+            else focusView('git');
+        });
+    }
+
     // What the model has not seen, as sentences: [] when it has seen everything.
     function aiReadNotes({ truncated, skipped }) {
         return [truncated ? tr('codeStudio.aiReadPart', 'There was too much for one look, so Aura has only read a part.') : '', aiSkippedText(skipped)].filter(Boolean);
+    }
+
+    // What Aura has written for a field: { texts, notes }. Nobody would see that there is more in it than it shows, so that part is
+    // left out, and a note says so.
+    function aiProposal(answer, names) {
+        const parts = names.map(name => REVIEW_MODEL.cleaned(answer[name]));
+        const hidden = parts.reduce((sum, part) => sum + part.hidden, 0);
+        const note = hidden ? countedText('codeStudio.aiCleaned', ['There was 1 invisible character in it. It was left out.', '', 'There were {{count}} invisible characters in it. They were left out.'], hidden, hidden) : '';
+        return { texts: parts.map(({ text }) => text), notes: [...aiReadNotes(answer), note].filter(Boolean) };
     }
 
     // The branches that changes can be compared with: the local ones, and those of the server without its name.
@@ -137,6 +156,9 @@
         if (review.suggested && review.suggested.job) return;
         if (auraIsMissing('commit-message') || suggestReason()) return;
         const draw = () => { if (state.gitReview === review) renderGitCommit(); };
+        // What is staged, or null when Git does not say it.
+        const ask = requestsOf(target);
+        const staged = () => ask(() => apiClient.gitDiff('', true, false, repository)).then(({ diff }) => String(diff || ''), () => null);
         const own = review.suggested = { head: gitHead() };
         const fail = err => {
             own.job = null;
@@ -149,11 +171,14 @@
                 label: tr('codeStudio.suggestWork', 'Commit message'), repository, draw, show: () => withGitRepository(repository, () => showView('git', { focus: true }))
             });
             draw();
+            const before = staged();
             try {
                 const answer = await own.job.answer;
+                const [asked, now] = await Promise.all([before, staged()]);
                 own.job = null;
-                own.text = [answer.subject, answer.body].map(REVIEW_MODEL.plain).filter(Boolean).join('\n\n');
-                own.notes = aiReadNotes(answer);
+                const { texts, notes } = aiProposal(answer, ['subject', 'body']);
+                own.text = texts.filter(Boolean).join('\n\n');
+                own.notes = asked !== null && now !== null && asked !== now ? [...notes, tr('codeStudio.suggestMoved', 'Something else is staged now than what Aura has read.')] : notes;
                 own.fresh = !!own.text;
                 if (!own.text) fail(aiError('ai_unreadable', 502));
             } catch (err) {
@@ -268,7 +293,8 @@
         else if (own.job) drawAIWait(place, own.job);
         else if (own.trouble) {
             drawAITrouble(place, own.trouble, 'commit-message', {
-                'again': () => suggestCommitMessage(), 'stage-all': { label: tr('codeStudio.suggestStageAll', 'Stage everything and suggest'), run: () => stageAndSuggest() }
+                'again': () => suggestCommitMessage(), 'stage-all': { label: tr('codeStudio.suggestStageAll', 'Stage everything and suggest'), run: () => stageAndSuggest() },
+                'show-changes': () => showChangesFor(state.gitRepository, 'staged')
             }, forgetProposal);
         } else if (place.csProposal !== own.text + own.notes.join('\n') || !place.firstChild || place.querySelector('.cs-ai-wait, .cs-ai-trouble')) {
             place.csProposal = own.text + own.notes.join('\n');
@@ -341,7 +367,7 @@
             review.job = null;
             if (!live()) return;
             runWithInstance(target, () => {
-                review.trouble = aiErrorInfo(err, 'review').silent ? null : aiTrouble(err, renderReview);
+                review.trouble = aiErrorInfo(err, 'review-' + scope).silent ? null : aiTrouble(err, renderReview);
                 reviewChanged();
             });
         }

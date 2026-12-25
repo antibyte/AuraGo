@@ -13,12 +13,12 @@
     // written         the same as Aura has written them, to know whether somebody has worked on them
     // links           by provider, '' for the only one; provider: the one that counts, '' while the user has to choose; chosen: what
     //                 the user has said, for the next time
-    // pushed, head, notes
+    // pushed, notes; head: the last commit then; onServer: what the branch is called on the server, which can be another name
     function pullDraft(repository, branch) {
         const drafts = state.pullDrafts = state.pullDrafts || new Map();
         const key = JSON.stringify([state.workspaceId, repository, branch]);
         if (!drafts.has(key)) {
-            drafts.set(key, { key, repository, branch, base: '', job: null, trouble: null, text: null, written: null, links: {}, provider: '', pushed: true, head: '', notes: [], chosen: '' });
+            drafts.set(key, { key, repository, branch, base: '', job: null, trouble: null, text: null, written: null, links: {}, provider: '', pushed: true, head: '', onServer: '', notes: [], chosen: '' });
         }
         return drafts.get(key);
     }
@@ -44,6 +44,11 @@
         if (!draft.job && (!draft.text || base)) writePullRequest(draft, base);
     }
 
+    const upstreamBranch = ({ upstream = '', remotes = [] } = {}) => {
+        const remote = remotes.find(name => upstream.startsWith(name + '/'));
+        return remote ? upstream.slice(remote.length + 1) : '';
+    };
+
     const openPullRequest = draft => openEditorKind('pull-request', { key: draft.key, repository: draft.repository, branch: draft.branch });
 
     function pullChanged(draft) {
@@ -63,10 +68,18 @@
         if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
         if (!isLiveInstance(target) || draft.job) return;
         const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
+        // The answer names the branch as the server of the project does. That is no sign that Aura has read another one, but
+        // somebody who has switched meanwhile is.
+        const names = [draft.branch];
+        let switched = false;
+        const look = () => { switched = switched || (state.gitRepository === draft.repository && state.gitBranch !== draft.branch); };
+        let off = () => {};
         const fail = err => inside(() => { draft.trouble = aiErrorInfo(err, 'pull-request').silent ? null : aiTrouble(err, () => pullChanged(draft)); });
         inside(() => {
             draft.trouble = null;
             draft.wanted = base;
+            names.push(upstreamBranch(state.gitReview.tracking || undefined));
+            off = on('git-status', look);
             draft.job = askAboutGit('pull-request', base ? { base } : {}, {
                 label: tr('codeStudio.pullWork', 'Pull request for {{branch}}', { branch: draft.branch }), repository: draft.repository, draw: () => pullChanged(draft), show: () => openPullRequest(draft)
             });
@@ -74,7 +87,9 @@
         });
         try {
             const answer = await draft.job.answer;
-            if (answer.head !== draft.branch) throw Object.assign(new Error('branch'), { code: 'pull_other_branch' });
+            // It may have happened in a terminal, so Git is asked once more.
+            if (!switched && !names.includes(answer.head) && isLiveInstance(target)) await runAsyncStep(target, () => refreshGitStatus());
+            if (switched && !names.includes(answer.head)) throw Object.assign(new Error('branch'), { code: 'pull_other_branch' });
             inside(() => {
                 takePullRequest(draft, answer);
                 if (before && pullIsOwn({ text: before, written: draft.written })) offerOldPullText(draft, before);
@@ -83,16 +98,18 @@
             if (err.code === 'pull_other_branch') inside(() => { draft.trouble = { error: err, until: 0 }; });
             else fail(err);
         }
+        off();
         draft.job = null;
         inside(() => pullChanged(draft));
     }
 
     function takePullRequest(draft, answer) {
-        const text = { title: REVIEW_MODEL.plain(answer.title).replace(/\s+/g, ' '), body: REVIEW_MODEL.plain(answer.body) };
+        const { texts: [title, body], notes } = aiProposal(answer, ['title', 'body']);
+        const text = { title: title.replace(/\s+/g, ' '), body };
         const links = answer.compare_url ? { [answer.provider || '']: answer.compare_url } : answer.compare_urls || {};
         const known = Object.keys(links);
         Object.assign(draft, {
-            text, written: { ...text }, base: String(answer.base || ''), links, pushed: answer.pushed !== false, head: pullIsHere(draft) ? gitHead() : '', notes: aiReadNotes(answer),
+            text, written: { ...text }, base: String(answer.base || ''), links, pushed: answer.pushed !== false, head: pullIsHere(draft) ? gitHead() : '', onServer: String(answer.head || ''), notes,
             provider: known.length === 1 ? known[0] : known.includes(draft.chosen) ? draft.chosen : ''
         });
     }
@@ -112,26 +129,28 @@
 
     /* ---- In the Git view ---- */
 
-    // The last section of the Git view. Called each time the view draws; the place is hidden until it gets something.
+    // The last section of the Git view, below the stashes. It is hidden while there is nothing to prepare.
+    function buildPullRequestSection(host) {
+        const { element, body } = gitSection(host, 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
+        element.querySelector('.cs-count').remove();
+        element.hidden = true;
+        const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
+        button.dataset.pullPrepare = '';
+        button.append(document.createElement('span'));
+        const place = document.createElement('div');
+        place.className = 'cs-git-pull';
+        place.dataset.gitPullRequest = '';
+        place.append(button);
+        body.append(place);
+    }
+
+    // Called each time the view draws.
     function drawPullRequestSection(place) {
         if (!place) return;
         const draft = state.gitBranch ? pullDraft(state.gitRepository, state.gitBranch) : null;
         const { tracking } = state.gitReview;
         const remotes = tracking && tracking.remotes || [];
         const wanted = !!draft && (!!draft.text || !!draft.job || !!draft.trouble || (state.gitLog.length > 0 && remotes.length > 0 && !TRUNKS.includes(state.gitBranch)));
-        if (!place.firstChild) {
-            if (!wanted) return;
-            const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
-            button.dataset.pullPrepare = '';
-            button.append(document.createElement('span'));
-            place.className = 'cs-git-pull';
-            place.append(button);
-            // Below the lists, with a head that folds it like theirs.
-            const { element, body } = gitSection(shellPart('[data-git-lists]'), 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
-            element.querySelector('.cs-count').remove();
-            body.append(place);
-            place.hidden = false;
-        }
         place.closest('[data-git-section]').hidden = !wanted;
         if (!wanted) return;
         const button = place.firstElementChild;
@@ -277,10 +296,17 @@
 
     // The branch was changed while Aura was reading, so what she wrote is about another one.
     function drawPullStray(place, draft) {
+        const here = pullIsHere(draft);
         const row = document.createElement('div');
         row.className = 'cs-ai-trouble';
         row.innerHTML = `${csIcon('warning', 15)}<span role="status"></span>`;
-        setText(row.lastElementChild, pullOtherBranch(draft));
+        setText(row.lastElementChild, here ? tr('codeStudio.pullSwitched', 'Another branch was checked out while Aura was reading, so her text was about that one.') : pullOtherBranch(draft));
+        const again = studioButton('cs-btn is-small', () => { if (pullIsHere(draft)) writePullRequest(draft, draft.wanted); });
+        again.dataset.aiWay = 'again';
+        again.textContent = tr('codeStudio.tryAgain', 'Try again');
+        setAttribute(again, 'aria-disabled', here ? null : 'true');
+        setAttribute(again, 'title', here ? null : pullOtherBranch(draft));
+        row.append(again);
         place.replaceChildren(row);
     }
 
@@ -308,7 +334,7 @@
         if (draft.pushed || !pullIsHere(draft)) return draft.pushed;
         const { tracking } = state.gitReview;
         const plan = gitSyncPlan();
-        return !!tracking && plan.kind === 'sync' && !plan.ahead && String(tracking.upstream || '').endsWith('/' + draft.branch);
+        return !!tracking && plan.kind === 'sync' && !plan.ahead && [draft.branch, draft.onServer].includes(upstreamBranch(tracking));
     }
 
     // The push of the Git view, which asks itself where to.
@@ -319,11 +345,14 @@
         if (isLiveInstance(target)) runWithInstance(target, () => pullChanged(draft));
     }
 
+    // The page opens in the moment of the click. A browser that has to wait for the clipboard first may take it for an
+    // advertisement and open nothing.
     async function openPullPage(draft) {
         const target = state;
         const page = REVIEW_MODEL.comparePage(draft.links[draft.provider], draft.provider, draft.text.title);
         if (!page) return;
-        const copied = await writeClipboardText(draft.text.body, document.activeElement);
+        const copying = writeClipboardText(draft.text.body, document.activeElement);
         window.open(page.url, '_blank', 'noopener,noreferrer');
+        const copied = await copying;
         if (isLiveInstance(target)) runWithInstance(target, () => flashStatus(copied ? tr('codeStudio.pullCopied', 'The text is in the clipboard. Paste it on the page.') : tr('codeStudio.copyFailed', 'The browser does not allow copying here'), 8000));
     }

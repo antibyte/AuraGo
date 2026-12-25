@@ -73,7 +73,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     const sent = [];
     const asked = [];
     const source = read('api.js');
-    const api = source.slice(source.indexOf('    async function api('), source.indexOf('    // Every Git request goes through here.'));
+    const api = source.slice(source.indexOf('    const api = '), source.indexOf('    // Every Git request goes through here.'));
     const context = {
         window, console, document: { hidden: false }, FormData, DOMException, Headers, Map, Set, Promise, Date,
         setTimeout: (fn, ms) => { const timer = setTimeout(fn, ms > 10000 ? ms : 0); timer.unref?.(); return timer; }, clearTimeout,

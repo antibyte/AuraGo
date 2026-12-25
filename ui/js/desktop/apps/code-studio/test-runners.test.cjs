@@ -20,7 +20,9 @@ function workspace(files) {
         const full = found.dir ? `${found.dir}/${name}` : name;
         return [name, full in files ? text(full) : ''];
     }))));
-    return R.testProjects(projects, paths);
+    const found = R.testProjects(projects, paths);
+    assert.deepEqual(plain(R.testProjects(projects, paths.filter(R.mattersForTests))), plain(found), 'nothing that matters is left out');
+    return found;
 }
 const runnersIn = (files, options) => {
     const [first] = workspace(files, options);

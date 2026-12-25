@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const page = {};
 ['hidden-signs.js', 'review-model.js'].forEach(name => vm.runInThisContext(`(function (module, window) {${fs.readFileSync(path.join(__dirname, name), 'utf8')}\n})`)({ exports: {} }, page));
-const { readFindings, relocate, groupFindings, baseBranches, comparePage, startOfLine, LINE_TEXT } = page.CodeStudioReviewModel;
+const { readFindings, cleaned, relocate, groupFindings, baseBranches, comparePage, startOfLine, LINE_TEXT } = page.CodeStudioReviewModel;
 
 const doc = text => { const lines = text.split('\n'); return { lines: lines.length, textOf: line => lines[line - 1] }; };
 const finding = (more = {}) => ({ line: 3, lineText: 'c', savedText: null, where: 'here', ...more });
@@ -24,8 +24,15 @@ test('an answer becomes findings at paths of the workspace, as plain text', () =
     assert.deepEqual(readFindings('<script>'), []);
     const outside = ['../../etc/passwd', 'docs/../../x', '/etc/passwd', 'C:\\Windows\\win.ini', '..\\x'];
     assert.deepEqual(readFindings([...outside, 'docs/..x', 'a:b'].map(path => ({ path, line: 1, title: 'x' }))).map(({ path }) => path), ['docs/..x', 'a:b']);
-    // Text that would run backwards on the screen shows itself as it is.
-    assert.equal(readFindings([{ path: 'a', line: 1, title: 'a\u202egnp.exe\u0007' }])[0].title, 'agnp.exe');
+    // Text that would run backwards on the screen shows itself as it is, with a point for each sign that nobody sees.
+    const [odd] = readFindings([{ path: 'a', line: 1, title: 'a\u202egnp.exe\u0007', detail: 'one\u200b\r\ntwo' }]);
+    assert.deepEqual([odd.title, odd.detail], ['a\u2022gnp.exe\u2022', 'one\u2022\ntwo']);
+});
+
+test('what goes into a field has no hidden signs, and their number is known', () => {
+    assert.deepEqual(cleaned('fix: now\r\n\r\nbody '), { text: 'fix: now\n\nbody', hidden: 0 });
+    assert.deepEqual(cleaned('fix\u200b: n\u202eow\n\u2066x'), { text: 'fix: now\nx', hidden: 3 });
+    assert.deepEqual(cleaned(undefined), { text: '', hidden: 0 });
 });
 
 test('a line stays where it is, or is found again near it', () => {

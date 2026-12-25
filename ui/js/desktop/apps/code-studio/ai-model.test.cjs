@@ -40,12 +40,30 @@ test('what a refusal means for the window', () => {
     assert.deepEqual([key.action, key.hard], ['provider-check', true], 'a rejected key is rejected again');
     assert.equal(info('ai_budget', 'review').hard, true);
     assert.equal(info('ai_too_large', 'edit').action, 'ask');
-    assert.equal(info('ai_too_large', 'review').action, '');
     assert.equal(info('ai_nothing_to_do', 'commit-message').action, 'stage-all');
-    assert.equal(info('ai_nothing_to_do', 'review').action, '');
+    assert.equal(info('ai_nothing_to_do', 'review-staged').action, '');
     assert.equal(info('checkpoint_failed', 'chat').action, 'send-anyway');
     assert.equal(info('ssh_connect_failed', 'edit').action, 'reconnect');
     assert.equal(info('a_new_code', 'edit').action, 'again');
+});
+
+test('too much at once: the advice fits what was asked for', () => {
+    const way = (feature, code = 'ai_too_large') => { const { code: told, action } = info(code, feature); return [told, action]; };
+    assert.deepEqual(way('commit-message'), ['ai_many_staged', 'show-changes']);
+    assert.deepEqual(way('review-staged', 'ai_truncated'), ['ai_many_staged', 'show-changes']);
+    assert.deepEqual(way('review-worktree'), ['ai_many_changes', 'show-changes']);
+    assert.deepEqual(way('review-branch', 'request_too_large'), ['ai_long_branch', 'choose-base']);
+    assert.deepEqual(way('pull-request'), ['ai_long_branch', 'choose-base']);
+    assert.deepEqual(way('edit', 'ai_truncated'), ['ai_truncated', '']);
+});
+
+test('an answer without its content is none', () => {
+    const good = { complete: { text: '' }, edit: { replacement: '' }, 'commit-message': { subject: 'x' }, review: { findings: [] }, 'pull-request': { title: 'x' } };
+    for (const [kind, answer] of Object.entries(good)) {
+        assert.equal(M.isAnswer(kind, answer), true, kind);
+        for (const other of [null, {}, [], 'text', { status: 'ok' }, { [Object.keys(answer)[0]]: 7 }]) assert.equal(M.isAnswer(kind, other), false, kind + JSON.stringify(other));
+    }
+    assert.equal(M.isAnswer('review', { findings: null }), true, 'nothing found');
 });
 
 test('nothing is said about what nobody waits for', () => {

@@ -26,7 +26,7 @@
 
     // A page from the top of the whole list tells it. The history reads such a page anyway.
     function noteGitHead(answer, filter) {
-        if (filter && (gitHistoryIsPlain(filter) || filter.branch === GIT_HERE)) return;
+        if (filter && (gitHistoryIsPlain(filter) || filter.branch)) return;
         const head = answer.commits.find(commit => commit.hash === answer.head);
         const remote = answer.refs_truncated ? null : GIT_GRAPH.remoteWith(answer.commits, answer.head);
         if (!state.gitLog[0] || state.gitLog[0].hash !== answer.head) return;

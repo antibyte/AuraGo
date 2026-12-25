@@ -250,6 +250,7 @@
         const request = target.searchRequest = Symbol();
         const current = () => isLiveInstance(target) && target.searchRequest === request;
         clearTimeout(target.searchTimer);
+        clearTimeout(target.searchRefresh);
         if (target.searchAbort) target.searchAbort.abort();
         const abort = target.searchAbort = new AbortController();
         const plan = model.searchRequests(options);

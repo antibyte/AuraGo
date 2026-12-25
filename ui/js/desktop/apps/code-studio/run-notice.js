@@ -15,26 +15,19 @@
     const RUN_NEWS_WAITS_MS = 24 * 60 * 60 * 1000;   // while nobody sees the page
     const RUN_NEWS_NONE = ['stop_incomplete', 'container_stopped', 'clone_stopped'];
     const runNotices = new Map();
-    let runNewsHere = {};    // for a browser that stores nothing
+    const runNewsKept = sealedValue('page', RUN_NEWS_KEY); // The names of the runs are locked.
 
     function setRunNotice(kind, fn) { runNotices.set(kind, fn); }
 
     // { workspace: { run: { name, window, opened } } }
-    function runNews() {
-        try {
-            const saved = JSON.parse(sessionStorage.getItem(RUN_NEWS_KEY) || 'null');
-            if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
-        } catch (_) { /* Then it is only known until the page is left. */ }
-        return runNewsHere;
-    }
+    function runNews() { return runNewsKept.get() || {}; }
 
     function changeRunNews(change) {
         const all = runNews();
         const mine = { ...(all[state.workspaceId] || {}) };
         change(mine);
-        runNewsHere = { ...all, [state.workspaceId]: mine };
-        if (!Object.keys(mine).length) delete runNewsHere[state.workspaceId];
-        try { sessionStorage.setItem(RUN_NEWS_KEY, JSON.stringify(runNewsHere)); } catch (_) { /* see above */ }
+        const { [state.workspaceId]: _before, ...others } = all;
+        runNewsKept.set(Object.keys(mine).length ? { ...others, [state.workspaceId]: mine } : others);
     }
 
     function myRunNews() { return runNews()[state.workspaceId] || {}; }
