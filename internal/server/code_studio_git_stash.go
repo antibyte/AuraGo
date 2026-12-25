@@ -57,7 +57,8 @@ func codeStudioGitStashEntry(ctx context.Context, b codeStudioBackend, action, h
 		}
 	}
 	command := []string{hash, action, "git", "-C", b.Info().Root}
-	result, err := codeStudioGitRun(ctx, b, nil, codeStudioGitStashScript, nil, codeStudioGitTimeout, command...)
+	// Once begun it comes to its end, also when the page leaves: half of it can lose a stash.
+	result, err := codeStudioGitRun(context.WithoutCancel(ctx), b, nil, codeStudioGitStashScript, nil, codeStudioGitTimeout, command...)
 	switch {
 	case err != nil:
 		return err

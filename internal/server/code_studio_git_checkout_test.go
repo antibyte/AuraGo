@@ -1,13 +1,16 @@
 package server
 
 import (
+	"context"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCodeStudioGitCheckout(t *testing.T) {
@@ -121,6 +124,96 @@ func TestCodeStudioGitStashByHash(t *testing.T) {
 		stash(http.StatusOK, "drop", hash)
 		if after := strings.Join(list(), "\n"); strings.Contains(after, hash) || len(list()) != 3 {
 			t.Errorf("the second try: %q", after)
+		}
+	})
+}
+
+// leave sends a request, waits until a program of it has written its number to the file
+// reached and goes away. The file goOn lets the program go on.
+func (g *studioGitBench) leave(path, body, reached, goOn string) {
+	g.t.Helper()
+	ctx, leave := context.WithCancel(g.t.Context())
+	defer leave()
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/code-studio/"+path, strings.NewReader(body))
+	req.Header.Set("Origin", "http://"+req.Host)
+	req.Header.Set(codeStudioWorkspaceHeader, g.one)
+	rec, done := httptest.NewRecorder(), make(chan struct{})
+	go func() { defer close(done); g.mux.ServeHTTP(rec, req) }()
+	for deadline := time.Now().Add(time.Minute); ; time.Sleep(20 * time.Millisecond) {
+		if text, _ := os.ReadFile(reached); strings.HasSuffix(string(text), "\n") {
+			break
+		}
+		if time.Now().After(deadline) {
+			g.t.Fatalf("%s does not begin: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+	leave()
+	time.Sleep(200 * time.Millisecond)
+	if err := os.WriteFile(goOn, nil, 0o600); err != nil {
+		g.t.Fatal(err)
+	}
+	<-done
+}
+
+// The page goes away. A checkout and a drop come to their end, a fetch is as if it had never
+// been.
+func TestCodeStudioGitPageLeaves(t *testing.T) {
+	onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
+		g := newStudioGitBench(b)
+		bin := t.TempDir()
+		file := func(name string) string { return filepath.Join(bin, name) }
+		wait := func(name string) string {
+			return "echo $$ >'" + file(name+"-reached") + "'; while [ ! -e '" + file(name+"-go") + "' ]; do sleep 0.1; done"
+		}
+
+		first := g.git("rev-parse", "HEAD")
+		g.commit("second", map[string]string{"a.txt": "second\n"})
+		g.hook("post-checkout", wait("checkout"))
+		g.leave("git/checkout", `{"hash":"`+first+`"}`, file("checkout-reached"), file("checkout-go"))
+		if head := g.git("rev-parse", "HEAD"); head != first || g.git("status", "--porcelain") != "" {
+			t.Errorf("checkout: HEAD is %s, %q", head, g.git("status", "--porcelain"))
+		}
+		g.idle()
+
+		away := filepath.Join(filepath.Dir(filepath.Dir(b.root)), "away.git")
+		g.git("clone", "-q", "--bare", g.root, away)
+		studioGitRun(t, b.root, "clone", "-q", "--depth", "1", "--branch", "main", "file://"+away, "app")
+		app := filepath.Join(b.root, "app")
+		if err := os.WriteFile(file("pack"), []byte("#!/bin/sh\necho $$ >'"+file("fetch-reached")+"'\nexec sleep 300\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		studioGitRun(t, app, "config", "remote.origin.uploadpack", file("pack"))
+		before := studioGitRun(t, app, "for-each-ref")
+		g.leave("git/fetch?repo=app", `{"unshallow":true}`, file("fetch-reached"), file("fetch-go"))
+		waitForStudioProgram(t, file("fetch-reached"))
+		if locks, _ := filepath.Glob(filepath.Join(app, ".git", "*.lock")); len(locks) > 0 || studioGitRun(t, app, "for-each-ref") != before {
+			t.Errorf("a fetch that breaks off leaves %q", locks)
+		}
+		studioGitRun(t, app, "config", "--unset", "remote.origin.uploadpack")
+		var fetched struct{ Shallow bool }
+		g.ask(http.StatusOK, g.one, http.MethodPost, "git/fetch?repo=app", map[string]any{"unshallow": true}, &fetched)
+		if fetched.Shallow {
+			t.Error("the next fetch does not complete the repository")
+		}
+
+		// Another stash takes the number, is dropped instead and has to come back.
+		g.put(map[string]string{"a.txt": "mine\n"})
+		g.git("stash", "push", "-q", "-m", "mine")
+		hash := g.git("rev-parse", "refs/stash")
+		real, err := exec.LookPath("git")
+		if err != nil {
+			t.Fatal(err)
+		}
+		script := "#!/bin/sh\ncase \" $* \" in *' stash drop '*)\n  echo late >a.txt; '" + real + "' stash push -q -m late; '" + real + "' \"$@\"; code=$?\n  " +
+			wait("drop") + "; exit $code;;\nesac\nexec '" + real + "' \"$@\"\n"
+		if err := os.WriteFile(file("git"), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+		t.Chdir(g.root)
+		g.leave("git/stash", `{"action":"drop","hash":"`+hash+`"}`, file("drop-reached"), file("drop-go"))
+		if after := g.git("stash", "list", "--format=%s"); strings.Count(after, "\n") != 1 || !strings.Contains(after, ": late") || !strings.Contains(after, ": mine") {
+			t.Errorf("a stash is lost: %q", after)
 		}
 	})
 }
