@@ -68,9 +68,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
   `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
   the name field, the filter, dragging, the menus, and the strip for work on many files.
-- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete,
-  download; what arrives in a folder and the question about taken names; moving; their rules without DOM; files from the
-  computer.
+- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete, download;
+  what arrives in a folder and the question about taken names; moving; their rules without DOM; files from the computer.
 - `outline.js`, `timeline.js`, `timeline-model.js`, `timeline-versions.js` - Symbols of the open file; its commits and versions in
   one list; reading, comparing, restoring and deleting versions, their commands and the settings of the local history.
 - `kept-text.js` - The one place that says why the local history kept no copy (`keptReasonText(reason)` for
@@ -82,15 +81,13 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `markdown-model.js`, `markdown-render.js`, `markdown-pictures.js`, `markdown-scroll.js`, `markdown-view.js` make the Markdown
   page: blocks without DOM, safe HTML, pictures, scrolling with the text, the view. `csv-model.js`, `csv-view.js` make the table.
 - `viewers-commands.js` - Commands and settings of these views.
-- `search.js`, `search-results.js`, `search-model.js`, `replace.js`,
-  `replace-result.js` - Search view: form and requests, the list, its rules without
-  DOM, replacing, and what is said and undone afterwards.
+- `search.js`, `search-results.js`, `search-model.js`, `replace.js`, `replace-result.js` - Search view: form and requests, the
+  list, its rules without DOM, replacing, and what is said and undone afterwards.
 - `todo-model.js`, `todo-store.js`, `todo-view.js` - Tasks in the code (TODO, FIXME ...): what counts as one, without DOM;
   the list of each workspace, shared by view and start page; the view with its chips, filter and commands.
-- `git.js` - Source control view: frame, notes and locks; its head
-  comment names the duty of every `git-*.js` part. `git-repository.js` owns the
-  state, the repositories and the one way to change something (`gitMutation`),
-  `git-model.js` the rules without DOM.
+- `git.js` - Source control view: frame, notes and locks; its head comment names the duty of every `git-*.js` part.
+  `git-repository.js` owns the state, the repositories and the one way to change something (`gitMutation`), `git-model.js` the
+  rules without DOM.
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
   rules without DOM, HEAD and index of an open file, the bars, the old lines, and staging one change.
 - `git-blame.js`, `blame-line.js` - Who wrote a line: the gutter, the text behind the line of the caret, the card.
@@ -146,34 +143,29 @@ shared parts, then each feature with its model before its consumers, and `app.js
 
 - One function scope: a second function of the same name replaces the first without a message, in every part.
   `names.test.cjs` finds pairs. `node --check core.js` alone always fails, because `app.js` closes the closure.
-- `app.js` exposes `window.CodeStudioApp = { render, dispose, state, instances,
-  api, command, knownFiles, documentSymbols, parseDiagnostics, trapDialogFocus, loadState, saveState,
-  refreshFiles, openFile, openPath, openFileFromDialog, saveCurrentFile, uploadFile, downloadFile }`. Function
-  declarations are hoisted across the closure; a `const` or `let` belongs to the part
-  that uses it and is only read after the bundle has loaded, except by parts further down.
+- `app.js` exposes `window.CodeStudioApp = { render, dispose, state, instances, api, command, knownFiles, documentSymbols,
+  parseDiagnostics, trapDialogFocus, loadState, saveState, refreshFiles, openFile, openPath, openFileFromDialog, saveCurrentFile,
+  uploadFile, downloadFile }`. Function declarations are hoisted across the closure; a `const` or `let` belongs to the part that
+  uses it and is only read after the bundle has loaded, except by parts further down.
 - `state` is the window at hand only during synchronous work (`runWithInstance`, `bind`, `bindInstance`, `runAsyncStep`). Async handlers
   capture their instance, reject disposed/superseded requests, and explicitly
   bind UI updates after awaits. Never leave `state` switched while awaiting.
-- An action that waits belongs to the window and workspace it began in: take `requestsOf(target)` or
-  `sameWorkspace(target)` at its start, send every request through it, and stop when the workspace is another one.
-- Paths are the same in every workspace. Work that reads or writes after an `await` takes `sameWorkspace(target)` at its start and
-  stops when it says no; `mutatePath()` binds rename and delete to their window. Verify
-  `node --test` for `editor-requests.test.cjs` and `window-steps.test.cjs`.
-- `shellPart()` answers null when a window is closed or not built; only `render()`
-  writes the frame, because it also wires it.
-- No path loses text or claims a save that did not happen (`document-files.js`, rules without DOM in
-  `document-model.js`). Every read keeps the `sha` of the server, every save sends it as `expected_sha`. A 409 `file_changed`
-  leaves text and disk alone and shows a notice in the editor with load from disk and overwrite; undo brings the own text
-  back after taking over. A clean file follows the disk when the window gets the focus. `tab.modified` compares with the saved
-  text and is false again when the text is the same. Line ends of the file stay. Only a missing file loses its tab, and one
-  line says so; every other failure keeps the tab with the reason and a way to try again. A save without an answer counts as
-  not saved. Verify `TestCodeStudioEditorKeepsFilesSafeBrowser` and
-  `node --test ui/js/desktop/apps/code-studio/document-model.test.cjs`.
+- An action that waits belongs to the window and workspace it began in: take `requestsOf(target)` or `sameWorkspace(target)` at its
+  start, because paths are the same in every workspace, send every request through it, and stop when the workspace is another one.
+  `mutatePath()` binds rename and delete to their window. Verify `editor-requests.test.cjs` and `window-steps.test.cjs`.
+- `shellPart()` answers null when a window is closed or not built; only `render()` writes the frame, because it also wires it.
+- No path loses text or claims a save that did not happen (`document-files.js`, rules without DOM in `document-model.js`). Every
+  read keeps the `sha` of the server, every save sends it as `expected_sha`. A 409 `file_changed` leaves text and disk alone and
+  shows a notice in the editor with load from disk and overwrite; undo brings the own text back after taking over. A clean file
+  follows the disk when the window gets the focus. `tab.modified` compares with the saved text and is false again when the text is
+  the same. Line ends of the file stay. Only a missing file loses its tab, and one line says so; every other failure keeps the tab
+  with the reason and a way to try again. A save without an answer counts as not saved. Verify
+  `TestCodeStudioEditorKeepsFilesSafeBrowser` and `document-model.test.cjs`.
 
 ### Unsaved text
 
 What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_test.go` and `ui/code_studio_drafts_browser_test.go`
-(one test for each way in which it once did), and `node --test ui/js/desktop/apps/code-studio/drafts-model.test.cjs`.
+(one test for each way in which it once did), and `drafts-model.test.cjs`.
 
 - Whoever asks first and waits afterwards compares again after the wait. `textMayGo(target, which, options)` in `closing.js` does
   it for every way out (tab, tabs, window, workspace): it waits for `tabWork(tab)` (saves, format, rename), says so after 300 ms,
@@ -199,24 +191,26 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - Only pages with AuraGo's origin can read them. Generated apps, widgets, previews and players run in a sandbox without
     `allow-same-origin` or on another port. Keep it that way: a frame with foreign code and this origin could read every draft.
   - Without a storage everything works; `draftStore.trouble` and one line in the settings say so.
+- A file with two looks (`viewer-source.js`, `beside.js`) keeps its text as well. `openAsPicture()` asks with `textMayGo()`, `openAsText()` reads
+  a file only when the tab has no text yet. An SVG with a draft comes back as text (`readWithDraft`). The page beside a text holds
+  nothing of its own: it goes without a question, stays while the text stays, and a file has one at most. Whoever writes a file past
+  its tab calls `lookAgainEverywhere()`. Verify `ui/code_studio_views_keep_text_browser_test.go`.
 - Files that come from the desktop belong to this computer. The desktop asks `showsThisComputer(windowId)` before it takes a
   window for a file. A window with an SSH folder hands a dropped file on, another or a new window opens it (`desktop-files.js`).
   In a window that starts, files keep their order and wait for `tabsKnown`, not for the text of every tab (`desktop-files.test.cjs`).
 
 ### Frame, views and commands
 
-- Parts register what they add while the bundle loads (`extensions.js`):
-  `registerView`, `registerCommand`, `registerStatusItem`, `registerEditorExtension`,
-  `openEditorKind`, `registerStartSection`, and `on`/`emit` for events. Menus, palette,
-  shortcuts and buttons call `runCommand(id)`; `unavailableReason(id)` is the one place that
-  says why a command is locked. A command that changes something or runs code registers with
-  `writes: true`, so a read-only desktop locks it everywhere. A view is built once and is neither moved nor built again when
-  docks, layouts or views change, so drafts, scroll positions, terminals and the preview frame stay.
-- The frame follows `layout-model.js` (pure, no DOM): docks `left`, `right` and
-  `bottom`, remembered layouts `code`, `debug` and `review`, zen mode, and the widths 900 px
-  (right dock lies over the editor) and 640 px (both side docks do). The container queries in
-  `css/code-studio*.css` use the same numbers; `TestCodeStudioStylesFollowTheLayoutModel` compares
-  them. Verify `TestCodeStudioSurface*Browser` and `node --test ui/js/desktop/apps/code-studio/layout-model.test.cjs`.
+- Parts register what they add while the bundle loads (`extensions.js`): `registerView`, `registerCommand`, `registerStatusItem`,
+  `registerEditorExtension`, `openEditorKind`, `registerStartSection`, and `on`/`emit` for events. Menus, palette, shortcuts and
+  buttons call `runCommand(id)`; `unavailableReason(id)` is the one place that says why a command is locked. A command that
+  changes something or runs code registers with `writes: true`, so a read-only desktop locks it everywhere. A view is built once
+  and is neither moved nor built again when docks, layouts or views change, so drafts, scroll positions, terminals and the preview
+  frame stay.
+- The frame follows `layout-model.js` (pure, no DOM): docks `left`, `right` and `bottom`, remembered layouts `code`, `debug` and
+  `review`, zen mode, and the widths 900 px (right dock lies over the editor) and 640 px (both side docks do). The container
+  queries in `css/code-studio*.css` use the same numbers; `TestCodeStudioStylesFollowTheLayoutModel` compares them. Verify
+  `TestCodeStudioSurface*Browser` and `layout-model.test.cjs`.
 - The deck lies in the title bar slot of the window (`setWindowTitlebarSlot`) and is
   the first row of the app where the slot is refused. It gives way in measured steps and never overlaps.
 - Every menu entry, palette entry and shortcut is one command of `registerCommand`; `STUDIO_MENUS` in
@@ -274,10 +268,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `askChoice`, notices from `showNotice({ text, detail, tone, actions, stays })` (one per window), pages without content or with a
   failure from `emptyPage` in `dom.js`, waiting rows from `.cs-skeleton`, everything else that waits from `.cs-loader`. What takes
   less than a moment shows nothing. Signs come from `icons.js` (`csIcon`, `fileBadge`) as inline `currentColor` SVG.
-- One rule in `code-studio.css` gives every control its pressed look: buttons, tabs, options, rows
-  and menu items, also in popovers and dialogs. New controls use one of these elements or roles and set no
-  `:active` colours of their own. A new root on the body, or a frame that lights up for the button in it, joins
-  that rule. Verify `TestCodeStudioSurfacePressedLookBrowser`.
+- One rule in `code-studio.css` gives every control its pressed look: buttons, tabs, options, rows and menu items, also in
+  popovers and dialogs. New controls use one of these elements or roles and set no `:active` colours of their own. A new root on
+  the body, or a frame that lights up for the button in it, joins that rule. Verify `TestCodeStudioSurfacePressedLookBrowser`.
 - `askChoice()` in `dialogs.js` is the question with several buttons: Cancel is always there, Escape and closing
   the window mean cancel, a destructive choice never has the first focus. `askUnsaved(tabs)` offers save, discard and cancel; when a
   save fails, nothing closes. `trapDialogFocus()` counts only controls that are visible. Verify
@@ -300,15 +293,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   reload each window has its workspace again (`aurago.codeStudio.windows`). A full storage is said once.
   `aurago.codeStudio.state.v2` keeps what all share: code size, run entries, project names and the last docks, with which a new
   workspace starts. `saveState()` leaves the stored session alone until the workspace is open and writes only its own changes.
-- Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so
-  none writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the
-  workspace: change them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Verify
-  `node --test ui/js/desktop/apps/code-studio/session-pages.test.cjs`.
+- Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so none
+  writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the workspace: change
+  them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Verify `session-pages.test.cjs`.
 - A connection to another computer can take long: the window works on, the banner says where it is going and has a way back
   (`workspaceConnectNext`), and `switchWorkspace` asks about unsaved text again when it is there.
 - All stored tabs (200 at most) are back at once; only files on screen are read (`tab-restore.js`). Any other tab has the
   problem `unread` until it is opened. Code that walks over tabs skips tabs with `tab.problem`; `tabProblem(tab)` answers null for an unread one.
-  Verify `TestCodeStudioSessionTabsBrowser` and `node --test ui/js/desktop/apps/code-studio/session-model.test.cjs`.
+  Verify `TestCodeStudioSessionTabsBrowser` and `session-model.test.cjs`.
 - The start page (`start.js`, `start-lists.js`, sentences in `start-model.js`) stands where no tab is open, and Home shows it as
   a tab above the others. Its headline says only what is known. A part adds a list with `registerStartSection`; a list
   without rows is not drawn, and there are no placeholders. While the page has the window for itself the layout has the
@@ -317,28 +309,25 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   at once, can be searched and can be reset alone. A theme preview (`applyColorTheme(id, { preview: true })`) is never stored, and every way
   out calls `restoreAppearance()`. The AI section takes models from the providers of AuraGo; no field for a key belongs
   there, and a setting the server cannot do is not shown. Verify `TestCodeStudioSettingsTabBrowser`.
-- The container of the local workspace is started in `container-start.js` and nowhere else: one attempt, however many windows
-  and requests wait. `api()` hands a refused request to `containerForRequest`, which waits for that attempt and sends the
-  request again, three times at most and never in another workspace. A connection cannot see why it was refused:
-  `askContainer()` asks, and nothing connects while `containerIsAway()`. A container that must be replaced asks once with "Not
-  now" in focus; a failure stays as a banner with its reason and another try. Tests use a fixture and never a real Docker
-  engine. Verify `TestCodeStudioContainerStartBrowser` and
-  `node --test ui/js/desktop/apps/code-studio/container-start.test.cjs`.
+- The container of the local workspace is started in `container-start.js` and nowhere else: one attempt, however many windows and
+  requests wait. `api()` hands a refused request to `containerForRequest`, which waits for that attempt and sends the request
+  again, three times at most and never in another workspace. A connection cannot see why it was refused: `askContainer()` asks,
+  and nothing connects while `containerIsAway()`. A container that must be replaced asks once with "Not now" in focus; a failure
+  stays as a banner with its reason and another try. Tests use a fixture and never a real Docker engine. Verify
+  `TestCodeStudioContainerStartBrowser` and `container-start.test.cjs`.
 - The status bar shows `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff` when `network` is `none`,
   and `codeStudio.idleUntil` once a running container has `last_activity`, `auto_stop_minutes` above zero and no active terminal
   sessions. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
   only, never in the status bar.
-- Initial and reused launches use `openPath`, resolving directories
-  before reading files. `openFile` remains the file-specific API. Launch errors
-  use the existing status and error surface.
+- Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific
+  API. Launch errors use the existing status and error surface.
 - The SSH folder dialog hosts `embed()` in `[data-wsd-embed]` (`workspace-connect-folders.js`).
   The host stays hidden while a host-key or error card shows, and `onError` returns `true` so that card is the only error surface.
 - An unknown SSH key is trusted only by its button or by Enter after a comparison that matched; the focus starts in the
-  comparison, never on the button. A changed key offers no trust button, only the command that forgets the old one. Texts of
-  the server never reach the window or the console: `workspace-errors.js` names cause and remedy from the code. The password
-  or key of a new computer lives only in its input, never in the state, a log or an error. Below 720 px the dialog shows one
-  step at a time with the actions of that step. Verify `TestCodeStudioConnectDialogBrowser` and
-  `TestDesktopCodeStudioWorkspaceBrowser`.
+  comparison, never on the button. A changed key offers no trust button, only the command that forgets the old one. Texts of the
+  server never reach the window or the console: `workspace-errors.js` names cause and remedy from the code. The password or key of
+  a new computer lives only in its input, never in the state, a log or an error. Below 720 px the dialog shows one step at a time
+  with the actions of that step. Verify `TestCodeStudioConnectDialogBrowser` and `TestDesktopCodeStudioWorkspaceBrowser`.
 
 ### Files, tabs and editor
 
@@ -359,8 +348,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     a row `display: none` until hover or focus. The page has thousands of rules, so each element costs.
   - The filter searches the loaded folders and `projectIndex`. The heights of outline and timeline are shared by all windows
     (`aurago.codeStudio.files.v1`), whether they are open belongs to the arrangement of the window.
-  - Verify `node --test ui/js/desktop/apps/code-studio/tree-model.test.cjs ui/js/desktop/apps/code-studio/file-move-model.test.cjs
-    ui/js/desktop/apps/code-studio/timeline-model.test.cjs ui/js/desktop/apps/code-studio/outline.test.cjs` and
+  - Verify `tree-model.test.cjs`, `file-move-model.test.cjs`, `timeline-model.test.cjs`, `outline.test.cjs` and
     `TestCodeStudioFilesBrowser` (its two workspaces are in `ui/testdata/code-studio-files-lab.js`).
 - Files with a view:
   - Such a tab is a source tab with `tab.problem = { kind: 'view', view, mime, size, stamp }`, so it is never saved or searched,
@@ -378,8 +366,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - The Markdown page keeps the blocks that did not change (`view.places` leads from an element to its line), so typing neither moves it nor
     loads its pictures again. `markdown-model.test.cjs` compares partial with full results over random edits.
   - Long work on a table runs in slices (`createReader`, `createSorter`); only the cells near the window exist.
-  - Verify `node --test ui/js/desktop/apps/code-studio/viewer-model.test.cjs ui/js/desktop/apps/code-studio/csv-model.test.cjs
-    ui/js/desktop/apps/code-studio/markdown-model.test.cjs`, `TestCodeStudioViewersBrowser` and `TestCodeStudioHostileFilesBrowser`.
+  - Verify `viewer-model.test.cjs`, `csv-model.test.cjs`, `markdown-model.test.cjs`, `TestCodeStudioViewersBrowser` and `TestCodeStudioHostileFilesBrowser`.
 - The timeline takes its rows from `GET /history` and `git log`; the saves of the window stand in where the server keeps none. A version
   opens through `openEditorKind('diff', ...)` with a source `{ type: 'history', id }`, a commit through `openGitCommitFile`. Restoring
   is one undoable edit in an open tab and `POST /history/restore` with `expected_sha` for a closed file.
@@ -390,23 +377,19 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   tabs. Explicit close keeps the normal draft guard. Ctrl+Shift+E searches open and recently closed tabs. Alt+Shift+T reloads
   the last closed file from disk. Retain at most 20 closed paths with selection offsets in memory, never discarded buffers.
   Alt+Left/Right navigates open tabs and line jumps. Reset both histories on workspace change. Verify
-  `TestDesktopCodeStudioTabNavigation`, `TestDesktopCodeStudioTabSplitAndFallback` and `node --test
-  ui/js/desktop/apps/code-studio/workspace-model.test.cjs`.
-- Editor strip and crumbs: `openFilePreview()` shows a file in the one preview tab (italic), which typing, a double click,
-  pinning or `openFile()` keeps. Tab elements are persistent. The last crumbs are the symbols at the caret (`crumb-model.js`);
-  their list keeps only the rows around the visible part in the page.
-  Verify `TestCodeStudioEditorTabsAndCrumbsBrowser`.
-- A dragged tab is known by its own type (`TAB_DRAG_TYPE`), never by plain text, so files from the tree or the computer keep
-  their ways and see no zones. The zones lie over the editors only while a tab is dragged; `panesAfter` (`tab-drop-model.js`)
-  decides what a drop does and `arrangeSplit` does it, for the menu of the tab and the commands as well. The tab leaves its
-  place only with the drop: outside, with Escape or when it was closed on the way nothing changes. A finger holds it 380 ms;
-  letting go without a move opens its menu. What must not scroll or click then is stopped at the window and the document,
-  because the frame of a desktop window lies over the strip. Verify `TestCodeStudioTabDragBrowser` and
-  `node --test ui/js/desktop/apps/code-studio/tab-drop-model.test.cjs`.
-- Save, Save All and Run share a per-tab serialized save queue. A completion
-  clears dirty state only for the saved buffer; later edits remain intact.
-  Rename/delete wait for pending saves; a save meanwhile is written after the path change. Run retains its document and terminal session and stops after a
-  failed/superseded save or a removed/renamed document.
+  `TestDesktopCodeStudioTabNavigation`, `TestDesktopCodeStudioTabSplitAndFallback` and `workspace-model.test.cjs`.
+- Editor strip and crumbs: `openFilePreview()` shows a file in the one preview tab (italic), which typing, a double click, pinning
+  or `openFile()` keeps. Tab elements are persistent. The last crumbs are the symbols at the caret (`crumb-model.js`); their list
+  keeps only the rows around the visible part in the page. Verify `TestCodeStudioEditorTabsAndCrumbsBrowser`.
+- A dragged tab is known by its own type (`TAB_DRAG_TYPE`), never by plain text, so files from the tree or the computer keep their
+  ways and see no zones. The zones lie over the editors only while a tab is dragged; `panesAfter` (`tab-drop-model.js`) decides
+  what a drop does and `arrangeSplit` does it, for the menu of the tab and the commands as well. The tab leaves its place only
+  with the drop: outside, with Escape or when it was closed on the way nothing changes. A finger holds it 380 ms; letting go
+  without a move opens its menu. What must not scroll or click then is stopped at the window and the document, because the frame
+  of a desktop window lies over the strip. Verify `TestCodeStudioTabDragBrowser` and `tab-drop-model.test.cjs`.
+- Save, Save All and Run share a per-tab serialized save queue. A completion clears dirty state only for the saved buffer; later
+  edits remain intact. Rename/delete wait for pending saves; a save meanwhile is written after the path change. Run retains its
+  document and terminal session and stops after a failed/superseded save or a removed/renamed document.
 - Keep editor rendering incremental. Textarea content updates synchronously; syntax highlighting coalesces at 100 ms and is
   cancelled on disposal. Zoom measures both split views. Responsive rules use the inline size of the window, and reduced motion
   disables app/overlay animations. Preserve theme tokens and hidden-panel contracts.
@@ -422,10 +405,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `bar` (right of it, no width), so the text never moves. `registerLensProvider` adds rows above lines, `tabDoc` and
   `applyTabChanges` read and change a tab with or without an editor, `registerDocSource` names texts to compare. State fields
   and effects are made once per CodeMirror module with `onceForEditor`.
-- A key in an editor reads no whole text and lays out nothing outside of the editor (`contain` in
-  `css/code-studio-marks.css`); tabs, notice and status bar are drawn once per frame (`drawEditorState`). What needs the whole
-  text waits for a pause. Verify `TestCodeStudioEditorFoundationBrowser` and
-  `node --test ui/js/desktop/apps/code-studio/marks-model.test.cjs ui/js/desktop/apps/code-studio/lens-model.test.cjs ui/js/desktop/apps/code-studio/editor-marks.test.cjs`.
+- A key in an editor reads no whole text and lays out nothing outside of the editor (`contain` in `css/code-studio-marks.css`);
+  tabs, notice and status bar are drawn once per frame (`drawEditorState`). What needs the whole text waits for a pause. Verify
+  `TestCodeStudioEditorFoundationBrowser` and `marks-model.test.cjs`, `lens-model.test.cjs`, `editor-marks.test.cjs`.
 - Whoever has places in a file gives them to `setEditorMarks(tab, source, marks)` with a `tone`; the scroll bar and the minimap
   draw every source that has one (`markLayers` in `minimap-model.js` knows the tones and their lane). No part draws there itself.
 - What an editor shows besides the text is registered with `registerSwitchedExtension(name, key, extension)` and a key in
@@ -441,34 +423,29 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
 - The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with
   `editorZoomExplicit`), and Reset Zoom goes back to it.
-- The window receives the office app context (`officeAppContext` in
-  `menus-and-routing.js`): it uses `setWindowBeforeClose`,
-  `registerSessionAction` and `notify`; menus and questions are its own. Modified tabs block tab close,
-  close-others/all, window close and leaving the page until the user has answered.
+- The window receives the office app context (`officeAppContext` in `menus-and-routing.js`): it uses `setWindowBeforeClose`,
+  `registerSessionAction` and `notify`; menus and questions are its own. Modified tabs block tab close, close-others/all, window
+  close and leaving the page until the user has answered.
 
 ### Search, undo and Git
 
-- `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer
-  lists only hold the rows near the window; an update keeps scroll position, focus
-  and selection. All rows of a list have one height. Instead of an array it takes `{ length, at, indexOf }` for a list that never has
-  all rows at once. A new element costs about 0.15 ms of style work on the whole desktop, so long lists use their elements again:
-  `reuse` for rows that are all built alike (scrolling only changes their texts), `kind` for rows of different build (a row that
-  leaves becomes the one of the same kind that comes in its place, as with every key in a filter). Verify
-  `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
-- Search runs while typing after a short rest. A newer search aborts the older one, and
-  a late answer is dropped. Results belong to `state.searchQuery` and
-  `state.searchOptions`, not to what the form shows. Replacing asks with the numbers
-  of hits and files, writes a closed file only while it is as it was read, and offers Undo.
+- `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer lists only hold the rows near the window;
+  an update keeps scroll position, focus and selection. All rows of a list have one height. Instead of an array it takes `{
+  length, at, indexOf }` for a list that never has all rows at once. A new element costs about 0.15 ms of style work on the whole
+  desktop, so long lists use their elements again: `reuse` for rows that are all built alike (scrolling only changes their texts),
+  `kind` for rows of different build (a row that leaves becomes the one of the same kind that comes in its place, as with every
+  key in a filter). Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
+- Search runs while typing after a short rest. A newer search aborts the older one, and a late answer is dropped. Results belong
+  to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
+  writes a closed file only while it is as it was read, and offers Undo.
 - Tasks in the code (`todo-store.js`) are one search over all repositories with the tags of the setting `taskTags`, 2,000 hits
   at most per place. The view and the start page read the same list; `codeTaskFilesChanged()` asks again for the saved file only.
   In a repository Git leaves out ignored folders, elsewhere the usual dependency folders are left out and the view says that
   generated files may be among them. `todo-model.js` decides what is a task: a tag at the start of a comment, not a word in a
-  text or a name. Verify `TestCodeStudioTasksBrowser` and `node --test ui/js/desktop/apps/code-studio/todo-model.test.cjs`.
-- Everything that takes contents out of the workspace uses `undo-notice.js`:
-  `removalOutlook()` writes the sentence for the question, `offerUndo()` the notice
-  with Undo from the `kept` and `not_kept` of the answer. The question only promises
-  what the server keeps; the rules in `undo-model.js` repeat
-  `internal/codehistory/sensitive.go` and `internal/server/code_studio_keep.go`.
+  text or a name. Verify `TestCodeStudioTasksBrowser` and `todo-model.test.cjs`.
+- Everything that takes contents out of the workspace uses `undo-notice.js`: `removalOutlook()` writes the sentence for the
+  question, `offerUndo()` the notice with Undo from the `kept` and `not_kept` of the answer. The question only promises what the
+  server keeps; the rules in `undo-model.js` repeat `internal/codehistory/sensitive.go` and `internal/server/code_studio_keep.go`.
 - An action of several requests belongs to the window and to the workspace it began in. Git chains send each request through
   `gitSteps()`, undo through the `ask` that `bringBack(ask, items)` gets, loops over files check the workspace before each one.
   When the window shows another workspace the action stops, says how far it came, and `keepUndo()` offers Undo after switching
@@ -477,11 +454,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   an empty index the button names the number of files and asks before it sets `add_all`; the commit menu can switch that
   question off. HTTP 409 `git_identity_required` retains the draft and offers repository-local identity. With nothing left to
   commit the same button does the next step (push, pull, sync, publish); the second click of a double click never reaches it.
-- `state.gitReview` belongs to one repository of one workspace. Whoever waits for an
-  answer keeps it and asks `gitOwnerLive()` afterwards. `gitApi()` in `api.js` adds
-  `repo` to every Git request; no part writes it by itself. From two repositories on
-  the view head shows a picker. The active repository follows the active file and
-  owns the tree marks, the branch in the status bar and the commit draft.
+- `state.gitReview` belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks `gitOwnerLive()`
+  afterwards. `gitApi()` in `api.js` adds `repo` to every Git request; no part writes it by itself. From two repositories on the
+  view head shows a picker. The active repository follows the active file and owns the tree marks, the branch in the status bar
+  and the commit draft.
 - Git diffs are distinct, read-only tabs with working-tree/index selection. Save, Run and agent replacement cannot target a
   diff's hidden source. Ordinary file tabs retain their drafts, selection and undo state. Git status refreshes after startup and
   successful mutations, coalesced at 200 ms. Verify `TestDesktopCodeStudioDiffTabPreservesSource`,
@@ -491,18 +467,17 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `changeDiffConfig(cm)`: the plain diff of CodeMirror joins far places of a long file into one. A change is found again by its
   lines in HEAD and its text, never by lines of the editor. No key compares the whole text; where that takes long the marks
   move with their lines until a pause.
-- Staging one change sends the whole text the index shall have (`composeStage`) with the blob it was made from. Line ends,
-  byte order mark and a missing last line break stay as in the index. Discarding a change is one edit that undo takes back; it
-  never writes the file. HEAD and index come from `git-base.js`, which reads them again after each look at Git.
-  Verify `node --test ui/js/desktop/apps/code-studio/change-model.test.cjs ui/js/desktop/apps/code-studio/change-git.test.cjs`
-  (the second one asks a real Git) and `TestCodeStudioChangesBrowser`.
+- Staging one change sends the whole text the index shall have (`composeStage`) with the blob it was made from. Line ends, byte
+  order mark and a missing last line break stay as in the index. Discarding a change is one edit that undo takes back; it never
+  writes the file. HEAD and index come from `git-base.js`, which reads them again after each look at Git. Verify
+  `change-model.test.cjs`, `change-git.test.cjs` (the second one asks a real Git) and `TestCodeStudioChangesBrowser`.
 - Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
   one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
-  `node --test ui/js/desktop/apps/code-studio/conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.
+  `conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.
 - The history keeps only the pages around the visible rows. `revision` of `GET /git/graph` tells that somebody else has changed something;
   then the list is read again behind the scenes and the row at the top edge stays where it is. Lanes only depend on the commits above,
   so a page that was let go comes back with the same ones (`carry`). The graph is one SVG with a path for each colour, never elements
-  for each row; no `:has()` over the list. Verify `node --test ui/js/desktop/apps/code-studio/git-graph-model.test.cjs` and
+  for each row; no `:has()` over the list. Verify `git-graph-model.test.cjs` and
   `TestCodeStudioGitHistoryBrowser` (its repository is `ui/testdata/code-studio-history-lab.js`).
 - Amend and undo are locked with their reason as soon as a remote branch contains the commit (`gitHeadFacts`); the server checks again
   through `head`. An amend that waits in the commit box ends when the last commit is another one, and the typed text stays.
@@ -516,13 +491,12 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ### Running, terminal and problems
 
-- The terminal sends keys as binary UTF-8 frames of at most 16,000 characters and
-  `{"type":"resize","cols","rows"}` as a text frame, only for a new size and never for a hidden or tiny screen.
-  Closing a shell or the window sends `{"type":"end"}` before `close()`. A server text frame `{"type":"line"}`
-  marks a shell without a screen (`session.lineMode`): nothing can be stopped there. F5 and Run save through the
-  tab queue, then write the command and a newline as one binary frame to a terminal where nothing runs or is typed. They do not call
-  `POST /api/code-studio/exec`. A file without a runner (`codeStudio.noRunner`) does not write to the terminal.
-  `runCommandFor` in `run-file.js` has the runners.
+- The terminal sends keys as binary UTF-8 frames of at most 16,000 characters and `{"type":"resize","cols","rows"}` as a text
+  frame, only for a new size and never for a hidden or tiny screen. Closing a shell or the window sends `{"type":"end"}` before
+  `close()`. A server text frame `{"type":"line"}` marks a shell without a screen (`session.lineMode`): nothing can be stopped
+  there. F5 and Run save through the tab queue, then write the command and a newline as one binary frame to a terminal where
+  nothing runs or is typed. They do not call `POST /api/code-studio/exec`. A file without a runner (`codeStudio.noRunner`) does
+  not write to the terminal. `runCommandFor` in `run-file.js` has the runners.
 - Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and
   hide panes, so the screen stays. Session disposal removes the pane, socket handlers, data subscription and window
   disposer. Closing the last terminal leaves no session. Verify
@@ -536,16 +510,15 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - Output of a terminal is untrusted: it writes nothing into the clipboard (no OSC 52), only `http` and `https` addresses
   open, with Ctrl or Cmd held (a tap on a touch screen) and without an opener, and a printed file opens only when the project has it. Pasted text
   loses control characters and a line break at its end; several lines are shown first unless the shell knows pasted text.
-  Verify `TestCodeStudioTerminalInputBrowser` and `node --test` for `terminal-model.test.cjs`.
+  Verify `TestCodeStudioTerminalInputBrowser` and `terminal-model.test.cjs`.
 - Other parts put a row above the shells with `addTerminalItem({ id, order, label, trailing, mount, show, hide, focus, close,
   dispose })`, bring it forward with `showTerminalItem(id, { focus })` and give a screen of their own `terminalOptions()`.
   `prepareInTerminal(command)` types a command that the user starts with Enter: one line without control characters,
   never behind text somebody has typed.
 - Problems and Output take text from checks and language servers. `problems-model.js` (pure) groups, filters and strips colour
-  codes; names are written from the project root on, never as `/workspace/...`. Lists draw only the rows in sight. A
-  check that fails without a readable problem is not called clean and leads to the output. A check that ends after the
-  window has left its workspace reports nothing. Verify `TestCodeStudioProblemsAndOutputBrowser` and `node --test`
-  for `problems-model.test.cjs`.
+  codes; names are written from the project root on, never as `/workspace/...`. Lists draw only the rows in sight. A check that
+  fails without a readable problem is not called clean and leads to the output. A check that ends after the window has left its
+  workspace reports nothing. Verify `TestCodeStudioProblemsAndOutputBrowser` and `problems-model.test.cjs`.
 - Language server sockets: `lsp-status.js` maps every close code. After 4401 (signed out) and 4403 (not allowed) nothing connects
   again by itself, after 1012 (new settings) once. The status bar shows the reason.
 - What nobody asked for (symbols, hints, numbers) never shows an error: when a server is missing, slow or fails, the scan goes
@@ -558,8 +531,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - An unknown setting is ignored by a server without a word: check a new one in `lsp-config.js` against the real server and
     record the answer in `ui/testdata/code-studio-lsp/` (its README says how).
   - Verify `TestDesktopCodeStudioCodeIntelligenceBrowser`, `TestDesktopCodeStudioWithoutLanguageServerBrowser`,
-    `TestDesktopCodeStudioLSPBrowser` and `node --test ui/js/desktop/apps/code-studio/lsp-*.test.cjs
-    ui/js/desktop/apps/code-studio/symbols-model.test.cjs`.
+    `TestDesktopCodeStudioLSPBrowser` and `lsp-*.test.cjs`, `symbols-model.test.cjs`.
 - C source and header files reuse the bundled CodeMirror C/C++ parser. Run compiles `.c` as C17 with GCC into a private
   temporary directory, executes only a successful build and cleans up afterward. Rust uses that same `mktemp` directory and
   `"$cs_run_dir/program"`. Headers and other files stay editable and do not run. The first visit to the container, without a
@@ -580,29 +552,25 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   declarations behind any modifier words, `Dim Shared`, an operator named by its token and a field written without `Dim`. Format
   Document asks the language server (`textDocument/formatting`) because the image ships no WasBas formatter binary.
   `lsp-protocol.js` lists five servers (source `wasbas`, binary `wasbas-lsp`), `lsp.js` starts them and `lsp-fixes.js` takes the
-  quick fixes a finding carries in `data`. Verify `node --test ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
-  ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs ui/js/desktop/apps/code-studio/run-command.test.cjs`.
+  quick fixes a finding carries in `data`. Verify `lsp-protocol.test.cjs`, `outline-wasbas.test.cjs`, `run-command.test.cjs`.
 
 ### Aura and the preview
 
-- The chat with Aura reads `POST /api/desktop/chat/stream` (`aura-stream.js`). `aura-model.js` (no DOM) turns the
-  events into a turn of parts: text, steps, questions, notes. The text of the model is untrusted: `aura-markdown.js` only
-  takes tokens from markdown-it and builds every element from a fixed list, never through `innerHTML`. Pictures stay text,
-  links go through `linkTarget` (http, https, mailto, files of the workspace). Finished blocks keep their elements while the
-  rest streams in. The log follows the end only while the reader is there. The composer is built once; the draft lives in
-  `state.agentDraft` and, for a reload, in `sessionStorage` per workspace. `addAuraTask(text)` puts a task below an existing
-  draft and never sends it. Stop aborts the request and keeps the answer so far.
-  Verify `TestCodeStudioAuraBrowser` and `node --test ui/js/desktop/apps/code-studio/aura-model.test.cjs`.
-- AI suggestions retain their window, tab identity, path, revision,
-  range and action intent. Only a single code block from Refactor/Comments may
-  replace source; Apply revalidates the original document and uses one editor
-  transaction. Other output and stale suggestions stay copyable. Cancelled or
-  superseded replies cannot change messages, busy state or pending suggestions.
+- The chat with Aura reads `POST /api/desktop/chat/stream` (`aura-stream.js`). `aura-model.js` (no DOM) turns the events into a
+  turn of parts: text, steps, questions, notes. The text of the model is untrusted: `aura-markdown.js` only takes tokens from
+  markdown-it and builds every element from a fixed list, never through `innerHTML`. Pictures stay text, links go through
+  `linkTarget` (http, https, mailto, files of the workspace). Finished blocks keep their elements while the rest streams in. The
+  log follows the end only while the reader is there. The composer is built once; the draft lives in `state.agentDraft` and, for a
+  reload, in `sessionStorage` per workspace. `addAuraTask(text)` puts a task below an existing draft and never sends it. Stop
+  aborts the request and keeps the answer so far. Verify `TestCodeStudioAuraBrowser` and `aura-model.test.cjs`.
+- AI suggestions retain their window, tab identity, path, revision, range and action intent. Only a single code block from
+  Refactor/Comments may replace source; Apply revalidates the original document and uses one editor transaction. Other output and
+  stale suggestions stay copyable. Cancelled or superseded replies cannot change messages, busy state or pending suggestions.
 - The preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from
   that frame, with origin `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and
   layouts change its size, never its address. Console messages of the page are untrusted text and reach Aura only as a draft.
   Verify `TestCodeStudioPreviewDevicesBrowser`, `TestDesktopCodeStudioPreviewBrowser`, `TestCodeStudioSurfaceKeepsViewsBrowser`
-  and `node --test ui/js/desktop/apps/code-studio/preview-model.test.cjs`.
+  and `preview-model.test.cjs`.
 
 ## Work Guidance
 
@@ -620,7 +588,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Verification
 
-- `node --test ui/js/desktop/apps/code-studio/*.test.cjs`
+- `node --test ui/js/desktop/apps/code-studio/*.test.cjs`; the names of `*.test.cjs` above mean files of this folder.
 - `go test ./ui -run '(?i)(CodeStudio|LineBudget|I18n|Theme|Bundle)'`
 - Browser: `TestCodeStudio*Browser` and `TestDesktopCodeStudio*Browser` render the real shell,
   bundle, CodeMirror and xterm against an in-memory backend (no Docker) with

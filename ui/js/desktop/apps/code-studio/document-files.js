@@ -284,13 +284,15 @@
 
     on('editor-focus', () => { checkShownTabs(); });
 
-    // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => {
-        Array.from(instances.values()).forEach(other => {
-            if (other === instance || other.workspaceId !== instance.workspaceId) return;
-            other.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(other, tab); });
+    // Something else than a tab has written the file. Every window with the workspace shows it, or asks where text is unsaved.
+    function lookAgainEverywhere(workspaceId, path, except = null) {
+        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => {
+            instance.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
         });
-    });
+    }
+
+    // The other windows show the file that was just saved here.
+    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, path, instance));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;

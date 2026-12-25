@@ -30,6 +30,8 @@ type codeStudioTextLab struct {
 	files map[string]map[string]string
 	gates []*codeStudioGate
 	sent  []string
+	// Old versions of /workspace/go.mod for the timeline: id and text.
+	versions map[string]string
 }
 
 // codeStudioGate holds the next request of its kind.
@@ -90,6 +92,7 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 			Message     string  `json:"message"`
 			ExpectedSha *string `json:"expected_sha"`
 			CreateOnly  bool    `json:"create_only"`
+			ID          string  `json:"id"`
 			Replace     bool    `json:"replace"`
 		}
 		if r.Method != http.MethodGet && r.Body != nil {
@@ -203,8 +206,34 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 				}
 			}
 			answer(200, map[string]any{"status": "ok", "kept": []any{}, "not_kept": map[string]any{"count": 0, "paths": []any{}}})
+		case route == "download":
+			text, there := files[path]
+			if !there {
+				answer(404, map[string]any{"error": "no such file", "code": "file_not_found"})
+				return
+			}
+			w.Header().Set("Content-Type", "application/octet-stream")
+			_, _ = w.Write([]byte(text))
 		case route == "history":
-			answer(200, map[string]any{"status": "ok", "enabled": true, "versions": []any{}})
+			versions := []any{}
+			for id, text := range lab.versions {
+				if path == "/workspace/go.mod" {
+					versions = append(versions, lab.version(id, text))
+				}
+			}
+			answer(200, map[string]any{"status": "ok", "enabled": true, "versions": versions})
+		case strings.HasPrefix(route, "history/") && r.Method == http.MethodGet:
+			id := strings.TrimPrefix(route, "history/")
+			version := lab.version(id, lab.versions[id])
+			version["status"], version["content"] = "ok", lab.versions[id]
+			answer(200, version)
+		case route == "history/restore":
+			if body.ExpectedSha != nil && *body.ExpectedSha != labSha(files["/workspace/go.mod"]) {
+				answer(409, map[string]any{"error": "changed", "code": "file_changed"})
+				return
+			}
+			files["/workspace/go.mod"] = lab.versions[body.ID]
+			answer(200, map[string]any{"status": "ok", "path": "/workspace/go.mod", "sha": labSha(lab.versions[body.ID])})
 		case route == "search":
 			results := []any{}
 			for name, text := range files {
@@ -238,6 +267,10 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 			answer(200, map[string]any{"status": "ok"})
 		}
 	})
+}
+
+func (lab *codeStudioTextLab) version(id, text string) map[string]any {
+	return map[string]any{"id": id, "path": "/workspace/go.mod", "kind": "save", "sha": labSha(text), "size": len(text), "created_at": "2026-12-20T10:00:00Z"}
 }
 
 func (lab *codeStudioTextLab) remote() map[string]any {

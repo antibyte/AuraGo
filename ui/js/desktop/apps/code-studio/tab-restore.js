@@ -92,17 +92,17 @@
 
     async function readTabNow(target, tab) {
         const here = sameWorkspace(target);
-        let read, path, drafts;
+        let read, path, draft;
         do {
             path = tab.path;
-            [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path)), draftsFor(target, 'file', [path])]);
+            ({ read, draft } = await readWithDraft(target, path));
             if (tab.pathMutation) await new Promise(resolve => setTimeout(resolve, 80));
         } while (here() && (tab.pathMutation || tab.path !== path)); // It gets another name just now.
         if (!read || !here() || !target.openTabs.includes(tab) || !tabIsUnread(tab)) return;
         runWithInstance(target, () => {
             const focused = !!tab.waitPage && tab.waitPage === document.activeElement;
-            if (drafts.has(path)) {
-                takeDraft(tab, drafts.get(path));
+            if (draft) {
+                takeDraft(tab, draft);
                 takeDiskState(tab, read);
                 showReplacedTab(tab);
             } else {

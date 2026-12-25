@@ -340,9 +340,19 @@
         return found;
     }
 
+    // A file that is opened: { read, draft }, what is on disk and the unsaved text of last time. That one needs a text to be
+    // compared with, also when the file is usually seen as a picture.
+    async function readWithDraft(target, path) {
+        const [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path)), draftsFor(target, 'file', [path])]);
+        const draft = drafts.get(path);
+        const isView = !!draft && !!read && !!read.problem && read.problem.kind === 'view';
+        return { read: isView ? await readTabFile(target, path, true) : read, draft };
+    }
+
     // The tab has its unsaved text again, with everything a save needs to know about the version it comes from.
     function takeDraft(tab, { draft, text }) {
         tab.problem = null;
+        if (VIEWER.hasSource(tab.path)) tab.asText = true;
         tab.text = state.editorType === 'textarea' ? DOC.plainText(text).text : text;
         tab.saved = null;
         tab.sha = draft.sha;
@@ -374,7 +384,7 @@
         if (!here() || !target.booted) return;
         const tabs = runWithInstance(target, () => Array.from(found.values()).filter(({ draft }) => !state.openTabs.some(tab => tab.path === draft.path && tab.modified)).map(item => {
             let tab = state.openTabs.find(other => other.path === item.draft.path && !isVirtualTab(other));
-            if (tab && tab.view) return null; // It is on screen as it is on disk. The copy waits until it is opened again.
+            if (tab && (tab.view || tab.viewPage)) return null; // It is on screen as it is on disk. The copy waits until it is opened again.
             if (!tab) state.openTabs.push(tab = newFileTab(item.draft.path, ''));
             takeDraft(tab, item);
             return tab;

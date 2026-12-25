@@ -47,7 +47,7 @@
     registerDocSource('disk', async ({ path }) => {
         const label = tr('codeStudio.compareDisk', 'On disk');
         const target = state;
-        const read = await readTabFile(target, path);
+        const read = await readTabFile(target, path, true);
         if (!read || read.gone) return { label, missing: true };
         if (!read.problem) return { text: read.file.content, label };
         if (read.problem.kind === 'binary') return { label, binary: true };

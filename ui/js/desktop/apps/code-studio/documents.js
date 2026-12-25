@@ -39,12 +39,11 @@
             renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(path) }));
             showOpening(true);
         }), OPEN_NOTE_DELAY_MS);
-        const [read, drafts] = await Promise.all([readTabFile(target, path), draftsFor(target, 'file', [path])]);
+        const { read, draft } = await readWithDraft(target, path);
         clearTimeout(note);
         if (isLiveInstance(target) && target.openRequest === request) runWithInstance(target, () => showOpening(false));
         if (!read || !isLiveInstance(target) || target.openRequest !== request) return null;
         return runWithInstance(target, () => {
-            const draft = drafts.get(path);
             if (!draft && (read.gone || (read.problem && read.problem.kind === 'no-file'))) {
                 state.openRequest = null;
                 const kind = !read.gone ? 'no-file' : knownPath(path) ? 'gone' : 'not-here';
