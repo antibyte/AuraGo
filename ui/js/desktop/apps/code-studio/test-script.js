@@ -5,8 +5,8 @@
        prefix   what stands in front of the tool: variables, cross-env, c8
        words    [{ raw, text }], the tool and its arguments. raw is the word as the script has it, with its quotes
        usesPackages   whether before or prefix need the programs of node_modules, which npm finds and a shell does not
-     argumentsOf(tool, words) -> { options: [{ name, raw, value }], places: [raw] }: places is what is no option: files, folders
-       and patterns
+     argumentsOf(tool, words) -> { options: [{ name, raw, value, words }], places: [raw] }: places is what is no option: files,
+       folders and patterns. words are the one or two of the option
    A word stays as the user has written it, so that it means the same to the shell. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
@@ -120,9 +120,10 @@
         const takesValue = new Set(WITH_VALUE[tool]);
         for (let at = 0; at < words.length; at += 1) {
             const { raw, text } = words[at];
+            const own = words.slice(at, at + 2);
             if (!text.startsWith('-')) places.push(raw);
-            else if (takesValue.has(text) && words[at + 1]) options.push({ name: text, raw: `${raw} ${words[at += 1].raw}`, value: words[at].text });
-            else options.push({ name: text.replace(/=[^]*$/, ''), raw, value: text.includes('=') ? text.slice(text.indexOf('=') + 1) : '' });
+            else if (takesValue.has(text) && words[at + 1]) options.push({ name: text, raw: `${raw} ${words[at += 1].raw}`, value: words[at].text, words: own });
+            else options.push({ name: text.replace(/=[^]*$/, ''), raw, value: text.includes('=') ? text.slice(text.indexOf('=') + 1) : '', words: own.slice(0, 1) });
         }
         return { options, places };
     }

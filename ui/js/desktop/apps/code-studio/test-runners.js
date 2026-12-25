@@ -20,6 +20,12 @@
          'around'   the test around the chosen one, because it is a part of it
          'file'     the whole file, 'files' also files whose path contains the chosen one
          'package'  the whole Go package, 'all' everything
+     testParts(runner, project, scope) -> what testCommand() makes its line of, for a debugger that starts the tests itself:
+       { runner, asked, line, parts }, one part for each start. null as there. line is a whole command without single tests
+         Go      { place, pattern }                              the folder of the package, what -run gets
+         Node    { files, pattern, prefix, before: [commands], start, early, options }    in the words of the script "test":
+                 start the tool, early and options [{ name, words: [{ raw, text }] }] in front of and behind --test
+         Python  { tests: [{ file, names }] }                    the classes, the test, and its case at its end: test_a[1-2]
      testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
      testEntryKey(entry) -> what the entries of all runs of a runner have in common
      testUnit(id, file, place) -> what the runner loads or compiles as one piece: the package of Go, else the file. '' for all of it
@@ -211,13 +217,14 @@
             const list = files.filter(file => file.endsWith('.go'));
             if (!list.length) return null;
             if (list.every(file => mine(file).length)) return goCommand(runner, project, { tests: list.flatMap(mine) });
-            return { commands: [`go test -json ${[...new Set(list.map(folderOf))].map(packageWord).join(' ')}`], asked: 'package' };
+            const places = [...new Set(list.map(folderOf))];
+            return { commands: [`go test -json ${places.map(packageWord).join(' ')}`], asked: 'package', parts: places.map(place => ({ place, pattern: '' })) };
         }
         if (!tests) return { commands: ['go test -json ./...'], asked: 'exact' };
         // Go goes down the names one after the other, also through a "/" inside of one.
         const pattern = test => [...test.path, test.name].join('/').split('/').map(name => `^${escapeGo(name)}$`).join('/');
-        const commands = [...groupBy(tests, test => test.place)].map(([dir, some]) => `go test -json -count=1 -run ${shellQuote(some.map(pattern).join('|'))} ${packageWord(dir)}`);
-        return { commands, asked: 'exact' };
+        const parts = [...groupBy(tests, test => test.place)].map(([place, some]) => ({ place, pattern: some.map(pattern).join('|') }));
+        return { commands: parts.map(part => `go test -json -count=1 -run ${shellQuote(part.pattern)} ${packageWord(part.place)}`), asked: 'exact', parts };
     }
 
     /* ---- Node, vitest, jest ---- */
@@ -259,26 +266,33 @@
     const NEVER = ['--watch', '--watchAll', '-w', '--ui', '--open', '--no-watch', '--run', '--test'];
     const isNever = (tool, name) => NEVER.includes(name) && !(tool === 'jest' && name === '-w');
 
+    // What stays of the script "test", in its own words.
+    function scriptParts(tool, script, some) {
+        const isKept = ({ name }) => !isNever(tool, name) && !(some && NOT_FOR_ONE[tool].some(one => name === one || tool !== 'node' && name.startsWith(one + '.')));
+        const test = script.words.findIndex(word => word.text === '--test');
+        const at = tool === 'node' ? 0 : script.words.findIndex(word => new RegExp(`(?:^|/)${tool}(?:\\.[cm]?js)?$`).test(word.text));
+        const { options, places } = argumentsOf(tool, script.words.slice(at + 1));
+        const early = tool === 'node' ? argumentsOf('node', script.words.slice(1, test)).options.length : 0;
+        return { start: script.words.slice(0, at + 1), early: options.slice(0, early).filter(isKept), options: options.slice(early).filter(isKept), places };
+    }
+
+    const rawOf = list => list.map(({ raw }) => raw);
+
     function nodeWords(script, some, names) {
-        const { options, places } = argumentsOf('node', script.words.slice(1));
-        const at = script.words.findIndex(word => word.text === '--test');
-        const early = argumentsOf('node', script.words.slice(1, at)).options.length;
-        const keep = list => list.filter(({ name }) => !isNever('node', name) && !(some && NOT_FOR_ONE.node.includes(name))).map(({ raw }) => raw);
+        const { start, early, options, places } = scriptParts('node', script, some);
         const reporters = options.filter(({ name }) => name === '--test-reporter').length;
         const targets = options.filter(({ name }) => name === '--test-reporter-destination').length;
         const to = '--test-reporter-destination=stdout';
         // Every reporter needs a place to write to, in the same order. Without one of its own the run shows what Node would.
         const own = reporters ? (targets < reporters ? [to] : []) : ['--test-reporter=spec', to];
         const pattern = names ? [`--test-name-pattern=${shellQuote(names)}`] : [];
-        return [script.words[0].raw, ...keep(options.slice(0, early)), '--test', '--test-reporter="$CS_TEST_HELPER"', to, ...keep(options.slice(early)), ...own, ...pattern, ...(some ? some.map(pathWord) : places)];
+        return [...rawOf([...start, ...early]), '--test', '--test-reporter="$CS_TEST_HELPER"', to, ...rawOf(options), ...own, ...pattern, ...(some ? some.map(pathWord) : places)];
     }
 
     function toolWords(tool, script, some, names) {
-        const at = script.words.findIndex(word => new RegExp(`(?:^|/)${tool}(?:\\.[cm]?js)?$`).test(word.text));
-        const { options, places } = argumentsOf(tool, script.words.slice(at + 1));
-        const keep = options.filter(({ name }) => !isNever(tool, name) && !(some && NOT_FOR_ONE[tool].some(one => name === one || name.startsWith(one + '.')))).map(({ raw }) => raw);
+        const { start, options, places } = scriptParts(tool, script, some);
+        const [own, keep] = [start, options].map(rawOf);
         const left = places.filter(raw => !(tool === 'vitest' && ['run', 'watch', 'dev'].includes(raw)));
-        const own = script.words.slice(0, at + 1).map(({ raw }) => raw);
         const pattern = names ? [`--testNamePattern=${shellQuote(names)}`] : [];
         const list = some ? some.map(pathWord) : left;
         if (tool === 'vitest') return [...own, 'run', ...keep, ...pattern, ...list];
@@ -292,13 +306,15 @@
             const words = tool === 'node' ? nodeWords(script, some, names) : ['node -e "$CS_TEST_HELPER"', ...toolWords(tool, script, some, names)];
             return [script.prefix, ...words].filter(Boolean).join(' ');
         };
-        const before = [script.usesPackages ? packagePrograms(project) : '', scriptOf(project, 'pre' + script.name) && script.name ? `${project.manager || 'npm'} run ${shellQuote('pre' + script.name)}` : '', script.before];
+        const first = [scriptOf(project, 'pre' + script.name) && script.name ? `${project.manager || 'npm'} run ${shellQuote('pre' + script.name)}` : '', script.before].filter(Boolean);
+        const before = [script.usesPackages ? packagePrograms(project) : '', ...first];
+        const partOf = (some, pattern) => ({ files: some, pattern, prefix: script.prefix, before: first, ...scriptParts(tool, script, some) });
         // vitest takes a part of a path for the path.
         const alike = list => (tool === 'vitest' && runner.files.some(file => !list.includes(file) && list.some(one => file.toLowerCase().includes(one.toLowerCase()))) ? 'files' : 'exact');
         if (!tests) {
             const some = files && files.filter(file => runner.files.includes(file));
             if (some && !some.length) return null;
-            return { before, commands: [make(some || null)], asked: some ? alike(some) : 'exact' };
+            return { before, commands: [make(some || null)], asked: some ? alike(some) : 'exact', parts: [partOf(some || [], '')] };
         }
         const between = tool === 'vitest' ? '(?: > | )' : ' ';
         const asked = [];
@@ -324,9 +340,9 @@
         // One start for all files is enough when no name of one file means something in another one.
         const together = byFile.flatMap(({ names }) => names);
         const all = byFile.map(({ file }) => file);
-        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, patternOf(together))], asked: worst([...asked, alike(all)]) };
+        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, patternOf(together))], asked: worst([...asked, alike(all)]), parts: [partOf(all, patternOf(together))] };
         byFile.forEach(({ file, some, names }) => asked.push(check(some, names, [file]), alike([file])));
-        return { before, commands: byFile.map(({ file, names }) => make([file], patternOf(names))), asked: worst(asked) };
+        return { before, commands: byFile.map(({ file, names }) => make([file], patternOf(names))), asked: worst(asked), parts: byFile.map(({ file, names }) => partOf([file], patternOf(names))) };
     }
 
     /* ---- Python ---- */
@@ -338,10 +354,10 @@
         if (!tests && !files) return { commands: [start], asked: 'exact' };
         if (!tests) {
             const some = files.filter(file => runner.files.includes(file));
-            return some.length ? { commands: [`${start} ${some.map(pathWord).join(' ')}`], asked: 'exact' } : null;
+            return some.length ? { commands: [`${start} ${some.map(pathWord).join(' ')}`], asked: 'exact', parts: [{ tests: some.map(file => ({ file, names: [] })) }] } : null;
         }
         const asked = [];
-        const ids = tests.map(test => {
+        const chosen = tests.map(test => {
             // subTest: a part of its test.
             const isPart = Number.isInteger(test.groups) && test.groups < test.path.length;
             if (isPart) asked.push('around');
@@ -349,9 +365,10 @@
             const last = names[names.length - 1];
             // The case of a parametrized test stands behind its name: test_a[1-2].
             const isCase = !isPart && names.length > 1 && last.startsWith('[');
-            return [test.file, ...(isCase ? [...names.slice(0, -2), names[names.length - 2] + last] : names)].join('::');
+            return { file: test.file, names: isCase ? [...names.slice(0, -2), names[names.length - 2] + last] : names };
         });
-        return { commands: [`${start} ${[...new Set(ids)].map(pathWord).join(' ')}`], asked: worst(asked) };
+        const ids = chosen.map(({ file, names }) => [file, ...names].join('::'));
+        return { commands: [`${start} ${[...new Set(ids)].map(pathWord).join(' ')}`], asked: worst(asked), parts: [{ tests: chosen }] };
     }
 
     /* ---- Rust ---- */
@@ -457,6 +474,13 @@
         };
     }
 
+    function testParts(runner, project, scope) {
+        const plan = planOf(runner, project, scope);
+        if (!plan) return null;
+        const { commands, asked, parts = [] } = plan;
+        return { runner: runner.id, asked, line: runner.can.one ? '' : joined([], commands), parts };
+    }
+
     function testUnit(id, file, place) {
         if (id === 'go') return typeof place === 'string' ? place : (file || '').split('/').slice(0, -1).join('/');
         return id === 'rust' ? '' : file || place || '';
@@ -472,5 +496,5 @@
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey, testUnit };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testParts, testContextOf, testEntryKey, testUnit };
 });

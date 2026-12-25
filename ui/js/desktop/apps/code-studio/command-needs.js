@@ -2,6 +2,8 @@
    a package.json needs none of the packages.
      packagesOfCommand(line)   'node', 'python' or ''. '' too for everything nobody can tell from here: make, a shell script, another
                                folder, a program that brings its packages along
+     programsOf(line)          the first words of its commands, ['npm', 'go'] for "npm ci && PORT=1 go run .". [] for more than commands
+                               in a row
      compilerOf(line)          'Go' or 'Cargo' when these compile the program first, which can take a minute without a word. Else ''
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioCommandNeeds) and under node. */
 (function (root, factory) {
@@ -90,6 +92,8 @@
         return at < 0 ? [] : words.slice(at);
     }
 
+    function programsOf(line) { return (commandsOf(String(line || '')) || []).map(fromProgram).map(([program]) => program).filter(Boolean); }
+
     function compilerOf(line) {
         const found = (commandsOf(String(line || '')) || []).map(fromProgram).find(([program, first]) => (program === 'go' ? /^(?:run|test|build|install|vet)$/ : program === 'cargo' ? /^(?:run|r|test|t|build|b|check|bench)$/ : /^$/).test(first || '-'));
         return found ? { go: 'Go', cargo: 'Cargo' }[found[0]] : '';
@@ -116,5 +120,5 @@
         return '';
     }
 
-    return { packagesOfCommand, compilerOf };
+    return { packagesOfCommand, compilerOf, programsOf };
 });

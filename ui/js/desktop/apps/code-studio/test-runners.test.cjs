@@ -277,6 +277,30 @@ test('the real Node runs just the test with that name', needsShell, t => {
     assert.deepEqual(fs.readdirSync(dir), ['$(touch made)'], 'nothing was made');
 });
 
+test('the parts of a start are the tests that its command runs', () => {
+    const parts = (files, scope, at = 0) => {
+        const { runners, project } = workspace(files)[0];
+        const found = plain(R.testParts(runners[at], project, scope));
+        const line = R.testCommand(runners[at], project, scope).command;
+        return { ...found, normal: line };
+    };
+    const GO = { 'go.mod': 'module a\n', 'a_test.go': '', 'b/b_test.go': '' };
+    const TESTS = [one('b/b_test.go', 'x (1)', ['TestB'], { place: 'b' }), one('a_test.go', 'TestA', [], { place: '' })];
+    const go = parts(GO, { tests: TESTS });
+    assert.deepEqual([go.runner, go.asked, go.line, go.parts], ['go', 'exact', '', [{ place: 'b', pattern: '^TestB$/^x \\(1\\)$' }, { place: '', pattern: '^TestA$' }]]);
+    go.parts.forEach(({ pattern }) => assert.ok(go.normal.includes(pattern), pattern));
+    assert.deepEqual(parts(GO, { files: ['b/b_test.go'] }).parts, [{ place: 'b', pattern: '' }]);
+    const PY = { 'pyproject.toml': '[tool.pytest.ini_options]\n', 'tests/test_a.py': '' };
+    assert.deepEqual(parts(PY, { tests: [one('tests/test_a.py', '[1-2]', ['TestA', 'test_a'])] }).parts, [{ tests: [{ file: 'tests/test_a.py', names: ['TestA', 'test_a[1-2]'] }] }]);
+    const [first] = parts({ ...script('CI=1 node --import tsx --test --test-timeout 5 --test-only'), 'src/b.test.ts': '' }, { tests: [one('src/b.test.ts', 'a.b')] }).parts;
+    const words = list => list.map(option => option.words.map(({ text }) => text));
+    assert.deepEqual([first.files, first.pattern, first.prefix, first.before, first.start.map(({ text }) => text), words(first.early), words(first.options)],
+        [['src/b.test.ts'], '^(?:a\\.b)$', 'CI=1', [], ['node'], [['--import', 'tsx']], [['--test-timeout', '5']]]);
+    const [jest] = parts(script('tsc && jest --config "a b.js" src'), { files: ['a.test.js'] }).parts;
+    assert.deepEqual([jest.files, jest.before, jest.start.map(({ text }) => text), words(jest.options), jest.places], [['a.test.js'], ['tsc'], ['jest'], [['--config', 'a b.js']], ['src']]);
+    assert.deepEqual([parts(script('mocha'), null).line, parts(script('mocha'), null).parts], ['npm run test', []], 'a tool without single tests has only its command');
+});
+
 test('the ids of the engine are those of the events', () => {
     assert.equal(E.testId('a.js', ['b'], 'c'), '["a.js","b","c"]');
     assert.equal(E.testId('a.js', [], 'c', 2), '["a.js","c"]#2');
