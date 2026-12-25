@@ -37,6 +37,10 @@ func studioGitWatch(t *testing.T) {
 
 const studioGitWatchFolder = "AURAGO_TEST_GIT_WATCH"
 
+// studioGitTyped stands in front of a command that the agent types: its Git is that of the
+// terminal, and studioGitWatch sees only what Code Studio itself runs around it.
+const studioGitTyped = `PATH=${PATH#"$` + studioGitWatchFolder + `:"}; `
+
 // studioGitWatched is the environment of a command of a workspace.
 func studioGitWatched() []string {
 	env := os.Environ()
