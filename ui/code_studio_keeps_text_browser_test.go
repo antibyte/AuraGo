@@ -78,6 +78,62 @@ func TestCodeStudioReplaceKeepsTextOfOtherWindowsBrowser(t *testing.T) {
 	lab.is("the unsaved text is still in window two", `ks.windows()[1].openTabs.some(tab=>tab.modified&&ks.text(1,tab.path).startsWith('in window two '))`)
 }
 
+// The tree of a window does not know every name. Then the server refuses, and the question says the same.
+func TestCodeStudioTakenNameOfTheServerBrowser(t *testing.T) {
+	const path = "/workspace/docs/go.mod"
+	lab := newCodeStudioTextLab(t)
+	lab.second()
+	lab.click(`ks.row(0,'/workspace/docs')`)
+	lab.until("the folder", `ks.row(0,'/workspace/docs/README.md')`)
+	lab.write("local", path, "module docs\n")
+	module := lab.disk("local", "/workspace/go.mod")
+	lab.open(1, path)
+	lab.keys("in window two ")
+	lab.click(`ks.row(0,'/workspace/go.mod')`)
+	lab.is("the first window does not know the name", `!ks.row(0,'/workspace/docs/go.mod')`)
+	lab.do(`ks.row(0,'/workspace/go.mod').focus()`)
+	lab.press(input.ControlLeft, input.KeyX)
+	lab.do(`ks.row(0,'/workspace/docs').focus()`)
+	lab.press(input.ControlLeft, input.KeyV)
+	lab.until("the question about the name", `ks.choice('replace')`)
+	lab.shot("question")
+	if asked := lab.requests("PATCH file"); len(asked) != 1 || lab.disk("local", path) != "module docs\n" {
+		lab.fatal("the server was asked %d times and has %q", len(asked), lab.disk("local", path))
+	}
+	lab.is("it says that the other window has unsaved text", `/other window|anderen Fenster/.test(ks.dialog().innerText)`)
+	lab.is("Enter would not replace anything", `document.activeElement.dataset.choice==='keep'`)
+	lab.click(`ks.choice('replace')`)
+	lab.untilDisk("local", path, module)
+	lab.until("the move to end", `ks.notice(0)`)
+	time.Sleep(400 * time.Millisecond)
+	lab.is("the unsaved text is still in window two", `ks.windows()[1].openTabs.some(tab=>tab.modified&&ks.text(1,tab.path).startsWith('in window two module docs'))`)
+}
+
+// At the start the workspace of last time connects first. Whoever does not wait works in the local one; the answer that
+// comes later changes nothing there.
+func TestCodeStudioStartLeavesTextAloneBrowser(t *testing.T) {
+	lab := newCodeStudioTextLab(t)
+	lab.open(0, "/workspace/go.mod")
+	lab.do(`await ks.command(0,'switchWorkspace','ws-1')`)
+	lab.until("the other workspace", `ks.windows()[0].workspaceId==='ws-1'&&ks.windows()[0].booted`)
+	connect := lab.hold("POST", "/connect")
+	lab.load(lab.page, lab.page.MustInfo().URL)
+	lab.helpers()
+	lab.arrived(connect)
+	lab.shot("waiting")
+	lab.click(`ks.root(0).querySelector('[data-ws-banner-action="local"]')`)
+	lab.until("the local workspace", `ks.windows()[0].workspaceId==='local'&&ks.windows()[0].booted`)
+	lab.open(0, codeStudioReadme)
+	lab.keys("typed at the start ")
+	lab.do(`window.csTabsBefore=ks.windows()[0].openTabs.slice()`)
+	connect.letGo()
+	time.Sleep(1200 * time.Millisecond)
+	lab.is("the window is as it was", `ks.windows()[0].workspaceId==='local'&&ks.text(0,'/workspace/README.md').startsWith('typed at the start # Orbit')
+		&&ks.windows()[0].openTabs.length===csTabsBefore.length&&csTabsBefore.every((tab,index)=>ks.windows()[0].openTabs[index]===tab)`)
+	lab.keys("and later ")
+	lab.is("typing goes on at the same place", `ks.text(0,'/workspace/README.md').startsWith('typed at the start and later # Orbit')`)
+}
+
 func TestCodeStudioDraftSurvivesCrashBrowser(t *testing.T) {
 	lab := newCodeStudioTextLab(t)
 	lab.open(0, codeStudioReadme)

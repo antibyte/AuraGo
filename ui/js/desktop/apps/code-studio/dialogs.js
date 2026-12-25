@@ -53,7 +53,7 @@
                 event.stopPropagation();
                 cancel();
             });
-            const first = wire(box, close);
+            const first = wire(box, close) || box.querySelector('input, [data-cancel], button');
             layer = mountDialogLayer(overlay, () => first);
             if (first && first.select) first.select();
         });

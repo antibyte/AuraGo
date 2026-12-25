@@ -135,7 +135,7 @@
                     }
                 });
                 form.querySelector('[data-cancel]').addEventListener('click', () => close(''));
-                name.focus();
+                return name;
             }
         });
         if (!created || !gitOwnerLive(target, review)) return false;

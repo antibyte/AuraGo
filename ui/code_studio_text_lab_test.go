@@ -90,6 +90,7 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 			Message     string  `json:"message"`
 			ExpectedSha *string `json:"expected_sha"`
 			CreateOnly  bool    `json:"create_only"`
+			Replace     bool    `json:"replace"`
 		}
 		if r.Method != http.MethodGet && r.Body != nil {
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -181,13 +182,20 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 			files[path] = body.Content
 			answer(200, map[string]any{"status": "ok", "path": path, "sha": labSha(body.Content), "size": len(body.Content), "entry": entry(path)})
 		case route == "file" && r.Method == http.MethodPatch:
+			kept := []any{}
+			if _, taken := files[body.NewPath]; taken && !body.Replace {
+				answer(409, map[string]any{"error": "exists", "code": "file_exists", "type": "file"})
+				return
+			} else if taken {
+				kept = append(kept, map[string]any{"path": body.NewPath, "id": "replaced-1"})
+			}
 			for name, text := range files {
 				if rest, inside := strings.CutPrefix(name, body.OldPath); inside && (rest == "" || rest[0] == '/') {
 					delete(files, name)
 					files[body.NewPath+rest] = text
 				}
 			}
-			answer(200, map[string]any{"status": "ok"})
+			answer(200, map[string]any{"status": "ok", "kept": kept, "not_kept": map[string]any{"count": 0, "paths": []any{}}})
 		case route == "file" && r.Method == http.MethodDelete:
 			for name := range files {
 				if rest, inside := strings.CutPrefix(name, path); inside && (rest == "" || rest[0] == '/') {
@@ -354,13 +362,18 @@ func (lab *codeStudioTextLab) shot(name string) {
 // ready waits for the helpers of the lab and for the windows of the page.
 func (lab *codeStudioTextLab) ready(windows int) {
 	lab.t.Helper()
+	lab.helpers()
+	// The computer may have much else to do.
+	lab.do(fmt.Sprintf(`await ks.until(()=>ks.windows().length===%d&&ks.windows().every(w=>w.booted),45000)`, windows))
+}
+
+func (lab *codeStudioTextLab) helpers() {
+	lab.t.Helper()
 	source, err := os.ReadFile("testdata/code-studio-text-lab.js")
 	if err != nil {
 		lab.t.Fatal(err)
 	}
 	lab.page.MustEval(`source=>{(0,eval)(source);}`, string(source))
-	// The computer may have much else to do.
-	lab.do(fmt.Sprintf(`await ks.until(()=>ks.windows().length===%d&&ks.windows().every(w=>w.booted),45000)`, windows))
 }
 
 func (lab *codeStudioTextLab) load(page *rod.Page, url string) {
