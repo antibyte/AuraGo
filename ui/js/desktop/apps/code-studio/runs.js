@@ -5,7 +5,9 @@
     //   findRun(id), activeRuns()
     //   startRun(spec, { first })   { name, kind, command | argv, dir, env, entry, cols, rows } => the run. dir: from the
     //                           workspace on, '' for the root. A refusal is an error with a code for codeText('run', err).
-    //                           first(run) is called before anybody else hears of the run
+    //                           first(run) is called before anybody else hears of the run. When the answer got lost, the list of
+    //                           the server says whether it runs: twins(runs) gets those the browser has started a second time,
+    //                           and the error has the code run_unknown while nobody can say
     //   stopRun(id)             asks for the end and resolves at once, with run.stopping
     //   runEnded(id)            resolves with the run once it is over, or once it could not be stopped (RUNS.isActive(run))
     //   forgetRun(id)           takes an ended run off the list, in every window
@@ -22,13 +24,15 @@
     const RUNS_PATH = '/api/code-studio/runs';
     const RUNS_RETRY_MS = [5000, 15000, 30000];  // while the server does not answer and something may be running
     const RUNS_STOP_LOOK_MS = 3000;              // a stop whose end nobody has told
+    const RUNS_LOST_LOOKS_MS = [150, 900, 2500];  // after a start or a stop whose answer never came
     const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
     const RUNS_OURS_MAX = 64;
+    const LOST = window.CodeStudioLostAnswer;
     const runBooks = new Map();                  // The id of the workspace and its runs
     let runClock = 0;                            // How far the clock of the server is ahead
 
     function runBook(id = state.workspaceId) {
-        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], readAt: 0 });
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], readAt: 0 });
         return runBooks.get(id);
     }
 
@@ -114,7 +118,10 @@
         const runs = fresh.concat(list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)), lost);
         const first = !book.read;
         Object.assign(book, { read: true, trouble: null, tries: 0 });
+        const starts = book.lostStarts.splice(0).map(start => ({ ...start, found: LOST.ownStart(list, start.sent) }));
+        starts.forEach(({ found }) => { if (found) rememberOurRun(found.run.id); });
         changeRuns(id, book, runs, first);
+        starts.forEach(({ found, tell }) => tell(found && found.run));
         runStreamsReturn(id);
     }
 
@@ -152,30 +159,79 @@
 
     /* ---- Starting and ending ---- */
 
-    async function startRun({ dir = '', ...spec }, { first } = {}) {
+    // request: with it the server can tell a start that was sent twice from a second one.
+    async function startRun({ dir = '', ...spec }, { first, twins } = {}) {
         const instance = state;
         const id = instance.workspaceId;
         const ask = requestsOf(instance);
-        const body = JSON.stringify({ ...spec, cwd: projectPath(dir) });
-        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body })).catch(err => {
+        const request = LOST.requestId(crypto.getRandomValues(new Uint8Array(16)));
+        const sent = { ...spec, cwd: projectPath(dir), request };
+        const known = new Set(studioRuns().map(run => run.id));
+        const sentAt = runsNow();
+        let others = [];
+        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body: JSON.stringify(sent) })).catch(async err => {
             // It runs, although the window has turned to another workspace meanwhile.
             if (err.sent && err.answer && err.answer.id) takeRun(id, err.answer);
-            throw err;
+            if (!LOST.isLost(err)) throw err;
+            const found = await findLostStart(ask, { ...sent, known, sentAt });
+            if (!found) throw err;
+            others = found.twins;
+            return found.run;
         });
         rememberOurRun(run.id);
         if (first) runWithInstance(instance, () => first(run));
-        takeRun(id, run);
+        [...others, run].forEach(one => takeRun(id, one));
+        if (others.length && twins) runWithInstance(instance, () => twins(run, others));
         return run;
+    }
+
+    // null: AuraGo has answered, and it does not run. A request can still be on its way when the connection breaks, so the list
+    // is asked more than once.
+    async function findLostStart(ask, sent) {
+        let answered = false;
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            const answer = await ask(() => api(RUNS_PATH)).catch(err => {
+                if (err.code === 'workspace_changed') throw err;
+                return null;
+            });
+            answered = !!answer;
+            const found = answer && LOST.ownStart(answer.runs || [], sent);
+            if (found) return found;
+        }
+        if (answered) return null;
+        throw Object.assign(new Error('Nobody knows whether it runs'), { code: 'run_unknown', sent });
+    }
+
+    // For a start that ended with run_unknown: tell(run) once the list has been read again, with null when it does not run.
+    function awaitLostStart(err, tell) {
+        runBook().lostStarts.push({ sent: err.sent, tell: bind(tell) });
+        lookForRuns(state.workspaceId);
+    }
+
+    // done(run): whether the list says that it has been carried out. Then the lost answer is of no interest any more.
+    async function lookAfterLost(ask, instance, runId, done) {
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            await ask(refreshRuns);
+            if (runWithInstance(instance, runsTrouble)) continue;
+            return done(runWithInstance(instance, () => findRun(runId)));
+        }
+        return false;
     }
 
     async function stopRun(runId) {
         const instance = state;
         const id = instance.workspaceId;
-        const run = await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' })).catch(err => {
+        const ask = requestsOf(instance);
+        const send = () => ask(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' }));
+        const run = await send().catch(async err => {
             if (err.status === 404) lookForRuns(id); // It is off the list, so there is nothing left to stop.
-            throw err;
+            if (!LOST.isLost(err)) throw err;
+            if (await lookAfterLost(ask, instance, runId, found => !found || found.stopping || !RUNS.isActive(found))) return runWithInstance(instance, () => findRun(runId));
+            return send(); // It does no harm to ask for an end twice.
         });
-        takeRun(id, run);
+        if (run) takeRun(id, run);
         return run;
     }
 
@@ -207,8 +263,11 @@
         const run = findRun(runId);
         if (!run) return;
         if (!run.gone) {
-            await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => {
-                if (err.status !== 404) throw err;
+            const ask = requestsOf(instance);
+            const send = () => ask(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => { if (err.status !== 404) throw err; });
+            await send().catch(async err => {
+                if (!LOST.isLost(err)) throw err;
+                if (!await lookAfterLost(ask, instance, runId, found => !found || found.gone)) await send();
             });
         }
         const book = runBook(id);

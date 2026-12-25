@@ -4,9 +4,9 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const M = pureModel('tools-model.js');
-const project = more => ({ dir: 'shop', kinds: ['node'], manifests: ['package.json'], manager: 'pnpm', locks: [], packages: 'missing', environment: '', dependencies: ['vite'], python: null, ...more });
-const python = more => project({ kinds: ['python'], manifests: ['requirements.txt'], manager: '', packages: '', dependencies: ['flask'], ...more });
+const M = pureModel('tools-model.js', 'command-needs.js');
+const project = more => ({ dir: 'shop', kinds: ['node'], manifests: ['package.json'], manager: 'pnpm', locks: [], packages: 'missing', environment: '', dependencies: ['vite'], pythonDependencies: [], python: null, ...more });
+const python = more => project({ kinds: ['python'], manifests: ['requirements.txt'], manager: '', packages: '', dependencies: ['flask'], pythonDependencies: ['flask'], ...more });
 const toml = (...tables) => ({ name: '', scripts: [], dependencies: [], tables });
 const command = (tool, one) => M.remedyFor(tool, { project: one }).command;
 const say = (tool, context) => { const { text, action, command: line } = M.remedyFor(tool, context); return [text.key.replace('codeStudio.', ''), action, line].join(' ').trim(); };
@@ -47,14 +47,14 @@ test('Python: an environment that is there is only emptied when it is known to b
     assert.equal(command('python-packages', python({ environment: 'venv' })), pip + ' && venv/bin/python -m pip install -r requirements.txt');
     assert.equal(say('pytest', { project: python({ environment: 'venv' }) }), `toolPytest install ${pip} && venv/bin/python -m pip install pytest`);
     const broken = python({ environment: '.venv', trouble: { packages: 'python', why: 'python' } });
-    assert.equal(M.missingPackages(broken), 'python');
+    assert.equal(M.lacksPackages(broken, 'python'), true);
     assert.equal(say('python-packages', { project: broken }), 'toolPythonBroken install { .venv/bin/python -m pip --version || .venv/bin/python -m ensurepip || python3 -m venv --clear .venv; }'
         + ' && .venv/bin/python -m pip install -r requirements.txt');
 });
 
 test('pytest does not take the place of the packages of the project', () => {
     assert.equal(command('pytest', python()), 'python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m pip install pytest');
-    assert.equal(command('pytest', python({ dependencies: [] })), 'python3 -m venv .venv && .venv/bin/python -m pip install pytest');
+    assert.equal(command('pytest', python({ pythonDependencies: [] })), 'python3 -m venv .venv && .venv/bin/python -m pip install pytest');
 });
 
 test('what the runs tell: an installation that failed, and an environment that does not start', () => {
@@ -74,15 +74,21 @@ test('what the runs tell: an installation that failed, and an environment that d
     assert.equal(tell(start('.venv/bin/python', 1), start('.venv/bin/python', 127)), '', 'it starts again');
     assert.equal(tell(start('python3', 127), start('.venv/bin/python', 127, 'other')), '');
     const unfinished = python({ environment: '.venv', trouble: { packages: 'python', why: 'unfinished' } });
-    assert.equal(M.missingPackages(unfinished), 'python');
+    assert.equal(M.lacksPackages(unfinished, 'python'), true);
     assert.match(say('python-packages', { project: unfinished }), /^toolUnfinished install \{ .* \|\| python3 -m venv --clear \.venv; \} && /);
     assert.match(say('node-packages', { project: project({ packages: 'installed', trouble: { packages: 'node', why: 'unfinished' } }) }), /^toolUnfinished install pnpm install$/);
     assert.match(say('python-packages', { project: python({ environment: '.venv', trouble: { packages: 'python', why: 'program' } }) }), /^toolPythonProgram install /);
 });
 
 test('what is missing in a project, only when it is certain', () => {
-    assert.deepEqual([project(), project({ packages: '' }), project({ packages: 'installed' }), python(), python({ environment: '.venv' }), python({ dependencies: [] }), null].map(M.missingPackages),
-        ['node', '', '', 'python', '', '', '']);
+    const lacks = one => ['node', 'python'].filter(kind => M.lacksPackages(one, kind)).join(' ');
+    const both = project({ kinds: ['node', 'python', 'go'], pythonDependencies: ['flask'] });
+    assert.deepEqual([project(), project({ packages: '' }), project({ packages: 'installed' }), python(), python({ environment: '.venv' }), python({ pythonDependencies: [] }), both, project({ kinds: ['node', 'python'] }), null].map(lacks),
+        ['node', '', '', 'python', '', '', 'node python', 'node', '']);
+    assert.deepEqual(['npm run dev', 'python3 app.py', 'go run .', 'make', 'sh run.sh'].map(line => M.missingPackages(both, line)), ['node', 'python', '', '', ''], 'a matter of the command');
+    assert.deepEqual([M.missingPackages(project({ packages: 'installed' }), 'npm run dev'), M.missingPackages(project(), 'python3 app.py'), M.missingPackages(null, 'npm run dev')], ['', '', '']);
+    const after = [['make dev', 'vite'], ['sh run.sh', 'flask'], ['./dev.sh', 'vite'], ['make', 'gcc'], ['make', 'go'], ['go run .', 'gcc'], ['makeup', 'vite'], ['npm run dev', 'vite']];
+    assert.deepEqual(after.map(pair => M.packagesOfMissing(both, ...pair)), ['node', 'node', 'node', '', '', '', '', 'node'], 'what make has not found can be one of the packages');
 });
 
 test('Rust: a pinned installer that is checked before it runs, for both kinds of computers', () => {

@@ -376,6 +376,18 @@ func TestCodeStudioPortErrorsBrowser(t *testing.T) {
 		await lab.wait('the line',lab.line);await lab.pause(400);watch.disconnect();lineWatch.disconnect();
 		return {ok:lab.frame()===frame&&!lab.card()&&!drawn.length&&lines.length<=2,card:lab.card(),drawn:drawn.length,lines:lines.length};
 	}`)
+	d.step("a page that lets the desktop do nothing else is taken away", `async()=>{
+		csInner('openPort')(8080,{path:'/storm'});await lab.ready();
+		lab.page('storm');await lab.wait('the card',()=>lab.stage()==='error');
+		return {ok:!lab.frames().length&&lab.steps().join()==='show,tab'&&lab.card().includes(csInner('tr')('codeStudio.portFloodTitle','The page held up the desktop')),card:lab.card(),steps:lab.steps()};
+	}`)
+	opened = pages.count("POST")
+	d.step("and comes back with a click only", `async()=>{
+		csInner('followPorts')(undefined,true);await lab.pause(2600);const stayed=lab.stage()==='error'&&!lab.frames().length;
+		lab.get('[data-port-stage] [data-port-step="show"]').click();await lab.ready();
+		return {ok:stayed&&!lab.card(),stayed,card:lab.card()};
+	}`)
+	d.count(t, "addresses for a page that has flooded the desktop", pages.count("POST")-opened, 1)
 	d.step("codes the page brings with it", `async()=>{
 		const wrong=[];
 		for(const [code,steps] of [['port_https','output'],['port_timeout','retry'],['port_expired','reopen'],['port_connection_lost','retry']]){

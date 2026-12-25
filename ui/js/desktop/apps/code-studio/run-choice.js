@@ -6,7 +6,7 @@
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
-    //   newestRunOf(entry)        the last run of it that the server still knows, or null; the open file has a run for each file
+    //   runKeyOf(entry)           what its runs carry as entry, '' without one; the open file has a run for each file
     //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
 
     const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
@@ -21,8 +21,19 @@
         if (entries && entries.projects === projects && entries.configs === configs && entries.docker === docker) return entries.list;
         const own = Array.from(configs, ([dir, config]) => RUN_CONFIG.ownEntries(config.entries, dir)).flat();
         const found = (projects || []).flatMap(project => RUN_ENTRY_MODEL.detectRunEntries(project, { docker, local: !workspaceIsRemote() }));
-        book.entries = { projects, configs, docker, list: RUN_ENTRY_MODEL.mergeEntries(found, own) };
+        book.entries = { projects, configs, docker, list: nameRunEntries(RUN_ENTRY_MODEL.mergeEntries(found, own)) };
         return book.entries.list;
+    }
+
+    // Two entries of a project that would look the same get a number.
+    function nameRunEntries(entries) {
+        const times = new Map();
+        return entries.map(entry => {
+            const label = entry.isNameless ? tr('codeStudio.nameInvisible', 'No visible name') : entry.label;
+            const key = `${entry.dir}|${label}`;
+            times.set(key, (times.get(key) || 0) + 1);
+            return { ...entry, label: times.get(key) > 1 ? `${label} (${formatNumber(times.get(key))})` : label };
+        });
     }
 
     function runEntries() { return [CURRENT_FILE_ENTRY, ...projectRunEntries()]; }
@@ -48,7 +59,7 @@
         const label = entry.kind === 'app' ? tr('codeStudio.runPublishApp', 'Publish and open') : entry.label;
         const projects = studioProjects();
         const project = projects.find(other => other.dir === entry.dir);
-        return projects.length > 1 && project ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
+        return projects.length > 1 && project ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
     }
 
     function runEntrySign(entry) { return RUN_ENTRY_FILES[entry.kind] || ''; }
@@ -65,16 +76,11 @@
         return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
     }
 
-    function newestRunOf(entry) {
-        const key = runKeyOf(entry);
-        return studioRuns().find(run => RUNS.sameEntry(run, key)) || null;
-    }
-
     function currentFileRun(tab = activeTab()) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
         const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path));
-        return found && { ...found, name: RUNS.cleanLabel(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
+        return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 
     // Docker is worth a question only where a compose file could use it. The local workspace has none.

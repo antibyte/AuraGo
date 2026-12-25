@@ -101,13 +101,16 @@
 .cs-run > button { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 9px; }
 .cs-run > button + button { border-left: 1px solid var(--cs-line); }
 .cs-run > button:hover:not(:disabled) { background: var(--cs-active); }
-.cs-run > button > svg:last-child { flex: none; color: var(--cs-muted); }
+.cs-run > button > svg { flex: none; color: var(--cs-muted); }
 .cs-run-badge { display: grid; min-width: 14px; place-items: center; color: var(--cs-muted); }
 .cs-run-label { max-width: 130px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
-.cs-run > .cs-run-start > svg:last-child { color: var(--cs-success); }
+.cs-run > .cs-run-start > svg { color: var(--cs-success); }
 .cs-run > .cs-run-debug > svg:last-child { color: var(--cs-soft); }
 .cs-run > .cs-run-debug.is-active { background: var(--cs-accent-soft); }
 .cs-run > .cs-run-debug.is-active > svg:last-child { color: var(--cs-accent-ink); }
+/* What Stop ends, where the name in front of it does not say it */
+.cs-run-stop-name { max-width: 110px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+.cs-run-stop:is([data-named="true"], :disabled) > .cs-run-stop-name { display: none; }
 .cs-run > button:disabled { cursor: default; }
 .cs-run > :is(.cs-run-start, .cs-run-debug):disabled > svg { color: var(--cs-faint); }
 
@@ -126,6 +129,9 @@
 .cs-deck[data-level="4"] .cs-run { margin-right: 0; }
 .cs-deck[data-level="4"] .cs-run > button { padding: 0 7px; }
 .cs-deck[data-level="4"] .cs-run-entry { gap: 3px; }
+/* There the name of what is chosen is hidden. One program is named by its button, several by the menu it opens. */
+.cs-deck[data-level="4"] .cs-run-stop:not(:disabled) > .cs-run-stop-name { display: block; max-width: 76px; }
+.cs-deck[data-level="4"] .cs-run-stop[data-several="true"] > .cs-run-stop-name { display: none; }
 
 /* Themes with a global menu bar show the menus there. */
 .desktop-body[data-global-menus="true"] .cs-deck .cs-deck-menus,

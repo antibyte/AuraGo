@@ -21,6 +21,7 @@
 
     function nodeTools(key, util, path, url) {
         const cwd = process.cwd();
+        const counts = { failed: 0 };
         const plain = text => String(text).replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
         const slashes = name => (path.sep === '/' ? name : name.split(path.sep).join('/'));
 
@@ -35,6 +36,7 @@
 
         // One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way.
         function line(event) {
+            if (event.type === 'end' && event.state === 'failed') counts.failed += 1;
             for (let most = 16000; ; most = Math.floor(most / 2)) {
                 const cut = text => (typeof text === 'string' && text.length > most ? text.slice(0, most) + '…' : text);
                 const failure = event.failure && Object.fromEntries(Object.entries(event.failure).map(([name, value]) => [name, cut(value)]));
@@ -93,14 +95,14 @@
             };
         }
 
-        return { cwd, plain, fileOf, line, lineIn, failureOf, counter };
+        return { cwd, plain, fileOf, line, lineIn, failureOf, counter, counts };
     }
 
     /* ---- node --test ---- */
 
     // Results are told at once, with test:complete. That event does not name the group of a test: it is the open test one
     // level above. When several are open, the result waits for test:pass or test:fail, which come in the order of the file.
-    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter }) {
+    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter, counts }) {
         const files = new Map();
         let tests = 0;
         let broken = 0;
@@ -215,7 +217,7 @@
                 if (text) yield text;
             }
             if (!tests && !broken) yield line({ type: 'notice', code: 'no_tests', text: '' });
-            yield line({ type: 'finish' });
+            yield line({ type: 'finish', ...counts });
         };
     }
 
@@ -334,7 +336,7 @@
         };
     }
 
-    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter }, put, done, pattern) {
+    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter, counts }, put, done, pattern) {
         const states = { passed: 'passed', failed: 'failed', pending: 'skipped', skipped: 'skipped', todo: 'skipped', disabled: 'skipped' };
         const files = new Map();
         let isWanted = pattern(null);
@@ -342,7 +344,7 @@
         let broken = 0;
 
         function listOf(file) {
-            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1 });
+            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1, state: '' });
             return files.get(file);
         }
         const identOf = (one, file) => ({ name: one.title, path: one.ancestorTitles, file, line: one.location ? one.location.line : 0 });
@@ -356,11 +358,15 @@
             return failureOf({ message: (from < 0 ? stack : stack.slice(0, from)).replace(/^Error: /, ''), stack, ...(pass === false ? { expected, actual } : {}) }, file);
         }
 
-        function result(ident, one, n) {
+        // again: the same test after a try that failed. What it says now is what counts.
+        function result(ident, one, n, again) {
             const state = states[one.status];
             if (!state || state === 'skipped' && !isWanted([...ident.path, ident.name])) return;
+            const list = listOf(ident.file);
             tests += 1;
-            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
+            if (again && list.state === 'failed') counts.failed -= 1;
+            list.state = state;
+            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), ...(again ? { again } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
         }
 
         return class {
@@ -376,10 +382,10 @@
             onTestCaseResult(test, one) {
                 const ident = identOf(one, fileOf(test.path));
                 const list = listOf(ident.file);
-                // One more try of a test that failed is no second test.
-                if (!(one.invocations > 1)) list.last = list.ends(ident);
+                const again = one.invocations > 1;
+                if (!again) list.last = list.ends(ident);
                 list.told.add(keyOf(ident, list.last));
-                result(ident, one, list.last);
+                result(ident, one, list.last, again);
             }
 
             onTestFileResult(test, all) {
@@ -442,7 +448,7 @@
             fs.writeFileSync(reporter, [
                 ...names.map(name => (isJest ? `const ${name} = require('node:${name}');` : `import * as ${name} from 'node:${name}';`)),
                 `const tools = (${parts.nodeTools})(${JSON.stringify(key)}, util, path, url);`,
-                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, ''), ${parts.namePattern});`,
+                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, String(tools.counts.failed)), ${parts.namePattern});`,
                 isJest ? 'module.exports = reporter;' : 'export default reporter;'
             ].join('\n'));
         }
@@ -467,12 +473,15 @@
             return env;
         }
 
-        // Whether the tool came to its end. A test that ends the process may take the tool with it.
+        // How many tests have failed, null when the tool did not come to its end. A test that ends the process may take the tool
+        // with it.
         function tellReport() {
-            if (fs.existsSync(done)) return true;
+            if (fs.existsSync(done)) return Number(fs.readFileSync(done, 'utf8'));
             let found = null;
-            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return false; }
+            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return null; }
+            let failed = 0;
             for (const { name, status, message, assertionResults = [] } of found.testResults || []) {
+                failed += assertionResults.filter(one => one.status === 'failed').length;
                 for (let at = 0; at === 0 || at < assertionResults.length; at += 20) {
                     const some = assertionResults.slice(at, at + 20).map(one => ({
                         ancestorTitles: one.ancestorTitles, title: one.title, status: one.status, duration: one.duration, location: one.location,
@@ -481,7 +490,7 @@
                     put(tools.line({ type: 'report', name, status, message: tools.plain(message || '').slice(0, 4000), assertionResults: some }));
                 }
             }
-            return true;
+            return failed;
         }
 
         writeReporter();
@@ -497,14 +506,14 @@
             process.exitCode = missing ? 127 : 126;
         });
         tool.on('exit', (code, signal) => {
-            const finished = tellReport();
+            const failed = tellReport();
             remove();
             if (signal) {
                 signals.forEach(name => process.removeAllListeners(name));
                 process.kill(process.pid, signal);
                 return;
             }
-            if (finished) put(tools.line({ type: 'finish' }));
+            if (failed !== null) put(tools.line({ type: 'finish', failed }));
             process.exitCode = code;
         });
     }

@@ -1708,13 +1708,16 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-run > button { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 9px; }
 .cs-run > button + button { border-left: 1px solid var(--cs-line); }
 .cs-run > button:hover:not(:disabled) { background: var(--cs-active); }
-.cs-run > button > svg:last-child { flex: none; color: var(--cs-muted); }
+.cs-run > button > svg { flex: none; color: var(--cs-muted); }
 .cs-run-badge { display: grid; min-width: 14px; place-items: center; color: var(--cs-muted); }
 .cs-run-label { max-width: 130px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
-.cs-run > .cs-run-start > svg:last-child { color: var(--cs-success); }
+.cs-run > .cs-run-start > svg { color: var(--cs-success); }
 .cs-run > .cs-run-debug > svg:last-child { color: var(--cs-soft); }
 .cs-run > .cs-run-debug.is-active { background: var(--cs-accent-soft); }
 .cs-run > .cs-run-debug.is-active > svg:last-child { color: var(--cs-accent-ink); }
+/* What Stop ends, where the name in front of it does not say it */
+.cs-run-stop-name { max-width: 110px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+.cs-run-stop:is([data-named="true"], :disabled) > .cs-run-stop-name { display: none; }
 .cs-run > button:disabled { cursor: default; }
 .cs-run > .cs-run-start:disabled > svg,
 .cs-run > .cs-run-debug:disabled > svg { color: var(--cs-faint); }
@@ -1737,6 +1740,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-deck[data-level="4"] .cs-run { margin-right: 0; }
 .cs-deck[data-level="4"] .cs-run > button { padding: 0 7px; }
 .cs-deck[data-level="4"] .cs-run-entry { gap: 3px; }
+/* There the name of what is chosen is hidden. One program is named by its button, several by the menu it opens. */
+.cs-deck[data-level="4"] .cs-run-stop:not(:disabled) > .cs-run-stop-name { display: block; max-width: 76px; }
+.cs-deck[data-level="4"] .cs-run-stop[data-several="true"] > .cs-run-stop-name { display: none; }
 
 /* Themes with a global menu bar show the menus there. */
 .desktop-body[data-global-menus="true"] .cs-deck .cs-deck-menus,
@@ -4282,6 +4288,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-status-extra { display: none; }
 }
 
+/* Too many words for the bar, see status-fit.js. */
+.cs-status-item[data-is-short] .cs-status-text { display: none; }
+.cs-status-item[data-is-short]::after { content: attr(data-short); }
+.cs-status[data-tight] .cs-status-item[data-status-branch] { flex: 0 1 auto; min-width: 44px; }
+
 @container code-studio (width < 640px) {
     /* On a phone every item has its shortest form, the branch takes what is left, and a message has the bar for itself. */
     .cs-status { gap: 4px; padding: 0 4px; }
@@ -6422,7 +6433,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* ---- The deck ---- */
 .cs-run-dot { width: 7px; height: 7px; margin: 0 3.5px; border-radius: 50%; background: var(--cs-success); }
-.cs-run-dot.is-failed { background: var(--cs-danger); }
+.cs-run-dot.is-failed { border-radius: 1.5px; background: var(--cs-danger); }
+@media (forced-colors: active) { .cs-run-dot.cs-run-dot { background: CanvasText; } }
 .cs-run-badge > .cs-loader { width: 12px; height: 12px; margin: 0 1px; }
 .cs-run-badge > svg:only-child { display: block; }
 .cs-run-count {
@@ -6465,11 +6477,14 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-pick > .cs-menu-lead > .cs-loader { width: 12px; height: 12px; }
 .cs-run-pick > .cs-menu-lead[data-cs-tone="warning"] { color: var(--cs-warning); }
 .cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
-/* The buttons of a row lie over the end of its command while the row is in use, so the commands stay in one column. */
-.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px 0 22px; border-radius: var(--cs-radius-small); background: linear-gradient(to right, transparent, var(--cs-raise-2) 20px); }
+/* The buttons of a row come while it is in use, and its command then ends before them. Without one the commands stand in one column. */
+.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
+.cs-run-row[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 34px; }
+.cs-run-row:not([data-buttons="1"])[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 60px; }
 .cs-run-row:not(:hover, :focus-within) > .cs-run-side { opacity: 0; pointer-events: none; }
 .cs-run-side:has(> [data-key="stop"]) { position: static; padding-left: 0; }
-.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { background: none; opacity: 1; pointer-events: auto; }
+.cs-run-row:has(> .cs-run-side > [data-key="stop"]) > .cs-run-pick.cs-run-pick { padding-right: 10px; }
+.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { opacity: 1; pointer-events: auto; }
 .cs-run-side:empty { display: none; }
 .cs-run-none { padding: 14px 10px; color: var(--cs-muted); text-align: center; }
 
@@ -6500,9 +6515,13 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
 .cs-run-screen > .cs-terminal-host { margin-top: 2px; }
 .cs-run-screen > .cs-terminal-find { top: 32px; }
+/* Lies on the empty screen below its first row. At the lower edge the dock of the desktop can stand in front of it. */
+.cs-run-wait { position: absolute; top: min(68px, 100% - 44px); right: 14px; left: 14px; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; pointer-events: none; }
+.cs-run-wait:empty, .cs-terminal-note:not([hidden]) + .cs-run-wait { display: none; }
 .cs-run-offer { flex: 1; min-width: 0; }
 /* Where the sentence and what can be done do not fit beside each other, the buttons go below it. */
 .cs-run-screen > .cs-terminal-note > .cs-terminal-note-text { flex-basis: 170px; }
+.cs-run-screen > .cs-terminal-note { flex: 0 1 auto; overflow: hidden auto; scrollbar-width: thin; }
 .cs-terminal-note-text + [data-run-action] { margin-left: auto; }
 
 .cs-run-output { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -6564,6 +6583,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-form .is-wrong > .cs-run-dir { border-color: var(--cs-danger); }
 .cs-modal p.cs-run-error { color: var(--cs-danger); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal p.cs-run-hint { display: flex; gap: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-run-kept { display: flex; flex: none; align-items: center; gap: 10px; }
+.cs-run-kept > .cs-run-hint { flex: 1; }
 .cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning); }
 .cs-run-hint > svg { flex: none; margin-top: 1px; }
 .cs-run-env { display: flex; flex-direction: column; gap: 6px; }
@@ -6585,7 +6606,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 @media (pointer: coarse) {
     .cs-run-row { min-height: 44px; }
-    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; background: none; opacity: 1; pointer-events: auto; }
+    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; opacity: 1; pointer-events: auto; }
+    .cs-run-list > .cs-run-row > .cs-run-pick.cs-run-pick { padding-right: 10px; }
     .cs-run-side > .cs-iconbtn { width: 40px; height: 40px; }
     .cs-run-head { min-height: 40px; padding: 2px 6px; }
     .cs-run-head > .cs-iconbtn { width: 38px; height: 36px; }
@@ -6609,6 +6631,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-run-field > .cs-seg { flex-wrap: wrap; align-self: stretch; }
     .cs-run-field > .cs-seg > button { flex: 1 1 auto; }
     .cs-run-form > .cs-modal-actions { flex-wrap: wrap; }
+}
+
+@container code-studio (width < 640px) {
+    /* A long sentence and its button need the room of the command, which stands in the row above too. */
+    .cs-run-screen:has(> .cs-terminal-note[data-is-long]:not([hidden])) > .cs-run-head { display: none; }
 }
 
 /* ui/css/code-studio-tests.css */
@@ -6648,6 +6675,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* Each number has its dot in front of it. What begins a line has it in the edge, which is cut off. */
 .cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; margin-left: -13px; clip-path: inset(0 0 0 13px); color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
 .cs-tests-sum > span { position: relative; padding-left: 13px; }
+.cs-tests-sum > .is-cut { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-tests-sum > span::before { content: "\00b7"; position: absolute; left: 0; width: 13px; color: var(--cs-muted); text-align: center; }
 .cs-result-note > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
 .cs-tests-hints { display: grid; gap: 3px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
@@ -6738,7 +6766,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-result-side > pre { flex: 1; max-height: 230px; padding: 7px 10px; border: 1px solid var(--cs-line); border-left: 2px solid var(--cs-side); border-radius: var(--cs-radius-control); background: var(--cs-raise); color: var(--cs-text); }
 .cs-result-side[data-side="expected"] { --cs-side: var(--cs-success); --cs-side-soft: var(--cs-add-soft); }
 .cs-result-side[data-side="actual"] { --cs-side: var(--cs-danger); --cs-side-soft: var(--cs-del-soft); }
-.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; }
+.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; text-decoration: underline var(--cs-side); text-underline-offset: 3px; }
+@media (forced-colors: active) { .cs-result-side mark { background: Canvas; color: CanvasText; text-decoration: underline 2px CanvasText; } }
 .cs-result-foot { display: flex; align-items: center; gap: 10px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-result-foot > .cs-btn { margin-left: auto; }
 

@@ -242,6 +242,21 @@ func TestCodeStudioCloneEndBrowser(t *testing.T) {
 		const shell=lab.shell();
 		return {ok:say.includes(lab.error('clone','clone_auth_required'))&&focus&&shell.line.includes("'https://git.example.org/acme/orbit.git'")&&!shell.program&&!shell.sent.join('').includes('\r'),say,focus,line:shell.line,program:shell.program};
 	}`)
+	d.runs.program("git clone", csProgram{Steps: []csStep{{After: 50 * time.Millisecond, End: true, Exit: 128, Code: "clone_host_key_changed"}}})
+	d.step("a key that has changed says what to do next: look at it, and only then let go of the old one", `async()=>{
+		await lab.open({clone:true});
+		lab.paste('address','ssh://git@git.example.org:2222/acme/orbit.git');
+		lab.press('clone');
+		await lab.wait('the way out',()=>lab.one('[data-project-action="forget-key"]'));
+		const say=lab.at('address'),steps=[...document.querySelectorAll('[data-project-action]')].map(b=>b.dataset.projectAction).filter(id=>id.endsWith('-key')).join();
+		lab.act('forget-key');
+		await lab.gone();
+		await lab.wait('the command',()=>lab.shell().line.includes('ssh-keygen'));
+		await lab.pause(100);
+		const shell=lab.shell(),{at,text}={at:say,text:csInner('runText')(CodeStudioClone.nextStep('clone_host_key_changed','git@a.b:c').note)};
+		return {ok:at.includes(lab.error('clone','clone_host_key_changed'))&&at.includes(text)&&steps==='host-key,forget-key'&&shell.line.includes("ssh-keygen -R '[git.example.org]:2222'")&&!shell.sent.join('').includes('\r'),say,steps,line:shell.line};
+	}`)
+	d.step("the address of before again", `async()=>{await lab.open({clone:true});lab.paste('address','https://git.example.org/acme/orbit.git');document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await lab.gone();return {ok:true};}`)
 	d.runs.program("git clone", csProgram{Steps: []csStep{{Out: "Receiving objects:  80% (736/921)\r"}}})
 	d.step("the way back holds everything, and this time it goes on in the background", `async()=>{
 		const back=await lab.wait('the way back',()=>[...document.querySelectorAll('.cs-notice button')].find(b=>b.textContent.trim()===lab.tr('codeStudio.cloneGoOn','Back to cloning')));

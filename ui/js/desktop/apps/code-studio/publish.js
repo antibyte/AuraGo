@@ -58,7 +58,7 @@
             } catch (err) {
                 failed = err;
                 if (err.code === 'app_permissions_new') continue;
-                if (!publishAnswerIsLost(err)) throw err;
+                if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
@@ -84,19 +84,13 @@
 
     /* ---- An answer that was lost ---- */
 
-    // The server or a proxy before it was too slow, or the connection broke off. Nobody knows then what has happened.
-    function publishAnswerIsLost(err) {
-        if (err.code === 'workspace_changed') return false;
-        return !err.status || err.code === 'workspace_timeout' || (!err.code && [408, 502, 504].includes(err.status));
-    }
-
     // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
     async function lookWhetherPublished(ask, dir, before, sentAt) {
         const seenAt = publishSeen.get(before.app_id);
         for (const wait of PUBLISH_LOOKS_MS) {
             await new Promise(resolve => setTimeout(resolve, wait));
             const after = await ask(() => readAppReview(dir)).catch(err => {
-                if (publishAnswerIsLost(err)) return null;
+                if (LOST.isLost(err)) return null;
                 throw err;
             });
             if (!after) continue;
@@ -136,7 +130,11 @@
         if (err.code === 'publish_unknown') {
             say(tr('codeStudio.publishUnknown', 'It is not known whether the app was published.'), tr('codeStudio.publishUnknownWhy', 'The connection to AuraGo broke off. Publishing once more does no harm.'), [publishAgain(dir, open)]);
         } else if (err.code === 'app_invalid') {
-            say(codeText('project', err), RUNS.cleanLabel(err.message, 300), [manifestAction(dir)]);
+            const { reason, name, count, size } = err.body || {};
+            const why = RUN_CODES.reasonLabel({ reason, name: RUNS.cleanLabel(name, 80), count, size }, 'app');
+            // Without a reason that is known here, the words of the server stand below our own, and nobody takes them for ours.
+            const words = RUNS.cleanLabel(err.message, 300);
+            say(codeText('project', err), why ? runText(why) : words && tr('codeStudio.publishServerWords', 'AuraGo says: {{text}}', { text: words }), [...(reason === 'app_changed' ? [publishAgain(dir, open)] : []), manifestAction(dir)]);
         } else {
             const denied = err.status === 403 && (!err.code || err.code === 'desktop_scope_required');
             say(tr('codeStudio.publishFailed', 'The app was not published.'), denied ? tr('codeStudio.publishAdmin', 'You need administrator rights for this.') : codeText('project', err),

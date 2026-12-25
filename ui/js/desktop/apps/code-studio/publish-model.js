@@ -28,8 +28,7 @@
         { ids: ['apps:open'], icon: 'external', name: 'apps_open', text: 'Open other apps' },
         { ids: ['notifications'], icon: 'info', name: 'notifications', text: 'Show notifications' }
     ];
-    // What nobody sees, and all kinds of quotation marks. One of them is the apostrophe of a name.
-    const UNSEEN = /[\p{Cf}\p{Cs}\p{DI}]/gu;
+    // All kinds of quotation marks. One of them is the apostrophe of a name.
     const QUOTES = /["\p{Pi}\p{Pf}„‚「」『』〝〞〟｢｣＂]/gu;
     const APOSTROPHE = String.fromCharCode(0x2019);
     const CLOCK_MS = 2500; // How far the clock of the page may be wrong, see noteServerTime() in runs.js.
@@ -59,10 +58,11 @@
         return { ask: added.length > 0 || (isFirst && !asked), isFirst, rows: all.filter(isOpen), known: all.filter(row => !isOpen(row)), agreed };
     }
 
-    // Beside what cleanLabel() takes out: what nobody sees, more than two marks on one letter, which would grow over the lines
-    // around it, and quotation marks, which would seem to end the name where a sentence of the dialog goes on.
+    // Beside what cleanLabel() does: more than two marks on one letter, which would grow over the lines around it, and quotation
+    // marks, which would seem to end the name where a sentence of the dialog goes on. '' for a name nobody can see.
     function plainLine(text) {
-        const line = RUNS.cleanLabel(text, 2000).replace(UNSEEN, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
+        if (RUNS.isNameless(text)) return '';
+        const line = RUNS.cleanLabel(text, 2000).replace(/(\p{M}{2})\p{M}+/gu, '$1')
             .replace(QUOTES, mark => (mark === APOSTROPHE ? mark : "'"));
         return RUNS.cleanLabel(line);
     }

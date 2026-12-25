@@ -10,6 +10,8 @@ code, the format of the parser and the context it gets.
   taken for tests of AuraGo.
 - The key of the event lines is `recorded`. A real run has its own.
 - In `vitest-report` and `jest-report` the tool ran without the reporter of `test-helpers.js`, as an old version would.
+- `go-twin`: the package and its `_test` have a test of the same name. `go-count`: `-count=3`, and one of three runs fails.
+  `rust-members`: two crates of a workspace with a test of the same name.
 - `*-died`: a test ended the process. `*-killed`: a test never ended and the run was stopped from outside.
 - The small projects behind them hold what goes wrong in real ones: names with quotes, `$`, brackets, line breaks and umlauts,
   tests that print what looks like an event, broken files, hooks that fail.

@@ -121,7 +121,7 @@
         return entries.map(item => {
             const whole = /^\/workspace(?:\/|$)/.test(item.cwd);
             const folder = (whole ? item.cwd.slice(10) : item.cwd).replace(/^(?:\.?\/)+|\/+$/g, '');
-            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
+            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), isNameless: RUNS.isNameless(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
         });
     }
 

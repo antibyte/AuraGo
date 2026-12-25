@@ -292,7 +292,7 @@
     //   name          of the module, the package or the app, else of the folder. '' only for a nameless root
     //   manager       'npm', 'pnpm', 'yarn' or 'bun'; '' without package.json
     //   scripts       of package.json: [{ name, command }]
-    //   dependencies  the names from package.json, pyproject.toml and requirements.txt
+    //   dependencies  the names from package.json, pyproject.toml and requirements.txt; pythonDependencies: without the first
     //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject(); module: the whole name in go.mod
     //   packages      of Node: 'none' needed, 'installed', 'missing' or '' when nobody knows
     //   environment   of Python: '.venv', 'venv' or ''
@@ -315,6 +315,7 @@
         const make = manifestsToRead(found).find(name => MANIFESTS.get(name) === 'make');
         const has = name => !!folders && folders.includes(name);
         const last = name => String(name || '').split('/').pop();
+        const pythonDependencies = Array.from(new Set([...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))]));
         const wantsPackages = !!node && (node.dependencies.length > 0 || node.workspaces);
         const repo = foldersAbove(found.dir + '/').find(folder => repositories.includes(folder));
         return {
@@ -322,7 +323,8 @@
             name: [parseGoModule(read('go.mod')), node && last(node.name), cargo && cargo.name, python && python.name, app && typeof app.name === 'string' && app.name, last(found.dir)].find(Boolean) || '',
             manager: found.kinds.includes('node') ? packageManager(pkg, found.locks) : '',
             scripts: node ? node.scripts : [],
-            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))])),
+            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...pythonDependencies])),
+            pythonDependencies,
             targets: make ? makeTargets(read(make)) : [],
             cargo, python, module: goModulePath(read('go.mod')),
             packages: !node ? '' : !wantsPackages ? 'none' : has('node_modules') || above ? 'installed' : folders ? 'missing' : '',

@@ -13,6 +13,7 @@
     const TEST_SCAN = window.CodeStudioTestScan;
     const TEST_EVENTS = window.CodeStudioTestEvents;
     const TEST_MODEL = window.CodeStudioTestModel;
+    const TEST_NOTICES = window.CodeStudioTestNotices;
     const TEST_LANES = 4;                 // requests at a time
     const TEST_SEARCHES_MAX = 300;
     const TEST_READS_MAX = 400;           // files that are read as a whole
@@ -33,7 +34,7 @@
             isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
             drawnAt: 0, drawing: 0, drawTook: 0, names: null,
             // What tests-run.js knows about the runs
-            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
+            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), problems: new Map(), reading: null, replays: []
         };
     }
 
@@ -235,7 +236,8 @@
         const found = TESTS.testProjects(projects, paths, { lines: python });
         book.owners = found.flatMap(({ project, runners }) => runners.map(runner => ({
             key: `${project.dir}|${runner.id}`, dir: project.dir, project, runner, whole: !runner.can.one && !runner.can.file && !runner.can.live,
-            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event)
+            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event),
+            unitOf: ({ file, place }) => TESTS.testUnit(runner.id, file, place)
         })));
         book.files = new Map(book.owners.flatMap(owner => owner.runner.files.map(file => [joinNames(owner.dir, file), owner])));
         const { model } = book;

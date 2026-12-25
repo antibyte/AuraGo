@@ -1,18 +1,17 @@
 /* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to.
    A sentence is a label { key, text, vars } for tr(), as in run-codes.js. The server has the last word: these are its rules
    (code_studio_templates/templates.go, codeStudioNewFolderPath), and ui/code_studio_templates_contract_test.go compares them.
-   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog, behind lost-answer.js)
+   and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioLostAnswer, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (LOST, SERVER) => {
     'use strict';
 
     const NAME_MAX = 49;
-    const FOLDER_MAX = 1024;       // bytes, of the whole path and
-    const PART_MAX = 255;          // of one folder in it
     const STAGE = '.aurago-new';   // The server prepares a new folder in it.
     const APPS = 'Apps';
 
@@ -100,25 +99,15 @@
 
     /* ---- Folders ---- */
 
-    // UTF-8, which is what the server and the disk count.
-    function bytesOf(text) {
-        let bytes = 0;
-        for (const sign of text) {
-            const code = sign.codePointAt(0);
-            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-        }
-        return bytes;
-    }
-
     // The folder below the workspace as the server reads it, or null when it refuses it.
     function folderOf(raw) {
         const text = String(raw || '').trim().replaceAll('\\', '/');
-        if (!text || bytesOf(text) > FOLDER_MAX || /\p{Cc}/u.test(text)) return null;
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.folder || /\p{Cc}/u.test(text)) return null;
         const parts = text.split('/');
         if (parts.includes('..')) return null;
         const folders = parts.filter(part => part && part !== '.');
         if (text.startsWith('/') && folders.shift() !== 'workspace') return null;
-        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || bytesOf(part) > PART_MAX)) return null;
+        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || SERVER.bytesOf(part) > SERVER.LIMITS.part)) return null;
         return folders.join('/');
     }
 
@@ -157,7 +146,7 @@
 
     // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
     function isUnsure(err) {
-        return !!err && (err.code === 'workspace_timeout' || !!(err.body && err.body.may_have_changed) || (!err.status && !err.code));
+        return LOST.isLost(err) || !!(err && err.body && err.body.may_have_changed);
     }
 
     return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };

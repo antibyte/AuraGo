@@ -1,13 +1,13 @@
 /* What there is to say about a run: whether it lasts, how it ended and what can be done about it. Texts are labels
    { key, text, vars } for tr(); vars can hold labels and numbers, runText() of run-words.js makes one sentence of it. Pure
-   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js) and under node
+   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js and hidden-signs.js) and under node
    (run-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRunCodes);
+    const api = factory(root && root.CodeStudioRunCodes, root && root.CodeStudioHiddenSigns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRuns = api;
-})(typeof window !== 'undefined' ? window : null, CODES => {
+})(typeof window !== 'undefined' ? window : null, (CODES, SIGNS) => {
     'use strict';
 
     const SECOND = 1000;
@@ -20,19 +20,30 @@
     // One word that a shell reads as it stands, whatever is in it.
     function shellQuote(text) { return "'" + String(text == null ? '' : text).replaceAll("'", "'\"'\"'") + "'"; }
 
-    // A name from a manifest, a program or a server as one short line. Characters that nobody sees could turn it around or
-    // hide a part of it.
+    // A name from a manifest, a program or a server as one short line. Signs that nobody sees could turn it around or hide a part
+    // of it, so each of them is a point there (hidden-signs.js).
     function cleanLabel(text, max = 60) {
-        const line = String(text == null ? '' : text).slice(0, 4096).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
-            .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+        const all = String(text == null ? '' : text).slice(0, 4096).replace(/[\t\n\v\f\r\x85\u2028\u2029]+/g, ' ');
+        const line = (/^[ -~]*$/.test(all) ? all : SIGNS.mark(all).text).replace(/\s+/g, ' ').trim();
         const signs = Array.from(line);
         return signs.length > max ? signs.slice(0, max - 1).join('').trimEnd() + '…' : signs.join('');
     }
+
+    // A name that is there and that nobody can see.
+    function isNameless(text) { return !!text && !SIGNS.without(text).trim(); }
 
     function isActive(run) { return !!run && run.state === 'running'; }
 
     // Processes that outlived the run, or could not be looked for.
     function isIncomplete(run) { return !!run && (run.reason_code === 'stop_incomplete' || !!(run.left && run.left.count > 0)); }
+
+    // It has ended as far as the server knows, but something of it may go on, with its port and its files.
+    const SURELY_ENDED = ['exit_unknown', 'server_shutdown', 'container_stopped', 'container_not_running', 'container_changed'];
+    function mayGoOn(run) {
+        if (!run || isActive(run)) return false;
+        const code = String(run.reason_code || '');
+        return isIncomplete(run) || /connection_lost$/.test(code) || (run.state === 'lost' && !SURELY_ENDED.includes(code));
+    }
 
     // The run belongs to this entry. key: entryKey() of run-entries.js.
     function sameEntry(run, key) { return !!run && !!key && run.kind !== 'clone' && run.entry === key; }
@@ -86,8 +97,7 @@
         return /^[\w./@+-]+$/.test(program) ? program : '';
     }
 
-    // Why something is left, and what happens with it. Only a run that still counts as running can be stopped again: the
-    // server looks after the rest of an ended one when the next program starts.
+    // Why something is left. A run that still counts as running can be stopped again, an ended one when the server says so.
     function leftDetail(run) {
         const count = run.left && Number(run.left.count) || 0;
         if (!count) return label('runLeftUnknown', 'Whether everything has ended could not be checked.');
@@ -138,7 +148,7 @@
     // What to do about a code beside starting again. A code that is not here gets that.
     const CODE_ACTIONS = {
         access_revoked: [], connection_lost: ['reconnect', 'again'], ssh_connection_lost: ['reconnect', 'again'], cwd_not_found: ['entry', 'again'], command_not_found: ['tools', 'again'],
-        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: ['entry'], invalid_kind: ['entry']
+        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: [], invalid_kind: []
     };
     const NO_FAILURE = ['access_revoked', 'server_shutdown', 'container_stopped', 'container_not_running', 'time_limit', 'clone_stopped'];
 
@@ -158,6 +168,14 @@
     //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
     function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
         if (isActive(run)) return { detail: null, ...runningView(run, now) };
+        const view = endedView(run, now, { memoryMB, say });
+        if (!mayGoOn(run)) return view;
+        // It could only be started beside what is left, and that is for the user to say.
+        if (run.stopping) return { ...view, tone: '', icon: 'loading', word: label('runEndingRest', 'What is left is being ended…'), detail: null, actions: [] };
+        return { ...view, actions: [...(run.left && run.left.can_end ? ['end-rest'] : []), ...view.actions.map(id => (['again', 'retry'].includes(id) ? 'anyway' : id))] };
+    }
+
+    function endedView(run, now, { memoryMB, say }) {
         const took = lasted(run, now);
         const code = String(run.reason_code || '');
         const known = codeWord(run, code);
@@ -184,5 +202,5 @@
         return { state: run.state === 'stopped' ? 'stopped' : 'lost', tone: 'warning', icon: 'warning', word: label('runEndedSomehow', 'The program is no longer running'), detail: detail || label('runReasonLog', 'The log of AuraGo names the reason.'), actions: ['again'] };
     }
 
-    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isActive, isIncomplete, programOf };
+    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isNameless, isActive, isIncomplete, mayGoOn, programOf };
 });

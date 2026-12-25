@@ -101,7 +101,7 @@
             ...(run ? [
                 { type: 'separator' },
                 { icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(run.id, { focus: true }) },
-                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
+                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: shownName(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
             ] : [])
         ];
     }

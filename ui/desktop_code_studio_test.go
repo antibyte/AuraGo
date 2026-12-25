@@ -69,7 +69,7 @@ func TestDesktopCodeStudioRunsBelongToTheServer(t *testing.T) {
 	}
 	// Ctrl+C is still what ends a program that somebody has typed into a shell.
 	terminal := readDesktopAssetText(t, "js/desktop/apps/code-studio/terminal.js")
-	for _, want := range []string{"function writeTerminalBytes(", "function stopTerminalRun()", "new Uint8Array([0x03])"} {
+	for _, want := range []string{"function writeTerminalBytes(", "function stopTerminalRun(", "new Uint8Array([0x03])"} {
 		if !strings.Contains(terminal, want) {
 			t.Errorf("Code Studio terminal misses %q", want)
 		}

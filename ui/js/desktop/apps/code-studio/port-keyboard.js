@@ -218,5 +218,5 @@
         book.set(key, times);
         if (!PORTS.takenTooOften(times)) return;
         book.delete(key);
-        holdPortPage(page);
+        holdPortPage(page, 'port_keyboard');
     }

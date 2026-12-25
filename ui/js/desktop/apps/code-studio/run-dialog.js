@@ -2,6 +2,8 @@
     //   openRunEntryDialog(entry, { field, reason })   an entry of runEntries(), or null for a new one. field: 'name', 'command',
     //                                   'dir' or 'env' gets the keyboard, and reason stands below it: why the last start failed
     //   canEditEntry(entry)             the open file and "Publish and open" are no entries of a file
+    // What was typed and not saved is there again the next time, until it is saved or thrown away by hand. Only this page knows it,
+    // because the values of variables can be secrets.
     // It writes through changeRunConfig() of run-config-file.js: only this one entry, into the file as it is at that moment.
 
     const RUN_FORM_FIELDS = ['name', 'command', 'dir', 'env'];
@@ -25,11 +27,12 @@
             showNotice({ text: trouble.text, detail: tr('codeStudio.runConfigFirst', 'Entries can be changed here again once the file is in order.'), tone: 'danger', actions: [trouble.action] });
             return;
         }
-        const kept = instance.runFormKept && instance.runFormKept.key === (entry ? RUN_ENTRY_MODEL.entryKey(entry) : '') ? instance.runFormKept.draft : null;
-        instance.runFormKept = null;
+        const drafts = instance.runDrafts || (instance.runDrafts = new Map());
+        const key = `${instance.workspaceId}|${entry ? RUN_ENTRY_MODEL.entryKey(entry) : ''}`;
+        const kept = drafts.get(key) || null;
         const found = RUN_START.draftOf(entry, home);
-        found.name = RUNS.cleanLabel(found.name, 200);
-        const form = { instance, entry, own, home, before: own ? entry.entry : null, draft: kept || found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
+        found.name = RUNS.cleanLabel(window.CodeStudioHiddenSigns.without(found.name), 200); // What the form saves has no hidden signs.
+        const form = { instance, entry, own, home, before: kept ? kept.before : own ? entry.entry : null, id: kept ? kept.id : '', kept, forget: () => drafts.delete(key), draft: kept ? kept.draft : found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
         const answer = askForRun(() => openStudioDialog({
             tag: 'form', className: 'cs-run-form', cancelValue: null, markup: runFormMarkup(form),
             wire(box, close) {
@@ -42,17 +45,21 @@
         if (form.box.contains(activeElement) && activeElement.value) activeElement.setSelectionRange(activeElement.value.length, activeElement.value.length);
         const saved = await answer;
         form.closed = true;
+        const typed = readRunForm(form);
+        if (saved || form.dropped || JSON.stringify(typed) === form.first) form.forget();
+        else drafts.set(key, { draft: typed, before: form.before, id: form.id });
         if (saved && isLiveInstance(instance)) runWithInstance(instance, () => { if (saved.done) saved.done(); });
     }
 
     /* ---- What it looks like ---- */
 
-    function runFormMarkup({ entry, own, draft }) {
+    function runFormMarkup({ entry, own, draft, kept }) {
         const field = (name, label, control, more = '') => `<div class="cs-run-field" data-run-field="${name}"><label for="cs-run-f-${name}">${esc(label)}</label>${control(`id="cs-run-f-${name}" name="${name}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cs-run-e-${name}"`)}
                 <p class="cs-run-error" id="cs-run-e-${name}" data-run-error hidden></p>${more}</div>`;
         const choice = (name, label, options) => `<div class="cs-run-field is-choice"><span class="cs-run-name" id="cs-run-l-${name}">${esc(label)}</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-run-l-${name}" data-run-choice="${name}">${options.map(([id, text]) => `<button type="button" role="radio" data-value="${id}" aria-checked="${draft[name] === id}" tabindex="${draft[name] === id ? 0 : -1}">${esc(text)}</button>`).join('')}</div></div>`;
         const folders = tr('codeStudio.runFolders', 'Folders of the projects');
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(!entry ? tr('codeStudio.runFormNew', 'New launch entry') : own ? tr('codeStudio.runFormEdit', 'Edit launch entry') : tr('codeStudio.runFormAdapt', 'Adapt launch entry'))}</h2>
+            ${kept ? `<div class="cs-run-kept"><p class="cs-run-hint">${esc(tr('codeStudio.runFormKept', 'This is what you typed last time. It is not saved yet.'))}</p><button type="button" class="cs-btn is-small" data-run-drop>${esc(tr('codeStudio.discard', 'Discard'))}</button></div>` : ''}
             <div class="cs-run-fields cs-scroll">
                 ${entry && !own ? `<p class="cs-run-hint">${esc(tr('codeStudio.runFormCopy', '“{{name}}” was found in the project. Your version is saved beside it, and the project stays as it is.', { name: runEntryLabel(entry) }))}</p>` : ''}
                 ${field('name', tr('codeStudio.runFormName', 'Name'), attrs => `<input class="cs-field" ${attrs} maxlength="200" value="${esc(draft.name)}">`)}
@@ -123,6 +130,7 @@
             const button = event.target.closest('button');
             if (!button || form.busy) return;
             if (button.matches('[data-cancel]')) form.close(null);
+            else if (button.matches('[data-run-drop]')) dropRunForm(form);
             else if (button.matches('[data-run-delete]')) deleteRunForm(form);
             else if (button.matches('[data-run-add]')) {
                 addRunFormRow(form).querySelector('input').focus();
@@ -159,6 +167,13 @@
         if (wanted && reason) setRunFormError(part(`[data-run-field="${wanted}"]`), reason);
         if (wanted === 'env') return part('[data-env-value]') || part('[data-run-add]');
         return wanted ? part(`[name="${wanted}"]`) : form.entry ? command : part('[name="name"]');
+    }
+
+    // The form as it is without the draft: empty, or the entry of the file.
+    function dropRunForm(form) {
+        form.dropped = true;
+        form.close(null);
+        requestAnimationFrame(bindInstance(form.instance, () => openRunEntryDialog(form.entry)));
     }
 
     function chooseInRunForm(form, button) {
@@ -329,8 +344,10 @@
                 if (next && !form.closed) next();
                 if (!done) return;
                 // Given up while the server was writing: it is saved all the same, and the list shows it.
-                if (form.closed) done();
-                else form.close({ done });
+                if (form.closed) {
+                    form.forget();
+                    done();
+                } else form.close({ done });
             });
         } catch (err) {
             if (err.code === 'workspace_changed') return;
@@ -394,11 +411,9 @@
 
     // Nothing was written. The reason stands in the dialog, or somebody has to decide.
     function refuseRunForm(form, result, home) {
-        const { instance, entry } = form;
+        const { instance } = form;
         const openFileInstead = line => ({
             label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => {
-                // What was typed is there again when the dialog is opened the next time.
-                instance.runFormKept = { key: entry ? RUN_ENTRY_MODEL.entryKey(entry) : '', draft: readRunForm(form) };
                 form.close(null);
                 openRunConfig(home, line);
             }
@@ -434,6 +449,7 @@
                 saveRunForm(form, { force: true });
                 return;
             }
+            form.dropped = true;
             form.close(null);
             refreshProjects({ wait: true }).then(() => runWithInstance(instance, () => {
                 const key = RUN_ENTRY_MODEL.entryKey(form.entry);

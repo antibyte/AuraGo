@@ -21,8 +21,8 @@
 
     /* ---- Addresses ---- */
 
-    // The names of the computer itself, as URL() writes them.
-    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{0,2}:[0-9a-f]{1,4}\])$/;
+    // The names of the computer itself, as URL() writes them. 127.0.0.1 and 0.0.0.0 can also stand in an IPv6 address.
+    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::(?:ffff:(?:7f[0-9a-f]{2}|0)|7f[0-9a-f]{2}):[0-9a-f]{1,4}\])$/;
 
     function parsed(text, base) {
         try { return new URL(text, base); } catch (_) { return null; } // its message can hold the address
@@ -45,10 +45,10 @@
     }
 
     // The path of a page as the server takes it (codeStudioPortStart), or null for what is no path: an address, a way out of the
-    // page, a line break. A missing first slash is added, so "admin" is "/admin".
+    // page, a line break, half a character. A missing first slash is added, so "admin" is "/admin".
     function pagePath(text) {
         const typed = String(text == null ? '' : text);
-        if (/[\x00-\x1f\x7f]/.test(typed)) return null;
+        if (/[\x00-\x1f\x7f\p{Cs}]/u.test(typed)) return null;
         const path = typed.trim();
         if (!path) return '/';
         if (path.includes('\\') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;

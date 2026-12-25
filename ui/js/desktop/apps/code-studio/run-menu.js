@@ -65,7 +65,7 @@
         const groups = new Map();
         projectRunEntries().forEach(entry => {
             const project = projects.find(other => other.dir === entry.dir);
-            const name = projects.length > 1 && project ? RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) : '';
+            const name = projects.length > 1 && project ? shownName(PROJECTS.projectLabel(project, projects)) : '';
             if (!wanted(name, entry.label, entry.command)) return;
             if (!groups.has(name)) groups.set(name, []);
             groups.get(name).push(runMenuEntry(entry, selected, name));
@@ -193,6 +193,7 @@
             setAttribute(button, 'aria-label', action.label);
             setAttribute(button, 'aria-disabled', action.disabled ? 'true' : null);
         });
+        setAttribute(row, 'data-buttons', (item.side || []).length || null);
         return undefined;
     }
 

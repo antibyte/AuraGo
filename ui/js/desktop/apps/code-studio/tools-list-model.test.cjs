@@ -4,11 +4,11 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const L = pureModel('tools-list-model.js', 'tools-model.js');
-const { TOOLS } = pureModel('tools-model.js');
+const L = pureModel('tools-list-model.js', 'command-needs.js', 'tools-model.js');
+const { TOOLS } = pureModel('tools-model.js', 'command-needs.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 const IMAGE = 'ghcr.io/antibyte/aurago-code-studio:latest';
-const project = more => ({ dir: 'shop', kinds: ['node'], manager: 'npm', packages: 'missing', environment: '', dependencies: ['vite'], ...more });
+const project = more => ({ dir: 'shop', kinds: ['node'], manager: 'npm', packages: 'missing', environment: '', dependencies: ['vite'], pythonDependencies: [], ...more });
 const marks = needs => plain(needs.map(need => need.id + { true: '+', false: '-', null: '?' }[need.there]));
 const all = value => Object.fromEntries(Object.keys(TOOLS).map(id => [id, value]));
 
@@ -16,9 +16,9 @@ test('what a project needs: its programs first, then its packages', () => {
     assert.deepEqual(marks(L.needsOf(project(), { node: true, npm: true })), ['node+', 'npm+', 'packages-']);
     assert.deepEqual(marks(L.needsOf(project({ manager: 'bun', packages: 'installed' }), { node: true, bun: false })), ['node+', 'bun-', 'packages+']);
     assert.deepEqual(marks(L.needsOf(project({ kinds: ['go', 'make'], packages: '', dependencies: [] }), { go: true })), ['go+', 'make?'], 'what nobody knows is not called missing');
-    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '' }), { python3: true })), ['python3+', 'packages-']);
-    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv' }), { python3: true })), ['python3+', 'packages+']);
-    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv', trouble: { packages: 'python', why: 'python' } }), { python3: true })), ['python3+', 'packages-']);
+    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', pythonDependencies: ['flask'] }), { python3: true })), ['python3+', 'packages-']);
+    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv', pythonDependencies: ['flask'] }), { python3: true })), ['python3+', 'packages+']);
+    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv', pythonDependencies: ['flask'], trouble: { packages: 'python', why: 'python' } }), { python3: true })), ['python3+', 'packages-']);
     assert.deepEqual(marks(L.needsOf(project({ kinds: ['rust', 'wasbas', 'compose'], packages: '' }), { cargo: false, wasbas_dev: true, docker: false })), ['cargo-', 'wasbas_dev+', 'docker-']);
     assert.deepEqual(marks(L.needsOf(project({ packages: 'none', dependencies: [] }), {})), ['node?', 'npm?']);
     assert.deepEqual([marks(L.needsOf(project({ kinds: ['app'], packages: '', dependencies: [] }), {})), marks(L.needsOf(null, {}))], [[], []]);

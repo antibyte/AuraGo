@@ -58,6 +58,7 @@
             'use-clean': () => tr('codeStudio.cloneUseClean', 'Use it without the password'),
             'sign-in': () => tr('codeStudio.cloneSignIn', 'Sign in in the terminal'),
             'host-key': () => tr('codeStudio.cloneCheckKey', 'Check in the terminal'),
+            'forget-key': () => tr('codeStudio.cloneForgetKey', 'Remove the old key in the terminal'),
             default: () => tr('codeStudio.cloneTakeDefault', 'Take the default branch'),
             settings: () => tr('codeStudio.aiDesktopSettings', 'Open the settings'),
             retry: () => tr('codeStudio.tryAgain', 'Try again')
@@ -82,7 +83,7 @@
                 go();
             } else if (step === 'retry') go();
             else if (step === 'settings') openConfigPage('virtual_desktop');
-            else prepareCloneCommand(step === 'sign-in' ? CLONE.signInCommand(addressNow(), RUNS.shellQuote) : CLONE.hostKeyCommand(addressNow(), RUNS.shellQuote));
+            else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
         }
 
         // The command stands in the terminal and waits for Enter. The way back is offered beside it.

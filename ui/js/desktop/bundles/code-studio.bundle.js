@@ -1381,6 +1381,51 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/lost-answer.js */
+/* A request whose answer never came. The server may have carried it out all the same, so "it did not work" would be a guess: who
+   sent it looks first at what the server has now.
+     isLost(err)                 nobody knows whether it was carried out: the connection broke off, something between here and
+                                 AuraGo has given up waiting, or the answer was cut off. False for every refusal
+     requestId(bytes)            the name of one start, from 16 random bytes. A server that knows it gives the same run for it
+                                 when the browser or the user sends the start again
+     ownStart(runs, sent)        the runs of the list that this start has made: { run, twins }, or null. sent: { request, known,
+                                 kind, entry, command, cwd, sentAt }, known: a Set of the ids that were there before, sentAt: the
+                                 time of the server. twins: started by the same request, because the browser has sent it twice
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioLostAnswer) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioLostAnswer = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const GAVE_UP = [408, 502, 504];                      // a proxy, without a word of AuraGo
+    const UNKNOWN = ['workspace_timeout', 'answer_unreadable'];
+    const CLOCK_MS = 3000;                                // so much can lie between the clocks of the page and the server
+
+    function isLost(err) {
+        if (!err || err.name === 'AbortError') return false;
+        return err.code ? UNKNOWN.includes(err.code) : !err.status || GAVE_UP.includes(err.status);
+    }
+
+    function requestId(bytes) { return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''); }
+
+    const isActive = run => ['starting', 'running'].includes(run.state);
+
+    function ownStart(runs, { request, known, kind, entry = '', command = '', cwd = '', sentAt }) {
+        const sameStart = run => run.kind === kind && String(run.entry || '') === String(entry || '') && (!command || !run.command || run.command === command) && (!cwd || !run.cwd || run.cwd === cwd);
+        const mine = runs.filter(run => !known.has(run.id) && (run.request ? run.request === request : sameStart(run) && !(Date.parse(run.started_at) < sentAt - CLOCK_MS)));
+        if (!mine.length) return null;
+        // The first one that lives has taken the port. Any other could only fail because of it.
+        const [run, ...twins] = mine.sort((a, b) => isActive(b) - isActive(a) || Date.parse(a.started_at) - Date.parse(b.started_at));
+        return { run, twins };
+    }
+
+    return { isLost, requestId, ownStart };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/api.js */
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
     // names the repository inside the workspace when it is not the workspace root itself. apiLines() reads an answer while
@@ -41983,6 +42028,96 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/server-limits.js */
+/* What the server takes at most, and how it counts: UTF-8, where a letter can have four bytes. The forms say with these numbers what
+   would be refused.
+     LIMITS         command, env, input, address, folder, part (one folder of a path) in bytes; variables, entry in pieces and signs
+     bytesOf(text)  how long a text is for the server
+     envBytes(env)  the same for all variables of a program: { NAME: value }
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioLimits) and under node (server-limits.test.cjs,
+   which compares the numbers with the source of the server). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioLimits = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const LIMITS = Object.freeze({ command: 100 << 10, env: 32 << 10, variables: 50, entry: 200, input: 64 << 10, address: 2048, folder: 1024, part: 255 });
+
+    function bytesOf(text) {
+        let bytes = 0;
+        for (const sign of String(text)) {
+            const code = sign.codePointAt(0);
+            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        }
+        return bytes;
+    }
+
+    // Each variable is NAME=value with a sign at its end.
+    function envBytes(env) { return Object.entries(env || {}).reduce((sum, [name, value]) => sum + bytesOf(name) + bytesOf(value) + 2, 0); }
+
+    return { LIMITS, bytesOf, envBytes };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/fingerprint.js */
+/* SHA-256 of a text, for what must not be mistaken for something else: a command a user has agreed to, the key of an entry.
+   crypto.subtle is missing on a page without https, and a short checksum would let a project prepare two texts with the same
+   one. Runs in the code-studio bundle (window.CodeStudioFingerprint) and under node (run-start-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioFingerprint = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const ROUND = [];
+    const START = [];
+    for (let number = 2; ROUND.length < 64; number += 1) {
+        let prime = true;
+        for (let divisor = 2; divisor * divisor <= number; divisor += 1) if (number % divisor === 0) prime = false;
+        if (!prime) continue;
+        const part = root => { const value = number ** (1 / root); return ((value - Math.floor(value)) * 0x100000000) | 0; };
+        if (START.length < 8) START.push(part(2));
+        ROUND.push(part(3));
+    }
+
+    function sha256(text) {
+        const bytes = new TextEncoder().encode(text);
+        const size = ((bytes.length + 72) >> 6) << 6;
+        const data = new Uint8Array(size);
+        data.set(bytes);
+        data[bytes.length] = 0x80;
+        const view = new DataView(data.buffer);
+        view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000));
+        view.setUint32(size - 4, (bytes.length << 3) >>> 0);
+        const turn = (value, by) => (value >>> by) | (value << (32 - by));
+        const hash = START.slice();
+        const words = new Int32Array(64);
+        for (let at = 0; at < size; at += 64) {
+            for (let i = 0; i < 16; i += 1) words[i] = view.getInt32(at + i * 4);
+            for (let i = 16; i < 64; i += 1) {
+                const [a, b] = [words[i - 15], words[i - 2]];
+                words[i] = (words[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + words[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10))) | 0;
+            }
+            let [a, b, c, d, e, f, g, h] = hash;
+            for (let i = 0; i < 64; i += 1) {
+                const first = (h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + words[i]) | 0;
+                const second = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+                [h, g, f, e, d, c, b, a] = [g, f, e, (d + first) | 0, c, b, a, (first + second) | 0];
+            }
+            [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
+        }
+        return hash.map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    return { sha256 };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/hidden-signs-view.js */
     // Signs that nobody sees, on the page: a point in the place of each, and the point says what it is. The rule for what they are
     // is in hidden-signs.js. For every text of a model, a project or a server that is shown for what it says.
@@ -47360,11 +47495,14 @@
         };
     }
 
-    // Stop is there while something runs, before the others, so that they keep their place. A run on the screen has its own.
+    // Stop is there while something runs in the shell on the screen, before the others, so that they keep their place. A run on
+    // the screen has its own, and one that is not there is stopped where its name stands.
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
+        const shell = activeTerminalItem() ? null : activeTerminalSession();
+        const busyShell = canWrite() && shell && terminalIsBusy(shell) ? shell : null;
         return [
-            somethingCanStop() && !RUNS.isActive(shownRun()) && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
+            busyShell && { id: 'stop', icon: 'stop', title: tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: terminalName(busyShell) }), run: () => stopTerminalRun(busyShell) },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
@@ -47607,8 +47745,7 @@
         syncTerminalRun();
     }
 
-    function stopTerminalRun() {
-        const session = state && state.runSession;
+    function stopTerminalRun(session = state && state.runSession) {
         if (!session) return;
         if (session.waiting.length) {
             session.waiting = [];
@@ -47636,14 +47773,22 @@
         syncTerminalRun();
         emit('run-start', { session, command: session.activity.command });
         clearTimeout(session.runTimer);
-        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) renderTerminal(); }), TERMINAL_SHOW_RUN_MS);
+        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) drawTerminalRun(); }), TERMINAL_SHOW_RUN_MS);
     }
 
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        renderTerminal();
+        drawTerminalRun();
     }
+
+    function drawTerminalRun() {
+        renderTerminal();
+        renderDeckState();
+    }
+
+    // Long enough to be worth a button in the deck.
+    function shellRunLasts(session) { return !!session && terminalIsBusy(session) && performance.now() - (session.startedAt || Infinity) >= TERMINAL_SHOW_RUN_MS; }
 
     // The screen draws later than the data comes in, so the prompt is looked for when it has drawn and nothing follows.
     function terminalOutput(session, data) {
@@ -64458,6 +64603,26 @@
             workspace_unavailable: 'The workspace did not answer.',
             app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
         },
+        // The reason that comes with app_invalid: what the author of a desktop app has to put right.
+        app: {
+            manifest_missing: 'The app needs a file manifest.json.',
+            manifest_unusual: 'manifest.json must be a normal file.',
+            manifest_large: 'manifest.json is larger than {{size}} KB.',
+            manifest_json: 'manifest.json is not valid JSON.',
+            id_invalid: 'The id in manifest.json needs 2 to 64 lowercase letters, digits, hyphens or underscores.',
+            id_differs: 'The id in manifest.json must be the name of the folder: {{name}}.',
+            name_missing: 'manifest.json has no name for the app.',
+            permission_unknown: 'manifest.json asks for a permission that does not exist: {{name}}.',
+            icon_unknown: 'The icon in manifest.json does not exist.',
+            runtime_unknown: 'The runtime in manifest.json must be {{name}}.',
+            entry_outside: 'The entry in manifest.json must be a file in the folder of the app.',
+            entry_missing: 'The start page {{name}} does not exist or is empty.',
+            folder_missing: 'There is no folder Apps/{{name}} on the desktop.',
+            folder_full: 'The folder of the app has more than {{count}} entries. Move what does not belong to the app to another place.',
+            app_large: 'The app has more than {{count}} files or {{size}} MB.',
+            file_large: '{{name}} is larger than {{size}} MB.',
+            app_changed: 'The app was changed while it was being read. Publish it again.'
+        },
         clone: {
             clone_url_invalid: 'Use an https or ssh address, or user@host:path.',
             clone_credentials_in_url: 'The address must not contain a password or token. Save the login with Git in the terminal of the workspace, then clone without it.',
@@ -64521,21 +64686,30 @@
         return found ? { key: `codeStudio.${found}Error_${name}`, text: TEXTS[found][name], vars } : null;
     }
 
-    return { AREAS, codeLabel, codesOf: area => Object.keys(TEXTS[area]) };
+    // The same for a reason that comes with facts: { reason, name, count, size }. null too when a fact is missing that the sentence
+    // needs.
+    function reasonLabel(body, area) {
+        const { reason, name = '', count = 0, size = 0 } = body || {};
+        const vars = { name: String(name), count: Number(count) || 0, size: Number(size) || 0 };
+        const found = codeLabel(reason, area, vars);
+        return found && Array.from(found.text.matchAll(/\{\{(\w+)\}\}/g)).every(([, needed]) => vars[needed]) ? found : null;
+    }
+
+    return { AREAS, codeLabel, reasonLabel, codesOf: area => Object.keys(TEXTS[area]) };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/run-model.js */
 /* What there is to say about a run: whether it lasts, how it ended and what can be done about it. Texts are labels
    { key, text, vars } for tr(); vars can hold labels and numbers, runText() of run-words.js makes one sentence of it. Pure
-   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js) and under node
+   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js and hidden-signs.js) and under node
    (run-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRunCodes);
+    const api = factory(root && root.CodeStudioRunCodes, root && root.CodeStudioHiddenSigns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRuns = api;
-})(typeof window !== 'undefined' ? window : null, CODES => {
+})(typeof window !== 'undefined' ? window : null, (CODES, SIGNS) => {
     'use strict';
 
     const SECOND = 1000;
@@ -64548,19 +64722,30 @@
     // One word that a shell reads as it stands, whatever is in it.
     function shellQuote(text) { return "'" + String(text == null ? '' : text).replaceAll("'", "'\"'\"'") + "'"; }
 
-    // A name from a manifest, a program or a server as one short line. Characters that nobody sees could turn it around or
-    // hide a part of it.
+    // A name from a manifest, a program or a server as one short line. Signs that nobody sees could turn it around or hide a part
+    // of it, so each of them is a point there (hidden-signs.js).
     function cleanLabel(text, max = 60) {
-        const line = String(text == null ? '' : text).slice(0, 4096).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
-            .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+        const all = String(text == null ? '' : text).slice(0, 4096).replace(/[\t\n\v\f\r\x85\u2028\u2029]+/g, ' ');
+        const line = (/^[ -~]*$/.test(all) ? all : SIGNS.mark(all).text).replace(/\s+/g, ' ').trim();
         const signs = Array.from(line);
         return signs.length > max ? signs.slice(0, max - 1).join('').trimEnd() + '…' : signs.join('');
     }
+
+    // A name that is there and that nobody can see.
+    function isNameless(text) { return !!text && !SIGNS.without(text).trim(); }
 
     function isActive(run) { return !!run && run.state === 'running'; }
 
     // Processes that outlived the run, or could not be looked for.
     function isIncomplete(run) { return !!run && (run.reason_code === 'stop_incomplete' || !!(run.left && run.left.count > 0)); }
+
+    // It has ended as far as the server knows, but something of it may go on, with its port and its files.
+    const SURELY_ENDED = ['exit_unknown', 'server_shutdown', 'container_stopped', 'container_not_running', 'container_changed'];
+    function mayGoOn(run) {
+        if (!run || isActive(run)) return false;
+        const code = String(run.reason_code || '');
+        return isIncomplete(run) || /connection_lost$/.test(code) || (run.state === 'lost' && !SURELY_ENDED.includes(code));
+    }
 
     // The run belongs to this entry. key: entryKey() of run-entries.js.
     function sameEntry(run, key) { return !!run && !!key && run.kind !== 'clone' && run.entry === key; }
@@ -64614,8 +64799,7 @@
         return /^[\w./@+-]+$/.test(program) ? program : '';
     }
 
-    // Why something is left, and what happens with it. Only a run that still counts as running can be stopped again: the
-    // server looks after the rest of an ended one when the next program starts.
+    // Why something is left. A run that still counts as running can be stopped again, an ended one when the server says so.
     function leftDetail(run) {
         const count = run.left && Number(run.left.count) || 0;
         if (!count) return label('runLeftUnknown', 'Whether everything has ended could not be checked.');
@@ -64666,7 +64850,7 @@
     // What to do about a code beside starting again. A code that is not here gets that.
     const CODE_ACTIONS = {
         access_revoked: [], connection_lost: ['reconnect', 'again'], ssh_connection_lost: ['reconnect', 'again'], cwd_not_found: ['entry', 'again'], command_not_found: ['tools', 'again'],
-        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: ['entry'], invalid_kind: ['entry']
+        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: [], invalid_kind: []
     };
     const NO_FAILURE = ['access_revoked', 'server_shutdown', 'container_stopped', 'container_not_running', 'time_limit', 'clone_stopped'];
 
@@ -64686,6 +64870,14 @@
     //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
     function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
         if (isActive(run)) return { detail: null, ...runningView(run, now) };
+        const view = endedView(run, now, { memoryMB, say });
+        if (!mayGoOn(run)) return view;
+        // It could only be started beside what is left, and that is for the user to say.
+        if (run.stopping) return { ...view, tone: '', icon: 'loading', word: label('runEndingRest', 'What is left is being ended…'), detail: null, actions: [] };
+        return { ...view, actions: [...(run.left && run.left.can_end ? ['end-rest'] : []), ...view.actions.map(id => (['again', 'retry'].includes(id) ? 'anyway' : id))] };
+    }
+
+    function endedView(run, now, { memoryMB, say }) {
         const took = lasted(run, now);
         const code = String(run.reason_code || '');
         const known = codeWord(run, code);
@@ -64712,7 +64904,54 @@
         return { state: run.state === 'stopped' ? 'stopped' : 'lost', tone: 'warning', icon: 'warning', word: label('runEndedSomehow', 'The program is no longer running'), detail: detail || label('runReasonLog', 'The log of AuraGo names the reason.'), actions: ['again'] };
     }
 
-    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isActive, isIncomplete, programOf };
+    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isNameless, isActive, isIncomplete, mayGoOn, programOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-target-model.js */
+/* Which run is meant by "Stop", "Restart" and F5, and which one the name in the deck stands for. Every one of them asks here, so
+   that nothing ends but what the deck names.
+     ownRun(runs, key, seen)   the run of an entry: of those that go on the one on the screen, else the newest; else the last one
+     meantRuns({ runs, key, seen }) => { deck, stop, restart, isNamed }
+       runs     the runs of the workspace, the newest first, without those nobody has asked for
+       key      of the chosen entry, see entryKey() in run-entries.js
+       seen     the id of the run that is really on the screen: with a closed dock there is none
+       deck     the run the name in the deck stands for, or null
+       stop     what Stop ends, or null
+       restart  what "Restart" means, or null
+       isNamed  the name of the chosen entry says already which one Stop ends. Otherwise the button has to say it
+   The chosen entry comes first. Only while it does not run, the run on the screen is meant, and then the newest. A run that is
+   being stopped keeps its place until it has ended: a second click must not go to the next one.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRunTarget, behind run-model.js) and under
+   node (run-target-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioRuns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunTarget = api;
+})(typeof window !== 'undefined' ? window : null, RUNS => {
+    'use strict';
+
+    const { isActive, sameEntry } = RUNS;
+
+    // Of several the one somebody looks at.
+    function among(runs, seen) { return runs.find(run => run.id === seen) || runs[0] || null; }
+
+    function ownRun(runs, key, seen) {
+        const own = runs.filter(run => sameEntry(run, key));
+        return among(own.filter(isActive), seen) || own[0] || null;
+    }
+
+    function meantRuns({ runs, key = '', seen = '' }) {
+        const active = runs.filter(isActive);
+        const deck = ownRun(runs, key, seen);
+        const meant = isActive(deck) ? deck : among(active, seen);
+        const stop = meant && !meant.stopping ? meant : null;
+        const isNamed = !stop || (stop === deck && active.filter(run => sameEntry(run, key)).length < 2);
+        return { deck, stop, restart: meant ? stop : runs.find(run => run.id === seen) || deck, isNamed };
+    }
+
+    return { ownRun, meantRuns };
 });
 
 ;
@@ -64720,6 +64959,7 @@
     // The words for runs: labels of the models run-model.js and run-codes.js as sentences in the language of the user.
     //   runText(label)          a label { key, text, vars }; its vars can be labels and numbers. '' for null
     //   runActionText(id)       what a button says for an action of runView()
+    //   shownName(text, max)    the name of a run, an entry, a project or a test: RUNS.cleanLabel(), and words for one nobody can see
     //   codeText(area, err)     what went wrong with a project, a clone, a port or a run: err is an error of api() or a code.
     //                           The words of the area win over the ones errorText() has for everything else.
 
@@ -64733,12 +64973,26 @@
         return label.key ? tr(label.key, label.text, vars) : label.text;
     }
 
+    function shownName(text, max) { return RUNS.isNameless(text) ? tr('codeStudio.nameInvisible', 'No visible name') : RUNS.cleanLabel(text, max); }
+
+    const RUN_QUIET_MS = 10000;
+
+    // What to say of a program from which nothing has come for a while: { text, title }, else null. The clock beside it goes on.
+    function quietRunWords(run) {
+        if (!RUNS.isActive(run) || run.stopping || !(RUNS.lasted(run, runsNow()) >= RUN_QUIET_MS)) return null;
+        const tool = window.CodeStudioCommandNeeds.compilerOf(runCommandText(run));
+        const text = tool ? tr('codeStudio.runQuietCompiles', 'No output yet, {{tool}} compiles first', { tool }) : tr('codeStudio.runQuiet', 'No output yet');
+        return { text, title: tool ? tr('codeStudio.runQuietWhy', 'No output yet. {{tool}} compiles the program before it starts it. The first time this can take a minute or longer.', { tool }) : text + '.' };
+    }
+
     function runActionText(id) {
         switch (id) {
             case 'stop': return tr('codeStudio.stop', 'Stop');
             case 'stop-again': return tr('codeStudio.runStopAgain', 'Stop again');
             case 'restart': return tr('codeStudio.runRestart', 'Restart');
             case 'again': return tr('codeStudio.runAgain', 'Start again');
+            case 'anyway': return tr('codeStudio.missingAnyway', 'Start anyway');
+            case 'end-rest': return tr('codeStudio.runEndRest', 'End the rest');
             case 'retry': return tr('codeStudio.tryAgain', 'Try again');
             case 'reconnect': return tr('codeStudio.workspaceReconnect', 'Reconnect');
             case 'fix': return tr('codeStudio.runFix', 'Fix with Aura');
@@ -65055,7 +65309,7 @@
     //   name          of the module, the package or the app, else of the folder. '' only for a nameless root
     //   manager       'npm', 'pnpm', 'yarn' or 'bun'; '' without package.json
     //   scripts       of package.json: [{ name, command }]
-    //   dependencies  the names from package.json, pyproject.toml and requirements.txt
+    //   dependencies  the names from package.json, pyproject.toml and requirements.txt; pythonDependencies: without the first
     //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject(); module: the whole name in go.mod
     //   packages      of Node: 'none' needed, 'installed', 'missing' or '' when nobody knows
     //   environment   of Python: '.venv', 'venv' or ''
@@ -65078,6 +65332,7 @@
         const make = manifestsToRead(found).find(name => MANIFESTS.get(name) === 'make');
         const has = name => !!folders && folders.includes(name);
         const last = name => String(name || '').split('/').pop();
+        const pythonDependencies = Array.from(new Set([...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))]));
         const wantsPackages = !!node && (node.dependencies.length > 0 || node.workspaces);
         const repo = foldersAbove(found.dir + '/').find(folder => repositories.includes(folder));
         return {
@@ -65085,7 +65340,8 @@
             name: [parseGoModule(read('go.mod')), node && last(node.name), cargo && cargo.name, python && python.name, app && typeof app.name === 'string' && app.name, last(found.dir)].find(Boolean) || '',
             manager: found.kinds.includes('node') ? packageManager(pkg, found.locks) : '',
             scripts: node ? node.scripts : [],
-            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))])),
+            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...pythonDependencies])),
+            pythonDependencies,
             targets: make ? makeTargets(read(make)) : [],
             cargo, python, module: goModulePath(read('go.mod')),
             packages: !node ? '' : !wantsPackages ? 'none' : has('node_modules') || above ? 'installed' : folders ? 'missing' : '',
@@ -65119,13 +65375,13 @@
    under node (run-entries.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioFingerprint);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunEntries = api;
-})(typeof window !== 'undefined' ? window : null, RUNS => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, FINGERPRINT) => {
     'use strict';
 
-    const { shellQuote, cleanLabel } = RUNS;
+    const { shellQuote, cleanLabel, isNameless } = RUNS;
 
     // npm runs these by itself; starting them by hand is never what the user wants from a run menu.
     const LIFECYCLE = ['install', 'preinstall', 'postinstall', 'prepare', 'preprepare', 'postprepare', 'prepublish', 'prepublishOnly',
@@ -65145,16 +65401,16 @@
     // The same for a file, seen from the folder the command runs in.
     function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
 
-    function entry(kind, name, command, label) { return { id: kind + ':' + name, kind, label: cleanLabel(label === undefined ? name : label), command }; }
+    // isNameless: the name is there and nobody can see it.
+    function entry(kind, name, command, label = name) { return { id: kind + ':' + name, kind, label: cleanLabel(label), command, ...(isNameless(label) ? { isNameless: true } : {}) }; }
 
-    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters.
+    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters without
+    // control characters. For any other key its fingerprint stands, with the kind of the entry and no name behind it, so it is
+    // never the key of another one.
     function entryKey(item) {
         if (!item) return '';
         const key = `${item.dir || ''}|${item.id}`;
-        if (key.length <= MAX_KEY) return key;
-        let hash = 0;
-        for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) | 0;
-        return `${key.slice(0, MAX_KEY - 12)}~${(hash >>> 0).toString(36)}`;
+        return key.length <= MAX_KEY && !/[\u0000-\u001f\u007f-\u009f]/.test(key) ? key : `~${FINGERPRINT.sha256(key)}|${String(item.id).split(':')[0]}:`;
     }
 
     // Earlier versions knew only the root and stored "npm:dev" for "|npm:dev".
@@ -65221,9 +65477,10 @@
         ].flatMap(entries => entries.slice(0, MAX_PER_SOURCE)).filter(item => !seen.has(item.id) && seen.add(item.id)).map(item => ({ dir: project.dir, ...item }));
     }
 
-    // own: what the user has written down comes first and takes the place of a found entry that does the same.
+    // own: what the user has written down comes first and takes the place of a found entry that does the same. With variables of
+    // its own it does something else, and both are there.
     function mergeEntries(detected, own) {
-        const taken = new Set((own || []).map(item => `${item.cwd || ''}|${item.command}`));
+        const taken = new Set((own || []).filter(item => !Object.keys(item.env || {}).length).map(item => `${item.cwd || ''}|${item.command}`));
         return [...(own || []), ...(detected || []).filter(item => item.kind === 'app' || !taken.has(`${item.dir}|${item.command}`))];
     }
 
@@ -65386,7 +65643,7 @@
         return entries.map(item => {
             const whole = /^\/workspace(?:\/|$)/.test(item.cwd);
             const folder = (whole ? item.cwd.slice(10) : item.cwd).replace(/^(?:\.?\/)+|\/+$/g, '');
-            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
+            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), isNameless: RUNS.isNameless(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
         });
     }
 
@@ -65399,6 +65656,7 @@
 /* ui/js/desktop/apps/code-studio/run-start-model.js */
 /* The rules before a program starts, and what the dialog for an own entry checks and writes:
      startPrint()                      the fingerprint a user has agreed to: command, folder and environment
+     withoutPrint()                    the same with what the project says about its packages
      looksLikeWork()                   whether starting again would throw a long calculation away
      missingProgram()                  which program a run did not find
      draftOf(), checkDraft(), itemOfDraft(), changeConfig()   the dialog and the file .code-studio/run.json
@@ -65406,73 +65664,35 @@
    (window.CodeStudioRunStart, behind run-config.js) and under node (run-start-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig, root && root.CodeStudioLimits, root && root.CodeStudioFingerprint);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunStart = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG, SERVER, FINGERPRINT) => {
     'use strict';
 
     const LONG_MS = 10 * 60 * 1000;
-    // The limits of the server, so that the field can say it before the start fails.
-    const MAX_COMMAND = 100 * 1024;
-    const MAX_ENV = 50;
-    const MAX_ENV_BYTES = 32 * 1024;
+    const { LIMITS, bytesOf, envBytes } = SERVER;
+    const { sha256 } = FINGERPRINT;
     const MAX_ENTRIES = 200;
     const NUL = String.fromCharCode(0);
     const ROOT = '/workspace';
 
     /* ---- What the user has agreed to ---- */
 
-    // SHA-256. crypto.subtle is missing on a page without https, and a short checksum would let a project prepare two
-    // commands with the same one.
-    const ROUND = [];
-    const START = [];
-    for (let number = 2; ROUND.length < 64; number += 1) {
-        let prime = true;
-        for (let divisor = 2; divisor * divisor <= number; divisor += 1) if (number % divisor === 0) prime = false;
-        if (!prime) continue;
-        const part = root => { const value = number ** (1 / root); return ((value - Math.floor(value)) * 0x100000000) | 0; };
-        if (START.length < 8) START.push(part(2));
-        ROUND.push(part(3));
-    }
-
-    function sha256(text) {
-        const bytes = new TextEncoder().encode(text);
-        const size = ((bytes.length + 72) >> 6) << 6;
-        const data = new Uint8Array(size);
-        data.set(bytes);
-        data[bytes.length] = 0x80;
-        const view = new DataView(data.buffer);
-        view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000));
-        view.setUint32(size - 4, (bytes.length << 3) >>> 0);
-        const turn = (value, by) => (value >>> by) | (value << (32 - by));
-        const hash = START.slice();
-        const words = new Int32Array(64);
-        for (let at = 0; at < size; at += 64) {
-            for (let i = 0; i < 16; i += 1) words[i] = view.getInt32(at + i * 4);
-            for (let i = 16; i < 64; i += 1) {
-                const [a, b] = [words[i - 15], words[i - 2]];
-                words[i] = (words[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + words[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10))) | 0;
-            }
-            let [a, b, c, d, e, f, g, h] = hash;
-            for (let i = 0; i < 64; i += 1) {
-                const first = (h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + words[i]) | 0;
-                const second = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-                [h, g, f, e, d, c, b, a] = [g, f, e, (d + first) | 0, c, b, a, (first + second) | 0];
-            }
-            [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
-        }
-        return hash.map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
-    }
-
     // spec: { command, dir, env } as startRun() takes it. What the entry is called and what happens afterwards changes nothing.
     function startPrint({ command, dir, env }) {
         return sha256(JSON.stringify([String(command), String(dir || ''), Object.keys(env || {}).sort().map(name => [name, String(env[name])])]));
     }
 
+    // What an entry was started as without its packages. Another command or other files of the project may need them.
+    function withoutPrint(spec, project) {
+        const { manager = '', locks = [], scripts = [], dependencies = [], trouble = null } = project || {};
+        return sha256(JSON.stringify([startPrint(spec), manager, locks, scripts.map(({ name, command }) => [name, command]), dependencies, trouble && trouble.why]));
+    }
+
     // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
-    // this page has made itself. entryKey() cuts a long key, and what was cut off could have been the sign of an own one.
-    function isOwnKey(key) { return /\|own:/.test(String(key || '')) || String(key || '').length >= 188; }
+    // this page has made itself. entryKey() keeps the kind, also of a long key.
+    function isOwnKey(key) { return /\|own:/.test(String(key || '')); }
 
     /* ---- What runs already, and what is missing ---- */
 
@@ -65529,14 +65749,13 @@
     // => { name, command, dir, env, rows }, codes or '': rows has one for each variable, env is about all of them.
     function checkDraft(draft, { others = [], folder = '' } = {}) {
         const same = text => RUNS.cleanLabel(text, 200).toLocaleLowerCase();
-        const bytes = text => new TextEncoder().encode(text).length;
         const used = draft.env.filter(row => row.name.trim() || row.value);
         const names = used.map(row => row.name.trim());
         return {
             name: same(draft.name) && others.some(other => same(other) === same(draft.name)) ? 'taken' : '',
-            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytes(draft.command) > MAX_COMMAND ? 'long' : '',
+            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytesOf(draft.command) > LIMITS.command ? 'long' : '',
             dir: folder === null ? 'outside' : folder.includes(NUL) ? 'missing' : '',
-            env: used.length > MAX_ENV ? 'many' : used.reduce((sum, row) => sum + bytes(row.name.trim()) + bytes(row.value) + 1, 0) > MAX_ENV_BYTES ? 'long' : '',
+            env: used.length > LIMITS.variables ? 'many' : used.reduce((sum, row) => sum + envBytes({ [row.name.trim()]: row.value }), 0) > LIMITS.env ? 'long' : '',
             rows: draft.env.map(row => {
                 const name = row.name.trim();
                 if (!name) return row.value ? 'nameless' : '';
@@ -65625,7 +65844,7 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, startPrint, withoutPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });
 
 ;
@@ -65860,6 +66079,129 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/command-needs.js */
+/* What a command line needs or does before its program says a word. A project can be several things at once, and a Go program beside
+   a package.json needs none of the packages.
+     packagesOfCommand(line)   'node', 'python' or ''. '' too for everything nobody can tell from here: make, a shell script, another
+                               folder, a program that brings its packages along
+     compilerOf(line)          'Go' or 'Cargo' when these compile the program first, which can take a minute without a word. Else ''
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioCommandNeeds) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioCommandNeeds = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const BEFORE = ['env', 'exec', 'time', 'nohup', 'cross-env'];    // They start what stands behind them.
+    const NPM_RUNS = ['run', 'run-script', 'rum', 'urn', 'start', 'restart', 'stop', 'test', 'tst', 't', 'exec', 'x', 'dlx'];
+    // Words of pnpm, yarn and bun that are no script. Everything else there is the name of one.
+    const MANAGER_WORDS = ['install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'upgrade', 'init', 'create', 'config', 'cache', 'store', 'link', 'unlink', 'why', 'list', 'ls', 'outdated', 'audit', 'info', 'pm', 'set', 'help', 'login', 'publish', 'pack', 'import', 'dlx', 'env'];
+    const NODE_VALUES = ['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions', '--env-file', '--title'];
+    const PYTHON_VALUES = ['-W', '-X', '--check-hash-based-pycs'];
+    const PYTHON_OWN = ['venv', 'pip', 'ensurepip', 'http.server', 'json.tool', 'compileall', 'py_compile', 'zipfile', 'tarfile', 'calendar', 'site', 'sysconfig', 'platform'];
+    const PYTHON_PROGRAMS = ['pytest', 'uvicorn', 'gunicorn', 'hypercorn', 'flask', 'fastapi', 'streamlit', 'celery', 'django-admin', 'jupyter', 'tox', 'nox'];
+
+    // The commands of a line, each as its words: [[word, ...], ...]. null when more than that stands in it.
+    function commandsOf(line) {
+        const commands = [[]];
+        let word = null;
+        let quote = '';
+        const end = () => {
+            if (word !== null) commands[commands.length - 1].push(word);
+            word = null;
+        };
+        for (let at = 0; at < line.length; at += 1) {
+            const sign = line[at];
+            if (quote) {
+                if (sign === quote) quote = '';
+                else word += sign === '\\' && quote === '"' && at + 1 < line.length ? line[at += 1] : sign;
+            } else if (sign === "'" || sign === '"') {
+                quote = sign;
+                word = word || '';
+            } else if (sign === '\\' && at + 1 < line.length) word = (word || '') + line[at += 1];
+            else if (/[();`{}]/.test(sign) && sign !== ';' && !(sign === '{' && line[at - 1] === '$') && word === null) return null;
+            else if (/[;&|\n]/.test(sign)) {
+                end();
+                if (commands[commands.length - 1].length) commands.push([]);
+            } else if (/\s/.test(sign)) end();
+            else word = (word || '') + sign;
+        }
+        end();
+        return commands.filter(words => words.length);
+    }
+
+    const isOutside = path => /^(?:\/|~|\.\.(?:\/|$))/.test(path);
+
+    // The first word that is no option. values: the options whose value is the next word.
+    function firstPlain(words, values) {
+        for (let at = 0; at < words.length; at += 1) {
+            if (values.includes(words[at])) at += 1;
+            else if (!words[at].startsWith('-')) return words[at];
+        }
+        return '';
+    }
+
+    function needOfNode(words) {
+        if (words.some(word => /^(?:-[epvhc]|-pe|--eval|--print|--version|--help|--check)$/.test(word))) return '';
+        if (words.some(word => /^--test\b/.test(word))) return 'node';
+        const file = firstPlain(words, NODE_VALUES);
+        return file && !isOutside(file) ? 'node' : '';
+    }
+
+    function needOfManager(program, words) {
+        // Another folder has other packages.
+        if (words.some(word => /^(?:-C|--prefix|--cwd|--dir|-w|--workspace|--workspaces|-F|--filter|-r|--recursive|-g|--global|-v|--version|-h|--help)(?:=|$)/.test(word))) return '';
+        const [first = ''] = words.filter(word => !word.startsWith('-'));
+        if (program === 'npm') return NPM_RUNS.includes(first) ? 'node' : '';
+        return first && !MANAGER_WORDS.includes(first) && !isOutside(first) ? 'node' : '';
+    }
+
+    function needOfPython(words) {
+        if (words.some(word => /^(?:-[cVh]+|--version|--help)$/.test(word))) return '';
+        const at = words.indexOf('-m');
+        const file = firstPlain(words, PYTHON_VALUES);
+        if (at >= 0 && !words.slice(0, at).some(word => !word.startsWith('-'))) return words[at + 1] && !PYTHON_OWN.includes(words[at + 1].split(' ')[0]) ? 'python' : '';
+        return file && !isOutside(file) ? 'python' : '';
+    }
+
+    // The words of a command from its program on.
+    function fromProgram(words) {
+        const at = words.findIndex(word => !/^[A-Za-z_]\w*=/.test(word) && !BEFORE.includes(word));
+        return at < 0 ? [] : words.slice(at);
+    }
+
+    function compilerOf(line) {
+        const found = (commandsOf(String(line || '')) || []).map(fromProgram).find(([program, first]) => (program === 'go' ? /^(?:run|test|build|install|vet)$/ : program === 'cargo' ? /^(?:run|r|test|t|build|b|check|bench)$/ : /^$/).test(first || '-'));
+        return found ? { go: 'Go', cargo: 'Cargo' }[found[0]] : '';
+    }
+
+    function packagesOfCommand(line) {
+        for (const words of (commandsOf(String(line || '')) || []).map(fromProgram)) {
+            const [program = '', ...rest] = words;
+            const name = program.split('/').pop();
+            if (program === 'cd' || program === 'pushd') return '';
+            const need = program.startsWith('node_modules/.bin/') || program.startsWith('./node_modules/.bin/') ? 'node'
+                : name === 'node' ? needOfNode(rest)
+                    : ['npm', 'pnpm', 'yarn', 'bun'].includes(name) ? needOfManager(name, rest)
+                        : ['npx', 'bunx', 'pnpx'].includes(name) ? (rest.length && !rest.some(word => /^(?:-y|--yes|-p|--package)(?:=|$)/.test(word)) ? 'node' : '')
+                            : /^python[\d.]*$/.test(name) ? needOfPython(rest)
+                                : /^(?:\.\/)?\.?venv\/bin\//.test(program) && !/^pip/.test(name) ? 'python'
+                                    : name === 'poetry' || name === 'pipenv' ? (rest[0] === 'run' ? 'python' : '')
+                                        : PYTHON_PROGRAMS.includes(program) ? 'python' : '';
+            if (need) return need;
+            // What comes after an installation finds its packages.
+            if (/^(?:npm|pnpm|yarn|bun|pip3?|uv|poetry|pipenv)$/.test(name) && (!rest.length || /^(?:install|i|ci|sync|add)$/.test(rest[0]))) return '';
+            if (/^python/.test(name) && rest.includes('pip') && rest.includes('install')) return '';
+        }
+        return '';
+    }
+
+    return { packagesOfCommand, compilerOf };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/tools-model.js */
 /* What to do when a tool or the packages of a project are missing. A remedy only names what really works in this kind of
    workspace, with the exact command; it runs after a click and as a run everybody sees. Texts are labels { key, text, vars }
@@ -65867,10 +66209,10 @@
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioCommandNeeds);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioToolsModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, NEEDS => {
     'use strict';
 
     // The names GET /tools has, and what people call them.
@@ -65891,12 +66233,24 @@
         return Object.hasOwn(TOOLS, name) ? name : '';
     }
 
-    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. project.trouble: see packagesTrouble().
-    function missingPackages(project) {
-        if (!project) return '';
-        if (project.packages === 'missing') return 'node';
-        if (project.kinds.includes('python') && !project.environment && project.dependencies.length > 0) return 'python';
-        return project.trouble ? project.trouble.packages : '';
+    // Whether the packages of this kind are missing: 'node' or 'python'. Unknown is no. project.trouble: see packagesTrouble().
+    function lacksPackages(project, kind) {
+        if (!project) return false;
+        const isMissing = kind === 'node' ? project.packages === 'missing' : project.kinds.includes('python') && !project.environment && project.pythonDependencies.length > 0;
+        return isMissing || !!project.trouble && project.trouble.packages === kind;
+    }
+
+    // Which packages this command waits for in the project, '' when it can do without. A project can be several things at once.
+    function missingPackages(project, command) {
+        const kind = NEEDS.packagesOfCommand(command);
+        return kind && lacksPackages(project, kind) ? kind : '';
+    }
+
+    // The same after a command has not found this program. What make or a script calls is often one of the packages.
+    function packagesOfMissing(project, command, program) {
+        const kind = missingPackages(project, command);
+        if (kind || !program || toolOfProgram(program) || /^(?:gcc|g\+\+|cc|c\+\+|clang|ld|pkg-config|cmake)$/.test(program)) return kind;
+        return /^(?:make|(?:ba|z|da)?sh|\.\/\S+)(?:\s|$)/.test(String(command).trim()) ? ['node', 'python'].find(one => lacksPackages(project, one)) || '' : '';
     }
 
     // What the runs tell about the packages of a project and its files do not. A folder can be there although its installation
@@ -65953,7 +66307,7 @@
 
     // An environment with pytest alone would look as if the packages of the project were there.
     function pytestCommand(project) {
-        const first = missingPackages(project) === 'python' ? pythonCommand(project) : environmentCommand(project);
+        const first = lacksPackages(project, 'python') ? pythonCommand(project) : environmentCommand(project);
         return `${first} && ${project && project.environment || '.venv'}/bin/python -m pip install pytest`;
     }
 
@@ -66034,7 +66388,7 @@ chmod +x "$file"
         return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
     }
 
-    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, packagesTrouble, remedyFor };
+    return { TOOLS, RUST_SETUP, toolOfProgram, lacksPackages, missingPackages, packagesOfMissing, packagesTrouble, remedyFor };
 });
 
 ;
@@ -66381,7 +66735,7 @@ chmod +x "$file"
     // The project in the root gives the workspace its name: in the deck, above the tree and on the start page.
     function rootProjectName() {
         const root = projectsAreRead() && studioProjects().find(project => project.dir === '');
-        return root ? RUNS.cleanLabel(root.name) : '';
+        return root ? shownName(root.name) : '';
     }
 
     function rememberProjectName() {
@@ -66510,7 +66864,7 @@ chmod +x "$file"
     const RUN_STREAM = window.CodeStudioRunStreamModel;
     const RUN_STREAMS_MAX = 8;
     const RUN_STREAM_TURN_MS = 5000;     // A server that does not answer holds up the others no longer than that.
-    const RUN_INPUT_BYTES = 32 * 1024;   // The server takes 64 KB in one frame.
+    const RUN_INPUT_BYTES = window.CodeStudioLimits.LIMITS.input / 2;
     const runStreams = [];               // of all windows, the one used last at the end
     const runStreamQueue = [];
     let runStreamTurn = null;
@@ -66601,6 +66955,7 @@ chmod +x "$file"
             };
             ws.onclose = event => {
                 stream.ws = null;
+                stream.sentSize = ''; // Whether the last one has arrived is not known.
                 endRunStreamTurn(stream);
                 follow(RUN_STREAM.onClose(model, event.code, event.reason));
             };
@@ -66737,7 +67092,9 @@ chmod +x "$file"
     //   findRun(id), activeRuns()
     //   startRun(spec, { first })   { name, kind, command | argv, dir, env, entry, cols, rows } => the run. dir: from the
     //                           workspace on, '' for the root. A refusal is an error with a code for codeText('run', err).
-    //                           first(run) is called before anybody else hears of the run
+    //                           first(run) is called before anybody else hears of the run. When the answer got lost, the list of
+    //                           the server says whether it runs: twins(runs) gets those the browser has started a second time,
+    //                           and the error has the code run_unknown while nobody can say
     //   stopRun(id)             asks for the end and resolves at once, with run.stopping
     //   runEnded(id)            resolves with the run once it is over, or once it could not be stopped (RUNS.isActive(run))
     //   forgetRun(id)           takes an ended run off the list, in every window
@@ -66754,13 +67111,15 @@ chmod +x "$file"
     const RUNS_PATH = '/api/code-studio/runs';
     const RUNS_RETRY_MS = [5000, 15000, 30000];  // while the server does not answer and something may be running
     const RUNS_STOP_LOOK_MS = 3000;              // a stop whose end nobody has told
+    const RUNS_LOST_LOOKS_MS = [150, 900, 2500];  // after a start or a stop whose answer never came
     const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
     const RUNS_OURS_MAX = 64;
+    const LOST = window.CodeStudioLostAnswer;
     const runBooks = new Map();                  // The id of the workspace and its runs
     let runClock = 0;                            // How far the clock of the server is ahead
 
     function runBook(id = state.workspaceId) {
-        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], readAt: 0 });
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], readAt: 0 });
         return runBooks.get(id);
     }
 
@@ -66846,7 +67205,10 @@ chmod +x "$file"
         const runs = fresh.concat(list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)), lost);
         const first = !book.read;
         Object.assign(book, { read: true, trouble: null, tries: 0 });
+        const starts = book.lostStarts.splice(0).map(start => ({ ...start, found: LOST.ownStart(list, start.sent) }));
+        starts.forEach(({ found }) => { if (found) rememberOurRun(found.run.id); });
         changeRuns(id, book, runs, first);
+        starts.forEach(({ found, tell }) => tell(found && found.run));
         runStreamsReturn(id);
     }
 
@@ -66884,30 +67246,79 @@ chmod +x "$file"
 
     /* ---- Starting and ending ---- */
 
-    async function startRun({ dir = '', ...spec }, { first } = {}) {
+    // request: with it the server can tell a start that was sent twice from a second one.
+    async function startRun({ dir = '', ...spec }, { first, twins } = {}) {
         const instance = state;
         const id = instance.workspaceId;
         const ask = requestsOf(instance);
-        const body = JSON.stringify({ ...spec, cwd: projectPath(dir) });
-        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body })).catch(err => {
+        const request = LOST.requestId(crypto.getRandomValues(new Uint8Array(16)));
+        const sent = { ...spec, cwd: projectPath(dir), request };
+        const known = new Set(studioRuns().map(run => run.id));
+        const sentAt = runsNow();
+        let others = [];
+        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body: JSON.stringify(sent) })).catch(async err => {
             // It runs, although the window has turned to another workspace meanwhile.
             if (err.sent && err.answer && err.answer.id) takeRun(id, err.answer);
-            throw err;
+            if (!LOST.isLost(err)) throw err;
+            const found = await findLostStart(ask, { ...sent, known, sentAt });
+            if (!found) throw err;
+            others = found.twins;
+            return found.run;
         });
         rememberOurRun(run.id);
         if (first) runWithInstance(instance, () => first(run));
-        takeRun(id, run);
+        [...others, run].forEach(one => takeRun(id, one));
+        if (others.length && twins) runWithInstance(instance, () => twins(run, others));
         return run;
+    }
+
+    // null: AuraGo has answered, and it does not run. A request can still be on its way when the connection breaks, so the list
+    // is asked more than once.
+    async function findLostStart(ask, sent) {
+        let answered = false;
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            const answer = await ask(() => api(RUNS_PATH)).catch(err => {
+                if (err.code === 'workspace_changed') throw err;
+                return null;
+            });
+            answered = !!answer;
+            const found = answer && LOST.ownStart(answer.runs || [], sent);
+            if (found) return found;
+        }
+        if (answered) return null;
+        throw Object.assign(new Error('Nobody knows whether it runs'), { code: 'run_unknown', sent });
+    }
+
+    // For a start that ended with run_unknown: tell(run) once the list has been read again, with null when it does not run.
+    function awaitLostStart(err, tell) {
+        runBook().lostStarts.push({ sent: err.sent, tell: bind(tell) });
+        lookForRuns(state.workspaceId);
+    }
+
+    // done(run): whether the list says that it has been carried out. Then the lost answer is of no interest any more.
+    async function lookAfterLost(ask, instance, runId, done) {
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            await ask(refreshRuns);
+            if (runWithInstance(instance, runsTrouble)) continue;
+            return done(runWithInstance(instance, () => findRun(runId)));
+        }
+        return false;
     }
 
     async function stopRun(runId) {
         const instance = state;
         const id = instance.workspaceId;
-        const run = await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' })).catch(err => {
+        const ask = requestsOf(instance);
+        const send = () => ask(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' }));
+        const run = await send().catch(async err => {
             if (err.status === 404) lookForRuns(id); // It is off the list, so there is nothing left to stop.
-            throw err;
+            if (!LOST.isLost(err)) throw err;
+            if (await lookAfterLost(ask, instance, runId, found => !found || found.stopping || !RUNS.isActive(found))) return runWithInstance(instance, () => findRun(runId));
+            return send(); // It does no harm to ask for an end twice.
         });
-        takeRun(id, run);
+        if (run) takeRun(id, run);
         return run;
     }
 
@@ -66939,8 +67350,11 @@ chmod +x "$file"
         const run = findRun(runId);
         if (!run) return;
         if (!run.gone) {
-            await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => {
-                if (err.status !== 404) throw err;
+            const ask = requestsOf(instance);
+            const send = () => ask(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => { if (err.status !== 404) throw err; });
+            await send().catch(async err => {
+                if (!LOST.isLost(err)) throw err;
+                if (!await lookAfterLost(ask, instance, runId, found => !found || found.gone)) await send();
             });
         }
         const book = runBook(id);
@@ -67008,7 +67422,7 @@ chmod +x "$file"
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
-    //   newestRunOf(entry)        the last run of it that the server still knows, or null; the open file has a run for each file
+    //   runKeyOf(entry)           what its runs carry as entry, '' without one; the open file has a run for each file
     //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
 
     const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
@@ -67023,8 +67437,19 @@ chmod +x "$file"
         if (entries && entries.projects === projects && entries.configs === configs && entries.docker === docker) return entries.list;
         const own = Array.from(configs, ([dir, config]) => RUN_CONFIG.ownEntries(config.entries, dir)).flat();
         const found = (projects || []).flatMap(project => RUN_ENTRY_MODEL.detectRunEntries(project, { docker, local: !workspaceIsRemote() }));
-        book.entries = { projects, configs, docker, list: RUN_ENTRY_MODEL.mergeEntries(found, own) };
+        book.entries = { projects, configs, docker, list: nameRunEntries(RUN_ENTRY_MODEL.mergeEntries(found, own)) };
         return book.entries.list;
+    }
+
+    // Two entries of a project that would look the same get a number.
+    function nameRunEntries(entries) {
+        const times = new Map();
+        return entries.map(entry => {
+            const label = entry.isNameless ? tr('codeStudio.nameInvisible', 'No visible name') : entry.label;
+            const key = `${entry.dir}|${label}`;
+            times.set(key, (times.get(key) || 0) + 1);
+            return { ...entry, label: times.get(key) > 1 ? `${label} (${formatNumber(times.get(key))})` : label };
+        });
     }
 
     function runEntries() { return [CURRENT_FILE_ENTRY, ...projectRunEntries()]; }
@@ -67050,7 +67475,7 @@ chmod +x "$file"
         const label = entry.kind === 'app' ? tr('codeStudio.runPublishApp', 'Publish and open') : entry.label;
         const projects = studioProjects();
         const project = projects.find(other => other.dir === entry.dir);
-        return projects.length > 1 && project ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
+        return projects.length > 1 && project ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
     }
 
     function runEntrySign(entry) { return RUN_ENTRY_FILES[entry.kind] || ''; }
@@ -67067,16 +67492,11 @@ chmod +x "$file"
         return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
     }
 
-    function newestRunOf(entry) {
-        const key = runKeyOf(entry);
-        return studioRuns().find(run => RUNS.sameEntry(run, key)) || null;
-    }
-
     function currentFileRun(tab = activeTab()) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
         const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path));
-        return found && { ...found, name: RUNS.cleanLabel(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
+        return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 
     // Docker is worth a question only where a compose file could use it. The local workspace has none.
@@ -67095,32 +67515,43 @@ chmod +x "$file"
     //   agreeToStart(spec)      the user has just written it here, so there is nothing to ask
     //   askAboutLongRun(run)    resolves with 'again', 'beside' or 'cancel'
     //   askForRun(open)         opens a dialog that goes when the window turns to another workspace
+    //   rememberWithoutPackages(spec, project), goesWithoutPackages(spec, project)
+    //                           the user has started this entry although its packages are missing, and nothing has changed since
     // What the user has agreed to is kept in this browser: for each workspace the fingerprint of the last form of an entry
     // (startPrint() in run-start-model.js), never its text. The names of the entries are locked (sealed-values.js).
 
     const RUN_START = window.CodeStudioRunStart;
     const RUN_AGREED_KEY = 'aurago.codeStudio.runAgreed';
+    const RUN_WITHOUT_KEY = 'aurago.codeStudio.runWithoutPackages';
     const RUN_AGREED_MAX = 200;
     const runsAgreed = sealedValue('browser', RUN_AGREED_KEY);
+    const runsWithout = sealedValue('browser', RUN_WITHOUT_KEY);
 
-    function runAgreements() { return runsAgreed.get() || {}; }
-
-    function runAgreement(key) {
-        const mine = runAgreements()[state.workspaceId];
+    // The fingerprint of an entry in one of the two, '' without one.
+    function runPrint(store, key) {
+        const mine = (store.get() || {})[state.workspaceId];
         return mine && Object.hasOwn(mine, key) ? mine[key] : '';
     }
 
-    function agreeToStart(spec) {
-        const all = runAgreements();
-        const mine = Object.entries(all[state.workspaceId] || {}).filter(([key]) => key !== spec.entry);
-        runsAgreed.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) });
+    function keepRunPrint(store, key, print) {
+        const all = store.get() || {};
+        const mine = Object.entries(all[state.workspaceId] || {}).filter(([other]) => other !== key);
+        store.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [key, print]].slice(-RUN_AGREED_MAX)) });
     }
+
+    function agreeToStart(spec) { keepRunPrint(runsAgreed, spec.entry, RUN_START.startPrint(spec)); }
+
+    function commandOf({ command, argv }) { return command === undefined ? (argv || []).map(RUNS.shellQuote).join(' ') : command; }
+
+    function goesWithoutPackages(spec, project) { return !!spec.entry && runPrint(runsWithout, spec.entry) === RUN_START.withoutPrint({ ...spec, command: commandOf(spec) }, project); }
+
+    function rememberWithoutPackages(spec, project) { if (spec.entry) keepRunPrint(runsWithout, spec.entry, RUN_START.withoutPrint({ ...spec, command: commandOf(spec) }, project)); }
 
     async function mayStart(wanted) {
         const own = wanted.own === undefined ? RUN_START.isOwnKey(wanted.entry) : wanted.own;
         if (!own) return true;
-        const spec = { ...wanted, command: wanted.command === undefined ? (wanted.argv || []).map(RUNS.shellQuote).join(' ') : wanted.command };
-        const known = runAgreement(spec.entry);
+        const spec = { ...wanted, command: commandOf(wanted) };
+        const known = runPrint(runsAgreed, spec.entry);
         if (known === RUN_START.startPrint(spec)) return true;
         const instance = state;
         const ask = requestsOf(instance);
@@ -67162,7 +67593,7 @@ chmod +x "$file"
     function askAboutLongRun(run) {
         const lost = tr('codeStudio.runLongLost', 'Starting it again ends it, and what it has not saved yet is lost.');
         return askForRun(() => askChoice({
-            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: RUNS.cleanLabel(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
+            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: shownName(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
             message: studioPorts().length ? `${tr('codeStudio.runLongNoPort', 'It has not opened a port, so it is probably calculating something.')} ${lost}` : lost,
             choices: [
                 { id: 'again', kind: 'danger', icon: 'restart', label: tr('codeStudio.runRestart', 'Restart') },
@@ -67194,13 +67625,17 @@ chmod +x "$file"
     //   launchRun(spec, { fresh, reveal, instead })   the same for something that is no entry, such as an installation; spec as
     //                                        for startRun() in runs.js. Nothing is saved. instead: the run whose place it takes
     //   stopStudioRun(run)                   asks for the end and says when that fails
-    //   runToStop()                          the run "Stop" means, or null
+    //   meantRunsNow()                       { deck, stop, restart, isNamed }: the runs that the name in the deck, "Stop" and
+    //                                        "Restart" mean at this moment, see run-target-model.js. Nobody decides that elsewhere
     //   doRunAction(id, run)                 carries out an action of runView(), see run-model.js
     // Nothing here writes into a shell: a run belongs to the server and lives on without this window.
     //
     // Every start takes the same way, whoever asks for it: save, ask about an entry that came with the project and about a
     // long calculation (run-ask.js), set up missing packages (missing-bar.js), end the old one, start the new one.
 
+    const RUN_TARGET = window.CodeStudioRunTarget;
+    const RUN_STOP_REST_MS = 600;       // a second click that was meant for the first run
+    const RUNS_ASK_FIRST_MS = 600;      // for the list before a start
     const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
 
     async function runEntry(entry, { fresh = false, reveal = true, instead = null } = {}) {
@@ -67318,10 +67753,13 @@ chmod +x "$file"
         const ask = requestsOf(instance);
         let beside = fresh;
         if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
-        // Right after the page was opened nobody knows yet what runs already.
-        if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
-        await runSignIsPainted();
+        // Another window of the browser may have started the entry a moment ago. Nothing starts before the list was read once;
+        // later a slow answer holds nobody up.
+        const { read } = runWithInstance(instance, runBook);
+        const list = runWithInstance(instance, refreshRuns);
+        await Promise.all([runSignIsPainted(), read ? Promise.race([list, new Promise(resolve => setTimeout(resolve, RUNS_ASK_FIRST_MS))]) : list]);
         if (!stillMayRun(instance, ask)) return null;
+        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal }))) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
         if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
             const answer = await runWithInstance(instance, () => askAboutLongRun(old));
@@ -67329,6 +67767,8 @@ chmod +x "$file"
             if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
         return runWithInstance(instance, async () => {
+            instance.runHeld = '';
+            instance.runStopped = null; // Whoever starts something has seen what stopped.
             const screen = reveal ? prepareRunScreen(spec) : null;
             // What installs the packages is no program that waits for them.
             if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead: old || instead, packages: false }))) return null;
@@ -67342,11 +67782,11 @@ chmod +x "$file"
                     if (!run.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
                     // A second one beside what is left would only find its port taken.
-                    if (ended && RUNS.isActive(ended)) {
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) {
                         if (screen) screen.discard();
                         runWithInstance(instance, () => {
                             takeRunBack(ended.id, 'replaced');
-                            if (reveal) showRun(ended.id);
+                            holdForRest(ended, { reveal });
                         });
                         return null;
                     }
@@ -67355,7 +67795,8 @@ chmod +x "$file"
                     first: started => {
                         if (screen) screen.take(started);
                         if (started.state !== 'failed') forgetRunsBefore(started, { beside, instead });
-                    }
+                    },
+                    twins: sayStartedTwice
                 }));
             } catch (err) {
                 if (screen) screen.discard();
@@ -67368,22 +67809,67 @@ chmod +x "$file"
         });
     }
 
-    // The one a new start ends: of several of one entry the one that is looked at, else the newest. The others were started
-    // beside it on purpose.
+    // What is left of the last run of the entry, or of the one whose place is to be taken, unless the user has said that it may
+    // stay. An own program that runs already is stopped first, and its end says then what is left.
+    function restOf(key, instead) {
+        const runs = instead ? [findRun(instead.id)] : studioRuns().filter(run => RUNS.sameEntry(run, key));
+        return runs.some(RUNS.isActive) ? null : runs.find(run => RUNS.mayGoOn(run) && !runRestsSeen().has(run.id)) || null;
+    }
+
+    function runRestsSeen() { return state.runRestsSeen || (state.runRestsSeen = new Set()); }
+
+    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on.
+    function holdForRest(run, { reveal }) {
+        if (!run) return false;
+        state.runHeld = run.id;
+        if (reveal) showRun(run.id);
+        const screen = runScreenOf(run.id);
+        if (screen) drawRunNote(screen);
+        flashStatus(tr('codeStudio.runHeldWhy', '{{name}} was not started again. {{reason}}', { name: shownName(run.name), reason: runText(viewOfRun(run).word) }), 6000);
+        return true;
+    }
+
+    function startBesideRest(run) {
+        runRestsSeen().add(run.id);
+        state.runHeld = '';
+        return startAgain(run);
+    }
+
+    // The connection broke off, and the browser has sent the start once more by itself.
+    function sayStartedTwice(run, others) {
+        const going = others.filter(RUNS.isActive);
+        if (!going.length) return;
+        showNotice({
+            text: tr('codeStudio.runTimes', '{{name}} was started {{count}} times', { name: shownName(run.name), count: formatNumber(others.length + 1) }), detail: tr('codeStudio.runTwiceWhy', 'The connection broke off at the start, so the browser sent it again.'), tone: 'warning', stays: true,
+            actions: [{ id: 'stop-twin', icon: 'stop', label: tr('codeStudio.runKeepOne', 'Keep only one'), run: () => { going.forEach(stopStudioRun); } }]
+        });
+    }
+
+    // Nobody can say at the moment whether it runs. Once the list can be read again, this is said.
+    function sayRunUnknown(spec, err) {
+        const name = spec.name;
+        const asked = showNotice({
+            text: tr('codeStudio.runStartUnknown', 'Whether {{name}} was started is not known', { name }), detail: tr('codeStudio.runStartUnknownWhy', 'AuraGo does not answer. As soon as it does, this is looked up.'), tone: 'warning', stays: true
+        });
+        awaitLostStart(err, run => {
+            if (asked && asked.isConnected) hideNotice();
+            if (run) showRun(run.id);
+            else showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name }), detail: tr('codeStudio.runStartLost', 'The connection to AuraGo broke off before that.'), tone: 'danger' });
+        });
+    }
+
+    // The one a new start ends: of several of one entry the one the deck names. The others were started beside it on purpose.
     function runToReplace(key, { beside, instead }) {
-        const active = activeRuns();
-        if (instead) return active.find(run => run.id === instead.id) || null;
-        const same = beside || !key ? [] : active.filter(run => RUNS.sameEntry(run, key));
-        const shown = shownRun();
-        return same.find(run => shown && run.id === shown.id) || same[0] || null;
+        const run = instead ? findRun(instead.id) : beside ? null : RUN_TARGET.ownRun(studioRuns(), key, (shownRun() || {}).id);
+        return RUNS.isActive(run) ? run : null;
     }
 
     // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
     // Those that run beside each other keep their rows, except for the one that was started again. A run of which something
-    // is left stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
+    // may go on stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
     function forgetRunsBefore(run, { beside, instead }) {
         const instance = state;
-        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.isIncomplete(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
+        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.mayGoOn(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
             runsAside().set(old.id, 'forgotten'); // drawn with the new one, which the list does not know yet
             forgetRun(old.id).catch(() => {}).finally(() => { if (isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'forgotten')); });
         });
@@ -67391,6 +67877,10 @@ chmod +x "$file"
 
     // What the server refuses because of the entry is put right in its dialog.
     function sayRunRefused(spec, err) {
+        if (err.code === 'run_unknown') {
+            sayRunUnknown(spec, err);
+            return;
+        }
         const entry = spec.entry ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === spec.entry) : null;
         const field = RUN_ENTRY_FIELDS[err.code];
         const known = RUN_CODES.codeLabel(err.code, 'run', { name: field === 'dir' ? RUNS.cleanLabel(spec.dir, 200) || tr('codeStudio.workspaceRoot', 'Workspace') : RUNS.programOf(spec) });
@@ -67399,17 +67889,17 @@ chmod +x "$file"
             openRunEntryDialog(entry, { field, reason: why });
             return;
         }
-        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger' });
+        // What no field shows, such as its id, stands in the file.
+        const file = err.code === 'invalid_entry' && entry && entry.kind === 'own' ? [{ id: 'run-config', label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => openRunConfig(entry.dir) }] : [];
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger', actions: file });
         if (err.code === 'run_limit') openRunMenu();
     }
 
     /* ---- Stopping ---- */
 
-    // The run on the screen, else one of the chosen entry, else the newest.
-    function runToStop() {
-        const active = activeRuns().filter(run => !run.stopping);
-        const shown = shownRun();
-        return active.find(run => shown && run.id === shown.id) || active.find(run => RUNS.sameEntry(run, runKeyOf(selectedRunEntry()))) || active[0] || null;
+    // Tests that run with every save were not asked for, so nobody means them.
+    function meantRunsNow() {
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {
@@ -67417,38 +67907,80 @@ chmod +x "$file"
         try {
             return await stopRun(run.id);
         } catch (err) {
-            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            const name = shownName(run.name);
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    text: LOST.isLost(err) ? tr('codeStudio.runStopUnknown', 'Whether {{name}} was stopped is not known', { name }) : tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name }), detail: codeText('run', err), tone: 'danger'
+                }));
+            }
             return null;
         }
     }
 
-    // A run first, then a program somebody has started in a shell.
-    function stopWhatRuns() {
-        const run = runToStop();
-        if (run) return stopStudioRun(run);
-        stopTerminalRun();
-        return null;
+    // A run first, then a program somebody has started in a shell: { run } or { session }, null when there is nothing to stop.
+    function whatStopMeans() {
+        const { stop } = meantRunsNow();
+        if (stop) return { run: stop };
+        return canWrite() && state.runSession && !activeRuns().some(run => run.stopping && !runIsQuiet(run)) ? { session: state.runSession } : null;
     }
 
-    function somethingCanStop() { return !!runToStop() || (canWrite() && !!state.runSession); }
+    // Whoever clicks twice has ended one program with the first click, and the button means another one now.
+    function stopWhatRuns() {
+        const target = whatStopMeans();
+        if (!target) return null;
+        const { run, session } = target;
+        const last = state.runStopped;
+        if (last && (!run || run.id !== last.id) && performance.now() - last.at < RUN_STOP_REST_MS) {
+            state.runStopped = null;
+            flashStatus(tr('codeStudio.stopNext', '{{name}} goes on. Stop once more to end it as well.', { name: stopName(target) }), 5000);
+            return null;
+        }
+        if (!run) {
+            stopTerminalRun(session);
+            return null;
+        }
+        state.runStopped = { id: run.id, at: performance.now() }; // counts from its end, see below
+        return stopStudioRun(run);
+    }
+
+    function somethingCanStop() { return !!whatStopMeans(); }
+
+    // With its number only while another program of that name goes on: next to an ended one it says nothing.
+    function goingRunName(run) {
+        const name = shownName(run.name);
+        return activeRuns().some(other => other.id !== run.id && shownName(other.name) === name) ? runName(run) : name;
+    }
+
+    function stopName({ run, session }) { return run ? goingRunName(run) : terminalName(session); }
 
     function stopLabel() {
-        const run = runToStop();
-        if (run) return tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) });
-        return state.runSession ? tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)') : tr('codeStudio.stop', 'Stop');
+        const target = whatStopMeans();
+        if (!target) return tr('codeStudio.stop', 'Stop');
+        return target.run ? tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: stopName(target) }) : tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: stopName(target) });
     }
+
+    function whyNotStop() {
+        const stops = activeRuns().find(run => run.stopping && !runIsQuiet(run));
+        return stops ? tr('codeStudio.stopGoesOn', '{{name}} is being stopped…', { name: runName(stops) }) : tr('codeStudio.nothingRuns', 'Nothing is running');
+    }
+
+    on('run-exit', ({ run }) => { if (run && state.runStopped && state.runStopped.id === run.id) state.runStopped.at = performance.now(); });
 
     async function stopAllRuns() { await Promise.all(activeRuns().filter(run => !run.stopping).map(stopStudioRun)); }
 
-    // The run "Restart" means: what is on the screen, over or not, else what "Stop" means.
     function runToRestart() {
-        const run = shownRun() || runToStop();
-        return run && !run.stopping && canStartAgain(run) ? run : null;
+        const { restart } = meantRunsNow();
+        return restart && canStartAgain(restart) ? restart : null;
+    }
+
+    function restartLabel() {
+        const run = runToRestart();
+        return run ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: RUNS.isActive(run) ? goingRunName(run) : runName(run) }) : tr('codeStudio.runRestart', 'Restart');
     }
 
     registerStudioCommands('run', [
         ['run-pick', () => tr('codeStudio.runPick', 'Choose what to run…'), { icon: 'run', run: () => openRunMenu() }],
-        ['run-restart', () => tr('codeStudio.runRestart', 'Restart'), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
+        ['run-restart', () => restartLabel(), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
         ['run-stop-all', () => tr('codeStudio.runStopAll', 'Stop all'), { icon: 'stop', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => activeRuns().some(run => !run.stopping), run: () => stopAllRuns() }]
     ]);
 
@@ -67477,11 +68009,11 @@ chmod +x "$file"
     }
 
     // The field of the dialog that a refusal is about.
-    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env', invalid_entry: 'name', invalid_kind: 'name' };
+    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env' };
 
     // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
-        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, tools: showWhatIsMissing,
+        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, anyway: startBesideRest, 'end-rest': stopStudioRun, tools: showWhatIsMissing,
         fix: fixFailedRun,
         entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
@@ -67491,7 +68023,7 @@ chmod +x "$file"
     function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
 
     function runActions(run) {
-        const possible = { again: canStartAgain, retry: canStartAgain, fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 
@@ -67523,7 +68055,7 @@ chmod +x "$file"
         const program = RUN_START.missingProgram(run, output);
         const tool = TOOLS_MODEL.toolOfProgram(program);
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
-        const packages = TOOLS_MODEL.missingPackages(project);
+        const packages = TOOLS_MODEL.packagesOfMissing(project, runCommandText(run), program);
         if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
         else if (packages) showMissingInRun(run, { packages, project });
         else showTools();
@@ -67540,7 +68072,7 @@ chmod +x "$file"
         return `<div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
                 <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="dialog"><span class="cs-run-badge"></span><span class="cs-run-label"></span><span class="cs-run-count" hidden></span>${csIcon('chevron-down', 12)}</button>
                 <button type="button" class="cs-run-start" data-action="run"></button>
-                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}</button>
+                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}<span class="cs-run-stop-name"></span></button>
             </div>`;
     }
 
@@ -67551,7 +68083,7 @@ chmod +x "$file"
             button.addEventListener('click', bind(() => fn(button)));
         };
         click('[data-action="run"]', () => runCommand('run-entry'));
-        click('[data-action="stop"]', () => runCommand('stop-run'));
+        click('[data-action="stop"]', () => (stopNeedsNames() ? openRunMenu() : runCommand('stop-run')));
         click('[data-run-entry]', openRunMenu);
         // The tooltip says how long it has been running. Nobody needs that written anew every second.
         ['pointerenter', 'focusin'].forEach(name => group.addEventListener(name, bind(renderDeckState)));
@@ -67562,12 +68094,32 @@ chmod +x "$file"
         unknown: () => csIcon('warning', 14), file: () => csIcon('run-file', 14)
     };
 
+    // The narrowest deck has no room for the name of what is chosen. While several programs run, Stop shows them all there.
+    function stopNeedsNames() { return state.deck.level >= DECK_LEVELS && askedRuns().length > 1; }
+
+    // Tests with every save must not move the buttons.
+    function askedRuns() { return activeRuns().filter(run => !runIsQuiet(run)); }
+
+    // F5 on an entry that runs means its run, unless another one starts beside it.
+    function runThatStartsAgain() {
+        const { deck } = meantRunsNow();
+        return RUNS.isActive(deck) && selectedRunEntry().again !== 'parallel' ? deck : null;
+    }
+
+    function runEntryTitle() {
+        const run = runThatStartsAgain();
+        const label = runEntryLabel(selectedRunEntry());
+        if (!run) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: label });
+        const isOneOf = askedRuns().filter(other => RUNS.sameEntry(other, run.entry)).length > 1;
+        return tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: isOneOf ? runName(run) : label });
+    }
+
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
         const label = runEntryLabel(entry);
-        const run = newestRunOf(entry);
-        const active = activeRuns().filter(other => !runIsQuiet(other)); // Tests with every save must not move the buttons.
+        const { deck: run, isNamed } = meantRunsNow();
+        const active = askedRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
@@ -67586,17 +68138,26 @@ chmod +x "$file"
         setAttribute(button, 'title', choose);
         setAttribute(button, 'aria-label', choose);
         const start = group.querySelector('[data-action="run"]');
-        const again = running && entry.again !== 'parallel';
+        const again = !!runThatStartsAgain();
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
         setIcon(start, again ? 'restart' : 'run', 14);
-        const title = again ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: label }) : commandLabel('run-entry');
+        const title = commandLabel('run-entry');
         setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
         setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
-        stop.hidden = !active.length;
-        stop.disabled = !runToStop();
-        setAttribute(stop, 'title', commandTitle('stop-run'));
-        setAttribute(stop, 'aria-label', commandLabel('stop-run'));
+        const target = whatStopMeans();
+        const session = target && target.session;
+        // The names come from the menu then, see stopNeedsNames().
+        const names = active.length > 1 ? tr('codeStudio.stopWhich', 'Choose what to stop…') : '';
+        stop.hidden = !active.length && !shellRunLasts(session);
+        stop.disabled = !target && !names;
+        setText(stop.lastChild, target ? stopName(target) : '');
+        setAttribute(stop, 'data-named', String(!session && isNamed));
+        setAttribute(stop, 'data-several', String(!!names));
+        const isMenu = !!names && stopNeedsNames();
+        setAttribute(stop, 'aria-haspopup', isMenu ? 'dialog' : null);
+        setAttribute(stop, 'title', isMenu ? names : target ? commandTitle('stop-run') : whyNotStop());
+        setAttribute(stop, 'aria-label', isMenu ? names : target ? commandLabel('stop-run') : whyNotStop());
     }
 
     // What decides about the width of the group, for fitDeck().
@@ -67676,7 +68237,7 @@ chmod +x "$file"
         const groups = new Map();
         projectRunEntries().forEach(entry => {
             const project = projects.find(other => other.dir === entry.dir);
-            const name = projects.length > 1 && project ? RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) : '';
+            const name = projects.length > 1 && project ? shownName(PROJECTS.projectLabel(project, projects)) : '';
             if (!wanted(name, entry.label, entry.command)) return;
             if (!groups.has(name)) groups.set(name, []);
             groups.get(name).push(runMenuEntry(entry, selected, name));
@@ -67804,6 +68365,7 @@ chmod +x "$file"
             setAttribute(button, 'aria-label', action.label);
             setAttribute(button, 'aria-disabled', action.disabled ? 'true' : null);
         });
+        setAttribute(row, 'data-buttons', (item.side || []).length || null);
         return undefined;
     }
 
@@ -67853,13 +68415,13 @@ chmod +x "$file"
     // The screens of the runs. Each run is a row in the list of the terminal view, above the shells, with the output below it.
     // For the other parts:
     //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
-    //   shownRun()                   the run on the screen, or null while a shell is there
+    //   shownRun()                   the run that is really on the screen: null for a shell, a closed dock or another view
     //   runName(run)                 its name, with a number while several of that name are in the list
     //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
     //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
     //                                the list of runs knows it. waitForEnd() says that the one before is still ending.
-    //                                waitForPackages() is true when packages are missing: then the screen offers to install
-    //                                them, and go() is called when they are there or the user wants it anyway
+    //                                waitForPackages() is true when the command needs packages that are missing: then the
+    //                                screen offers to install them, and go() is called when they are there or not wanted
     //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
@@ -67885,7 +68447,7 @@ chmod +x "$file"
     function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
 
     function shownRun() {
-        const screen = runScreens().find(other => other.id === state.activeTerminalItem);
+        const screen = viewIsVisible('terminal') ? runScreens().find(other => other.id === state.activeTerminalItem) : null;
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
@@ -67922,16 +68484,16 @@ chmod +x "$file"
     }
 
     function runName(run) {
-        const name = RUNS.cleanLabel(run.name);
+        const name = shownName(run.name);
         const screen = runScreenOf(run.id);
-        return screen && runScreens().some(other => other !== screen && other.run && RUNS.cleanLabel(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
+        return screen && runScreens().some(other => other !== screen && other.run && shownName(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
     }
 
     // Each keeps its number for as long as there are several of the name, so that nobody has to look which one it was.
     function numberRunScreens() {
         const taken = new Map();
         runScreens().filter(screen => screen.run).sort((a, b) => a.serial - b.serial).forEach(screen => {
-            const name = RUNS.cleanLabel(screen.run.name);
+            const name = shownName(screen.run.name);
             if (!taken.has(name)) taken.set(name, []);
             taken.get(name).push(screen);
         });
@@ -67951,7 +68513,7 @@ chmod +x "$file"
         const screen = { id: `run:${serial}`, serial, run, spec, number: 0, waits: 0, rests: false, usedAt: 0, before: '', missing: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
         runScreens().push(screen);
         screen.row = addTerminalItem({
-            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? RUNS.cleanLabel(run.name) : spec.name,
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? shownName(run.name) : spec.name,
             mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
             fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
             menu: () => runMenuItems(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
@@ -68012,10 +68574,12 @@ chmod +x "$file"
         fitRunScreen(screen);
         lookedAtRun();
         renderWindowMenus();
+        renderDeckState(); // Which run is on the screen decides about Stop.
     }
 
     function runScreenHidden(screen) {
         clearTimeout(state.runHeadTimer);
+        renderDeckState();
         if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
     }
 
@@ -68023,7 +68587,7 @@ chmod +x "$file"
         if (!window.Terminal) return;
         const pane = screen.pane = document.createElement('div');
         pane.className = 'cs-terminal-pane cs-run-screen';
-        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div><p class="cs-run-wait" data-run-wait role="status"></p>';
         screen.host.replaceChildren(pane);
         const term = screen.term = new window.Terminal(terminalOptions());
         if (window.FitAddon && window.FitAddon.FitAddon) {
@@ -68036,7 +68600,12 @@ chmod +x "$file"
         term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
         wireTerminalInput(screen);
         term.registerLinkProvider(terminalLinkProvider(screen));
-        const send = data => { if (screen.stream) screen.stream.send(data); };
+        const send = data => {
+            const { stream, run } = screen;
+            if (!stream || stream.send(data) || run.pty === false || !RUNS.isActive(findRun(run.id))) return;
+            // Nothing is kept for later: a program that waits for "y" would get it at another question.
+            flashStatus(tr('codeStudio.runInputLost', 'There is no connection to {{name}} at the moment. What you type does not arrive.', { name: runName(run) }), 4000);
+        };
         term.onData(bind(send));
         term.onBinary(bind(data => send(Uint8Array.from(data, char => char.charCodeAt(0)))));
         term.onResize(({ cols, rows }) => { if (screen.stream) screen.stream.resize(cols, rows); });
@@ -68091,6 +68660,7 @@ chmod +x "$file"
     function writeRunBytes(screen, bytes) {
         const { term, stream } = screen;
         notePortsIn(screen.run, bytes);
+        if (screen.isWaiting) drawRunHead(screen);
         screen.waits += bytes.length;
         if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
             screen.rests = true;
@@ -68144,8 +68714,10 @@ chmod +x "$file"
             },
             take(run) {
                 clearTimeout(slow);
+                const early = runScreenOf(run.id); // The news of it was faster than the answer.
+                if (early && early !== screen) early.row.remove();
                 const started = size();
-                const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
+                const before = studioRuns().find(old => RUNS.mayGoOn(old) && !runRestsSeen().has(old.id) && RUNS.sameEntry(old, run.entry));
                 Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
@@ -68156,11 +68728,12 @@ chmod +x "$file"
             },
             waitForPackages(go) {
                 const project = projectOfPath(projectPath(spec.dir, 'x'));
-                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
-                if (!packages) return false;
+                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project, commandOf(spec)) : '';
+                if (!packages || goesWithoutPackages(spec, project)) return false;
                 screen.row.update({ sign: 'warning', tone: 'warning', closeLabel: tr('codeStudio.runRemove', 'Remove') });
-                offerInRunScreen(screen, { packages, project }, () => {
+                offerInRunScreen(screen, { packages, project }, ({ without }) => {
                     screen.row.remove();
+                    if (without) rememberWithoutPackages(spec, project);
                     go();
                 });
                 return true;
@@ -68201,10 +68774,10 @@ chmod +x "$file"
             away();
             slot.remove();
         };
-        away = showMissing(slot, { ...what, then: bindInstance(instance, () => {
+        away = showMissing(slot, { ...what, then: bindInstance(instance, how => {
             if (!screen.missing) return;
             closeRunOffer(screen);
-            go();
+            go(how);
         }) });
         watcher.observe(slot, { childList: true });
         fitRunScreen(screen);
@@ -68251,8 +68824,9 @@ chmod +x "$file"
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
         const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
         const before = quiet && !trouble && screen.before ? findRun(screen.before) : null;
-        const rest = before && RUNS.isIncomplete(before) ? before : null;
-        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [runText(view.word), runText(view.detail), trouble];
+        const rest = RUNS.mayGoOn(before) ? before : null;
+        const held = state.runHeld === run.id ? tr('codeStudio.runHeld', 'Not started again') : '';
+        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [held, runText(view.word), runText(view.detail), trouble];
         const text = said.filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [
@@ -68273,6 +68847,7 @@ chmod +x "$file"
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !text;
+        host.toggleAttribute('data-is-long', text.length > 60);
         const icon = document.createElement('span');
         icon.className = 'cs-terminal-note-icon';
         icon.dataset.csTone = tone || 'muted';
@@ -68312,12 +68887,12 @@ chmod +x "$file"
                 if (now && RUNS.isActive(now)) {
                     if (!now.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
-                    if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) return; // Its row says what is left.
                 }
             }
             await ask(() => forgetRun(run.id));
         } catch (err) {
-            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: shownName(run.name) }), detail: codeText('run', err), tone: 'danger' }));
         }
     }
 
@@ -68419,6 +68994,7 @@ chmod +x "$file"
         const took = active ? RUNS.lasted(run, runsNow()) : NaN;
         // Below the output stands how long it took, so the time is here only while it goes on.
         setText(head.querySelector('[data-run-time]'), active && !run.stopping && !runsTrouble() && !Number.isNaN(took) ? runText(RUNS.duration(took - took % 1000, {})) : '');
+        drawRunWait(screen, run);
         const port = part('port');
         const number = active ? portsOfRun(run.id)[0] : 0;
         port.hidden = !number;
@@ -68438,6 +69014,15 @@ chmod +x "$file"
         nameRunButton(more, tr('codeStudio.runMore', 'More for this program'));
         if (head.contains(document.activeElement) && document.activeElement.hidden) more.focus();
         keepOneTabStop(head, '[data-run-head]:not(:disabled)', '[tabindex="0"]');
+    }
+
+    // On the empty screen, so nothing moves for it and the first output takes its place. A broken connection has its own sentence.
+    function drawRunWait(screen, run) {
+        const { model } = screen.stream || {};
+        const isSilent = run && model && model.phase === 'live' && !model.offset && !runsTrouble() && !portsOfRun(run.id).length;
+        const words = isSilent ? quietRunWords(run) : null;
+        screen.isWaiting = !!words;
+        setText(screen.pane.querySelector('[data-run-wait]'), words ? words.title : '');
     }
 
     function nameRunButton(button, name) {
@@ -68466,7 +69051,7 @@ chmod +x "$file"
         const entry = entryOfRun(run);
         const actions = head ? [] : runActions(run).filter(id => id !== 'entry');
         if (!head && RUNS.isActive(run) && !run.stopping && canStartAgain(run)) actions.push('restart');
-        const ended = studioRuns().filter(other => !RUNS.isActive(other));
+        const ended = endedRuns();
         return [
             ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
             { type: 'separator' },
@@ -68481,8 +69066,11 @@ chmod +x "$file"
         ];
     }
 
+    // Not those that may still go on: their rows say what is left.
+    function endedRuns() { return studioRuns().filter(run => !RUNS.isActive(run) && !RUNS.mayGoOn(run)); }
+
     async function removeEndedRuns() {
-        await Promise.all(studioRuns().filter(run => !RUNS.isActive(run)).map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
+        await Promise.all(endedRuns().map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
     }
 
     /* ---- The output in the editor ---- */
@@ -68636,6 +69224,8 @@ chmod +x "$file"
     //   openRunEntryDialog(entry, { field, reason })   an entry of runEntries(), or null for a new one. field: 'name', 'command',
     //                                   'dir' or 'env' gets the keyboard, and reason stands below it: why the last start failed
     //   canEditEntry(entry)             the open file and "Publish and open" are no entries of a file
+    // What was typed and not saved is there again the next time, until it is saved or thrown away by hand. Only this page knows it,
+    // because the values of variables can be secrets.
     // It writes through changeRunConfig() of run-config-file.js: only this one entry, into the file as it is at that moment.
 
     const RUN_FORM_FIELDS = ['name', 'command', 'dir', 'env'];
@@ -68659,11 +69249,12 @@ chmod +x "$file"
             showNotice({ text: trouble.text, detail: tr('codeStudio.runConfigFirst', 'Entries can be changed here again once the file is in order.'), tone: 'danger', actions: [trouble.action] });
             return;
         }
-        const kept = instance.runFormKept && instance.runFormKept.key === (entry ? RUN_ENTRY_MODEL.entryKey(entry) : '') ? instance.runFormKept.draft : null;
-        instance.runFormKept = null;
+        const drafts = instance.runDrafts || (instance.runDrafts = new Map());
+        const key = `${instance.workspaceId}|${entry ? RUN_ENTRY_MODEL.entryKey(entry) : ''}`;
+        const kept = drafts.get(key) || null;
         const found = RUN_START.draftOf(entry, home);
-        found.name = RUNS.cleanLabel(found.name, 200);
-        const form = { instance, entry, own, home, before: own ? entry.entry : null, draft: kept || found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
+        found.name = RUNS.cleanLabel(window.CodeStudioHiddenSigns.without(found.name), 200); // What the form saves has no hidden signs.
+        const form = { instance, entry, own, home, before: kept ? kept.before : own ? entry.entry : null, id: kept ? kept.id : '', kept, forget: () => drafts.delete(key), draft: kept ? kept.draft : found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
         const answer = askForRun(() => openStudioDialog({
             tag: 'form', className: 'cs-run-form', cancelValue: null, markup: runFormMarkup(form),
             wire(box, close) {
@@ -68676,17 +69267,21 @@ chmod +x "$file"
         if (form.box.contains(activeElement) && activeElement.value) activeElement.setSelectionRange(activeElement.value.length, activeElement.value.length);
         const saved = await answer;
         form.closed = true;
+        const typed = readRunForm(form);
+        if (saved || form.dropped || JSON.stringify(typed) === form.first) form.forget();
+        else drafts.set(key, { draft: typed, before: form.before, id: form.id });
         if (saved && isLiveInstance(instance)) runWithInstance(instance, () => { if (saved.done) saved.done(); });
     }
 
     /* ---- What it looks like ---- */
 
-    function runFormMarkup({ entry, own, draft }) {
+    function runFormMarkup({ entry, own, draft, kept }) {
         const field = (name, label, control, more = '') => `<div class="cs-run-field" data-run-field="${name}"><label for="cs-run-f-${name}">${esc(label)}</label>${control(`id="cs-run-f-${name}" name="${name}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cs-run-e-${name}"`)}
                 <p class="cs-run-error" id="cs-run-e-${name}" data-run-error hidden></p>${more}</div>`;
         const choice = (name, label, options) => `<div class="cs-run-field is-choice"><span class="cs-run-name" id="cs-run-l-${name}">${esc(label)}</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-run-l-${name}" data-run-choice="${name}">${options.map(([id, text]) => `<button type="button" role="radio" data-value="${id}" aria-checked="${draft[name] === id}" tabindex="${draft[name] === id ? 0 : -1}">${esc(text)}</button>`).join('')}</div></div>`;
         const folders = tr('codeStudio.runFolders', 'Folders of the projects');
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(!entry ? tr('codeStudio.runFormNew', 'New launch entry') : own ? tr('codeStudio.runFormEdit', 'Edit launch entry') : tr('codeStudio.runFormAdapt', 'Adapt launch entry'))}</h2>
+            ${kept ? `<div class="cs-run-kept"><p class="cs-run-hint">${esc(tr('codeStudio.runFormKept', 'This is what you typed last time. It is not saved yet.'))}</p><button type="button" class="cs-btn is-small" data-run-drop>${esc(tr('codeStudio.discard', 'Discard'))}</button></div>` : ''}
             <div class="cs-run-fields cs-scroll">
                 ${entry && !own ? `<p class="cs-run-hint">${esc(tr('codeStudio.runFormCopy', '“{{name}}” was found in the project. Your version is saved beside it, and the project stays as it is.', { name: runEntryLabel(entry) }))}</p>` : ''}
                 ${field('name', tr('codeStudio.runFormName', 'Name'), attrs => `<input class="cs-field" ${attrs} maxlength="200" value="${esc(draft.name)}">`)}
@@ -68757,6 +69352,7 @@ chmod +x "$file"
             const button = event.target.closest('button');
             if (!button || form.busy) return;
             if (button.matches('[data-cancel]')) form.close(null);
+            else if (button.matches('[data-run-drop]')) dropRunForm(form);
             else if (button.matches('[data-run-delete]')) deleteRunForm(form);
             else if (button.matches('[data-run-add]')) {
                 addRunFormRow(form).querySelector('input').focus();
@@ -68793,6 +69389,13 @@ chmod +x "$file"
         if (wanted && reason) setRunFormError(part(`[data-run-field="${wanted}"]`), reason);
         if (wanted === 'env') return part('[data-env-value]') || part('[data-run-add]');
         return wanted ? part(`[name="${wanted}"]`) : form.entry ? command : part('[name="name"]');
+    }
+
+    // The form as it is without the draft: empty, or the entry of the file.
+    function dropRunForm(form) {
+        form.dropped = true;
+        form.close(null);
+        requestAnimationFrame(bindInstance(form.instance, () => openRunEntryDialog(form.entry)));
     }
 
     function chooseInRunForm(form, button) {
@@ -68963,8 +69566,10 @@ chmod +x "$file"
                 if (next && !form.closed) next();
                 if (!done) return;
                 // Given up while the server was writing: it is saved all the same, and the list shows it.
-                if (form.closed) done();
-                else form.close({ done });
+                if (form.closed) {
+                    form.forget();
+                    done();
+                } else form.close({ done });
             });
         } catch (err) {
             if (err.code === 'workspace_changed') return;
@@ -69028,11 +69633,9 @@ chmod +x "$file"
 
     // Nothing was written. The reason stands in the dialog, or somebody has to decide.
     function refuseRunForm(form, result, home) {
-        const { instance, entry } = form;
+        const { instance } = form;
         const openFileInstead = line => ({
             label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => {
-                // What was typed is there again when the dialog is opened the next time.
-                instance.runFormKept = { key: entry ? RUN_ENTRY_MODEL.entryKey(entry) : '', draft: readRunForm(form) };
                 form.close(null);
                 openRunConfig(home, line);
             }
@@ -69068,6 +69671,7 @@ chmod +x "$file"
                 saveRunForm(form, { force: true });
                 return;
             }
+            form.dropped = true;
             form.close(null);
             refreshProjects({ wait: true }).then(() => runWithInstance(instance, () => {
                 const key = RUN_ENTRY_MODEL.entryKey(form.entry);
@@ -69196,7 +69800,8 @@ chmod +x "$file"
     //   after a reload, or when    one message in the window for everything that has ended meanwhile
     //   the workspace comes back
     // A run that was stopped by hand is no news. For the other parts:
-    //   setRunNotice(kind, fn)     fn(run) => { title, message } for the notification of runs of this kind, such as "12 passed"
+    //   setRunNotice(kind, fn)     fn(run) => { title, message, state } for the notification of runs of this kind, such as "12 passed",
+    //                              or a promise of it. state: 'done', 'failed' or 'ended' where the exit code does not say it all
     //   runIsNews(id)              it has failed and nobody has looked at it: the red dot in the deck
     //   lookedAtRun()              the run on the screen is seen now
     //   previewWish(run)           'ask', 'open' or 'never': what its entry says about the page of the program
@@ -69266,11 +69871,16 @@ chmod +x "$file"
         renderDeckState();
     });
 
-    function notifyRunEnd(run) {
+    async function notifyRunEnd(run) {
+        const instance = state;
+        if (typeof instance.context.notify !== 'function') return;
+        const own = runNotices.has(run.kind) ? await callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
+        if (isLiveInstance(instance)) runWithInstance(instance, () => showRunEnd(run, own));
+    }
+
+    function showRunEnd(run, own) {
         const { context } = state;
-        if (typeof context.notify !== 'function') return;
-        const own = runNotices.has(run.kind) ? callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
-        const { state: how } = viewOfRun(run);
+        const how = own && own.state || viewOfRun(run).state;
         const name = runName(run);
         const title = own ? own.title : how === 'done' ? tr('codeStudio.runNoticeDone', '{{name}} is finished', { name })
             : how === 'failed' ? tr('codeStudio.runNoticeFailed', '{{name}} has failed', { name }) : tr('codeStudio.runNoticeEnded', '{{name}} is no longer running', { name });
@@ -69404,7 +70014,8 @@ chmod +x "$file"
        { type: 'end', id, name, path, file, line, state: 'passed' | 'failed' | 'skipped', ms, cached, reason, failure }
        { type: 'output', id, text }
        { type: 'notice', code: 'build_failed' | 'collection_error' | 'run_error' | 'tool_missing' | 'no_tests' | 'incomplete',
-         text, file, line, tool }
+         text, file, line, tool, place }
+       { type: 'sum', failed }   so many failures the tool counts itself. Each command of a run can say it, and all of them count
      failure: { message, file, line, expected, actual, labels, from: 'runner' | 'text', stack, also }; file is as the tool names
      it, and workspaceFile(file, context) finds it. ms is null when the tool does not say. A test that has begun and has no end
      when the run is over has no result, whatever the exit code is.
@@ -69413,8 +70024,9 @@ chmod +x "$file"
        n       2, 3 ... for another test of the same name in the same place
        groups  how many names at the beginning of path are groups; the others are tests around this one. Missing: all
        group   true: a group that failed by itself, for example in a hook. It is no test
-     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
-     the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
+     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. A test that ends twice has run
+     twice, and test-model.js keeps the failure: go test -count=3 does so, and the tests of package a and a_test share their
+     names. A parser that only knows more about the same end, or knows better, says so with again: true. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
      nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
      when it has none. fitsParts(parts, name) says whether a name can be made from them
@@ -69519,7 +70131,8 @@ chmod +x "$file"
         const { type, name, path, n } = found;
         const file = textOf(found.file);
         const line = numberOf(found.line);
-        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(typeof found.place === 'string' ? { place: found.place } : {}), ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (type === 'sum') return { type, failed: numberOf(found.failed) };
         if (typeof name !== 'string' || !Array.isArray(path) || !path.every(one => typeof one === 'string')) return null;
         const place = typeof found.place === 'string' ? found.place : file;
         const id = testId(place, path, name, n);
@@ -69532,7 +70145,7 @@ chmod +x "$file"
         if (found.group) test.group = true;
         return {
             ...test, state: found.state, ms: Number.isFinite(found.ms) ? found.ms : null, cached: !!found.cached,
-            ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
+            ...(found.again ? { again: true } : {}), ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
         };
     }
 
@@ -69654,6 +70267,7 @@ chmod +x "$file"
                 }
                 if (data.type === 'finish') {
                     finished += 1;
+                    if (data.failed) tell({ type: 'sum', failed: data.failed });
                     return true;
                 }
                 if (data.code === 'tool_missing') finished += 1;
@@ -70019,9 +70633,10 @@ chmod +x "$file"
         let tests = 0;
         let hasKinds = false;
         let searched = 0;
+        let hasGap = false;
 
         function packageOf(name) {
-            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false });
+            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false, isCut: hasGap });
             return packages.get(name);
         }
 
@@ -70033,7 +70648,7 @@ chmod +x "$file"
             let tries = 100;
             for (let at = full.lastIndexOf('/'); at > 0 && !above && tries > 0; at = full.lastIndexOf('/', at - 1), tries -= 1) above = pack.tests.get(full.slice(0, at)) || null;
             const path = above ? [...above.path, above.name] : [];
-            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], isOpen: true, hasFailedBelow: false };
+            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], open: 0, hasEnded: false, hasFailedBelow: false };
             pack.tests.set(full, test);
             return test;
         }
@@ -70058,6 +70673,7 @@ chmod +x "$file"
                 return;
             }
             const test = testOf(pack, data.Test);
+            if (!test.open && !test.hasEnded) test.open = 1;    // Its beginning is missing.
             const isMeta = isFrame(data, data.Test);
             test.records.push({ text, kind: isMeta ? 'frame' : hasKinds ? data.OutputType || '' : undefined });
             if (test.records.length > MAX_RECORDS) test.records.splice(MAX_RECORDS / 2, MAX_RECORDS / 4);
@@ -70078,8 +70694,10 @@ chmod +x "$file"
                 const said = test.records.filter(({ kind }) => kind !== 'frame').map(({ text }) => text).join('');
                 end.reason = said.replace(/^\s*[^\s:]+\.go:\d+: /, '').trim();
             }
-            test.isOpen = false;
-            test.records = [];
+            // Two tests of this name can run at the same time, one in the package and one in its _test. They write into one another.
+            test.open = Math.max(0, test.open - 1);
+            test.hasEnded = true;
+            if (!test.open) test.records = [];
             tests += 1;
             pack.ended.push(end);
             tell(end);
@@ -70089,10 +70707,11 @@ chmod +x "$file"
             pack.isOpen = false;
             for (const test of pack.tests.values()) {
                 // A panic for lack of time ends everything, and nobody says so about the test it happened in.
-                if (test.isOpen && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
+                if (test.open && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
             }
-            if (data.Action === 'fail' && !pack.hasFailed && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim() });
-            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true }));
+            // With a gap the test that failed can be in what is missing.
+            if (data.Action === 'fail' && !pack.hasFailed && !pack.isCut && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim(), place: pack.dir });
+            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true, again: true }));
             pack.ended = [];
         }
 
@@ -70111,13 +70730,16 @@ chmod +x "$file"
             if (typeof action !== 'string' || typeof name !== 'string') return false;
             if (action === 'start') {
                 packages.delete(name);
-                packageOf(name);
+                packageOf(name).isCut = false;
             } else if (action === 'output') {
                 output(data, tell, say);
             } else if (action === 'run') {
                 if (!full) return false;
                 const pack = packageOf(name);
-                tell({ type: 'start', ...identOf(pack, testOf(pack, full)) });
+                const test = testOf(pack, full);
+                if (!test.open) test.hasFailedBelow = false;
+                test.open += 1;
+                tell({ type: 'start', ...identOf(pack, test) });
             } else if (['pass', 'fail', 'skip'].includes(action)) {
                 const pack = packageOf(name);
                 if (!full) packageEnds(pack, data, tell);
@@ -70161,7 +70783,11 @@ chmod +x "$file"
             gap() {
                 searched = 0;
                 // Whether a test that is open now had already ended is not known.
-                packages.forEach(pack => pack.tests.forEach(test => { test.records = []; }));
+                hasGap = true;
+                packages.forEach(pack => {
+                    pack.isCut = true;
+                    pack.tests.forEach(test => { test.records = []; });
+                });
             },
             atEnd(tell, say, run) { if (!tests && !toldErrors.size && (!run || run.exit_code === 0)) tell({ type: 'notice', code: 'no_tests' }); },
             finished: run => ![...packages.values()].some(({ isOpen }) => isOpen) && (!run || Number.isInteger(run.exit_code) && run.exit_code < 128)
@@ -70415,15 +71041,17 @@ chmod +x "$file"
         }
 
         // The answer of a test. Something that a test has started can print the same lines: then "FAILED" is the one that counts.
-        function readResult(full, word, reason, tell) {
+        function readResult(full, word, reason, tell, isRight = false) {
             const before = program.results.get(full);
             if (before === word || before === 'FAILED') return;
             if (before) program.counts[before] -= 1;
             else tests += 1;
+            // Another program can have a test of the same name: that is not this one.
+            const again = !!before || isRight;
             program.results.set(full, word);
             program.counts[word] += 1;
             const state = { ok: 'passed', FAILED: 'failed', ignored: 'skipped' }[word];
-            tell({ type: 'end', ...identOf(full), state, ms: null, reason, failure: { message: '', from: 'text' } });
+            tell({ type: 'end', ...identOf(full), state, ms: null, reason, again, failure: { message: '', from: 'text' } });
         }
 
         // What a failed test has printed and why it failed.
@@ -70437,7 +71065,7 @@ chmod +x "$file"
             if (program.isDoc) Object.assign(failure, { file: '', line: 0 });
             else failure.file = fileFrom(failure.file, folder, dir);
             if (text.trim()) tell({ type: 'output', ...ident, text });
-            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure });
+            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure, again: true });
         }
 
         // The list of the failed tests at the end has the last word. Without it nobody could tell what a test has printed from
@@ -70454,7 +71082,7 @@ chmod +x "$file"
                 const right = names.has(full) ? 'FAILED' : word === 'ignored' ? word : 'ok';
                 if (word !== right) {
                     results.delete(full);
-                    readResult(full, right, undefined, tell);
+                    readResult(full, right, undefined, tell, word !== undefined);
                 }
                 if (right === 'FAILED' && reasons.has(full)) {
                     program.block = { full, text: reasons.get(full) };
@@ -70483,6 +71111,7 @@ chmod +x "$file"
             if (sum && sum.slice(1).reduce((all, number) => all + Number(number), 0) === program.wanted && (!block || [counts.ok, counts.FAILED, counts.ignored].join() === sum.slice(1, 4).join())) {
                 endBlock(tell);
                 settle(Number(sum[2]), tell);
+                if (Number(sum[2])) tell({ type: 'sum', failed: Number(sum[2]) });
                 end(tell);
                 return;
             }
@@ -70598,6 +71227,7 @@ CWD = os.getcwd()
 os.environ.pop('CS_TEST_HELPER', None)
 pipe = os.dup(1)
 numbers = {}
+counts = {'failed': 0}
 
 
 def cut(text, most):
@@ -70606,6 +71236,7 @@ def cut(text, most):
 
 def tell(**event):
     """One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way."""
+    counts['failed'] += event.get('type') == 'end' and event.get('state') == 'failed'
     for most in (16000, 8000, 4000, 1500, 500, 100):
         small = {name: cut(value, most) if name == 'text' else value for name, value in event.items()}
         if event.get('failure'):
@@ -70801,7 +71432,7 @@ code = int(pytest.main(sys.argv[1:], plugins=[plugin]))
 if code == 4:
     tell(type='notice', code='run_error', text='', file='', line=0)
 if code in (0, 1, 4, 5) or code == 2 and plugin.broken:
-    tell(type='finish')
+    tell(type='finish', **counts)
 sys.exit(code)
 `;
 
@@ -70995,7 +71626,7 @@ class Runner(unittest.TextTestRunner):
         result = super().run(test)
         if not result.testsRun and not result.errors and not result.failures:
             tell(type='notice', code='no_tests', text='')
-        tell(type='finish')
+        tell(type='finish', **counts)
         return result
 
 
@@ -71031,6 +71662,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function nodeTools(key, util, path, url) {
         const cwd = process.cwd();
+        const counts = { failed: 0 };
         const plain = text => String(text).replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
         const slashes = name => (path.sep === '/' ? name : name.split(path.sep).join('/'));
 
@@ -71045,6 +71677,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         // One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way.
         function line(event) {
+            if (event.type === 'end' && event.state === 'failed') counts.failed += 1;
             for (let most = 16000; ; most = Math.floor(most / 2)) {
                 const cut = text => (typeof text === 'string' && text.length > most ? text.slice(0, most) + '…' : text);
                 const failure = event.failure && Object.fromEntries(Object.entries(event.failure).map(([name, value]) => [name, cut(value)]));
@@ -71103,14 +71736,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             };
         }
 
-        return { cwd, plain, fileOf, line, lineIn, failureOf, counter };
+        return { cwd, plain, fileOf, line, lineIn, failureOf, counter, counts };
     }
 
     /* ---- node --test ---- */
 
     // Results are told at once, with test:complete. That event does not name the group of a test: it is the open test one
     // level above. When several are open, the result waits for test:pass or test:fail, which come in the order of the file.
-    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter }) {
+    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter, counts }) {
         const files = new Map();
         let tests = 0;
         let broken = 0;
@@ -71225,7 +71858,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (text) yield text;
             }
             if (!tests && !broken) yield line({ type: 'notice', code: 'no_tests', text: '' });
-            yield line({ type: 'finish' });
+            yield line({ type: 'finish', ...counts });
         };
     }
 
@@ -71344,7 +71977,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
-    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter }, put, done, pattern) {
+    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter, counts }, put, done, pattern) {
         const states = { passed: 'passed', failed: 'failed', pending: 'skipped', skipped: 'skipped', todo: 'skipped', disabled: 'skipped' };
         const files = new Map();
         let isWanted = pattern(null);
@@ -71352,7 +71985,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         let broken = 0;
 
         function listOf(file) {
-            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1 });
+            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1, state: '' });
             return files.get(file);
         }
         const identOf = (one, file) => ({ name: one.title, path: one.ancestorTitles, file, line: one.location ? one.location.line : 0 });
@@ -71366,11 +71999,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return failureOf({ message: (from < 0 ? stack : stack.slice(0, from)).replace(/^Error: /, ''), stack, ...(pass === false ? { expected, actual } : {}) }, file);
         }
 
-        function result(ident, one, n) {
+        // again: the same test after a try that failed. What it says now is what counts.
+        function result(ident, one, n, again) {
             const state = states[one.status];
             if (!state || state === 'skipped' && !isWanted([...ident.path, ident.name])) return;
+            const list = listOf(ident.file);
             tests += 1;
-            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
+            if (again && list.state === 'failed') counts.failed -= 1;
+            list.state = state;
+            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), ...(again ? { again } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
         }
 
         return class {
@@ -71386,10 +72023,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             onTestCaseResult(test, one) {
                 const ident = identOf(one, fileOf(test.path));
                 const list = listOf(ident.file);
-                // One more try of a test that failed is no second test.
-                if (!(one.invocations > 1)) list.last = list.ends(ident);
+                const again = one.invocations > 1;
+                if (!again) list.last = list.ends(ident);
                 list.told.add(keyOf(ident, list.last));
-                result(ident, one, list.last);
+                result(ident, one, list.last, again);
             }
 
             onTestFileResult(test, all) {
@@ -71452,7 +72089,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             fs.writeFileSync(reporter, [
                 ...names.map(name => (isJest ? `const ${name} = require('node:${name}');` : `import * as ${name} from 'node:${name}';`)),
                 `const tools = (${parts.nodeTools})(${JSON.stringify(key)}, util, path, url);`,
-                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, ''), ${parts.namePattern});`,
+                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, String(tools.counts.failed)), ${parts.namePattern});`,
                 isJest ? 'module.exports = reporter;' : 'export default reporter;'
             ].join('\n'));
         }
@@ -71477,12 +72114,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return env;
         }
 
-        // Whether the tool came to its end. A test that ends the process may take the tool with it.
+        // How many tests have failed, null when the tool did not come to its end. A test that ends the process may take the tool
+        // with it.
         function tellReport() {
-            if (fs.existsSync(done)) return true;
+            if (fs.existsSync(done)) return Number(fs.readFileSync(done, 'utf8'));
             let found = null;
-            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return false; }
+            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return null; }
+            let failed = 0;
             for (const { name, status, message, assertionResults = [] } of found.testResults || []) {
+                failed += assertionResults.filter(one => one.status === 'failed').length;
                 for (let at = 0; at === 0 || at < assertionResults.length; at += 20) {
                     const some = assertionResults.slice(at, at + 20).map(one => ({
                         ancestorTitles: one.ancestorTitles, title: one.title, status: one.status, duration: one.duration, location: one.location,
@@ -71491,7 +72131,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                     put(tools.line({ type: 'report', name, status, message: tools.plain(message || '').slice(0, 4000), assertionResults: some }));
                 }
             }
-            return true;
+            return failed;
         }
 
         writeReporter();
@@ -71507,14 +72147,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             process.exitCode = missing ? 127 : 126;
         });
         tool.on('exit', (code, signal) => {
-            const finished = tellReport();
+            const failed = tellReport();
             remove();
             if (signal) {
                 signals.forEach(name => process.removeAllListeners(name));
                 process.kill(process.pid, signal);
                 return;
             }
-            if (finished) put(tools.line({ type: 'finish' }));
+            if (failed !== null) put(tools.line({ type: 'finish', failed }));
             process.exitCode = code;
         });
     }
@@ -71704,19 +72344,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
          'package'  the whole Go package, 'all' everything
      testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
      testEntryKey(entry) -> what the entries of all runs of a runner have in common
+     testUnit(id, file, place) -> what the runner loads or compiles as one piece: the package of Go, else the file. '' for all of it
    Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestRunners = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS, SERVER) => {
     'use strict';
 
     const { shellQuote } = RUNS;
     const { readTestScript, argumentsOf } = SCRIPTS;
 
-    const MAX_COMMAND = 96 * 1024;   // The server takes 100 KB.
     const ALL = { live: true, times: true, lines: true, compare: true, output: true, file: true, one: true };
     const NOTHING = { live: false, times: false, lines: false, compare: false, output: false, file: false, one: false };
     const RUNNERS = {
@@ -72118,11 +72758,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const chosen = tests ? chosenTests(tests, failed) : null;
         if (chosen && !chosen.length || !chosen && !files.length) return null;
         const plan = make(runner, project, { files, tests: chosen, known });
-        if (!plan || joined(plan.before || [], plan.commands).length <= MAX_COMMAND) return plan;
-        // Too many names for one command.
+        const fits = one => SERVER.bytesOf(joined(one.before || [], one.commands)) <= SERVER.LIMITS.command;
+        if (!plan || fits(plan)) return plan;
+        // Too many names for one command. A name can have more bytes than letters.
         const whole = [...new Set((chosen || []).map(test => test.file).filter(Boolean))];
         const wide = whole.length ? make(runner, project, { files: whole, known: [] }) : null;
-        if (wide && joined(wide.before || [], wide.commands).length <= MAX_COMMAND) return { ...wide, asked: worst(['file', wide.asked]) };
+        if (wide && fits(wide)) return { ...wide, asked: worst(['file', wide.asked]) };
         return { ...make(runner, project, {}), asked: 'all' };
     }
 
@@ -72138,6 +72779,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
+    function testUnit(id, file, place) {
+        if (id === 'go') return typeof place === 'string' ? place : (file || '').split('/').slice(0, -1).join('/');
+        return id === 'rust' ? '' : file || place || '';
+    }
+
     function testContextOf(run, project) {
         const [, id, asked, runs, key] = /^test:(\w+):(\w+):(\d+):(\w+)$/.exec((run && run.entry) || '') || [];
         return id && RUNNERS[id] && ASKED.includes(asked) ? contextOf(id, project || {}, key, Number(runs), asked) : null;
@@ -72148,7 +72794,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey, testUnit };
 });
 
 ;
@@ -72658,43 +73304,158 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/test-notices.js */
+/* What went wrong outside of the tests: a file that does not compile, a tool that ended with a failure no test tells about.
+     createTestNotices({ each(node, visit), settle(node), pathOf(root, run, file) }) -> for test-model.js, whose roots and runs
+     these are:
+       begin(root, run)            the run looks at its part again: what was said about it goes, everything else stays
+       add(root, run, event)       a notice of the run. true when it is a new one
+       doubt(root, run, exitCode)  a notice when the end of the tool does not fit to the list
+       finish(root, run)           what the run has not looked at after all is there again
+     TROUBLE       the codes that make a run a failed one
+     isSoft(notice)  nothing special: it does not compile while somebody types
+   A notice is { code, text, file, line, tool, more, place, run, path, key, wasThere }. It stays until a run has looked at the
+   same package or file again: another one that passes says nothing about it. Those of the last run stand first.
+   more: { counted, listed } of 'sum_differs'.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioTestNotices) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestNotices = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const TROUBLE = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'output_missing', 'sum_differs'];
+    const MAX_NOTICES = 200;
+    const toolFailed = code => code > 0 && code < 126;    // above that a shell or a signal has ended it
+
+    const isSoft = ({ run, code, wasThere }) => run.isSoft && !wasThere && ['build_failed', 'collection_error'].includes(code);
+    const hasPlace = ({ file, place }) => !!file || typeof place === 'string';
+
+    function createTestNotices({ each, settle, pathOf }) {
+        const unitOf = (root, one) => (root.owner.unitOf ? root.owner.unitOf(one) : one.file || one.place || '');
+
+        // The packages or files a run was asked for, null for all of them.
+        function askedUnits(root, { scope, context }) {
+            if (!scope || context && context.asked === 'all') return null;
+            return new Set([...(scope.files || []).map(file => ({ file })), ...(scope.tests || [])].map(one => unitOf(root, one)));
+        }
+
+        // Those with a result of this run.
+        function reportedUnits(root, run) {
+            const units = new Set();
+            each(root, node => { if (node.test && node.result && node.result.run === run && node.result.state !== 'none') units.add(unitOf(root, node.test)); });
+            return units;
+        }
+
+        // Whether a run answers the notice. One with a place is answered by a look at that place. One without speaks of the run that
+        // said it, and goes with its results: when all it covered was asked for again.
+        function isAnswered(root, notice, run, units) {
+            if (notice.code === 'tool_missing') return true;
+            if (hasPlace(notice) && (!units || units.has(unitOf(root, notice)))) return true;
+            const asked = hasPlace(notice) ? units : askedUnits(root, run);
+            const covered = notice.run.units;
+            return !asked || !!covered && [...covered].every(unit => asked.has(unit));
+        }
+
+        function show(root, run, units) {
+            run.others = run.before.notices.filter(one => TROUBLE.includes(one.code) && !isAnswered(root, one, run, units));
+            root.notices = [...run.notices, ...run.others];
+        }
+
+        function begin(root, run) {
+            run.units = askedUnits(root, run);
+            show(root, run, run.units);
+        }
+
+        function add(root, run, event) {
+            if (event.code === 'incomplete') run.isIncomplete = true;
+            const { code, text = '', file = '', line = 0, tool = '', more = null, place } = event;
+            const isSame = one => one.code === code && one.text === text && one.file === file && one.line === line;
+            if (run.notices.some(isSame) || run.notices.length >= MAX_NOTICES) return false;
+            const old = run.before ? run.before.notices : [];
+            const same = old.find(isSame);
+            const taken = new Set([...old, ...run.notices].map(({ key }) => key));
+            const keyOf = number => `${root.key}\nnotice:${number}`;
+            let number = run.notices.length;
+            while (taken.has(keyOf(number))) number += 1;
+            run.notices.push({
+                code, text, file, line, tool, more, place, run, path: pathOf(root, run, file), key: same ? same.key : keyOf(number),
+                wasThere: old.some(one => !isSoft(one) && one.code === code && one.file === file)
+            });
+            if (root.run === run) {
+                root.notices = [...run.notices, ...(run.others || [])];
+                settle(root);
+            }
+            return true;
+        }
+
+        function doubt(root, run, exitCode) {
+            if (root.owner.whole || run.hasGone) return;
+            if (run.counted > run.failures && !run.isIncomplete) add(root, run, { code: 'sum_differs', more: { counted: run.counted, listed: run.failures } });
+            else if (toolFailed(exitCode) && !run.failures && !run.notices.some(({ code }) => TROUBLE.includes(code))) add(root, run, { code: run.hasGap ? 'output_missing' : 'run_error' });
+        }
+
+        // A run that was stopped, or whose tool is missing, has only looked at what it has said something about.
+        function finish(root, run) {
+            if (root.run !== run || !run.before) return;
+            const isThrough = run.isComplete && !run.notices.some(({ code }) => code === 'tool_missing');
+            const asked = isThrough ? askedUnits(root, run) : new Set();
+            run.units = asked && new Set([...asked, ...reportedUnits(root, run)]);
+            show(root, run, run.units && new Set([...run.units, ...run.notices.filter(hasPlace).map(one => unitOf(root, one))]));
+            run.others = null;
+        }
+
+        return { begin, add, doubt, finish };
+    }
+
+    return { createTestNotices, TROUBLE, isSoft };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/test-model.js */
 /* What is known about the tests of a workspace: found in the source, waiting, running, passed, failed, skipped, no result.
      createTestModel() ->
-       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), ... }], one for each project and tool.
-                               whole: the tool names no single tests. Who is no longer in the list goes with its tests
+       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), unitOf({ file, place }), ... }], one for each
+                               project and tool. whole: the tool names no single tests. unitOf: what is compiled or loaded in
+                               one piece. Who is no longer in the list goes with its tests
        discover(key, tests, files)   the tests of its source, as test-scan.js gives them; files: only these were read again
        begin(key, scope, { isQuiet })   a run was asked for. Gives the run, which the caller keeps for the calls below. scope:
                                null for all, { files } or { tests }. What it covers waits now; isQuiet: the run is an old one
                                that is only read again, and nothing waits. Set run.order to the time of the start and
-                               run.context to the one of testCommand() when they are known. With run.isSoft its notices do not
-                               count: while somebody types, a file that does not compile is nothing special
+                               run.context to the one of testCommand() when they are known. With run.isSoft a file that does not
+                               compile counts for nothing: that is nothing special while somebody types
        apply(run, event)       an event of test-events.js. true when the views have to be drawn again
-       finish(run, { isComplete, hasPassed })   what did not get to its end has no result. hasPassed: for a tool with whole
+       finish(run, { isComplete, exitCode })   what did not get to its end has no result. A tool that ended with a failure is
+                               never green: when no test in the list tells why, or fewer than the tool has counted, a notice
+                               says so. exitCode null: nobody knows how it ended
        cancel(run)             it was never started: everything is as before
        rows({ filter, failed, isOpen(node), always })   the tree as a list of { key, kind, depth, node, open, notice }
        counts(key) stateOf(node) failed(key) notices(key) tally(run) node(key) test(key, id) known(key, files) outputOf(node)
    A node is { key, kind: 'project' | 'file' | 'group' | 'test', name, parent, children, owner, test, file, line, result, sums }.
-     result  { state, ms, cached, reason, failure, run }, the last one, also while the test waits again
+     result  { state, ms, cached, reason, failure, run, count, bad }, the last one, also while the test waits again. When it
+             ran several times in one run: count times, bad of them failed, and then it has failed, with the first failure
      sums    how many tests in it are passed, failed, skipped, running, waiting, none and unknown; bad: how many had failed
              when they ran last; errors: what went wrong outside of the tests
+   What went wrong outside of the tests is kept by test-notices.js.
    A test that has others in it is not counted itself, unless it failed by itself: the tests in it are. A run changes only the
    tests it covers or reports, and green is only what has said so. A result never makes way for the one of an older run. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioTestEvents);
+    const api = factory(root && root.CodeStudioTestEvents, root && root.CodeStudioTestNotices);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestModel = api;
-})(typeof window !== 'undefined' ? window : null, EVENTS => {
+})(typeof window !== 'undefined' ? window : null, (EVENTS, NOTICES) => {
     'use strict';
 
     const { testId, workspaceFile } = EVENTS;
+    const { TROUBLE, isSoft } = NOTICES;
     const STATES = ['passed', 'failed', 'skipped', 'running', 'waiting', 'none', 'unknown'];
-    const TROUBLE = ['build_failed', 'collection_error', 'run_error', 'tool_missing'];
+    const OUTCOMES = ['skipped', 'passed', 'failed'];
     const OUTPUT_HEAD = 16 * 1024;
     const OUTPUT_TAIL = 48 * 1024;
     const OUTPUT_ALL = 12 * 1024 * 1024;   // of all tests of a run together
-    const MAX_NOTICES = 200;
 
     const noSums = () => ({ passed: 0, failed: 0, skipped: 0, running: 0, waiting: 0, none: 0, unknown: 0, bad: 0, errors: 0 });
     const isBefore = (one, other) => one !== other && one.order < other.order;
@@ -72739,7 +73500,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (kind === 'group') {
                 next.errors = result && result.state === 'failed' ? 1 : 0;
             } else if (kind === 'project') {
-                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !notice.run.isSoft).length + (result && result.state === 'failed' ? 1 : 0);
+                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !isSoft(notice)).length + (result && result.state === 'failed' ? 1 : 0);
             } else if (kind === 'test' && !node.children.length) {
                 next.state = leafState(node);
                 next.bad = result && result.state === 'failed' ? 1 : 0;
@@ -72823,6 +73584,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             node.isSorted = true;
             return node.children;
         }
+
+        const notices = NOTICES.createTestNotices({ each, settle, pathOf: (...one) => pathOf(...one) });
 
         /* ---- Who has tests ---- */
 
@@ -72945,7 +73708,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         function begin(key, scope = null, { isQuiet = false, order = Infinity } = {}) {
             const root = roots.get(key);
-            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, kept: 0, before: null };
+            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, hasGone: false, failures: 0, counted: 0, kept: 0, before: null };
             if (!root) return run;
             covered(root, scope).forEach(node => {
                 if (node.asked && isBefore(run, node.asked) || node.live && isBefore(run, node.live.run) || node.result && isBefore(run, node.result.run)) return;
@@ -72955,8 +73718,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             });
             if (root.run && isBefore(run, root.run)) return run;
             run.before = { run: root.run, notices: root.notices };
-            // What went wrong around the tests was said about the run before.
-            Object.assign(root, { run, notices: [], live: { state: 'running', run } });
+            notices.begin(root, run);
+            Object.assign(root, { run, live: { state: 'running', run } });
             settle(root);
             return run;
         }
@@ -72977,19 +73740,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
             Object.assign(root, run.before, { live: null });
             settle(root);
-        }
-
-        function addNotice(root, run, event) {
-            if (event.code === 'incomplete') run.isIncomplete = true;
-            const isKnown = run.notices.some(one => one.code === event.code && one.text === event.text && one.file === event.file && one.line === event.line);
-            if (isKnown || run.notices.length >= MAX_NOTICES) return false;
-            const { code, text, file, line, tool = '' } = event;
-            run.notices.push({ code, text, file, line, tool, run, path: pathOf(root, run, file), key: `${root.key}\nnotice:${run.notices.length}` });
-            if (root.run === run) {
-                root.notices = run.notices;
-                settle(root);
-            }
-            return true;
         }
 
         const pathOf = (root, run, file) => workspaceFile(file, run.context || { dir: root.owner.dir });
@@ -73013,11 +73763,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         function apply(run, event) {
             const root = roots.get(run.key);
             if (!root) return false;
+            if (event.type === 'sum') {
+                run.counted += event.failed;
+                return false;
+            }
             // A tool that names no tests ends with a code of its own when one of them fails. That is its result.
-            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && addNotice(root, run, event);
+            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && notices.add(root, run, event);
             const node = event.type === 'output' ? nodeOf(root, event.id) : nodeOfEvent(root, event);
             if (!node) return false;
-            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) return false;
+            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) {
+                run.hasGone = true;
+                return false;
+            }
             if (node.outputRun !== run) Object.assign(node, { output: null, outputRun: run });
             if (event.type === 'output') {
                 keepOutput(node, run, event.text);
@@ -73031,12 +73788,25 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (event.type === 'start') {
                 node.live = { state: 'running', run };
             } else {
-                const { state, ms, cached, reason = '', failure } = event;
-                node.result = { state, ms, cached, reason, failure: failure && placed(root, run, failure), run, hasBegun: true };
+                const old = node.result && node.result.run === run ? node.result : null;
+                node.result = joined(event.again ? old && old.before : old, event, event.failure && placed(root, run, event.failure), run);
+                run.failures += node.result.bad - (old ? old.bad : 0);
                 node.live = null;
             }
             settle(node);
             return !run.isQuiet || event.type === 'end';
+        }
+
+        // One more end of a test in the same run. The failure stays the answer, whoever comes after it.
+        function joined(before, { state, ms, cached, reason = '' }, failure, run) {
+            const now = { state, ms, cached, reason, failure, run, hasBegun: true, count: 1, bad: state === 'failed' ? 1 : 0, before: null };
+            if (!before) return now;
+            const isWorse = OUTCOMES.indexOf(state) > OUTCOMES.indexOf(before.state) || state === 'failed' && !before.failure;
+            const times = [before.ms, ms].filter(Number.isFinite);
+            return {
+                ...(isWorse ? now : before), cached, ms: times.length ? times.reduce((sum, one) => sum + one) : null,
+                count: before.count + 1, bad: before.bad + now.bad, before: { ...before, before: null }
+            };
         }
 
         function placed(root, run, failure) {
@@ -73044,9 +73814,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return { ...failure, path: pathOf(root, run, failure.file), ...(also ? { also } : {}) };
         }
 
-        function finish(run, { isComplete = false, hasPassed = false } = {}) {
+        function finish(run, { isComplete = false, exitCode = null } = {}) {
             const root = roots.get(run.key);
-            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, before: null });
+            if (root) notices.doubt(root, run, exitCode);
+            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, exitCode });
+            if (root) notices.finish(root, run);
+            run.before = null;
             if (!root) return;
             const gone = new Set();
             each(root, node => {
@@ -73061,14 +73834,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                     node.live = null;
                     // A case that a whole run does not name any more is no longer in the table.
                     if (run.isComplete && !hasBegun && !node.isFound) gone.add(node);
-                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun };
+                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun, count: 0, bad: 0, before: null };
                 }
                 settle(node);
             });
             const hasOthers = node => node.children.some(child => !gone.has(child) || hasOthers(child));
             gone.forEach(node => { if (nodes.get(node.key) === node && !hasOthers(node)) removeNode(node); });
             if (root.live && root.live.run === run) root.live = null;
-            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : hasPassed ? 'passed' : 'failed', run };
+            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : exitCode === 0 ? 'passed' : 'failed', run };
             settle(root);
         }
 
@@ -73184,7 +73957,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
-    return { createTestModel, TROUBLE };
+    return { createTestModel };
 });
 
 ;
@@ -73295,6 +74068,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const TEST_SCAN = window.CodeStudioTestScan;
     const TEST_EVENTS = window.CodeStudioTestEvents;
     const TEST_MODEL = window.CodeStudioTestModel;
+    const TEST_NOTICES = window.CodeStudioTestNotices;
     const TEST_LANES = 4;                 // requests at a time
     const TEST_SEARCHES_MAX = 300;
     const TEST_READS_MAX = 400;           // files that are read as a whole
@@ -73315,7 +74089,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
             drawnAt: 0, drawing: 0, drawTook: 0, names: null,
             // What tests-run.js knows about the runs
-            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
+            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), problems: new Map(), reading: null, replays: []
         };
     }
 
@@ -73517,7 +74291,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const found = TESTS.testProjects(projects, paths, { lines: python });
         book.owners = found.flatMap(({ project, runners }) => runners.map(runner => ({
             key: `${project.dir}|${runner.id}`, dir: project.dir, project, runner, whole: !runner.can.one && !runner.can.file && !runner.can.live,
-            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event)
+            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event),
+            unitOf: ({ file, place }) => TESTS.testUnit(runner.id, file, place)
         })));
         book.files = new Map(book.owners.flatMap(owner => owner.runner.files.map(file => [joinNames(owner.dir, file), owner])));
         const { model } = book;
@@ -73690,6 +74465,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const last = book.last.get(record.key);
         if (!last || last.order <= record.order) book.last.set(record.key, record);
         openTestStream(book, record, run, 0);
+        // The first results can be far away. Then the line above the list says what is going on.
+        if (RUNS.isActive(run)) setTimeout(() => { if (!record.isOver) showTests(book.id); }, Math.max(0, RUN_QUIET_MS + 100 - (RUNS.lasted(run, runsNow()) || 0)));
         return record;
     }
 
@@ -73758,8 +74535,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isWhole = !!owner && owner.whole;
         // A signal has ended a tool that names no tests: that says nothing about them.
         const isComplete = ended.state === 'exited' && !(isWhole && ended.exit_code >= 126);
-        if (isWhole && !record.isSave) record.problems = parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file);
-        book.model.finish(record, { isComplete, hasPassed: ended.exit_code === 0 });
+        if (isWhole && !record.isSave) book.problems.set(record.key, parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file));
+        else if (isWhole && ended.exit_code === 0) book.problems.delete(record.key);
+        book.model.finish(record, { isComplete, exitCode: Number.isInteger(ended.exit_code) && ended.state !== 'stopped' ? ended.exit_code : null });
         record.stream.close();
         Object.assign(record, { reader: null, decoder: null });
         record.done();
@@ -73827,7 +74605,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isWhole = isWholeTestRun(owner, run);
         const read = () => {
             const isReplay = !RUNS.isActive(run);
-            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: RUNS.cleanLabel(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
+            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: shownName(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
             followTestRun(book, record, run, TESTS.testContextOf(run, owner.project));
             return record.end;
         };
@@ -73877,10 +74655,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (isAway) return { text: tr('codeStudio.testsOffline', 'Waiting for the connection. The tests go on without it.'), tone: 'warning' };
             if (run && run.reason_code && !run.stopping) return { text: why(), tone: 'warning' };    // It could not be stopped.
             const refused = model ? runStreamText(record.stream) : '';
-            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' } : null;
+            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsPartMissing', 'A part of the output is missing.')), tone: 'warning' } : null;
         }
         if (record.isComplete) return null;
-        if (record.hasGap) return { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' };
+        if (record.hasGap) return { text: word(tr('codeStudio.testsPartMissing', 'A part of the output is missing.')), tone: 'warning' };
         if (run && (run.state === 'stopped' || run.exit_code === 130) && !run.reason_code) return { text: word(tr('codeStudio.testsWereStopped', 'The run was stopped.')), tone: 'warning' };
         if (run && run.reason_code) return { text: word(why()), tone: 'warning' };
         if (record.isUnread) return { text: word(tr('codeStudio.testsUnread', 'The output could not be read to its end.')), tone: 'warning' };
@@ -73915,13 +74693,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What does not compile ---- */
 
-    // It goes to the other problems until the next run. A test that fails is no problem of the source.
+    // It goes to the other problems until a run has looked at the same place again. A test that fails is no problem of the source.
+    // What does not compile while somebody types is no news, but it does not take away either what was said before.
     function showTestProblems() {
         const book = testBook();
         const said = book.owners.flatMap(owner => {
-            const record = book.last.get(owner.key);
-            if (!record || record.isSave) return [];
-            return [...record.problems, ...book.model.notices(owner.key).filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
+            const notices = book.model.notices(owner.key).filter(notice => !TEST_NOTICES.isSoft(notice));
+            return [...(book.problems.get(owner.key) || []), ...notices.filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
                 .map(({ path, line, text }) => ({ file: projectPath('', path), line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS }))];
         });
         const signature = JSON.stringify(said);
@@ -73939,9 +74717,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             showTestResult(record ? testRunKey(record) : '', options);
         }
     });
-    setRunNotice('test', run => {
+    const TEST_NOTICE_WAIT_MS = 5000;    // for the last words of the output, which come after the end
+    setRunNotice('test', async run => {
+        const instance = state;
         const record = testBook().runs.get(run.id);
-        return { title: runName(run), message: record && record.isOver ? testTallyText(record) : runEndText(run) };
+        if (record && !record.isOver) await Promise.race([record.end, new Promise(resolve => setTimeout(resolve, TEST_NOTICE_WAIT_MS))]);
+        return runWithInstance(instance, () => {
+            if (!record || !record.isOver) return { title: runName(run), message: runEndText(run) };
+            const how = { failed: 'failed', passed: 'done', skipped: 'done' }[testRunState(record)] || 'ended';
+            return { title: runName(run), message: testTallyText(record), state: how };
+        });
     });
     on('tests', showTestProblems);
     on('runs', followTestRuns);
@@ -73997,13 +74782,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         else if (scope && scope.files) name = scope.files.length === 1 ? baseName(scope.files[0]) : tr('codeStudio.testsFilesName', 'Tests in {{count}} files', { count: formatNumber(scope.files.length) });
         else if (scope) name = scope.tests.length === 1 ? scope.tests[0].name : tr('codeStudio.testsSomeName', '{{count}} tests', { count: formatNumber(scope.tests.length) });
         const label = testBook().owners.length > 1 ? testOwnerLabel(owner) : '';
-        return { ...request, name: [RUNS.cleanLabel(name, 90), label].filter(Boolean).join(' · ') };
+        return { ...request, name: [shownName(name, 90), label].filter(Boolean).join(' · ') };
     }
 
     // The project, and the tool when the project has several.
     function testOwnerLabel(owner) {
         const { owners } = testBook();
-        const project = PROJECTS.projectLabel(owner.project, studioProjects());
+        const project = shownName(PROJECTS.projectLabel(owner.project, studioProjects()));
         const others = owners.filter(other => other.dir === owner.dir);
         return RUNS.cleanLabel(others.length > 1 || owner.whole ? `${project} (${owner.runner.label})` : project, 60);
     }
@@ -74080,6 +74865,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (!scope || !scope.failed) book.lastScope = scope || null;
             requests.forEach(({ owner, scope: some, name }) => { if (!some || !some.failed) book.scopes.set(owner.key, { scope: some, name }); });
         }
+        return wishForTests(book, requests, { key, reveal, isSave });
+    }
+
+    function wishForTests(book, requests, { key, reveal, isSave }) {
         const wish = book.wish = { key, isSave, hasStarted: false, records: [] };
         wish.started = new Promise(done => { carryOutTestWish(book, wish, requests, { reveal, isSave }, done).then(() => done(null)); });
         return wish.started;
@@ -74104,7 +74893,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             for (const [at, record] of records.entries()) {
                 if (!isWanted()) return;
                 const { owner, scope } = requests[at];
-                if (!await runWithInstance(instance, () => endTestsOf(owner, ask)) || !isWanted()) return;
+                if (!await runWithInstance(instance, () => endTestsOf(owner, ask, { isSave, again: () => wishForTests(book, requests, { key: wish.key, reveal, isSave: false }) })) || !isWanted()) return;
                 const run = await runWithInstance(instance, () => startTestRun(book, record, owner, scope, ask));
                 if (!run) return;
                 wish.hasStarted = true;
@@ -74126,10 +74915,21 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // Two runs of a project would write into the same files and take each other's ports.
-    async function endTestsOf(owner, ask) {
+    async function endTestsOf(owner, ask, { isSave, again }) {
         const instance = state;
-        const old = activeRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
-        for (const run of old) {
+        const mine = studioRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
+        // See holdForRest() in run-control.js.
+        const holds = run => {
+            if (!RUNS.isActive(run) && (!RUNS.mayGoOn(run) || runRestsSeen().has(run.id))) return false;
+            if (isSave) return true;
+            const { word, detail } = viewOfRun(run);
+            const anyway = { id: 'tests-anyway', icon: 'run', label: runActionText('anyway'), run: () => { runRestsSeen().add(run.id); again(); } };
+            sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' '), RUNS.isActive(run) ? [] : [anyway]);
+            return true;
+        };
+        const rest = mine.find(run => !RUNS.isActive(run) && RUNS.mayGoOn(run) && !runRestsSeen().has(run.id));
+        if (rest && holds(rest)) return false;
+        for (const run of mine.filter(RUNS.isActive)) {
             try {
                 if (!run.stopping) await ask(() => stopRun(run.id));
             } catch (err) {
@@ -74140,11 +74940,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 }
             }
             const ended = await ask(() => runEnded(run.id));
-            if (ended && RUNS.isActive(ended)) {
-                const { word, detail } = runWithInstance(instance, () => viewOfRun(ended));
-                runWithInstance(instance, () => sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' ')));
-                return false;
-            }
+            if (ended && runWithInstance(instance, () => holds(ended))) return false;
         }
         return true;
     }
@@ -74164,13 +74960,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 first: run => followTestRun(book, record, run, command.context)
             }));
         } catch (err) {
-            if (err.code !== 'workspace_changed' && !record.isSave) runWithInstance(instance, () => sayTestsNotStarted(codeText('run', err)));
+            if (err.code !== 'workspace_changed' && !record.isSave) {
+                runWithInstance(instance, () => (err.code === 'run_unknown' ? sayRunUnknown({ name: record.name }, err) : sayTestsNotStarted(codeText('run', err))));
+            }
             return null;
         }
     }
 
-    function sayTestsNotStarted(detail) {
-        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger' });
+    function sayTestsNotStarted(detail, actions = []) {
+        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger', actions, stays: actions.length > 0 });
     }
 
     // What waits for its turn does not start any more.
@@ -74253,6 +75051,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   drawTestSign(element, state)   the sign of a state, with its name for those who do not see it
     //   testStateText(state)           "Passed", "No result"
     //   testTimeText(result)           "12 ms", "from the cache", '' when nobody knows
+    //   testRunsText(result)           "2 of 3 runs failed", '' for a test that ran once
     //   testCountParts(sums)           [{ text, tone }] of the numbers that are not 0: "12 passed", "1 failed"
     //   testNodeName(node)             its name as one line
     //   openTest(node, options)        the line that failed, else the test itself. { keep, side } as for files
@@ -74296,6 +75095,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return tr('codeStudio.testMs', '{{count}} ms', { count: ms > 0 && ms < 1 ? '< 1' : formatNumber(Math.round(ms)) });
     }
 
+    // For a test that ran several times in one run: go test -count, or two of the same name that the tool does not tell apart.
+    function testRunsText(result) {
+        if (!result || !(result.count > 1)) return '';
+        const count = formatNumber(result.count);
+        return result.bad ? tr('codeStudio.testRunsFailed', '{{failed}} of {{count}} runs failed', { failed: formatNumber(result.bad), count }) : tr('codeStudio.testRunsPassed', 'ran {{count}} times', { count });
+    }
+
     function testCountParts({ passed = 0, failed = 0, errors = 0, skipped = 0, none = 0, unknown = 0 }, { all = true } = {}) {
         const part = (count, tone, key, one, many) => (count ? [{ tone, text: countedText(key, [one, many, many], count) }] : []);
         return [
@@ -74315,7 +75121,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function testNodeName(node, max = 400) {
         if (node.kind === 'project') return testOwnerLabel(node.owner);
-        return RUNS.cleanLabel(node.name, max) || tr('codeStudio.testNoName', 'without a name');
+        return shownName(node.name, max) || tr('codeStudio.testNoName', 'without a name');
     }
 
     // "Store › TestPut › empty": the groups and the test, without the project and the file.
@@ -74389,11 +75195,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function canFixTests() { return aiState('agent').available; }
 
-    function failureText({ failure }) {
+    function failureText(result) {
+        const { failure } = result;
         if (!failure) return '';
         const compared = failure.labels ? testComparedSides(failure).map(({ label, text }) => `${label}: ${text}`) : [];
         const also = (failure.also || []).map(({ message, file, line }) => [message, file && `${file}${line ? ':' + line : ''}`].filter(Boolean).join('\n'));
-        return [failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
+        return [testRunsText(result), failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
     }
 
     // Aura gets everything the test has written, never a part of it that happens to be here already.
@@ -74447,12 +75254,157 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/tests-status.js */
+    // What there is to say about the tests of the workspace, in the status bar, on the start page and above the tree:
+    //   testSummary()        { passed, failed, skipped, running, total, at } of the last results, or null
+    //   testStartRow()       the row "All tests" of the start page, as drawStartList() takes it, or null without tests
+    //   testStatus()         what the status bar says, or null while there is nothing to say
+    //   testSumParts()       the line below the buttons, testHints() what the user has to know about the list
+    //   testTroubleText()    what went wrong beside the tests of the last runs: "3 passed, not everything compiled"
+    // Green is only what every tool has said so about.
+
+    function testSummary() {
+        const { model } = testBook();
+        const { passed, failed, skipped, running, waiting, errors, total } = model.counts();
+        if (!total && !errors) return null;
+        const ends = lastTestRecords().map(record => Date.parse((testRunOf(record) || {}).ended_at || '')).filter(Number.isFinite);
+        return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
+    }
+
+    // How it stands where no tool names single tests: a state, else ''.
+    function wholeTestState() {
+        const { model, owners } = testBook();
+        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
+        const states = model.roots().map(model.stateOf);
+        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
+    }
+
+    // The numbers of what runs now, of all tools together.
+    function runningTally() {
+        const { model, runs, wish } = testBook();
+        const records = new Set([...runs.values()].filter(record => !record.isOver && !record.isQuiet));
+        if (wish) wish.records.forEach(record => records.add(record));
+        const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
+        records.forEach(record => Object.entries(model.tally(record)).forEach(([name, count]) => { all[name] += count; }));
+        return all;
+    }
+
+    function allTestTroubles() { return testBook().owners.flatMap(owner => testBook().model.notices(owner.key)).filter(({ code }) => TEST_NOTICES.TROUBLE.includes(code)); }
+
+    // Of several the one that says most about what is missing. "Did not run" is only said when no test has.
+    function testTroubleText() {
+        const { passed, failed, skipped } = testBook().model.counts();
+        const codes = new Set(allTestTroubles().map(({ code }) => code));
+        const has = code => codes.has(code);
+        if (codes.size && !(passed + failed + skipped)) return tr('codeStudio.testsBroken', 'Tests did not run');
+        const trouble = has('build_failed') ? tr('codeStudio.testsRestNotBuilt', 'not everything compiled') : has('collection_error') ? tr('codeStudio.testsRestNotLoaded', 'not everything was loaded')
+            : has('output_missing') ? tr('codeStudio.testsRestNotRead', 'output is missing') : has('sum_differs') ? tr('codeStudio.testsRestNotListed', 'failures are missing') : tr('codeStudio.testsRunFailed', 'the run failed');
+        return [...testCountParts({ passed, failed, skipped }).map(({ text }) => text), trouble].join(', ');
+    }
+
+    function testStatus() {
+        const book = testBook();
+        const counts = book.model.counts();
+        const show = () => showTestResult('', { focus: true });
+        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        if (testsAreRunning()) {
+            const { done, total, failed } = runningTally();
+            const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
+            return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
+        }
+        const whole = wholeTestState();
+        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
+        if (whole === 'failed' && !allTestTroubles().length) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
+        const bad = counts.failed + counts.errors;
+        const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
+        if (!counts.total && !bad && !isIncomplete) return null;
+        const title = testCountParts(counts).map(({ text }) => text).join(' · ');
+        if (counts.failed) {
+            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
+            return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
+        }
+        if (bad) return { icon: 'error', tone: 'danger', text: testTroubleText(), short: '', title, run: show };
+        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
+        // What does not compile while somebody types is no failure, but no reason for green either.
+        if (allTestTroubles().length) return { icon: 'warning', tone: 'warning', text: testTroubleText(), short: '', title, run: show };
+        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
+        if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
+        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
+        return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
+    }
+
+    function testStartRow() {
+        const book = testBook();
+        if (!book.owners.length) return null;
+        const summary = testSummary();
+        const counts = book.model.counts();
+        const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
+        const status = testStatus();
+        const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
+            : status && status.tone && status.tone !== 'success' ? status.text
+                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
+        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        const whole = wholeTestState();
+        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
+        return {
+            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
+            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
+            title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
+        };
+    }
+
+    // Before the first result: what the tool has written last, or why it says nothing yet. null as long as that takes no time.
+    function waitingTestWords() {
+        for (const record of testBook().runs.values()) {
+            const words = record.isOver || record.isQuiet ? null : quietRunWords(testRunOf(record));
+            const last = words ? RUNS.cleanLabel(record.text.slice(-2000).trimEnd().split('\n').pop(), 200) : '';
+            if (words) return last ? { text: last, title: last } : words;
+        }
+        return null;
+    }
+
+    // [{ text, tone, title, isCut }] of the line below the buttons. isCut: it stays one line, whatever it says. The time only when the last run was one of everything.
+    function testSumParts() {
+        const { model } = testBook();
+        if (testsAreRunning()) {
+            const { done, total, failed } = runningTally();
+            const wait = done ? null : waitingTestWords();
+            return [
+                wait ? { ...wait, isCut: true } : { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
+                ...testCountParts({ failed })
+            ];
+        }
+        const whole = wholeTestState();
+        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
+        const records = lastTestRecords();
+        const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
+        return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
+    }
+
+    // What the user has to know about the list, the most important first.
+    function testHints() {
+        const { model, owners, isCut, error, isKnown, reading, replays } = testBook();
+        const several = owners.length > 1;
+        const lines = lastTestRecords().filter(record => !record.isSoft).flatMap(record => {
+            const note = testRunNote(record);
+            const owner = owners.find(one => one.key === record.key);
+            return note ? [{ ...note, text: several && owner ? `${testOwnerLabel(owner)}: ${note.text}` : note.text }] : [];
+        });
+        lastTestRecords().filter(record => record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests')).forEach(() => {
+            lines.push({ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' });
+        });
+        if (error && isKnown) lines.push({ text: tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }), tone: 'danger' });
+        if (isCut) lines.push({ text: tr('codeStudio.testsCut', 'There were too many places to read all of them. Some tests can be missing.'), tone: 'muted' });
+        if (reading || replays.length) lines.push({ text: tr('codeStudio.testsReplaying', 'The last results are being read…'), tone: 'muted' });
+        return lines;
+    }
+
+    registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
+
+;
 /* ui/js/desktop/apps/code-studio/tests-view.js */
     // The view "tests" in the left dock: what can be started, how it stands, and the tests by project and file. The rows are
-    // drawn by tests-rows.js. For the rest of the window:
-    //   testSummary()    { passed, failed, skipped, running, total, at } of the last results of the workspace, or null
-    //   testStartRow()   the row "All tests" of the start page, as drawStartList() takes it, or null without tests
-    //   testStatus()     what the status bar says, or null while there is nothing to say
+    // drawn by tests-rows.js, the sentences about all of them come from tests-status.js.
     // The flask in the rail is always there. A sign that comes and goes with the project would move the others under the pointer,
     // and an empty view can say how tests are found.
 
@@ -74501,118 +75453,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 for (let at = node.parent; at; at = at.parent) if (!choice.byHand.has(at.key)) choice.open.set(at.key, true);
             });
         });
-    }
-
-    /* ---- What there is to say ---- */
-
-    function testSummary() {
-        const { model } = testBook();
-        const { passed, failed, skipped, running, waiting, errors, total } = model.counts();
-        if (!total && !errors) return null;
-        const ends = lastTestRecords().map(record => Date.parse((testRunOf(record) || {}).ended_at || '')).filter(Number.isFinite);
-        return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
-    }
-
-    // How it stands where no tool names single tests: a state, else ''.
-    function wholeTestState() {
-        const { model, owners } = testBook();
-        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
-        const states = model.roots().map(model.stateOf);
-        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
-    }
-
-    // The numbers of what runs now, of all tools together.
-    function runningTally() {
-        const { model, runs, wish } = testBook();
-        const records = new Set([...runs.values()].filter(record => !record.isOver && !record.isQuiet));
-        if (wish) wish.records.forEach(record => records.add(record));
-        const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
-        records.forEach(record => Object.entries(model.tally(record)).forEach(([name, count]) => { all[name] += count; }));
-        return all;
-    }
-
-    function testStatus() {
-        const book = testBook();
-        const counts = book.model.counts();
-        const show = () => showTestResult('', { focus: true });
-        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
-        if (testsAreRunning()) {
-            const { done, total, failed } = runningTally();
-            const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
-            return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
-        }
-        const whole = wholeTestState();
-        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
-        if (whole === 'failed' && !lastTestRecords().some(record => testTroubles(record).length)) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
-        const bad = counts.failed + counts.errors;
-        const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
-        if (!counts.total && !bad && !isIncomplete) return null;
-        const title = testCountParts(counts).map(({ text }) => text).join(' · ');
-        if (counts.failed) {
-            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
-            return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
-        }
-        if (bad) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsBroken', 'Tests did not run'), short: '', title, run: show };
-        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
-        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
-        if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
-        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
-        return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
-    }
-
-    function testStartRow() {
-        const book = testBook();
-        if (!book.owners.length) return null;
-        const summary = testSummary();
-        const counts = book.model.counts();
-        const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
-        const status = testStatus();
-        const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
-            : status && status.tone && status.tone !== 'success' ? status.text
-                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
-        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
-        const whole = wholeTestState();
-        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
-        return {
-            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
-            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
-            title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
-        };
-    }
-
-    // [{ text, tone }] of the line below the buttons. The time only when the last run was one of everything.
-    function testSumParts() {
-        const { model } = testBook();
-        if (testsAreRunning()) {
-            const { done, total, failed } = runningTally();
-            return [
-                { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
-                ...testCountParts({ failed })
-            ];
-        }
-        const whole = wholeTestState();
-        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
-        const records = lastTestRecords();
-        const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
-        return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
-    }
-
-    // What the user has to know about the list, the most important first.
-    function testHints() {
-        const { model, owners, isCut, error, isKnown, reading, replays } = testBook();
-        const several = owners.length > 1;
-        const lines = lastTestRecords().filter(record => !record.isSoft).flatMap(record => {
-            const note = testRunNote(record);
-            const owner = owners.find(one => one.key === record.key);
-            return note ? [{ ...note, text: several && owner ? `${testOwnerLabel(owner)}: ${note.text}` : note.text }] : [];
-        });
-        lastTestRecords().filter(record => record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests')).forEach(() => {
-            lines.push({ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' });
-        });
-        if (error && isKnown) lines.push({ text: tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }), tone: 'danger' });
-        if (isCut) lines.push({ text: tr('codeStudio.testsCut', 'There were too many places to read all of them. Some tests can be missing.'), tone: 'muted' });
-        if (reading || replays.length) lines.push({ text: tr('codeStudio.testsReplaying', 'The last results are being read…'), tone: 'muted' });
-        return lines;
     }
 
     /* ---- The view ---- */
@@ -74787,7 +75627,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         fold.style.visibility = open === null ? 'hidden' : '';
         row.title = '';    // It is written when the pointer comes.
         if (kind === 'notice') {
-            drawTestSign(sign, notice.run.isSoft ? 'soft' : 'failed');
+            drawTestSign(sign, TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed');
             drawTaskPieces(name, [['#text', testNoticeText(notice)]]);
             setText(detail, testNoticePlace(notice));
             setText(end, '');
@@ -74820,7 +75660,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!item || event.target.closest('button')) return;
         const { node, notice } = item;
         if (notice) {
-            setAttribute(row, 'title', [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000));
+            setAttribute(row, 'title', [testNoticePlace(notice), notice.text || testDoubtText(notice)].filter(Boolean).join('\n').slice(0, 2000));
             return;
         }
         const { result } = node;
@@ -74829,7 +75669,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isLeaf = node.kind === 'test' && !node.children.length;
         const lines = [
             node.kind === 'file' ? testNodeFile(node).slice(WORKSPACE_ROOT.length + 1) : testNodeWay(node),
-            isLeaf ? [testStateText(testBook().model.stateOf(node)), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
+            isLeaf ? [testStateText(testBook().model.stateOf(node)), testRunsText(result), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
             result && result.reason, failure && failure.message
         ];
         setAttribute(row, 'title', lines.filter(Boolean).join('\n').slice(0, 2000));
@@ -74970,8 +75810,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // "12 passed · 1 failed", each part with its colour.
     function drawTestParts(element, parts) {
-        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone }) => {
+        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone, title, isCut }) => {
             setText(span, text);
+            span.classList.toggle('is-cut', !!isCut);
+            setAttribute(span, 'title', title || null);
             setAttribute(span, 'data-cs-tone', tone || 'muted');
         });
     }
@@ -75025,7 +75867,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             icon: 'test', words: ['test explorer', 'unit tests', 'testliste', 'tests anzeigen'], checked: () => viewIsVisible('tests'), run: () => toggleView('tests')
         }]
     ]);
-    registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
     on('tests', () => {
         renderTests();
         renderStatus();
@@ -75066,14 +75907,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // What went wrong in this run outside of the tests.
-    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code)); }
+    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_NOTICES.TROUBLE.includes(notice.code)); }
 
     function testResultItems() {
         const { model } = testBook();
         const { result } = testChoice();
         const items = shownTestRecords().flatMap(record => [
             { key: testRunKey(record), kind: 'run', record },
-            ...model.notices(record.key).filter(notice => TEST_MODEL.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
+            ...model.notices(record.key).filter(notice => TEST_NOTICES.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
             ...model.failed(record.key).map(node => ({ key: node.key, kind: 'test', node }))
         ]);
         // A test that was chosen stays, also when it has not failed.
@@ -75086,7 +75927,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { turn } = testBook();
         if (choice.turn !== turn) Object.assign(choice, { turn, result: choice.keeps || '', page: choice.keeps ? 'page' : 'list', keeps: '' });
         const running = items.find(item => item.kind === 'run' && !item.record.isOver && !item.record.isQuiet && !item.record.isSave);
-        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.record && item.record.isSoft)) || items[0] || null;
+        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice))) || items[0] || null;
     }
 
     registerView({
@@ -75184,7 +76025,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (root && root.owner.whole) return root.result && root.result.run === record ? root.result.state : 'none';
         const { failed, passed, none } = model.tally(record);
         const hasTrouble = testTroubles(record).length > 0;
-        if (hasTrouble && record.isSoft && !failed) return 'soft';
+        if (hasTrouble && !failed && testTroubles(record).every(TEST_NOTICES.isSoft)) return 'soft';
         return failed || hasTrouble ? 'failed' : !record.isComplete || none ? 'none' : passed ? 'passed' : 'skipped';
     }
 
@@ -75204,14 +76045,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             setText(detail, '');
             setText(end, Number.isFinite(took) ? runText(RUNS.duration(took)) : '');
         } else if (kind === 'notice') {
-            drawTestSign(sign, record && record.isSoft ? 'soft' : 'failed');
+            drawTestSign(sign, TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed');
             setText(name, testNoticeText(notice));
             setText(detail, testNoticePlace(notice));
             setText(end, '');
         } else {
             drawTestSign(sign, model.stateOf(node));
             setText(name, testNodeName(node));
-            setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
+            // Two tests of this name can stand in two files. Then the file of the failure is the one to look at.
+            const { failure, count } = node.result || {};
+            if (count > 1 && failure && failure.path) setText(detail, baseName(failure.path));
+            else setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
             setText(end, testTimeText(node.result));
         }
         setAttribute(row, 'title', kind === 'test' ? testNodeWay(node) : kind === 'notice' ? [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000) : record.name);
@@ -75229,12 +76073,25 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What went wrong outside of the tests ---- */
 
-    function testNoticeTitle({ code, tool }) {
+    function testNoticeTitle({ code, tool, text }) {
         switch (code) {
+            case 'output_missing': return tr('codeStudio.testOutputMissing', 'Failed, and a part of the output is missing');
+            case 'sum_differs': return tr('codeStudio.testSumDiffers', 'Failures are missing from the list');
             case 'build_failed': return tr('codeStudio.testBuildFailed', 'The tests could not be compiled');
             case 'collection_error': return tr('codeStudio.testFileFailed', 'The file could not be loaded');
             case 'tool_missing': return tool ? tr('codeStudio.testToolMissing', '{{tool}} is not there', { tool: Object.hasOwn(TOOLS_MODEL.TOOLS, tool) ? TOOLS_MODEL.TOOLS[tool] : RUNS.cleanLabel(tool, 40) }) : tr('codeStudio.testNoTool', 'The tool for the tests is not there');
-            default: return tr('codeStudio.testRunError', 'An error outside of the tests');
+            default: return text ? tr('codeStudio.testRunError', 'An error outside of the tests') : tr('codeStudio.testRunRed', 'The run failed, but no test did');
+        }
+    }
+
+    // What does not fit between the end of the tool and the list, '' when the tool has told itself what is wrong.
+    function testDoubtText({ code, text, more, run }) {
+        const said = tr('codeStudio.testEndedWith', 'The tool ended with code {{code}}.', { code: run.exitCode });
+        switch (code) {
+            case 'output_missing': return [said, tr('codeStudio.testOutputMissingText', 'What failed is in the part of the output that is no longer there. Run the tests again to see it.')].join(' ');
+            case 'sum_differs': return tr('codeStudio.testSumDiffersText', 'The tool counts {{counted}} failures, the list shows {{listed}}. The output says more.', { counted: formatNumber(more.counted), listed: formatNumber(more.listed) });
+            case 'run_error': return text ? '' : [said, tr('codeStudio.testRunRedText', 'No test in the list has failed. The output says more.')].join(' ');
+            default: return '';
         }
     }
 
@@ -75431,6 +76288,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const asked = result && result.run.isOver ? testAskedText(result.run) : '';
         drawResultBody(page, ['test', node.key, resultId(result), stands === 'none', output.text.length, asked].join('|'), () => [
             asked && resultLine(asked),
+            testRunsText(result) && resultLine(testRunsText(result) + '.', result.bad ? 'danger' : null),
             stands === 'none' && resultLine(result && result.state !== 'none' ? tr('codeStudio.testBelowNone', 'A test in it has no result.') : tr('codeStudio.testNoEnd', 'The test did not come to its end, so nobody knows how it would have ended.'), 'warning'),
             result && result.state === 'skipped' && result.reason && resultLine(tr('codeStudio.testSkipReason', 'Reason: {{reason}}', { reason: RUNS.cleanLabel(result.reason, 2000) })),
             hasFailed && !failure && resultLine(node.children.length ? tr('codeStudio.testBelowFailed', 'A test in it has failed.') : tr('codeStudio.testNoMessage', 'The tool gave no reason. The output can say more.')),
@@ -75518,10 +76376,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { run: record, path, line, text, code } = notice;
         const place = path ? { path: projectPath('', path), line: line || 1 } : null;
         const problem = place && code !== 'tool_missing' ? { file: place.path, line: place.line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS } : null;
-        const canFix = aiState(problem ? 'edit' : 'agent').available && code !== 'tool_missing';
+        const canFix = aiState(problem ? 'edit' : 'agent').available && !['tool_missing', 'output_missing'].includes(code);
         page.host.classList.toggle('is-old', testsAreRunning());
         drawResultHead(page, {
-            sign: record.isSoft ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
+            sign: TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
             actions: [
                 place && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTestPlace(place) },
                 testAgainAction(() => { repeatTests(record); }),
@@ -75533,6 +76391,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (code === 'tool_missing') page.cleanUp = showMissing(tool, { tool: notice.tool || '', project: ownerProjectOf(record), close: false, then: () => { repeatTests(record); } });
             return [
                 code === 'tool_missing' && tool,
+                testDoubtText(notice) && resultLine(testDoubtText(notice)),
                 text && resultPart('pre', 'cs-result-message', text),
                 (!text || !path) && record.text && titledOutput(shownOutput(record.text))
             ];
@@ -75548,7 +76407,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!isLiveInstance(instance)) return false;
         return runWithInstance(instance, () => {
             const run = testRunOf(record);
-            if (isRead && run) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
+            if (isRead && run && !record.hasGap) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -75564,7 +76423,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isWhole = !!root && root.owner.whole;
         const view = run ? viewOfRun(run) : null;
         const ended = view && !RUNS.isActive(run);
-        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && notice.code === 'run_error');
+        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && ['run_error', 'sum_differs'].includes(notice.code));
         page.host.classList.remove('is-old');
         drawResultHead(page, {
             sign: testRunState(record), title: record.name, time: ended ? runText(RUNS.duration(RUNS.lasted(run, runsNow()))) : '',
@@ -75733,7 +76592,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isOld = !!tab && results.some(result => !isTextOfRun(result.run, tab)) && !['running', 'waiting'].includes(stands);
         const why = testsReason();
         const failed = nodes.map(node => node && node.result && node.result.failure).find(Boolean);
-        const said = stands === 'unknown' ? '' : [testStateText(stands), nodes.length === 1 ? testTimeText(results[0]) : ''].filter(Boolean).join(', ');
+        const said = stands === 'unknown' ? '' : [testStateText(stands), ...(nodes.length === 1 ? [testRunsText(results[0]), testTimeText(results[0])] : [])].filter(Boolean).join(', ');
         const title = [
             why || (tests.length === 1 && !tests[0].group ? tr('codeStudio.testLensRun', 'Run this test') : tr('codeStudio.testLensRunAll', 'Run these tests')),
             said, isOld ? testOldText() : '', failed && stands === 'failed' ? testFailureLine(failed, 200) : ''
@@ -76006,8 +76865,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Addresses ---- */
 
-    // The names of the computer itself, as URL() writes them.
-    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{0,2}:[0-9a-f]{1,4}\])$/;
+    // The names of the computer itself, as URL() writes them. 127.0.0.1 and 0.0.0.0 can also stand in an IPv6 address.
+    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::(?:ffff:(?:7f[0-9a-f]{2}|0)|7f[0-9a-f]{2}):[0-9a-f]{1,4}\])$/;
 
     function parsed(text, base) {
         try { return new URL(text, base); } catch (_) { return null; } // its message can hold the address
@@ -76030,10 +76889,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // The path of a page as the server takes it (codeStudioPortStart), or null for what is no path: an address, a way out of the
-    // page, a line break. A missing first slash is added, so "admin" is "/admin".
+    // page, a line break, half a character. A missing first slash is added, so "admin" is "/admin".
     function pagePath(text) {
         const typed = String(text == null ? '' : text);
-        if (/[\x00-\x1f\x7f]/.test(typed)) return null;
+        if (/[\x00-\x1f\x7f\p{Cs}]/u.test(typed)) return null;
         const path = typed.trim();
         if (!path) return '/';
         if (path.includes('\\') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
@@ -76313,7 +77172,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // The program behind a port as people know it.
     function portProgram(entry) {
         const run = runOfPort(entry);
-        return run ? RUNS.cleanLabel(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
+        return run ? shownName(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
     }
 
     function namedPorts(run) { return portBook().output.has(run.id) ? portBook().output.get(run.id).named : new Set(); }
@@ -76348,6 +77207,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             // What nobody follows is soon wrong. A hidden page comes back, and its ports are most likely the same.
             if (!document.hidden && book.known) {
                 Object.assign(book, { ports: [], known: false });
+                offerNewPort(id, book); // What was said of a port ends with it.
                 tellPorts(id);
             }
             return;
@@ -76462,7 +77322,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const ports = book.ports.filter(entry => entry.run_id !== run.id);
         book.turn += 1;
         book.output.delete(run.id);
-        if (ports.length === book.ports.length) return;
+        if (ports.length === book.ports.length && !book.offer) return;
         Object.assign(book, { ports, askedAt: performance.now() });
         offerNewPort(state.workspaceId, book);
         tellPorts(state.workspaceId);
@@ -76570,11 +77430,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const { offer } = portBook();
             const ports = offeredPorts();
             if (!ports.length) return null;
+            // Where there is no room for the whole sentence, this one is left.
+            const brief = port => (canWrite() ? tr('codeStudio.portOpenBrief', 'Open :{{port}}', { port }) : ':' + port);
             const first = offer && portEntry(offer.port) || ports[0];
             const many = !offer && ports.length > 1;
             const open = canWrite() ? tr('codeStudio.portShow', 'Show it in the preview') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
             return {
-                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: ':' + first.port, menu: many,
+                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: offer ? brief(first.port) : ':' + first.port, menu: many,
                 title: many ? tr('codeStudio.portChoose', 'Choose a port') : offer ? open : `${portOfferText(first)}\n${open}`, className: 'cs-status-ports', dataset: { statusPorts: ports.map(entry => entry.port).join(' ') },
                 run: many ? element => openMenu(element, portMenu, { label: tr('codeStudio.portsShow', 'Ports') }) : canWrite() ? () => openPort(first.port) : null
             };
@@ -76694,7 +77556,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             ...(run ? [
                 { type: 'separator' },
                 { icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(run.id, { focus: true }) },
-                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
+                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: shownName(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
             ] : [])
         ];
     }
@@ -77001,7 +77863,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         book.set(key, times);
         if (!PORTS.takenTooOften(times)) return;
         book.delete(key);
-        holdPortPage(page);
+        holdPortPage(page, 'port_keyboard');
     }
 
 ;
@@ -77026,6 +77888,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const PORT_RELOADS_MAX = 5;          // in a row, until a page has stayed for PORT_STEADY_MS
     const PORT_STEADY_MS = 10000;
     const PORT_MESSAGES_MAX = 20;        // of a page in a second. What comes after them is not looked at
+    const PORT_FLOOD = 5000;             // of a page in a second: the desktop does nothing else any more
     const PORT_LOOK_MS = 10000;          // between two looks at the list because of a message
     const PORT_SHOW_MS = 600;            // a page that has not finished by then is shown as far as it is,
     const PORT_SWAP_MS = 1500;           // or takes the place of the one before
@@ -77244,6 +78107,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         // The count belongs to the frame: the next one may have something real to say at once.
         if (!frame.csHeard || now - frame.csHeard.since >= 1000) frame.csHeard = { since: now, count: 0 };
         frame.csHeard.count += 1;
+        if (frame.csHeard.count > PORT_FLOOD) { holdPortPage(page, 'port_flood'); return; }
         if (frame.csHeard.count > PORT_MESSAGES_MAX) return;
         const code = PORTS.messageCode(event.data);
         if (PORTS.isPageCode(code)) {
@@ -77256,19 +78120,22 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
     }
 
-    // The page has taken the keyboard twice. Without a frame it can do nothing any more, and only the user brings it back.
-    function holdPortPage(page) {
+    // The page has taken the keyboard twice, or sends more messages than the desktop can hear. Without a frame it can do nothing
+    // any more, and only the user brings it back.
+    function holdPortPage(page, code) {
         page.turn += 1;
         stopPortWait(page);
         dropPortFrame(page, 'next');
         dropPortFrame(page, 'frame');
-        const title = tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
-        const text = tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
-        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code: 'port_keyboard', title, text, at: performance.now() } });
+        const isFlood = code === 'port_flood';
+        const title = isFlood ? tr('codeStudio.portFloodTitle', 'The page held up the desktop') : tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
+        const text = isFlood ? tr('codeStudio.portFloodText', 'It sent AuraGo thousands of messages in a second. In a tab of its own it disturbs nobody.')
+            : tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
+        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code, title, text, at: performance.now() } });
         drawPortPage();
     }
 
-    function portPageIsHeld(page) { return page.phase === 'error' && page.trouble.code === 'port_keyboard'; }
+    function portPageIsHeld(page) { return page.phase === 'error' && ['port_keyboard', 'port_flood'].includes(page.trouble.code); }
 
     /* ---- The program behind it ---- */
 
@@ -77586,11 +78453,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const ask = requestsOf(instance);
         const until = Date.now() + PORT_PATIENCE_MS;
+        let lost = false;
         for (;;) {
             try {
                 return readPortPage(await ask(() => api(`${PORTS_PATH}/${port}/open`, { method: 'POST', body: JSON.stringify({ path }) })));
             } catch (err) {
-                if (err.code !== 'port_not_listening' || Date.now() > until || !wanted() || !runWithInstance(instance, portMayCome)) throw err;
+                // Asked once more nothing is opened twice: every answer is only an address, and one that nobody uses runs out.
+                const isLate = err.code === 'port_not_listening' && runWithInstance(instance, portMayCome);
+                if (LOST.isLost(err) && !lost) lost = true;
+                else if (!isLate || Date.now() > until || !wanted()) throw err;
             }
             waits();
             await new Promise(done => setTimeout(done, PORT_PATIENCE_STEP_MS));
@@ -77850,18 +78721,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to.
    A sentence is a label { key, text, vars } for tr(), as in run-codes.js. The server has the last word: these are its rules
    (code_studio_templates/templates.go, codeStudioNewFolderPath), and ui/code_studio_templates_contract_test.go compares them.
-   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog, behind lost-answer.js)
+   and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioLostAnswer, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (LOST, SERVER) => {
     'use strict';
 
     const NAME_MAX = 49;
-    const FOLDER_MAX = 1024;       // bytes, of the whole path and
-    const PART_MAX = 255;          // of one folder in it
     const STAGE = '.aurago-new';   // The server prepares a new folder in it.
     const APPS = 'Apps';
 
@@ -77949,25 +78819,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Folders ---- */
 
-    // UTF-8, which is what the server and the disk count.
-    function bytesOf(text) {
-        let bytes = 0;
-        for (const sign of text) {
-            const code = sign.codePointAt(0);
-            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-        }
-        return bytes;
-    }
-
     // The folder below the workspace as the server reads it, or null when it refuses it.
     function folderOf(raw) {
         const text = String(raw || '').trim().replaceAll('\\', '/');
-        if (!text || bytesOf(text) > FOLDER_MAX || /\p{Cc}/u.test(text)) return null;
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.folder || /\p{Cc}/u.test(text)) return null;
         const parts = text.split('/');
         if (parts.includes('..')) return null;
         const folders = parts.filter(part => part && part !== '.');
         if (text.startsWith('/') && folders.shift() !== 'workspace') return null;
-        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || bytesOf(part) > PART_MAX)) return null;
+        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || SERVER.bytesOf(part) > SERVER.LIMITS.part)) return null;
         return folders.join('/');
     }
 
@@ -78006,7 +78866,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
     function isUnsure(err) {
-        return !!err && (err.code === 'workspace_timeout' || !!(err.body && err.body.may_have_changed) || (!err.status && !err.code));
+        return LOST.isLost(err) || !!(err && err.body && err.body.may_have_changed);
     }
 
     return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
@@ -78095,17 +78955,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
    and under node (clone-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioHiddenSigns, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioClone = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (SIGNS, SERVER) => {
     'use strict';
 
     const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
 
     /* ---- Addresses ---- */
 
-    const ADDRESS_MAX = 2048;
     const HOST = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
     const USER = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
     const SHORT = /^([^@:/]+)@([^@:/[\]]+|\[[0-9A-Fa-f:.]+\]):([^:-].*)$/;      // git@host:path
@@ -78140,7 +78999,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function readAddress(raw) {
         const text = String(raw || '').trim();
         const refused = code => ({ code, scheme: '', user: '', host: '', port: '', path: '', name: '', isPrivate: false });
-        if (!text || text.length > ADDRESS_MAX || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.address || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
         if (!text.includes('://')) {
             const short = SHORT.exec(text);
             if (/^[^/@]*:[^/@]*@/.test(text)) return refused('clone_credentials_in_url');
@@ -78251,10 +79110,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function bytes(count, unit) { return count ? Math.round(Number(count) * (UNITS[unit[0]] || 1)) : 0; }
 
-    // One line of a program as a line of text: without colours and without signs nobody sees.
+    // One line of a program as a line of text: without colours, and with a point for each sign nobody sees.
     function plainLine(text) {
-        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trimEnd();
-        return line.length > LINE_MAX ? line.slice(0, LINE_MAX - 1) + '…' : line;
+        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ');
+        const shown = SIGNS.mark(line).text.trimEnd();
+        return shown.length > LINE_MAX ? shown.slice(0, LINE_MAX - 1) + '…' : shown;
     }
 
     function readProgress(line) {
@@ -78331,6 +79191,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   use        takes the address in value. way: 'ssh', 'https' or 'clean', which is the one without the password
     //   sign-in    types a command into the terminal, see signInCommand()
     //   host-key   the same with hostKeyCommand()
+    //   forget-key the same with forgetKeyCommand()
     //   default    clones the default branch
     //   settings   the settings of Code Studio
     //   retry      the same once more
@@ -78356,6 +79217,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 step.steps = address.code ? [] : [{ id: 'host-key' }];
                 step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Only then answer yes.');
                 break;
+            case 'clone_host_key_changed':
+                step.steps = address.code ? [] : [{ id: 'host-key' }, { id: 'forget-key' }];
+                step.note = label('cloneHostKeyChangedNote', 'The terminal shows the new fingerprint. Only when the host has published the same one, remove the old key and clone again.');
+                break;
             case 'clone_certificate':
                 if (address.isPrivate) step.note = label('cloneCertificateNote', 'The workspace may lack the certificate of your own server.');
                 break;
@@ -78378,13 +79243,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return ['ssh', '-T', ...(port ? ['-p', port] : []), quote((user ? user + '@' : '') + host)].join(' ');
     }
 
+    // Takes the key out of known_hosts. The next connection asks for the new one again.
+    function forgetKeyCommand(raw, quote) {
+        const { host, port } = readAddress(raw);
+        return 'ssh-keygen -R ' + quote(port && port !== '22' ? `[${host}]:${port}` : host);
+    }
+
     // The server could not remove what a stopped clone had written.
     function hasLeftover(run) { return !!run && / A part of it can still be in /.test(String(run.reason || '')); }
 
     // Fetches submodules with the rule the clone follows: only https and ssh, whatever the repository says.
     const SUBMODULES = 'git -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always submodule update --init --recursive';
 
-    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, hasLeftover, SUBMODULES };
+    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, forgetKeyCommand, hasLeftover, SUBMODULES };
 });
 
 ;
@@ -79098,6 +79969,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             'use-clean': () => tr('codeStudio.cloneUseClean', 'Use it without the password'),
             'sign-in': () => tr('codeStudio.cloneSignIn', 'Sign in in the terminal'),
             'host-key': () => tr('codeStudio.cloneCheckKey', 'Check in the terminal'),
+            'forget-key': () => tr('codeStudio.cloneForgetKey', 'Remove the old key in the terminal'),
             default: () => tr('codeStudio.cloneTakeDefault', 'Take the default branch'),
             settings: () => tr('codeStudio.aiDesktopSettings', 'Open the settings'),
             retry: () => tr('codeStudio.tryAgain', 'Try again')
@@ -79122,7 +79994,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 go();
             } else if (step === 'retry') go();
             else if (step === 'settings') openConfigPage('virtual_desktop');
-            else prepareCloneCommand(step === 'sign-in' ? CLONE.signInCommand(addressNow(), RUNS.shellQuote) : CLONE.hostKeyCommand(addressNow(), RUNS.shellQuote));
+            else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
         }
 
         // The command stands in the terminal and waits for Enter. The way back is offered beside it.
@@ -79382,6 +80254,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const { workspaceId } = instance;
         const ask = requestsOf(instance);
+        const known = new Set(studioRuns().map(run => run.id));
         const take = run => {
             rememberOurRun(run.id);
             cloneStarters.set(run.id, instance.windowId);
@@ -79394,13 +80267,23 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         } catch (err) {
             // It goes on in the workspace the window has left, and is found there when somebody comes back.
             if (err.sent && err.answer && err.answer.id) take(err.answer);
-            if (!projectIsOffline(err) || !ask.here()) throw err;
-            // The answer got lost on its way. The list knows whether the clone runs.
-            await runWithInstance(instance, refreshRuns);
-            const run = ask.here() ? runWithInstance(instance, () => cloneInto(dir)) : null;
+            if (!LOST.isLost(err) || !ask.here()) throw err;
+            // The answer got lost on its way. The list knows whether the clone runs, or has ended meanwhile.
+            const isMine = one => one.kind === 'clone' && !known.has(one.id) && codeStudioDesktopPath(one.dir || '') === dir;
+            const run = await lookForLostClone(ask, instance, isMine);
             if (!run) throw err;
             return take(run);
         }
+    }
+
+    async function lookForLostClone(ask, instance, isMine) {
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            await ask(refreshRuns);
+            const run = runWithInstance(instance, () => studioRuns().find(isMine));
+            if (run) return run;
+        }
+        return null;
     }
 
     function cloneWatches() { return state.cloneWatches || (state.cloneWatches = new Map()); }
@@ -79411,7 +80294,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // password never gets there.
     function cloneAddress(run) { return Array.isArray(run.argv) && run.argv.length === 6 ? String(run.argv[4]) : ''; }
 
-    function cloneName(run) { return RUNS.cleanLabel(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
+    function cloneName(run) { return shownName(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
 
     // For every run that comes into the window, see changeRuns() in runs.js. The server calls a clone "Clone orbit", and what it
     // starts is a script around Git. The list shows what somebody would type.
@@ -80003,8 +80886,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         { ids: ['apps:open'], icon: 'external', name: 'apps_open', text: 'Open other apps' },
         { ids: ['notifications'], icon: 'info', name: 'notifications', text: 'Show notifications' }
     ];
-    // What nobody sees, and all kinds of quotation marks. One of them is the apostrophe of a name.
-    const UNSEEN = /[\p{Cf}\p{Cs}\p{DI}]/gu;
+    // All kinds of quotation marks. One of them is the apostrophe of a name.
     const QUOTES = /["\p{Pi}\p{Pf}„‚「」『』〝〞〟｢｣＂]/gu;
     const APOSTROPHE = String.fromCharCode(0x2019);
     const CLOCK_MS = 2500; // How far the clock of the page may be wrong, see noteServerTime() in runs.js.
@@ -80034,10 +80916,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return { ask: added.length > 0 || (isFirst && !asked), isFirst, rows: all.filter(isOpen), known: all.filter(row => !isOpen(row)), agreed };
     }
 
-    // Beside what cleanLabel() takes out: what nobody sees, more than two marks on one letter, which would grow over the lines
-    // around it, and quotation marks, which would seem to end the name where a sentence of the dialog goes on.
+    // Beside what cleanLabel() does: more than two marks on one letter, which would grow over the lines around it, and quotation
+    // marks, which would seem to end the name where a sentence of the dialog goes on. '' for a name nobody can see.
     function plainLine(text) {
-        const line = RUNS.cleanLabel(text, 2000).replace(UNSEEN, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
+        if (RUNS.isNameless(text)) return '';
+        const line = RUNS.cleanLabel(text, 2000).replace(/(\p{M}{2})\p{M}+/gu, '$1')
             .replace(QUOTES, mark => (mark === APOSTROPHE ? mark : "'"));
         return RUNS.cleanLabel(line);
     }
@@ -80121,7 +81004,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             } catch (err) {
                 failed = err;
                 if (err.code === 'app_permissions_new') continue;
-                if (!publishAnswerIsLost(err)) throw err;
+                if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
@@ -80147,19 +81030,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- An answer that was lost ---- */
 
-    // The server or a proxy before it was too slow, or the connection broke off. Nobody knows then what has happened.
-    function publishAnswerIsLost(err) {
-        if (err.code === 'workspace_changed') return false;
-        return !err.status || err.code === 'workspace_timeout' || (!err.code && [408, 502, 504].includes(err.status));
-    }
-
     // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
     async function lookWhetherPublished(ask, dir, before, sentAt) {
         const seenAt = publishSeen.get(before.app_id);
         for (const wait of PUBLISH_LOOKS_MS) {
             await new Promise(resolve => setTimeout(resolve, wait));
             const after = await ask(() => readAppReview(dir)).catch(err => {
-                if (publishAnswerIsLost(err)) return null;
+                if (LOST.isLost(err)) return null;
                 throw err;
             });
             if (!after) continue;
@@ -80199,7 +81076,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (err.code === 'publish_unknown') {
             say(tr('codeStudio.publishUnknown', 'It is not known whether the app was published.'), tr('codeStudio.publishUnknownWhy', 'The connection to AuraGo broke off. Publishing once more does no harm.'), [publishAgain(dir, open)]);
         } else if (err.code === 'app_invalid') {
-            say(codeText('project', err), RUNS.cleanLabel(err.message, 300), [manifestAction(dir)]);
+            const { reason, name, count, size } = err.body || {};
+            const why = RUN_CODES.reasonLabel({ reason, name: RUNS.cleanLabel(name, 80), count, size }, 'app');
+            // Without a reason that is known here, the words of the server stand below our own, and nobody takes them for ours.
+            const words = RUNS.cleanLabel(err.message, 300);
+            say(codeText('project', err), why ? runText(why) : words && tr('codeStudio.publishServerWords', 'AuraGo says: {{text}}', { text: words }), [...(reason === 'app_changed' ? [publishAgain(dir, open)] : []), manifestAction(dir)]);
         } else {
             const denied = err.status === 403 && (!err.code || err.code === 'desktop_scope_required');
             say(tr('codeStudio.publishFailed', 'The app was not published.'), denied ? tr('codeStudio.publishAdmin', 'You need administrator rights for this.') : codeText('project', err),
@@ -80294,7 +81175,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* ui/js/desktop/apps/code-studio/missing-bar.js */
     // The bar that says which tool or packages are missing and sets them up after a click.
     //   showMissing(host, { tool, packages, project, then, close })   tool: a name of GET /tools; packages: 'node' or 'python',
-    //       see missingPackages() in tools-model.js; then() goes on with what the user wanted once it is there; close: false is
+    //       see missingPackages() in tools-model.js; then({ without }) goes on with what the user wanted once it is there, or
+    //       without it, when the user wants it anyway; close: false is
     //       for a place that shows the bar as long as something is missing. host is emptied first. Returns the function that
     //       takes the bar away
     //   setUpTool(tool, project)   starts the installation toolRemedy() names, or finds the one that runs. Resolves with the run or null
@@ -80323,7 +81205,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return running;
         }
         const projects = studioProjects();
-        const name = projects.length > 1 && project && remedy.dir ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
         return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
     }
 
@@ -80377,7 +81259,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Whether pytest is in the environment of a project says no list, only the installation itself.
     function isStillMissing(bar) {
-        if (bar.packages) return TOOLS_MODEL.missingPackages(projectOfMissing(bar)) === bar.packages;
+        if (bar.packages) return TOOLS_MODEL.lacksPackages(projectOfMissing(bar), bar.packages);
         return bar.tool === 'pytest' || hasTool(bar.tool) !== true;
     }
 
@@ -80432,11 +81314,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // The bar is gone before the wish goes on, because that may draw something else in its place.
-    function goOnWithWish(bar) {
+    function goOnWithWish(bar, without = false) {
         const { goOn } = bar;
         const open = missingIsOpen(bar);
         takeMissingAway(bar);
-        if (open && goOn) goOn();
+        if (open && goOn) goOn({ without });
     }
 
     // For what the user installs somewhere else.
@@ -80462,7 +81344,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const output = bar.run && findRun(bar.run.id) ? [{ id: 'output', label: tr('codeStudio.missingOutput', 'Show output'), icon: 'terminal', run: () => showRun(bar.run.id) }] : [];
         // Without its packages a program may still do what the user wants to see. Without its tool it does not start at all.
-        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar), locked }] : [];
+        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar, true), locked }] : [];
         const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
         const command = remedy.action === 'install' ? { command: remedy.command, dir: remedy.dir } : {};
         switch (bar.phase) {
@@ -80565,7 +81447,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
      renewalStep(before, now)   before: the job that is followed, now: "update" of GET /status
                                 => 'runs', 'ended' or 'gone' (AuraGo has started anew and knows nothing about it any more)
      renewalWords(job)          { text, detail, tone } for a job that runs or has ended
-     renewalRefused(err)        the same for a start the server has refused
+     renewalRefused(err)        the same for a start the server has refused, or that nobody has answered (renew_unknown)
      endedSomething(job)        whether programs and terminals were ended by it
    A code nobody knows gets the general sentence. Pure functions without DOM access. Runs in the code-studio bundle
    (window.CodeStudioContainerUpdate, behind container-start-model.js) and under node (container-update-model.test.cjs). */
@@ -80626,6 +81508,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Without a code the server has said only that this user may not.
     function renewalRefused(err) {
         const code = String(err && (err.code || err.body && err.body.code) || '');
+        if (code === 'renew_unknown') return { text: label('renewBegunUnknown', 'Whether the workspace is being renewed is not known.'), detail: [label('renewUnknownWhy', 'AuraGo does not answer. As soon as it does, you see it here.')], tone: 'warning' };
         const detail = Number(err && err.status) === 403 && (!code || code === 'desktop_scope_required') ? label('containerAskAdmin', 'Only an administrator of AuraGo may do that.') : said(ERRORS, 'updateError', code);
         return { text: failed(), detail: detail ? [detail] : [], tone: 'danger' };
     }
@@ -80742,6 +81625,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return `${count === 1 ? tr('codeStudio.renewEndsOne', '1 running program is ended.') : tr('codeStudio.renewEnds', '{{count}} running programs are ended.', { count: formatNumber(count) })} ${terminals}`;
     }
 
+    // A request can still be on its way when the connection breaks, so one look is not enough.
+    async function renewalHasBegun() {
+        let answered = false;
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            answered = await readContainerStatus().then(() => true, () => false);
+            if (answered && workspaceRenewal()) return true;
+            await new Promise(resolve => setTimeout(resolve, wait));
+        }
+        if (answered) return false;
+        throw codedError('renew_unknown');
+    }
+
     // It is about the computer AuraGo runs on, whatever the window shows by the time the user answers.
     async function startRenewal() {
         try {
@@ -80749,9 +81644,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             noteRenewal(answer.update);
         } catch (err) {
             // Another page was faster, or the answer was lost: then the status knows more.
-            if (err.status && err.code !== 'container_busy') throw err;
-            await readContainerStatus();
-            if (!workspaceRenewal()) throw err;
+            if (!LOST.isLost(err) && err.code !== 'container_busy') throw err;
+            if (!await renewalHasBegun()) throw err;
         }
     }
 
@@ -80846,7 +81740,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function packagesOf(project) {
         if (project.kinds.includes('node') && project.packages && project.packages !== 'none') return { packages: 'node', there: project.packages === 'installed' };
-        if (project.kinds.includes('python') && project.dependencies.length) return { packages: 'python', there: TOOLS_MODEL.missingPackages(project) !== 'python' };
+        if (project.kinds.includes('python') && project.pythonDependencies.length) return { packages: 'python', there: !TOOLS_MODEL.lacksPackages(project, 'python') };
         return null;
     }
 
@@ -81062,10 +81956,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const [title, choice] = section.firstChild.children;
         const many = projects.length > 1;
-        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) }));
+        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: shownName(PROJECTS.projectLabel(project, projects)) }));
         choice.hidden = !many;
         setAttribute(choice, 'aria-label', tr('codeStudio.toolsProject', 'Project'));
-        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, RUNS.cleanLabel(PROJECTS.projectLabel(other, projects))));
+        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, shownName(PROJECTS.projectLabel(other, projects))));
         choice.value = project.dir;
         const none = section.lastChild;
         none.hidden = needs.length > 0;
@@ -89107,10 +90001,45 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     });
 
 ;
+/* ui/js/desktop/apps/code-studio/status-fit.js */
+    // The status bar when it has less room than its words. Nothing in it is cut in the middle: first the right side says what it has in
+    // its short form (short of registerStatusItem()), then the left side does, the longest first, and at last the name of the
+    // branch gives way.
+    //   fitStatus(bar)   after each drawing, and by itself when the bar gets another width. It measures only when a text has
+    //                    another length, because the caret moves with every key
+
+    function fitStatus(bar) {
+        if (!bar.csFit) {
+            bar.csFit = { drawn: '', width: 0 };
+            const observer = new ResizeObserver(() => requestAnimationFrame(() => fitStatus(bar))); // Within the callback a new size would be reported at once.
+            observer.observe(bar);
+            registerDisposer(() => observer.disconnect());
+        }
+        const width = bar.clientWidth;
+        const drawn = Array.from(bar.querySelectorAll('.cs-status-item'), item => `${item.dataset.statusItem} ${item.lastChild.textContent.length} ${(item.dataset.short || '').length}`).join('|');
+        if (!width || (bar.csFit.drawn === drawn && bar.csFit.width === width)) return;
+        Object.assign(bar.csFit, { drawn, width });
+        const left = bar.firstChild;
+        const items = Array.from(bar.querySelectorAll('.cs-status-item'));
+        const fits = () => left.scrollWidth <= left.clientWidth + 1;
+        const shorten = (list, short = true) => list.forEach(item => item.toggleAttribute('data-is-short', short));
+        shorten(items, false);
+        setAttribute(bar, 'data-tight', null);
+        if (fits()) return;
+        const canBe = items.filter(item => item.dataset.short !== undefined);
+        shorten(canBe.filter(item => item.parentElement !== left));
+        // The longest one gives the most room, so the others may keep their words.
+        const length = item => item.lastChild.textContent.length - item.dataset.short.length;
+        const longest = canBe.filter(item => item.parentElement === left).sort((a, b) => length(b) - length(a));
+        while (!fits() && longest.length) shorten([longest.shift()]);
+        if (!fits()) setAttribute(bar, 'data-tight', '');
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/status.js */
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
     // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
-    // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
+    // phone and where the bar is too narrow (status-fit.js), busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
     // run opens one ('dialog' for a popover), className, and dataset for hooks.
 
     // What nobody takes back goes by itself.
@@ -89133,6 +90062,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['left', 'right'].forEach(side => syncChildren(bar.querySelector(`[data-side="${side}"]`),
             items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
+        fitStatus(bar);
         if (state.findOpen) renderFindWidget(); // Read-only may have changed.
     }
 
@@ -89799,12 +90729,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     ]);
 
     registerStudioCommands('run', [
-        ['run-entry', () => tr('codeStudio.runNamed', 'Run: {{name}}', { name: runEntryLabel(selectedRunEntry()) }), {
+        ['run-entry', () => runEntryTitle(), {
             icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => stopLabel(), {
-            icon: 'stop', shortcut: 'Shift+F5', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => somethingCanStop(), run: () => stopWhatRuns()
+            icon: 'stop', shortcut: 'Shift+F5', why: () => whyNotStop(), when: () => somethingCanStop(), run: () => stopWhatRuns()
         }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]

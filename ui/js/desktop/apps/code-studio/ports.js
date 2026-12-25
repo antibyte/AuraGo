@@ -39,7 +39,7 @@
     // The program behind a port as people know it.
     function portProgram(entry) {
         const run = runOfPort(entry);
-        return run ? RUNS.cleanLabel(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
+        return run ? shownName(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
     }
 
     function namedPorts(run) { return portBook().output.has(run.id) ? portBook().output.get(run.id).named : new Set(); }
@@ -74,6 +74,7 @@
             // What nobody follows is soon wrong. A hidden page comes back, and its ports are most likely the same.
             if (!document.hidden && book.known) {
                 Object.assign(book, { ports: [], known: false });
+                offerNewPort(id, book); // What was said of a port ends with it.
                 tellPorts(id);
             }
             return;
@@ -188,7 +189,7 @@
         const ports = book.ports.filter(entry => entry.run_id !== run.id);
         book.turn += 1;
         book.output.delete(run.id);
-        if (ports.length === book.ports.length) return;
+        if (ports.length === book.ports.length && !book.offer) return;
         Object.assign(book, { ports, askedAt: performance.now() });
         offerNewPort(state.workspaceId, book);
         tellPorts(state.workspaceId);
@@ -296,11 +297,13 @@
             const { offer } = portBook();
             const ports = offeredPorts();
             if (!ports.length) return null;
+            // Where there is no room for the whole sentence, this one is left.
+            const brief = port => (canWrite() ? tr('codeStudio.portOpenBrief', 'Open :{{port}}', { port }) : ':' + port);
             const first = offer && portEntry(offer.port) || ports[0];
             const many = !offer && ports.length > 1;
             const open = canWrite() ? tr('codeStudio.portShow', 'Show it in the preview') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
             return {
-                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: ':' + first.port, menu: many,
+                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: offer ? brief(first.port) : ':' + first.port, menu: many,
                 title: many ? tr('codeStudio.portChoose', 'Choose a port') : offer ? open : `${portOfferText(first)}\n${open}`, className: 'cs-status-ports', dataset: { statusPorts: ports.map(entry => entry.port).join(' ') },
                 run: many ? element => openMenu(element, portMenu, { label: tr('codeStudio.portsShow', 'Ports') }) : canWrite() ? () => openPort(first.port) : null
             };

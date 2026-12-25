@@ -71,7 +71,7 @@
 
     function packagesOf(project) {
         if (project.kinds.includes('node') && project.packages && project.packages !== 'none') return { packages: 'node', there: project.packages === 'installed' };
-        if (project.kinds.includes('python') && project.dependencies.length) return { packages: 'python', there: TOOLS_MODEL.missingPackages(project) !== 'python' };
+        if (project.kinds.includes('python') && project.pythonDependencies.length) return { packages: 'python', there: !TOOLS_MODEL.lacksPackages(project, 'python') };
         return null;
     }
 
