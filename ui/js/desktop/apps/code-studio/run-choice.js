@@ -6,7 +6,7 @@
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
-    //   newestRunOf(entry)        the last run of it that the server still knows, or null; the open file has a run for each file
+    //   runKeyOf(entry)           what its runs carry as entry, '' without one; the open file has a run for each file
     //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
 
     const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
@@ -63,11 +63,6 @@
         if (entry !== CURRENT_FILE_ENTRY) return RUN_ENTRY_MODEL.entryKey(entry);
         const tab = activeTab();
         return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
-    }
-
-    function newestRunOf(entry) {
-        const key = runKeyOf(entry);
-        return studioRuns().find(run => RUNS.sameEntry(run, key)) || null;
     }
 
     function currentFileRun(tab = activeTab()) {

@@ -1,7 +1,7 @@
     // The screens of the runs. Each run is a row in the list of the terminal view, above the shells, with the output below it.
     // For the other parts:
     //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
-    //   shownRun()                   the run on the screen, or null while a shell is there
+    //   shownRun()                   the run that is really on the screen: null for a shell, a closed dock or another view
     //   runName(run)                 its name, with a number while several of that name are in the list
     //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
     //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
@@ -33,7 +33,7 @@
     function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
 
     function shownRun() {
-        const screen = runScreens().find(other => other.id === state.activeTerminalItem);
+        const screen = viewIsVisible('terminal') ? runScreens().find(other => other.id === state.activeTerminalItem) : null;
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
@@ -160,10 +160,12 @@
         fitRunScreen(screen);
         lookedAtRun();
         renderWindowMenus();
+        renderDeckState(); // Which run is on the screen decides about Stop.
     }
 
     function runScreenHidden(screen) {
         clearTimeout(state.runHeadTimer);
+        renderDeckState();
         if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
     }
 

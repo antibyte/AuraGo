@@ -6,13 +6,16 @@
     //   launchRun(spec, { fresh, reveal, instead })   the same for something that is no entry, such as an installation; spec as
     //                                        for startRun() in runs.js. Nothing is saved. instead: the run whose place it takes
     //   stopStudioRun(run)                   asks for the end and says when that fails
-    //   runToStop()                          the run "Stop" means, or null
+    //   meantRunsNow()                       { deck, stop, restart, isNamed }: the runs that the name in the deck, "Stop" and
+    //                                        "Restart" mean at this moment, see run-target-model.js. Nobody decides that elsewhere
     //   doRunAction(id, run)                 carries out an action of runView(), see run-model.js
     // Nothing here writes into a shell: a run belongs to the server and lives on without this window.
     //
     // Every start takes the same way, whoever asks for it: save, ask about an entry that came with the project and about a
     // long calculation (run-ask.js), set up missing packages (missing-bar.js), end the old one, start the new one.
 
+    const RUN_TARGET = window.CodeStudioRunTarget;
+    const RUN_STOP_REST_MS = 600;       // a second click that was meant for the first run
     const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
 
     async function runEntry(entry, { fresh = false, reveal = true, instead = null } = {}) {
@@ -141,6 +144,7 @@
             if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
         return runWithInstance(instance, async () => {
+            instance.runStopped = null; // Whoever starts something has seen what stopped.
             const screen = reveal ? prepareRunScreen(spec) : null;
             // What installs the packages is no program that waits for them.
             if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead: old || instead, packages: false }))) return null;
@@ -180,14 +184,10 @@
         });
     }
 
-    // The one a new start ends: of several of one entry the one that is looked at, else the newest. The others were started
-    // beside it on purpose.
+    // The one a new start ends: of several of one entry the one the deck names. The others were started beside it on purpose.
     function runToReplace(key, { beside, instead }) {
-        const active = activeRuns();
-        if (instead) return active.find(run => run.id === instead.id) || null;
-        const same = beside || !key ? [] : active.filter(run => RUNS.sameEntry(run, key));
-        const shown = shownRun();
-        return same.find(run => shown && run.id === shown.id) || same[0] || null;
+        const run = instead ? findRun(instead.id) : beside ? null : RUN_TARGET.ownRun(studioRuns(), key, (shownRun() || {}).id);
+        return RUNS.isActive(run) ? run : null;
     }
 
     // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
@@ -217,11 +217,9 @@
 
     /* ---- Stopping ---- */
 
-    // The run on the screen, else one of the chosen entry, else the newest.
-    function runToStop() {
-        const active = activeRuns().filter(run => !run.stopping);
-        const shown = shownRun();
-        return active.find(run => shown && run.id === shown.id) || active.find(run => RUNS.sameEntry(run, runKeyOf(selectedRunEntry()))) || active[0] || null;
+    // Tests that run with every save were not asked for, so nobody means them.
+    function meantRunsNow() {
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {
@@ -234,33 +232,70 @@
         }
     }
 
-    // A run first, then a program somebody has started in a shell.
-    function stopWhatRuns() {
-        const run = runToStop();
-        if (run) return stopStudioRun(run);
-        stopTerminalRun();
-        return null;
+    // A run first, then a program somebody has started in a shell: { run } or { session }, null when there is nothing to stop.
+    function whatStopMeans() {
+        const { stop } = meantRunsNow();
+        if (stop) return { run: stop };
+        return canWrite() && state.runSession && !activeRuns().some(run => run.stopping && !runIsQuiet(run)) ? { session: state.runSession } : null;
     }
 
-    function somethingCanStop() { return !!runToStop() || (canWrite() && !!state.runSession); }
+    // Whoever clicks twice has ended one program with the first click, and the button means another one now.
+    function stopWhatRuns() {
+        const target = whatStopMeans();
+        if (!target) return null;
+        const { run, session } = target;
+        const last = state.runStopped;
+        if (last && (!run || run.id !== last.id) && performance.now() - last.at < RUN_STOP_REST_MS) {
+            state.runStopped = null;
+            flashStatus(tr('codeStudio.stopNext', '{{name}} goes on. Stop once more to end it as well.', { name: stopName(target) }), 5000);
+            return null;
+        }
+        if (!run) {
+            stopTerminalRun(session);
+            return null;
+        }
+        state.runStopped = { id: run.id, at: performance.now() }; // counts from its end, see below
+        return stopStudioRun(run);
+    }
+
+    function somethingCanStop() { return !!whatStopMeans(); }
+
+    // With its number only while another program of that name goes on: next to an ended one it says nothing.
+    function goingRunName(run) {
+        const name = RUNS.cleanLabel(run.name);
+        return activeRuns().some(other => other.id !== run.id && RUNS.cleanLabel(other.name) === name) ? runName(run) : name;
+    }
+
+    function stopName({ run, session }) { return run ? goingRunName(run) : terminalName(session); }
 
     function stopLabel() {
-        const run = runToStop();
-        if (run) return tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) });
-        return state.runSession ? tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)') : tr('codeStudio.stop', 'Stop');
+        const target = whatStopMeans();
+        if (!target) return tr('codeStudio.stop', 'Stop');
+        return target.run ? tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: stopName(target) }) : tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: stopName(target) });
     }
+
+    function whyNotStop() {
+        const stops = activeRuns().find(run => run.stopping && !runIsQuiet(run));
+        return stops ? tr('codeStudio.stopGoesOn', '{{name}} is being stopped…', { name: runName(stops) }) : tr('codeStudio.nothingRuns', 'Nothing is running');
+    }
+
+    on('run-exit', ({ run }) => { if (run && state.runStopped && state.runStopped.id === run.id) state.runStopped.at = performance.now(); });
 
     async function stopAllRuns() { await Promise.all(activeRuns().filter(run => !run.stopping).map(stopStudioRun)); }
 
-    // The run "Restart" means: what is on the screen, over or not, else what "Stop" means.
     function runToRestart() {
-        const run = shownRun() || runToStop();
-        return run && !run.stopping && canStartAgain(run) ? run : null;
+        const { restart } = meantRunsNow();
+        return restart && canStartAgain(restart) ? restart : null;
+    }
+
+    function restartLabel() {
+        const run = runToRestart();
+        return run ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: RUNS.isActive(run) ? goingRunName(run) : runName(run) }) : tr('codeStudio.runRestart', 'Restart');
     }
 
     registerStudioCommands('run', [
         ['run-pick', () => tr('codeStudio.runPick', 'Choose what to run…'), { icon: 'run', run: () => openRunMenu() }],
-        ['run-restart', () => tr('codeStudio.runRestart', 'Restart'), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
+        ['run-restart', () => restartLabel(), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
         ['run-stop-all', () => tr('codeStudio.runStopAll', 'Stop all'), { icon: 'stop', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => activeRuns().some(run => !run.stopping), run: () => stopAllRuns() }]
     ]);
 

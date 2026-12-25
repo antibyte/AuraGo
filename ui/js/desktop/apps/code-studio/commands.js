@@ -176,12 +176,12 @@
     ]);
 
     registerStudioCommands('run', [
-        ['run-entry', () => tr('codeStudio.runNamed', 'Run: {{name}}', { name: runEntryLabel(selectedRunEntry()) }), {
+        ['run-entry', () => runEntryTitle(), {
             icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => stopLabel(), {
-            icon: 'stop', shortcut: 'Shift+F5', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => somethingCanStop(), run: () => stopWhatRuns()
+            icon: 'stop', shortcut: 'Shift+F5', why: () => whyNotStop(), when: () => somethingCanStop(), run: () => stopWhatRuns()
         }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]

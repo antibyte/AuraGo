@@ -546,6 +546,7 @@ const jsBundles = [
       // Projects, runs, tests and ports: the *-model.js, run-codes.js, run-entries.js, run-config.js and test-*.js parts are pure
       'ui/js/desktop/apps/code-studio/run-codes.js',
       'ui/js/desktop/apps/code-studio/run-model.js',
+      'ui/js/desktop/apps/code-studio/run-target-model.js',
       'ui/js/desktop/apps/code-studio/run-words.js',
       'ui/js/desktop/apps/code-studio/project-model.js',
       'ui/js/desktop/apps/code-studio/run-entries.js',
