@@ -482,8 +482,8 @@ func TestCodeStudioAuraTwoWindowsBrowser(t *testing.T) {
 	turn.say("Ich arbeite.")
 	lab.until("the text", `au.last(0).textContent.includes('Ich arbeite.')`)
 	lab.do(`codeStudioTest.closeWindow(ks.windows()[0].windowId);`)
-	lab.until("the question", `ks.dialog()?.querySelector('[data-choice="go"]')`)
-	lab.click(`ks.choice('go')`)
+	lab.until("the question", `ks.dialog()?.querySelector('[data-choice="end"]')`)
+	lab.click(`ks.choice('end')`)
 	lab.until("one window", `ks.windows().length===1`)
 	select {
 	case <-turn.gone:

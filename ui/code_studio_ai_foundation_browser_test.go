@@ -133,7 +133,7 @@ func TestCodeStudioRunningAIWorkBrowser(t *testing.T) {
 	check("a window that closes ends what it has started", `async()=>{
 		const turn=await csAura.ask('Bau weiter');
 		codeStudioTest.closeWindow(csState().windowId);
-		(await csWait(()=>document.querySelector('.cs-modal [data-choice="go"]'),3000)).click();await csWait(()=>!CodeStudioApp.instances.size,5000);
+		(await csWait(()=>document.querySelector('.cs-modal [data-choice="end"]'),3000)).click();await csWait(()=>!CodeStudioApp.instances.size,5000);
 		return turn.aborted?'':'the task goes on without its window';
 	}`)
 	if errors := page.MustEval(`()=>fixtureErrors.join('; ')`).Str(); errors != "" {
