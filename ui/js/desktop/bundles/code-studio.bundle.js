@@ -63634,11 +63634,12 @@
         const model = previewModel();
         if (!force && preview.base && !model.tokenNeedsRefresh(preview.expiresAt, Date.now())) return Promise.resolve(preview.base);
         if (!force && preview.tokenRequest) return preview.tokenRequest;
-        // api() sends the workspace header of this instance, so the token belongs to the workspace shown right now.
-        const request = api('/api/code-studio/preview', {
+        // api() sends the workspace header of this instance, so the token belongs to the workspace shown right now. The second try
+        // of navigatePreview() comes after an answer, when nothing else names the window any more.
+        const request = runWithInstance(target, () => api('/api/code-studio/preview', {
             method: 'POST',
             body: JSON.stringify({ path: path || preview.path || WORKSPACE_ROOT })
-        }).then(result => {
+        })).then(result => {
             const base = String(result && result.base || '');
             if (!base.startsWith('/code-studio-preview/') || !base.endsWith('/')) throw new Error('invalid preview response');
             // A reset (workspace switch) cleared tokenRequest meanwhile: the token is for the old workspace.
