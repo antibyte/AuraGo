@@ -1208,7 +1208,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   across server updates; each page that loads such a module must therefore
   declare a `type="importmap"` entry mapping the bare URL to its
   `?v={{.BuildVersion}}` form (desktop.html → droplets.js, login.html →
-  flame-wrap.js). Login uses Flame Wrap on the
+  flame-wrap.js). The server answers 409 to any other `?v=`, so stylesheets name
+  their files without a query (`TestStylesheetsNameExistingFilesWithoutVersion`)
+  and scripts append `BUILD_VERSION`. Login uses Flame Wrap on the
   auth card. The login shell stays viewport-locked and centered; Flame Wrap
   must paint outside the card without expanding document scroll or uncentering
   the form. Login controls remain ordinary HTML siblings of the decorative
@@ -1318,7 +1320,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
   `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
   stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
-  from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
+  from the running scene after visible changes. ThreeDee has no theme-optics recipe:
   a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
   (40 slots reserved for smoke/debris), six blink ghosts, at most six mines and six fuel slicks. The white robot
@@ -1488,7 +1490,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   level that failed is not tried again. Never judge by frame rate alone: remote displays run at 30 or 32 Hz.
 - Pause hidden tabs, release all GPU resources on exit, reject stale loads. Reduced motion, missing WebGL, failed loads
   and context loss show the still `img/galaxy/poster-{4k,2k,mobile}.webp`. Capture new stills through
-  `AuraGoGalaxy.debug()` after visible changes and bump `?v=galaxy-N` in the CSS. Galaxy has no theme-optics recipe.
+  `AuraGoGalaxy.debug()` after visible changes. Galaxy has no theme-optics recipe.
 - The ship (`3d/chat-galaxy/v1/`) is built by `../assets/chat-galaxy/`; node names are the contract. Sky pictures and
   their provenance: `img/galaxy/CREDITS.md`.
 - Galaxy chrome stays slim so that the world remains visible: a header without a frame, a 56px icon rail on the left
@@ -1526,8 +1528,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Starting must not block typing: pictures are decoded with `createImageBitmap`, and `breath()` gives the page a turn
   between the steps of the build. Keep new work split the same way. Nothing is drawn before everything is ready.
 - The cream lane behind the chat is mixed after the conversion to sRGB; mixed in linear light it turns the dark chocolate
-  milky. Governor, pausing, disposal and still pictures (`img/lollipop/poster-*.webp`, `AuraGoLollipop.debug()`,
-  `?v=lollipop-N`) follow the Galaxy rules above. Models and layers: `../assets/chat-lollipop/`.
+  milky. Governor, pausing, disposal and still pictures (`img/lollipop/poster-*.webp`, `AuraGoLollipop.debug()`)
+  follow the Galaxy rules above. Models and layers: `../assets/chat-lollipop/`.
 - The Lollipop interface wears the same slim rail chrome in bright milk glass: plum
   text, raspberry actions, no frames, dots or candy pills. Its eight own texts are
   `chat.lollipop_*`; its mark is an inline SVG swirl that turns on hover only.

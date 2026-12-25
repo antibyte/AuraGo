@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -175,6 +176,38 @@ func TestChatFrontend_AudioEventAutoplayFlagKeepsVisiblePlayer(t *testing.T) {
 		if !strings.Contains(stream, marker) {
 			t.Fatalf("chat streaming JS missing audio autoplay marker %q", marker)
 		}
+	}
+}
+
+// The server answers 409 to every ?v= that is not its own build version, and CSS cannot know that version.
+func TestStylesheetsNameExistingFilesWithoutVersion(t *testing.T) {
+	t.Parallel()
+
+	var sheets []string
+	for _, pattern := range []string{"css/*.css", "fonts/*.css"} {
+		found, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sheets = append(sheets, found...)
+	}
+	target, checked := regexp.MustCompile(`url\(\s*['"]?(/[^)'"#]+)`), 0
+	for _, sheet := range sheets {
+		data, err := os.ReadFile(sheet)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range target.FindAllStringSubmatch(string(data), -1) {
+			checked++
+			if strings.Contains(match[1], "?") {
+				t.Errorf("%s: %s has a query; the server rejects a fixed version", sheet, match[1])
+			} else if _, err := os.Stat(strings.TrimPrefix(match[1], "/")); err != nil {
+				t.Errorf("%s: %s does not exist", sheet, match[1])
+			}
+		}
+	}
+	if checked < 100 {
+		t.Fatalf("only %d addresses found", checked)
 	}
 }
 

@@ -8160,7 +8160,7 @@ pre,
 [data-theme="retro-crt"] .crt-nav > a,
 [data-theme="retro-crt"] .crt-nav > button { position: relative; top: auto; left: auto; display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 72px; height: 72px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: transparent; box-shadow: none; color: var(--crt-line); text-decoration: none; font: inherit; cursor: pointer; transform: none; transition: none; }
 [data-theme="retro-crt"] .crt-nav > :is(a, button):hover { background: transparent; box-shadow: none; transform: none; color: var(--crt-bright); }
-[data-theme="retro-crt"] .crt-nav > :is(a, button)::before { content: ''; position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; background: url('/img/crt/key.webp?v=crt-1') 0 0 / 72px 144px no-repeat; pointer-events: none; }
+[data-theme="retro-crt"] .crt-nav > :is(a, button)::before { content: ''; position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; background: url('/img/crt/key.webp') 0 0 / 72px 144px no-repeat; pointer-events: none; }
 [data-theme="retro-crt"] .crt-nav > :is(a, button):is(:active, [aria-expanded="true"], [aria-current="page"], .is-open)::before { background-position: 0 -72px; }
 [data-theme="retro-crt"] .crt-nav > :is(a, button):focus-visible { outline: 2px solid var(--crt-legend); outline-offset: -7px; }
 [data-theme="retro-crt"] .crt-nav .chat-ui-icon { position: relative; width: 26px; height: 26px; transition: transform 90ms ease; }
@@ -8173,7 +8173,7 @@ pre,
 [data-theme="retro-crt"] .crt-nav > :is(:hover, :focus-visible) .crt-control-label,
 [data-theme="retro-crt"] #chat-form > button:is(:hover, :focus-visible):not(.is-open) .crt-control-label { opacity: 1; visibility: visible; }
 /* The metal badge with the name, on the plastic below the glass. */
-[data-theme="retro-crt"] .crt-nav::after { content: ''; position: fixed; left: calc(var(--crt-left) + (100vw - var(--crt-left) - var(--crt-right)) / 2 - 74px); bottom: 2px; width: 148px; height: 24px; background: url('/img/crt/badge.webp?v=crt-1') center / contain no-repeat; pointer-events: none; }
+[data-theme="retro-crt"] .crt-nav::after { content: ''; position: fixed; left: calc(var(--crt-left) + (100vw - var(--crt-left) - var(--crt-right)) / 2 - 74px); bottom: 2px; width: 148px; height: 24px; background: url('/img/crt/badge.webp') center / contain no-repeat; pointer-events: none; }
 
 /* ── Control panel on the right of the housing ─────────────────────────────── */
 [data-theme="retro-crt"] .crt-status { --crt-panel: 208px; --crt-meter: 208px; --crt-knob: 104px; --crt-gap: 14px; position: fixed; top: 0; right: 6px; bottom: 0; width: calc(var(--crt-right) - var(--crt-lip) - 23px); z-index: 30; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: 32px 0 28px; overflow: hidden; font-variant-numeric: tabular-nums; }
@@ -8181,7 +8181,7 @@ pre,
 [data-theme="retro-crt"] .crt-instruments > :not(.crt-vent) { flex: 0 0 auto; }
 [data-theme="retro-crt"] .crt-instruments p { margin: 0; }
 [data-theme="retro-crt"] .crt-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[data-theme="retro-crt"] .crt-screw { position: absolute; width: 16px; height: 16px; background: url('/img/crt/screw.webp?v=crt-1') 0 0 / 32px 16px no-repeat; }
+[data-theme="retro-crt"] .crt-screw { position: absolute; width: 16px; height: 16px; background: url('/img/crt/screw.webp') 0 0 / 32px 16px no-repeat; }
 [data-theme="retro-crt"] .crt-screw[data-corner="nw"] { top: 12px; left: 5px; }
 [data-theme="retro-crt"] .crt-screw[data-corner="ne"] { top: 12px; right: 5px; background-position: -16px 0; }
 [data-theme="retro-crt"] .crt-screw[data-corner="sw"] { bottom: 12px; left: 5px; background-position: -16px 0; }
@@ -8192,8 +8192,8 @@ pre,
 [data-theme="retro-crt"] .crt-meter { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 [data-theme="retro-crt"] .crt-dial { position: relative; width: var(--crt-meter); aspect-ratio: 208 / 140; }
 [data-theme="retro-crt"] .crt-dial > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-[data-theme="retro-crt"] .crt-dial-face { background: url('/img/crt/meter.webp?v=crt-1') center / 100% 100% no-repeat; transition: filter 600ms ease; }
-[data-theme="retro-crt"] .crt-dial-glass { background: url('/img/crt/meter-glass.webp?v=crt-1') center / 100% 100% no-repeat; transition: filter 600ms ease; }
+[data-theme="retro-crt"] .crt-dial-face { background: url('/img/crt/meter.webp') center / 100% 100% no-repeat; transition: filter 600ms ease; }
+[data-theme="retro-crt"] .crt-dial-glass { background: url('/img/crt/meter-glass.webp') center / 100% 100% no-repeat; transition: filter 600ms ease; }
 [data-theme="retro-crt"] .is-waiting .crt-dial-face { filter: brightness(0.62) saturate(0.7); }
 [data-theme="retro-crt"] .crt-needle { transform: rotate(-48deg); transform-origin: 104px 112px; fill: #2a1a12; filter: drop-shadow(2px 2px 1px rgba(80, 40, 10, 0.35)); transition: transform 900ms cubic-bezier(0.34, 1.4, 0.56, 1); }
 [data-theme="retro-crt"] .crt-reading { min-height: 18px; font: 400 16px/18px var(--crt-vga); color: var(--crt-legend); text-align: center; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75); white-space: nowrap; }
@@ -8204,7 +8204,7 @@ pre,
 [data-theme="retro-crt"] .crt-controls { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; row-gap: 8px; width: 100%; }
 [data-theme="retro-crt"] .crt-knob-cell { position: relative; display: flex; flex-direction: column; align-items: center; }
 [data-theme="retro-crt"] .crt-knob { --crt-frame: 4; position: relative; display: block; width: var(--crt-knob); height: var(--crt-knob); margin: 0 0 -6px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
-[data-theme="retro-crt"] .crt-knob-cap { position: absolute; inset: 0; background: url('/img/crt/knob.webp?v=crt-1') 0 0 / calc(var(--crt-knob) * 9) var(--crt-knob) no-repeat; background-position: calc(var(--crt-frame) * var(--crt-knob) * -1) 0; transition: filter 140ms ease; }
+[data-theme="retro-crt"] .crt-knob-cap { position: absolute; inset: 0; background: url('/img/crt/knob.webp') 0 0 / calc(var(--crt-knob) * 9) var(--crt-knob) no-repeat; background-position: calc(var(--crt-frame) * var(--crt-knob) * -1) 0; transition: filter 140ms ease; }
 [data-theme="retro-crt"] .crt-knob:hover .crt-knob-cap { filter: brightness(1.14); }
 [data-theme="retro-crt"] .crt-knob:focus-visible { outline: 2px solid var(--crt-legend); outline-offset: -8px; box-shadow: none; }
 [data-theme="retro-crt"] .crt-knob-scale { position: absolute; top: 0; left: 50%; width: var(--crt-knob); height: var(--crt-knob); margin-left: calc(var(--crt-knob) / -2); z-index: 1; pointer-events: none; }
@@ -8223,13 +8223,13 @@ pre,
 [data-theme="retro-crt"] .crt-tip { position: absolute; left: 50%; top: calc(100% - 4px); z-index: 3; transform: translateX(-50%); padding: 4px 8px; border: 1px solid var(--crt-hair); border-radius: 5px; background: var(--crt-solid); color: var(--crt-ink); font: 400 12px/1.3 var(--crt-mono); white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 140ms ease, visibility 140ms; }
 [data-theme="retro-crt"] .crt-knob:is(:hover, :focus-visible) .crt-tip { opacity: 1; visibility: visible; }
 [data-theme="retro-crt"] .crt-degauss-cell { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
-[data-theme="retro-crt"] .crt-degauss { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: url('/img/crt/button-round.webp?v=crt-1') 0 0 / 44px 88px no-repeat; cursor: pointer; }
+[data-theme="retro-crt"] .crt-degauss { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: url('/img/crt/button-round.webp') 0 0 / 44px 88px no-repeat; cursor: pointer; }
 [data-theme="retro-crt"] .crt-degauss:hover { filter: brightness(1.18); }
 [data-theme="retro-crt"] .crt-degauss:active { background-position: 0 -44px; }
 [data-theme="retro-crt"] .crt-degauss:focus-visible { outline: 2px solid var(--crt-legend); outline-offset: -3px; }
 
 /* Recessed windows: LED bars with the two network lamps, and the display. */
-[data-theme="retro-crt"] .crt-well { box-sizing: border-box; width: 100%; border: 14px solid transparent; border-image: url('/img/crt/well.webp?v=crt-1') 28 fill / 14px stretch; color: var(--crt-ink); }
+[data-theme="retro-crt"] .crt-well { box-sizing: border-box; width: 100%; border: 14px solid transparent; border-image: url('/img/crt/well.webp') 28 fill / 14px stretch; color: var(--crt-ink); }
 [data-theme="retro-crt"] .crt-levels { display: flex; flex-direction: column; gap: var(--crt-bar-gap, 8px); padding: 0; }
 [data-theme="retro-crt"] .crt-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; row-gap: 4px; column-gap: 6px; }
 [data-theme="retro-crt"] .crt-bar-label,
@@ -8270,14 +8270,14 @@ pre,
 
 /* Disk drive: the disk goes in while a tool runs. */
 [data-theme="retro-crt"] .crt-drive { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 208px; }
-[data-theme="retro-crt"] .crt-slot { position: relative; width: 208px; height: 74px; background: url('/img/crt/drive.webp?v=crt-1') 0 0 / 208px 148px no-repeat; }
+[data-theme="retro-crt"] .crt-slot { position: relative; width: 208px; height: 74px; background: url('/img/crt/drive.webp') 0 0 / 208px 148px no-repeat; }
 [data-theme="retro-crt"] .crt-drive:is([data-state="in"], [data-state="ok"], [data-state="failed"]) .crt-slot { background-position: 0 -74px; }
 [data-theme="retro-crt"] .crt-drive-lamp { position: absolute; left: 180px; top: 50px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
 [data-theme="retro-crt"] .crt-drive:is([data-state="in"], [data-state="ok"]) .crt-drive-lamp { background: var(--crt-amber); box-shadow: 0 0 8px 3px rgba(255, 178, 62, 0.75); }
 [data-theme="retro-crt"] .crt-drive[data-state="failed"] .crt-drive-lamp { background: var(--crt-red); box-shadow: 0 0 9px 3px rgba(255, 74, 53, 0.85); }
 [data-theme="retro-crt"] .crt-label { box-sizing: border-box; width: 186px; padding: 4px 9px; overflow: hidden; border-radius: 2px; background: linear-gradient(180deg, #ece2c9, #d9ceb2); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); color: #2a241c; font: 400 16px/18px var(--crt-vga); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 [data-theme="retro-crt"] .crt-drive[data-state="failed"] .crt-label { box-shadow: inset 5px 0 0 #b4311f, 0 1px 3px rgba(0, 0, 0, 0.6); }
-[data-theme="retro-crt"] .crt-vent { flex: 1 1 0; width: 208px; max-width: 100%; min-height: 0; background: url('/img/crt/vent.webp?v=crt-1') center top / 100% 14px; background-repeat: no-repeat space; }
+[data-theme="retro-crt"] .crt-vent { flex: 1 1 0; width: 208px; max-width: 100%; min-height: 0; background: url('/img/crt/vent.webp') center top / 100% 14px; background-repeat: no-repeat space; }
 
 /* ── Robot: at the foot of the key column ──────────────────────────────────── */
 [data-theme="retro-crt"] .chat-robot-mascot { z-index: 34; opacity: 1; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6)); transition: left 220ms ease, top 220ms ease, opacity 220ms ease; }
@@ -8552,7 +8552,7 @@ pre,
 @media (min-width: 768px) and (max-height: 540px) {
     [data-theme="retro-crt"] .crt-nav { top: 8px; gap: 0; }
     [data-theme="retro-crt"] .crt-nav > :is(a, button) { width: 52px; height: 52px; }
-    [data-theme="retro-crt"] .crt-nav > :is(a, button)::before { width: 52px; height: 52px; margin: -26px 0 0 -26px; background-image: url('/img/crt/key-small.webp?v=crt-1'); background-size: 52px 104px; }
+    [data-theme="retro-crt"] .crt-nav > :is(a, button)::before { width: 52px; height: 52px; margin: -26px 0 0 -26px; background-image: url('/img/crt/key-small.webp'); background-size: 52px 104px; }
     [data-theme="retro-crt"] .crt-nav > :is(a, button):is(:active, [aria-expanded="true"], [aria-current="page"], .is-open)::before { background-position: 0 -52px; }
     [data-theme="retro-crt"] .crt-nav .chat-ui-icon { width: 21px; height: 21px; }
     [data-theme="retro-crt"] .crt-suggestions { display: grid; grid-template-columns: 1fr 1fr; width: min(560px, 100%); }
@@ -8599,7 +8599,7 @@ pre,
     [data-theme="retro-crt"] { --crt-left: 96px; --crt-right: 26px; --crt-top: 26px; --crt-bottom: 48px; --crt-lip: 16px; --crt-radius: 42px; }
     [data-theme="retro-crt"] .crt-nav { gap: clamp(4px, 2vh, 24px); top: calc(var(--crt-top) + 6px); }
     [data-theme="retro-crt"] .crt-nav > :is(a, button) { width: 52px; height: 52px; }
-    [data-theme="retro-crt"] .crt-nav > :is(a, button)::before { width: 52px; height: 52px; margin: -26px 0 0 -26px; background-image: url('/img/crt/key-small.webp?v=crt-1'); background-size: 52px 104px; }
+    [data-theme="retro-crt"] .crt-nav > :is(a, button)::before { width: 52px; height: 52px; margin: -26px 0 0 -26px; background-image: url('/img/crt/key-small.webp'); background-size: 52px 104px; }
     [data-theme="retro-crt"] .crt-nav > :is(a, button):is(:active, [aria-expanded="true"], [aria-current="page"], .is-open)::before { background-position: 0 -52px; }
     [data-theme="retro-crt"] .crt-nav .chat-ui-icon { width: 21px; height: 21px; }
     [data-theme="retro-crt"]     [data-theme="retro-crt"] .app-header { padding-inline: 24px; }
@@ -8729,7 +8729,7 @@ pre,
     --lollipop-lane-inset: calc(var(--lollipop-gap) * 2 + var(--lollipop-rail-width));
     --lollipop-lane-right: var(--lollipop-lane-inset);
     --lollipop-column: 900px;
-    --lollipop-poster: url('/img/lollipop/poster-2k.webp?v=lollipop-1');
+    --lollipop-poster: url('/img/lollipop/poster-2k.webp');
     --lollipop-ink: #4a2338; --lollipop-ink-soft: #74495f;
     --lollipop-raspberry: #d6336c; --lollipop-raspberry-deep: #ae1a55;
     --lollipop-mint: #1f9e86; --lollipop-mint-deep: #0f6655;
@@ -10991,7 +10991,7 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="ocean"] body {
     background-color: var(--ocean-abyss);
     background-image:
-        url('/3d/chat-ocean-aquarium/v1/poster.webp?v=ocean-aquarium-1'),
+        url('/3d/chat-ocean-aquarium/v1/poster.webp'),
         linear-gradient(180deg, #0b6aa8 0%, #063a66 52%, #02101f 100%);
     background-position: center center, center top;
     background-size: cover, cover;
@@ -11002,7 +11002,7 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 @media (max-aspect-ratio: 3/4) {
     [data-theme="ocean"] body {
         background-image:
-            url('/3d/chat-ocean-aquarium/v1/poster-portrait.webp?v=ocean-aquarium-1'),
+            url('/3d/chat-ocean-aquarium/v1/poster-portrait.webp'),
             linear-gradient(180deg, #0b6aa8 0%, #063a66 52%, #02101f 100%);
     }
 }
@@ -12106,7 +12106,7 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     --modal-border: rgba(238, 243, 255, 0.14); --sidebar-bg: #0c111c; --card-bg: #111827;
     --galaxy-glyph-meter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.4' width='13' height='2.2' rx='1.1'/%3E%3Crect x='1.5' y='6.9' width='9.6' height='2.2' rx='1.1'/%3E%3Crect x='1.5' y='11.4' width='6.2' height='2.2' rx='1.1'/%3E%3C/svg%3E");
     --galaxy-glyph-coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M8 4.3v7.4M5.8 6.4h4.4M5.8 9.6h4.4' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
-    --galaxy-poster: url('/img/galaxy/poster-2k.webp?v=galaxy-3');
+    --galaxy-poster: url('/img/galaxy/poster-2k.webp');
     --chat-image-opacity: 0;
 }
 [data-theme="galaxy"] body { background: #05060d; isolation: isolate; font-family: 'Geist', sans-serif; }
@@ -14875,7 +14875,7 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
 [data-theme="threedee"] body {
     background-color: #050816;
     background-image:
-        url('/3d/chat-threedee/v1/poster.webp?v=threedee-1'),
+        url('/3d/chat-threedee/v1/poster.webp'),
         linear-gradient(180deg, #0b1330 0%, #112f48 38%, #050816 100%);
     background-position: center center, center top;
     background-size: cover, cover;
@@ -14887,7 +14887,7 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
 @media (max-aspect-ratio: 8/5) {
     [data-theme="threedee"] body {
         background-image:
-            url('/3d/chat-threedee/v1/poster-medium.webp?v=threedee-1'),
+            url('/3d/chat-threedee/v1/poster-medium.webp'),
             linear-gradient(180deg, #0b1330 0%, #112f48 38%, #050816 100%);
     }
 }
@@ -14895,7 +14895,7 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
 @media (max-aspect-ratio: 11/10) {
     [data-theme="threedee"] body {
         background-image:
-            url('/3d/chat-threedee/v1/poster-portrait.webp?v=threedee-1'),
+            url('/3d/chat-threedee/v1/poster-portrait.webp'),
             linear-gradient(180deg, #0b1330 0%, #112f48 38%, #050816 100%);
         background-position: 22% center, center top;    /* keeps both robots in the picture on slim phones */
     }
