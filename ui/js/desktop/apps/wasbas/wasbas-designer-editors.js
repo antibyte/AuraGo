@@ -52,7 +52,7 @@
                 const choices = controls.map(iconAt);
                 const mixed = differs(choices) || trigger.disabled;
                 const id = choices[0].trim().toLowerCase();
-                const img = !mixed && F.iconImage(id, theme());
+                const img = !mixed && F.iconImage(id, theme(), read(controls[0], 'IconColor'));
                 trigger.textContent = mixed ? word('mixed') : img ? title(id) : word('iconChoose');
                 trigger.title = img ? title(id) + ' · ' + id : word('iconChoose');
                 if (img) trigger.prepend(img);
@@ -106,7 +106,7 @@
                     });
                 }
                 clear.onclick = () => choose('');
-                const tiles = [];
+                const tiles = [], color = read(targets()[0], 'IconColor');
                 for (const [group, names] of Object.entries(F.iconGroups)) {
                     for (const id of names) {
                         const tile = el('button', 'wb-fd-iconchoice');
@@ -114,7 +114,7 @@
                         tile.dataset.iconChoice = id;
                         tile.setAttribute('aria-pressed', String(id === selected));
                         tile.title = title(id) + ' · ' + id;
-                        tile.append(F.iconImage(id, theme()), el('span', '', title(id)));
+                        tile.append(F.iconImage(id, theme(), color), el('span', '', title(id)));
                         tile.onclick = () => choose(id);
                         gallery.append(tile);
                         tiles.push({ tile, group, words: tile.title.toLocaleLowerCase() });

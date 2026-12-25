@@ -82,6 +82,19 @@ The preview header shows the run status.
 - **Sleeping** when the program pauses for a moment on purpose.
 - **Press a key** when the program waits for a key press.
 
+### Testing a running preview
+
+Start a program with **F5** and choose **Test preview** next to Full screen. Select a model
+that accepts images and give it a test goal. For example, ask it to type a name, submit the
+form and check the greeting. Check the visible data and use a safe test account. The program
+can act on inputs just as it does when you use it.
+
+Starting a test allows up to six potentially billable model calls. Each sends the selected
+provider the test goal, previous test inputs and a screenshot of the program area. The model can
+click, move, drag, scroll, type, hold a key or wait, then inspect the result. The report below
+the preview shows the latest image and observation. Choose **Stop** there to cancel the test.
+Restarting the program ends the test. A finished program allows a final visual check only.
+
 ## Projects and files
 
 A *project* is a folder of WasBas files. The IDE keeps every project in a folder called `WasBas`, which lives in your
@@ -278,6 +291,8 @@ lines in a button's Click procedure.
 Drag **Icon** onto a form, then open **Icon** in its content properties. Search by label or BASIC name,
 or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
 motif, including in an offline HTML export. Resize the control to scale the icon.
+Under **Icon color**, choose **Color** for the theme artwork or **Black** or **White** for
+a single ink color. The choice applies to every icon on the selected control.
 
 New icons are for display only. They keep their colors and stay out of the tab order. To use an icon
 as a button, turn on **Clickable** under **Behavior**, add a tooltip and bind **Click**. Turning

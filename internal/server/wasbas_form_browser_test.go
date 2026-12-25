@@ -33,6 +33,7 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	click("[data-theme-choice=Ubuntu]")
 	click("[data-prop=Icon]")
 	click("[data-icon-choice=home]")
+	click("[data-prop=IconColor] [data-value=White]")
 	click("[data-tool=Icon]")
 	wbnbWait(t, page, "new icon is display only", `()=>!!document.querySelector('[data-prop=Clickable][aria-checked=false]')`)
 	click("[data-prop=Icon]")
@@ -48,6 +49,7 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	click("[data-fd=undo]")
 	wbnbWait(t, page, "undo icon", `()=>!!document.querySelector('.wb-fd-work .wbf-Icon [data-wbf-icon=star]')`)
 	click("[data-fd=redo]")
+	click("[data-prop=IconColor] [data-value=Black]")
 	click("[data-tool=Icon]")
 	click("[data-prop=Clickable]")
 	wbnbWait(t, page, "second icon is clickable", `()=>!!document.querySelector('[data-prop=Clickable][aria-checked=true]')`)
@@ -64,8 +66,8 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	click("[data-icon-choice=print]")
 	const icons = `() => {
 		const root = document.querySelector('.wbf-window[data-skin=Ubuntu]');
-		return !!root?.querySelector('.wbf-title [data-wbf-icon=home]') &&
-			!!root.querySelector('.wbf-Icon[role=img] [data-wbf-icon=zoomin]') &&
+		return !!root?.querySelector('.wbf-title [data-wbf-icon=home][data-wbf-color=White]') &&
+			!!root.querySelector('.wbf-Icon[role=img] [data-wbf-icon=zoomin][data-wbf-color=Black]') &&
 			!!root.querySelector('button.wbf-Icon [data-wbf-icon=star]') &&
 			!!root.querySelector('.wbf-CommandButton [data-wbf-icon=save]') &&
 			!!root.querySelector('.wbf-ToolBar [data-index="2"] [data-wbf-icon=print]') &&
@@ -94,7 +96,7 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 		const old = [...root.querySelectorAll('.wbf-icon')].map(img=>img.src);
 		WasBasForms.applyTheme(null, 'Amiga', root);
 		return [...root.querySelectorAll('.wbf-icon')].every((img,i)=>img.src !== old[i] &&
-			img.src === WasBasForms.iconURL(img.dataset.wbfIcon, 'Amiga'));
+			img.src === WasBasForms.iconURL(img.dataset.wbfIcon, 'Amiga', img.dataset.wbfColor));
 	}`).Bool() {
 		t.Fatal("changing the form skin did not restyle all icons")
 	}

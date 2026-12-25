@@ -5,7 +5,7 @@
       "id": "ide-1",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 216,
+      "line": 229,
       "title": "Example 2.1",
       "files": [
         {
@@ -27,7 +27,7 @@
       "id": "ide-2",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 573,
+      "line": 588,
       "title": "Example 2.2",
       "files": [
         {
@@ -49,7 +49,7 @@
       "id": "ide-3",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 592,
+      "line": 607,
       "title": "Example 2.3",
       "files": [
         {
@@ -71,7 +71,7 @@
       "id": "ide-4",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 731,
+      "line": 746,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -25203,7 +25203,7 @@
       "id": "reference-g-8",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 298,
+      "line": 301,
       "title": "Example G.8",
       "files": [
         {

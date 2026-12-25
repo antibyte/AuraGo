@@ -19,12 +19,18 @@ func TestGUIIcons(t *testing.T) {
 	get := func(name, key string) string {
 		return host.UTF8(argU16(it.guiCall(host.IdxGuiGet, []any{str(name), str(key)}), 0))
 	}
+	for _, name := range []string{"Form", "Icon", "CommandButton", "ToolBar"} {
+		if get(name, "IconColor") != "Color" {
+			t.Errorf("%s has no default icon color", name)
+		}
+	}
 	if get("Icon", "Icon") != "star" || get("Icon", "Clickable") != "1" || get("CommandButton", "Icon") != "" || get("CommandButton", "Clickable") != "" {
 		t.Fatal("wrong icon defaults")
 	}
 	for _, tc := range [][3]string{
 		{"Icon", "Icon", "home"}, {"Icon", "Clickable", "0"}, {"Icon", "clickable", "1"},
 		{"CommandButton", "Icon", "save"}, {"ToolBar", "Icons", "open||save"},
+		{"Form", "IconColor", "Black"}, {"Icon", "iconcolor", "White"}, {"ToolBar", "IconColor", "Color"},
 	} {
 		if it.guiCall(host.IdxGuiSet, []any{str(tc[0]), str(tc[1]), str(tc[2])})[0].(int64) != 0 || get(tc[0], tc[1]) != tc[2] {
 			t.Errorf("failed to round trip %v", tc)

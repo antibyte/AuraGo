@@ -108,6 +108,11 @@
               "level": 2
             },
             {
+              "id": "ide--testing-a-running-preview",
+              "title": "Testing a running preview",
+              "level": 3
+            },
+            {
               "id": "ide--projects-and-files",
               "title": "Projects and files",
               "level": 2

@@ -849,6 +849,15 @@ check('designer icons: complete local artwork and editable BASIC properties', ()
     images.add(src);
   }
   assert.equal(images.size, 900);
+  for (const skin of F.themes) for (const name of names) {
+    assert.equal(F.iconURL(name, skin, 'Color'), F.iconURL(name, skin));
+    for (const [mode, ink] of [['black', '#000'], ['White', '#fff']]) {
+      const svg = decodeURIComponent(F.iconURL(name, skin, mode));
+      assert.deepEqual(svg.match(/#[0-9a-f]{3,6}/gi), [ink]);
+      assert.ok(svg.includes('fill="none"'));
+    }
+  }
+  assert.equal(F.iconURL('save', 'Ubuntu', '__proto__'), F.iconURL('save', 'Ubuntu'));
   assert.equal(F.iconURL(' SAVE ', 'amiga'), F.iconURL('save', 'Amiga'));
   for (const invalid of ['', '__proto__', 'constructor', 'https://example.org/', '<svg/>']) {
     assert.equal(F.iconURL(invalid, 'Ubuntu'), '');
@@ -860,6 +869,10 @@ check('designer icons: complete local artwork and editable BASIC properties', ()
     const key = F.entryKinds.includes(kind) ? 'Icons' : 'Icon';
     const property = C.sections(c).find(s => s.id === 'content').fields.find(f => f.key === key);
     assert.equal(property?.type, 'icon', kind);
+    const color = C.sections(c).find(s => s.id === 'content').fields.find(f => f.key === 'IconColor');
+    assert.deepEqual(plain(color.options.map(o => o[0])), ['Color', 'Black', 'White']);
+    assert.equal(C.defaults(c).IconColor, 'Color');
+    c.props.IconColor = 'White';
     c.props[key] = key === 'Icons' ? 'open||save' : 'home';
   }
   const source = S.generate(model);

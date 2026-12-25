@@ -202,11 +202,13 @@
     const iconName = value => String(value || '').trim().toLowerCase();
     const imageCache = new Map();
 
-    function iconURL(value, theme) {
+    const iconColor = value => ['Black', 'White'].find(mode => mode.toLowerCase() === iconName(value)) || 'Color';
+    function iconURL(value, theme, color) {
         const name = iconName(value);
         if (!motifs.has(name)) return '';
         const skin = themeName(theme) || 'VB6';
-        const key = skin + ':' + name;
+        const mode = iconColor(color);
+        const key = skin + ':' + mode + ':' + name;
         if (imageCache.has(key)) return imageCache.get(key);
         const [shape, detail] = motifs.get(name);
         const both = shape + ' ' + detail;
@@ -256,6 +258,8 @@
                 path(both, '#fff', 3.4) + paint('#003d98', '#121212', 2, '#ffab32');
             break;
         }
+        // Draw both outlines without fills so details survive monochrome rendering.
+        if (mode !== 'Color') art = path(both, mode === 'Black' ? '#000' : '#fff', 2);
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="-2 -2 28 28" ` +
             `stroke-linecap="${join === 'round' ? 'round' : 'square'}" stroke-linejoin="${join}" shape-rendering="${rendering}">${art}</svg>`;
         const url = 'data:image/svg+xml,' + encodeURIComponent(svg);
@@ -263,23 +267,24 @@
         return url;
     }
 
-    function iconImage(value, theme) {
-        const src = iconURL(value, theme);
+    function iconImage(value, theme, color) {
+        const src = iconURL(value, theme, color);
         if (!src) return null;
         const img = element('img');
         img.className = 'wbf-icon';
         img.dataset.wbfIcon = iconName(value);
+        img.dataset.wbfColor = iconColor(color);
         img.src = src;
         img.alt = '';
         img.draggable = false;
         return img;
     }
-    function titleIcon(frame, value) {
+    function titleIcon(frame, value, color) {
         const title = frame.querySelector('.wbf-title');
         const old = title.querySelector('.wbf-icon');
-        if (old?.dataset.wbfIcon === iconName(value)) return;
+        if (old?.dataset.wbfIcon === iconName(value) && old.dataset.wbfColor === iconColor(color)) return;
         old?.remove();
-        const img = iconImage(value, frame.dataset.skin);
+        const img = iconImage(value, frame.dataset.skin, color);
         if (img) title.prepend(img);
     }
 
@@ -287,7 +292,7 @@
         const name = themeName(value) || 'VB6';
         if (stage) stage.dataset.wbfTheme = name;
         if (frame.dataset.skin !== name) {
-            for (const img of frame.querySelectorAll('img[data-wbf-icon]')) img.src = iconURL(img.dataset.wbfIcon, name);
+            for (const img of frame.querySelectorAll('img[data-wbf-icon]')) img.src = iconURL(img.dataset.wbfIcon, name, img.dataset.wbfColor);
         }
         frame.dataset.skin = name;
         frame.classList.toggle('wbf-modern', name !== 'VB6');
@@ -426,7 +431,7 @@
                     });
                 } else {
                     entry.textContent = value;
-                    const img = iconImage(icons[i], theme);
+                    const img = iconImage(icons[i], theme, p.iconcolor);
                     if (img) {
                         entry.prepend(img);
                         if (!value) entry.setAttribute('aria-label', img.dataset.wbfIcon);
@@ -468,7 +473,7 @@
         else if ((k === 'Image' || k === 'PictureBox') && design) node.textContent = '▧';
         else if (!input && !memo && !check && k !== 'Icon') node.textContent = p.caption;
         if (iconKinds.includes(k)) {
-            const img = iconImage(p.icon ?? kinds[k].defaults.Icon, theme);
+            const img = iconImage(p.icon ?? kinds[k].defaults.Icon, theme, p.iconcolor);
             if (img) {
                 if (k === 'Image' || k === 'PictureBox' || k === 'Icon') node.replaceChildren(img);
                 else if (check) field.after(img);
@@ -626,7 +631,7 @@
                 const frame = item.frame;
                 drag = { id: e.pointerId, x: e.clientX - frame.offsetLeft, y: e.clientY - frame.offsetTop,
                     left: item.p.left, top: item.p.top, auto: item.auto };
-                title.setPointerCapture(e.pointerId);
+                if (e.isTrusted) title.setPointerCapture(e.pointerId);
             };
             title.onpointermove = e => {
                 if (drag?.id === e.pointerId) position(item, e.clientX - drag.x, e.clientY - drag.y, true);
@@ -816,7 +821,7 @@
                     style(item.client, p);
                     item.client.style.left = item.client.style.top = '0px';
                     item.frame.querySelector('strong').textContent = p.caption;
-                    if (!prop || prop === 'icon') titleIcon(item.frame, p.icon);
+                    if (!prop || prop === 'icon' || prop === 'iconcolor') titleIcon(item.frame, p.icon, p.iconcolor);
                     item.frame.setAttribute('aria-label', p.caption || p.name);
                     item.tab.textContent = p.caption || p.name;
                     item.tab.title = p.name + ' · ' + (p.caption || p.name);
@@ -965,6 +970,7 @@
             const p = controls.get(name.toLowerCase())?.p;
             const k = property(prop);
             if (p?.kind === 'Form' && k === 'active') return host.writeStr(active?.p === p ? '1' : '0');
+            if (k === 'iconcolor' && (iconKinds.includes(p?.kind) || entryKinds.includes(p?.kind))) return host.writeStr(p[k] ?? 'Color');
             if (p?.items != null && prop.toLowerCase() === 'text') {
                 return host.writeStr(p.items.split('|', 512)[Number(p.value)] ?? '');
             }

@@ -60,6 +60,19 @@ Fehler mit Zeilennummer melden; ein Endlosschleifenprogramm bricht dort mit eine
 **Release** lässt es laufen. Das Ergebnis eines Programms, das normal endet, ist in allen drei Profilen
 gleich.
 
+### Vorschau mit einem Modell testen
+
+Starte Dein Programm mit **F5**. Wähle in der Kopfzeile der Vorschau neben dem Vollbildsymbol
+**Vorschau testen**. Wähle einen Anbieter und ein Modell mit Bildeingabe. Formuliere den Testauftrag
+möglichst konkret, etwa „Gib 42 ein und prüfe, ob die Summe nach dem Klick auf Addieren stimmt“.
+
+Mit **Vorschau testen** gibst Du bis zu sechs potenziell kostenpflichtige Aufrufe frei. Das Modell
+erhält jeweils einen Screenshot der Programmfläche und kann dort mit virtueller Maus und Tastatur
+Eingaben machen. Das Programm reagiert wie bei Deiner eigenen Bedienung. Verwende Testdaten und
+prüfe vorher, ob die sichtbaren Informationen an den gewählten Anbieter gehen dürfen.
+Du kannst den Test mit **Stopp** im Testbericht beenden. Ist das Programm bereits fertig,
+kann das Modell noch die letzte Ausgabe beurteilen.
+
 ## Projekte und Dateien
 
 Ein Projekt ist ein Ordner mit WasBas-Dateien. Die IDE legt alle Projekte unter dem Namen `WasBas` in
@@ -234,7 +247,9 @@ Kategorie filtern oder nach Bezeichnung und BASIC-Namen suchen. Zieh das Symbol 
 Neue Symbole dienen zuerst nur der Anzeige. Wenn das Symbol eine Aktion auslösen soll, schalte unter
 **Verhalten** die Eigenschaft **Anklickbar** ein und verknüpfe das Klickereignis. Mit
 `GuiSet "Icon1", "Clickable", "0"` schaltest Du die Interaktion wieder aus. Dabei bleiben die Farben erhalten.
-Das Symbol folgt dem Design des Formulars, auch im Offline-Export.
+Wähle unter **Symbolfarbe** zwischen **Farbe**, **Schwarz** und **Weiß**. Farbe folgt dem Design
+des Formulars. Schwarz und Weiß bleiben auch beim Designwechsel erhalten. Die Auswahl gilt für
+das jeweilige Steuerelement, bei einer Werkzeugleiste für alle ihre Symbole.
 Dieselbe Auswahl findest Du bei Fenstertiteln, Schaltflächen, Beschriftungen, Links, Kontrollkästchen,
 Optionsfeldern, Rahmen, Statusleisten und Bildfeldern. Ein gültiges Bild hat Vorrang.
 Bei Menüs, Werkzeugleisten, Reitern und Baumansichten wählst Du unter **Symbole** den jeweiligen Eintrag.

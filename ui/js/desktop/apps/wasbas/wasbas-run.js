@@ -1,11 +1,6 @@
-// WasBas IDE runner (P2 Part 0 §6.4). WasBasIDE.createRunner builds the project through POST /api/wasbas/build
-// and runs the module in the sandboxed runner iframe (/api/desktop/wasbas/runner, sandbox="allow-scripts
-// allow-pointer-lock", opaque origin). Messages follow §6.2: the IDE posts with targetOrigin '*' (the frame's
-// origin is opaque) and accepts a message only when event.source is the frame's own window and the message fits
-// a fixed schema; except wb:ready and wb:key-shortcut it must also carry the current runId. Stop waits 500 ms
-// for wb:exit and otherwise replaces the iframe, because a Release build has no fuel checks and never yields.
-// P4c Part K: run() loads the project's store (GET /api/wasbas/save) into wb:run and saves each wb:store of the
-// run with PUT, one request at a time. Classic script; publishes WasBasIDE.createRunner.
+// WasBas IDE builds via /api/wasbas/build and runs in an opaque sandbox. Check the
+// frame, message schema and run ID. Stop replaces non-yielding frames after 500 ms.
+// Store writes are serialized. Preview tests own a separate, revocable message port.
 (function () {
     'use strict';
 
@@ -378,6 +373,15 @@
         let runAssets = null;
         let runAssetRoot = null; // project folder captured when the current run started, so a project switch cannot redirect its assets
         let lastRunId = '';
+        let previewId = '';
+        let previewSession;
+        function invalidatePreview() { previewId = ''; previewSession?.abort(); previewSession = null; }
+        function openPreview(id, controller, port) {
+            if (disposed || !id || id !== previewId || stopping || building || o.embedded || o.installed) return false;
+            previewSession?.abort();
+            previewSession = controller;
+            return post({ type:'wb:preview', runId:id }, [port]);
+        }
         let running = false;
         let building = false;
         let buildController = null;
@@ -541,6 +545,7 @@
         }
 
         function newFrame() {
+            invalidatePreview();
             if (frame) frame.remove();
             ready = false;
             frame = document.createElement('iframe');
@@ -596,6 +601,7 @@
         }
 
         function endRun(fields) {
+            if (fields.status !== 'done') invalidatePreview();
             closeNetwork();
             devices.reset();
             closeDevicePort();
@@ -684,7 +690,10 @@
                     if (running && currentRunId === msg.runId) post({ type:'wb:net-result', runId:msg.runId, result });
                 });
                 network.request(msg.request);
-            } else if (msg.type === 'wb:started') emit('onStatus', 'running');
+            } else if (msg.type === 'wb:started') {
+                previewId = currentRunId;
+                emit('onStatus', 'running');
+            }
             else if (msg.type === 'wb:stdout') {
                 if (msg.text) emit('onStdout', msg.text);
             } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
@@ -830,6 +839,7 @@
         // (or the build failed); the program's end arrives through onExit.
         async function run(request) {
             if (disposed) return;
+            invalidatePreview();
             const r = request || {};
             const req = {
                 files: Array.isArray(r.files) ? r.files : [],
@@ -942,6 +952,7 @@
         // stop asks the runner to stop and resolves on its wb:exit, or after STOP_FALLBACK_MS by replacing the
         // iframe. During a build it aborts the request and ignores late answers.
         function stop() {
+            invalidatePreview();
             closeNetwork();
             if (disposed) return Promise.resolve();
             devices.reset();
@@ -997,6 +1008,7 @@
         }
 
         function dispose() {
+            invalidatePreview();
             if (disposed) return;
             closeNetwork();
             devices.dispose();
@@ -1031,6 +1043,8 @@
             focus: focus,
             fullscreen: fullscreen,
             isRunning: () => running || building,
+            previewId: () => previewId,
+            openPreview,
             dispose: dispose,
         };
     }

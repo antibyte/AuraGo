@@ -69,6 +69,16 @@ what happens when a file changed somewhere else.</li>
 <li><strong>Sleeping</strong> when the program pauses for a moment on purpose.</li>
 <li><strong>Press a key</strong> when the program waits for a key press.</li>
 </ul>
+<h3 id="ide--testing-a-running-preview">Testing a running preview</h3>
+<p>Start a program with <strong>F5</strong> and choose <strong>Test preview</strong> next to Full screen. Select a model
+that accepts images and give it a test goal. For example, ask it to type a name, submit the
+form and check the greeting. Check the visible data and use a safe test account. The program
+can act on inputs just as it does when you use it.</p>
+<p>Starting a test allows up to six potentially billable model calls. Each sends the selected
+provider the test goal, previous test inputs and a screenshot of the program area. The model can
+click, move, drag, scroll, type, hold a key or wait, then inspect the result. The report below
+the preview shows the latest image and observation. Choose <strong>Stop</strong> there to cancel the test.
+Restarting the program ends the test. A finished program allows a final visual check only.</p>
 <h2 id="ide--projects-and-files">Projects and files</h2>
 <p>A <em>project</em> is a folder of WasBas files. The IDE keeps every project in a folder called <code>WasBas</code>, which lives in your
 AuraGo files. Each project is a folder whose name you choose, such as <code>WasBas/My program</code>. The folder holds a file
@@ -250,7 +260,9 @@ lines in a button's Click procedure.</p>
 <h3 id="ide--choosing-icons">Choosing icons</h3>
 <p>Drag <strong>Icon</strong> onto a form, then open <strong>Icon</strong> in its content properties. Search by label or BASIC name,
 or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
-motif, including in an offline HTML export. Resize the control to scale the icon.</p>
+motif, including in an offline HTML export. Resize the control to scale the icon.
+Under <strong>Icon color</strong>, choose <strong>Color</strong> for the theme artwork or <strong>Black</strong> or <strong>White</strong> for
+a single ink color. The choice applies to every icon on the selected control.</p>
 <p>New icons are for display only. They keep their colors and stay out of the tab order. To use an icon
 as a button, turn on <strong>Clickable</strong> under <strong>Behavior</strong>, add a tooltip and bind <strong>Click</strong>. Turning
 <strong>Clickable</strong> off preserves your handlers. Older forms without this property keep their clickable icons.</p>

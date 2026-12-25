@@ -188,7 +188,7 @@
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
         const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
             act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept, assetRoot, layout, getEditor: () => editor });
-        const agent = IDE.createAgent({ root, api, t, esc, state, openSource });
+        const agent = IDE.createAgent({ root, api, t, esc, state, openSource, runner });
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
             t, esc, menu: ctx.showContextMenu,
@@ -294,6 +294,7 @@
                 '<div class="wb-divider" data-wb="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="' + preview + '"></div>' +
                 '<div class="wb-stage"><div class="wb-stage-bar"><strong>' + preview + '</strong>' +
                 '<span class="wb-run-status" data-wb="status" data-state="idle">' + esc(t('wasbas.run.idle')) + '</span><span class="wb-fill"></span>' +
+                (readonly ? '' : toolButton('test-preview', t('wasbas.agent.test'), t('wasbas.agent.test'), 'agent')) +
                 iconButton('fullscreen', t('wasbas.toolbar.fullscreen_title'), 'fullscreen') + '</div>' +
                 '<div class="wb-runner-pane" data-wb="runner"></div>' +
                 '<div class="wb-ready" data-wb="ready">' +
@@ -504,6 +505,7 @@
             const value = typeof next === 'string' && next ? next : 'idle';
             if (value === 'building') {
                 // The old runner may still report its exit while a replacement is requested.
+                agent?.dismissTest();
                 consolePanel.clear();
                 consolePanel.selectTab('console');
                 state.stdoutOpen = false;
@@ -616,6 +618,7 @@
             state.pendingDesign = false;
             designer.reset();
             layout.project(!!project);
+            agent?.dismissTest();
             state.project = project;
             state.buffers = (Array.isArray(files) ? files : []).map(file => ({
                 path: String(file.path || ''),

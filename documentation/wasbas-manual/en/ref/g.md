@@ -289,6 +289,9 @@ The designer explicitly sets "0" for newly inserted icons. Icons inside other co
 
 For MenuBar, ToolBar, TabStrip and TreeView, Icons matches Items by position, for example `new||print`.
 Empty or unknown names draw no icon. Changing a form's theme restyles its icons automatically.
+Use `GuiSet "Icon1", "IconColor", "White"` for a white outline. **Black** also keeps its color
+across themes. **Color** restores the default theme artwork. IconColor applies to the whole control,
+including all entries of a toolbar, menu, tab strip or tree.
 
 The form property Theme accepts VB6 (default), AuraGoDark, AuraGoLight, iOS, Futuristic, GlossyBlack,
 Glass, Ubuntu or Amiga. The values ignore case. An unknown theme raises runtime error 5. [[GuiGet]] reads the

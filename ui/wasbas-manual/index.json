@@ -73,6 +73,10 @@
       "chapter": "ide",
       "title": "The toolbar"
     },
+    "ide--testing-a-running-preview": {
+      "chapter": "ide",
+      "title": "Testing a running preview"
+    },
     "ide--projects-and-files": {
       "chapter": "ide",
       "title": "Projects and files"

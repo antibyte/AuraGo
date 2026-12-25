@@ -146,6 +146,14 @@
       "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else export downloads an html app for device or server package unsaved edits included handbook opens f1 preview header shows status ready building while on waiting input waits to type line press enter sleeping pauses moment purpose"
     },
     {
+      "id": "ide--testing-a-running-preview",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Testing a running preview",
+      "text": "Start a program with F5 and choose Test preview next to Full screen. Select a model that accepts images and give it a test goal. For example, ask it to type a name, submit the form and check the greeting. Check the visible data and use a safe test account. The program can act on inputs just as it d…",
+      "words": "does when you starting allows up six potentially billable calls each sends selected provider previous screenshot of area click move drag scroll hold key or wait then inspect result report below shows latest image observation stop there cancel restarting ends finished final visual only"
+    },
+    {
       "id": "ide--projects-and-files",
       "chapter": "ide",
       "kind": "section",
@@ -238,8 +246,8 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Choosing icons",
-      "text": "Drag Icon onto a form, then open Icon in its content properties. Search by label or BASIC name, or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same motif, including in an offline HTML export. Resize the control to scale the icon. New icons are for…",
-      "words": "display only they keep their colors and stay out of tab order use as button turn on clickable under behavior add tooltip bind click turning off preserves your handlers older forms without this property picker adds title link checkbox option frame status bar image picture box valid takes precedence over menus toolbars tabs tree entries select entry first empty slot leaves that undecorated example with three save decorates third no clear choice"
+      "text": "Drag Icon onto a form, then open Icon in its content properties. Search by label or BASIC name, or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same motif, including in an offline HTML export. Resize the control to scale the icon. Under Icon color,…",
+      "words": "choose for artwork black white single ink choice applies every on selected new are display only they keep their colors and stay out of tab order use as button turn clickable behavior add tooltip bind click turning off preserves your handlers older forms without this property picker adds title link checkbox option frame status bar image picture box valid takes precedence over menus toolbars tabs tree entries select entry first empty slot leaves that undecorated example with three save decorates third no clear"
     },
     {
       "id": "ide--layout-and-properties",
@@ -10575,7 +10583,7 @@
       "kind": "ref",
       "title": "GuiSet",
       "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an inva…",
-      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating icon takes built save standalone starts with star icon1 clickable display mouse events keyboard input focus button guiadd defaults compatibility designer explicitly sets newly inserted icons inside other controls follow their host menubar toolbar tabstrip treeview matches items by position example new print empty unknown draw no changing s theme restyles automatically accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ubuntu amiga ignore case raises guiget reads canonical see ide visual selector guievent"
+      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating icon takes built save standalone starts with star icon1 clickable display mouse events keyboard input focus button guiadd defaults compatibility designer explicitly sets newly inserted icons inside other controls follow their host menubar toolbar tabstrip treeview matches items by position example new print empty unknown draw no changing s theme restyles automatically iconcolor white outline black also keeps color across themes restores default artwork applies whole all entries menu tab tree accepts vb6 auragodark auragolight ios futuristic glossyblack glass ubuntu amiga ignore case raises guiget reads canonical see ide visual selector guievent"
     },
     {
       "id": "reference-h",

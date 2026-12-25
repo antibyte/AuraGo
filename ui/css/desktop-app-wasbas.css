@@ -139,7 +139,12 @@
 .wb-item[data-wb="project"] { grid-template-columns: 12px minmax(0, 1fr); }
 .wb-item[data-wb="project"]::before { content: ""; width: 13px; height: 11px; border-radius: 2px; clip-path: polygon(0 0, 40% 0, 52% 18%, 100% 18%, 100% 100%, 0 100%); background: currentColor; color: var(--vd-theme-muted); }
 .wb-item[aria-current="true"]::before { color: var(--vd-accent); }
-.wb-stage-bar { min-height: 37px; }
+.wb-stage-bar { min-height: 37px; container: wb-stage-bar / inline-size; }
+.wb-stage-bar [data-wb="test-preview"] { flex-shrink: 0; }
+@container wb-stage-bar (max-width: 470px) {
+    .wb-stage-bar [data-wb="test-preview"] { padding: 0 7px; }
+    .wb-stage-bar [data-wb="test-preview"] span { display: none; }
+}
 .wb-stage { grid-column: 4; grid-row: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
 .wb-stage-bar { padding: 0 6px 0 12px; gap: 8px; border-bottom: 1px solid var(--wb-line); background: var(--wb-surface); font-size: 12px; }
 .wb-ready { grid-area: 2 / 1; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; background-color: var(--vd-theme-app-bg); background-image: radial-gradient(color-mix(in srgb, var(--vd-theme-muted) 24%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
@@ -240,6 +245,13 @@
 }
 .wb-agent-route label { min-width: 0; }
 .wb-agent-options { display: grid; gap: 8px; }
+.wb-agent-options[hidden] { display: none; }
+.wb-test-panel { grid-area: 3 / 1; display: flex; align-items: center; gap: 10px; height: 96px; padding: 8px 10px; min-width: 0; border-top: 1px solid var(--wb-line); background: var(--wb-surface); }
+.wb-test-panel > div { flex: 1; min-width: 0; font-size: 12px; }
+.wb-test-panel strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--vd-accent-text, var(--vd-accent)); }
+.wb-test-panel p { margin: 4px 0 0; line-height: 1.4; overflow: auto; max-height: 54px; overflow-wrap: anywhere; user-select: text; }
+.wb-test-panel img { width: min(22%, 112px); height: 66px; object-fit: contain; background: var(--vd-mat-canvas, var(--vd-theme-app-bg)); border-radius: 4px; }
+.wb-test-panel:not([data-done]) .wb-btn { color: var(--wb-err); }
 .wb-agent-options small { color: var(--vd-theme-muted); line-height: 1.45; }
 .wb-agent-options label:has(input:disabled) { color: var(--vd-theme-muted); cursor: default; }
 .wb-agent-file [data-agent="files"] { max-width: 100%; margin: 6px 0 6px 8px; min-width: 0; }

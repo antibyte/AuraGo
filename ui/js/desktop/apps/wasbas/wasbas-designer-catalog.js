@@ -139,7 +139,8 @@
         if (c.kind === 'Timer') return { Enabled: '1', ...own };
         return { Enabled: '1', Visible: '1', BackColor: '', ForeColor: '', FontSize: '', Bold: '0', Italic: '0',
             Align: '', ToolTip: '', TabIndex: '', ...(F.iconKinds.includes(c.kind) && { Icon: '' }),
-            ...(F.entryKinds.includes(c.kind) && { Icons: '' }), ...own };
+            ...(F.entryKinds.includes(c.kind) && { Icons: '' }),
+            ...((F.iconKinds.includes(c.kind) || F.entryKinds.includes(c.kind)) && { IconColor: 'Color' }), ...own };
     }
 
     const literal = values => values.map(value => [value, null, value]);
@@ -179,6 +180,7 @@
         if (SWITCHES.includes(key)) return Object.assign(out, { type: 'switch' });
         switch (key) {
         case 'Icon': case 'Icons': out.type = 'icon'; break;
+        case 'IconColor': Object.assign(out, { type: 'segment', options: keyed(['Color', 'Black', 'White']) }); break;
         case 'Caption':
             if (c.kind === 'Form') out.label = 'prop.Title';
             break;
@@ -213,7 +215,7 @@
         return out;
     }
 
-    const CONTENT = words('Caption Items Icon Icons Value Min Max Step Series ChartType Picture Interval Round');
+    const CONTENT = words('Caption Items Icon Icons IconColor Value Min Max Step Series ChartType Picture Interval Round');
     const FONT = words('FontSize Bold Italic Align');
     const BEHAVIOR = words('Enabled Visible Clickable ReadOnly Password Group ToolTip TabIndex');
 

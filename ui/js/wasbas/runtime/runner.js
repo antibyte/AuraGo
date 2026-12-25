@@ -883,7 +883,8 @@
       post({ type: 'wb:ready' });
     }
 
-    return { ready: ready, handle: handle, keydown: keydown, keyup: keyup, blur: blur, pointer: pointer, wheel: wheel };
+    const preview = id => run && id === run.id ? (run.ended ? 'finished' : 'running') : '';
+    return { preview, ready: ready, handle: handle, keydown: keydown, keyup: keyup, blur: blur, pointer: pointer, wheel: wheel };
   }
 
   // localSeconds is Timer in the browser: real local seconds since midnight (P2-9).
@@ -1075,6 +1076,7 @@
     canvas.addEventListener('contextmenu', function (event) {
       event.preventDefault();
     });
+    R.installPreview?.(parentOrigin, session, () => gfx.device?.present());
     session.ready();
   }
 

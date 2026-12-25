@@ -50,6 +50,7 @@ const gui = host.imports.wb_gui;
 assert.equal(gui.add('Form', 'Form1', 'Test', 0, 0, 480, 320), 0);
 assert.equal(gui.add('Icon', 'Icon1', '', 8, 8, 40, 40), 0);
 assert.equal(gui.get('Icon1', 'Icon'), 'star');
+assert.equal(gui.get('Icon1', 'IconColor'), 'Color');
 assert.equal(gui.get('Icon1', 'Clickable'), '1');
 const icon = () => body.querySelector('.wbf-Icon');
 assert.equal(icon().tag, 'button');
@@ -68,6 +69,13 @@ gui.set('Form1', 'Theme', 'Ubuntu');
 for (const name of ['home', 'star']) {
     const img = body.querySelectorAll('img[data-wbf-icon]').find(node => node.dataset.wbfIcon === name);
     assert.equal(img?.src, ctx.WasBasForms.iconURL(name, 'Ubuntu'));
+}
+gui.set('Form1', 'IconColor', 'White');
+gui.set('Icon1', 'IconColor', 'black');
+gui.set('Form1', 'Theme', 'Amiga');
+for (const [name,mode] of [['home','White'],['star','Black']]) {
+    const img = body.querySelectorAll('img[data-wbf-icon]').find(node => node.dataset.wbfIcon === name);
+    assert.equal(img?.src, ctx.WasBasForms.iconURL(name, 'Amiga', mode));
 }
 gui.set('Form1', 'Icon', '');
 assert.equal(body.querySelectorAll('img[data-wbf-icon]').length, 1);

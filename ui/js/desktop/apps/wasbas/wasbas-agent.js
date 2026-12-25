@@ -1,5 +1,5 @@
-// The prompt is the only project input. Preview text stays outside the editable
-// project, live checker, persistence and runner until the server confirms a build.
+// Generated drafts stay outside the project until a successful build. Visual
+// tests are a separate operation on a preview the user has already started.
 (function () {
     'use strict';
 
@@ -48,7 +48,7 @@
         }
     }
 
-    window.WasBasIDE.createAgent = function ({ root, api, t, esc, state, openSource }) {
+    window.WasBasIDE.createAgent = function ({ root, api, t, esc, state, openSource, runner }) {
         const buttons = root.querySelectorAll('[data-wb="generate"], [data-wb="generate-start"]');
         if (!buttons.length) return;
         const text = key => t('wasbas.agent.' + key);
@@ -63,7 +63,7 @@
             '<label class="wb-export-name">' + esc(text('model')) +
             '<input type="text" data-agent="model" dir="ltr" autocomplete="off" spellcheck="false" maxlength="256" disabled></label>' +
             '<datalist></datalist></div>' +
-            '<label class="wb-export-name">' + esc(text('description')) +
+            '<label class="wb-export-name"><span data-agent="description">' + esc(text('description')) + '</span>' +
             '<textarea rows="5" data-agent="prompt" maxlength="4000" required placeholder="' + esc(text('example')) + '"></textarea></label>' +
             (window.AuraDictation ? '<div style="justify-self:end">' + window.AuraDictation.buttonMarkup({ target: '[data-agent="prompt"]', scope: 'form' }) + '</div>' : '') +
             '<div class="wb-agent-options">' +
@@ -71,6 +71,7 @@
             '<label class="wb-agent-consent"><input type="checkbox" data-agent="assets" disabled>' + esc(text('useAssets')) + '</label>' +
             '<small data-agent="unavailable" hidden>' + esc(t('wasbas.assets.unavailable')) + '</small>' +
             '<small>' + esc(text('toolCalls')) + '</small></div>' +
+            '<p data-agent="privacy" hidden>' + esc(text('testHint')) + '</p>' +
             '<p data-agent="status" role="status" aria-live="polite" hidden></p>' +
             '<div class="wb-actions">' +
             '<button type="button" class="wb-btn" data-agent="cancel">' + cancel + '</button>' +
@@ -88,6 +89,38 @@
         let controller = null;
         let ready = false;
         let routes;
+        let testing = false, target = '', vision = false, probeTimer, probeSeq = 0;
+        let testPanel, testController;
+        const testButton = root.querySelector('[data-wb="test-preview"]');
+        const selected = () => ({ provider_id:provider.value || routes.default_provider || '', model:model.value.trim() || model.placeholder });
+        const review = (body, signal) => api('/api/wasbas/preview', { method:'POST', signal,
+            headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+
+        function probe() {
+            vision = false;
+            update();
+            if (!testing || !ready || !controller) return;
+            const seq = ++probeSeq, { signal } = controller;
+            clearTimeout(probeTimer);
+            status.hidden = true;
+            probeTimer = setTimeout(async () => {
+                let issue;
+                try {
+                    const info = await review({ ...selected(), probe:true }, signal);
+                    if (signal.aborted || seq !== probeSeq) return;
+                    const route = selected();
+                    vision = info.image === true && info.provider_id === route.provider_id && info.model === route.model;
+                    if (!vision) issue = 'testUnsupported';
+                    else if (!target || target !== runner.previewId()) issue = 'testRun';
+                } catch (err) {
+                    if (signal.aborted || seq !== probeSeq) return;
+                    issue = failure(err);
+                }
+                status.hidden = !issue;
+                status.textContent = issue ? text(issue) : '';
+                update();
+            }, 200);
+        }
 
         function updateRoute() {
             const selected = routes.providers.find(p => p.id === (provider.value || routes.default_provider));
@@ -95,18 +128,19 @@
             model.placeholder = selected?.model || routes.default_model || '';
             model.disabled = !selected;
             suggestions.replaceChildren(...(selected?.models || []).map(id => new Option(id, id)));
-            update();
+            probe();
         }
 
         provider.onchange = updateRoute;
-        model.oninput = update;
+        model.oninput = probe;
         model.onfocus = () => model.select();
         let file = null;
         let editor = null;
         let activityTimer;
 
         function update() {
-            submit.disabled = !ready || !prompt.value.trim() || (!model.value.trim() && !model.placeholder);
+            submit.disabled = !ready || !prompt.value.trim() || (!model.value.trim() && !model.placeholder) ||
+                (testing && (!vision || !target || target !== runner.previewId()));
         }
 
         function clearPreview() {
@@ -119,6 +153,7 @@
         }
 
         function close() {
+            clearTimeout(probeTimer);
             controller?.abort();
             controller = null;
             clearPreview();
@@ -163,8 +198,21 @@
             return 'failed';
         }
 
-        async function open() {
+        async function open(test = false) {
             if (controller || state.disposed) return;
+            dismissTest();
+            testing = test === true;
+            target = testing && state.lastRunKey ? runner.previewId() : '';
+            vision = false;
+            const title = text(testing ? 'test' : 'create');
+            dialog.querySelector('h2').textContent = title;
+            dialog.setAttribute('aria-label', title);
+            dialog.querySelector('.wb-agent-options').hidden = testing;
+            part('privacy').hidden = !testing;
+            part('description').textContent = text(testing ? 'testGoal' : 'description');
+            prompt.placeholder = testing ? '' : text('example');
+            prompt.value = testing ? text('testExample') : '';
+            submit.textContent = text(testing ? 'test' : 'generate');
             controller = new AbortController();
             const { signal } = controller;
             part('assets').disabled = true;
@@ -190,10 +238,88 @@
                 provider.disabled = !ready;
                 if (current && info.providers.some(p => p.id === current)) provider.value = current;
                 updateRoute();
-                if (current && provider.value === current && previousModel) model.value = previousModel;
+                if (provider.value === current && previousModel) { model.value = previousModel; probe(); }
                 if (!ready) showPrompt('unavailable');
             } catch (err) {
                 if (!signal.aborted) showPrompt(failure(err));
+            }
+        }
+
+        function dismissTest() {
+            testController?.abort();
+            testController = null;
+            testPanel?.remove();
+            testPanel = null;
+        }
+
+        // A fresh channel per test. Only this window's current preview can reply.
+        function capture(port, actions, signal) {
+            return new Promise((resolve, reject) => {
+                const abort = () => finish();
+                const timer = setTimeout(abort, 12000);
+                function finish(shot) {
+                    clearTimeout(timer);
+                    signal.removeEventListener('abort', abort);
+                    port.onmessage = null;
+                    const jpeg = shot?.image;
+                    if (typeof jpeg !== 'string' || !jpeg.startsWith('data:image/jpeg;base64,') || jpeg.length > 1500000) {
+                        reject(new Error('preview unavailable'));
+                        return;
+                    }
+                    resolve(shot);
+                }
+                signal.addEventListener('abort', abort, { once:true });
+                port.onmessage = event => finish(event.data);
+                port.postMessage({ actions });
+            });
+        }
+
+        async function testPreview() {
+            const id = target, token = state.token;
+            const request = { ...selected(), prompt:prompt.value.trim(), history:[] };
+            close();
+            const test = testController = new AbortController();
+            const { signal } = test;
+            const { port1:port, port2 } = new MessageChannel();
+            const panel = testPanel = document.createElement('section');
+            panel.className = 'wb-test-panel';
+            panel.innerHTML = '<img alt="" hidden><div><strong></strong><p role="status"></p></div><button class="wb-btn" type="button"></button>';
+            const report = panel.querySelector('p'), button = panel.querySelector('button'), thumb = panel.querySelector('img');
+            button.textContent = t('wasbas.toolbar.stop');
+            button.onclick = dismissTest;
+            root.querySelector('.wb-stage').append(panel);
+            const active = () => !signal.aborted && !state.disposed && state.token === token &&
+                runner.previewId() === id && panel.getClientRects().length > 0;
+            const guard = setInterval(() => { if (!active()) test.abort(); }, 150);
+            signal.addEventListener('abort', () => {
+                port.postMessage({ stop:true });
+                port.close();
+                clearInterval(guard);
+            }, { once:true });
+            try {
+                if (!runner.openPreview(id, test, port2)) throw new Error('stale preview');
+                for (let step=1, actions=[]; step<=6 && active(); step++) {
+                    panel.querySelector('strong').textContent = request.model + ' · ' + step + '/6';
+                    if (step === 1) report.textContent = text('working');
+                    const shot = await capture(port, actions, signal);
+                    if (!active()) break;
+                    thumb.src = shot.image;
+                    thumb.hidden = false;
+                    const result = await review({ ...request, image:shot.image, finished:shot.finished === true }, signal);
+                    if (!active()) break;
+                    report.textContent = result.summary;
+                    if (!result.actions.length || shot.finished || step === 6) break;
+                    actions = result.actions;
+                    request.history.push(actions);
+                }
+            } catch (err) {
+                const reason = failure(err);
+                report.textContent = text(reason === 'failed' ? 'testFailed' : reason);
+            } finally {
+                if (signal.aborted || !active()) panel.remove();
+                test.abort();
+                button.textContent = t('wasbas.form.close');
+                panel.dataset.done = 'true';
             }
         }
 
@@ -230,6 +356,7 @@
         dialog.querySelector('form').onsubmit = async event => {
             event.preventDefault();
             if (!dialog.open || submit.disabled || !controller) return;
+            if (testing) return testPreview();
             const { signal } = controller;
             const token = state.token;
             const request = {
@@ -354,8 +481,10 @@
         prompt.oninput = update;
         part('cancel').onclick = close;
         dialog.oncancel = event => { event.preventDefault(); close(); };
-        for (const button of buttons) button.onclick = open;
-        return { dispose() {
+        for (const button of buttons) button.onclick = () => open();
+        if (testButton) testButton.onclick = () => open(true);
+        return { dismissTest, dispose() {
+            dismissTest();
             close();
             root.removeEventListener('keydown', guard, true);
         } };

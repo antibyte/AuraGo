@@ -328,6 +328,9 @@
 .wb-designer .wb-fd-iconfield { display: grid; gap: 5px; min-width: 0; }
 .wb-designer .wb-fd-iconfield .wb-fd-btn { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
 .wb-designer .wb-fd-iconfield .wbf-icon { width: 22px; height: 22px; margin-inline-end: 4px; flex: none; }
+.wb-designer :is(.wb-fd-iconfield,.wb-fd-iconchoice) .wbf-icon[data-wbf-color="Black"] { background: #e8ebee; border-radius: 4px; }
+.wb-designer :is(.wb-fd-iconfield,.wb-fd-iconchoice) .wbf-icon[data-wbf-color="White"] { background: #273244; border-radius: 4px; }
+.wb-designer .wb-fd-tg[data-prop="IconColor"] button { flex-basis: auto; overflow-wrap: anywhere; }
 .wb-designer dialog.wb-fd-symbols[open] {
     display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 12px;
     margin: auto; padding: 16px; width: min(708px, 94vw); height: min(590px, 90dvh);

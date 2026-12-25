@@ -75,6 +75,7 @@ func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
 	mux.Handle("/api/wasbas/launch", requireAdmin(s, handleWasBasLaunch(s)))
 	library := &wasbasLibrary{server: s}
 	mux.Handle("/api/wasbas/generate/options", requireAdmin(s, handleWasBasGenerationOptions(s)))
+	mux.Handle("/api/wasbas/preview", requireAdmin(s, handleWasBasPreview(s)))
 	mux.Handle("/api/wasbas/generate", requireAdmin(s, handleWasBasGenerate(s, library)))
 	mux.Handle("/api/wasbas/library/search", requireAdmin(s, http.HandlerFunc(library.search)))
 	mux.Handle("/api/wasbas/library/file", requireAdmin(s, http.HandlerFunc(library.file)))

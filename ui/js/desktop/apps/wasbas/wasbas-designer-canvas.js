@@ -222,7 +222,7 @@
             else delete win.client.dataset.fd;
             win.client.dataset.snap = String(core.snap);
             if (win.title.textContent !== f.caption) win.title.textContent = f.caption;
-            F.titleIcon(win.node, f.props.Icon);
+            F.titleIcon(win.node, f.props.Icon, f.props.IconColor);
             const sig = JSON.stringify([f.props, f.w, f.h]);
             if (win.sig !== sig) {
                 win.sig = sig;

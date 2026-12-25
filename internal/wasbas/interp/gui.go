@@ -208,6 +208,12 @@ func (it *interp) guiCall(idx int, args []any) []any {
 			}
 			k = "caption"
 		}
+		if _, ok := p[k]; !ok && k == "iconcolor" {
+			switch p["kind"] {
+			case "Form", "Icon", "CommandButton", "Label", "LinkLabel", "CheckBox", "OptionButton", "Frame", "StatusBar", "Image", "PictureBox", "TabStrip", "ToolBar", "MenuBar", "TreeView":
+				return result("Color")
+			}
+		}
 		return result(p[k])
 	case host.IdxGuiEvent:
 		if g.main != "" {
