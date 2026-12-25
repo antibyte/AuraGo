@@ -220,7 +220,7 @@
 .cs-dock-body { container: cs-dock-body / size; position: relative; flex: 1; min-height: 0; }
 /* In a dock that has given its height to the editor, the sentence and the way out of it stand on one line, without a picture. */
 @container cs-dock-body (max-height: 120px) {
-    .cs-dock-body .cs-empty { flex-flow: row wrap; place-content: safe center; gap: 2px 12px; padding-block: 4px; overflow-y: auto; scrollbar-width: thin; }
+    .cs-dock-body .cs-empty { flex-flow: row wrap; place-content: safe center; gap: 0 12px; padding: 1px 8px; overflow-y: auto; scrollbar-width: thin; }
     .cs-dock-body .cs-empty > svg { display: none; }
     .cs-dock-body .cs-empty-actions { margin-top: 0; }
 }
