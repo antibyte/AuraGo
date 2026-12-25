@@ -238,7 +238,9 @@ func (run *codeStudioAIRun) answer(question codeStudioAIQuestion, read func(text
 		return nil
 	}
 	if strings.TrimSpace(text) != "" {
-		messages = append(messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, Content: text})
+		// A file can make the model write control tokens. Credentials need no name here: the
+		// model has written this without having seen one.
+		messages = append(messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, Content: question.data.inert(text)})
 	}
 	messages = append(messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, Content: question.repair})
 	text, cut, err = run.ask(messages, question.output, question.need, question.json)

@@ -68,24 +68,49 @@ func newCodeStudioAIData(texts ...string) codeStudioAIData {
 	_, _ = rand.Read(random) // never fails (crypto/rand)
 	data := codeStudioAIData{id: hex.EncodeToString(random)}
 	data.mask = newCodeStudioAIMask(data.id[:8])
-	// An invisible character that no text contains breaks up control tokens. It is taken
-	// out of the answer again, so the code comes back unchanged.
-	for _, r := range []rune{0x2060, 0x2063, 0x2062, 0x2064} {
-		if mark := string(r); !strings.Contains(strings.Join(texts, ""), mark) {
-			data.mark = mark
-			break
-		}
-	}
+	data.mark = codeStudioAIMark(strings.Join(texts, "\n"))
 	return data
 }
 
-// block is the only way for workspace text into a prompt, so no credential gets past it.
-func (d codeStudioAIData) block(title, content string) string {
-	content = d.mask.hide(content)[0]
-	content = codeStudioControlTokens.ReplaceAllStringFunc(codeStudioLF(content), func(token string) string {
+// codeStudioAIMark returns what breaks up control tokens: invisible, and not in text. It is
+// taken out of the answer again, so the code comes back unchanged. A file that holds all of
+// these characters, to keep its control tokens whole, cannot guess a random row of them.
+func codeStudioAIMark(text string) string {
+	invisible := []rune{0x2060, 0x2063, 0x2062, 0x2064}
+	for _, r := range invisible {
+		if !strings.ContainsRune(text, r) {
+			return string(r)
+		}
+	}
+	for {
+		random := make([]byte, 16)
+		_, _ = rand.Read(random) // never fails (crypto/rand)
+		var mark strings.Builder
+		for _, b := range random {
+			mark.WriteRune(invisible[int(b)%len(invisible)])
+		}
+		if !strings.Contains(text, mark.String()) {
+			return mark.String()
+		}
+	}
+}
+
+// inert breaks up what a chat template would read as its own words.
+func (d codeStudioAIData) inert(text string) string {
+	return codeStudioControlTokens.ReplaceAllStringFunc(text, func(token string) string {
 		return token[:1] + d.mark + token[1:]
 	})
-	return fmt.Sprintf("%s\n<external_data id=\"%s\">\n%s\n</external_data id=\"%s\">\n", title, d.id, content, d.id)
+}
+
+// text is the only way into a prompt for what comes from the workspace or from the page, so
+// no credential and no control token gets past it. All but the instruction of an edit stands
+// in a block as well.
+func (d codeStudioAIData) text(content string) string {
+	return d.inert(codeStudioLF(d.mask.hide(content)[0]))
+}
+
+func (d codeStudioAIData) block(title, content string) string {
+	return fmt.Sprintf("%s\n<external_data id=\"%s\">\n%s\n</external_data id=\"%s\">\n", title, d.id, d.text(content), d.id)
 }
 
 func (d codeStudioAIData) cursor() string { return "<cursor-" + d.id + "/>" }
@@ -136,7 +161,7 @@ func (d codeStudioAIData) editMessage(path string, spot codeStudioEditSpot, prob
 	if len(problems) > 0 {
 		out.WriteString(d.block("Problems reported for this code:", strings.Join(problems, "\n")))
 	}
-	out.WriteString("Instruction:\n" + spot.Instruction)
+	out.WriteString("Instruction:\n" + d.text(spot.Instruction))
 	return out.String()
 }
 
