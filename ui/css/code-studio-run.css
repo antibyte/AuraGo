@@ -49,6 +49,7 @@
 .cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
 .cs-run-row[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 34px; }
 .cs-run-row:not([data-buttons="1"])[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 60px; }
+.cs-run-row[data-buttons="3"]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 86px; }
 .cs-run-row:not(:hover, :focus-within) > .cs-run-side { opacity: 0; pointer-events: none; }
 .cs-run-side:has(> [data-key="stop"]) { position: static; padding-left: 0; }
 .cs-run-row:has(> .cs-run-side > [data-key="stop"]) > .cs-run-pick.cs-run-pick { padding-right: 10px; }

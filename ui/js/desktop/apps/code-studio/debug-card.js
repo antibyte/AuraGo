@@ -16,8 +16,11 @@
         if (state.debugPreparing) {
             return { busy: true, title: state.debugPreparing.label, text: tr('codeStudio.debugPreparing', 'Getting ready…'), actions: [commandAction('debug-stop', tr('desktop.cancel', 'Cancel'))] };
         }
+        const isOver = !!program && DEBUG_OVER.includes(program.state);
+        const missing = !program || isOver ? debugMissingCard() : undefined;
+        if (missing !== undefined) return missing;
         if (!program) return startCard();
-        if (DEBUG_OVER.includes(program.state)) return endCard(program, sheet);
+        if (isOver) return endCard(program, sheet);
         return sheet.ready && program.stops > 0 ? null : liveCard(program);
     }
 
@@ -35,10 +38,12 @@
     function clickForBreakpoint() { return tr('codeStudio.debugClickLine', 'Click to the left of a line number. The program stops there.'); }
 
     function startCard() {
-        const { label, detail, reason } = debugTarget();
+        const { label, detail, adapter, reason, instead = null } = debugTarget();
+        const start = adapter || debugLocked() ? commandAction('debug-start', tr('codeStudio.debugStart', 'Debug'), { icon: 'debug-start', primary: true })
+            : commandAction('debug-pick', tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', primary: true });
         return {
-            text: hasBreakpoints() ? '' : clickForBreakpoint(), hint: reason || (detail && !detail.endsWith(label) ? `${label} · ${detail}` : detail || label),
-            actions: [commandAction('debug-start', tr('codeStudio.debugStart', 'Debug'), { icon: 'debug-start', primary: true })], rows: startRows(label)
+            text: hasBreakpoints() ? '' : clickForBreakpoint(), note: instead ? debugMenuReason(instead) : reason, hint: debugLocked() || !adapter ? '' : detail && !detail.endsWith(label) ? `${label} · ${detail}` : detail || label,
+            actions: [start], rows: startRows(label)
         };
     }
 
@@ -47,7 +52,7 @@
         const tab = activeTab();
         const file = isSourceTab(tab) ? baseName(tab.path) : '';
         const test = commandAvailable('debug-test') && testAtCursor();
-        const last = commandAvailable('debug-last') && typeof debugLastLabel === 'function' ? debugLastLabel() : '';
+        const last = commandAvailable('debug-last') ? debugLastLabel() : '';
         return [
             { id: 'debug-current', icon: 'file', label: file && file !== taken && commandAvailable('debug-current') ? tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file }) : '' },
             { id: 'debug-test', icon: 'test', label: test && test.tests ? tr('codeStudio.debugCardTest', 'Test at the cursor: {{name}}', { name: test.tests[0].name }) : '' },
@@ -141,7 +146,7 @@
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const reasons = { again: locked, retry: locked, run: locked, entry: locked, fix: aiState('edit').reason || locked };
         const missing = {
-            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program), install: typeof installDebugger !== 'function',
+            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program),
             programs: activeDebugPrograms().length === 0
         };
         return missing[id] || !step.label ? null : { ...step, disabled: !!reasons[id], reason: reasons[id] || '' };
@@ -152,7 +157,7 @@
         switch (id) {
             case 'again':
             case 'retry': return program.restart();
-            case 'problems': return runCommand('panel-problems');
+            case 'problems': return openDebugProblem(program) || runCommand('panel-problems');
             case 'fix': return fixDebugged(program, sheet);
             case 'entry': return openRunEntryDialog(entry, { reason: debugEndText(program.end) });
             case 'run': return entry ? runEntry(entry) : openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => runEntry(CURRENT_FILE_ENTRY));
@@ -201,12 +206,14 @@
             tick,
             get card() { return card; },
             focus() {
+                if (focusDebugMissing()) return true;
                 const button = box.hidden ? null : box.querySelector('.cs-debug-card-actions button:not(:disabled), .cs-debug-card-rows button');
                 if (button) button.focus();
                 return !!button;
             },
             draw(program, sheet) {
                 drawDebugPrograms(programs, program);
+                placeDebugMissing(host);
                 const had = box.contains(document.activeElement);
                 card = debugCardOf(program, sheet);
                 box.hidden = !card;

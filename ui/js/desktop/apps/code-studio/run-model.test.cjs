@@ -37,12 +37,12 @@ test('while it runs', () => {
 
 test('exit codes', () => {
     const ends = {
-        0: ['done', 'Finished after 4 s', 'again'], 1: ['failed', 'Ended with code 1 after 4 s', 'fix again'], 130: ['stopped', 'Ended with Ctrl+C after 4 s', 'again'],
+        0: ['done', 'Finished after 4 s', 'again'], 1: ['failed', 'Ended with code 1 after 4 s', 'fix debug again'], 130: ['stopped', 'Ended with Ctrl+C after 4 s', 'again'],
         126: ['failed', 'Ended with code 126 after 4 s | The program was not found or cannot be executed.', 'tools again'],
         127: ['failed', 'Ended with code 127 after 4 s | The program was not found or cannot be executed.', 'tools again'],
         137: ['failed', 'Ended by the system (signal 9) | Often there is not enough memory: the workspace has 4096 MB.', 'again'],
         139: ['failed', 'Ended by signal 11 (SIGSEGV)', 'again'], 143: ['failed', 'Ended by signal 15 (SIGTERM)', 'again'],
-        159: ['failed', 'Ended by signal 31', 'again'], 255: ['failed', 'Ended with code 255 after 4 s', 'fix again']
+        159: ['failed', 'Ended by signal 31', 'again'], 255: ['failed', 'Ended with code 255 after 4 s', 'fix debug again']
     };
     for (const [code, [state, text, actions]] of Object.entries(ends)) {
         const view = told({ exit_code: Number(code) }, { memoryMB: 4096 });

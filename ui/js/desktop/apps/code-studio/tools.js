@@ -1,13 +1,13 @@
     // Which programs the workspace has: compilers, package managers, Docker. The answer of the server is kept for each
     // workspace and shared by its windows. For the other parts:
-    //   workspaceTools({ refresh })     resolves with { tools: { go: true, … }, image_outdated }. It rejects when nobody knows,
+    //   workspaceTools({ refresh })     resolves with { tools: { go: true, … }, image_outdated, debuggers }. It rejects when nobody knows,
     //                                   with an error for codeText('run', err). A container that sleeps goes on sleeping:
     //                                   then the code is container_not_running
     //   checkTools()                    looks now. The server does that every five seconds at most, so it can wait that long
     //   knownTools()                    the last answer and when it came, { answer, at }; answer is null when there is none
     //   hasTool(name)                   true, false, or null while it is not known. It never asks by itself
     //   toolRemedy(tool, { project })   what helps, see remedyFor() in tools-model.js; for this workspace and project
-    //   event 'tools'                   the answer has changed. { tools, image_outdated }
+    //   event 'tools'                   the answer has changed. { tools, image_outdated, debuggers }
 
     const TOOLS_MODEL = window.CodeStudioToolsModel;
     const TOOLS_FRESH_MS = 5 * 60 * 1000;   // The server keeps its answer as long.
@@ -31,7 +31,7 @@
         const send = workspaceIsRemote() ? () => api(path) : () => sendRequest(path, undefined, WS_MODEL.LOCAL_ID);
         const loading = requestsOf(instance)(send).then(answer => {
             const known = JSON.stringify(book.answer);
-            Object.assign(book, { answer: { tools: answer.tools || {}, image_outdated: answer.image_outdated === true }, at: Date.now() });
+            Object.assign(book, { answer: { tools: answer.tools || {}, image_outdated: answer.image_outdated === true, debuggers: answer.debuggers || null }, at: Date.now() });
             if (JSON.stringify(book.answer) !== known) windowsOnWorkspace(id).forEach(window => runWithInstance(window, () => emit('tools', book.answer)));
             return book.answer;
         }).finally(() => { if (book.loading === loading) book.loading = null; });
@@ -64,7 +64,7 @@
         const remote = workspaceIsRemote();
         const info = remote ? null : state.containerInfo;
         return TOOLS_MODEL.remedyFor(tool, {
-            project, remote, setups: TOOL_SETUPS, tools: answer ? answer.tools : {}, network: info ? info.network !== 'none' : null,
+            project, remote, setups: TOOL_SETUPS, tools: answer ? answer.tools : {}, debuggers: answer ? answer.debuggers : null, network: info ? info.network !== 'none' : null,
             outdated: !!answer && answer.image_outdated, renewable: !!info && info.update_available === true
         });
     }

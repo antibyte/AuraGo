@@ -4,10 +4,10 @@
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioCommandNeeds);
+    const api = factory(root && root.CodeStudioCommandNeeds, root && root.CodeStudioDebugRemedies);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioToolsModel = api;
-})(typeof window !== 'undefined' ? window : null, NEEDS => {
+})(typeof window !== 'undefined' ? window : null, (NEEDS, DEBUGGERS) => {
     'use strict';
 
     // The names GET /tools has, and what people call them.
@@ -16,7 +16,7 @@
         git: 'Git', bash: 'bash', docker: 'Docker', wasbas_dev: 'wasbas-dev', dlv: 'Delve', debugpy: 'debugpy', js_debug: 'js-debug'
     };
     // The image AuraGo brings is made anew with these. The others come from the image the user chose, or from nowhere.
-    const NEWER_IMAGE = ['wasbas_dev', 'dlv', 'debugpy', 'js_debug'];
+    const NEWER_IMAGE = ['wasbas_dev'];
 
     function label(name, text, vars) { return { key: 'codeStudio.' + name, text, vars: vars || {} }; }
 
@@ -153,13 +153,16 @@ chmod +x "$file"
     //   project     the one it is needed for
     //   tools       { name: true | false } of GET /tools
     //   setups      { tool: { command, note } } for what goes into the home folder of the local workspace, such as Rust
-    // => { tool, text, note, command, dir, action, offline }
+    //   debuggers   the member debuggers of GET /tools, which only an SSH server has, see debug-remedies.js
+    // => { tool, text, note, command, dir, action, offline, words }
     //   text       what is wrong, or what the user can do. A label
     //   note       what one should know before, null when there is nothing
     //   command    for a run of kind "task" in dir, '' when there is none
     //   action     'install' (run command), 'renew' (a newer image waits) or '' (only the text)
     //   offline    true when the command needs a network the workspace does not have: say that first
-    // On an SSH server only the packages of a project are installed from here. How its system gets a program is not guessed.
+    //   words      { button, runs, failed } for a command that installs nothing, else null or nothing
+    // On an SSH server only the packages of a project and the debuggers are installed from here. How its system gets another
+    // program is not guessed.
     function remedyFor(tool, context = {}) {
         const { remote = false, network = null, outdated = false, renewable = false, project = null, tools = {}, setups = {} } = context;
         const dir = project ? project.dir : '';
@@ -169,6 +172,10 @@ chmod +x "$file"
         // The program that would install them can be missing itself.
         const needed = { 'node-packages': project && project.manager || 'npm', 'python-packages': 'python3', pytest: 'python3' }[tool];
         if (needed && tools[needed] === false) return remedyFor(needed, context);
+        if (DEBUGGERS.isDebugger(tool)) {
+            const { need, ...found } = DEBUGGERS.debuggerRemedy(tool, context);
+            return need ? remedyFor(need, context) : { tool, dir: '', ...found };
+        }
         if (tool === 'node-packages' || tool === 'python-packages') {
             const packages = tool.replace('-packages', '');
             return install(packagesText(project, packages), packages === 'node' ? nodeCommand(project) : pythonCommand(project));

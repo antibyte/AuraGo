@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const L = pureModel('tools-list-model.js', 'command-needs.js', 'tools-model.js');
-const { TOOLS } = pureModel('tools-model.js', 'command-needs.js');
+const L = pureModel('tools-list-model.js', 'command-needs.js', 'debug-remedies.js', 'tools-model.js');
+const { TOOLS } = pureModel('tools-model.js', 'command-needs.js', 'debug-remedies.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 const IMAGE = 'ghcr.io/antibyte/aurago-code-studio:latest';
 const project = more => ({ dir: 'shop', kinds: ['node'], manager: 'npm', packages: 'missing', environment: '', dependencies: ['vite'], pythonDependencies: [], ...more });

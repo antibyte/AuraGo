@@ -220,6 +220,11 @@
 .cs-debug-card-label { overflow: hidden; text-overflow: ellipsis; }
 .cs-debug-card > .cs-debug-card-hint { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .cs-debug-card-rows { margin: 2px -4px 0; }
+/* The bar for a debugger or packages that are missing, in the place of the card. */
+.cs-debug-missing { margin: 2px 10px 12px; }
+/* Why the chosen entry cannot be debugged. It is a sentence, so it may take several lines. */
+.cs-debug-menu { max-width: min(420px, calc(100vw - 24px)); }
+.cs-debug-menu .cs-menu-header { overflow: visible; white-space: normal; line-height: 1.45; }
 .cs-debug-card-rows .cs-debug-card-icon { color: var(--cs-muted); }
 
 .cs-debug-programs { padding: 0 6px 8px; }

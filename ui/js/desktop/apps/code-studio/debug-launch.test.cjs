@@ -207,11 +207,8 @@ test('the very same start can stop at the beginning', () => {
     [['web', 'npx vite b.js'], ['web', 'node --test b.js'], ['web', 'node -e "1"'], ['web', 'npm run dev'], ['web', 'cd a && node b.js']].forEach(([name, line]) => assert.equal(start(name, line), null, line));
 });
 
-test('what a program reads and whether it restarts itself', () => {
-    const hint = (adapter, text) => plain(LAUNCH.programHints(text, adapter));
-    [['go', 'bufio.NewScanner(os.Stdin)'], ['go', 'fmt.Scanln(&x)'], ['python', 'name = input("x")'], ['python', 'for line in sys.stdin:'], ['node', 'process.stdin.on("data", x)']].forEach(([adapter, text]) => assert.equal(hint(adapter, text).reads, true, text));
-    [['go', '// os.Stdin'], ['python', '# input("x")'], ['python', 'self.input(1)'], ['python', 'my_input(1)'], ['node', 'process.stdout']].forEach(([adapter, text]) => assert.equal(hint(adapter, text).reads, false, text));
-    [['app.run(debug=True)', true], ['app.run(debug=True, use_reloader=False)', false], ['app.run()', false], ['uvicorn.run("a:b", reload = True)', true], ['# app.run(debug=True)', false]].forEach(([text, wanted]) => assert.equal(hint('python', text).reloads, wanted, text));
+test('whether a program restarts itself', () => {
+    [['app.run(debug=True)', true], ['app.run(debug=True, use_reloader=False)', false], ['app.run()', false], ['uvicorn.run("a:b", reload = True)', true], ['# app.run(debug=True)', false]].forEach(([text, wanted]) => assert.equal(LAUNCH.programReloads(text), wanted, text));
 });
 
 test('whether pytest counts lines or shares its tests out', () => {

@@ -31,20 +31,25 @@
             await publishApp(entry.dir, { open: true });
             return null;
         }
-        const ask = requestsOf(instance);
-        const key = RUN_ENTRY_MODEL.entryKey(entry);
-        return onceOnTheWay(key, async () => {
-            const typed = entry.kind === 'own' && runConfigIsTyped(entry.dir);
-            if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
-            // What was just saved is what the user wants to start, not what the file said before.
-            if (typed) await runWithInstance(instance, () => refreshProjects({ wait: true }));
-            if (!stillMayRun(instance, ask)) return null;
-            return runWithInstance(instance, () => {
-                const now = typed ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === key) : entry;
-                if (now) return launchRun(specOfEntry(now), { fresh: fresh || now.again === 'parallel', reveal, instead });
-                sayEntryGone(entry);
-                return null;
-            });
+        return onceOnTheWay(RUN_ENTRY_MODEL.entryKey(entry), async () => {
+            const now = await savedEntry(entry, instance, requestsOf(instance));
+            return now && runWithInstance(instance, () => launchRun(specOfEntry(now), { fresh: fresh || now.again === 'parallel', reveal, instead }));
+        });
+    }
+
+    // Saves everything. What was just saved is what the user wants to start, not what run.json said before. null when nothing
+    // may start, which has been said by then.
+    async function savedEntry(entry, instance, ask) {
+        const typed = entry.kind === 'own' && runConfigIsTyped(entry.dir);
+        if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
+        if (!typed) return entry;
+        await runWithInstance(instance, () => refreshProjects({ wait: true }));
+        if (!stillMayRun(instance, ask)) return null;
+        return runWithInstance(instance, () => {
+            const key = RUN_ENTRY_MODEL.entryKey(entry);
+            const now = projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === key);
+            if (!now) sayEntryGone(entry);
+            return now || null;
         });
     }
 
@@ -128,25 +133,44 @@
         });
     }
 
-    // packages: false once the user has seen what is missing. Everything has been asked by then.
-    async function launchRun({ own, ...spec }, { fresh = false, reveal = true, instead = null, packages = true } = {}) {
+    // Everything that is asked before something starts, for a run and for the debugger: { beside, instead, old }, old is the run
+    // that has to end first. null when nothing shall start. goOn() starts it beside what is left of the last run, see
+    // holdForRest(). asked: what is there and how long it runs has been asked before.
+    async function prepareRun(spec, { fresh = false, reveal = true, instead = null, asked = false, goOn = null } = {}) {
         const instance = state;
         const ask = requestsOf(instance);
         let beside = fresh;
-        if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
+        if (!await mayStart(spec) || !stillMayRun(instance, ask)) return null;
         // Another window of the browser may have started the entry a moment ago. Nothing starts before the list was read once;
         // later a slow answer holds nobody up.
         const { read } = runWithInstance(instance, runBook);
         const list = runWithInstance(instance, refreshRuns);
         await Promise.all([runSignIsPainted(), read ? Promise.race([list, new Promise(resolve => setTimeout(resolve, RUNS_ASK_FIRST_MS))]) : list]);
         if (!stillMayRun(instance, ask)) return null;
-        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal }))) return null;
+        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal, goOn }))) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
-        if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
+        if (old && !asked && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
             const answer = await runWithInstance(instance, () => askAboutLongRun(old));
             if (answer === 'cancel' || !stillMayRun(instance, ask)) return null;
             if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
+        return { beside, instead, old };
+    }
+
+    // Resolves when it is over, with the run when something of it is left. A second one beside that would only find its port taken.
+    async function endRunForStart(run, ask) {
+        if (!run.stopping) await ask(() => stopRun(run.id));
+        const ended = await ask(() => runEnded(run.id));
+        return RUNS.isActive(ended) || RUNS.mayGoOn(ended) ? ended : null;
+    }
+
+    // packages: false once the user has seen what is missing. Everything has been asked by then.
+    async function launchRun({ own, ...spec }, { fresh = false, reveal = true, packages = true, ...options } = {}) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const plan = await prepareRun({ ...spec, own }, { fresh, reveal, instead: options.instead, asked: !packages });
+        if (!plan) return null;
+        const { beside, instead, old } = plan;
         return runWithInstance(instance, async () => {
             instance.runHeld = '';
             instance.runStopped = null; // Whoever starts something has seen what stopped.
@@ -160,14 +184,12 @@
                         putRunAside(run.id, 'replaced');
                         screen.waitForEnd();
                     }
-                    if (!run.stopping) await ask(() => stopRun(run.id));
-                    const ended = await ask(() => runEnded(run.id));
-                    // A second one beside what is left would only find its port taken.
-                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) {
+                    const left = await endRunForStart(run, ask);
+                    if (left) {
                         if (screen) screen.discard();
                         runWithInstance(instance, () => {
-                            takeRunBack(ended.id, 'replaced');
-                            holdForRest(ended, { reveal });
+                            takeRunBack(left.id, 'replaced');
+                            holdForRest(left, { reveal });
                         });
                         return null;
                     }
@@ -199,10 +221,12 @@
 
     function runRestsSeen() { return state.runRestsSeen || (state.runRestsSeen = new Set()); }
 
-    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on.
-    function holdForRest(run, { reveal }) {
+    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on. "Start anyway" does goOn(),
+    // without it the run starts again.
+    function holdForRest(run, { reveal, goOn = null }) {
         if (!run) return false;
         state.runHeld = run.id;
+        state.runHeldGoOn = goOn;
         if (reveal) showRun(run.id);
         const screen = runScreenOf(run.id);
         if (screen) drawRunNote(screen);
@@ -211,9 +235,10 @@
     }
 
     function startBesideRest(run) {
+        const { runHeld, runHeldGoOn } = state;
         runRestsSeen().add(run.id);
         state.runHeld = '';
-        return startAgain(run);
+        return runHeld === run.id && runHeldGoOn ? runHeldGoOn() : startAgain(run);
     }
 
     // The connection broke off, and the browser has sent the start once more by itself.
@@ -395,7 +420,7 @@
     // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
         stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, anyway: startBesideRest, 'end-rest': stopStudioRun, tools: showWhatIsMissing,
-        fix: fixFailedRun,
+        fix: fixFailedRun, debug: debugRun,
         entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
     };
@@ -404,7 +429,7 @@
     function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
 
     function runActions(run) {
-        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, debug: canDebugRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 

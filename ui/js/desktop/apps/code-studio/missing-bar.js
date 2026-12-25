@@ -30,7 +30,8 @@
             return running;
         }
         const projects = studioProjects();
-        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        const what = remedy.words ? runText(remedy.words.button) : setupLabel(remedy.tool);
+        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${what}` : what;
         return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
     }
 
@@ -116,6 +117,7 @@
     }
 
     async function followSetup(bar, run) {
+        const remedy = remedyOfMissing(bar);
         Object.assign(bar, { phase: 'running', run });
         const ended = await bar.ask(() => runEnded(run.id)).catch(() => null);
         const mine = () => missingIsOpen(bar) && bar.run.id === run.id;
@@ -127,8 +129,17 @@
         runWithInstance(bar.instance, () => drawMissing(bar));
         if (!done) return;
         // Whoever goes on reads the new state of the project, not the one from before the installation.
-        await bar.ask(() => (bar.packages || bar.project && bar.tool === 'pytest' ? refreshProjects({ wait: true }) : checkTools())).catch(() => {});
-        if (mine()) runWithInstance(bar.instance, () => setupIsDone(bar));
+        const { packages, tool } = bar;
+        await bar.ask(() => (packages || bar.project && tool === 'pytest' ? refreshProjects({ wait: true }) : checkTools())).catch(() => {});
+        if (!mine()) return;
+        runWithInstance(bar.instance, () => (!packages && tool !== 'pytest' && hasTool(tool) === false ? offerNextRemedy(bar, remedy) : setupIsDone(bar)));
+    }
+
+    // It went through, and the tool is not there: that was only the first step, or it did not help.
+    function offerNextRemedy(bar, before) {
+        const same = remedyOfMissing(bar).command === before.command;
+        Object.assign(bar, { phase: 'offer', wanted: false, hint: same ? tr('codeStudio.missingStill', '{{name}} is still not there.', { name: TOOLS_MODEL.TOOLS[bar.tool] || bar.tool }) : '' });
+        drawMissing(bar);
     }
 
     function setupIsDone(bar) {
@@ -170,20 +181,21 @@
         const output = bar.run && findRun(bar.run.id) ? [{ id: 'output', label: tr('codeStudio.missingOutput', 'Show output'), icon: 'terminal', run: () => showRun(bar.run.id) }] : [];
         // Without its packages a program may still do what the user wants to see. Without its tool it does not start at all.
         const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar, true), locked }] : [];
-        const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
+        const words = remedy.words || {};
+        const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : runText(words.button) || setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
         const command = remedy.action === 'install' ? { command: remedy.command, dir: remedy.dir } : {};
         switch (bar.phase) {
             case 'starting':
             case 'running': {
                 const view = bar.run && bar.phase === 'running' ? viewOfRun(findRun(bar.run.id) || bar.run) : null;
                 const lost = !!view && view.state === 'unknown';
-                return { icon: lost ? 'warning' : 'loading', tone: lost ? 'warning' : '', text: lost ? runText(view.word) : setupIsRunning(remedy.tool), note: '', actions: output, ...command };
+                return { icon: lost ? 'warning' : 'loading', tone: lost ? 'warning' : '', text: lost ? runText(view.word) : runText(words.runs) || setupIsRunning(remedy.tool), note: '', actions: output, ...command };
             }
             case 'checking': return { icon: 'loading', text: tr('codeStudio.missingChecks', 'Checking whether everything is there…'), actions: [] };
             case 'there': return { icon: 'success', tone: 'success', text: setupIsThere(remedy.tool), actions: [{ id: 'go', label: tr('codeStudio.missingGoOn', 'Continue'), primary: true, run: () => goOnWithWish(bar), locked }] };
             case 'failed': {
                 const { word, detail } = viewOfRun(bar.run);
-                return { icon: 'error', tone: 'danger', text: tr('codeStudio.missingFailed', 'The installation has failed.'), note: [word, detail].map(runText).filter(Boolean).join('. '), actions: [install(true), ...output, ...anyway], ...command };
+                return { icon: 'error', tone: 'danger', text: runText(words.failed) || tr('codeStudio.missingFailed', 'The installation has failed.'), note: [word, detail].map(runText).filter(Boolean).join('. '), actions: [install(true), ...output, ...anyway], ...command };
             }
             default: break;
         }
@@ -194,7 +206,7 @@
         }
         if (remedy.action === 'install') {
             const stopped = bar.phase === 'stopped' ? tr('codeStudio.missingStopped', 'The installation was stopped.') : '';
-            return { icon, tone: 'warning', text: stopped || text, note: [runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
+            return { icon, tone: 'warning', text: stopped || text, note: [bar.hint, runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
         }
         const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
         const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => runCommand('workspace-renew'), locked };
@@ -254,9 +266,13 @@
 
     // The projects learn from the runs before the bars look at them.
     function noteTroubles() {
-        const runs = studioRuns().map(({ kind, entry, state: phase, exit_code: code, cwd, argv, command }) => ({
-            task: kind === 'task', entry, state: phase, exit_code: code, dir: codeStudioDesktopPath(cwd), program: String(Array.isArray(argv) && argv.length ? argv[0] : command || '').trim().split(/\s/)[0]
-        }));
+        const runs = [
+            // The debugger has just tried it, and that is newer than every run.
+            ...Array.from(debugBrokenPython(), ([dir, environment]) => ({ task: false, state: 'exited', exit_code: 127, dir, program: environment + '/bin/python' })),
+            ...studioRuns().map(({ kind, entry, state: phase, exit_code: code, cwd, argv, command }) => ({
+                task: kind === 'task', entry, state: phase, exit_code: code, dir: codeStudioDesktopPath(cwd), program: String(Array.isArray(argv) && argv.length ? argv[0] : command || '').trim().split(/\s/)[0]
+            }))
+        ];
         studioProjects().forEach(project => {
             const setup = tool => setupKey({ dir: project.dir, tool });
             project.trouble = TOOLS_MODEL.packagesTrouble(project, runs, { node: setup('node-packages'), python: setup('python-packages') });

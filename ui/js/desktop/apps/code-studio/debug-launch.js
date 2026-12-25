@@ -12,8 +12,7 @@
      finished(adapter, found, context) -> found with everything that all launches have in common
      startsAtBeginning({ adapter, launch, look }) -> { launch, stopAt }    the same start, but it stops at the beginning. null when
                                           nobody knows where that is: js-debug has to be told the file
-     programHints(text, adapter) -> { reads, reloads }    whether the program seems to read its input, or to restart itself in a
-                                          child where no breakpoint counts
+     programReloads(text) -> bool         whether a Python program seems to restart itself in a child, where no breakpoint counts
    Only a line that the shell would not change is taken apart, see debug-shell-line.js. In a Node project any other line may stay
    with the shell, because js-debug follows from there into every Node process. Nothing here is ever guessed: what no debugger can
    take is a reason. Pure functions without DOM access. */
@@ -186,15 +185,11 @@
         return look ? { launch: { ...launch, stopOnEntry: fromFolder(launch.cwd, look) }, stopAt: null } : null;
     }
 
-    const READS = { go: /\bos\.Stdin\b|\bfmt\.Scan(?:f|ln)?\(/, python: /(?:^|[^\w.])input\(|\bsys\.stdin\b/m, node: /\bprocess\.stdin\b/ };
-    const RELOADS = { python: /\.run\([^)]{0,400}\b(?:debug|reload|use_reloader)\s*=\s*True\b/ };
-
     // Remarks are left out, as far as a line alone can tell.
-    function programHints(text, adapter) {
-        const code = String(text || '').slice(0, 400000).replace(adapter === 'python' ? /(?:^|[ \t])#.*$/gm : /(?:^|[ \t])\/\/.*$/gm, '');
-        const reloads = Object.hasOwn(RELOADS, adapter) && RELOADS[adapter].test(code) && !/\buse_reloader\s*=\s*False\b/.test(code);
-        return { reads: Object.hasOwn(READS, adapter) && READS[adapter].test(code), reloads };
+    function programReloads(text) {
+        const code = String(text || '').slice(0, 400000).replace(/(?:^|[ \t])#.*$/gm, '');
+        return /\.run\([^)]{0,400}\b(?:debug|reload|use_reloader)\s*=\s*True\b/.test(code) && !/\buse_reloader\s*=\s*False\b/.test(code);
     }
 
-    return { launchOfLine, adapterOfFile, launchOfFile, finished, startsAtBeginning, programHints };
+    return { launchOfLine, adapterOfFile, launchOfFile, finished, startsAtBeginning, programReloads };
 });

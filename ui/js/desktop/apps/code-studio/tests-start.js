@@ -90,11 +90,19 @@
         const instance = state;
         const book = testBook();
         const isSave = reason === 'save';
+        if (!await testsAreReadFor(scope)) return null;
+        return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
+    }
+
+    // Resolves with false when the window has turned to another workspace meanwhile.
+    async function testsAreReadFor(scope) {
+        const instance = state;
+        const book = testBook();
         for (let round = 0; round < TEST_LOOK_ROUNDS && runWithInstance(instance, () => testsAreUnread(book, scope)); round += 1) {
             await runWithInstance(instance, () => book.seeks || book.loading || findTests());
-            if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return null;
+            if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return false;
         }
-        return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
+        return true;
     }
 
     // Nothing was read yet, or what is asked for is newer than the list: a project that was made a moment ago.

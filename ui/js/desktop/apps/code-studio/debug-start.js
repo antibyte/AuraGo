@@ -1,100 +1,111 @@
-    // What is debugged, and the only caller of startDebugProgram(). Package D1. So far only the file in front.
-    //   debugTarget() -> { label, detail, adapter, reason }    what the bug and Ctrl+Shift+F5 take. adapter is null and reason
-    //                                                          says why when there is nothing
-    //   canDebug(entry) -> { ok, reason }                      an entry of runEntries()
-    //   debugEntry(entry, { stopAt, stopAtStart })             all four resolve with the program, or with null when nothing was
-    //   debugTest(scope, { stopAt })                           started; the reason has been said then
-    //   debugCurrentFile({ stopAt })
-    //   debugAgain()                                           what was debugged last
-    //   prepareDebug(label, async () => plan) -> plan          around everything that has to be waited for before a start. null
-    //                                                          when it was called off or another start is on its way
-    //   debugIsPreparing() -> bool                             callOffDebug() ends it
-    // stopAt as for startDebugProgram().
+    // Starting the debugger, whoever asks for it, and the only caller of startDebugProgram(). What there is to debug: debug-target.js.
+    //   debugEntry(entry, options)       all of them resolve with the program, or with null when nothing was started; the reason
+    //   debugFile(path, options)         has been said by then
+    //   debugCurrentFile(options)
+    //   debugTest(scope, options)        in debug-tests.js
+    //   debugAgain(options)              what was debugged last, also after a reload of the page
+    //     options   { stopAt, stopAtStart }: stop once at a place, as for startDebugProgram(), or where the program begins
+    //   debugLastLabel() -> text         its name, '' when there is none (any more)
+    //   beginDebug(wish)                 wish: { key, label, read(instance, ask), stopAt, stopAtStart, without, asked }
+    //     read(…) saves and looks: { plan, project, spec, fresh, needs, test }, or null when it has said why not. plan as in
+    //     debug-launch.js; spec as for launchRun(), when a run may be in the way; needs: the packages it may wait for
+    //   prepareDebug(label, async isOn => plan) -> plan     around everything that has to be waited for before a start. null when
+    //                                    it was called off or another start is on its way. isOn() is false from then on
+    //   debugIsPreparing() -> bool       callOffDebug() ends it
+    //   refuseDebug(target)              says why not, and what is possible: the menu of debug-target.js
+    //
+    // Every start takes the same way, and every restart takes it again: save, look what the entry says now, name a debugger that
+    // is missing, ask about an entry that came with the project and about a long calculation, set up missing packages, end the
+    // normal run of the same thing, start. The questions are those of a run (run-control.js, run-ask.js), so whoever has
+    // agreed to an entry is not asked again.
 
-    const DEBUG_LAUNCH = window.CodeStudioDebugLaunch;
     const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
+    const debugWishes = new WeakMap(); // program -> { program, wish, next }. next: another wish for the same thing
 
-    function debugPlanOf(tab) {
-        const project = projectOfPath(tab.path);
-        return DEBUG_LAUNCH.launchOfFile({ path: tab.path, language: languageForPath(tab.path), text: String(tab.text), folder: projectPath(project ? project.dir : '') });
+    /* ---- What was wished for ---- */
+
+    function debugEntryWish(entry) {
+        return { key: RUN_ENTRY_MODEL.entryKey(entry), label: runEntryLabel(entry), read: (instance, ask) => readDebugEntry(entry, instance, ask) };
     }
 
-    // The title bar asks after every key.
-    function debugTarget() {
-        const tab = activeTab();
-        const label = isSourceTab(tab) ? baseName(tab.path) : '';
-        const nothing = reason => ({ label, detail: '', adapter: null, reason });
-        if (!canWrite()) return nothing(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
-        if (!label) return nothing(tr('codeStudio.noFileOpen', 'No file open'));
-        const { adapter = null, reason } = DEBUG_LAUNCH.adapterOfFile(tab.path, languageForPath(tab.path));
-        return { label, detail: codeStudioDesktopPath(tab.path), adapter, reason: reason ? runText(reason) : '' };
+    function debugFileWish(path) {
+        return { key: 'file:' + codeStudioDesktopPath(path), label: RUNS.cleanLabel(baseName(path)), read: (instance, ask) => readDebugFile(path, instance, ask) };
     }
 
-    function canDebug(entry) {
-        const { reason } = entry === CURRENT_FILE_ENTRY ? debugTarget() : { reason: notAvailable() };
-        return { ok: !reason, reason };
+    async function debugEntry(entry, options) {
+        if (entry === CURRENT_FILE_ENTRY) return debugCurrentFile(options);
+        const target = debugEntryTarget(entry);
+        return target.adapter ? beginDebug({ ...debugEntryWish(entry), ...options }) : refuseDebug(target);
     }
 
-    async function debugEntry(entry, { stopAt } = {}) {
-        if (entry === CURRENT_FILE_ENTRY) return debugCurrentFile({ stopAt });
-        sayNotAvailable();
+    async function debugFile(path, options) { return beginDebug({ ...debugFileWish(path), ...options }); }
+
+    async function debugCurrentFile(options) {
+        const target = debugFileTarget();
+        return target.adapter ? startDebugTarget(target, options) : refuseDebug(target);
+    }
+
+    function startDebugTarget({ kind, entry, path, scope }, options) {
+        return kind === 'entry' ? debugEntry(entry, options) : kind === 'tests' ? debugTest(scope, options) : debugFile(path, options);
+    }
+
+    function refuseDebug(target) {
+        const locked = debugLocked();
+        if (locked) flashStatus(locked, 4000);
+        else openDebugMenu(null, target);
         return null;
     }
 
-    async function debugCurrentFile({ stopAt = null } = {}) {
-        const instance = state;
-        const tab = activeTab();
-        const { reason, adapter } = debugTarget();
-        if (reason) {
-            flashStatus(reason, 4000);
-            return null;
-        }
-        const ask = requestsOf(instance);
-        const { path } = tab;
-        return onceOnTheWay('debug:' + path, async () => {
-            const plan = await prepareDebug(baseName(path), () => debugPlanFor(instance, ask, path));
-            if (!plan) return null;
-            const respawn = () => debugPlanFor(instance, ask, path);
-            return runWithInstance(instance, () => startDebugProgram({ ...plan, adapter, stopAt, label: RUNS.cleanLabel(baseName(path)), entryKey: 'file:' + codeStudioDesktopPath(path), respawn }));
-        });
-    }
+    /* ---- What it is now ---- */
 
-    // Until the file is saved and its project is known there is no program yet. The keys belong to the debugger all the same,
-    // or F5 would start the program beside it, and stop calls the start off.
-    function debugIsPreparing() { return !!state.debugPreparing; }
-
-    function callOffDebug() { state.debugPreparing.off = true; }
-
-    async function prepareDebug(label, prepare) {
-        const instance = state;
-        if (instance.debugPreparing) return null;
-        const own = { label, off: false };
-        const tell = now => {
-            instance.debugPreparing = now;
-            if (isLiveInstance(instance)) runWithInstance(instance, () => { renderDeckState(); renderWindowMenus(); });
-        };
-        tell(own);
-        try {
-            const plan = await prepare();
-            return own.off ? null : plan;
-        } finally {
-            tell(null);
-        }
-    }
-
-    // Saves and looks again: what is on the screen is what gets started, at the first start and at every other one.
-    async function debugPlanFor(instance, ask, path) {
-        const tab = instance.openTabs.find(other => other.path === path && !isVirtualTab(other));
-        if (!tab) {
-            if (ask.here()) runWithInstance(instance, () => flashStatus(tr('codeStudio.debugFileClosed', 'The file is not open any more, so it was not started.'), 6000));
-            return null;
-        }
-        if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
-        await runWithInstance(instance, () => projectIsKnown(path));
+    // npm reads package.json by itself, the debugger gets its launch from what the page knows of it.
+    async function readDebugEntry(wanted, instance, ask) {
+        const within = fn => runWithInstance(instance, fn);
+        const key = RUN_ENTRY_MODEL.entryKey(wanted);
+        const folder = projectPath(wanted.dir);
+        const isTyped = instance.openTabs.some(tab => tab.modified && parentPath(tab.path) === folder);
+        const saved = await savedEntry(within(() => debugEntryOfKey(key)) || wanted, instance, ask);
+        if (!saved) return null;
+        await within(() => (isTyped ? refreshProjects({ wait: true }) : projectBook().loading));
         if (!stillMayRun(instance, ask)) return null;
-        const { cwd, launch, reason } = runWithInstance(instance, () => debugPlanOf(tab));
-        if (reason) runWithInstance(instance, () => flashStatus(runText(reason), 6000));
-        return launch ? { cwd, launch } : null;
+        const entry = within(() => debugEntryOfKey(key));
+        if (!entry) {
+            within(() => (saved.kind === 'own' ? sayEntryGone(saved) : flashStatus(tr('codeStudio.debugEntryGone', '“{{name}}” is not there any more, so nothing was started.', { name: runEntryLabel(saved) }), 6000)));
+            return null;
+        }
+        const project = within(() => studioProjects().find(({ dir }) => dir === entry.dir)) || null;
+        let plan = within(() => debugEntryPlan(entry));
+        if (plan.launch && plan.launch.module === 'pytest') {
+            const settings = await debugPytestSettings(ask, project);
+            plan = within(() => debugEntryPlan(entry, settings));
+        }
+        const spec = within(() => specOfEntry(entry));
+        return { plan, project, spec, fresh: entry.again === 'parallel', needs: TOOLS_MODEL.missingPackages(project, commandOf(spec)), about: within(() => debugEntryTarget(entry)) };
+    }
+
+    async function readDebugFile(path, instance, ask) {
+        const within = fn => runWithInstance(instance, fn);
+        const tab = instance.openTabs.find(other => other.path === path && !isVirtualTab(other));
+        if (tab && (tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
+        await within(() => projectIsKnown(path));
+        if (!stillMayRun(instance, ask)) return null;
+        const name = baseName(path);
+        const language = languageForPath(path);
+        const text = await debugFileText(instance, ask, path);
+        if (text === null) {
+            within(() => flashStatus(tr('codeStudio.debugFileGone', '{{name}} cannot be read any more, so it was not started.', { name: RUNS.cleanLabel(name) }), 6000));
+            return null;
+        }
+        const project = within(() => projectOfPath(path)) || null;
+        const mains = language === 'go' ? await debugGoMains(ask, parentPath(path)) : 0;
+        const folder = projectPath(project ? project.dir : '');
+        const plan = DEBUG_LAUNCH.launchOfFile({ path, language, text, mains }, { label: name, folder, dir: folder, project, env: {}, libraries: within(debugStore).libraries });
+        const place = codeStudioDesktopPath(path);
+        const { command = '', dir = '' } = RUN_ENTRY_MODEL.runCommandFor(place, language, project) || {};
+        return {
+            plan, project, spec: { name: within(() => shownName(name)), kind: 'run', command, dir, entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + place }), own: false },
+            needs: TOOLS_MODEL.missingPackages(project, command), about: { kind: 'file', path, label: name, ways: [] }
+        };
     }
 
     // The folder of a program is that of its project. Right after the start of the page only those near the root are known, so
@@ -113,32 +124,235 @@
         runWithInstance(instance, () => renderStatus());
     }
 
-    async function debugTest() {
-        sayNotAvailable();
+    /* ---- The one way to a start ---- */
+
+    // Until the file is saved and its project is known there is no program yet. The keys belong to the debugger all the same,
+    // or F5 would start the program beside it, and stop calls the start off.
+    function debugIsPreparing() { return !!state.debugPreparing; }
+
+    function callOffDebug() { state.debugPreparing.off = true; }
+
+    async function prepareDebug(label, prepare) {
+        const instance = state;
+        if (instance.debugPreparing) return null;
+        const own = { label, off: false };
+        const tell = now => {
+            instance.debugPreparing = now;
+            if (isLiveInstance(instance)) runWithInstance(instance, () => { renderDeckState(); renderWindowMenus(); redrawDebugView(); });
+        };
+        tell(own);
+        try {
+            const plan = await prepare(() => !own.off);
+            return own.off ? null : plan;
+        } finally {
+            tell(null);
+        }
+    }
+
+    function redrawDebugView() { if (state.debugView) drawDebugView(state.debugView); }
+
+    async function beginDebug(wish) {
+        const instance = state;
+        const locked = debugLocked();
+        if (locked) {
+            flashStatus(locked, 4000);
+            return null;
+        }
+        // The other start is on its way to the server, where nobody could end it yet.
+        if (runsOnTheirWay.has(`${instance.workspaceId}|${wish.key}`)) {
+            flashStatus(tr('codeStudio.debugStartsAlready', '{{name}} is being started without the debugger at this moment.', { name: wish.label }), 5000);
+            return null;
+        }
+        const ask = requestsOf(instance);
+        return onceOnTheWay('debug:' + wish.key, async () => {
+            const same = activeDebugPrograms().map(program => debugWishes.get(program)).find(own => own && own.program.entryKey === wish.key);
+            if (same) return restartDebug(same, wish);
+            let plan = null;
+            try {
+                plan = await prepareDebug(wish.label, isOn => readyDebug(wish, instance, ask, isOn));
+            } catch (err) {
+                if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showOperationError(err));
+            }
+            return plan && ask.here() ? runWithInstance(instance, () => startReadyDebug(plan, wish)) : null;
+        });
+    }
+
+    function startReadyDebug(plan, wish) {
+        const instance = state;
+        const own = { program: null, wish: laterDebugWish(wish), next: null };
+        own.program = startDebugProgram({ ...plan, label: wish.label, entryKey: wish.key, respawn: () => respawnDebug(own, instance) });
+        debugWishes.set(own.program, own);
+        instance.debugAgain = { id: instance.workspaceId, wish: own.wish };
+        changeDebugStore(store => { store.last = wish.key; });
+        sayDebugStart(plan);
+        return own.program;
+    }
+
+    // A place to stop at is meant for one start, and so is an answer. What the user has seen of the packages stays true.
+    function laterDebugWish(wish) { return { ...wish, stopAt: null, stopAtStart: false, asked: false }; }
+
+    // Two of the same would take each other's port. It ends first, and then its wish is read again.
+    function restartDebug(own, wish) {
+        const { program } = own;
+        if (!program.can.restart) {
+            flashStatus(debugWaitText(), 4000);
+            return program;
+        }
+        own.next = wish;
+        chooseDebugProgram(program.id);
+        program.restart();
+        return program;
+    }
+
+    async function respawnDebug(own, instance) {
+        const wish = own.next || own.wish;
+        Object.assign(own, { next: null, wish: laterDebugWish(wish) });
+        const ask = requestsOf(instance);
+        const plan = await readyDebug(wish, instance, ask, () => true);
+        if (!plan || !ask.here()) return null;
+        // The entry starts a program of another language now, and that one needs another debugger.
+        if (plan.adapter !== own.program.adapter) {
+            setTimeout(bindInstance(instance, () => beginDebug(wish)));
+            return null;
+        }
+        runWithInstance(instance, () => sayDebugStart(plan));
+        return { launch: plan.launch, cwd: plan.cwd, label: wish.label, stopAt: plan.stopAt };
+    }
+
+    // => { adapter, cwd, launch, stopAt, notes }, or null when nothing shall start, which has been said by then. isOn() is false
+    // once the user has called it off.
+    async function readyDebug(wish, instance, ask, isOn) {
+        const within = fn => runWithInstance(instance, fn);
+        const goesOn = () => isOn() && stillMayRun(instance, ask);
+        const again = more => bindInstance(instance, () => beginDebug({ ...wish, ...more }));
+        const found = await wish.read(instance, ask);
+        if (!found || !goesOn()) return null;
+        const { plan, project, spec, needs } = found;
+        if (plan.reason) {
+            within(() => refuseDebug({ ...found.about, adapter: null, reason: runText(plan.reason), ways: plan.ways, packages: plan.packages }));
+            return null;
+        }
+        const { tool } = DAP_ADAPTERS.adapterInfo(plan.adapter);
+        if (within(() => hasTool(tool)) === false) {
+            within(() => showDebugMissing({ tool, project, label: wish.label, then: again() }));
+            return null;
+        }
+        const begins = wish.stopAtStart ? debugBeginning(plan, found) : { launch: plan.launch, stopAt: wish.stopAt || null };
+        if (!begins) {
+            within(() => flashStatus(whyNoDebugBeginning(), 8000));
+            return null;
+        }
+        const run = spec ? await within(() => prepareRun(spec, { fresh: found.fresh, asked: wish.asked, goOn: again() })) : {};
+        if (!run || !goesOn()) return null;
+        if (needs && !wish.without && !(spec && within(() => goesWithoutPackages(spec, project)))) {
+            const goOn = ({ without }) => {
+                if (without && spec) within(() => rememberWithoutPackages(spec, project));
+                again({ without, asked: true })();
+            };
+            within(() => showDebugMissing({ packages: needs, project, label: wish.label, then: goOn }));
+            return null;
+        }
+        if (run.old && !await endRunBeforeDebug(run.old, instance, ask, again({ asked: true })) || !goesOn()) return null;
+        if (found.test && !await within(() => endTestsOf(found.test.owner, ask, { isSave: false, again: again() })) || !goesOn()) return null;
+        const notes = [...plan.notes.map(note => ({ text: runText(note) })), ...await within(() => debugReloadNote(plan, instance, ask))];
+        if (run.old) notes.unshift({ text: tr('codeStudio.debugRunEnded', 'The running start of {{name}} was ended.', { name: shownName(run.old.name) }) });
+        return goesOn() ? { adapter: plan.adapter, cwd: plan.cwd, ...begins, notes } : null;
+    }
+
+    function debugBeginning(plan, { test }) {
+        const first = test && test.first;
+        return first ? { launch: plan.launch, stopAt: DEBUG_LAUNCH_TESTS.testsStopAt(test.owner.runner.id, first, projectPath(test.owner.dir)) } : DEBUG_LAUNCH.startsAtBeginning(plan);
+    }
+
+    function whyNoDebugBeginning() { return tr('codeStudio.debugNoBeginning', 'Where this program begins is not known, because its command starts it through others. Set a breakpoint in its first file instead.'); }
+
+    async function endRunBeforeDebug(run, instance, ask, goOn) {
+        const within = fn => runWithInstance(instance, fn);
+        try {
+            const left = await endRunForStart(run, ask);
+            if (left) within(() => holdForRest(left, { reveal: true, goOn }));
+            return !left;
+        } catch (err) {
+            if (err.code !== 'workspace_changed') within(() => showNotice({ text: tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name: shownName(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            return false;
+        }
+    }
+
+    // A server that starts itself again does so in a child, where no breakpoint counts.
+    async function debugReloadNote(plan, instance, ask) {
+        const text = plan.look && plan.adapter === 'python' ? await debugFileText(instance, ask, plan.look) : '';
+        if (!text || !DEBUG_LAUNCH.programReloads(text)) return [];
+        return [{ tone: 'warning', text: runWithInstance(instance, () => tr('codeStudio.debugReloads', 'This program restarts itself in a second process, where no breakpoint works. Start it with use_reloader=False or reload=False.')) }];
+    }
+
+    // In the output, in front of what the program writes.
+    function sayDebugStart({ notes }) { notes.forEach(note => debugLog(note)); }
+
+    /* ---- Again ---- */
+
+    // What a run in the terminal has started, null when no debugger can take it.
+    function debugTargetOfRun(run) {
+        const entry = entryOfRun(run);
+        const [, path = ''] = entry ? [] : /^\|file:([^]+)$/.exec(run.entry || '') || [];
+        if (path) return DEBUG_LAUNCH.adapterOfFile(path, languageForPath(path)).adapter ? { kind: 'file', path: desktopToCodeStudioPath(path) } : null;
+        const target = entry && debugEntryTarget(entry);
+        return target && target.adapter ? target : null;
+    }
+
+    function canDebugRun(run) { return !debugLocked() && !!debugTargetOfRun(run); }
+
+    function debugRun(run) { return startDebugTarget(debugTargetOfRun(run)); }
+
+    function lastDebugWish() {
+        const { debugAgain: last, workspaceId } = state;
+        if (last && last.id === workspaceId) return last.wish;
+        const key = debugStore().last;
+        if (!key) return null;
+        if (key.startsWith('file:')) return debugFileWish(desktopToCodeStudioPath(key.slice(5)));
+        if (key.startsWith('tests:')) return debugTestWishOfKey(key);
+        const entry = debugEntryOfKey(key);
+        return entry && debugEntryWish(entry);
+    }
+
+    function debugLastLabel() { return (lastDebugWish() || { label: '' }).label; }
+
+    async function debugAgain(options) {
+        const wish = lastDebugWish();
+        if (wish) return beginDebug({ ...wish, ...options });
+        flashStatus(whyNotDebugLast(), 4000);
         return null;
     }
 
-    async function debugAgain() {
-        sayNotAvailable();
-        return null;
-    }
+    function whyNotDebugLast() { return debugLocked() || (lastDebugWish() ? '' : tr('codeStudio.debugNoLast', 'Nothing was debugged here yet.')); }
 
-    // From the beginning: what is debugged once more, else what debugTarget() says.
+    /* ---- Commands ---- */
+
+    // From the beginning: what is debugged once more, else what debugTarget() says. The keyboard means the next best thing when
+    // what is chosen cannot be debugged, and hears about it. The bug asks first, see pressDebugButton().
     function debugFromStart() {
         if (debugIsOn()) return debugProgram().restart();
-        return debugCurrentFile();
+        const target = debugTarget();
+        if (!target.adapter) return refuseDebug(target);
+        if (target.instead) flashStatus(tr('codeStudio.debugInstead', '{{reason}} Now {{name}} is debugged.', { reason: debugMenuReason(target.instead), name: target.label }), 8000);
+        return startDebugTarget(target);
+    }
+
+    // The bug: it never does nothing.
+    function pressDebugButton(button) {
+        const target = debugIsOn() ? null : debugTarget();
+        if (target && (!target.adapter || target.instead)) openDebugMenu(button);
+        else runCommand('debug-start');
     }
 
     registerStudioCommands('debug', [
         ['debug-start', () => (debugIsOn() ? tr('codeStudio.debugRestartNamed', 'Debug from the start: {{name}}', { name: debugProgram().label })
-            : debugTarget().label ? tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: debugTarget().label }) : tr('codeStudio.debugStart', 'Debug')), {
-            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugTarget().reason),
-            when: () => (debugIsOn() ? debugProgram().can.restart : !debugTarget().reason), run: () => debugFromStart()
+            : debugTarget().adapter ? tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: debugTarget().label }) : tr('codeStudio.debugStart', 'Debug')), {
+            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugLocked()),
+            when: () => (debugIsOn() ? debugProgram().can.restart : !debugLocked()), run: () => debugFromStart()
         }],
-        ['debug-pick', () => tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', why: notAvailable, when: () => false, run: () => sayNotAvailable() }],
+        ['debug-pick', () => tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', writes: true, why: () => debugLocked(), when: () => !debugLocked(), run: () => openDebugMenu() }],
         ['debug-current', () => tr('codeStudio.debugCurrent', 'Debug current file'), {
-            icon: 'debug-start', writes: true, why: () => debugTarget().reason, when: () => !debugTarget().reason, run: () => debugCurrentFile()
+            icon: 'debug-start', writes: true, why: () => debugLocked() || debugFileTarget().reason, when: () => !debugLocked() && !!debugFileTarget().adapter, run: () => debugCurrentFile()
         }],
-        ['debug-test', () => tr('codeStudio.debugTestHere', 'Debug the test at the cursor'), { icon: 'debug-start', writes: true, why: notAvailable, when: () => false, run: () => debugTest() }],
-        ['debug-last', () => tr('codeStudio.debugLast', 'Debug the last one again'), { icon: 'restart', writes: true, why: notAvailable, when: () => false, run: () => debugAgain() }]
+        ['debug-last', () => tr('codeStudio.debugLast', 'Debug the last one again'), { icon: 'restart', writes: true, why: () => whyNotDebugLast(), when: () => !whyNotDebugLast(), run: () => debugAgain() }]
     ]);

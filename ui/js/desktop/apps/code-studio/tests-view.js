@@ -189,14 +189,16 @@
         const row = document.createElement('div');
         row.setAttribute('role', 'row');
         row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span><span class="cs-test-sign"></span><span class="cs-test-name"></span><span class="cs-row-label"></span></span><span class="cs-test-end" role="gridcell"></span><span class="cs-search-actions" role="gridcell"></span>`;
-        const run = studioButton('cs-iconbtn is-small', event => {
-            event.stopPropagation();
-            const item = testRowItem(row);
-            if (item) runTestNode(item.node);
+        [['run', runTestNode], ['debug-start', debugTestNode]].forEach(([icon, does]) => {
+            const button = studioButton('cs-iconbtn is-small', event => {
+                event.stopPropagation();
+                const item = testRowItem(row);
+                if (item) does(item.node);
+            });
+            button.innerHTML = csIcon(icon, 12);
+            button.tabIndex = -1;
+            row.lastChild.append(button);
         });
-        run.innerHTML = csIcon('run', 12);
-        run.tabIndex = -1;
-        row.lastChild.append(run);
         row.querySelector('.cs-search-fold').addEventListener('click', bind(event => {
             const item = testRowItem(row);
             if (!item || item.open === null) return;
@@ -244,9 +246,12 @@
         setAttribute(end, 'data-cs-tone', !isLeaf && failed ? 'danger' : null);
         end.classList.toggle('is-old', isLeaf && !!node.live);
         actions.hidden = !canRunTestNode(node);
-        const label = tr('codeStudio.testRunNamed', 'Run: {{name}}', { name: text });
-        setAttribute(actions.firstChild, 'aria-label', label);
-        setAttribute(actions.firstChild, 'title', label);
+        const [run, debug] = actions.children;
+        [[run, tr('codeStudio.testRunNamed', 'Run: {{name}}', { name: text })], [debug, tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: text })]].forEach(([button, label]) => {
+            setAttribute(button, 'aria-label', label);
+            setAttribute(button, 'title', label);
+        });
+        debug.hidden = !isCase || !debugsSingleTests(node.owner);
     }
 
     function explainTestRow(event) {

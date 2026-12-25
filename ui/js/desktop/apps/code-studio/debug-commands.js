@@ -60,7 +60,7 @@
 
     // The bug stands at the end of the run group. deckRunText() in run-deck.js counts it there.
     function mountDeckDebug(group) {
-        const button = studioButton('cs-run-debug', () => runCommand('debug-start'));
+        const button = studioButton('cs-run-debug', () => pressDebugButton(button));
         button.dataset.action = 'debug';
         button.innerHTML = csIcon('debug', 14);
         group.append(button);
@@ -70,7 +70,11 @@
         const button = group.querySelector('[data-action="debug"]');
         button.disabled = !ready || !commandAvailable('debug-start');
         button.classList.toggle('is-active', debugHasKeys());
-        setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), button.disabled && ready ? knownReason('debug-start') : ''].filter(Boolean).join('\n'), 'debug-start'));
+        // What is chosen may be nothing for a debugger: then a click says why, and what is possible.
+        const { adapter, reason, instead = null } = debugIsOn() ? { adapter: 'on' } : debugTarget();
+        const why = button.disabled ? ready && knownReason('debug-start') : instead ? debugMenuReason(instead) : adapter ? '' : reason;
+        setAttribute(button, 'aria-haspopup', !button.disabled && (instead || !adapter) ? 'menu' : null);
+        setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), why].filter(Boolean).join('\n'), 'debug-start'));
         setAttribute(button, 'aria-label', commandLabel('debug-start'));
     }
 
