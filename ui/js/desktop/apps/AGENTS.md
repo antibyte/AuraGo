@@ -7488,6 +7488,9 @@ Verification (System World):
   registry, real page writes, archive extraction and desktop, tablet and phone
   rendering.
 - `homepage-studio-templates.js` owns the 20 localized page recipes.
+  Use the shared workspace check for example mail links in checks and
+  publication review. Replace the active page's samples as one undo step.
+  Both quick starts must have one H1. Preserve old split block defaults.
   `homepage-studio-gallery.js` renders thumbnails and device previews with
   the shared renderer. Keep the 21 original ImageGen WebPs under
   `ui/img/homepage-studio/templates/`. Embed the selected artwork in ordinary
@@ -7515,13 +7518,15 @@ Verification (System World):
   insert into the picked slot after preview. Keep prompts and gallery URLs out
   of the page. Abort on cancel, policy revocation and disposal.
 - `homepage-studio-drafts.js` owns local draft recovery in IndexedDB (database
-  `aurago.homepage`, store `drafts`, format 1). It writes 1.5 s after a change
-  and prunes drafts older than 30 days. Each editor window keeps its own draft
-  (one key per window, not per page), so saving in one window never deletes
-  another window's draft. At most 20 drafts are stored. Stored data is
-  untrusted: a draft is read through `B.parse(B.serialize(...))` and dropped
-  unless it is valid and differs from the loaded page. A saved page clears
-  only its own window's draft.
+  `aurago.homepage`, store `drafts`, format 1). Each open document owns a
+  separate record with its base file version. Write nonempty imports and
+  new documents immediately, debounce edits for 1.5 s and flush on switch.
+  Prune inactive drafts after 30 days or above 20 records. Validate through
+  `B.parse(B.serialize(...))`. Invalidate offers on any revision change.
+  Adopt only after acceptance, open unknown or changed bases as a new site,
+  and clear only the saved document's record. List unsaved subpages in the
+  picker without adding them to the server inventory. Check the recovery
+  and switch scenarios in `TestHomepageStudioRecoveryBrowser`.
 - Tests. `node scripts/test-homepage-builder.mjs` runs the pure modules (icons,
   snap, style, free layout, page model, renderer) under `node:vm`: grid
   compile, automatic stack, snapping, byte identity of old pages and the round
@@ -7552,7 +7557,10 @@ Verification (System World):
   owns the site cards, the drift enum and the deployment target collection
   (`targets.collect/add/normalize/external`), and the history panel
   (`window.HomepageStudioHistory { create }`) receives their dependencies
-  via a deps object like `NoisemakerLibrary`.
+  via a deps object like `NoisemakerLibrary`. Commit a selection only with
+  matching site details, clear removed sites and ignore superseded design
+  requests. Keep the chosen preview target scoped to its site and provider
+  by target ID. Prefer production when no choice exists.
 - `homepage-studio-annotate.js` (`window.HomepageStudioAnnotate { create,
   hitTest, overlapping, normalizeBox, tabOrder, composeMessage,
   annotationPayload, cropLayout, MAX_MARKS }`) owns annotate mode. It injects

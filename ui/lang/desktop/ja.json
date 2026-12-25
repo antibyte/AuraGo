@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "折りたたむ",
   "homepage_studio.builder_layerGroup": "グループ",
   "homepage_studio.builder_layerColumn": "列",
+  "homepage_studio.builder_draftConflict": "保存済みのバージョンが変更されたか、不明です。{time} の下書きはコピーとして開けます。",
+  "homepage_studio.builder_restoreCopy": "新しいサイトとして開く",
   "homepage_studio.builder_draftFound": "{time}の未保存の内容が見つかりました。",
   "homepage_studio.builder_restoreDraft": "復元",
   "homepage_studio.builder_discardDraft": "破棄",

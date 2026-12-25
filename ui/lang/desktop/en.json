@@ -7082,6 +7082,8 @@
   "homepage_studio.builder_collapseLayer": "Collapse",
   "homepage_studio.builder_layerGroup": "Group",
   "homepage_studio.builder_layerColumn": "Column",
+  "homepage_studio.builder_draftConflict": "The saved version has changed or is unknown. You can open the draft from {time} as a copy.",
+  "homepage_studio.builder_restoreCopy": "Open as a new site",
   "homepage_studio.builder_draftFound": "Unsaved version from {time} found.",
   "homepage_studio.builder_restoreDraft": "Restore",
   "homepage_studio.builder_discardDraft": "Discard",

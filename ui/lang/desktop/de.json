@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Zuklappen",
   "homepage_studio.builder_layerGroup": "Gruppe",
   "homepage_studio.builder_layerColumn": "Spalte",
+  "homepage_studio.builder_draftConflict": "Die gespeicherte Version hat sich geändert oder ist unbekannt. Du kannst den Entwurf von {time} als Kopie öffnen.",
+  "homepage_studio.builder_restoreCopy": "Als neue Website öffnen",
   "homepage_studio.builder_draftFound": "Nicht gespeicherter Stand von {time} gefunden.",
   "homepage_studio.builder_restoreDraft": "Wiederherstellen",
   "homepage_studio.builder_discardDraft": "Verwerfen",

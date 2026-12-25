@@ -85,6 +85,23 @@
         }
     }
 
+    const isExampleContact = href => /^mailto:(?:studio@example\.org|[^@\s?]+@[^@\s?]+\.example)(?:\?|$)/i.test(href);
+    function replaceContacts(page, address) {
+        if (!/^[^\s@<>?#]+@[^\s@<>?#]+\.[^\s@<>?#]+$/.test(address) || isExampleContact('mailto:' + address)) return false;
+        const replace = href => 'mailto:' + address + href.slice(href.split('?')[0].length);
+        B.walk(page, block => {
+            for (const link of [block, ...(block.links || [])]) {
+                if (!isExampleContact(link.href)) continue;
+                if (link.label === link.href.slice(7).split('?')[0]) link.label = address;
+                link.href = replace(link.href);
+            }
+            for (const run of Object.values(block.marks || {}).flat()) {
+                if (isExampleContact(run[3])) run[3] = replace(run[3]);
+            }
+        });
+        return true;
+    }
+
     function check(page, names, limit) {
         const issues = [], anchors = new Set(), heads = [];
         function warn(key, path = '', detail = '') { issues.push({ key, path, detail }); }
@@ -120,7 +137,7 @@
             if ('href' in b && (b.type !== 'icon' || b.href)) links.push(b.href);
             for (const run of Object.values(b.marks || {}).flat()) if (run[3]) links.push(run[3]);
             for (const href of new Set(links)) {
-                if (!href || !B.validLink(href) || href === 'mailto:studio@example.org' ||
+                if (!href || !B.validLink(href) || isExampleContact(href) ||
                     (href.startsWith('#') && !anchors.has(href.slice(1))) ||
                     (B.filename.test(href) && !names.includes(href))) warn('href', path, href);
             }
@@ -148,7 +165,7 @@
     // The layers tab belongs to HomepageStudioLayers; this wires the tabs and renders the checks panel.
     const size = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KiB' : (n / 1048576).toFixed(1) + ' MiB';
     const devices = { d: 'desktop', t: 'tablet', m: 'mobile' };
-    function sidebar({ shell, label, state, jump, button, pictures, optimise }) {
+    function sidebar({ shell, label, state, jump, button, pictures, optimise, commit, canEdit }) {
         const panel = shell.querySelector('.hpb-library');
         const content = panel.querySelector('.hpb-list');
         const layers = panel.querySelector('.hpb-layers');
@@ -162,7 +179,7 @@
         let tab = 'blocks', last;
         // Findings read as short instructions; the generic field labels stay for the other places.
         const finding = (key, text) => {
-            if (key === 'href') return label(text === 'mailto:studio@example.org' ? 'check_hrefExample' : 'check_href');
+            if (key === 'href') return label(isExampleContact(text) ? 'check_hrefExample' : 'check_href');
             if (key === 'alt') return label(text === 'icon' ? 'check_altIcon' : 'check_alt');
             return label(['title', 'description', 'anchor'].includes(key) ? 'check_' + key : key);
         };
@@ -178,7 +195,10 @@
             if (tab !== 'checks') return;
             const report0 = check(state.page,files,limit), reports = [[name, report0], ...other];
             const pics = pictures?.(), heavy = pics && (pics.total > 307200 || report0.bytes > limit / 2);
-            content.innerHTML = button('scan','✓','scan',true) + reports.map(([file,report]) => {
+            const contacts = canEdit() && report0.issues.some(issue => issue.key === 'href' && isExampleContact(issue.detail))
+                ? `<form data-contacts><input type="email" required maxlength="254" aria-label="${esc(label('sec_contact_split_mail_label'))}"
+                    placeholder="${esc(label('sec_contact_split_mail_label'))}"><button type="submit">${esc(label('check_hrefExample'))}</button></form>` : '';
+            content.innerHTML = button('scan','✓','scan',true) + contacts + reports.map(([file,report]) => {
                 const shrink = file === name && heavy ? `<button type="button" data-optimise><b>${esc(label('optimise'))}</b><small>${esc(label('imageSize'))} · ${size(pics.total)}</small></button>` : '';
                 const warnings = shrink + report.issues.map(({ key,path,detail: text }) => {
                     const block = file === name && path ? label(B.locate(state.page,path).block.type) : '';
@@ -194,6 +214,18 @@
             tab = key;
             refresh(last);
             content.scrollTop = 0;
+        });
+        content.addEventListener('submit', event => {
+            event.preventDefault();
+            const input = event.target.querySelector('input[type="email"]');
+            if (!input || !canEdit()) return;
+            commit(page => {
+                if (!replaceContacts(page, input.value.trim())) {
+                    input.setCustomValidity(label('check_hrefExample'));
+                    input.reportValidity();
+                    input.addEventListener('input', () => input.setCustomValidity(''), { once: true });
+                }
+            });
         });
         content.addEventListener('click', async e => {
             const run = e.target.closest('[data-optimise]');
@@ -249,5 +281,5 @@
         end.setUint32(16, offset, true);
         return new Blob([...data,...index,end], { type:'application/zip' });
     }
-    window.HomepageStudioWorkspace = { sidebar, check, zip, copy, pasteStyle };
+    window.HomepageStudioWorkspace = { sidebar, check, isExampleContact, replaceContacts, zip, copy, pasteStyle };
 })();

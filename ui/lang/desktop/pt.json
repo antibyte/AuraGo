@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Recolher",
   "homepage_studio.builder_layerGroup": "Grupo",
   "homepage_studio.builder_layerColumn": "Coluna",
+  "homepage_studio.builder_draftConflict": "A versão salva mudou ou é desconhecida. Você pode abrir uma cópia do rascunho de {time}.",
+  "homepage_studio.builder_restoreCopy": "Abrir como novo site",
   "homepage_studio.builder_draftFound": "Encontrada uma versão não salva de {time}.",
   "homepage_studio.builder_restoreDraft": "Restaurar",
   "homepage_studio.builder_discardDraft": "Descartar",

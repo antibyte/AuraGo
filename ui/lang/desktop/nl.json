@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Inklappen",
   "homepage_studio.builder_layerGroup": "Groep",
   "homepage_studio.builder_layerColumn": "Kolom",
+  "homepage_studio.builder_draftConflict": "De opgeslagen versie is gewijzigd of onbekend. Je kunt het concept van {time} als kopie openen.",
+  "homepage_studio.builder_restoreCopy": "Openen als nieuwe website",
   "homepage_studio.builder_draftFound": "Niet-opgeslagen versie van {time} gevonden.",
   "homepage_studio.builder_restoreDraft": "Herstellen",
   "homepage_studio.builder_discardDraft": "Verwerpen",

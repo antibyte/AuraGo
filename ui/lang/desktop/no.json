@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Skjul",
   "homepage_studio.builder_layerGroup": "Gruppe",
   "homepage_studio.builder_layerColumn": "Kolonne",
+  "homepage_studio.builder_draftConflict": "Den lagrede versjonen er endret eller ukjent. Du kan åpne utkastet fra {time} som en kopi.",
+  "homepage_studio.builder_restoreCopy": "Åpne som nytt nettsted",
   "homepage_studio.builder_draftFound": "Fant en ulagret versjon fra {time}.",
   "homepage_studio.builder_restoreDraft": "Gjenopprett",
   "homepage_studio.builder_discardDraft": "Forkast",

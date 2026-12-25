@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Zwiń",
   "homepage_studio.builder_layerGroup": "Grupa",
   "homepage_studio.builder_layerColumn": "Kolumna",
+  "homepage_studio.builder_draftConflict": "Zapisana wersja zmieniła się lub jest nieznana. Możesz otworzyć kopię szkicu z {time}.",
+  "homepage_studio.builder_restoreCopy": "Otwórz jako nową witrynę",
   "homepage_studio.builder_draftFound": "Znaleziono niezapisaną wersję z {time}.",
   "homepage_studio.builder_restoreDraft": "Przywróć",
   "homepage_studio.builder_discardDraft": "Odrzuć",

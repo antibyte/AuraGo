@@ -6,6 +6,7 @@ func TestHomepageInventoryReasonsAndLocationsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	page := newSmokeBrowser(t).MustPage(newPrecisionSmokeOrigin(t))
 	defer page.MustClose()
+	page.MustWaitLoad()
 	source := readDesktopAssetText(t, "js/desktop/apps/homepage-studio-sites.js")
 	result := page.MustEval(`async source=>{
   const container=document.createElement('div');document.body.append(container);

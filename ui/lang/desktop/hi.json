@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "समेटें",
   "homepage_studio.builder_layerGroup": "समूह",
   "homepage_studio.builder_layerColumn": "कॉलम",
+  "homepage_studio.builder_draftConflict": "सहेजा गया संस्करण बदल गया है या अज्ञात है। तुम {time} के ड्राफ़्ट को कॉपी के रूप में खोल सकते हो।",
+  "homepage_studio.builder_restoreCopy": "नई वेबसाइट के रूप में खोलें",
   "homepage_studio.builder_draftFound": "{time} का बिना सहेजा हुआ संस्करण मिला।",
   "homepage_studio.builder_restoreDraft": "पुनर्स्थापित करें",
   "homepage_studio.builder_discardDraft": "छोड़ दें",

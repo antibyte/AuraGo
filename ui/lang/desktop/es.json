@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Contraer",
   "homepage_studio.builder_layerGroup": "Grupo",
   "homepage_studio.builder_layerColumn": "Columna",
+  "homepage_studio.builder_draftConflict": "La versión guardada ha cambiado o es desconocida. Puedes abrir el borrador de {time} como copia.",
+  "homepage_studio.builder_restoreCopy": "Abrir como sitio nuevo",
   "homepage_studio.builder_draftFound": "Se encontró una versión sin guardar de las {time}.",
   "homepage_studio.builder_restoreDraft": "Restaurar",
   "homepage_studio.builder_discardDraft": "Descartar",

@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Sbalit",
   "homepage_studio.builder_layerGroup": "Skupina",
   "homepage_studio.builder_layerColumn": "Sloupec",
+  "homepage_studio.builder_draftConflict": "Uložená verze se změnila nebo není známá. Koncept z {time} můžeš otevřít jako kopii.",
+  "homepage_studio.builder_restoreCopy": "Otevřít jako nový web",
   "homepage_studio.builder_draftFound": "Nalezena neuložená verze z {time}.",
   "homepage_studio.builder_restoreDraft": "Obnovit",
   "homepage_studio.builder_discardDraft": "Zahodit",

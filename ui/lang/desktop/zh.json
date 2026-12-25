@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "折叠",
   "homepage_studio.builder_layerGroup": "编组",
   "homepage_studio.builder_layerColumn": "列",
+  "homepage_studio.builder_draftConflict": "已保存的版本已更改或版本未知。你可以通过副本打开 {time} 的草稿。",
+  "homepage_studio.builder_restoreCopy": "作为新网站打开",
   "homepage_studio.builder_draftFound": "发现 {time} 的未保存版本。",
   "homepage_studio.builder_restoreDraft": "恢复",
   "homepage_studio.builder_discardDraft": "放弃",

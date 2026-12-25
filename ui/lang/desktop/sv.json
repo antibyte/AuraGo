@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Fäll ihop",
   "homepage_studio.builder_layerGroup": "Grupp",
   "homepage_studio.builder_layerColumn": "Kolumn",
+  "homepage_studio.builder_draftConflict": "Den sparade versionen har ändrats eller är okänd. Du kan öppna utkastet från {time} som en kopia.",
+  "homepage_studio.builder_restoreCopy": "Öppna som ny webbplats",
   "homepage_studio.builder_draftFound": "En osparad version från {time} hittades.",
   "homepage_studio.builder_restoreDraft": "Återställ",
   "homepage_studio.builder_discardDraft": "Förkasta",

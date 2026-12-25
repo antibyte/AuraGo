@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Réduire",
   "homepage_studio.builder_layerGroup": "Groupe",
   "homepage_studio.builder_layerColumn": "Colonne",
+  "homepage_studio.builder_draftConflict": "La version enregistrée a changé ou est inconnue. Tu peux ouvrir une copie du brouillon de {time}.",
+  "homepage_studio.builder_restoreCopy": "Ouvrir comme nouveau site",
   "homepage_studio.builder_draftFound": "Version non enregistrée de {time} trouvée.",
   "homepage_studio.builder_restoreDraft": "Restaurer",
   "homepage_studio.builder_discardDraft": "Ignorer",

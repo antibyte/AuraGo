@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Fold sammen",
   "homepage_studio.builder_layerGroup": "Gruppe",
   "homepage_studio.builder_layerColumn": "Kolonne",
+  "homepage_studio.builder_draftConflict": "Den gemte version er ændret eller ukendt. Du kan åbne kladden fra {time} som en kopi.",
+  "homepage_studio.builder_restoreCopy": "Åbn som nyt websted",
   "homepage_studio.builder_draftFound": "Der er fundet en ikke-gemt version fra {time}.",
   "homepage_studio.builder_restoreDraft": "Gendan",
   "homepage_studio.builder_discardDraft": "Kassér",

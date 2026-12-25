@@ -7081,6 +7081,8 @@
   "homepage_studio.builder_collapseLayer": "Σύμπτυξη",
   "homepage_studio.builder_layerGroup": "Ομάδα",
   "homepage_studio.builder_layerColumn": "Στήλη",
+  "homepage_studio.builder_draftConflict": "Η αποθηκευμένη έκδοση έχει αλλάξει ή είναι άγνωστη. Μπορείς να ανοίξεις το προσχέδιο ({time}) ως αντίγραφο.",
+  "homepage_studio.builder_restoreCopy": "Άνοιγμα ως νέος ιστότοπος",
   "homepage_studio.builder_draftFound": "Βρέθηκε μη αποθηκευμένη έκδοση από {time}.",
   "homepage_studio.builder_restoreDraft": "Επαναφορά",
   "homepage_studio.builder_discardDraft": "Απόρριψη",

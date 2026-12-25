@@ -49,14 +49,16 @@
         return value || 'remote';
     }
 
-    function addTarget(targets, provider, url, label, previewURL) {
+    function addTarget(targets, provider, url, label, previewURL, target = {}) {
         const normalizedProvider = normalizeTargetProvider(provider);
         const normalizedURL = previewURL(url);
         if (!normalizedProvider || !normalizedURL) return;
-        const key = normalizedProvider + '\n' + normalizedURL;
+        const environment = firstString(target.environment).trim().toLowerCase();
+        const account = firstString(target.account);
+        const key = normalizedProvider + '\n' + (target.id || JSON.stringify([account, environment, normalizedURL]));
         if (targets.some(item => item.key === key)) return;
         targets.push({
-            key,
+            key, environment, account, id: target.id,
             provider: normalizedProvider,
             url: normalizedURL,
             label: firstString(label, normalizedProvider)
@@ -71,7 +73,7 @@
             const provider = normalizeTargetProvider(target && target.provider);
             const label = firstString(target && target.provider_target_id, site.name, site.project_dir, provider);
             const url = previewURL(target && target.url);
-            addTarget(targets, provider, url, label, previewURL);
+            addTarget(targets, provider, url, label, previewURL, target);
         }
         const deployments = Array.isArray(site.deployments) ? site.deployments : [];
         for (const deployment of deployments) {
@@ -100,9 +102,15 @@
             remote: ['remote', 'sftp', 'scp', 'ssh']
         };
         const allowed = aliases[selected] || [selected];
-        const exact = deploymentTargets.find(item => item && allowed.includes(item.provider) && item.url);
+        const available = deploymentTargets.filter(item => item && allowed.includes(item.provider) && item.url);
+        const exact = available.find(item => item.chosen) || available.sort(targetOrder)[0];
         if (exact) return exact.url;
         return '';
+    }
+
+    function targetOrder(a, b) {
+        const rank = item => ['production', 'live', 'prod'].includes(item.environment) ? 0 : item.environment ? 2 : 1;
+        return rank(a) - rank(b) || (a.id && b.id ? Number(a.id) - Number(b.id) : 0);
     }
 
     function create(deps) {
@@ -118,6 +126,7 @@
             error: false,
             reconciling: 0,
             abortCtrl: null,
+            pendingId: 0,
             enabled: true
         };
 
@@ -126,6 +135,39 @@
         }
 
         const t = deps.t;
+        const choices = new Map();
+        const picker = deps.targetSelect?.ownerDocument?.createElement('select');
+        if (picker) {
+            picker.hidden = true;
+            picker.className = 'vd-hp-target-select vd-hp-environment';
+            picker.setAttribute('aria-label', t('homepage_studio.sites_targets'));
+            deps.targetSelect.closest('label').after(picker);
+            picker.addEventListener('change', () => {
+                choices.set(deps.targetSelect.value, picker.value);
+                deps.targetSelect.dispatchEvent(new Event('change'));
+            });
+        }
+        function describe(target) {
+            const env = String(target.environment || '').toLowerCase();
+            const name = ['production','prod','live'].includes(env) ? t('homepage_studio.builder_pub_live')
+                : env === 'preview' ? t('homepage_studio.preview_tab') : env;
+            return [name, target.account].filter(Boolean).join(' · ');
+        }
+        function syncTargets(provider, targets) {
+            const options = targets.filter(item => item.provider === provider && provider !== 'local').sort(targetOrder);
+            const selected = options.find(item => item.key === choices.get(provider)) || options[0];
+            for (const item of options) item.chosen = item === selected;
+            if (selected) {
+                choices.set(provider, selected.key);
+            }
+            if (!picker) return;
+            picker.hidden = options.length < 2;
+            picker.title = selected ? [describe(selected), selected.label, selected.url].filter(Boolean).join(' · ') : '';
+            picker.replaceChildren(...options.map(item => {
+                const text = [describe(item), item.label, item.id && '#' + item.id, item.url].filter(Boolean).join(' · ');
+                return new Option(text, item.key, false, item === selected);
+            }));
+        }
 
         function notify(message) {
             if (typeof deps.notify === 'function') deps.notify(message);
@@ -166,53 +208,73 @@
                 const data = await deps.api('/api/desktop/integrations/homepage/sites');
                 if (isDisposed()) return;
                 state.sites = data && Array.isArray(data.sites) ? data.sites : [];
-                if (state.selectedId && !state.sites.some(site => Number(site.id) === state.selectedId)) {
-                    state.selectedId = 0;
-                }
+                const present = id => state.sites.some(site => Number(site.id) === id);
+                if (state.pendingId && !present(state.pendingId)) cancelPending();
+                if (state.selectedId && !present(state.selectedId)) activate(0, null);
+                for (const id of state.details.keys()) if (!present(id)) state.details.delete(id);
             } catch (_) {
                 if (isDisposed()) return;
-                state.sites = [];
                 state.error = true;
             } finally {
                 state.loading = false;
                 if (!isDisposed()) render();
             }
-            if (state.selectedId) await loadDetail(state.selectedId);
+            if (!state.error && !state.abortCtrl && (state.pendingId || state.selectedId)) {
+                await loadDetail(state.pendingId || state.selectedId);
+            }
         }
 
-        async function loadDetail(id) {
-            id = Number(id);
-            if (!Number.isFinite(id) || id <= 0) return null;
-            try {
-                const data = await deps.api('/api/desktop/integrations/homepage/sites/' + encodeURIComponent(String(id)));
-                if (isDisposed()) return null;
-                const site = data && data.site;
-                if (site) {
-                    state.details.set(id, site);
-                    render();
-                    if (onSiteSelected && state.selectedId === id) onSiteSelected(id, site);
-                }
-                return site || null;
-            } catch (_) {
-                return null;
+        function cancelPending() {
+            state.abortCtrl?.abort();
+            state.abortCtrl = null;
+            state.pendingId = 0;
+        }
+
+        function activate(id, site) {
+            if (state.selectedId !== id) {
+                choices.clear();
+                if (picker) picker.hidden = true;
             }
+            state.selectedId = id;
+            if (site) state.details.set(id, site);
+            render();
+            if (onSiteSelected) {
+                if (site) onSiteSelected(id, site);
+                else onSiteSelected(0, null);
+            }
+        }
+
+        // Only a confirmed detail changes the list, chat, history and preview together.
+        async function loadDetail(id) {
+            cancelPending();
+            const controller = new AbortController();
+            state.abortCtrl = controller;
+            state.pendingId = id;
+            render();
+            let site;
+            try {
+                const path = '/api/desktop/integrations/homepage/sites/' + encodeURIComponent(String(id));
+                const data = await deps.api(path, { signal: controller.signal });
+                site = data?.site;
+                if (!site || Number(site.id) !== id) throw new Error();
+            } catch (_) {
+                if (isDisposed() || controller !== state.abortCtrl) return;
+                cancelPending();
+                render();
+                notify(t('homepage_studio.sites_error'));
+                return;
+            }
+            if (isDisposed() || controller !== state.abortCtrl) return;
+            state.abortCtrl = null;
+            state.pendingId = 0;
+            activate(id, site);
         }
 
         function select(id) {
             id = Number(id);
-            if (!Number.isFinite(id) || id <= 0) return;
-            state.selectedId = state.selectedId === id ? 0 : id;
-            render();
-            if (state.selectedId) {
-                const cached = state.details.get(state.selectedId);
-                if (cached) {
-                    if (onSiteSelected) onSiteSelected(state.selectedId, cached);
-                } else {
-                    loadDetail(state.selectedId);
-                }
-            } else if (onSiteSelected) {
-                onSiteSelected(0, null);
-            }
+            if (!Number.isSafeInteger(id) || id <= 0) return;
+            if (state.selectedId === id) return setSelected(0);
+            return loadDetail(id);
         }
 
         async function reconcile(id, btn) {
@@ -292,10 +354,9 @@
                 if (isDisposed()) return;
                 state.sites = state.sites.filter(item => Number(item.id) !== id);
                 state.details.delete(id);
-                const wasSelected = state.selectedId === id;
-                if (wasSelected) state.selectedId = 0;
-                render();
-                if (wasSelected && onSiteSelected) onSiteSelected(0, null);
+                if (state.pendingId === id) cancelPending();
+                if (state.selectedId === id) activate(0, null);
+                else render();
                 notify(t('homepage_studio.sites_deleted'));
             } catch (err) {
                 if (!isDisposed()) notify((err && err.message) || t('homepage_studio.sites_delete_error'));
@@ -354,7 +415,7 @@
                 parts.push(`<span class="vd-hp-site-section-label">${esc(t('homepage_studio.sites_targets'))}</span><div class="vd-hp-site-rows">`);
                 targets.forEach(target => {
                     const targetKey = target.status === 'active' ? 'active' : target.status === 'inactive' ? 'inactive' : 'unknown';
-                    parts.push(renderRow((target.provider || '') + ' · ' + tr('homepage_studio.sites_target_' + targetKey, targetKey), target.url || target.remote_path, formatTime(target.last_seen_at || target.updated_at), target.status));
+                    parts.push(renderRow([target.provider, describe(target), tr('homepage_studio.sites_target_' + targetKey, targetKey)].filter(Boolean).join(' · '), target.url || target.remote_path, formatTime(target.last_seen_at || target.updated_at), target.status));
                 });
                 parts.push('</div>');
             }
@@ -423,7 +484,7 @@
             /* Roving tabindex: the selected card is the tab stop. */
             const tabStop = selected || (!state.selectedId && state.sites[0] && Number(state.sites[0].id) === id);
             return `
-                <article class="vd-hp-site${selected ? ' is-selected' : ''}" data-site-id="${esc(String(id))}" tabindex="${tabStop ? '0' : '-1'}" role="option" aria-selected="${selected ? 'true' : 'false'}">
+                <article class="vd-hp-site${selected ? ' is-selected' : ''}" data-site-id="${esc(String(id))}" tabindex="${tabStop ? '0' : '-1'}" role="option" aria-busy="${id === state.pendingId}" aria-selected="${selected ? 'true' : 'false'}">
                     <div class="vd-hp-site-head">
                         <span class="vd-hp-site-name">${esc(name)}</span>
                         ${site.framework ? `<span class="vd-hp-site-framework">${esc(site.framework)}</span>` : ''}
@@ -547,16 +608,15 @@
         }
 
         function setSelected(id, detail) {
-            state.selectedId = Number(id) || 0;
-            if (detail) state.details.set(state.selectedId, detail);
-            render();
+            cancelPending();
+            id = Number(id) || 0;
+            if (!id || (detail && Number(detail.id) === id)) activate(id, detail || null);
+            else state.pendingId = id; // session restore or local save: load() follows
         }
 
         function dispose() {
-            if (state.abortCtrl) {
-                state.abortCtrl.abort();
-                state.abortCtrl = null;
-            }
+            cancelPending();
+            picker?.remove();
             state.details.clear();
         }
 
@@ -565,7 +625,7 @@
             return state.selectedId ? { managed_site_id: state.selectedId } : {};
         }
 
-        return { load, select, reconcile, render, getSelected, getSites, getDetail, projectPreviewURL, setSelected, chatContext, dispose };
+        return { load, select, syncTargets, reconcile, render, getSelected, getSites, getDetail, projectPreviewURL, setSelected, chatContext, dispose };
     }
 
     window.HomepageStudioSites = {

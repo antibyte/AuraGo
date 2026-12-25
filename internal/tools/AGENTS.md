@@ -497,8 +497,11 @@ Agent filesystem, external service and Docker tool safety boundaries.
   state and Vercel CLI access. Tie recorded uploads to the source revision
   and staged manifest. Preserve preview, SFTP and uncertain outcomes without
   automatic retries. Use `remote.DialSSH` for SFTP, close the connection on
-  cancellation and require successful file closes. Verify `TestHomepageStudioPublish*`
-  with isolated hosts.
+  cancellation and require successful file closes. `homepage_sftp.go` stages
+  all files in exclusive temporary siblings, checks sizes and activates the
+  root index last. Existing files require POSIX rename. Treat interrupted
+  activation as uncertain. Verify `TestHomepageStudioPublish*` and
+  `TestHomepageStudioSFTPStaging` with isolated hosts.
 
 - Homepage `status` reports `local_preview` separately from container/TCP state.
   Probe only the configured loopback root with the caller context, a two-second
