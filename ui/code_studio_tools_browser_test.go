@@ -280,6 +280,44 @@ func TestCodeStudioMissingWindowsBrowser(t *testing.T) {
 	d.step("no browser errors", csNoOtherErrors)
 }
 
+// A project can be several things at once. Only the command that needs the packages waits for them, and "Start anyway" is said once.
+func TestCodeStudioMissingCommandBrowser(t *testing.T) {
+	d := newCsToolsTest(t, map[string]string{
+		"both/go.mod": "module example.com/both\n\ngo 1.27\n", "both/main.go": "package main\n\nfunc main() {}\n", "both/Makefile": "seed:\n\techo seed\n",
+		"both/package.json": `{"name":"both","scripts":{"dev":"vite"},"dependencies":{"vite":"^7.0.0"}}`,
+	})
+	d.runs.program("go run", csProgram{Steps: []csStep{{Out: "go runs\r\n"}, {End: true}}})
+	d.runs.program("make seed", csProgram{Steps: []csStep{{Out: "seeded\r\n"}, {End: true}}})
+	d.runs.program("npm run", csProgram{Steps: []csStep{{Out: "without packages\r\n"}, {End: true, Exit: 1}}})
+	d.step("Go and make start at once beside a package.json", `async()=>{
+		await kit.start('go run .');await lab.wait('its output',()=>lab.text().includes('go runs'));const first=!!kit.bar();
+		await kit.start('make seed');await lab.wait('its output',()=>lab.text().includes('seeded'));
+		return {ok:!first&&!kit.bar()};
+	}`)
+	d.started("no question", "go run .", "make seed")
+	d.step("npm asks, and starts without the packages when that is wanted", `async()=>{
+		await kit.start('npm run dev');
+		kit.press(await lab.wait('the bar',kit.bar),'anyway');
+		await lab.wait('its end',()=>csRunScreen().screen.run?.exit_code===1);
+		return {ok:!kit.bar()};
+	}`)
+	d.started("anyway", "go run .", "make seed", "npm run dev")
+	d.step("the same entry does not ask again", `async()=>{
+		await kit.start('npm run dev');
+		await lab.wait('a second run',()=>csInner('studioRuns')().filter(run=>run.command==='npm run dev').length===2||kit.bar());
+		return {ok:!kit.bar(),bar:kit.flat(kit.bar())};
+	}`)
+	d.started("remembered", "go run .", "make seed", "npm run dev", "npm run dev")
+	d.put(map[string]string{"both/package.json": `{"name":"both","scripts":{"dev":"vite --host"},"dependencies":{"vite":"^7.0.0"}}`})
+	d.step("until the project file changes", `async()=>{
+		await csInner('refreshProjects')({wait:true});await kit.start('npm run dev');
+		const bar=await lab.wait('the bar',kit.bar);
+		return {ok:kit.keys(bar)==='install,anyway',keys:kit.keys(bar)};
+	}`)
+	d.started("changed", "go run .", "make seed", "npm run dev", "npm run dev")
+	d.step("no browser errors", csNoOtherErrors)
+}
+
 func TestCodeStudioToolsBrowser(t *testing.T) {
 	d := newCsToolsTest(t, map[string]string{"engine/Cargo.toml": "[package]\nname = \"engine\"\n", "engine/src/main.rs": "fn main() {}\n", "shop/package.json": "{}"})
 	box := d.box

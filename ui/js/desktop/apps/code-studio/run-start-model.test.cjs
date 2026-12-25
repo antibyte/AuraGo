@@ -26,6 +26,10 @@ test('every change of what is executed is a new agreement', () => {
     const others = [{ command: 'npm run dev ' }, { dir: '' }, { env: { PORT: '1' } }, { env: { PORT: '2', LOG: 'x' } }, { env: { PORT: '1', LOG: 'x', A: '' } }].map(change => S.startPrint({ ...spec, ...change }));
     assert.equal(new Set([print, ...others]).size, 6);
     assert.equal(S.startPrint({ command: 'x' }), S.startPrint({ command: 'x', dir: '', env: {} }));
+    const project = { manager: 'npm', locks: [], scripts: [{ name: 'dev', command: 'vite' }], dependencies: ['vite'], trouble: null };
+    const without = [[spec, project], [{ ...spec, command: 'npm run dev -- -x' }, project], [spec, { ...project, scripts: [{ name: 'dev', command: 'vite --host' }] }], [spec, { ...project, dependencies: ['vite', 'zod'] }]].map(pair => S.withoutPrint(...pair));
+    assert.equal(new Set(without).size, 4, 'another command or another project file may need the packages');
+    assert.equal(S.withoutPrint({ ...spec, name: 'other' }, { ...project, files: ['a.js'] }), without[0]);
     assert.deepEqual(['|own:r_1', 'a/b|own:#3', '|npm:dev', '|file:own:x', '', undefined, 'd'.repeat(188) + '~1x'].map(key => S.isOwnKey(key)), [true, true, false, false, false, false, true]);
 });
 

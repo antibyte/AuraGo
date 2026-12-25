@@ -6,8 +6,8 @@
     //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
     //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
     //                                the list of runs knows it. waitForEnd() says that the one before is still ending.
-    //                                waitForPackages() is true when packages are missing: then the screen offers to install
-    //                                them, and go() is called when they are there or the user wants it anyway
+    //                                waitForPackages() is true when the command needs packages that are missing: then the
+    //                                screen offers to install them, and go() is called when they are there or not wanted
     //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
@@ -313,11 +313,12 @@
             },
             waitForPackages(go) {
                 const project = projectOfPath(projectPath(spec.dir, 'x'));
-                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
-                if (!packages) return false;
+                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project, commandOf(spec)) : '';
+                if (!packages || goesWithoutPackages(spec, project)) return false;
                 screen.row.update({ sign: 'warning', tone: 'warning', closeLabel: tr('codeStudio.runRemove', 'Remove') });
-                offerInRunScreen(screen, { packages, project }, () => {
+                offerInRunScreen(screen, { packages, project }, ({ without }) => {
                     screen.row.remove();
+                    if (without) rememberWithoutPackages(spec, project);
                     go();
                 });
                 return true;
@@ -358,10 +359,10 @@
             away();
             slot.remove();
         };
-        away = showMissing(slot, { ...what, then: bindInstance(instance, () => {
+        away = showMissing(slot, { ...what, then: bindInstance(instance, how => {
             if (!screen.missing) return;
             closeRunOffer(screen);
-            go();
+            go(how);
         }) });
         watcher.observe(slot, { childList: true });
         fitRunScreen(screen);

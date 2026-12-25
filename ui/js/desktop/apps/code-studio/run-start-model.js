@@ -1,5 +1,6 @@
 /* The rules before a program starts, and what the dialog for an own entry checks and writes:
      startPrint()                      the fingerprint a user has agreed to: command, folder and environment
+     withoutPrint()                    the same with what the project says about its packages
      looksLikeWork()                   whether starting again would throw a long calculation away
      missingProgram()                  which program a run did not find
      draftOf(), checkDraft(), itemOfDraft(), changeConfig()   the dialog and the file .code-studio/run.json
@@ -69,6 +70,12 @@
     // spec: { command, dir, env } as startRun() takes it. What the entry is called and what happens afterwards changes nothing.
     function startPrint({ command, dir, env }) {
         return sha256(JSON.stringify([String(command), String(dir || ''), Object.keys(env || {}).sort().map(name => [name, String(env[name])])]));
+    }
+
+    // What an entry was started as without its packages. Another command or other files of the project may need them.
+    function withoutPrint(spec, project) {
+        const { manager = '', locks = [], scripts = [], dependencies = [], trouble = null } = project || {};
+        return sha256(JSON.stringify([startPrint(spec), manager, locks, scripts.map(({ name, command }) => [name, command]), dependencies, trouble && trouble.why]));
     }
 
     // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
@@ -226,5 +233,5 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, sha256, startPrint, withoutPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });

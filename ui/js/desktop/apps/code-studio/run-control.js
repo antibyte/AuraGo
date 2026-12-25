@@ -431,7 +431,7 @@
         const program = RUN_START.missingProgram(run, output);
         const tool = TOOLS_MODEL.toolOfProgram(program);
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
-        const packages = TOOLS_MODEL.missingPackages(project);
+        const packages = TOOLS_MODEL.packagesOfMissing(project, runCommandText(run), program);
         if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
         else if (packages) showMissingInRun(run, { packages, project });
         else showTools();

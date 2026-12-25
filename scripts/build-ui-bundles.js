@@ -581,6 +581,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/run-start-model.js',
       'ui/js/desktop/apps/code-studio/run-crash-model.js',
       'ui/js/desktop/apps/code-studio/run-stream-model.js',
+      'ui/js/desktop/apps/code-studio/command-needs.js',
       'ui/js/desktop/apps/code-studio/tools-model.js',
       'ui/js/desktop/apps/code-studio/projects.js',
       'ui/js/desktop/apps/code-studio/tools.js',
