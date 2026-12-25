@@ -374,14 +374,14 @@ func TestDesktopCodeStudioGitDiffPath(t *testing.T) {
         const originalFetch=window.fetch,path=' spaced Grüße.txt ';let requested;
         window.fetch=(url,opts)=>{
             if(String(url)==='/api/code-studio/git/status')return Promise.resolve(new Response(JSON.stringify({branch:'main',changes:[{status:'M',path}],log:[]})));
-            if(String(url).startsWith('/api/code-studio/git/diff?'))requested=new URL(url,location.href).searchParams.get('file');
+            if(String(url).startsWith('/api/code-studio/git/file?')&&new URL(url,location.href).searchParams.get('ref')===':0')requested=new URL(url,location.href).searchParams.get('path');
             return originalFetch(url,opts);
         };
         try {
             CodeStudioApp.command('toggleGitPanel',[],csState().windowId);
             await csWait(()=>csRoot().querySelector('[data-git-file]'));
             csRoot().querySelector('[data-git-file]').click();
-            await csWait(()=>csRoot().querySelector('.cs-diff-view'));
+            await csWait(()=>requested&&csRoot().querySelector('.cs-diff'));
             return requested===path && fixtureErrors.length===0;
         } finally {window.fetch=originalFetch;}
     }`).Bool() {

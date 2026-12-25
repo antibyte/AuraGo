@@ -39,7 +39,8 @@
     }
 
     // The tab got another text. It is unsaved while the text differs from the one on disk: undoing every change clears the mark.
-    function noteTabText(tab, text) {
+    // changes: what has led there, for whoever follows the text step by step; without them it is another text.
+    function noteTabText(tab, text, changes) {
         tab.revision = (tab.revision || 0) + 1;
         tab.text = text;
         const was = tab.modified;
@@ -53,7 +54,7 @@
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
-        emit('file-change', { tab, path: tab.path });
+        emit('file-change', { tab, path: tab.path, changes });
     }
 
     function updateTabContent(tab, content) {
@@ -183,6 +184,7 @@
             return;
         }
         if (read.gone) {
+            tab.stamp = tab.stamp || 'gone';
             if (!tab.conflict || tab.conflict.kind !== 'deleted') setTabConflict(tab, { kind: 'deleted', sha: '', kept: true });
             return;
         }
@@ -210,15 +212,17 @@
             else {
                 renderTabs();
                 renderTabNotice(tab);
+                emit('file-disk', { tab, path: tab.path, ends: false });
             }
-        } else if (!tab.conflict || tab.conflict.sha !== read.file.sha) {
-            setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
+        } else {
+            tab.stamp = DOC.fileStamp(read.file.entry) || 'other'; // The next look only reads what came after it. Text of last time had none.
+            if (!tab.conflict || tab.conflict.sha !== read.file.sha) setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
         }
     }
 
     // The text on disk becomes the text of the tab.
     function applyDiskText(tab, file) {
-        const mixed = tab.mixed;
+        const { mixed, eol } = tab;
         const text = takeFileVersion(tab, file);
         const waited = !!(tab.conflict || tab.saveError);
         tab.conflict = tab.saveError = tab.unconfirmed = tab.sent = null;
@@ -232,6 +236,7 @@
         }
         const changed = applyTabText(tab, text);
         updateTabModified(tab);
+        emit('file-disk', { tab, path: tab.path, ends: tab.eol !== eol });
         if (!changed && !waited) return;
         renderTabs();
         renderTabNotice(tab);
@@ -267,6 +272,7 @@
         renderTabs();
         renderTabNotice(tab);
         renderStatus();
+        emit('file-disk', { tab, path: tab.path, ends: false });
     }
 
     // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
@@ -275,8 +281,10 @@
         const target = state;
         if (!isLiveInstance(target) || !target.booted || document.hidden || target.workspaceSwitching) return;
         const now = Date.now();
-        await checkListedTabs(target, target.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab) && !(now - tab.checkedAt < DISK_CHECK_GAP_MS)));
+        await checkListedTabs(target, target.openTabs.filter(tab => isSourceTab(tab) && tabIsSeen(tab) && !(now - tab.checkedAt < DISK_CHECK_GAP_MS)));
     }
+
+    function tabIsSeen(tab) { return tabIsShown(tab) || tabIsCompared(tab); }
 
     async function checkListedTabs(target, wanted) {
         const tabs = wanted.filter(tab => tab.stamp && !tab.pendingSave && !tab.pathMutation);
@@ -312,8 +320,8 @@
             tabs.filter(tab => paths.some(path => tab.path === path || TREE_MODEL.isInside(tab.path, path))).forEach(read);
             return;
         }
-        tabs.filter(tabIsShown).forEach(read);
-        checkListedTabs(target, tabs.filter(tab => !tabIsShown(tab)));
+        tabs.filter(tabIsSeen).forEach(read);
+        checkListedTabs(target, tabs.filter(tab => !tabIsSeen(tab)));
     }
 
     // In every window with the workspace.

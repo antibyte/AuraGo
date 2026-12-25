@@ -119,6 +119,7 @@
                 tab.language = languageForPath(tab.path);
                 followDraft(tab);
             });
+            const compared = diffsFollowFile(from, to);
             moveTimeline(from, to);
             Object.keys(state.treeCache).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
                 // The listings hold the old paths.
@@ -133,7 +134,8 @@
             if (tabs.length) fileTree().revealed = activeTab() ? activeTab().path : '';
             // Colours and language server belong to the path, so the editors are built again. Their text, their cursor and
             // what they can undo stay.
-            if (tabs.some(tab => tab.view)) renderEditor();
+            if (tabs.some(tab => tab.view) || compared) renderEditor();
+            diffsLookAgain(path => FILE_MOVES.isWithin(path, to)); // Another file may have been there before, and its tab has a free name now.
             renderTabs();
             renderBreadcrumbs();
             renderStatus();
@@ -164,10 +166,10 @@
                 : one.type === 'directory' ? tr('codeStudio.deleteFolderTitle', 'Delete the folder {{name}} and everything in it?', { name: one.name })
                 : tr('codeStudio.deleteFileTitle', 'Delete {{name}}?', { name: one.name }),
             message: [
-                unsaved.tabs.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved.tabs) }) : '',
+                outlook,
+                unsaved.tabs.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved do not come back: {{names}}.', { names: fileNames(unsaved.tabs) }) : '',
                 !unsaved.windows ? '' : unsaved.windows === 1 ? tr('codeStudio.deleteUnsavedWindow', 'The other window has unsaved text of {{names}}. It stays there in its tab.', { names: fileNames(unsaved.names) })
-                    : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) }),
-                outlook
+                    : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) })
             ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
@@ -245,6 +247,7 @@
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
         entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) takeTabsOut(removed);
+        diffsLookAgain(path => entries.some(entry => FILE_MOVES.isWithin(path, entry.path)));
         saveState();
     }
 

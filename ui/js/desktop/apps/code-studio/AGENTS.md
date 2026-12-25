@@ -91,12 +91,22 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
   rules without DOM, HEAD and index of an open file, the bars, the old lines, and staging one change.
 - `git-blame.js`, `blame-line.js` - Who wrote a line: the gutter, the text behind the line of the caret, the card.
-- `conflict-model.js`, `conflict-editor.js`, `conflict-compare.js` - Merge conflicts: finding them without DOM, colours, buttons
-  and the bar above the editor, both versions side by side.
+- `conflict-model.js`, `conflict-editor.js` - Merge conflicts: finding them without DOM, colours, buttons and the bar above the
+  editor. Both versions side by side are a comparison.
+- `diff-open.js` - The ways into a comparison (`openDiff(left, right, …)` and what the lists, menus and commands call).
+  - `diff-model.js`, `diff-compare.js` - Its rules without DOM (pairs, what is offered, counts, the way on); which lines differ.
+  - `diff-editor.js` - The editor kind `diff`; its head comment names the parts and what `tab.diff` holds.
+  - `diff-sides.js`, `diff-live.js` - Where the texts come from; the side that is the file itself.
+  - `diff-view.js`, `diff-rows.js`, `diff-gutter.js`, `diff-align.js`, `diff-overview.js` - Two columns or one, what stands
+    between the lines, the numbers and buttons beside them, equal heights, the scroll bar with the changes.
+  - `diff-head.js`, `diff-actions.js`, `diff-commands.js`, `diff-find.js` - The row above it and the pages without lines; one
+    change, whole files, the next file; commands; find and replace.
+  - `diff-patch.js` - Files over the limit: the patch of Git, read-only.
+- `git-patch.js` - Patches of more than one file: a stash, a commit.
 - `change-commands.js` - The commands of these parts and their entries in the menu on the text.
 - `git-history.js` - The view with all commits: reading, following what others change, notes. `git-graph-model.js` has lanes, colours,
   paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
-  `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit, `git-version-diff.js` one file of it.
+  `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit.
 - `git-amend.js`, `git-tags.js`, `git-remotes.js` - Correcting or undoing the last commit; tags; servers, and the list dialog both use.
 - `aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
   `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
@@ -177,11 +187,11 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   anything that waits goes on. A save during a rename is written afterwards, under the new name.
 - A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
   the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
-- `applyTabChanges()` in `tab-doc.js` is the only way a part changes the text of a tab. What follows from a change (marks, unsaved,
-  draft, auto save) then happens for every tab, on screen or not.
-- Drafts (`drafts.js`): every unsaved tab and every commit message, also the one that waits while a commit is corrected, has a
-  copy in the IndexedDB `aurago.codeStudio.drafts`, one second after the last key, every five seconds while somebody types on,
-  and when the page is hidden or left. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
+- Only `applyTabChanges()` in `tab-doc.js` changes the text of a tab, so marks, draft and auto save follow, on screen or not.
+- Drafts (`drafts.js`): every unsaved tab and commit message, also the one that waits while a commit is corrected, has a copy in
+  the IndexedDB `aurago.codeStudio.drafts`: one second after the last key, every five seconds while somebody types on, and when the
+  page is hidden or left. The database can lose what it has not confirmed by then, so that also goes into `localStorage`, from where
+  `listDrafts()` takes it. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
     screen is never trimmed. Files that hold secrets (`sensitive-model.js`) get none; keep the manual and the hint in the settings true.
   - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. When the file on disk has another `sha`
@@ -374,8 +384,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - Long work on a table runs in slices (`createReader`, `createSorter`); only the cells near the window exist.
   - Verify `viewer-model.test.cjs`, `csv-model.test.cjs`, `markdown-model.test.cjs`, `TestCodeStudioViewersBrowser` and `TestCodeStudioHostileFilesBrowser`.
 - The timeline takes its rows from `GET /history` and `git log`; the saves of the window stand in where the server keeps none. A version
-  opens through `openEditorKind('diff', ...)` with a source `{ type: 'history', id }`, a commit through `openGitCommitFile`. Restoring
-  is one undoable edit in an open tab and `POST /history/restore` with `expected_sha` for a closed file.
+  opens through `compareVersions()`, a comparison like every other one (`openDiff`) with a source `{ type: 'history', id }`: beside
+  the file, which is edited there, or beside a newer version. A commit opens through `openGitCommitFile`. `comparedVersions(tab)` says
+  which version a comparison is about, for its head, its menu and `history-restore`. Restoring is one undoable edit in an open tab
+  and `POST /history/restore` with `expected_sha` for a closed file.
 - Rows of the tree are `role="treeitem"` with one tab stop: arrows, Home, End, Enter, F2 and Delete work, a right click opens the
   menu. What is made or uploaded goes into `targetDirectory()`, the selected open folder.
 - Tab/menu rebuilding follows structure, selection and dirty-state transitions. Keep pinned file tabs first, persist only their
@@ -464,10 +476,35 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   afterwards. `gitApi()` in `api.js` adds `repo` to every Git request; no part writes it by itself. From two repositories on the
   view head shows a picker. The active repository follows the active file and owns the tree marks, the branch in the status bar
   and the commit draft.
-- Git diffs are distinct, read-only tabs with working-tree/index selection. Save, Run and agent replacement cannot target a
-  diff's hidden source. Ordinary file tabs retain their drafts, selection and undo state. Git status refreshes after startup and
-  successful mutations, coalesced at 200 ms. Verify `TestDesktopCodeStudioDiffTabPreservesSource`,
-  `TestDesktopCodeStudioLivePolicyAndDrafts`, `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
+- A comparison is opened with `openDiff(left, right, …)` only; both sides are sources of `doc-sources.js`, and the same pair has
+  the same key everywhere. A `file` on the right is the file itself: `diff-live.js` hands every edit to the tab of the file in the
+  same step and takes its edits, undo and redo from there. There is no second copy that could be saved, lost or be older; a file
+  without a tab gets one behind the others with the first edit. Save therefore saves the file; Run, split and agent
+  replacement need an editor of the file. An SVG that is open as a picture has no text in its tab: the comparison reads the text
+  for itself, and with the first edit the tab becomes the editor of it (`showSourceInPlace`).
+- A comparison from the memory of the window (`tab.fromLastTime`) whose version the local history does not have any more closes with a
+  sentence in the status bar. One that somebody opens says on its page that the version is gone.
+- The left side `disk` is what lies on the disk now. `file-disk` says that a tab has learned about another version there; the
+  comparison follows, also during a conflict, whose notice stands above it.
+- Text of last time counts as the text of the file: a comparison of a file without a tab asks for its draft (`readWithDraft`) and
+  puts the tab into the strip at once. Every edit goes through `applyTabChanges()`, so it is unsaved, asked about and kept as a
+  draft like typing. Verify `TestCodeStudioDiffKeepsTextBrowser`.
+- What was asked for one pair never lands in another: `pair` in `diff-editor.js`, `ask.here()` and `destroy()` throw late answers
+  away, and `destroy()` lets go of every view, listener and observer.
+- One picture (`shown`) is made from both texts, their comparison and what is folded, in one step. A key only shifts the changes
+  (`roughEdit`); the exact comparison follows in the next frame and never reads the whole text (`compareAgain`).
+- Staging and unstaging go through `change-stage.js`, with exact bytes also while white space is ignored. Where that is not
+  possible the button is locked with its reason. Bringing old lines back is one edit of the file, nothing is written.
+- Nothing to compare (equal, only line ends or mode, binary, submodule, missing, failed) is a page with a sentence and a way on,
+  see `diff-head.js`. A page never takes the place of a text one is typing in.
+- The diff scrolls and types as fast as the editor, and four things keep it so: a cell of `diff-gutter.js` belongs to its line
+  (the gutters of CodeMirror leave the page while scrolling), no container query stands around the editors (`is-tight` instead),
+  equal texts of tab and comparison are known and not compared again (`twins` in `diff-live.js`), long texts are compared in a
+  step of their own before the editors are built.
+- Verify `node --test ui/js/desktop/apps/code-studio/diff-model.test.cjs`, `TestCodeStudioDiffEditingBrowser`,
+  `TestCodeStudioDiffActionsBrowser` and `TestCodeStudioDiffHistoryBrowser`.
+- Git status refreshes after startup and successful mutations, coalesced at 200 ms. Verify
+  `TestDesktopCodeStudioDiffTabPreservesSource`, `TestDesktopCodeStudioLivePolicyAndDrafts`, `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
   `TestDesktopCodeStudioRenderCostAndWindowWidth`.
 - "One change" is an entry of `tabChanges(tab)` for the bars, the old lines, staging and comparisons. Compare texts with
   `changeDiffConfig(cm)`: the plain diff of CodeMirror joins far places of a long file into one. A change is found again by its
@@ -490,10 +527,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - Only explicit actions contact a remote. Show tracking counts from local refs. Confirm branch and destination before the first
   push to it in a window and before every publication; the request names the tip the user saw. Pull is fast-forward only; when
   both sides have commits, one question names both numbers before they are merged. Saving a stash (including new files) and
-  applying one (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after workspace writes. A diff stays
-  read-only and submits only the path, source, revision and hunk number for staging. Up to 640 px, give the list and diff the
-  full pane in turn and provide a way back from the review tab. Verify `TestDesktopCodeStudioGit*Browser`, the diff, live policy
-  and workspace tests and all 16 desktop locale files.
+  applying one (preserving the stash) ask nothing and offer Undo. Reload only clean tabs after workspace writes. Up to 640 px, give
+  the list and the comparison the full pane in turn and provide a way back from the comparison (`data-git-back`). Verify
+  `TestDesktopCodeStudioGit*Browser`, the diff, live policy and workspace tests and all 16 desktop locale files.
 
 ### Running, terminal and problems
 

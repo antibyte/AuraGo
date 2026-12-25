@@ -15724,8 +15724,6 @@
   "codeStudio.gitStashApply": "Appliquer",
   "codeStudio.gitNoStashes": "Aucun remisage",
   "codeStudio.gitConflicts": "Conflits de fusion",
-  "codeStudio.gitStageHunk": "Indexer ce bloc",
-  "codeStudio.gitUnstageHunk": "Désindexer ce bloc",
   "codeStudio.gitBinary": "Fichier binaire",
   "codeStudio.gitBranchMenu": "Changer, créer ou supprimer des branches",
   "codeStudio.gitDetached": "HEAD détachée",

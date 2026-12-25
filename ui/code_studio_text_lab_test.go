@@ -60,6 +60,16 @@ func newCodeStudioTextLab(t *testing.T) *codeStudioTextLab {
 	return lab
 }
 
+// leave closes a page that has unsaved text. The browser asks, and without an answer it waits for two minutes.
+func (lab *codeStudioTextLab) leave(page *rod.Page) {
+	lab.t.Helper()
+	go page.EachEvent(func(*proto.PageJavascriptDialogOpening) bool {
+		_ = proto.PageHandleJavaScriptDialog{Accept: true}.Call(page)
+		return true
+	})()
+	page.MustClose()
+}
+
 func labSha(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])

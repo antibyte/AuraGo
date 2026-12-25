@@ -3,6 +3,7 @@
     // open is written by the server, which keeps what was there before.
 
     const HISTORY_SETTING = 'code_studio.local_history'; // of the desktop: it counts for all workspaces and all windows
+    const VERSION_GONE = ['history_not_found', 'history_content_lost'];
 
     function newVersionList() { return { path: '', list: null, enabled: true, skipped: '', error: '', loading: false, stale: true }; }
 
@@ -42,32 +43,26 @@
 
     function versionTime(version) { return gitAbsoluteDate(version.created_at); }
 
-    registerDocSource('history', async ({ id, name }, { signal }) => {
-        const version = await apiClient.historyVersion(id, signal);
-        return { text: version.content, label: name || runWithInstance(state, () => versionTime(version)) };
+    // gone: the history was cleared, or the version was older than what is kept.
+    registerDocSource('history', async ({ id, name }, { signal, known }) => {
+        if (known && !known.gone) return known; // A version never changes.
+        const target = state;
+        try {
+            const version = await apiClient.historyVersion(id, signal);
+            return { text: version.content, raw: version.content, label: name || runWithInstance(target, () => versionTime(version)) };
+        } catch (err) {
+            if (!VERSION_GONE.includes(err.code)) throw err;
+            return { missing: true, gone: true, label: name };
+        }
     });
 
-    function versionSide(path, version) {
-        return version ? { type: 'history', id: version.id, path, name: versionTime(version) } : { type: 'file', path, name: tr('codeStudio.fileNow', 'File now') };
-    }
+    function versionSide(path, version) { return { type: 'history', id: version.id, path, name: versionTime(version) }; }
 
-    // left and right: versions, null for the file as it is now. The tab gives way to the next version that is only looked at.
+    // left: a version. right: a newer one, null for the file as it is now, which can be edited there. The tab gives way to the
+    // next version that is only looked at.
     function compareVersions(path, left, right = null) {
-        const key = ['history', path, left.id, right ? right.id : ''].join('\n');
-        const tabs = state.openTabs.filter(tab => tab.kind === 'diff');
-        const open = tabs.find(tab => tab.key === key);
-        const reuse = !open && tabs.find(tab => tab.preview && !tab.pinned);
-        if (reuse) reuse.key = key;
-        closeDockOverlays();
-        return openEditorKind('diff', {
-            key, title: `${baseName(path)} (${versionTime(left)})`, path, language: languageForPath(path),
-            left: open ? open.left : versionSide(path, left), right: open ? open.right : versionSide(path, right),
-            commitHash: '', gitPath: '', stashHash: '', preview: !open || !!open.preview
-        });
+        return openDiff(versionSide(path, left), right ? versionSide(path, right) : { type: 'file', path }, { path, preview: true });
     }
-
-    // Asked by the kind "diff" as long as it has no editor of its own for two versions.
-    function tabComparesHistory(tab) { return [tab.left, tab.right].some(source => !!source && source.type === 'history'); }
 
     function openTimelineVersion(path, row) {
         const tab = textTabOf(path);
@@ -75,11 +70,27 @@
         compareVersions(path, left.id === row.version.id ? row.version : row.before);
     }
 
+    // The versions in a comparison, first the one it is about: beside the file the older one, of two versions the newer one.
+    function comparedVersions(tab) {
+        if (!tab || tab.kind !== 'diff') return [];
+        return [tab.right, tab.left].filter(side => side && side.type === 'history').map(({ id, name = '' }) => ({ version: { id }, path: tab.path, time: name }));
+    }
+
     // The version in the tab in front, for the commands.
-    function versionInFront() {
-        const tab = activeTab();
-        const side = tab && tab.kind === 'diff' && [tab.left, tab.right].find(source => source && source.type === 'history');
-        return side ? { version: { id: side.id }, path: side.path || tab.path, time: side.name || '' } : null;
+    function versionInFront() { return comparedVersions(activeTab())[0] || null; }
+
+    // For the menu of a comparison.
+    function comparedVersionItems(tab, reason) {
+        const versions = comparedVersions(tab);
+        const restore = ({ path, version, time }) => ({
+            label: versions.length > 1 ? tr('codeStudio.historyRestoreTime', 'Restore the version of {{time}}', { time }) : tr('codeStudio.historyRestore', 'Restore this version'),
+            icon: 'file-restore', disabled: !!reason, reason, run: () => restoreFileVersion(path, version, time || undefined)
+        });
+        const [newest] = versions;
+        return [
+            ...versions.map(restore),
+            versions.length > 1 && { label: tr('codeStudio.historyCompare', 'Compare with the file now'), icon: 'compare', run: () => openDiff(tab.right, { type: 'file', path: newest.path }, { path: newest.path, preview: true }) }
+        ].filter(Boolean);
     }
 
     /* ---- Bringing back ---- */
@@ -208,7 +219,7 @@
         ['timeline', () => tr('codeStudio.timelineShow', 'Show the timeline'), { icon: 'history', needsFile: false, why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!timelinePath(), run: () => showTimeline() }],
         ['history-restore', () => tr('codeStudio.historyRestore', 'Restore this version'), {
             icon: 'file-restore', writes: true, why: () => tr('codeStudio.historyNoVersion', 'Open a version from the timeline first.'), when: () => !!versionInFront(),
-            run: () => { const { path, version, time } = versionInFront(); restoreFileVersion(path, version, time); }
+            run: () => { const { path, version, time } = versionInFront(); restoreFileVersion(path, version, time || undefined); }
         }],
         ['history-delete', () => tr('codeStudio.historyDeleteFile', 'Delete the history of this file\u2026'), {
             icon: 'trash', writes: true, why: () => tr('codeStudio.historyNothing', 'The timeline shows no versions of this file.'), when: () => versionsInTimeline(), run: () => deleteHistory(timelinePath())

@@ -62,32 +62,52 @@
         // The first lines of an empty file, and the last ones that leave a new file: Git knows better which line ends it wants
         // and that the file is not in the index any more.
         const whole = on ? !base.index.raw.includes('\n') && tabChanges(tab).length === 1 : base.head.missing;
-        const label = on ? tr('codeStudio.gitStaging', 'Staging') : tr('codeStudio.gitUnstaging', 'Unstaging');
-        const send = () => (whole ? (on ? apiClient.gitStage([base.file], base.repository) : apiClient.gitUnstage([base.file], base.repository))
-            : apiClient.gitStageContent(base.file, base.index.blob, text, base.repository));
         const same = sameChange(tab, change);
+        const { done, refused } = await sendIndexText({ repository: base.repository, file: base.file, blob: base.index.blob, text, whole, on });
+        if (refused && refused !== 'git_filtered_file' && isLiveInstance(target)) runWithInstance(target, () => tellIndexMoved(tab, same, on));
+        return done && !refused;
+    }
+
+    // Hands over the text that the index gets, made from the one with this blob; whole leaves it to Git. Everybody who shows
+    // the index learns the new text at once, the look at Git that follows says the same. Answers { done, refused, blob }:
+    // refused is the reason of the server when somebody else has written the index, or when the file can only go as a whole.
+    async function sendIndexText({ repository, file, blob, text, whole, on }) {
+        const target = state;
+        const ask = requestsOf(target);
+        const label = on ? tr('codeStudio.gitStaging', 'Staging') : tr('codeStudio.gitUnstaging', 'Unstaging');
         let refused = null;
+        let answer = null;
         const done = await gitMutation(label, async () => {
             try {
-                return await send();
+                if (whole) await ask(() => (on ? apiClient.gitStage([file], repository) : apiClient.gitUnstage([file], repository)));
+                else answer = await ask(() => apiClient.gitStageContent(file, blob, text, repository));
             } catch (err) {
-                // These have their own answer below.
+                // These have their own answer.
                 if (!['git_diff_changed', 'git_file_conflicted', 'git_filtered_file'].includes(GIT_MODEL.errorCode(err))) throw err;
                 refused = GIT_MODEL.errorCode(err);
-                return null;
             }
-        }, answer => {
-            if (!answer || whole || tab.gitBase !== base) return;
-            // The bar changes at once; the look at Git that follows says the same.
-            tab.gitBaseRead = null; // What is on its way may still have the index of before.
-            const index = answer.blob === base.head.blob ? base.head : { ...gitBaseSide({ content: text, blob: answer.blob }) };
-            takeGitBase(tab, { ...base, index });
-        });
-        if (!isLiveInstance(target)) return false;
-        if (refused) runWithInstance(target, () => (refused === 'git_filtered_file' ? offerWholeFile(tab, base) : tellIndexMoved(tab, same, on)));
+        }, () => { if (answer) takeIndexText({ repository, file, blob, next: answer.blob, text }); });
+        if (!isLiveInstance(target)) return { done: false, refused: null };
+        if (refused === 'git_filtered_file') runWithInstance(target, () => offerWholeFile(repository, file));
         // A repository that is not the shown one is not read again by gitMutation().
-        if (done && !refused && base.repository !== target.gitRepository) runWithInstance(target, () => { tab.gitBaseRead = null; loadGitBase(tab); });
-        return done && !refused;
+        if (done && !refused && repository !== target.gitRepository) runWithInstance(target, () => {
+            target.openTabs.forEach(tab => {
+                if (!tab.gitBase || tab.gitBase.repository !== repository || tab.gitBase.file !== file) return;
+                tab.gitBaseRead = null;
+                loadGitBase(tab);
+            });
+        });
+        return { done, refused, blob: answer ? answer.blob : '' };
+    }
+
+    function takeIndexText({ repository, file, blob, next, text }) {
+        state.openTabs.forEach(tab => {
+            const base = tab.gitBase;
+            if (!base || base.repository !== repository || base.file !== file || !base.index || base.index.blob !== blob) return;
+            tab.gitBaseRead = null; // What is on its way may still have the index of before.
+            takeGitBase(tab, { ...base, index: next === base.head.blob ? base.head : gitBaseSide({ content: text, blob: next }) });
+        });
+        diffsTakeIndex({ repository, file, blob, next, text });
     }
 
     async function tellIndexMoved(tab, same, on) {
@@ -105,11 +125,11 @@
     }
 
     // Git changes such a file on its way into the index (Git LFS, another encoding): a part of it cannot be put together here.
-    function offerWholeFile(tab, base) {
-        const { name } = GIT_MODEL.splitPath(base.file);
+    function offerWholeFile(repository, file) {
+        const { name } = GIT_MODEL.splitPath(file);
         showNotice({
             tone: 'warning', text: tr('codeStudio.changeWholeOnly', 'Git converts {{name}} when it is staged. Only the whole file can be staged.', { name }),
-            actions: [{ id: 'whole', label: tr('codeStudio.changeStageFile', 'Stage the whole file'), run: () => gitMutation(tr('codeStudio.gitStaging', 'Staging'), () => apiClient.gitStage([base.file], base.repository)) }]
+            actions: [{ id: 'whole', label: tr('codeStudio.changeStageFile', 'Stage the whole file'), run: () => gitMutation(tr('codeStudio.gitStaging', 'Staging'), () => apiClient.gitStage([file], repository)) }]
         });
     }
 

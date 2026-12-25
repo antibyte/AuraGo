@@ -61,7 +61,8 @@
     function treeFileMenu(file, item) {
         const items = [
             treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openFile(file.path)),
-            treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' })
+            treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' }),
+            treeMenuItem('compare-with', tr('codeStudio.diffCompareWith', 'Compare with…'), 'compare', () => chooseFileToCompare(file.path))
         ];
         if (VIEWER.besideOf(file.path)) items.push(treeMenuItem('view-beside', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openBeside(file.path)));
         else if (isPreviewablePath(file.path)) {
@@ -104,6 +105,7 @@
         return [
             { header: tr('codeStudio.chosenCount', '{{count}} chosen', { count }) },
             treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openTreeFiles(files), { hidden: !files.length }),
+            treeMenuItem('compare', tr('codeStudio.diffCompareTwo', 'Compare the two files'), 'compare', () => compareFiles(files[0].path, files[1].path), { hidden: files.length !== 2 || targets.length !== 2 }),
             cutMenuItem(item),
             treeMenuItem('download', tr('codeStudio.download', 'Download'), 'download', () => downloadFiles(files), {
                 disabled: files.length < targets.length, reason: tr('codeStudio.downloadNoFolders', 'Folders cannot be downloaded, only files.')

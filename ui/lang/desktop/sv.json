@@ -15724,8 +15724,6 @@
   "codeStudio.gitStashApply": "Tillämpa",
   "codeStudio.gitNoStashes": "Inga undanlagda ändringar ännu",
   "codeStudio.gitConflicts": "Sammanslagningskonflikter",
-  "codeStudio.gitStageHunk": "Förbered block",
-  "codeStudio.gitUnstageHunk": "Ta bort block från index",
   "codeStudio.gitBinary": "Binär fil",
   "codeStudio.gitBranchMenu": "Byt, skapa eller ta bort grenar",
   "codeStudio.gitDetached": "Frånkopplad HEAD",

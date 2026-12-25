@@ -227,6 +227,7 @@
         renderTabs();
         renderBreadcrumbs();
         renderStatus();
+        syncFindWidget(); // The editor had the focus before its half did.
         saveState();
     }
 
@@ -257,9 +258,14 @@
         }
         const primary = state.splitPrimaryTab;
         const secondary = state.splitSecondaryTab;
-        const kept = tab => (isSourceTab(tab) || isBesideTab(tab)) && state.openTabs.includes(tab);
-        if (!state.splitMode || !kept(primary) || !kept(secondary)) return null;
-        return { mode: state.splitMode, ratio, primary: primary.path, secondary: secondary.path, primaryBeside: isBesideTab(primary), secondaryBeside: isBesideTab(secondary), focus };
+        if (!state.splitMode || !splitTabName(primary) || !splitTabName(secondary) || !state.openTabs.includes(primary) || !state.openTabs.includes(secondary)) return null;
+        return { mode: state.splitMode, ratio, primary: splitTabName(primary), secondary: splitTabName(secondary), focus };
+    }
+
+    // What a tab in a pane is found by after a reload: files, the page beside a text and comparisons come back.
+    function splitTabName(tab) {
+        if (isSourceTab(tab)) return tab.path;
+        return isBesideTab(tab) ? 'beside:' + tab.path : tab && tab.kind === 'diff' && DIFF.storedTab(tab) ? 'diff:' + tab.key : '';
     }
 
     // loadState: remember the saved split until restoreTabs has reopened the files.
@@ -278,10 +284,8 @@
         state.splitMode = mode;
         state.splitRatio = Math.max(0.2, Math.min(0.8, Number(split.ratio) || 0.5));
         state.splitFocus = split.focus === 'secondary' ? 'secondary' : 'primary';
-        state.splitRestore = {
-            primary: normalizeCodeStudioPath(split.primary), secondary: normalizeCodeStudioPath(split.secondary),
-            primaryBeside: split.primaryBeside === true, secondaryBeside: split.secondaryBeside === true
-        };
+        const [primary, secondary] = [split.primary, split.secondary].map(name => (/^(?:beside|diff):/.test(name) ? name : normalizeCodeStudioPath(name)));
+        state.splitRestore = { primary, secondary };
     }
 
     // restoreTabs: map the saved paths onto the reopened tabs; without both files the split is dropped.
@@ -289,8 +293,9 @@
         const saved = state.splitRestore;
         state.splitRestore = null;
         if (!state.splitMode || !saved) return;
-        const primary = saved.primaryBeside ? besideTabOf(saved.primary) : textTabOf(saved.primary);
-        const secondary = saved.secondaryBeside ? besideTabOf(saved.secondary) : textTabOf(saved.secondary);
+        const find = name => state.openTabs.find(tab => splitTabName(tab) === name) || null;
+        const primary = find(saved.primary);
+        const secondary = find(saved.secondary);
         if (!primary || !secondary) {
             resetSplitState();
             return;

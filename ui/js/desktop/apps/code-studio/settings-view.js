@@ -125,7 +125,16 @@
                 id: 'git', icon: 'git', title: 'Git', words: ['git', 'commit', 'branch'], rows: [
                     settingRow('gitGraph', { label: tr('codeStudio.settingsGitGraph', 'Branch lines in the history'), hint: tr('codeStudio.settingsGitGraphHint', 'Shows which commits belong together. Without them the history is a plain list.'), words: ['graph'] }, switchSetting()),
                     settingRow('gitCommitOpen', { label: tr('codeStudio.settingsGitOpen', 'A click on a commit opens'), hint: tr('codeStudio.settingsGitOpenHint', 'The details stand beside the list. A tab shows all changes at once.') }, choiceSetting([
-                        { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }]))
+                        { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }])),
+                    settingRow('diffMode', {
+                        label: tr('codeStudio.settingsDiffMode', 'Comparisons'), hint: tr('codeStudio.settingsDiffModeHint', 'How two versions stand in a new window. In narrow windows they always stand in one column.'), words: ['diff', 'split', 'inline', 'vergleich', 'nebeneinander']
+                    }, choiceSetting([{ value: 'unified', label: tr('codeStudio.diffUnified', 'Unified') }, { value: 'split', label: tr('codeStudio.diffSplit', 'Side by side') }])),
+                    settingRow('diffFold', {
+                        label: tr('codeStudio.settingsDiffFold', 'Hide unchanged lines'), hint: tr('codeStudio.settingsDiffFoldHint', 'A comparison shows the changes with some lines around them. A click brings the others back.'), words: ['diff', 'collapse', 'vergleich', 'einklappen']
+                    }, switchSetting()),
+                    settingRow('diffBlank', {
+                        label: tr('codeStudio.settingsDiffBlank', 'Ignore white space'), hint: tr('codeStudio.settingsDiffBlankHint', 'Lines that differ only in spaces and tabs do not count as changed in a comparison.'), words: ['diff', 'whitespace', 'vergleich', 'leerzeichen']
+                    }, switchSetting())
                 ]
             },
             { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: aiSettingRows(), extra: auraSettingsText },

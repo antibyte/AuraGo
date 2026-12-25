@@ -22,8 +22,11 @@
 
     // One request for the named workspace, without a window. Everybody but container-start.js uses api().
     async function sendRequest(path, options, workspaceId) {
+        // Two workspaces have the same address and another header. With its cache on, the browser would let the second request
+        // wait for the first, so a slow computer would hold up the files of this one.
         const requestOptions = Object.assign({
             credentials: 'same-origin',
+            cache: 'no-store',
             headers: { 'Content-Type': 'application/json' }
         }, options || {});
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
@@ -152,7 +155,6 @@
         // Without a file: the patch of all files.
         gitDiff: (file, staged, untracked, repository) =>
             gitApi('/api/code-studio/git/diff', { file, staged: String(!!staged), untracked: String(!!untracked) }, undefined, repository),
-        gitHunk: (selection, repository) => gitApi('/api/code-studio/git/hunk', null, selection, repository),
         gitSync: target => gitApi('/api/code-studio/git/sync', null, target),
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),

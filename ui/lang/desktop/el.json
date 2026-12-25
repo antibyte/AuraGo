@@ -15724,8 +15724,6 @@
   "codeStudio.gitStashApply": "Εφαρμογή",
   "codeStudio.gitNoStashes": "Δεν υπάρχουν προσωρινές αποθηκεύσεις",
   "codeStudio.gitConflicts": "Συγκρούσεις συγχώνευσης",
-  "codeStudio.gitStageHunk": "Προσθήκη τμήματος",
-  "codeStudio.gitUnstageHunk": "Αφαίρεση τμήματος από το ευρετήριο",
   "codeStudio.gitBinary": "Δυαδικό αρχείο",
   "codeStudio.gitBranchMenu": "Εναλλαγή, δημιουργία ή διαγραφή κλάδων",
   "codeStudio.gitDetached": "Αποσυνδεδεμένο HEAD",

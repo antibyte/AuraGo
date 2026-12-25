@@ -24,19 +24,24 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
 	result, err := page.Eval(`async()=>{
         await csWait(()=>csState()?.terminalSessions.length,20000);
         const app=CodeStudioApp, target=csState(), root=csRoot(), id=target.windowId;
-        const hash='1'.repeat(40), rev='2'.repeat(64), posts=[], before=window.fetch;
+        const hash='1'.repeat(40), posts=[], before=window.fetch;
         const changes=[{path:'main.go',index:'M',worktree:'M'},{path:'images/icon.png',status:'??'},
             {path:'src/util/format.py',index:'U',worktree:'U'},{path:'new.go',index:'R',worktree:' ',original_path:'old.go'}];
         const diff='diff --git a/main.go b/main.go\nindex 0123456..abcdef0 100644\n--- a/main.go\n+++ b/main.go\n@@ -1,2 +1,2 @@\n package main\n---old\n+++new\n@@ -23 +23 @@ func main()\n-previous()\n+updated()\n';
         const json=value=>Promise.resolve(new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}}));
         target.containerInfo.network='bridge';
-        window.gitFixture={posts,changes,hash,rev,root,target};
+        // What is staged of main.go differs from the file in two places.
+        const staged=(await app.api.file('/workspace/main.go')).content.replace('package main','package old').replace(/\tfmt\..*/,'\tprevious()');
+        window.gitFixture={posts,changes,hash,root,target,staged,blob:'2'.repeat(40)};
         window.fetch=(url,options)=>{
             const path=String(url);
             if(!path.startsWith('/api/code-studio/git/'))return before(url,options);
             if(options?.method==='POST'){
                 posts.push({path,body:JSON.parse(options.body)});
-                if(path.endsWith('/hunk'))return new Promise(resolve=>gitFixture.finish=()=>resolve(json({status:'ok'})));
+                if(path.endsWith('/stage-content'))return new Promise(resolve=>gitFixture.finish=()=>{
+                    Object.assign(gitFixture,{staged:posts.at(-1).body.content,blob:'3'.repeat(40)});
+                    resolve(json({status:'ok',path:'main.go',blob:gitFixture.blob}));
+                });
                 if(path.endsWith('/resolve'))changes.splice(2,1);
                 if(path.endsWith('/commit'))return new Promise(resolve=>gitFixture.committed=()=>resolve(json({status:'ok',hash})));
                 return json({status:'ok'});
@@ -52,7 +57,12 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
                 const found=commits.filter(commit=>commit.author.toLowerCase().includes(query)).map(commit=>({parents:[],email:'',date:'2026-11-20T10:00:00Z',...commit}));
                 return json({status:'ok',commits:found,head:hash,branch:'feature/git',default_hash:hash,revision:'1',more:false,next_skip:found.length,refs_truncated:false});
             }
-            if(path.includes('/diff?'))return json({diff,revision:rev,hunks:2});
+            if(path.includes('/diff?'))return json({diff});
+            if(path.includes('/file?')){
+                const {searchParams:query}=new URL(path,location.origin), found=query.get('path')==='main.go', content=found?gitFixture.staged:'';
+                return json({status:'ok',path:query.get('path'),ref:query.get('ref'),commit:hash,blob:found?gitFixture.blob:'',index_blob:found?gitFixture.blob:'',mode:'100644',size:content.length,content,
+                    binary:false,truncated:false,missing:!found,unchanged:false,submodule:false,conflicted:false});
+            }
             if(path.includes('/stash?'))return json({diff});
             if(path.endsWith('/stash'))return json({stashes:[{hash,short:'1111111',message:'Work in progress'}]});
             return before(url,options);
@@ -62,10 +72,10 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         app.command('showView',['git-history'],id);
         await csWait(()=>root.querySelector('[data-git-resolve]')&&root.querySelectorAll('[data-git-commit-hash]').length===2);
         root.querySelector('[data-git-section="changes"] [data-git-file="main.go"]').click();
-        await csWait(()=>root.querySelector('[data-git-hunk="2"]'));
+        await csWait(()=>root.querySelectorAll('.cs-diff [data-diff-act="stage"]').length===2);
         return {counts:root.querySelector('[data-view-action="git-sync"]').textContent.includes('↑3 ↓1'),
             conflict:root.querySelector('[data-git-commit]').disabled&&!root.querySelector('[data-git-discard="src/util/format.py"]'),
-            lines:root.querySelectorAll('.cs-diff-line.added').length===2&&root.querySelectorAll('.cs-diff-line.removed').length===2,
+            lines:root.querySelectorAll('.cs-diff .cs-diff-add').length===2&&root.querySelector('.cs-diff-stats').textContent==='+2−2',
             marker:!!root.querySelector('[data-file-path="/workspace/main.go"] [data-git-marker]'), errors:fixtureErrors};
     }`)
 	if err != nil {
@@ -78,27 +88,33 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
 		}
 	}
 	result, err = page.Eval(`async()=>{
-        const {root,posts,rev,target,hash}=gitFixture,app=CodeStudioApp,id=target.windowId;
+        const {root,posts,target,hash}=gitFixture,app=CodeStudioApp,id=target.windowId;
         const get=s=>root.querySelector(s), click=s=>get(s).click();
         const type=(s,value)=>{const input=get(s);input.focus();input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));};
         const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
         const check=(condition,step)=>{if(!condition)throw Error(step)};
-        click('[data-diff-step="1"]');click('[data-diff-step="1"]');
-        check(get('[data-diff-hunk="2"]').classList.contains('is-current'),'hunk navigation');
+        const stage=()=>[...root.querySelectorAll('.cs-diff [data-diff-act="stage"]')], locked=()=>stage()[0].getAttribute('aria-disabled')==='true';
+        get('.cs-diff .cm-content').focus();
+        click('[data-diff-do="next"]');
+        check(get('.cs-diff-place').textContent==='2/2','the way to the next change');
         policy(true);
-        check(get('[data-git-hunk]').disabled&&get('[data-view-action="git-sync"]').disabled,'read-only controls');
+        await csWait(locked);
+        check(get('[data-view-action="git-sync"]').disabled,'read-only controls');
         policy(false);
-        check(!get('[data-git-hunk]').disabled,'writable again');
+        await csWait(()=>!locked());
         check(get('[data-git-commit]').disabled,'conflicts still block commits');
-        click('[data-git-hunk="2"]');click('[data-git-hunk="2"]');
-        check(posts.length===1&&posts[0].body.hunk===2&&posts[0].body.revision===rev&&posts[0].body.path==='main.go'&&!posts[0].body.staged&&!posts[0].body.diff,'one revision-bound hunk');
+        stage()[1].click();stage()[1].click();
+        await csWait(()=>gitFixture.finish);
+        const {body}=posts[0], disk=(await app.api.file('/workspace/main.go')).content;
+        check(posts.length===1&&body.path==='main.go'&&body.expected_blob==='2'.repeat(40)&&body.content===disk.replace('package main','package old'),'one change, bound to the index that was shown');
         gitFixture.holdStatus=true;
         gitFixture.finish();
         await csWait(()=>gitFixture.refreshed);
-        check(get('[data-git-hunk]').disabled&&get('[data-git-unstage]').disabled,'hold write controls until fresh status');
+        check(get('[data-git-unstage]').disabled,'hold write controls until fresh status');
         gitFixture.holdStatus=false;
         gitFixture.refreshed();
-        await csWait(()=>!target.gitReview.busy);
+        await csWait(()=>!target.gitReview.busy&&stage().length===1);
+        check(posts.length===1,'a second press is not a second request');
         app.command('git-filter',[],id);
         type('[data-git-filter]','ICON');
         check([...root.querySelectorAll('[data-git-file]')].map(row=>row.dataset.gitFile).join()==='images/icon.png','path filter');
@@ -132,8 +148,8 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         click('[data-git-section="stash"] [data-git-section-toggle]');
         await csWait(()=>get('[data-git-stash-view]'));
         click('[data-git-stash-view]');
-        await csWait(()=>get('.cs-diff-line.added')&&!get('[data-diff-source]'));
-        check(!get('[data-git-hunk]')&&get('[data-git-stash-apply]').disabled,'stash preview');
+        await csWait(()=>get('.cs-diff-line.added'));
+        check(!get('[data-diff-act]')&&get('[data-git-stash-apply]').disabled,'stash preview');
         type('[data-git-commit-msg]','First');
         csKey(get('[data-git-commit-msg]'),{key:'Enter',ctrlKey:true});
         await csWait(()=>gitFixture.committed);
@@ -166,8 +182,8 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
 	diff := page.MustEval(`async()=>{
         const {root}=gitFixture;
         root.querySelector('[data-git-section="changes"] [data-git-file="main.go"]').click();
-        await csWait(()=>root.querySelector('[data-git-hunk]'));
-        const back=root.querySelector('[data-git-back]'),view=root.querySelector('.cs-diff-view');
+        await csWait(()=>root.querySelector('.cs-diff [data-diff-act]'));
+        const back=root.querySelector('.cs-diff [data-git-back]'),view=root.querySelector('.cs-diff');
         return {panel:csShown(csView('git'))?'visible':'hidden',back:back.offsetWidth,width:view.clientWidth,right:view.getBoundingClientRect().right};
     }`)
 	snapshot("git-diff-portrait")

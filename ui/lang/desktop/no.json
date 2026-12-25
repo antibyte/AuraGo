@@ -15724,8 +15724,6 @@
   "codeStudio.gitStashApply": "Bruk",
   "codeStudio.gitNoStashes": "Ingen lagrede endringer ennå",
   "codeStudio.gitConflicts": "Flettekonflikter",
-  "codeStudio.gitStageHunk": "Klargjør blokk",
-  "codeStudio.gitUnstageHunk": "Fjern blokk fra indeksen",
   "codeStudio.gitBinary": "Binærfil",
   "codeStudio.gitBranchMenu": "Bytt, opprett eller slett grener",
   "codeStudio.gitDetached": "Frakoblet HEAD",

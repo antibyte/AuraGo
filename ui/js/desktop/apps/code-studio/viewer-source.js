@@ -76,6 +76,21 @@
         });
     }
 
+    // The source of a picture is being changed in a comparison: the tab is the editor of that text from now on. Only its own
+    // place on screen is built anew, somebody is typing in the other one.
+    function showSourceInPlace(tab, read) {
+        const host = tabIsShown(tab) ? tab.hosts.find(element => element.isConnected && !element.closest('.cs-diff')) : null;
+        destroyTabView(tab, true);
+        tab.asText = true;
+        takeReadResult(tab, read);
+        tab.revision = (tab.revision || 0) + 1;
+        if (host) {
+            host.replaceChildren();
+            mountTabEditor(host, tab);
+        }
+        renderTabs();
+    }
+
     // The tab reads its file again, as if it was opened just now.
     function showTabAnew(tab) {
         takeReadResult(tab, { problem: { kind: 'unread' } });
