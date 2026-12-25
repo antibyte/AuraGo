@@ -16,6 +16,7 @@
 
     const SAVES_KEPT = 50;          // per file
     const ONE_SAVE_MS = 60 * 1000;  // saves that follow each other this fast are one row
+    const TURN_SLACK_MS = 3000;     // the clocks of a turn and of the version she has left need not be the same
 
     // Adds a save. Who saves after every word gets one row for it and not twenty.
     function addSave(saves, save) {
@@ -39,11 +40,22 @@
         });
     }
 
-    // others: rows that other parts know, ready with their key, kind, time and text.
+    // A turn of Aura with a span, from when to when she worked, and the version that she has left are one row. rows: newest first.
+    function joinTurns(turns, rows) {
+        const taken = new Set();
+        const joined = turns.map(turn => {
+            const left = turn.span && rows.find(({ kind, time, key }) => kind === 'aura' && !taken.has(key) && time >= turn.span[0] - TURN_SLACK_MS && time <= turn.span[1] + TURN_SLACK_MS);
+            if (!left) return turn;
+            taken.add(left.key);
+            return { ...left, ...turn, text: turn.text || left.text };
+        });
+        return [...joined, ...rows.filter(row => !taken.has(row.key))];
+    }
+
+    // others: rows that other parts know, ready with their key, kind, time and text, see joinTurns().
     function timelineRows(saves, commits, versions, now, others = []) {
         const rows = [
-            ...others,
-            ...(versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 }))),
+            ...joinTurns(others, versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 })).reverse()),
             ...commits.map((commit, index) => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit, before: commits[index + 1] || null }))
         ];
         // A commit of the same minute was made from what was saved before it.
