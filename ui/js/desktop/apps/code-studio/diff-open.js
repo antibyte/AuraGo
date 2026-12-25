@@ -138,13 +138,11 @@
 
     /* ---- Tabs that come back ---- */
 
-    // For the memory of the window: the comparisons with their place among the tabs.
+    // For the memory of the window: the comparisons with their place among the tabs that come back.
     function storedDiffs() {
-        return state.openTabs.flatMap((tab, at) => {
-            const stored = tab.kind === 'diff' ? DIFF.storedTab(tab) : null;
-            if (!stored) return [];
-            return [{ ...stored, at, active: tab === activeTab(), preview: !!tab.preview, title: tab.title || '', commit: tab.commitHash || '', parents: tab.parents && tab.parents.length > 1 ? tab.parents : [] }];
-        });
+        const back = state.openTabs.map(tab => [tab, tab.kind === 'diff' ? DIFF.storedTab(tab) : null]).filter(([tab, stored]) => stored || isSourceTab(tab) || isBesideTab(tab));
+        return back.flatMap(([tab, stored], at) => (stored
+            ? [{ ...stored, at, active: tab === activeTab(), preview: !!tab.preview, title: tab.title || '', commit: tab.commitHash || '', parents: tab.parents && tab.parents.length > 1 ? tab.parents : [] }] : []));
     }
 
     // Puts them back among the files that are open again.
