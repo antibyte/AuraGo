@@ -3207,6 +3207,11 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
   advancing. Share one clock across parts, pause offscreen and resume at the
   displayed pose. Release the clock, observer and object URLs on viewer changes.
   Keep the sheet aspect ratio. Verify with `TestGameMakerWorldAssetBrowser`.
+  The same browser filters audio by localized category and searches stable
+  sound IDs, names and tags. Default `ui-*` selections to the `ui` event.
+  Preserve up to 40 distinct sound bindings in selection snapshots and jobs.
+  Stop preview playback on replacement or close. Verify with
+  `GAMEMAKER_PRESENTATION_BROWSER=1` and `TestPresentationBrowser/studio`.
   `game-maker-studio-models.js` owns one disposable 3D viewer per modal,
   sharing the pinned local 0.187.0 runtime helper. Cancel pending fetches and
   release rigs, controls, shadow maps and renderer on replacement/close/dispose.

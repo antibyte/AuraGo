@@ -366,7 +366,7 @@
   {
     "id": "aurago-sounds",
     "kind": "audio",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "name": "Aurago Sounds",
     "description": "Curated offline audio presets",
     "tags": [

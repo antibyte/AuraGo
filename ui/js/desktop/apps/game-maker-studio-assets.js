@@ -12,6 +12,7 @@
     }
     const selectionStoreKey = 'aurago.game-maker.asset-selection';
     const selectionProjectLimit = 25;
+    const soundSelectionLimit = 40;
     let selectionLoaded = false;
     const selectionMemory = { projects: {}, order: [] };
 
@@ -72,7 +73,7 @@
                 if (!event || !soundID || seenSounds.has(soundID)) continue;
                 seenSounds.add(soundID);
                 sounds.push({ event, sound: soundID });
-                if (sounds.length >= 32) break;
+                if (sounds.length >= soundSelectionLimit) break;
             }
             const environment = cleanToken(raw.environment);
             const quality = ['auto', 'low', 'medium', 'high'].includes(raw.quality) ? raw.quality : 'auto';
@@ -322,8 +323,21 @@
                     const thumb=`<img src="${esc(state.api.assetPackFileURL(pack.id,asset.preview))}" alt="" loading="lazy" ${pack.schema_version===2?'style="image-rendering:pixelated"':''}>`;
                     return `<article class="gm-asset-card gm-model-card" role="listitem"><button type="button" data-entry="${esc(asset.id)}" data-entry-pack="${esc(pack.id)}">${thumb}<strong>${esc(asset.name)}</strong></button><label><input type="checkbox" data-select-entry="${esc(asset.id)}" data-entry-pack="${esc(pack.id)}" aria-label="${esc(asset.name+': '+t('game_maker.assets_use_next'))}" ${selected?'checked':''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
                 }).join('');
-                const presentation = presentationPacks.flatMap(pack=>pack.assets.map(asset=>({pack,asset}))).filter(({pack,asset})=>['all',pack.kind].includes(kind.value)&&(!category.value||category.value===pack.id)&&[asset.name,asset.description,...asset.tags].join(' ').toLowerCase().includes(query));
-                cards.innerHTML += presentation.map(({pack,asset})=>`<article class="gm-asset-card" role="listitem"><button type="button" data-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}"><span style="font:48px system-ui;color:${pack.kind==='audio'?'#d6a7ff':'#6bddd5'};height:80px;display:grid;place-items:center" aria-hidden="true">${pack.kind==='audio'?'♪':'≋'}</span><strong>${esc(asset.name)}</strong></button><label><input type="checkbox" aria-label="${esc(asset.name + ": " + t('game_maker.assets_use_next'))}" data-select-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}" ${(state.selectedPresentation?.effects||[]).includes(asset.id)||state.selectedPresentation?.environment===asset.id||(state.selectedPresentation?.sounds||[]).some(s=>s.sound===asset.id)?'checked':''}>${esc(t('game_maker.assets_use_next'))}</label></article>`).join('');
+                const presentation = presentationPacks.flatMap(pack => pack.assets.map(asset => ({pack,asset}))).filter(({pack,asset}) => {
+                    if (kind.value !== 'all' && kind.value !== pack.kind) return false;
+                    const sound = pack.kind === 'audio';
+                    if (category.value && category.value !== pack.id && !(sound && category.value === 'audio:' + asset.category)) return false;
+                    const group = sound ? t('game_maker.sound_category_' + asset.category) : '';
+                    return [asset.id, asset.name, asset.description, group, ...asset.tags].join(' ').toLowerCase().includes(query);
+                });
+                const selectedFX = state.selectedPresentation;
+                cards.innerHTML += presentation.map(({pack, asset}) => {
+                    // Visual effects and sounds can share an ID (e.g. fire or teleport).
+                    const checked = pack.kind === 'audio'
+                        ? selectedFX?.sounds?.some(binding => binding.sound === asset.id)
+                        : selectedFX?.environment === asset.id || selectedFX?.effects?.includes(asset.id);
+                    return `<article class="gm-asset-card" role="listitem"><button type="button" data-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}"><span style="font:48px system-ui;color:${pack.kind==='audio'?'#d6a7ff':'#6bddd5'};height:80px;display:grid;place-items:center" aria-hidden="true">${pack.kind==='audio'?'♪':'≋'}</span><strong>${esc(asset.name)}</strong></button><label><input type="checkbox" aria-label="${esc(asset.name + ": " + t('game_maker.assets_use_next'))}" data-select-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}" ${checked ? 'checked' : ''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
+                }).join('');
                 if (!visible.length && !models.length && !sprites.length && !presentation.length) cards.innerHTML = `<p>${esc(t('game_maker.assets_no_results'))}</p>`;
             }
             async function showPack(id) {
@@ -434,7 +448,15 @@
                 if(presentationID){
                     const pack=presentationPacks.find(p=>p.id===event.target.dataset.presentationPack),asset=pack?.assets.find(a=>a.id===presentationID);if(!asset)return;
                     const p=state.selectedPresentation||={effects:[],sounds:[],quality:'auto'};
-                    if(pack.kind==='audio') {p.sounds=p.sounds.filter(s=>s.sound!==asset.id);if(event.target.checked)p.sounds.push({event:soundEvent(asset),sound:asset.id})}
+                    if (pack.kind === 'audio') {
+                        if (event.target.checked && p.sounds.length >= soundSelectionLimit) {
+                            event.target.checked = false;
+                            helpers.modalError(layer, t('game_maker.sound_limit'));
+                            return;
+                        }
+                        p.sounds = p.sounds.filter(s => s.sound !== asset.id);
+                        if (event.target.checked) p.sounds.push({event: soundEvent(asset), sound: asset.id});
+                    }
                     else if(asset.category==='environment'){p.environment=event.target.checked?asset.id:''}
                     else {p.effects=p.effects.filter(id=>id!==asset.id);if(event.target.checked)p.effects.push(asset.id)}
                     if(p.effects.length>32){p.effects.pop();helpers.modalError(layer,t('game_maker.effect_limit'))}
@@ -462,6 +484,14 @@
             });
             const formaHost = layer.querySelector('[data-gm-forma-picker]');
             const mainHost = layer.querySelector('.gm-assets-workspace');
+            function filterSoundCategories() {
+                if (!presentationPacks.some(pack => pack.kind === 'audio')) return;
+                for (const option of category.options) {
+                    if (!option.value) continue;
+                    const group = option.value.startsWith('audio:');
+                    option.hidden = kind.value === 'audio' ? !group : group && kind.value !== 'all';
+                }
+            }
             function showAssetKind() {
                 const showForma = kind.value === 'forma' && formaAvailable;
                 if (formaAvailable) {
@@ -471,6 +501,7 @@
                     category.hidden = showForma;
                 }
                 category.value = '';
+                filterSoundCategories();
                 formaCleanup?.();
                 formaCleanup = showForma ? window.GameMakerStudioForma.mount(state, formaHost, () => updateSelection(state)) : null;
                 if (showForma) { ++detailID; viewerCleanup?.(); viewerCleanup = null; }
@@ -520,6 +551,12 @@
                     try {const manifest=await state.api.modelPack(p.id,{signal:abort.signal});if(!current())return;presentationPacks.push(manifest);category.innerHTML+=`<option value="${esc(p.id)}">${esc(t('game_maker.asset_kind_'+p.kind))}</option>`}
                     catch(error){catalogComplete=false;const message=reportedError(state,error);if(message&&current())helpers.modalError(layer,message)}
                 }
+                for (const pack of presentationPacks.filter(p => p.kind === 'audio')) {
+                    for (const group of new Set(pack.assets.map(asset => asset.category))) {
+                        const label = t('game_maker.asset_kind_audio') + ' · ' + t('game_maker.sound_category_' + group);
+                        category.add(new Option(label, 'audio:' + group));
+                    }
+                }
                 for (const pack of modelPacks) {
                     const title=packName(state,pack.id);
                     category.innerHTML += `<option value="${esc(pack.id)}">${esc(title.startsWith('game_maker.')?pack.name:title)}</option>`;
@@ -528,9 +565,10 @@
                     const key='game_maker.model_category_'+({people:'humans',nature:'vegetation',harbor:'architecture',coast:'landscape',equipment:'props'}[cat]||cat),translated=t(key);
                     category.innerHTML+=`<option value="${esc('3d:'+cat)}">${esc(t('game_maker.asset_kind_model3d'))} · ${esc(translated===key?cat:translated)}</option>`;
                 }
+                filterSoundCategories();
                 if (catalogComplete) pruneUnknownSelection(state, packs, modelPacks, atlasPacks, presentationPacks);
                 if (kind.value === 'forma') return;
-                if (state.project?.dimension === '3d' && modelPacks.length) category.value = modelPacks[0].id;
+                if (state.project?.dimension === '3d' && modelPacks.length && ['all', 'model3d'].includes(kind.value)) category.value = modelPacks[0].id;
                 updateSelection(state);
                 renderCards();
                 const first=modelPacks.find(p=>p.id===category.value);
@@ -723,9 +761,10 @@
     function soundEvent(a) {
         if(a.loop)return a.id==='engine'?'engine':'ambient';
         if(a.id.startsWith('step-'))return 'step';
-        if(['pistol','rifle','shotgun','laser'].includes(a.id))return 'shot';
-        if(a.id.startsWith('impact-')||a.id.startsWith('explosion-'))return 'hit';
-        return {jump:'jump',land:'land',reload:'reload','water-splash':'splash','ui-click':'ui',pickup:'pickup',victory:'win',defeat:'lose'}[a.id]||'interact';
+        if(a.id.startsWith('ui-'))return 'ui';
+        if(['pistol','rifle','shotgun','laser','bow-shot','fireball'].includes(a.id))return 'shot';
+        if(a.id.startsWith('impact-')||a.id.startsWith('explosion-')||['arrow-hit','shield-block','glass-break','frost-shatter'].includes(a.id))return 'hit';
+        return {jump:'jump','double-jump':'jump',land:'land',respawn:'respawn',reload:'reload','water-splash':'splash',pickup:'pickup','power-up':'pickup',victory:'win',defeat:'lose'}[a.id]||'interact';
     }
     function mountPresentation(state,host,pack,asset,packs) {
         const {esc,t}=state.context,abort=new AbortController();let disposed=false,fx,engine,renderer,frame=0,last=0,playing=true,visible=true,invalidate=()=>{},observer,visibility,mesh,owned=[],cleanupEngine=()=>{};
@@ -739,9 +778,10 @@
             dimension.closest('label').hidden=true;host.querySelector('[data-fx-quality]').closest('label').hidden=true;stage.style.cssText+=';display:grid;place-items:center';
             const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.loop=asset.loop;audio.src=state.api.assetPackFileURL(pack.id,asset.files[0].file);stage.append(audio);
             audio.onerror=()=>{if(!disposed)status.textContent=t('game_maker.assets_load_failed')};
-            const label=document.createElement('label');label.textContent=t('game_maker.sound_event');const select=document.createElement('select');for(const id of ['step','jump','land','shot','reload','hit','pickup','win','lose','splash','interact','engine','ui','ambient'])select.add(new Option(t('game_maker.sound_event_'+id),id));select.value=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id)?.event||soundEvent(asset);label.append(select);host.querySelector('[data-fx-parameters]').append(label);select.onchange=()=>{const binding=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id);if(binding)binding.event=select.value};
+            const label=document.createElement('label');label.textContent=t('game_maker.sound_event');const select=document.createElement('select');for(const id of ['step','jump','land','shot','reload','hit','respawn','pickup','win','lose','splash','interact','engine','ui','ambient'])select.add(new Option(t('game_maker.sound_event_'+id),id));select.value=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id)?.event||soundEvent(asset);label.append(select);host.querySelector('[data-fx-parameters]').append(label);select.onchange=()=>{const binding=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id);if(binding)binding.event=select.value};
             host.querySelector('[data-fx-play]').onclick=()=>audio.play().catch(e=>{const message=reportedError(state,e);if(message)status.textContent=message});host.querySelector('[data-fx-pause]').onclick=()=>audio.pause();
-            status.textContent=`WAV · 48 kHz · PCM 16 · ${asset.duration.toFixed(1)} s · ${asset.provenance?.license||'MIT'}`;
+            const duration=asset.duration<1 ? Math.round(asset.duration*1000)+' ms' : asset.duration.toFixed(1)+' s';
+            status.textContent=`WAV · 48 kHz · PCM 16 · ${duration} · ${asset.provenance?.license||'MIT'}`;
             document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.pause()},{signal:abort.signal});visibility=new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)audio.pause()});visibility.observe(stage);
             return()=>{disposed=true;abort.abort();visibility.disconnect();audio.pause();audio.removeAttribute('src');audio.load()};
         }

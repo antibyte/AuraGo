@@ -14,6 +14,7 @@ import (
 const EffectsPackID = "aurago-effects"
 const SoundsPackID = "aurago-sounds"
 const PresentationVersion = "1.0.0"
+const soundsPackVersion = "1.1.0"
 
 const presentationSoundEvents = "step jump land shot reload hit damage death respawn pickup win lose splash interact engine ui ambient"
 
@@ -73,6 +74,15 @@ type PresentationManifest struct {
 }
 
 func presentationPack(id string) bool { return id == EffectsPackID || id == SoundsPackID }
+
+// Audio content can change without changing the plan schema or effect pack.
+func presentationPackVersion(id string) string {
+	if id == SoundsPackID {
+		return soundsPackVersion
+	}
+	return PresentationVersion
+}
+
 func readPresentationPack(id string) (PresentationManifest, error) {
 	var m PresentationManifest
 	if !presentationPack(id) {
@@ -85,7 +95,7 @@ func readPresentationPack(id string) (PresentationManifest, error) {
 	if err = json.Unmarshal(data, &m); err != nil {
 		return m, fmt.Errorf("decode presentation catalog: %w", err)
 	}
-	if m.ID != id || m.Version != PresentationVersion {
+	if m.ID != id || m.Version != presentationPackVersion(id) {
 		return m, fmt.Errorf("invalid presentation catalog version")
 	}
 	return m, nil
@@ -139,6 +149,11 @@ func bundledPresentationFile(id, filename string) ([]byte, error) {
 }
 func presentationExample(id, asset string) string {
 	if id == SoundsPackID {
+		if strings.HasPrefix(asset, "ui-") {
+			return fmt.Sprintf(`// Optional interface binding {"event":"ui","sound":%q}
+// Play this cue on the matching UI action after audio unlock.
+presentation.audio.play(%q);`, asset, asset)
+		}
 		return fmt.Sprintf(`// Bind this sound to a gameplay event: {"event":"hit","sound":%q}; supported events: %s.
 // GameScene helper games play bound sounds through this.feedback("hit", object, material);
 // custom games call presentation.audio.play(%q,{position:[x,y,z]}).
@@ -302,7 +317,7 @@ func presentationConfig(p *Presentation) (string, error) {
 	if p == nil {
 		return "null", nil
 	}
-	config := map[string]any{"environment": p.Environment, "effects": effects, "sounds": sounds, "bindings": p.Sounds, "quality": p.Quality, "version": PresentationVersion, "base": "assets/builtin/" + SoundsPackID + "/" + PresentationVersion + "/"}
+	config := map[string]any{"environment": p.Environment, "effects": effects, "sounds": sounds, "bindings": p.Sounds, "quality": p.Quality, "version": PresentationVersion, "base": "assets/builtin/" + SoundsPackID + "/" + soundsPackVersion + "/"}
 	b, err := json.Marshal(config)
 	return string(b), err
 }
@@ -407,7 +422,7 @@ func (s *Service) importPresentation(ctx context.Context, jobID, id string, ids 
 	return s.publishPresentation(ctx, jobID, id, effects, sounds)
 }
 func (s *Service) publishPresentation(ctx context.Context, jobID, id string, effects, sounds []PresentationAsset) (ImportedAssetPack, error) {
-	result := ImportedAssetPack{ID: id, Kind: "effect", Version: PresentationVersion, Manifests: map[string]string{}}
+	result := ImportedAssetPack{ID: id, Kind: "effect", Version: presentationPackVersion(id), Manifests: map[string]string{}}
 	if id == SoundsPackID {
 		result.Kind = "audio"
 	}
@@ -429,7 +444,7 @@ func (s *Service) publishPresentation(ctx context.Context, jobID, id string, eff
 		if err != nil {
 			return result, err
 		}
-		base := group.id + "/" + PresentationVersion + "/"
+		base := group.id + "/" + m.Version + "/"
 		wanted[base+"LICENSE.txt"], err = bundledPresentationFile(group.id, "LICENSE.txt")
 		if err != nil {
 			return result, err
