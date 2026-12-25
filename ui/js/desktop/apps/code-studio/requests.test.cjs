@@ -22,7 +22,7 @@ function globalRequests() {
 }
 
 const REQUEST = /\b(?:apiClient\.(\w+)|gitApi|apiLines|api)\(/;
-const NAMED = /\b(?:ask|requestsOf\([^)]*\)|runWithInstance|runAsyncStep|bind|bindInstance)\(/;
+const NAMED = /\b(?:ask|askSurely|requestsOf\([^)]*\)|runWithInstance|runAsyncStep|bind|bindInstance)\(/;
 const HEAD = /^(\s*)(?:async function\b|(?:const|let) \w+ = async\b|\w+: async\b|.*\basync (?:\([^)]*\)|\w+) => \{$|.*\basync function\s*\()/;
 
 // Requests a function starts after an await, those in a loop with an await (from the second turn on they come after it) and
@@ -181,6 +181,25 @@ test('requestsOf keeps the window and the workspace', async () => {
     studio.instances.delete('b');
     await assert.rejects(other(async () => { sent += 1; }), changed(false));
     assert.equal(sent, 1);
+});
+
+test('the steps of a Git action stay in their repository, and what was done counts', async () => {
+    const a = { windowId: 'a', workspaceId: 'local', gitReview: { of: 'orbit' } };
+    const studio = load([a]);
+    const review = a.gitReview;
+    const ask = studio.runWithInstance(a, () => studio.gitSteps());
+    assert.ok(studio.gitOwnerLive(a, review));
+    // The files are at the server by the time the window shows another repository: that is reported, and nothing more is sent.
+    assert.equal(await ask(async () => { a.gitReview = { of: 'other' }; return 'staged'; }), 'staged');
+    assert.equal(ask.here(), false);
+    let sent = 0;
+    await assert.rejects(ask(async () => { sent += 1; }), changed(false));
+    assert.equal(sent, 0);
+    assert.equal(studio.gitOwnerLive(a, review), false);
+    a.gitReview = review;
+    assert.ok(ask.here());
+    studio.instances.delete('a');
+    assert.equal(studio.gitOwnerLive(a, review), false);
 });
 
 test('a request without a window is reported, and with two windows it is not sent', () => {
