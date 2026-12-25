@@ -2,6 +2,7 @@
     // question before a program ends. For everybody:
     //   activeDebugPrograms() -> [program]   those of this window that have not ended
     //   debugIsOn() -> bool                  the one with the controls has not ended. The keys belong to the debugger then
+    //   debugHasKeys() -> bool               that, or a start is being prepared. For takesKey of a command
     //   debugWaitText() -> text              why it cannot go on or step at this moment, '' when it stands still
     //   debugPlace(frame) -> text            'store.go:46', '' when nobody knows the file
     // Commands of a view are registered in its own file. The menus of all are in commands.js.
@@ -15,9 +16,11 @@
         return !!program && !DEBUG_OVER.includes(program.state);
     }
 
+    function debugHasKeys() { return debugIsOn() || debugIsPreparing(); }
+
     function debugWaitText() {
-        if (!debugIsOn()) return tr('codeStudio.debugNothing', 'Nothing is being debugged');
-        const { state: now, pausing } = debugProgram();
+        if (!debugHasKeys()) return tr('codeStudio.debugNothing', 'Nothing is being debugged');
+        const { state: now, pausing } = debugIsOn() ? debugProgram() : {};
         if (now === 'paused') return '';
         if (now === 'ending') return tr('codeStudio.debugEnding', 'The program is ending');
         if (now !== 'running') return tr('codeStudio.debugStarting', 'The program is still starting');
@@ -25,9 +28,9 @@
     }
 
     function debugPlace(frame) {
-        const source = frame && frame.source || {};
-        const name = baseName(String(frame && frame.path || source.path || source.name || ''));
-        return name ? `${name}:${frame.line}` : '';
+        const { path = '', source, line } = frame || {};
+        const file = String(path || source && (source.path || source.name) || '');
+        return file ? `${baseName(file)}:${line}` : '';
     }
 
     const debugCan = what => debugIsOn() && debugProgram().can[what];
@@ -35,20 +38,21 @@
     // F11 is the size of the window and F10 a menu of the browser: only a program that is debugged takes them.
     registerStudioCommands('debug', [
         ['debug-continue', () => (debugCan('pause') ? tr('codeStudio.debugPause', 'Pause') : tr('codeStudio.debugContinue', 'Continue')), {
-            icon: 'continue', shortcut: 'F5', takesKey: () => debugIsOn(), why: () => debugWaitText(), when: () => debugCan('pause') || debugCan('resume'),
+            icon: 'continue', shortcut: 'F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('pause') || debugCan('resume'),
             run: () => (debugCan('pause') ? debugProgram().pause() : debugProgram().resume())
         }],
         ['debug-over', () => tr('codeStudio.debugStepOver', 'Step over'), {
-            icon: 'step-over', shortcut: 'F10', repeats: true, takesKey: () => debugIsOn(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
+            icon: 'step-over', shortcut: 'F10', repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
         }],
         ['debug-into', () => tr('codeStudio.debugStepInto', 'Step into'), {
-            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: true, takesKey: () => debugIsOn(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
+            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
         }],
         ['debug-out', () => tr('codeStudio.debugStepOut', 'Step out'), {
-            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugIsOn(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
+            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
         }],
-        ['debug-stop', () => (debugIsOn() ? tr('codeStudio.debugStopNamed', 'Stop debugging: {{name}}', { name: debugProgram().label }) : tr('codeStudio.debugStop', 'Stop debugging')), {
-            icon: 'stop', shortcut: 'Shift+F5', takesKey: () => debugIsOn(), why: () => debugWaitText(), when: () => debugCan('stop'), run: () => debugProgram().stop()
+        ['debug-stop', () => (debugHasKeys() ? tr('codeStudio.debugStopNamed', 'Stop debugging: {{name}}', { name: (state.debugPreparing || debugProgram()).label }) : tr('codeStudio.debugStop', 'Stop debugging')), {
+            icon: 'stop', shortcut: 'Shift+F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugIsPreparing() || debugCan('stop'),
+            run: () => (debugIsPreparing() ? callOffDebug() : debugProgram().stop())
         }]
     ]);
 
@@ -65,7 +69,7 @@
     function renderDeckDebug(group, ready) {
         const button = group.querySelector('[data-action="debug"]');
         button.disabled = !ready || !commandAvailable('debug-start');
-        button.classList.toggle('is-active', debugIsOn());
+        button.classList.toggle('is-active', debugHasKeys());
         setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), button.disabled && ready ? knownReason('debug-start') : ''].filter(Boolean).join('\n'), 'debug-start'));
         setAttribute(button, 'aria-label', commandLabel('debug-start'));
     }

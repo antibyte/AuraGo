@@ -1,0 +1,106 @@
+# Code Studio: the debugger
+
+Part of `AGENTS.md` in this folder; its rules hold here too. The server's side is a bridge to the debug adapters, see
+`internal/server/AGENTS.md` (Code Studio). What the adapters really do stands in `ui/testdata/code-studio-debug/README.md`.
+
+## Parts
+
+Each head comment names what the part offers to others. Models have no DOM and are tested with Node.
+
+- The client. `dap-wire.js` - what was asked and whether an answer still counts. `dap-adapters.js` - what differs between Delve,
+  debugpy and js-debug. `dap-breakpoints.js` - what a session was told and made of it. `dap-items.js` - frames, scopes and values
+  for the views. `dap-stops.js`, `dap-state.js` - the state machine of one program with all its sessions. All of these are pure.
+  `dap-session.js` is one WebSocket, `debug-program.js` the programs of a window: the only way to the client for every other part.
+- `debug-ends.js` - Every way a program can end, its sentence and what helps next.
+- `debug-store-model.js`, `debug-store.js` - Breakpoints, watch expressions and choices of a workspace, locked in the browser.
+- `debug-commands.js` - Keys, the bug in the title bar, the word in the status bar, the question before a program ends.
+- `debug-start.js` - What is debugged, and the only caller of `startDebugProgram()`. `debug-launch.js`, `debug-launch-tests.js`,
+  `debug-shell-line.js` say with which configuration. `debug-missing.js` - a debugger that is not installed.
+- `breakpoint-model.js`, `breakpoints.js`, `breakpoint-edit.js`, `breakpoints-list.js` - Breakpoints in the text, their row, their list.
+- `debug-view.js` with `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js` - The view on the left.
+- `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js` - In the editor.
+- `debug-console*.js`, `debug-ansi.js`, `debug-explain.js` - The console, and what Aura gets to see of a stop.
+
+A part that is not finished answers with `sayNotAvailable()`, and its commands are grey with "Not available yet".
+
+## Contracts
+
+### A program
+
+- Nothing starts that the user has not started. 1012, a lost connection, a reload and another tab start nothing; a second start of
+  the same file while the first is on its way does nothing. Verify `debug-program.test.cjs`, `TestCodeStudioDebugKeysBrowser`.
+- What is waited for before a start (saving, the project of the file, a question) goes through `prepareDebug()`. The keys belong to the
+  debugger from then on, or F5 would start the program beside it, and Shift+F5 calls the start off. After every wait
+  `stillMayRun()` is asked again.
+- A program belongs to its window. It ends with it, with the workspace and with the page, and `registerCloseGuard('debug')` asks before.
+  A restart goes through `respawn`: it saves and asks like the first start, and begins only when the old program has gone.
+- While nothing is debugged there is no socket, no timer and no request, and a key in the editor costs nothing.
+- The state comes from `debugProgram()`, the news from `debug-state` with `{ program, change }`. `program` is null for `store`.
+  Output is not on the bus: `program.onOutput(fn)`.
+- `stopped.frame` is null until the frames have come, a moment after `stop`. A view waits for `focus`.
+- A step is `resume` with `program.stepping` set and `stop` a few milliseconds later. A view leaves its line and its values where they
+  are, dims them after 200 ms and puts the new ones in their place. Only `resume` without a step, and `end`, take them away.
+- A question never rejects: `{ ok, value }` or `{ ok: false, why, text, code }`. `old` is no error: the program has gone on, so the
+  answer is dropped without a word. An item (`frame`, scope, value) is good until the next stop, never keep one longer.
+- Thread 0 exists (js-debug), and so does a line 0 (unknown). Compare with `undefined`, never with "falsy".
+
+### Keys
+
+- F5 and Shift+F5 are shared with the run commands, F10 and F11 with the browser and the desktop. A command with `takesKey: () =>
+  debugHasKeys()` gets its key only then, also while it cannot run; without it the key goes on to the desktop.
+- What a held key still sends when its program has ended belongs to nobody (`state.takenKey` in `shortcuts.js`). Without that a held F5
+  would start the program anew.
+
+### Breakpoints
+
+- `debugStore()` is in memory and the same object until something changes, so a comparison with `===` is enough.
+  `changeDebugStore(fn)` returns '' or why it was not kept. `known` is false until the browser has been read, `kept` false when nothing
+  is kept: say that once, and go on.
+- The adapter gets lines, conditions and log texts, never an id. What it made of one is `program.breakpoint(id)`; its `message` is the text
+  of the adapter and stands small below a sentence of ours.
+- A breakpoint that is taken away and set again on its line has a new id and the same request, and js-debug answers that with nothing.
+  `dap-breakpoints.js` takes over what is known (`takeOver`). A new state of a breakpoint belongs there, not into a view.
+- There are two texts while a program is debugged: the one it was started with and the one on the screen. `debugLineOnScreen(path, line)`
+  and `debugLineAtStart(path, line)` in `breakpoints.js` are the only way between them; 0 is "nobody can know", and nothing is drawn.
+- What an adapter cannot do is not sent (`unable`): it would stop every time.
+
+### What is not ours
+
+- Names, values, messages, paths and output are text of a stranger: `textContent`, never a title of the desktop, a notice, a log or a
+  prompt that nobody has seen. Conditions, log texts and watch expressions are code of the user: they are kept locked
+  (`sealing.js`), never in the project, and nothing of a project may write one.
+- A path of a frame never goes through `normalizeCodeStudioPath()`. `workspaceFileOf()` decides whether it is a file of the workspace,
+  and `frame.path` is its answer. For everything else there is `program.source(frame)`.
+- Looking at a value can run code: a getter or a proxy in Node, a property or `__repr__` in Python. So nothing is asked that nobody
+  sees, a hover asks only for names and member paths and only after the pointer has rested, and `evaluate` with `repl` runs only what
+  the user has sent with Enter.
+- The adapter runs in the workspace. Whoever can start programs there can reach its port on the same computer (js-debug has no login).
+  When something of a session is left behind, the bridge says `debugger_leftovers`; `debugNoticeText()` has the sentence.
+
+## Who fills what
+
+| Package | Files | Hooks that wait for it |
+| --- | --- | --- |
+| D1 start | `debug-start.js`, `debug-launch*.js`, `debug-shell-line.js`, `debug-missing.js` | `canDebug`, `debugEntry`, `debugTest`, `debugAgain` |
+| D2 breakpoints | `breakpoint*.js`, `code-studio-breakpoints.css` | `toggleBreakpoint`, `runToLine`, `editBreakpoint`, the two line functions, `mountBreakpointList` |
+| D3 view | `debug-view.js`, `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `code-studio-debug.css` | `renderVariableTree`, `addWatch`, `showDebug` |
+| D4 editor | `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js`, `code-studio-debug-editor.css` | `revealFrame`, `debugValueRows` |
+| D5 console | `debug-console*.js`, `debug-ansi.js`, `debug-explain.js`, `code-studio-debug-console.css` | `debugLog`, `explainStop`, `program.note` and the notices |
+
+Nobody changes `dap-*.js`, `debug-program.js`, `debug-store*.js` or `debug-commands.js` for a view: what is missing there is added
+there, with a test.
+
+## Colours
+
+`--cs-breakpoint`, `--cs-stop-line`, `--cs-frame-line` and `--cs-changed` in `code-studio-base.css` are measured in every theme and both
+looks. Code on `--cs-stop-line` keeps 4.5:1, therefore it is a bright yellow in light themes and not the amber of the warnings, and
+comments on it take `--cs-soft`.
+
+## Verification
+
+- `node --test ui/js/desktop/apps/code-studio/dap-*.test.cjs ui/js/desktop/apps/code-studio/debug-*.test.cjs`. `debug-shell.fixture.cjs`
+  is a window without a browser, `dap-replay.fixture.cjs` plays the recordings and calls everything a misfit that no recording fits.
+- `go test ./ui -run '(?i)(CodeStudioDebug|FakeCodeStudioDAP)' -count=1`, with `AURAGO_RUN_BROWSER_SMOKE=1` in the browser
+  (`newCodeStudioDebug(t, recording)`). `code_studio_debug_contract_test.go` compares codes and limits with the server.
+- A recording is right only for the versions it was made with. A new version of an adapter is recorded anew
+  (`TestCodeStudioDAPRecord` in `internal/server`), and the client is tried against the real bridge.

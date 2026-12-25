@@ -6,9 +6,13 @@
     //   debugTest(scope, { stopAt })                           started; the reason has been said then
     //   debugCurrentFile({ stopAt })
     //   debugAgain()                                           what was debugged last
+    //   prepareDebug(label, async () => plan) -> plan          around everything that has to be waited for before a start. null
+    //                                                          when it was called off or another start is on its way
+    //   debugIsPreparing() -> bool                             callOffDebug() ends it
     // stopAt as for startDebugProgram().
 
     const DEBUG_LAUNCH = window.CodeStudioDebugLaunch;
+    const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
 
     function debugPlanOf(tab) {
         const project = projectOfPath(tab.path);
@@ -48,11 +52,34 @@
         const ask = requestsOf(instance);
         const { path } = tab;
         return onceOnTheWay('debug:' + path, async () => {
-            const plan = await debugPlanFor(instance, ask, path);
+            const plan = await prepareDebug(baseName(path), () => debugPlanFor(instance, ask, path));
             if (!plan) return null;
             const respawn = () => debugPlanFor(instance, ask, path);
             return runWithInstance(instance, () => startDebugProgram({ ...plan, adapter, stopAt, label: RUNS.cleanLabel(baseName(path)), entryKey: 'file:' + codeStudioDesktopPath(path), respawn }));
         });
+    }
+
+    // Until the file is saved and its project is known there is no program yet. The keys belong to the debugger all the same,
+    // or F5 would start the program beside it, and stop calls the start off.
+    function debugIsPreparing() { return !!state.debugPreparing; }
+
+    function callOffDebug() { state.debugPreparing.off = true; }
+
+    async function prepareDebug(label, prepare) {
+        const instance = state;
+        if (instance.debugPreparing) return null;
+        const own = { label, off: false };
+        const tell = now => {
+            instance.debugPreparing = now;
+            if (isLiveInstance(instance)) runWithInstance(instance, () => { renderDeckState(); renderWindowMenus(); });
+        };
+        tell(own);
+        try {
+            const plan = await prepare();
+            return own.off ? null : plan;
+        } finally {
+            tell(null);
+        }
     }
 
     // Saves and looks again: what is on the screen is what gets started, at the first start and at every other one.
@@ -70,10 +97,20 @@
         return launch ? { cwd, launch } : null;
     }
 
-    // The folder of a program is that of its project. Right after the start of the page only those near the root are known.
-    function projectIsKnown(path) {
-        if (!projectsAreRead()) return refreshProjects({ wait: true });
-        return projectOfPath(path) ? null : projectBook().loading;
+    // The folder of a program is that of its project. Right after the start of the page only those near the root are known, so
+    // while the names are being read a nearer one may still come, unless it is in the very folder of the file.
+    async function projectIsKnown(path) {
+        const project = projectOfPath(path);
+        const reading = !projectsAreRead() ? refreshProjects({ wait: true }) : project && projectPath(project.dir) === parentPath(path) ? null : projectBook().loading;
+        if (!reading) return;
+        const instance = state;
+        const text = tr('codeStudio.debugProjectsRead', 'Looking for the project of the file first …');
+        const note = setTimeout(bindInstance(instance, () => flashStatus(text, PROJECTS_NOTE_MS)), 300);
+        await reading;
+        clearTimeout(note);
+        if (instance.statusMessage !== text || !isLiveInstance(instance)) return;
+        instance.statusMessage = '';
+        runWithInstance(instance, () => renderStatus());
     }
 
     async function debugTest() {

@@ -43,6 +43,6 @@
             run: () => editBreakpoint(activeTab().path, codeStudioCursor().line, 'condition')
         }],
         ['debug-cursor', () => tr('codeStudio.debugToCursor', 'Run to the cursor'), {
-            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugIsOn(), why: () => debugWaitText() || notAvailable(), when: () => false, run: () => runToLine(activeTab().path, codeStudioCursor().line)
+            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugHasKeys(), why: () => debugWaitText() || notAvailable(), when: () => false, run: () => runToLine(activeTab().path, codeStudioCursor().line)
         }]
     ]);
