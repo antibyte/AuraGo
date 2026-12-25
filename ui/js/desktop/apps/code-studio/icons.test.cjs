@@ -81,10 +81,12 @@ test('every icon name in the parts of the studio exists', () => {
 test('names that come from data are of a known kind', () => {
     // Add a line only when all values of the new expression are checked: here, or as "icon:" in the test above.
     const allowed = new Set(['', 'true', 'name', 'icon', 'confirmIcon', 'item.icon', 'entry.icon', 'view.icon', 'command.icon', 'action.icon', 'problem.severity', 'read(item.icon)',
-        'commandTable.get(id).icon', 'sign', 'PROBLEM_KINDS[problem.severity].icon', 'device.icon', 'PREVIEW_DEVICES[id].icon', 'part.icon', 'icons[name]', 'section.icon', 'look.icon']);
+        'commandTable.get(id).icon', 'sign', 'PROBLEM_KINDS[problem.severity].icon', 'device.icon', 'PREVIEW_DEVICES[id].icon', 'part.icon', 'icons[name]', 'section.icon', 'look.icon',
+        'kind', 'course.kind']);
     const found = parts.flatMap(part => namesIn(code(part)).computed.map(text => text.replace(/^.*\? '' : |\s*\|\|\s*''$|^''$/g, '')).filter(text => !allowed.has(text)).map(text => `${part}: ${text}`));
     assert.deepEqual(found, []);
     ['error', 'warning', 'info', 'hint', 'run', 'terminal'].forEach(severity => assert.ok(known(severity), severity));
+    ['merge', 'rebase', 'cherry-pick', 'revert'].forEach(kind => assert.ok(known(kind), kind)); // git-operation-model.js KINDS
     ['left', 'bottom', 'right'].forEach(dock => assert.ok(known('panel-' + dock), dock));
 });
 

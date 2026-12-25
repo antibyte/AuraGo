@@ -41,6 +41,12 @@
 .cs-git-note-head > .cs-iconbtn { margin: -2px -5px -2px 0; }
 .cs-git-note-detail { margin: 3px 0 0 22px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; overflow-wrap: anywhere; }
 .cs-git-note-output { max-height: 132px; margin: 7px 0 0; padding: 7px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); color: var(--cs-soft); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-note-files { margin: 6px 0 0 14px; padding: 0; list-style: none; }
+.cs-git-note-file { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; min-height: 24px; padding: 2px 8px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-text); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
+.cs-git-note-file:hover { background: var(--cs-raise-3); }
+.cs-git-note-file > .cs-row-label { flex: 0 1 auto; }
+.cs-git-note-file > small { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.cs-git-note-more { padding: 2px 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
 

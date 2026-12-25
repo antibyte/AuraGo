@@ -209,19 +209,6 @@
         return null;
     }
 
-    // Keeps the commits that belong to a branch: from its label down along the parents. frontier is what a page hands to the
-    // next one, the parents that are still to come. Without one nothing of the branch has been seen.
-    function keepBranch(commits, name, frontier) {
-        const waiting = new Set(frontier || []);
-        const kept = commits.filter(commit => {
-            const tip = (commit.refs || []).some(ref => (ref.type === 'branch' || ref.type === 'remote') && ref.name === name);
-            if (!waiting.delete(commit.hash) && !tip) return false;
-            (commit.parents || []).forEach(parent => waiting.add(parent));
-            return true;
-        });
-        return { kept, frontier: Array.from(waiting) };
-    }
-
     // The drawing of the rows from..to as paths, one for each colour, so that a browser has a few elements to deal with instead
     // of some for every row. The list has `above` rows (0 or 1) for the open changes before the commits.
     //   at(index) => a row of layoutGraph, or null     line: see pendingLine     head: the hash of the current commit
@@ -258,5 +245,5 @@
         return { lines, dots, current, pending };
     }
 
-    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, remoteWith, keepBranch, flowMessage };
+    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, remoteWith, flowMessage };
 });

@@ -146,8 +146,10 @@
             keep(at, version.path, version.text, 'restore', version.created_at);
             return json({ status: 'ok', path: version.path, sha: version.sha, size: version.size });
         }
-        if (route === 'exec' && String(body.command).includes('aurago code-studio file index')) {
-            return json({ status: 'ok', output: '//index 1\n//in .\n' + [...at.files.keys()].map(name => '.' + name.slice(W.length)).join('\n') + '\n//end\n', exit_code: 0 });
+        if (route === 'files/list') {
+            const paths = [...at.files.keys()].map(name => name.slice(W.length + 1)).sort();
+            const end = { status: 'ok', path: W, count: paths.length, complete: true, repositories: [''], unreadable: { count: 0, paths: [] }, invalid_names: 0 };
+            return new Response([{ paths }, end].map(line => JSON.stringify(line) + '\n').join(''), { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' } });
         }
         if (route === 'git/repositories') return json({ status: 'ok', repositories: workspace === 'local' ? [{ path: '', branch: 'main', head: hash }] : [], truncated: false });
         if (route === 'git/status') return json({ status: 'ok', is_repo: workspace === 'local', branch: 'main', changes: workspace === 'local' ? lab.changes : [], tracking: { remotes: [], upstream: '', ahead: 0, behind: 0 },

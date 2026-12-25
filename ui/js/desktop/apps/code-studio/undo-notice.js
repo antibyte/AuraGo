@@ -104,14 +104,17 @@
         return count > shown ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(count - shown) }) : names;
     }
 
+    // Does the local history take what is thrown away now? It can be switched off. Without a quick answer nothing is promised.
+    function historyKeeps(path) {
+        return Promise.race([apiClient.historyEnabled(path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
+    }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
         if (comesBack === 'none') return never;
         const probe = items.find(item => window.CodeStudioUndoModel.canComeBack(item)) || items[0];
-        // The history can be switched off. Without a quick answer nothing is promised.
-        const enabled = await Promise.race([apiClient.historyEnabled(probe.path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
-        if (!enabled) return never;
+        if (!await historyKeeps(probe.path)) return never;
         if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
         if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });

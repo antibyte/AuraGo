@@ -12,30 +12,23 @@
     // options:
     //   seed     the commit of the left lane
     //   plain    the commits have gaps, as in a search: they get no lanes
-    //   branch   only the commits of this branch
-    //   members  only these commits (a Set of hashes)
     // The list is as long as what was read so far; at(index) answers { hash, commit, row }, or null for a row that was let go.
-    function createHistoryPages({ seed = '', plain = false, branch = '', members = null } = {}) {
+    function createHistoryPages({ seed = '', plain = false } = {}) {
         const pages = [];
         const places = new Map(); // hash -> index, for the rows that are there
         let carry = plain ? null : GRAPH.startCarry(seed);
-        let frontier = [];
         let length = 0;
         let more = true;
         let next = 0;
 
         // The rows of an answer, from the state in which its page began.
         function lay(commits, begin) {
-            let list = commits;
-            let left = begin.frontier;
-            if (branch) ({ kept: list, frontier: left } = GRAPH.keepBranch(commits, branch, begin.frontier));
-            if (members) list = list.filter(commit => members.has(commit.hash));
             // A commit whose hash was searched for comes first, and can come again where it belongs.
             const lead = plain && begin.start ? pages[0].first : '';
-            if (lead) list = list.filter(commit => commit.hash !== lead);
-            if (plain) return { rows: list.map(commit => ({ hash: commit.hash, commit, row: null })), carry: null, frontier: left };
+            const list = lead ? commits.filter(commit => commit.hash !== lead) : commits;
+            if (plain) return { rows: list.map(commit => ({ hash: commit.hash, commit, row: null })), carry: null };
             const laid = GRAPH.layoutGraph(list, { carry: begin.carry });
-            return { rows: list.map((commit, index) => ({ hash: commit.hash, commit, row: laid.rows[index] })), carry: laid.carry, frontier: left, width: laid.width };
+            return { rows: list.map((commit, index) => ({ hash: commit.hash, commit, row: laid.rows[index] })), carry: laid.carry, width: laid.width };
         }
 
         function pageAt(index) {
@@ -60,10 +53,10 @@
 
             // answer: { commits, more, next_skip } for what begins at .next. asked: how many were asked for.
             append(answer, asked) {
-                const page = { skip: next, asked, start: length, carry, frontier };
+                const page = { skip: next, asked, start: length, carry };
                 const laid = lay(answer.commits, page);
                 Object.assign(page, { rows: laid.rows, count: laid.rows.length, width: laid.width || 0, first: laid.rows.length ? laid.rows[0].hash : '' });
-                ({ carry, frontier } = laid);
+                ({ carry } = laid);
                 // An empty page is only worth remembering for what it hands on.
                 if (page.count) pages.push(page);
                 length += page.count;

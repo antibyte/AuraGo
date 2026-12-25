@@ -32,6 +32,8 @@
     const lab = window.lab = {
         commits, refs, at, branch: 'feature/map', failFrom: 0, sent: [], remotes: [{ name: 'origin', url: 'https://example.com/orbit.git', push_url: '', redacted: false }],
         changes: [{ path: 'internal/store.go', index: 'M', worktree: ' ' }, { path: 'docs/guide.md', index: ' ', worktree: 'M' }],
+        // A clone without its older commits, and what a merge, a rebase or a cherry-pick comes to: one entry for each request.
+        shallow: false, outcomes: [], operation: null,
         head: () => refs.find(ref => ref.name === lab.branch).hash,
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
         // Also counts what is only there for a moment, so nothing has to be caught in time.
@@ -71,13 +73,16 @@
         const [limit, skip, text, author, path] = [number('limit') || 200, number('skip'), (query.get('q') || '').toLowerCase(), (query.get('author') || '').toLowerCase(), query.get('path')];
         if (skip > 20000) return refuse(400, 'git_graph_end');
         if (lab.failFrom && skip >= lab.failFrom) return refuse(504, 'git_timeout');
-        const members = query.get('scope') === 'head' || path ? reachable(lab.head()) : null;
+        const branch = query.get('branch'), named = refs.find(ref => (ref.type === 'branch' || ref.type === 'remote') && ref.name === branch);
+        if (branch && query.get('scope')) return refuse(400, 'invalid_scope');
+        if (branch && !named) return refuse(404, 'git_branch_not_found');
+        const members = named ? reachable(named.hash) : query.get('scope') === 'head' || path ? reachable(lab.head()) : null;
         const list = commits.filter((commit, index) => (!members || members.has(commit.hash)) && (!path || index % 100 === 0)
             && (`${commit.subject}\n${commit.body}`.toLowerCase().includes(text) || commit.hash.startsWith(text)) && commit.author.toLowerCase().includes(author));
         const page = list.slice(skip, skip + Math.min(limit, 500)).map(({ body: _body, ...commit }) => ({ ...commit, refs: refsOf(commit.hash), ...(path && { path }) }));
         return json({
             status: 'ok', commits: page, head: lab.head(), branch: lab.branch, default_hash: members ? lab.head() : refs.find(ref => ref.name === 'main').hash,
-            revision: revision(), more: list.length > skip + page.length, next_skip: skip + page.length, refs_truncated: false
+            revision: revision(), more: list.length > skip + page.length, next_skip: skip + page.length, refs_truncated: false, shallow: lab.shallow
         });
     }
 
@@ -105,6 +110,42 @@
             : json({ status: 'ok', head: hash, message: old.body ? `${old.subject}\n\n${old.body}` : old.subject });
     }
 
+    const listed = paths => ({ count: paths.length, paths });
+    // One step of a merge, rebase, cherry-pick or revert. It is done unless the test says otherwise.
+    function operate(body) {
+        const { kind, action } = body, previous = lab.head();
+        if (action === 'start' ? lab.operation : !lab.operation) return refuse(409, action === 'start' ? 'git_operation_running' : 'git_operation_missing');
+        if (body.head !== previous) return refuse(409, 'git_head_changed');
+        const source = commits.find(commit => commit.hash === (body.hash || (refs.find(ref => ref.name === body.ref) || {}).hash));
+        if (action === 'start' && !source) return refuse(404, 'git_ref_not_found');
+        if (source && source.parents.length > 1 && !body.parent && (kind === 'cherry-pick' || kind === 'revert')) return refuse(409, 'git_parent_required');
+        const outcome = action === 'start' || action === 'continue' ? lab.outcomes.shift() || {} : {};
+        if (outcome.refuse) return json({ error: 'refused: ' + outcome.refuse, code: outcome.refuse, ...outcome.more }, outcome.status || 409);
+        const answer = more => json({ status: 'ok', kind, action, result: 'done', previous, operation: '', head: lab.head(), branch: lab.branch, step: 0, steps: 0, conflicts: listed([]), kept: [], not_kept: { count: 0, paths: [] }, ...more });
+        if (outcome.conflicts) {
+            lab.operation = { kind, source, clean: lab.changes };
+            lab.changes = outcome.conflicts.map(path => ({ path, index: 'U', worktree: 'U' }));
+            return answer({ result: 'conflicts', operation: kind, conflicts: listed(outcome.conflicts) });
+        }
+        if (outcome.nothing) return answer({ result: 'nothing' });
+        const from = source || lab.operation.source;
+        if (lab.operation) lab.changes = lab.operation.clean;
+        lab.operation = null;
+        if (action === 'abort') return answer({ kept: outcome.kept || [] });
+        if (action !== 'skip') lab.commitElsewhere({ merge: `Merge ${body.ref}`, revert: `Revert "${from.subject}"` }[kind] || from.subject);
+        return answer();
+    }
+    // What is running, and how far the named branch is from here.
+    function operationNow(query) {
+        const running = lab.operation, ref = refs.find(item => item.name === query.get('ref'));
+        const own = reachable(lab.head()), other = ref ? reachable(ref.hash) : new Set();
+        return json({
+            status: 'ok', operation: running ? running.kind : '', head: lab.head(), branch: lab.branch, step: 0, steps: 0, commit: running ? running.source.hash : '', message: running ? running.source.subject : '',
+            conflicts: listed(lab.changes.filter(item => item.index === 'U').map(item => item.path)),
+            ...(ref && { target: { hash: ref.hash, ahead: [...own].filter(hash => !other.has(hash)).length, behind: [...other].filter(hash => !own.has(hash)).length, remote_contains: published() } })
+        });
+    }
+
     function tag(body) {
         const known = refs.findIndex(ref => ref.type === 'tag' && ref.name === body.name);
         if (body.action === 'create') {
@@ -122,7 +163,21 @@
         const method = options.method || 'GET';
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : {};
         lab.sent.push({ method, route, body, query: target.searchParams });
-        if (route === 'exec' && (body.args || body.command || []).includes('--is-shallow-repository')) return json({ status: 'ok', exit_code: 0, output: 'false\n' });
+        const gate = lab.hold;
+        if (gate && gate.method === method && gate.route === route) {
+            lab.hold = null;
+            gate.reached = true;
+            await gate.open;
+        }
+        if (route === 'git/branch' && method === 'GET') {
+            const named = type => refs.filter(ref => ref.type === type).map(ref => (type === 'remote' ? 'remotes/' : '') + ref.name).sort();
+            return json({ status: 'ok', current: lab.branch, branches: [...named('branch'), ...named('remote')] });
+        }
+        if (route === 'git/operation') return method === 'POST' ? operate(body) : operationNow(target.searchParams);
+        if (route === 'git/fetch') {
+            if (body.unshallow) lab.shallow = false;
+            return json({ status: 'ok', remote: 'origin', shallow: lab.shallow });
+        }
         if (route === 'git/repositories') return json({ status: 'ok', repositories: [{ path: '', branch: lab.branch, head: lab.head() }], truncated: false });
         if (route === 'git/status') return status();
         if (route === 'git/stash') return json({ status: 'ok', stashes: [] });

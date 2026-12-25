@@ -17,8 +17,8 @@
 
     function newGitHistory() {
         return {
-            pages: null, revision: '', head: '', branch: '', line: null, limited: false, shallow: null, // what was read
-            loaded: '', looked: 0, loading: false, error: '', request: null, looking: '', authors: new Map(),
+            pages: null, revision: '', head: '', branch: '', line: null, limited: false, shallow: false, // what was read
+            loaded: '', looked: 0, loading: false, error: '', gone: false, request: null, looking: '', authors: new Map(),
             filter: newGitHistoryFilter(), barOpen: false,
             selected: '', detailsOpen: false, commits: new Map() // git-history-details.js
         };
@@ -50,10 +50,15 @@
     function gitHistoryActions() {
         const { history } = state.gitReview;
         if (state.gitIsRepo !== true || !history.head) return [];
+        const chosen = gitChosenRows().length;
         return [
+            chosen > 1 && {
+                id: 'history-chosen', icon: 'check', menu: true, text: countedText('codeStudio.gitCommitsChosen', ['1 commit', '', '{{count}} commits'], chosen), title: tr('codeStudio.gitChosenMenu', 'What can be done with the chosen commits'),
+                run: button => openMenu(button, gitManyCommitsMenu, { placement: 'bottom-end', label: button.title })
+            },
             { id: 'history-head', icon: 'reveal', title: tr('codeStudio.gitHistoryToHead', 'Go to the current commit'), run: () => showGitCommitInHistory(state.gitReview.history.head) },
             { id: 'history-search', icon: 'search', title: tr('codeStudio.gitHistoryFilter', 'Search and filter'), active: gitHistoryBarShown(), run: () => toggleGitHistoryBar() }
-        ];
+        ].filter(Boolean);
     }
 
     registerStudioCommands('git', [
@@ -88,7 +93,10 @@
         }), { passive: true });
         state.gitHistoryList = createRowList(rows, {
             scroller, reuse: true, create: createGitCommitRow, update: updateGitCommitRow, activate: openGitHistoryRow, drawn: gitHistoryDrawn,
-            menu: (event, item) => { if (!item.waiting) openMenu(event, item.pending ? gitPendingMenu() : gitCommitMenu(item.commit)); },
+            select: chooseGitCommits, chosen: refreshHeads,
+            menu: (event, item) => {
+                if (!item.waiting) openMenu(event, item.pending ? gitPendingMenu() : state.gitHistoryList.selection(item).length > 1 ? gitManyCommitsMenu() : gitCommitMenu(item.commit));
+            },
             leave: step => { if (step < 0 && gitHistoryBarShown()) shellPart('[data-git-history-filter]').focus(); },
             key: event => {
                 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') toggleGitHistoryBar(true);
@@ -151,9 +159,10 @@
         }
     }
 
-    // Escape goes back one step: out of the filter, out of the details, into the code.
+    // Escape goes back one step: out of the choice of several commits, out of the filter, out of the details, into the code.
     function leaveGitHistory() {
-        if (gitHistoryBarShown()) clearGitHistoryFilter();
+        if (gitChosenRows().length > 1) state.gitHistoryList.clearSelection();
+        else if (gitHistoryBarShown()) clearGitHistoryFilter();
         else if (state.gitReview.history.detailsOpen) closeGitCommitDetails();
         else focusEditor();
     }
@@ -201,7 +210,7 @@
         if (!target.gitHistoryList || !viewIsVisible('git-history') || target.gitIsRepo !== true || !history.pages || history.loading || review.busy || review.syncing) return;
         history.looked = Date.now();
         const answer = await requestsOf(target)(() => apiClient.gitGraph({ limit: 1 })).catch(() => null);
-        if (!answer || !gitOwnerLive(target, review) || history.loading || answer.revision === history.revision) return;
+        if (!answer || !gitOwnerLive(target, review) || history.loading || gitHistoryIsSame(history, answer)) return;
         runWithInstance(target, () => {
             review.historyOld = true;
             refreshGitStatus();
@@ -220,9 +229,11 @@
         const { filter } = history;
         if (clear) Object.assign(history, { pages: null, revision: '', line: null });
         const old = history.pages;
-        const wanted = old && target.gitHistoryList ? Math.min(old.length, (history.sight || 0) + GIT_HISTORY_AHEAD) : 0;
+        // As far as somebody has scrolled, and down to the last chosen commit.
+        const chosen = runWithInstance(target, gitChosenRows).at(-1);
+        const wanted = old && target.gitHistoryList ? Math.min(old.length, Math.max((history.sight || 0) + GIT_HISTORY_AHEAD, chosen ? old.indexOf(chosen.key) + 1 : 0)) : 0;
         const now = gitHistoryState();
-        Object.assign(history, { loading: true, loaded: now, error: '', looked: Date.now() });
+        Object.assign(history, { loading: true, loaded: now, error: '', gone: false, looked: Date.now() });
         review.historyOld = false;
         if (!old) renderGitHistory();
         let pages = null;
@@ -241,35 +252,37 @@
                 }
                 if (!pages) {
                     // The same as before: nothing has to be drawn again.
-                    if (old && answer.revision === history.revision) break;
+                    if (old && gitHistoryIsSame(history, answer)) break;
                     first = answer;
-                    const members = gitHistoryNeedsMembers(filter) ? await readGitBranchMembers(filter.branch, ask, live) : null;
-                    if (!live()) return;
-                    const plain = gitHistoryIsPlain(filter);
-                    const named = gitHistoryNamedBranch(filter);
-                    pages = window.CodeStudioHistoryPages.createHistoryPages({ seed: named ? '' : answer.default_hash, plain, branch: plain ? '' : named, members });
+                    pages = window.CodeStudioHistoryPages.createHistoryPages({ seed: answer.default_hash, plain: gitHistoryIsPlain(filter) });
                 }
                 if (!old) runWithInstance(target, () => noteGitAuthors(answer.commits));
                 pages.append(answer, asked);
-                pages.release(wanted - GIT_HISTORY_MOST, pages.length, GIT_HISTORY_MOST, [history.selected]);
+                pages.release(wanted - GIT_HISTORY_MOST, pages.length, GIT_HISTORY_MOST, runWithInstance(target, gitKeptCommits));
             }
         } catch (err) {
             if (!live()) return;
             if (GIT_MODEL.errorCode(err) === 'git_graph_end' && pages) limited = true;
             else error = runWithInstance(target, () => errorText(err));
+            history.gone = GIT_MODEL.errorCode(err) === 'git_branch_not_found';
         }
         runWithInstance(target, () => {
             Object.assign(history, { loading: false, error, failed: !!error });
             if (error) history.loaded = '';
+            if (history.gone) history.pages = null;
             if (pages && !error) {
-                Object.assign(history, { pages, limited, shallow: null, revision: first.revision, head: first.head, branch: first.branch, refsTruncated: !!first.refs_truncated });
+                Object.assign(history, { pages, limited, shallow: !!first.shallow, revision: first.revision, head: first.head, branch: first.branch, refsTruncated: !!first.refs_truncated });
                 history.line = gitHistoryIsPlain(filter) ? null : GIT_GRAPH.pendingLine(gitHistoryTopRows(pages), first.head);
                 noteGitHead(first, filter);
             }
             renderGitHistory();
             refreshHeads();
-            lookForShallowCopy();
         });
+    }
+
+    // Older commits that were fetched later move no branch, so the revision alone does not tell.
+    function gitHistoryIsSame(history, answer) {
+        return answer.revision === history.revision && !!answer.shallow === history.shallow;
     }
 
     // The lanes of the first rows, down to where a line from the open changes may lead.
@@ -317,7 +330,6 @@
                 noteGitAuthors(answer.commits);
             }
             renderGitHistory();
-            lookForShallowCopy();
         });
     }
 
@@ -331,13 +343,42 @@
         const above = gitPendingShown() ? 1 : 0;
         const [first, end] = [Math.max(0, from - above), Math.max(0, to - above)];
         history.sight = end;
-        const list = state.gitHistoryList;
-        const active = list && list.items.length ? list.items.at(list.active) : null;
-        pages.release(first, end, GIT_HISTORY_KEPT, [history.selected, history.looking, active && active.key]);
+        pages.release(first, end, GIT_HISTORY_KEPT, gitKeptCommits());
         if (history.loading || history.error) return;
         const gap = pages.missing(first, end) || pages.missing(first - GIT_HISTORY_AHEAD, end + GIT_HISTORY_AHEAD);
         if (gap) readGitHistoryPage(gap);
         else if (pages.more && !history.limited && pages.length - end < GIT_HISTORY_AHEAD) readGitHistoryPage();
+    }
+
+    // Their rows stay, however far away they are: the shown one, the one that is looked for, that of the keyboard, the chosen ones.
+    function gitKeptCommits() {
+        const { history } = state.gitReview;
+        const list = state.gitHistoryList;
+        const active = list && list.items.length ? list.items.at(list.active) : null;
+        return [history.selected, history.looking, active && active.key, ...gitChosenRows().map(item => item.key)];
+    }
+
+    /* ---- Several commits at once ---- */
+
+    function gitChosenRows() { return state.gitHistoryList ? state.gitHistoryList.chosen : []; }
+
+    // What Ctrl, Shift or Ctrl+A would choose. The row with the open changes is no commit. A row that has not been read yet
+    // cannot be left out without a word, and more than a cherry-pick takes are of no use.
+    function chooseGitCommits(rows) {
+        const commits = rows.filter(item => !item.pending);
+        if (commits.length > OPERATION.MOST) flashStatus(tr('codeStudio.gitTooManyCommits', 'At most {{count}} commits in one go', { count: formatNumber(OPERATION.MOST) }), 5000);
+        else if (commits.some(item => item.waiting)) flashStatus(tr('codeStudio.gitHistoryReading', 'Reading the commits…'), 3000);
+        else return commits;
+        return null;
+    }
+
+    // What the commands mean: the chosen commits, else the one of the row with the keyboard. Newest first.
+    function gitChosenCommits() {
+        const list = state.gitHistoryList;
+        if (!list || !list.items.length || !viewIsVisible('git-history')) return [];
+        const several = list.chosen;
+        const rows = several.length > 1 ? several : [list.items.at(list.active)];
+        return rows.map(item => item.commit).filter(Boolean);
     }
 
     function retryGitHistory() {
@@ -462,6 +503,8 @@
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }
             };
         }
+        // The branch of the filter is not there any more.
+        if (history.gone) return { kind: 'page', title: history.error, text: '', action: { icon: 'close', label: tr('codeStudio.gitHistoryShowAll', 'Show all commits'), run: clearGitHistoryFilter } };
         if (history.error) return { kind: pages && pages.length ? 'strip' : 'page', failed: true, title: tr('codeStudio.gitHistoryFailed', 'The commits could not be read'), text: history.error, action: again };
         if (!pages || (!pages.length && (history.loading || pages.more))) {
             return { kind: 'page', waiting: gitHistoryFiltered(filter) ? tr('codeStudio.gitHistorySearching', 'Looking through the commits…') : tr('codeStudio.gitHistoryReading', 'Reading the commits…') };
@@ -484,22 +527,8 @@
         return { kind: 'page', title: tr('codeStudio.gitHistoryNothing', 'No commit fits'), text: gitHistoryFilterText(filter), action: clear };
     }
 
-    // A copy can be made without the older commits. Git lists its last ones as if they were the first of the project, so it has
-    // to be asked, once, when the end of the list is known.
-    async function lookForShallowCopy() {
-        const target = state;
-        const review = target.gitReview;
-        const { history } = review;
-        const { pages } = history;
-        if (!pages || !pages.length || pages.more || history.limited || history.error || history.shallow !== null) return;
-        history.shallow = false;
-        const answer = await requestsOf(target)(() => gitCommand(['rev-parse', '--is-shallow-repository'])).catch(() => null);
-        if (!answer || !gitOwnerLive(target, review) || history.pages !== pages || String(answer.output).trim() !== 'true') return;
-        history.shallow = true;
-        runWithInstance(target, renderGitHistoryNote);
-    }
-
-    // The older commits can be fetched.
+    // A copy can be made without the older commits. Git lists its last ones as if they were the first of the project. The others
+    // can be fetched.
     function gitShallowNote() {
         return {
             kind: 'end', text: tr('codeStudio.gitShallow', 'This copy only has the newest commits. The older ones are on the server.'),
@@ -513,5 +542,8 @@
             showGitNote({ tone: 'warning', text: gitPushReason(), detail: tr('codeStudio.gitOfflineHint', 'Allow network access for Code Studio in the settings of AuraGo.') });
             return false;
         }
-        return gitMutation(tr('codeStudio.gitUnshallowing', 'Getting all commits'), () => gitCommand(['fetch', '--unshallow']), () => { state.gitReview.history.revision = ''; });
+        return gitMutation(tr('codeStudio.gitUnshallowing', 'Getting all commits'), () => apiClient.gitFetch({ unshallow: true }), () => {
+            state.gitReview.history.revision = '';
+            flashStatus(tr('codeStudio.gitUnshallowed', 'All commits are here now'), 5000);
+        }, { again: fetchWholeGitHistory });
     }

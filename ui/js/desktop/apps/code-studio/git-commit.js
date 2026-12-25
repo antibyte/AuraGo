@@ -26,11 +26,11 @@
     ]);
 
     function gitCommitReady() {
-        return state.gitIsRepo === true && !['nothing', 'conflicts'].includes(gitCommitPlan().what);
+        return state.gitIsRepo === true && !['nothing', 'conflicts', 'terminal'].includes(gitCommitPlan().what);
     }
 
     function gitCommitReason() {
-        return gitCommitPlan().what === 'conflicts' ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : tr('codeStudio.gitNothing', 'Nothing to commit');
+        return gitCommitButton(gitCommitPlan()).label;
     }
 
     function gitCommitPlan() { return GIT_MODEL.commitPlan(gitChangeGroups(), state.gitReview.operation); }
@@ -144,6 +144,7 @@
         switch (plan.what) {
         case 'conflicts': return { label: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first'), blocked: tr('codeStudio.gitConflictsLeft', 'Files in conflict: {{count}}', count) };
         case 'nothing': return { label: tr('codeStudio.gitNothing', 'Nothing to commit'), blocked: tr('codeStudio.gitClean', 'Everything is committed.') };
+        case 'terminal': return { label: tr('codeStudio.gitFinishTerminal', 'Finish it in the terminal'), blocked: gitOperationTexts(state.gitReview.operation).waits };
         case 'continue': return { label: tr('codeStudio.gitContinueRebase', 'Continue rebase') };
         case 'finish': return { label: gitFinishLabel(state.gitReview.operation) };
         case 'staged':
@@ -167,8 +168,8 @@
         setAttribute(box, 'placeholder', placeholder + (matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ` (${shortcutText('Ctrl+Enter')})`));
         box.readOnly = !canWrite();
         const plan = gitCommitPlan();
-        // A rebase goes on with the messages its commits already have.
-        area.querySelector('[data-git-message-box]').hidden = state.gitReview.operation === 'rebase' && ['conflicts', 'continue'].includes(plan.what);
+        // A rebase goes on with the messages its commits already have, and the banner has its button.
+        area.hidden = state.gitReview.operation === 'rebase' && !state.gitIdentityPrompt;
         const amend = gitAmending();
         const next = amend ? '' : gitNextSync();
         const { label, short, blocked } = amend ? gitAmendButton() : next ? { label: next } : gitCommitButton(plan, gitPreferences().push && gitCanPush());
@@ -186,6 +187,7 @@
         const form = area.querySelector('[data-git-identity]');
         form.hidden = !state.gitIdentityPrompt;
         area.querySelector('.cs-git-commit-row').hidden = !form.hidden; // the form has the button that commits
+        setText(form.querySelector('button'), state.gitReview.identityThen ? tr('codeStudio.gitSaveAndGo', 'Save and continue') : tr('codeStudio.gitIdentityCommit', 'Save and commit'));
         drawCommitProposal(area.querySelector('[data-git-propose]'), area.querySelector('[data-git-proposal]'));
         if (!form.hidden && !form.contains(document.activeElement)) {
             form.elements.name.value = state.gitIdentityName || '';
@@ -238,11 +240,11 @@
         if (!target.gitIsRepo || gitBlockedReason()) return undefined;
         if (gitAmending()) return commitGitAmend();
         const plan = gitCommitPlan();
-        if (plan.what === 'conflicts' || plan.what === 'nothing') {
+        if (['conflicts', 'nothing', 'terminal'].includes(plan.what)) {
             flashStatus(gitCommitButton(plan).label, 4000);
             return undefined;
         }
-        if (plan.what === 'continue') return continueGitRebase();
+        if (plan.what === 'continue' || (plan.what === 'finish' && !OPERATION.ownMessage(target.gitCommitMessage, review.prepared))) return continueGitOperation();
         const draft = target.gitCommitMessage || '';
         if (!draft.trim()) {
             askGitMessage();
@@ -263,10 +265,15 @@
             state.gitIdentityPrompt = false;
         }));
         if (!gitOwnerLive(target, review)) return done;
-        if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
+        if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
+        else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
         else if (!done && target.gitIdentityPrompt) {
+            review.identityThen = null;
             review.identityPush = push;
-            runWithInstance(target, focusGitIdentity);
+            runWithInstance(target, () => {
+                renderGitCommit();
+                focusGitIdentity();
+            });
         }
         return done;
     }
@@ -301,5 +308,9 @@
             const box = shellPart('[data-git-commit-msg]');
             if (box) box.focus(); // the form with the focus goes
         });
-        if (saved && gitOwnerLive(target, review)) await runWithInstance(target, () => commitGitChanges({ push: !!review.identityPush }));
+        if (!saved || !gitOwnerLive(target, review)) return;
+        // What was refused for want of a name goes on now.
+        const { identityThen } = review;
+        review.identityThen = null;
+        await runWithInstance(target, identityThen || (() => commitGitChanges({ push: !!review.identityPush })));
     }

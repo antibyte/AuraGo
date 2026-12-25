@@ -16,11 +16,16 @@
     //     sticky(item)                    true for the head of a group, which stays visible above its rows (position: sticky)
     //     kind(item)                      rows of the same kind can be used again: update() then has to set everything that
     //                                     depends on the item, also what create() has written
-    //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
+    //     select: true                    several rows can be chosen: Ctrl and Shift with the mouse, Shift+arrows, Ctrl+A,
+    //                                     Ctrl+arrows and Ctrl+Space for single ones
+    //     select(items)                   the same, and decides what becomes of a choice: the rows of it that can be chosen, or
+    //                                     null to leave everything as it was
+    //     chosen()                        other rows are chosen now
     //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
     //                                     it is scrolled and only their texts change: a new element is slow in the desktop
     //   })
     //   list.set(items)   items: { key, ... }     list.focus(index)     list.reveal(key)     list.refresh()     list.active     list.selection(item)
+    //   list.chosen       the chosen rows, from the top     list.toggle(item)   for a menu: what a finger has instead of Ctrl
     //   list.set(items, { keep: true })   the row at the top edge stays where it is, whatever came or went above it
     //
     // Instead of an array, items can be something that never has all of its rows at once: { length, at(index), indexOf(key) }.
@@ -236,8 +241,10 @@
             items = next;
             source = rowSource(next);
             if (indexOf(activeKey) < 0) activeKey = source.length ? source.at(Math.min(before, source.length - 1)).key : null;
+            const chosen = selected.size;
             selected.forEach(key => { if (indexOf(key) < 0) selected.delete(key); });
             draw();
+            if (selected.size !== chosen) tellChosen();
             holdRow(sight);
             if (!had || host.contains(document.activeElement)) return;
             if (source.length) focus(activeIndex());
@@ -268,9 +275,34 @@
             return !!row;
         }
 
-        function choose(from, to) {
+        function tellChosen() { if (options.chosen) runWithInstance(instance, options.chosen); }
+
+        // In the order of the list, whatever was chosen first.
+        function chosenRows() { return Array.from(selected, indexOf).filter(index => index >= 0).sort((a, b) => a - b).map(index => source.at(index)); }
+
+        function chooseRows(rows) {
+            const taken = typeof options.select === 'function' ? options.select(rows) : rows;
+            if (!taken) return;
             selected.clear();
-            for (let index = Math.min(from, to); index <= Math.max(from, to); index++) selected.add(source.at(index).key);
+            taken.forEach(item => selected.add(item.key));
+            tellChosen();
+        }
+
+        function choose(from, to) {
+            const first = Math.min(from, to);
+            chooseRows(Array.from({ length: Math.abs(to - from) + 1 }, (_, step) => source.at(first + step)));
+        }
+
+        function toggle(item) {
+            chooseRows(selected.has(item.key) ? chosenRows().filter(row => row.key !== item.key) : [...chosenRows(), item]);
+            anchorKey = item.key;
+            draw();
+        }
+
+        function chooseNone() {
+            if (!selected.size) return;
+            selected.clear();
+            tellChosen();
         }
 
         function onClick(event) {
@@ -278,9 +310,7 @@
             if (!item || event.target.closest('button, a, input')) return;
             activeKey = item.key;
             if (options.select && (event.ctrlKey || event.metaKey)) {
-                if (!selected.delete(item.key)) selected.add(item.key);
-                anchorKey = item.key;
-                draw();
+                toggle(item);
                 return;
             }
             if (options.select && event.shiftKey) {
@@ -323,7 +353,13 @@
                 draw();
                 return;
             }
-            if (event.ctrlKey || event.metaKey) return;
+            const alone = event.ctrlKey || event.metaKey; // the keyboard goes on and leaves what is chosen
+            if (options.select && alone && event.key === ' ') {
+                taken();
+                toggle(item);
+                return;
+            }
+            if (alone && !(options.select && !event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))) return;
             if (event.key === 'Enter') {
                 taken();
                 options.activate(item, event);
@@ -345,7 +381,7 @@
             if (options.select && event.shiftKey) {
                 if (indexOf(anchorKey) < 0 || !selected.size) anchorKey = item.key;
                 choose(indexOf(anchorKey), next);
-            } else if (selected.size > 1) selected.clear();
+            } else if (selected.size > 1 && !alone) chooseNone();
             focus(next);
         }
 
@@ -377,9 +413,12 @@
             reveal: key => { if (indexOf(key) >= 0) show(indexOf(key)); },
             get items() { return items; },
             get active() { return activeIndex(); },
+            get chosen() { return chosenRows(); },
             // The chosen rows when the row belongs to them, else the row alone.
-            selection: item => (selected.has(item.key) ? items.filter(entry => selected.has(entry.key)) : [item]),
-            clearSelection() { selected.clear(); draw(); },
+            selection: item => (selected.has(item.key) ? chosenRows() : [item]),
+            clearSelection() { chooseNone(); draw(); },
+            isChosen: item => selected.has(item.key),
+            toggle,
             dispose() {
                 cancelAnimationFrame(frame);
                 sizes.disconnect();

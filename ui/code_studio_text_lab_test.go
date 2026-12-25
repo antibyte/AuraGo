@@ -254,13 +254,13 @@ func (lab *codeStudioTextLab) over(next http.Handler) http.Handler {
 				}
 			}
 			answer(200, map[string]any{"status": "ok", "results": results})
-		case route == "exec":
+		case route == "files/list":
 			names := []string{}
 			for name := range files {
-				names = append(names, "./"+strings.TrimPrefix(name, "/workspace/"))
+				names = append(names, strings.TrimPrefix(name, "/workspace/"))
 			}
 			sort.Strings(names)
-			answer(200, map[string]any{"status": "ok", "output": "//index 1\n//in .\n" + strings.Join(names, "\n") + "\n//end\n", "exit_code": 0})
+			writeCodeStudioFileList(w, names)
 		case route == "git/repositories":
 			answer(200, map[string]any{"status": "ok", "truncated": false, "repositories": []any{map[string]any{"path": "", "branch": "main", "head": strings.Repeat("1", 40)}}})
 		case route == "git/status":

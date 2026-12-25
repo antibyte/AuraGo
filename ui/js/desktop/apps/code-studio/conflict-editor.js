@@ -380,7 +380,7 @@
         }));
     }
 
-    // Where it goes on: the next file with conflicts, or the end of the merge in the Git view.
+    // Where it goes on: the next file with conflicts, or the end of the merge.
     function tellConflictsLeft(file) {
         const { conflicts } = gitChangeGroups();
         const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(file) });
@@ -391,9 +391,13 @@
                 actions: [{ id: 'next', icon: 'conflict', label: tr('codeStudio.conflictNextFile', 'Next file'), run: () => openGitConflict(next) }]
             });
         } else if (!conflicts.length && state.gitReview.operation) {
+            const { label, blocked } = gitCommitButton(gitCommitPlan(), false);
             showNotice({
-                tone: 'success', text, detail: tr('codeStudio.conflictAllDone', 'No file has conflicts any more. Go on in the Git view.'),
-                actions: [{ id: 'git', icon: 'git', label: tr('codeStudio.conflictOpenGit', 'Open Git'), run: () => showView('git', { focus: true }) }]
+                tone: 'success', text, detail: tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
+                actions: [
+                    !blocked && OPERATION.endsHere(state.gitReview.operation) && { id: 'continue', icon: 'continue', label, run: () => continueGitOperation() },
+                    { id: 'git', icon: 'git', label: tr('codeStudio.conflictOpenGit', 'Open Git'), run: () => showView('git', { focus: true }) }
+                ].filter(Boolean)
             });
         }
     }

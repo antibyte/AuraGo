@@ -12,7 +12,8 @@
     function newGitReview(found) {
         return {
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
-            numbers: { staged: new Map(), changes: new Map() }, loaded: false, operation: '', prepared: '', note: null,
+            numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
+            operation: '', running: null, course: null, prepared: '', // git-operations.js
             read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
@@ -257,7 +258,8 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
-    async function gitMutation(label, execute, success, { files, step } = {}) {
+    //   again: the same action once more, for the message about what was in its way
+    async function gitMutation(label, execute, success, { files, step, again } = {}) {
         const target = state;
         const review = target.gitReview;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
@@ -273,7 +275,7 @@
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, again));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {

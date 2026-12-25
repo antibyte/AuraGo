@@ -217,31 +217,16 @@
         return [WORKSPACE, repository, path].filter(Boolean).join('/');
     }
 
-    /* ---- An operation that waits: merge, rebase ... ---- */
-
-    // names: what lies in the .git folder.
-    function runningOperation(names) {
-        const has = name => names.includes(name);
-        if (has('rebase-merge') || has('rebase-apply')) return 'rebase';
-        if (has('MERGE_HEAD')) return 'merge';
-        if (has('CHERRY_PICK_HEAD')) return 'cherry-pick';
-        if (has('REVERT_HEAD')) return 'revert';
-        return '';
-    }
-
-    // The message Git prepared, without its comment lines.
-    function preparedMessage(text) {
-        return String(text || '').split('\n').filter(line => !line.startsWith('#')).join('\n').trim();
-    }
-
     /* ---- What the buttons will do ---- */
 
-    // what: 'conflicts' | 'finish' | 'staged' | 'all' | 'nothing'
+    // what: 'terminal' | 'conflicts' | 'continue' | 'finish' | 'staged' | 'all' | 'nothing'. operation: what waits, see
+    // git-operation-model.js. While Git looks for an error (bisect) a commit is an ordinary one.
     function commitPlan(groups, operation) {
+        if (operation === 'am') return { what: 'terminal', count: 0 };
         if (groups.conflicts.length) return { what: 'conflicts', count: groups.conflicts.length };
         if (operation === 'rebase') return { what: 'continue', count: groups.staged.length };
         // A merge ends with a commit even when nothing is left to commit.
-        if (operation) return { what: 'finish', count: groups.staged.length };
+        if (operation && operation !== 'bisect') return { what: 'finish', count: groups.staged.length };
         if (groups.staged.length) return { what: 'staged', count: groups.staged.length };
         if (groups.changes.length) return { what: 'all', count: groups.changes.length, untracked: groups.changes.filter(isUntracked).length };
         return { what: 'nothing', count: 0 };
@@ -303,7 +288,7 @@
 
     return {
         PATHS_PER_REQUEST, normalizeChange, changeGroups, moveChanges, isUntracked, statusCode, statusKind, conflictKind, splitPath, inChunks, unquotePath,
-        patchNumbers, normalizeRepositories, repositoryOf, chooseRepository, workspacePath, runningOperation, preparedMessage, commitPlan,
+        patchNumbers, normalizeRepositories, repositoryOf, chooseRepository, workspacePath, commitPlan,
         remoteOf, syncPlan, errorCode, stashName, patchFile
     };
 });

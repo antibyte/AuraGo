@@ -104,7 +104,8 @@
     function createDockAction({ view, action }) {
         const button = studioButton(action.text ? 'cs-btn is-ghost is-small' : 'cs-iconbtn is-small');
         button.dataset.viewAction = action.id;
-        button.innerHTML = '<span class="cs-action-icon"></span>' + (action.text ? '<span class="cs-action-text"></span><span class="cs-action-more"></span>' : '');
+        button.innerHTML = '<span class="cs-action-icon"></span>' + (action.text ? `<span class="cs-action-text"></span><span class="cs-action-more"></span>${action.menu ? csIcon('chevron-down', 11) : ''}` : '');
+        if (action.menu) button.setAttribute('aria-haspopup', 'menu');
         button.addEventListener('click', bind(() => {
             const mounted = state.views.get(view);
             const current = mounted && mounted.handle.actions().find(item => item.id === action.id);
