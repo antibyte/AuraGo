@@ -37,6 +37,14 @@ test('above the limit the oldest go first, and only as many as needed', () => {
     assert.equal(D.MAX_TOTAL, 50 * 1024 * 1024);
 });
 
+test('what a page left in a hurry is taken only when it is a draft', () => {
+    const own = { key: D.keyOf('file', 'local', 'p1', '/workspace/a|b'), kind: 'file', workspace: 'local', page: 'p1', path: '/workspace/a|b', id: 'x', at: 5, size: 2 };
+    const read = items => json(D.parseLeft(JSON.stringify(items))).map(({ text }) => text);
+    assert.deepEqual(read([{ draft: own, text: 'hi' }]), ['hi']);
+    assert.deepEqual(read([null, { draft: own }, { text: 'no draft' }, { draft: { ...own, key: 'file|other|p1|/workspace/a' }, text: 'wrong key' }, { draft: { ...own, at: 'now' }, text: 'no time' }]), []);
+    for (const value of [null, '', '{', '{}', 'null', '7']) assert.deepEqual(json(D.parseLeft(value)), []);
+});
+
 test('the text typed last wins, but a page that was loaded again gets its own one back', () => {
     const file = (key, path, page, at) => ({ key, path, page, at });
     const drafts = [file('mine', 'a', 'p1', 1), file('theirs', 'a', 'p2', 5), file('old', 'b', 'p2', 2), file('new', 'b', 'p3', 3)];

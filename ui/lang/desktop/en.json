@@ -1559,7 +1559,7 @@
   "codeStudio.deleteFolderTitle": "Delete the folder {{name}} and everything in it?",
   "codeStudio.deleteManyTitle": "Delete these {{count}} items?",
   "codeStudio.deleteStopped": "Deleting stopped after {{done}} of {{count}} because the workspace was changed.",
-  "codeStudio.deleteUnsaved": "Changes that are not saved are lost: {{names}}.",
+  "codeStudio.deleteUnsaved": "Changes that are not saved do not come back: {{names}}.",
   "codeStudio.deletedMany": "Deleted: {{count}} items",
   "codeStudio.deletedOne": "Deleted: {{name}}",
   "codeStudio.deletingMany": "Deleting {{at}} of {{count}}",

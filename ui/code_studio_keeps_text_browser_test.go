@@ -55,6 +55,30 @@ func TestCodeStudioKeepsTextWhileConnectingBrowser(t *testing.T) {
 	lab.is("the window stays", `ks.windows()[0].workspaceId==='local'&&!ks.dialog()&&ks.text(0,'/workspace/README.md').startsWith('two one typed')&&!ks.windows()[0].workspaceSwitching`)
 }
 
+// Whoever chooses a workspace while the last choice is still on its way gets the new one, not silence.
+func TestCodeStudioLastWorkspaceCountsBrowser(t *testing.T) {
+	lab := newCodeStudioTextLab(t)
+	files := lab.hold("GET", "files")
+	lab.do(`ks.command(0,'switchWorkspace','ws-1')`)
+	lab.arrived(files)
+	lab.is("the other workspace opens", `ks.windows()[0].workspaceId==='ws-1'&&!ks.windows()[0].booted`)
+	lab.do(`ks.command(0,'switchWorkspace','local')`)
+	lab.until("the container, although the other one was not open yet", `ks.windows()[0].workspaceId==='local'&&ks.windows()[0].booted`)
+	files.letGo()
+
+	connect := lab.hold("POST", "/connect")
+	lab.do(`window.first=ks.command(0,'switchWorkspace','ws-1');window.again=ks.command(0,'switchWorkspace','ws-1')`)
+	lab.arrived(connect)
+	lab.do(`await ks.command(0,'switchWorkspace','local')`)
+	connect.letGo()
+	lab.is("a connection under way is called off", `await first===false&&await again===false&&ks.windows()[0].workspaceId==='local'&&!ks.windows()[0].workspaceSwitching`)
+
+	// Both choices in one breath: one window, one workspace, and it is the last one.
+	lab.do(`ks.command(0,'switchWorkspace','ws-1');await ks.command(0,'switchWorkspace','local');await ks.command(0,'switchWorkspace','ws-1')`)
+	lab.until("the last one", `ks.windows()[0].workspaceId==='ws-1'&&ks.windows()[0].booted&&!ks.windows()[0].workspaceSwitching`)
+	lab.is("nothing broke", `!ks.about().errors.length&&!ks.dialog()`)
+}
+
 func TestCodeStudioReplaceKeepsTextOfOtherWindowsBrowser(t *testing.T) {
 	lab := newCodeStudioTextLab(t)
 	lab.second()

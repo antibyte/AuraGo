@@ -42,6 +42,7 @@
             workspaceError: null,
             workspaceWasLost: false,
             workspaceSwitching: false,
+            workspaceTurn: null,
             workspaceSwitchTarget: '',
             workspaceRetryAttempt: 0,
             workspaceRetryAt: 0,
@@ -692,8 +693,11 @@
 
     // One request for the named workspace, without a window. Everybody but container-start.js uses api().
     async function sendRequest(path, options, workspaceId) {
+        // Two workspaces have the same address and another header. With its cache on, the browser would let the second request
+        // wait for the first, so a slow computer would hold up the files of this one.
         const requestOptions = Object.assign({
             credentials: 'same-origin',
+            cache: 'no-store',
             headers: { 'Content-Type': 'application/json' }
         }, options || {});
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
@@ -7032,7 +7036,16 @@
         return { chosen, older: drafts.filter(draft => draft.at < byPath.get(draft.path).at) };
     }
 
-    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose };
+    // What a page that was left has put into localStorage: [{ draft, text }]. Anything else there is ignored.
+    function parseLeft(value) {
+        let items = null;
+        try { items = JSON.parse(value); } catch (_) { /* not ours */ }
+        const isDraft = draft => !!draft && ['key', 'kind', 'workspace', 'path', 'page', 'id'].every(name => typeof draft[name] === 'string')
+            && Number.isFinite(draft.at) && Number.isFinite(draft.size) && draft.key === keyOf(draft.kind, draft.workspace, draft.page, draft.path);
+        return Array.isArray(items) ? items.filter(item => !!item && typeof item.text === 'string' && isDraft(item.draft)) : [];
+    }
+
+    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose, parseLeft };
 });
 
 ;
@@ -7050,6 +7063,10 @@
     // Each page (tab of the browser) writes copies of its own and asks the others over a channel whether they still show one,
     // so nobody takes or deletes text that is on screen somewhere else. Files that hold secrets get no copy. Without
     // IndexedDB, or when it is full, everything works as before; the settings say it.
+    //
+    // A browser with much to do loses a transaction whose page goes a few milliseconds after it was sent. What the database has
+    // not confirmed when the page is left therefore also goes into localStorage, which the browser writes in any case.
+    // listDrafts() brings it into the database, so whoever looks for drafts finds it there.
 
     const DRAFTS = window.CodeStudioDraftsModel;
     const DRAFTS_NAME = 'aurago.codeStudio.drafts';
@@ -7057,9 +7074,11 @@
     const DRAFTS_ASK_MS = 120;
     const DRAFTS_ADOPT_MS = 1500;
     const DRAFTS_RETRY_MS = 60000;
+    const DRAFTS_LEFT_KEY = 'aurago.codeStudio.draftsLeft.';
+    const DRAFTS_LEFT_MAX = 1000000; // characters; a longer text has to trust the database
 
     // trouble: '', 'unavailable' or 'full'.
-    const draftStore = { db: null, opening: null, failedAt: 0, trouble: '', page: '', channel: null, questions: new Map(), load: '', trimmedAt: 0 };
+    const draftStore = { db: null, opening: null, failedAt: 0, trouble: '', page: '', channel: null, questions: new Map(), load: '', trimmedAt: 0, unconfirmed: new Map(), left: false };
 
     function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
@@ -7139,11 +7158,17 @@
 
     // When the storage is full, this text gets no copy. An older one that nobody has seen again yet is worth as much.
     async function putDraft(draft, text) {
+        const { unconfirmed } = draftStore;
+        const item = { draft, text };
+        unconfirmed.set(draft.key, item);
         try {
             if (await writeRecord(draft, text) === null) return;
         } catch (_) {
             setDraftTrouble('full');
             return;
+        } finally {
+            if (unconfirmed.get(draft.key) === item) unconfirmed.delete(draft.key);
+            if (!unconfirmed.size) forgetLeftDrafts();
         }
         setDraftTrouble('');
         emitToAll('drafts', {});
@@ -7156,6 +7181,46 @@
             texts.put(text, draft.key);
             if (transaction.commit) transaction.commit();
         });
+    }
+
+    // The page is being left. The shortest texts first, so that a long one does not take the room of the others.
+    function leaveDrafts() {
+        let size = 0;
+        const items = Array.from(draftStore.unconfirmed.values()).sort((a, b) => a.text.length - b.text.length).filter(({ text }) => (size += text.length) <= DRAFTS_LEFT_MAX);
+        if (!items.length) return;
+        try {
+            localStorage.setItem(DRAFTS_LEFT_KEY + draftPage(), JSON.stringify(items));
+            draftStore.left = true;
+        } catch (_) { /* full: only the database can have it */ }
+    }
+
+    // The page stayed after all, and the database has everything.
+    function forgetLeftDrafts() {
+        if (!draftStore.left) return;
+        draftStore.left = false;
+        try { localStorage.removeItem(DRAFTS_LEFT_KEY + draftPage()); } catch (_) { /* no storage */ }
+    }
+
+    async function takeLeftDrafts() {
+        let left = [];
+        try {
+            left = Object.keys(localStorage).filter(key => key.startsWith(DRAFTS_LEFT_KEY)).map(key => ({ key, value: localStorage.getItem(key) }));
+        } catch (_) { /* no storage */ }
+        for (const { key, value } of left) {
+            const done = await inDraftStore('readwrite', (drafts, texts) => {
+                DRAFTS.parseLeft(value).forEach(({ draft, text }) => {
+                    drafts.get(draft.key).onsuccess = event => {
+                        const known = event.target.result;
+                        if (known && known.at >= draft.at) return;
+                        drafts.put(draft);
+                        texts.put(text, draft.key);
+                    };
+                });
+            }).then(answer => answer !== null, () => false);
+            try {
+                if (done && localStorage.getItem(key) === value) localStorage.removeItem(key);
+            } catch (_) { /* no storage */ }
+        }
     }
 
     // Deletes a draft that nobody has written over since. Whoever has unsaved text of the same file writes it again.
@@ -7177,6 +7242,7 @@
     }
 
     async function listDrafts() {
+        await takeLeftDrafts();
         return await inDraftStore('readonly', drafts => drafts.getAll()).catch(() => null) || [];
     }
 
@@ -7204,6 +7270,7 @@
 
     // For the settings. Text in open tabs stays there and gets a new copy with the next change.
     async function deleteAllDrafts() {
+        await takeLeftDrafts();
         await inDraftStore('readwrite', (drafts, texts) => { drafts.clear(); texts.clear(); }).catch(() => {});
         forgetWrittenDrafts();
         if (draftStore.channel) draftStore.channel.postMessage({ cleared: true });
@@ -7351,6 +7418,7 @@
     // The page is hidden, left or closed: what still waits for a pause is written now.
     function flushDrafts() {
         instances.forEach(instance => runWithInstance(instance, writeWaitingDrafts));
+        leaveDrafts();
     }
 
     function writeWaitingDrafts() {
@@ -22187,10 +22255,10 @@
                 : one.type === 'directory' ? tr('codeStudio.deleteFolderTitle', 'Delete the folder {{name}} and everything in it?', { name: one.name })
                 : tr('codeStudio.deleteFileTitle', 'Delete {{name}}?', { name: one.name }),
             message: [
-                unsaved.tabs.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved.tabs) }) : '',
+                outlook,
+                unsaved.tabs.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved do not come back: {{names}}.', { names: fileNames(unsaved.tabs) }) : '',
                 !unsaved.windows ? '' : unsaved.windows === 1 ? tr('codeStudio.deleteUnsavedWindow', 'The other window has unsaved text of {{names}}. It stays there in its tab.', { names: fileNames(unsaved.names) })
-                    : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) }),
-                outlook
+                    : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) })
             ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
@@ -39778,10 +39846,18 @@
         }
     }
 
+    // The last choice counts: a connection that is under way is called off, and a workspace that is still opening is left. While
+    // the window asks about the old one, the next choice waits for the answer.
     async function switchWorkspace(id, options = {}) {
         const target = state;
-        if (!isLiveInstance(target) || target.workspaceSwitching) return false;
         const nextId = WS_MODEL.normalizeId(id);
+        while (target.workspaceSwitching && !target.workspaceTurn.opens) {
+            const { id: goesTo, ended } = target.workspaceTurn;
+            if (target.workspaceSwitchStop && nextId !== goesTo) target.workspaceSwitchStop.abort();
+            await ended;
+            if (nextId === goesTo) return target.workspaceId === nextId;
+        }
+        if (!isLiveInstance(target)) return false;
         if (nextId === target.workspaceId) {
             // Same workspace (a host-key review ended in the dialog): take the fresh data and refresh.
             if (options.workspace && WS_MODEL.isRemote(nextId)) {
@@ -39795,6 +39871,8 @@
         }
         let next = nextId === WS_MODEL.LOCAL_ID ? WS_MODEL.localWorkspace() : (options.workspace || (target.workspaces || []).find(ws => ws.id === nextId));
         if (!next) return false;
+        const turn = target.workspaceTurn = { id: nextId, opens: false }; // opens: the window has turned already, the rest may be left
+        turn.ended = new Promise(resolve => { turn.end = resolve; });
         target.workspaceSwitching = true;
         const given = new Map();
         try {
@@ -39806,6 +39884,7 @@
             }
             if (!isLiveInstance(target)) return false;
             runWithInstance(target, () => workspaceActivate(next));
+            turn.opens = true;
             const opened = runAsyncStep(target, () => workspaceOpen());
             if (next.kind === 'ssh') return await opened;
             // A container that takes minutes, or has trouble, opens the workspace later. The way back stays free meanwhile.
@@ -39813,7 +39892,8 @@
             await Promise.race([opened, containerSettles().then(() => (target.containerWait ? null : opened))]);
             return isLiveInstance(target);
         } finally {
-            if (isLiveInstance(target)) target.workspaceSwitching = false;
+            if (target.workspaceTurn === turn) target.workspaceSwitching = false;
+            turn.end();
         }
     }
 

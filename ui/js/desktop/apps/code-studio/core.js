@@ -37,6 +37,7 @@
             workspaceError: null,
             workspaceWasLost: false,
             workspaceSwitching: false,
+            workspaceTurn: null,
             workspaceSwitchTarget: '',
             workspaceRetryAttempt: 0,
             workspaceRetryAt: 0,
