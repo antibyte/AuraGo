@@ -126,6 +126,7 @@
             return newPath ? newPath + path.slice(oldPath.length) : '';
         };
         renameRecentFiles(oldPath, newPath);
+        moveBesideTabs(remap);
         const nav = state.tabNavigation;
         nav.closed = nav.closed.map(item => ({ ...item, path: remap(item.path) })).filter(item => item.path);
         renderTabPicker();

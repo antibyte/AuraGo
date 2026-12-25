@@ -153,7 +153,7 @@
     registerStatusItem({
         id: 'language', side: 'right', order: 30,
         render() {
-            const text = isSourceTab(activeTab()) ? languageName(activeTab().language) : '';
+            const text = isSourceTab(activeTab()) && !tabView(activeTab()) ? languageName(activeTab().language) : '';
             return text ? { text, title: tr('codeStudio.language', 'Language'), className: 'cs-status-extra' } : null;
         }
     });

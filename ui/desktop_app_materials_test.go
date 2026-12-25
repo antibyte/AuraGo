@@ -691,6 +691,8 @@ var desktopAppMaterialsViaTokens = map[string]string{
 	"/css/code-studio-settings.css":  "/css/code-studio-base.css",
 	"/css/code-studio-workspace.css": "/css/code-studio-base.css",
 	"/css/code-studio-preview.css":   "/css/code-studio-base.css",
+	"/css/code-studio-viewers.css":   "/css/code-studio-base.css",
+	"/css/code-studio-markdown.css":  "/css/code-studio-base.css",
 }
 
 var desktopAppStylesheetPattern = regexp.MustCompile(`'(/css/[A-Za-z0-9_.\-]+\.css)'`)

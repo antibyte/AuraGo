@@ -11,8 +11,8 @@
 
     function tabIsUnread(tab) { return !!tab && !!tab.problem && tab.problem.kind === 'unread'; }
 
-    // What keeps a tab from showing its file. A tab that was not read yet has no trouble.
-    function tabProblem(tab) { return tabIsUnread(tab) ? null : tab.problem || null; }
+    // What keeps a tab from showing its file. A tab that was not read yet has no trouble, and neither has one with a view.
+    function tabProblem(tab) { return tabIsUnread(tab) || tabView(tab) ? null : tab.problem || null; }
 
     // The last step before a workspace appears: reads the files on screen. applyWorkspaceSession() has made the tabs.
     async function restoreTabs() {

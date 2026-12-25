@@ -57,6 +57,9 @@
             pinnedTabs: paths(raw.pinnedTabs, MAX_TABS).filter(path => openTabs.includes(path)),
             activeTabIndex: !openTabs.length ? -1 : wanted ? openTabs.indexOf(wanted) : Math.min(Math.max(Number.isInteger(index) ? index : 0, 0), openTabs.length - 1),
             recentFiles: sanitizeRecent(raw.recentFiles),
+            // The tabs beside a text, with their place among all of them, and the files that are open as text for once.
+            beside: sanitizeBeside(raw.beside, openTabs.length),
+            asText: paths(raw.asText, MAX_TABS).filter(path => openTabs.includes(path)),
             split: isObject(raw.split) ? raw.split : null,
             updatedAt: timeValue(raw.updatedAt)
         };
@@ -65,6 +68,17 @@
         if (isObject(raw.layout)) session.layout = raw.layout;
         if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
         return session;
+    }
+
+    // [{ path, at, active }] in rising order, each path once. at never lies behind the end of the tabs.
+    function sanitizeBeside(list, files) {
+        const entries = [];
+        for (const item of Array.isArray(list) ? list : []) {
+            const path = filePath(item);
+            const at = Number(item && item.at);
+            if (path && Number.isInteger(at) && at >= 0 && !entries.some(entry => entry.path === path)) entries.push({ path, at, active: item.active === true });
+        }
+        return entries.sort((a, b) => a.at - b.at).slice(0, MAX_TABS).map((entry, index) => ({ ...entry, at: Math.min(entry.at, files + index) }));
     }
 
     /* ---- Reading and writing ---- */
