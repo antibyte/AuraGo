@@ -280,7 +280,7 @@
 
     // Tests that run with every save were not asked for, so nobody means them.
     function meantRunsNow() {
-        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: pendingRunChoice() ? '' : runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {

@@ -17,39 +17,52 @@
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(dir);
-        filesChangedOnDisk([projectPath(folder)]);
-        const files = open.length ? open : await projectReadme(folder);
-        if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
-        if (!here()) return;
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entries = entriesOfProject(folder);
-            const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
-        });
+        const choose = quiet ? () => false : holdRunChoice(name, { waits: true });
+        try {
+            filesChangedOnDisk([projectPath(folder)]);
+            const files = open.length ? open : await projectReadme(folder);
+            if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
+            if (!here()) return;
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entries = entriesOfProject(folder);
+                const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
+                const isAsked = choose(entry);
+                showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
+                if (!isAsked) return;
+                if (entry || run) startOnCard();
+                else flashStatus(tr('codeStudio.nextNoEntry', 'Nothing was found that could be started.'), 6000);
+            });
+        } finally {
+            choose(null);
+        }
     }
 
     async function openClonedProject(run, { quiet = false, address = '' } = {}) {
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(run.dir || '');
-        const names = await projectFolderNames(folder);
-        const files = await projectReadme(folder, names);
-        if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
-        if (!here()) return;
-        // The end of the run has asked for them already, this waits for the answer.
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entry = entriesOfProject(folder)[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({
-                dir: folder, name: baseName(folder), entry, files, waiting: quiet,
-                clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+        const choose = quiet ? () => false : holdRunChoice(baseName(folder));
+        try {
+            const names = await projectFolderNames(folder);
+            const files = await projectReadme(folder, names);
+            if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
+            if (!here()) return;
+            // The end of the run has asked for them already, this waits for the answer.
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entry = entriesOfProject(folder)[0];
+                choose(entry);
+                showProjectNext({
+                    dir: folder, name: baseName(folder), entry, files, waiting: quiet,
+                    clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+                });
             });
-        });
+        } finally {
+            choose(null);
+        }
     }
 
     // What the project can be started with, the one in its own folder first. A repository can hold several projects.
@@ -230,6 +243,12 @@
             next.busy = '';
             if (isLiveInstance(instance) && instance.projectNext === next) runWithInstance(instance, () => drawProjectNext(next));
         }
+    }
+
+    // F5 was pressed while the card was on its way.
+    function startOnCard() {
+        const { projectNext: next } = state;
+        if (next) workOnCard(next, { id: 'start', run: () => startFromCard(next) });
     }
 
     async function startFromCard(next) {

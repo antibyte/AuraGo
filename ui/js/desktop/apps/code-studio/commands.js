@@ -178,7 +178,7 @@
 
     registerStudioCommands('run', [
         ['run-entry', () => runEntryTitle(), {
-            icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
+            icon: 'run', shortcut: 'F5', why: () => whyNotStart(), when: () => !whyNotStart(), run: () => startChosenEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => stopLabel(), {

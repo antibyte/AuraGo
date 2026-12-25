@@ -6522,7 +6522,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* Where the sentence and what can be done do not fit beside each other, the buttons go below it. */
 .cs-run-screen > .cs-terminal-note > .cs-terminal-note-text { flex-basis: 170px; }
 .cs-run-screen > .cs-terminal-note { flex: 0 1 auto; overflow: hidden auto; scrollbar-width: thin; }
-.cs-terminal-note-text + [data-run-action] { margin-left: auto; }
+.cs-terminal-note-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-left: auto; }
 
 .cs-run-output { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 .cs-run-output > .cm-editor { flex: 1; min-height: 0; }

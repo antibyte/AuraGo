@@ -15,6 +15,8 @@ Each head comment names what the part offers to others. Models have no DOM and a
   packages of its project or compiles first.
 - `run-entries.js`, `run-config.js`, `run-choice.js` - What a project or an open file can be started with; own entries in
   `.code-studio/run.json`; the choice in the deck.
+  A project that was just made is a pending choice (`holdRunChoice`) until its entry is found: whoever starts what is chosen asks
+  `whyNotStart()` and `pendingRunChoice()` first, or the former project starts.
 - `run-codes.js`, `run-model.js`, `run-words.js` - Sentences for every code of the server; what a run is and what can be done
   about it (`runView`), names and quoting; the same as text. `run-target-model.js` - Which run Stop, Restart and F5 mean.
 - `run-stream-model.js`, `run-stream.js` - Offsets, close codes and pauses without a socket; the connections.

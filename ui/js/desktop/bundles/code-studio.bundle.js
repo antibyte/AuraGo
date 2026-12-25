@@ -67419,6 +67419,9 @@ chmod +x "$file"
     //   runEntries()              CURRENT_FILE_ENTRY, then the entries of the projects as run-entries.js finds them
     //   selectedRunEntry()        the chosen one, CURRENT_FILE_ENTRY without a choice
     //   selectRunEntry(entry)     chooses it, in every window of the workspace
+    //   holdRunChoice(name, { waits })   a new project whose start entry is still being looked for, see below. pendingRunChoice()
+    //                             is that project or null
+    //   startChosenEntry()        what F5 does; whyNotStart() why it cannot, '' when it can
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
@@ -67462,12 +67465,51 @@ chmod +x "$file"
     function selectRunEntry(entry) {
         const id = state.workspaceId;
         workspaceWindows(id).forEach(instance => runWithInstance(instance, () => {
+            state.runChoosing = null; // Whoever chooses something has the last word.
             if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[id];
             else state.runEntries[id] = RUN_ENTRY_MODEL.entryKey(entry);
             renderDeckState();
             renderWindowMenus();
         }));
         saveState();
+    }
+
+    // The start entry of a project that was just made is known only when the projects are read, and that can take seconds. Until
+    // then its name stands in the deck, and F5 does not start what was chosen before.
+    //   waits    F5 is remembered and starts the project later. Not for a clone: nobody has seen its command yet
+    //   returns  a function to be called with the entry, or with null when there is none. Its answer: whether F5 was asked for
+    function holdRunChoice(name, { waits = false } = {}) {
+        const instance = state;
+        const held = { name, waits, asked: false, workspaceId: instance.workspaceId };
+        instance.runChoosing = held;
+        renderDeckState();
+        return entry => {
+            if (instance.runChoosing !== held) return false;
+            instance.runChoosing = null;
+            if (!isLiveInstance(instance) || instance.workspaceId !== held.workspaceId) return false;
+            runWithInstance(instance, () => (entry ? selectRunEntry(entry) : renderDeckState()));
+            return held.asked;
+        };
+    }
+
+    function pendingRunChoice() {
+        const { runChoosing: held } = state;
+        return held && held.workspaceId === state.workspaceId ? held : null;
+    }
+
+    function whyNotStart() {
+        const held = pendingRunChoice();
+        if (!held || !canWrite()) return runEntryReason(selectedRunEntry());
+        return held.waits && !held.asked ? '' : tr('codeStudio.runChoosing', 'Still looking for what starts {{name}}.', { name: held.name });
+    }
+
+    function startChosenEntry() {
+        const held = pendingRunChoice();
+        if (!held) return runEntry(selectedRunEntry());
+        held.asked = true;
+        renderDeckState();
+        flashStatus(tr('codeStudio.runChoosingStarts', '{{name}} starts as soon as the project has been read.', { name: held.name }), 6000);
+        return null;
     }
 
     function runEntryLabel(entry) {
@@ -67899,7 +67941,7 @@ chmod +x "$file"
 
     // Tests that run with every save were not asked for, so nobody means them.
     function meantRunsNow() {
-        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: pendingRunChoice() ? '' : runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {
@@ -68107,6 +68149,8 @@ chmod +x "$file"
     }
 
     function runEntryTitle() {
+        const held = pendingRunChoice();
+        if (held) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: held.name });
         const run = runThatStartsAgain();
         const label = runEntryLabel(selectedRunEntry());
         if (!run) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: label });
@@ -68117,13 +68161,14 @@ chmod +x "$file"
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
+        const held = pendingRunChoice();
+        const label = held ? shownName(held.name, 30) : runEntryLabel(entry);
         const { deck: run, isNamed } = meantRunsNow();
         const active = askedRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
+        const sign = held || state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
             badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
@@ -68142,7 +68187,7 @@ chmod +x "$file"
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
         setIcon(start, again ? 'restart' : 'run', 14);
         const title = commandLabel('run-entry');
-        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        setAttribute(start, 'title', [`${title} (${shortcutText('F5')})`, knownReason('run-entry')].filter(Boolean).join('\n'));
         setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
         const target = whatStopMeans();
@@ -68231,7 +68276,7 @@ chmod +x "$file"
         const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
         const wanted = (...texts) => terms.every(term => texts.join(' ').toLowerCase().includes(term));
         const projects = studioProjects();
-        const selected = selectedRunEntry();
+        const selected = pendingRunChoice() ? null : selectedRunEntry();
         const active = activeRuns().filter(run => wanted(run.name, run.command));
         const current = wanted(runEntryLabel(CURRENT_FILE_ENTRY)) ? [runMenuEntry(CURRENT_FILE_ENTRY, selected)] : [];
         const groups = new Map();
@@ -68855,12 +68900,16 @@ chmod +x "$file"
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
-        host.replaceChildren(icon, words, ...actions.map(action => {
+        // The buttons stay together when they get a row of their own.
+        const acts = document.createElement('span');
+        acts.className = 'cs-terminal-note-acts';
+        acts.append(...actions.map(action => {
             const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
         }));
+        host.replaceChildren(icon, words, ...(actions.length ? [acts] : []));
         if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }
@@ -80474,39 +80523,52 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(dir);
-        filesChangedOnDisk([projectPath(folder)]);
-        const files = open.length ? open : await projectReadme(folder);
-        if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
-        if (!here()) return;
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entries = entriesOfProject(folder);
-            const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
-        });
+        const choose = quiet ? () => false : holdRunChoice(name, { waits: true });
+        try {
+            filesChangedOnDisk([projectPath(folder)]);
+            const files = open.length ? open : await projectReadme(folder);
+            if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
+            if (!here()) return;
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entries = entriesOfProject(folder);
+                const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
+                const isAsked = choose(entry);
+                showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
+                if (!isAsked) return;
+                if (entry || run) startOnCard();
+                else flashStatus(tr('codeStudio.nextNoEntry', 'Nothing was found that could be started.'), 6000);
+            });
+        } finally {
+            choose(null);
+        }
     }
 
     async function openClonedProject(run, { quiet = false, address = '' } = {}) {
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(run.dir || '');
-        const names = await projectFolderNames(folder);
-        const files = await projectReadme(folder, names);
-        if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
-        if (!here()) return;
-        // The end of the run has asked for them already, this waits for the answer.
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entry = entriesOfProject(folder)[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({
-                dir: folder, name: baseName(folder), entry, files, waiting: quiet,
-                clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+        const choose = quiet ? () => false : holdRunChoice(baseName(folder));
+        try {
+            const names = await projectFolderNames(folder);
+            const files = await projectReadme(folder, names);
+            if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
+            if (!here()) return;
+            // The end of the run has asked for them already, this waits for the answer.
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entry = entriesOfProject(folder)[0];
+                choose(entry);
+                showProjectNext({
+                    dir: folder, name: baseName(folder), entry, files, waiting: quiet,
+                    clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+                });
             });
-        });
+        } finally {
+            choose(null);
+        }
     }
 
     // What the project can be started with, the one in its own folder first. A repository can hold several projects.
@@ -80687,6 +80749,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             next.busy = '';
             if (isLiveInstance(instance) && instance.projectNext === next) runWithInstance(instance, () => drawProjectNext(next));
         }
+    }
+
+    // F5 was pressed while the card was on its way.
+    function startOnCard() {
+        const { projectNext: next } = state;
+        if (next) workOnCard(next, { id: 'start', run: () => startFromCard(next) });
     }
 
     async function startFromCard(next) {
@@ -90730,7 +90798,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStudioCommands('run', [
         ['run-entry', () => runEntryTitle(), {
-            icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
+            icon: 'run', shortcut: 'F5', why: () => whyNotStart(), when: () => !whyNotStart(), run: () => startChosenEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => stopLabel(), {

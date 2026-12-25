@@ -4922,6 +4922,8 @@
   "codeStudio.testsRestNotLoaded": "not everything was loaded",
   "codeStudio.testsRestNotRead": "output is missing",
   "codeStudio.testsRunFailed": "the run failed",
+  "codeStudio.runChoosing": "Still looking for what starts {{name}}.",
+  "codeStudio.runChoosingStarts": "{{name}} starts as soon as the project has been read.",
   "config.section.virtual_desktop.desc": "Provides a browser desktop where the agent controls apps, files and widgets.",
   "config.section.virtual_desktop.label": "Virtual Desktop",
   "config.virtual_desktop.agent_control_label": "Allow agent control",
