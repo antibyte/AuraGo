@@ -265,6 +265,7 @@
         const revisions = new Map(Array.from(instances.values(), instance => [instance, instance.policyRevision]));
         const answer = await sendRequest('/api/code-studio/status', undefined, WS_MODEL.LOCAL_ID);
         instances.forEach(instance => runWithInstance(instance, () => rememberContainerStatus(answer, revisions.get(instance))));
+        noteRenewal(answer && answer.update);
         return CONTAINER_MODEL.readStatus(answer);
     }
 
@@ -417,7 +418,7 @@
                 state.terminalSessions.filter(session => session.status === 'closed' && ['lost', 'unreachable'].includes(session.end && session.end.kind)).forEach(session => { if (canWrite()) openTerminalSocket(session); });
                 startTerminal();
                 workspaceCatchUp();
-                emit('container');
+                emit('container', { back: true });
             });
         });
     }
