@@ -132,10 +132,10 @@ func TestCodeStudioAnswerTo(t *testing.T) {
 		status int
 		code   string
 	}{
-		{codeStudioBadRequest("[Errno 2] No such file or directory: 'a.txt'"), 400, "file_not_found"},
-		{rejected("no such file or directory"), 400, "file_not_found"},
-		{codeStudioBadRequest("[Errno 20] Not a directory: 'link'"), 400, "file_not_found"},
-		{codeStudioBadRequest("[Errno 40] Too many levels of symbolic links: 'link'"), 400, "file_not_found"},
+		{codeStudioBadRequest("[Errno 2] No such file or directory: 'a.txt'"), 404, "file_not_found"},
+		{rejected("no such file or directory"), 404, "file_not_found"},
+		{codeStudioBadRequest("[Errno 20] Not a directory: 'link'"), 404, "file_not_found"},
+		{codeStudioBadRequest("[Errno 40] Too many levels of symbolic links: 'link'"), 404, "file_not_found"},
 		{codeStudioBadRequest("/workspace/a: permission denied"), 400, "permission_denied"},
 		{codeStudioBadRequest("[Errno 1] Operation not permitted"), 400, "permission_denied"},
 		{rejected("not a regular file"), 400, "not_a_file"},
@@ -190,8 +190,12 @@ func TestCodeStudioSearchError(t *testing.T) {
 		"[Errno 2] No such file or directory: 'a'\n": "file_not_found",
 		"search output exceeds 16 MiB\n":             "workspace_failed",
 	} {
-		if answer := codeStudioAnswerTo(codeStudioSearchError(output)); answer.Status != http.StatusBadRequest || answer.Code != code {
-			t.Errorf("%q = %d %s, want %s", output, answer.Status, answer.Code, code)
+		status := http.StatusBadRequest
+		if code == "file_not_found" {
+			status = http.StatusNotFound
+		}
+		if answer := codeStudioAnswerTo(codeStudioSearchError(output)); answer.Status != status || answer.Code != code {
+			t.Errorf("%q = %d %s, want %d %s", output, answer.Status, answer.Code, status, code)
 		}
 	}
 }

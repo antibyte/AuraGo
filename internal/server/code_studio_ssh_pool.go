@@ -100,7 +100,8 @@ func (c *codeStudioSSHConn) close() {
 	c.closeOnce.Do(func() { _ = c.client.Close() })
 }
 
-// run executes cmdline in one session. stop (optional) kills it early (search output full).
+// run executes cmdline in one of the sessions for what is over soon. stop (optional) kills it
+// early (search output full).
 func (c *codeStudioSSHConn) run(ctx context.Context, cmdline string, stdin []byte, stdout, stderr io.Writer, stop <-chan struct{}) (int, error) {
 	select {
 	case c.execSem <- struct{}{}:
@@ -108,6 +109,20 @@ func (c *codeStudioSSHConn) run(ctx context.Context, cmdline string, stdin []byt
 		return -1, ctx.Err()
 	}
 	defer func() { <-c.execSem; c.touch() }()
+	return c.runSession(ctx, cmdline, stdin, stdout, stderr, stop)
+}
+
+// runLong does not take the place of short commands. It fails when there is no other one.
+func (c *codeStudioSSHConn) runLong(ctx context.Context, cmdline string, stdout, stderr io.Writer) (int, error) {
+	release, err := c.acquireLong()
+	if err != nil {
+		return -1, err
+	}
+	defer release()
+	return c.runSession(ctx, cmdline, nil, stdout, stderr, nil)
+}
+
+func (c *codeStudioSSHConn) runSession(ctx context.Context, cmdline string, stdin []byte, stdout, stderr io.Writer, stop <-chan struct{}) (int, error) {
 	session, err := c.openSession(ctx)
 	if err != nil {
 		return -1, err

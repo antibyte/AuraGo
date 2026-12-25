@@ -118,8 +118,8 @@ func TestCodeStudioMoveOntoSomething(t *testing.T) {
 			}
 			b.move(http.StatusOK, "/workspace/deep/er/name.txt", "/workspace/deep/er/name.txt", false)
 			b.move(http.StatusBadRequest, "/workspace/deep", "/workspace/deep/er/deep", false)
-			b.move(http.StatusBadRequest, "/workspace/missing.txt", "/workspace/fresh/missing.txt", false)
-			b.move(http.StatusBadRequest, "/workspace/missing.txt", "/workspace/missing.txt", false)
+			b.move(http.StatusNotFound, "/workspace/missing.txt", "/workspace/fresh/missing.txt", false)
+			b.move(http.StatusNotFound, "/workspace/missing.txt", "/workspace/missing.txt", false)
 			if _, err := os.Lstat(at("fresh")); !os.IsNotExist(err) || studioContent(t, at("deep/er/name.txt")) != "new" {
 				t.Fatalf("a failed move leaves a folder behind (%v), or has moved something", err)
 			}

@@ -3745,19 +3745,27 @@ Store-Mutationen geben `202 Accepted` mit einem Operation-Objekt zurück. Poll `
 ```http
 GET /api/code-studio/status
 GET /api/code-studio/files?path=/workspace
+GET /api/code-studio/files/list?path=/workspace&limit=200000
 GET /api/code-studio/file?path=/workspace/main.go
 PUT /api/code-studio/file
 PATCH /api/code-studio/file
 DELETE /api/code-studio/file?path=/workspace/main.go
+POST /api/code-studio/file/copy
 POST /api/code-studio/directory
 POST /api/code-studio/upload
 GET /api/code-studio/download?path=/workspace/main.go
+GET /api/code-studio/download?path=/workspace/project&git=1
 POST /api/code-studio/exec
 GET /api/code-studio/search?q=needle&path=/workspace
 GET /api/code-studio/terminal
 ```
 
 Code-Studio-Pfade werden im Container-Workspace sanitisiert und unter `/workspace` gemountet.
+
+`files/list` liefert die Namen aller Dateien unter einem Ordner, ein JSON-Objekt pro
+Zeile. Die letzte Zeile enthält `status` und `complete`; fehlt sie, ist die Liste
+abgebrochen. `file/copy` kopiert eine Datei oder einen Ordner (`{"path", "new_path",
+"replace"}`). `download` liefert einen Ordner als ZIP-Archiv; `git=1` nimmt `.git` mit.
 
 ### Desktop-Dateien API
 
@@ -3986,6 +3994,13 @@ sanitisierten Workspace `/workspace`.
 | `POST` | `/api/code-studio/git/init` | Desktop:write | Initialisiert ein Repository |
 | `GET` | `/api/code-studio/git/show` | Desktop:read | Zeigt ein Objekt aus dem Repository |
 | `GET` | `/api/code-studio/git/blame` | Desktop:read | Zeigt die Zeilenherkunft |
+| `GET` | `/api/code-studio/git/graph` | Desktop:read | Commits mit ihren Marken, von allen Branches oder von einem (`?branch=`) |
+| `GET` | `/api/code-studio/git/operation` | Desktop:read | Der wartende Merge, Rebase, Cherry-Pick oder Revert; `?ref=` vergleicht einen Branch |
+| `POST` | `/api/code-studio/git/operation` | Desktop:write | Startet, setzt fort, überspringt oder bricht ab (`{"kind", "action", "head", "ref"}`) |
+| `POST` | `/api/code-studio/git/checkout` | Desktop:write | Checkt einen Commit ohne Branch aus (`{"hash"}`) |
+| `POST` | `/api/code-studio/git/fetch` | Desktop:write | Holt von einem Remote (`{"remote", "unshallow"}`) |
+| `GET` | `/api/code-studio/git/stash` | Desktop:read | Listet die Stashes |
+| `POST` | `/api/code-studio/git/stash` | Desktop:write | Sichert, wendet an, verwirft oder holt einen Stash zurück (`{"action", "hash"}`) |
 | `POST` | `/api/code-studio/preview` | Desktop:read | Gibt ein Vorschau-Token für `{"path"}` aus |
 | `GET` | `/api/code-studio/workspaces` | Desktop:read | Listet die Workspaces |
 | `POST` | `/api/code-studio/workspaces` | Desktop:write | Legt einen Workspace an |

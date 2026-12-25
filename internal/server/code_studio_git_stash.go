@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -20,6 +21,55 @@ func codeStudioGitStashes(ctx context.Context, b codeStudioBackend) ([]map[strin
 	return parseGitLog(result.Output), nil
 }
 
+// codeStudioGitStashScript drops the stash with the hash "$1", or puts it back with "restore"
+// as "$2". Git drops by the number only, and another stash can get that one in between: then
+// it returns to the list, as the newest, and the exit code is 98. A stash that is not there is 99.
+const codeStudioGitStashScript = `hash=$1 action=$2
+shift 2
+number=$("$@" rev-list --walk-reflogs --format=%H refs/stash -- 2>/dev/null | grep -v '^commit' | grep -nx "$hash" | head -n 1 | cut -d : -f 1)
+store() {
+  one=$1
+  shift
+  "$@" stash store -m "$("$@" log --no-walk --format=%s "$one" --)" "$one"
+}
+if [ "$action" = restore ]; then
+  if [ -n "$number" ]; then exit 0; fi
+  store "$hash" "$@"
+  exit
+fi
+if [ -z "$number" ]; then exit 99; fi
+said=$("$@" stash drop "stash@{$((number - 1))}" 2>&1) || { code=$?; printf '%s' "$said"; exit "$code"; }
+case $said in *"($hash)"*) exit 0 ;; esac
+other=${said##*(}
+store "${other%)*}" "$@"
+exit 98`
+
+// codeStudioGitStashEntry drops a stash or puts a dropped one back. Its commit stays in the
+// repository until Git cleans up, two weeks later at the earliest.
+func codeStudioGitStashEntry(ctx context.Context, b codeStudioBackend, action, hash string) error {
+	if action == "restore" {
+		_, parents, err := codeStudioGitCommitOf(ctx, b, hash)
+		if err != nil {
+			return err
+		}
+		if len(parents) != 2 && len(parents) != 3 {
+			return codeStudioInvalidRequest("This commit is not a stash.")
+		}
+	}
+	command := []string{hash, action, "git", "-C", b.Info().Root}
+	// Once begun it comes to its end, also when the page leaves: half of it can lose a stash.
+	result, err := codeStudioGitRun(context.WithoutCancel(ctx), b, nil, codeStudioGitStashScript, nil, codeStudioGitTimeout, command...)
+	switch {
+	case err != nil:
+		return err
+	case result.ExitCode == 98 || result.ExitCode == 99:
+		return errCodeStudioGitTargetChanged
+	case result.ExitCode != 0:
+		return codeStudioGitFailure(result)
+	}
+	return nil
+}
+
 func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Action  string `json:"action"`
@@ -35,12 +85,12 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 		if !h.gitWriteRequest(w, r, &body) {
 			return
 		}
-		if body.Action != "save" && body.Action != "apply" || len(body.Message) > 512 || strings.ContainsAny(body.Message, "\x00\r\n") {
-			refuseCodeStudioRequest(w, "action must be save or apply, with a message of one line.")
+		if !slices.Contains([]string{"save", "apply", "drop", "restore"}, body.Action) || len(body.Message) > 512 || strings.ContainsAny(body.Message, "\x00\r\n") {
+			refuseCodeStudioRequest(w, "action must be save, apply, drop or restore, with a message of one line.")
 			return
 		}
 	}
-	if body.Action == "apply" || body.Hash != "" {
+	if body.Action != "" && body.Action != "save" || body.Hash != "" {
 		if !codeStudioGitIsHex(body.Hash) || (len(body.Hash) != 40 && len(body.Hash) != 64) {
 			refuseCodeStudioRequest(w, "hash must be the full name of a stash.")
 			return
@@ -53,6 +103,14 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 	}
 	if err := codeStudioGitCheckRoot(r.Context(), b); err != nil {
 		writeCodeStudioOpError(w, err)
+		return
+	}
+	if body.Action == "drop" || body.Action == "restore" {
+		if err := codeStudioGitStashEntry(r.Context(), b, body.Action, strings.ToLower(body.Hash)); err != nil {
+			h.writeGitError(w, r, err)
+			return
+		}
+		writeJSON(w, map[string]string{"status": "ok", "hash": strings.ToLower(body.Hash)})
 		return
 	}
 	if body.Action != "save" {

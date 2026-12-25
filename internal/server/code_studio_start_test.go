@@ -65,8 +65,8 @@ func (u *updateTest) seen() (changes []string, prepared int) {
 // Whoever only looks changes nothing: every page can lead a browser to an address.
 func TestCodeStudioReadsChangeNothing(t *testing.T) {
 	always := []string{"status", "ports", "runs"} // these answer without a container
-	reads := []string{"files", "file?path=/workspace/a.go", "download?path=/workspace/a.go", "search?q=x", "tools", "git/status", "git/diff",
-		"git/branch", "git/log", "git/show?hash=0123456789012345678901234567890123456789", "git/blame?path=/workspace/a.go", "git/graph", "git/file?ref=HEAD&path=a.go",
+	reads := []string{"files", "files/list", "file?path=/workspace/a.go", "download?path=/workspace/a.go", "search?q=x", "tools", "git/status", "git/diff",
+		"git/branch", "git/log", "git/show?hash=0123456789012345678901234567890123456789", "git/blame?path=/workspace/a.go", "git/graph", "git/operation", "git/file?ref=HEAD&path=a.go",
 		"git/remote", "git/tag", "git/repositories", "git/stash"}
 	for state, refusal := range map[string]string{"running": "", "stopped": "", "missing": "container_not_running",
 		"network": "container_replace_needed", "workspace_folder": "container_replace_needed"} {

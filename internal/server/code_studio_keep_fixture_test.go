@@ -104,6 +104,7 @@ func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 			}
 			return result.Output, uint32(result.ExitCode)
 		}
+		f.pipe = pipeStudioCommand
 		remote := newCodeStudioRemote(f.testDial(t), slog.Default())
 		t.Cleanup(remote.pool.closeAll)
 		b.handlers = codeStudioHandlers{server: s, docker: &recordingCodeStudioDockerAPI{}, remote: remote}
@@ -125,7 +126,8 @@ func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 		b.handlers = codeStudioHandlers{server: s, docker: realContainer{root: root, tmp: tmp, commands: commands}}
 		b.used = func() int { return int(commands.Load()) }
 	}
-	for path, handler := range map[string]http.HandlerFunc{"file": b.handlers.handleFile, "git/discard": b.handlers.handleGitDiscard, "git/resolve": b.handlers.handleGitResolve,
+	for path, handler := range map[string]http.HandlerFunc{"file": b.handlers.handleFile, "files": b.handlers.handleFiles, "files/list": b.handlers.handleFileList,
+		"file/copy": b.handlers.handleFileCopy, "download": b.handlers.handleDownload, "git/discard": b.handlers.handleGitDiscard, "git/resolve": b.handlers.handleGitResolve,
 		"history": b.handlers.handleHistory, "history/{id}": b.handlers.handleHistoryVersion, "history/restore": b.handlers.handleHistoryRestore} {
 		b.mux.HandleFunc("/api/code-studio/"+path, handler)
 	}

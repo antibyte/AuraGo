@@ -75,9 +75,9 @@ var codeStudioComplaints = []struct {
 	code, sentence string
 	status         int // 0 keeps the one of the error
 }{
-	{[]string{"no such file or directory"}, "file_not_found", "There is no such file or directory.", 0},
+	{[]string{"no such file or directory"}, "file_not_found", "There is no such file or directory.", http.StatusNotFound},
 	{[]string{"not a directory", "too many levels of symbolic links"}, "file_not_found",
-		"A part of this path is not a folder, or it is a link that is not followed here.", 0},
+		"A part of this path is not a folder, or it is a link that is not followed here.", http.StatusNotFound},
 	{[]string{"permission denied", "operation not permitted"}, "permission_denied", "Permission denied: the account of the workspace may not do this.", 0},
 	{[]string{"not a regular file", "must be a regular file", "is a directory"}, "not_a_file", "This is not a regular file.", 0},
 	{[]string{"exceeds size limit", "exceeds configured maximum size"}, "file_too_large", "The file is larger than the limit.", http.StatusRequestEntityTooLarge},

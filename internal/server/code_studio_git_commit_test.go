@@ -164,7 +164,7 @@ func TestCodeStudioGitBranchSwitchUsesSwitchCommand(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("switch status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	want := []string{"git", "-C", "/workspace", "--literal-pathspecs", "switch", "notes.txt"}
+	want := []string{"git", "-C", "/workspace", "--literal-pathspecs", "switch", "--no-overwrite-ignore", "notes.txt"}
 	if len(docker.commands) == 0 || !reflect.DeepEqual(docker.commands[0], want) {
 		t.Fatalf("switch commands=%#v", docker.commands)
 	}

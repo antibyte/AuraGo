@@ -395,7 +395,7 @@ func TestCodeStudioDownloadOverSFTP(t *testing.T) {
 	if files.opened.Load() != 2 {
 		t.Fatalf("%d files opened", files.opened.Load())
 	}
-	if resp := getDownload(t, srv, "/workspace/missing.bin", b.one); resp.StatusCode != http.StatusBadRequest {
+	if resp := getDownload(t, srv, "/workspace/missing.bin", b.one); resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing file = %d", resp.StatusCode)
 	}
 }
@@ -470,7 +470,7 @@ func TestCodeStudioDownloadFromTheContainer(t *testing.T) {
 		_, _ = io.WriteString(p.errW, "[Errno 2] No such file or directory: 'data.bin'\n")
 		p.finish(2, nil)
 	})
-	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "file_not_found") {
+	if body, _ := io.ReadAll(resp.Body); resp.StatusCode != http.StatusNotFound || !strings.Contains(string(body), "file_not_found") {
 		t.Fatalf("missing file = %d %s", resp.StatusCode, body)
 	}
 	ended(p)

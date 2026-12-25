@@ -3754,13 +3754,16 @@ Store mutations return `202 Accepted` with an operation object. Poll `/api/deskt
 ```http
 GET /api/code-studio/status
 GET /api/code-studio/files?path=/workspace
+GET /api/code-studio/files/list?path=/workspace&limit=200000
 GET /api/code-studio/file?path=/workspace/main.go
 PUT /api/code-studio/file
 PATCH /api/code-studio/file
 DELETE /api/code-studio/file?path=/workspace/main.go
+POST /api/code-studio/file/copy
 POST /api/code-studio/directory
 POST /api/code-studio/upload
 GET /api/code-studio/download?path=/workspace/main.go
+GET /api/code-studio/download?path=/workspace/project&git=1
 POST /api/code-studio/exec
 GET /api/code-studio/search?q=needle&path=/workspace
 GET /api/code-studio/terminal
@@ -3770,6 +3773,11 @@ Code Studio paths are sanitized inside the container workspace and mounted at `/
 File operations and search remain anchored to that workspace during concurrent
 path changes. Search returns at most 200 matches and sets `truncated` when more
 exist. Filenames retain whitespace, newlines and colons.
+
+`files/list` streams the names of all files below a folder as one JSON object per
+line. The last line has `status` and `complete`; without it the list broke off.
+`file/copy` copies a file or a folder (`{"path", "new_path", "replace"}`).
+`download` of a folder returns a ZIP archive; `git=1` includes `.git`.
 
 The status object's additive `active_terminal_sessions` field counts connected
 terminal sessions. They suspend automatic idle shutdown; closing the last session
@@ -4005,6 +4013,13 @@ sanitized workspace `/workspace`.
 | `POST` | `/api/code-studio/git/init` | Desktop:write | Initializes a repository |
 | `GET` | `/api/code-studio/git/show` | Desktop:read | Shows an object from the repository |
 | `GET` | `/api/code-studio/git/blame` | Desktop:read | Shows the line provenance |
+| `GET` | `/api/code-studio/git/graph` | Desktop:read | Commits with their labels, of all branches or of one (`?branch=`) |
+| `GET` | `/api/code-studio/git/operation` | Desktop:read | The merge, rebase, cherry-pick or revert that waits; `?ref=` compares a branch |
+| `POST` | `/api/code-studio/git/operation` | Desktop:write | Starts, continues, skips or aborts one (`{"kind", "action", "head", "ref"}`) |
+| `POST` | `/api/code-studio/git/checkout` | Desktop:write | Checks out a commit without a branch (`{"hash"}`) |
+| `POST` | `/api/code-studio/git/fetch` | Desktop:write | Fetches from a remote (`{"remote", "unshallow"}`) |
+| `GET` | `/api/code-studio/git/stash` | Desktop:read | Lists the stashes |
+| `POST` | `/api/code-studio/git/stash` | Desktop:write | Saves, applies, drops or restores a stash (`{"action", "hash"}`) |
 | `POST` | `/api/code-studio/preview` | Desktop:read | Issues a preview token for `{"path"}` |
 | `GET` | `/api/code-studio/workspaces` | Desktop:read | Lists the workspaces |
 | `POST` | `/api/code-studio/workspaces` | Desktop:write | Creates a workspace |

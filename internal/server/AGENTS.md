@@ -711,13 +711,28 @@ Server-owned HTTP and cross-component integration contracts.
   posix-rename gets the old file moved aside, never removed first. Verify
   `TestCodeStudioMove*`, `TestCodeStudioReplacesWithoutPosixRename`,
   `TestCodeStudioRootedPaths` (Linux) and `TestCodeStudioUploadKeepsWhatItReplaces`.
+- A program whose output passes on while it comes, or that can take minutes, runs through
+  `Stream` (`code_studio_stream.go`), never through `Exec` with a long timeout: when the
+  request ends, `Stream` ends the program in the workspace, too, and waits for it. `Long`
+  is for what may take minutes on an SSH host; it uses places of its own. Bound every
+  record with `codeStudioRecordLimit`. Scripts are files behind `code_studio_enter.sh`, which
+  goes to a folder without following a link out of the workspace. From there on use `.` and
+  `step`, never the path again: the folder can be a link by then
+  (`TestCodeStudioFolderBecomesALink`). Scripts need a POSIX shell only and have to run with
+  BusyBox. `code_studio_file_list.go` (`GET files/list`),
+  `code_studio_file_copy.go` (`POST file/copy`) and `code_studio_folder_pack.go`
+  (`GET download` of a folder) are built on it. A list or an archive that is not complete
+  has to say so: the list by its last line, the ZIP by breaking off or by its note file. A
+  copy appears under its name in one step. Verify `TestCodeStudioFileList*`,
+  `TestCodeStudioFileCopy*` and `TestCodeStudioFolder*` on Linux, and after a change of
+  `Stream` or of the image `TestCodeStudioFilesRealImage`.
 - Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login
   gate and the previews keep their own answers. Never use `jsonError` or `http.Error` and
   never answer with the text of a program, a host or the system: it goes to the log, the
   answer has a sentence. `codeStudioAnswerTo` gives any error of a workspace its status,
   code and sentence, `codeStudioGitFailure` any failure of Git; add a new case there and to
-  the table of codes. Only `git_commit_failed` shows the output, because it comes from a hook
-  of the user. Verify `TestCodeStudioSourcesWriteNoErrorWithoutACode`,
+  the table of codes. Only `git_commit_failed` and `git_hook_refused` show the output, because
+  it comes from a hook of the user. Verify `TestCodeStudioSourcesWriteNoErrorWithoutACode`,
   `TestCodeStudioRoutesAnswerErrorsWithACode` and `TestCodeStudioAnswerTo`.
 - The Code Studio terminal rejects an empty or foreign `Origin` with HTTP 403
   before the container starts and before the WebSocket upgrade.
@@ -797,6 +812,19 @@ Server-owned HTTP and cross-component integration contracts.
   All mutations require Desktop write access and a writable workspace.
   Verify `go test ./internal/server -run '^TestCodeStudioGit' -count=1`
   with Git installed for the local remote, stash and hunk round trips.
+- Merge, rebase, cherry-pick and revert are `POST git/operation`
+  (`code_studio_git_operation.go`), never a command of the page. The answer describes the
+  repository as it is afterwards (`code_studio_git_operation_state.go`), not what Git has
+  printed. The request may end, the operation does not; a start that a setting or the time
+  limit interrupts is taken back. Before a change of the whole working tree
+  `checkCodeStudioGitWay` (`code_studio_git_risk.go`) looks for files that Git ignores and
+  would replace without a word, and before a reset `keepCodeStudioGitLosses` puts resolved
+  conflicts into the local history. `git switch` always gets `--no-overwrite-ignore`. A
+  name of a request becomes a full ref or a hash first (`findCodeStudioGitCommit`). Drop a
+  stash by its hash only, and let a drop that has begun come to its end. Verify
+  `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`, `TestCodeStudioGitPageLeaves`,
+  `TestCodeStudioGitStashByHash`, `TestCodeStudioGitFetchUnshallow` and
+  `TestCodeStudioGitGraphOfBranch` on Linux.
 - The Code Studio agent chat prepares its turn through
   `buildDesktopAgentContext`: the code-studio context states that a
   `/workspace/<name>` container path equals the workspace-relative `<name>`

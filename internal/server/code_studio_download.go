@@ -27,7 +27,8 @@ type codeStudioDownload struct {
 	Close   func() error
 }
 
-// handleDownload is GET /api/code-studio/download?path=: a file of any size.
+// handleDownload is GET /api/code-studio/download?path=&git=: a file of any size, or a folder
+// as a ZIP.
 func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Request) {
 	if !h.requirePermission(w, r, desktopScopeRead) {
 		return
@@ -51,6 +52,10 @@ func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	file, err := files.OpenDownload(r.Context(), path)
+	if err != nil && codeStudioAnswerTo(err).Code == "not_a_file" {
+		h.downloadCodeStudioFolder(w, r, files, path, err)
+		return
+	}
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return

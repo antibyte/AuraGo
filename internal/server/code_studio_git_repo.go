@@ -152,27 +152,34 @@ func (b codeStudioGitRepoBackend) Exec(ctx context.Context, argv []string, vcwd 
 	if vcwd != "" {
 		return b.codeStudioBackend.Exec(ctx, argv, vcwd, stdin, timeout)
 	}
+	result, err := b.codeStudioBackend.Exec(ctx, b.guarded(argv), "", stdin, timeout)
+	if err == nil {
+		err = codeStudioGitRepoRefusal(result)
+	}
+	return result, err
+}
+
+func (b codeStudioGitRepoBackend) guarded(argv []string) []string {
 	mode := "use"
 	if b.create {
 		mode = "create"
 	}
-	guard := []string{"sh", "-c", codeStudioGitRepoScript, "aurago-repo", b.codeStudioBackend.Info().Root, b.Info().Root, mode}
-	result, err := b.codeStudioBackend.Exec(ctx, append(guard, argv...), "", stdin, timeout)
-	if err != nil {
-		return result, err
-	}
+	return append([]string{"sh", "-c", codeStudioGitRepoScript, "aurago-repo", b.codeStudioBackend.Info().Root, b.Info().Root, mode}, argv...)
+}
+
+func codeStudioGitRepoRefusal(result codeStudioExecResult) error {
 	switch _, reason, _ := strings.Cut(result.Output, "aurago-repo: "); {
 	case result.ExitCode == 97 && strings.HasPrefix(reason, "outside"):
-		return result, errCodeStudioGitRepoFolder
+		return errCodeStudioGitRepoFolder
 	case result.ExitCode == 97 && strings.HasPrefix(reason, "exists"):
-		return result, errCodeStudioGitRepoExists
+		return errCodeStudioGitRepoExists
 	case result.ExitCode == 97 && strings.HasPrefix(reason, "none"),
 		// git diff (129) and git config --local have words of their own for it.
 		(result.ExitCode == 128 || result.ExitCode == 129) && codeStudioGitNotRepository(result.Output),
 		result.ExitCode == 128 && strings.Contains(result.Output, "only be used inside a git repository"):
-		return result, errCodeStudioGitRepoNone
+		return errCodeStudioGitRepoNone
 	}
-	return result, nil
+	return nil
 }
 
 // Git pins English messages like the SSH backend does; they are parsed.

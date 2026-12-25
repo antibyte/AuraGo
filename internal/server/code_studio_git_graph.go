@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -45,11 +46,13 @@ type codeStudioGitGraph struct {
 	NextSkip    int                        `json:"next_skip"`
 	// RefsTruncated: too many tags or remote branches to list, so some labels are missing.
 	RefsTruncated bool `json:"refs_truncated"`
+	Shallow       bool `json:"shallow"` // the older commits were not cloned
 }
 
 type codeStudioGitGraphQuery struct {
 	limit, skip           int
 	search, author, path  string
+	branch                string // instead of scope; its full name once it is found
 	headOnly, followsFile bool
 }
 
@@ -74,17 +77,21 @@ func (q *codeStudioGitGraphQuery) parse(r *http.Request) error {
 	default:
 		return codeStudioGitError(http.StatusBadRequest, "invalid_request", "scope must be all or head.")
 	}
+	if q.branch = values.Get("branch"); q.branch != "" && values.Get("scope") != "" {
+		return codeStudioGitError(http.StatusBadRequest, "invalid_request", "Name a scope or a branch.")
+	}
 	if raw := values.Get("path"); raw != "" {
 		rel, err := codeStudioGitCodedPath(r, raw)
 		if err != nil {
 			return err
 		}
-		q.path, q.headOnly = rel, true
+		q.path, q.headOnly = rel, q.branch == ""
 	}
 	return nil
 }
 
-// handleGitGraph is GET /api/code-studio/git/graph?limit=&skip=&q=&author=&path=&scope=.
+// handleGitGraph is GET /api/code-studio/git/graph?limit=&skip=&q=&author=&path=&scope=&branch=.
+// With a branch it has the commits of this one, and the labels of all.
 func (h codeStudioHandlers) handleGitGraph(w http.ResponseWriter, r *http.Request) {
 	if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
 		return
@@ -119,20 +126,26 @@ func readCodeStudioGitGraph(ctx context.Context, b codeStudioBackend, query code
 	}
 	graph.Head, graph.Branch = state.Head, strings.TrimPrefix(state.Branch, "refs/heads/")
 	graph.DefaultHash, graph.Revision, graph.RefsTruncated = refs.defaultHash, refs.revision, refs.truncated
+	graph.Shallow = state.Shallow
 	if query.headOnly {
 		graph.DefaultHash = state.Head
+	}
+	if query.branch != "" {
+		if graph.DefaultHash, err = query.findBranch(ctx, b); err != nil {
+			return graph, err
+		}
 	}
 	if state.Head == "" && (query.headOnly || len(refs.byCommit) == 0) {
 		return graph, nil
 	}
 	var match *codeStudioGitGraphCommit
 	if codeStudioGitHashPattern.MatchString(query.search) {
-		if match, err = codeStudioGitGraphMatch(ctx, b, query.search); err != nil {
+		if match, err = codeStudioGitGraphMatch(ctx, b, query.search, query.branch); err != nil {
 			return graph, err
 		}
 	}
 	if query.path != "" {
-		if query.followsFile, err = codeStudioGitGraphFollows(ctx, b, query.path); err != nil {
+		if query.followsFile, err = codeStudioGitGraphFollows(ctx, b, cmp.Or(query.branch, "HEAD"), query.path); err != nil {
 			return graph, err
 		}
 	}
@@ -166,6 +179,20 @@ func readCodeStudioGitGraph(ctx context.Context, b codeStudioBackend, query code
 	return graph, nil
 }
 
+// findBranch puts the full name of the branch into the query and returns its last commit.
+func (q *codeStudioGitGraphQuery) findBranch(ctx context.Context, b codeStudioBackend) (string, error) {
+	ref, err := findCodeStudioGitRef(ctx, b, q.branch, "refs/heads/", "refs/remotes/")
+	if err == nil && ref == "" {
+		err = codeStudioGitError(http.StatusNotFound, "git_branch_not_found", "This branch does not exist.")
+	}
+	if err != nil {
+		return "", err
+	}
+	q.branch = ref
+	hash, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
+	return strings.TrimSpace(hash), err
+}
+
 func (q codeStudioGitGraphQuery) logArgs(hasHead bool) []string {
 	args := []string{"log", "-z", "--no-color", "--no-decorate", "--no-show-signature", "--encoding=UTF-8",
 		"--max-count=" + strconv.Itoa(q.limit+1), "--skip=" + strconv.Itoa(q.skip), codeStudioGitGraphFormat}
@@ -184,10 +211,13 @@ func (q codeStudioGitGraphQuery) logArgs(hasHead bool) []string {
 	if q.followsFile {
 		args = append(args, "--follow", "--name-status")
 	}
-	if hasHead {
+	switch {
+	case q.branch != "":
+		args = append(args, q.branch)
+	case hasHead:
 		args = append(args, "HEAD")
 	}
-	if !q.headOnly {
+	if !q.headOnly && q.branch == "" {
 		args = append(args, "--branches", "--tags", "--remotes")
 	}
 	args = append(args, "--")
@@ -240,14 +270,21 @@ func parseCodeStudioGitGraph(output string, query codeStudioGitGraphQuery) ([]co
 	return commits, nil
 }
 
-// codeStudioGitGraphMatch finds the commit a search text names, nil when it names none.
-func codeStudioGitGraphMatch(ctx context.Context, b codeStudioBackend, text string) (*codeStudioGitGraphCommit, error) {
+// codeStudioGitGraphMatch finds the commit a search text names, nil when it names none or
+// one that is not on the branch.
+func codeStudioGitGraphMatch(ctx context.Context, b codeStudioBackend, text, branch string) (*codeStudioGitGraphCommit, error) {
 	hash, _, err := codeStudioGitCommitOf(ctx, b, text)
 	if errors.Is(err, errCodeStudioGitRefNotFound) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	if branch != "" {
+		result, err := codeStudioGitOutput(ctx, b, nil, codeStudioGitTimeout, "merge-base", "--is-ancestor", hash, branch)
+		if err != nil || result.ExitCode != 0 {
+			return nil, err
+		}
 	}
 	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "log", "-z", "--no-color", "--no-show-signature", "--encoding=UTF-8",
 		"--no-walk", codeStudioGitGraphFormat, hash, "--")
@@ -263,7 +300,7 @@ func codeStudioGitGraphMatch(ctx context.Context, b codeStudioBackend, text stri
 
 // codeStudioGitGraphFollows reports whether renames can be followed: Git does that for one
 // file, not for a folder. A deleted file is followed as well.
-func codeStudioGitGraphFollows(ctx context.Context, b codeStudioBackend, rel string) (bool, error) {
-	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "ls-tree", "-d", "-z", "HEAD", "--", rel)
+func codeStudioGitGraphFollows(ctx context.Context, b codeStudioBackend, commit, rel string) (bool, error) {
+	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "ls-tree", "-d", "-z", commit, "--", rel)
 	return err == nil && !strings.Contains(output, " tree "), err
 }

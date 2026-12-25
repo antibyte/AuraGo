@@ -42,6 +42,7 @@ dir=$("$@" rev-parse --git-dir 2>/dev/null) || exec "$@" rev-parse --git-dir
 printf 'prefix=%s\000' "$("$@" rev-parse --show-prefix 2>/dev/null)"
 printf 'head=%s\000' "$("$@" rev-parse --verify --quiet HEAD 2>/dev/null)"
 printf 'branch=%s\000' "$("$@" symbolic-ref --quiet HEAD 2>/dev/null)"
+if [ -s "$("$@" rev-parse --git-path shallow 2>/dev/null)" ]; then printf 'shallow=1\000'; fi
 for name in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply sequencer BISECT_LOG; do
   if [ -e "$dir/$name" ]; then printf 'running=%s\000' "$name"; fi
 done
@@ -153,6 +154,30 @@ func codeStudioGitRead(ctx context.Context, b codeStudioBackend, timeout time.Du
 	return result.Output, nil
 }
 
+// codeStudioGitLong runs a Git command for as long as it needs, up to limit, and never asks
+// for a message. When ctx ends before that, Git is told to stop and can take its lock files
+// away.
+func codeStudioGitLong(ctx context.Context, b codeStudioBackend, limit time.Duration, long bool, args ...string) (codeStudioExecResult, error) {
+	argv := codeStudioGitCommand(b.Info().Root, append(slices.Clone(codeStudioGitEnglish), "GCM_INTERACTIVE=never", "GIT_EDITOR=:", "GIT_SEQUENCE_EDITOR=:"), args...)
+	repo, below := b.(codeStudioGitRepoBackend)
+	if below {
+		argv, b = repo.guarded(argv), repo.codeStudioBackend
+	}
+	streams, err := codeStudioStreamsOf(b)
+	if err != nil {
+		return codeStudioExecResult{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	output := newCodeStudioCappedBuffer(codeStudioExecOutputLimit)
+	code, err := streams.Stream(ctx, codeStudioStream{Argv: argv, Stdout: output, Stderr: output, Long: long})
+	result := codeStudioExecResult{ExitCode: code, Output: output.String()}
+	if err == nil && below {
+		err = codeStudioGitRepoRefusal(result)
+	}
+	return result, err
+}
+
 // codeStudioGitBounded returns at most limit bytes of standard output and whether there was
 // more. A cut result says nothing about the exit code: Git was stopped.
 func codeStudioGitBounded(ctx context.Context, b codeStudioBackend, limit int, timeout time.Duration, command ...string) (codeStudioExecResult, bool, error) {
@@ -209,8 +234,15 @@ func codeStudioGitFailure(result codeStudioExecResult) error {
 		return codeStudioGitError(http.StatusConflict, "git_locked", "Another Git command is running in this repository. Try again.")
 	case codeStudioGitIdentityMissing(text):
 		return codeStudioGitError(http.StatusConflict, "git_identity_required", "Set your name and email for Git first.")
-	case has("overwritten by checkout", "overwritten by merge"): // the page looks for these words
+	case has("overwritten by checkout", "overwritten by merge", "overwritten by cherry-pick", "overwritten by revert",
+		"would be removed by", "would lose untracked files", "not uptodate. cannot merge"): // the page looks for these words
 		return codeStudioGitError(http.StatusConflict, "git_would_overwrite", "Local changes would be overwritten by checkout. Commit or stash them first.")
+	case has("you have unstaged changes", "index contains uncommitted changes"):
+		return errCodeStudioGitDirty
+	case has("not possible to fast-forward"):
+		return codeStudioGitError(http.StatusConflict, "git_diverged", "The settings of this repository allow only a fast-forward, and the branches have diverged.")
+	case has("refusing to merge unrelated histories"):
+		return codeStudioGitError(http.StatusConflict, "git_unrelated_histories", "These histories have no commit in common.")
 	case has("not fully merged"):
 		return codeStudioGitError(http.StatusConflict, "git_branch_not_merged", "This branch is not fully merged: some of its commits are on no other branch.")
 	case has("a branch named"):
@@ -421,6 +453,7 @@ type codeStudioGitRepoState struct {
 	Head    string // "" before the first commit
 	Branch  string // full ref name, "" when HEAD is detached
 	Running bool   // merge, rebase, cherry-pick, revert, am or bisect
+	Shallow bool   // the older commits were not cloned
 }
 
 func codeStudioGitState(ctx context.Context, b codeStudioBackend) (codeStudioGitRepoState, error) {
@@ -432,8 +465,12 @@ func codeStudioGitState(ctx context.Context, b codeStudioBackend) (codeStudioGit
 	if result.ExitCode != 0 {
 		return state, codeStudioGitFailure(result)
 	}
-	seen := false
-	for _, record := range strings.Split(result.Output, "\x00") {
+	return parseCodeStudioGitState(result.Output)
+}
+
+func parseCodeStudioGitState(output string) (codeStudioGitRepoState, error) {
+	state, seen := codeStudioGitRepoState{}, false
+	for _, record := range strings.Split(output, "\x00") {
 		key, value, _ := strings.Cut(record, "=")
 		switch key {
 		case "prefix":
@@ -444,6 +481,8 @@ func codeStudioGitState(ctx context.Context, b codeStudioBackend) (codeStudioGit
 			state.Branch, seen = value, true
 		case "running":
 			state.Running = true
+		case "shallow":
+			state.Shallow = true
 		}
 	}
 	if !seen || state.Head != "" && !codeStudioGitObjectPattern.MatchString(state.Head) {
