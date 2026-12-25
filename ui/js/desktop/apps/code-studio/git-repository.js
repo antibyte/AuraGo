@@ -3,15 +3,20 @@
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
     // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
+    //
+    // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
+    // of its own, those of 'elsewhere' lie in another folder. review.error says so in words. Nothing is listed then, because an
+    // empty list would read as "no changes".
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
+    const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
     // found: the repositories of the workspace, shared by the reviews of all of them.
     function newGitReview(found) {
         return {
-            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, bare: false, files: new Map(), filter: '', filterOpen: false,
+            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
             operation: '', running: null, course: null, prepared: '', // git-operations.js
             read: 0, missed: false, // somebody wanted a look while a change was running
@@ -52,7 +57,7 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
     }
 
     // Without the moment in which a change runs.
@@ -132,12 +137,16 @@
         const code = GIT_MODEL.errorCode(error);
         review.read = Date.now();
         review.missing = code === 'git_not_installed';
-        review.bare = code === 'git_bare_repository';
-        if (!error && result) takeGitPrograms(result);
-        if (error || (result && result.status_failed)) {
+        review.shut = GIT_SHUT[code] || (result && result.programs_blocked ? 'programs' : '');
+        if (review.shut || (!error && result)) takeGitPrograms(result || {});
+        if (review.shut) {
+            review.error = errorText(error || { code: 'git_programs_blocked' });
+            review.tracking = null;
+            Object.assign(state, { gitIsRepo: null, gitBranch: '', gitChanges: [], gitLog: [] });
+            takeGitOperation(null);
+        } else if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.
-            review.error = error && !review.missing ? errorText(error) : review.programs.count && review.programs.answer !== 'allowed' ? errorText({ code: 'git_programs_blocked' })
-                : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+            review.error = error && !review.missing ? errorText(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
         } else {
             review.error = '';
             state.gitIsRepo = result ? result.is_repo !== false : null;
@@ -279,6 +288,7 @@
     //   again: the same action once more, for the message about what was in its way
     //   asIs: the same, but files with the marks of a conflict are taken as they are
     //   givesUp: it ends an operation that waits
+    //   stashes: it puts the changes aside itself
     async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
         const target = state;
         const { gitReview: review, workspaceId } = target;

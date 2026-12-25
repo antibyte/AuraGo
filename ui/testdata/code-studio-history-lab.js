@@ -36,8 +36,10 @@
         shallow: false, outcomes: [], operation: null,
         // What the status says about the programs of the repository, and refusals of any route: { route, code, more }, once each.
         programs: null, refusals: [],
-        // Further repositories of the workspace, and those of them that have no files: paths.
-        others: [], bare: [],
+        // Further repositories of the workspace, those that have no files, and those with their files in another folder: paths.
+        others: [], bare: [], elsewhere: [],
+        // Git shows nothing before the programs are allowed.
+        blocked: () => !!lab.programs && !!lab.programs.programs_blocked && lab.programs.programs_state !== 'allowed',
         head: () => refs.find(ref => ref.name === lab.branch).hash,
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
         // Also counts what is only there for a moment, so nothing has to be caught in time.
@@ -92,10 +94,10 @@
 
     function status() {
         const last = commits.find(commit => commit.hash === lab.head());
-        const { failed = false, ...programs } = lab.programs || {};
+        const blocked = lab.blocked();
         return json({
-            status: 'ok', is_repo: true, status_failed: failed, branch: lab.branch, changes: failed ? [] : lab.changes, ...programs,
-            log: [{ hash: last.hash, short: last.hash.slice(0, 7), author: last.author, date: last.date, message: last.subject }],
+            status: 'ok', is_repo: true, status_failed: blocked, branch: blocked ? '' : lab.branch, changes: blocked ? [] : lab.changes, ...lab.programs, programs_blocked: blocked,
+            log: blocked ? [] : [{ hash: last.hash, short: last.hash.slice(0, 7), author: last.author, date: last.date, message: last.subject }],
             tracking: { remotes: lab.remotes.map(remote => remote.name), upstream: '', ahead: 0, behind: 0, gone: false }
         });
     }
@@ -182,12 +184,17 @@
             const [{ code, more }] = lab.refusals.splice(refusal, 1);
             return json({ error: 'refused: ' + code, code, ...more }, 409);
         }
+        if (route === 'git/repositories') return json({ status: 'ok', repositories: [{ path: '', branch: lab.branch, head: lab.head() }, ...lab.others.map(path => ({ path, branch: lab.branch, head: lab.head() }))], truncated: false });
+        const repo = target.searchParams.get('repo') || '';
+        if (route.startsWith('git/') && lab.bare.includes(repo)) return refuse(409, 'git_bare_repository');
+        if (route.startsWith('git/') && lab.elsewhere.includes(repo)) return refuse(409, 'git_files_elsewhere');
         if (route === 'git/programs') {
             if (!lab.programs || body.programs_id !== lab.programs.programs_id) return refuse(409, 'git_programs_changed');
-            const { failed: _failed, ...programs } = lab.programs;
-            lab.programs = { ...programs, programs_state: body.allow ? 'allowed' : 'refused' };
+            lab.programs = { ...lab.programs, programs_state: body.allow ? 'allowed' : 'refused' };
             return json({ status: 'ok', ...lab.programs });
         }
+        if (route === 'git/status') return status();
+        if (route.startsWith('git/') && lab.blocked()) return refuse(409, 'git_programs_blocked');
         if (route === 'git/stage') {
             lab.changes = lab.changes.map(item => (body.paths.includes(item.path) ? { ...item, index: 'M', worktree: ' ' } : item));
             return json({ status: 'ok' });
@@ -201,8 +208,6 @@
             if (body.unshallow) lab.shallow = false;
             return json({ status: 'ok', remote: 'origin', shallow: lab.shallow });
         }
-        if (route === 'git/repositories') return json({ status: 'ok', repositories: [{ path: '', branch: lab.branch, head: lab.head() }, ...lab.others.map(path => ({ path, branch: lab.branch, head: lab.head() }))], truncated: false });
-        if (route === 'git/status') return lab.bare.includes(target.searchParams.get('repo') || '') ? refuse(409, 'git_bare_repository') : status();
         if (route === 'git/stash') return json({ status: 'ok', stashes: [] });
         if (route === 'git/graph') return graph(target.searchParams);
         if (route === 'git/show') {

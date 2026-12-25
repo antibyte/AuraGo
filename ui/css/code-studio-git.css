@@ -9,6 +9,7 @@
 .cs-git-top > .cs-git-notes { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
+.cs-git-page.is-card { padding-top: 0; }
 
 /* The desktop and some themes draw the ring around a focused control, where the edge of a view or the head of a section would
    cut it. Here it lies inside, whatever the theme says. */
@@ -56,7 +57,10 @@
 .cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
 .cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
-.cs-git-page .cs-git-programs { box-sizing: border-box; width: 100%; margin-top: 12px; text-align: left; }
+.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font: 400 11px/1.4 var(--cs-mono-font); }
+.cs-git-programs-file { display: flex; gap: 5px; color: var(--cs-text); font-size: var(--cs-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
+.cs-git-programs-file > svg { flex: none; margin-top: 2px; color: var(--cs-muted); }
+.cs-git-programs-file > span { min-width: 0; }
 /* One line about something that is settled, and the way back to it. */
 .cs-git-note.is-quiet { padding: 0 2px; }
 .cs-git-note.is-quiet > .cs-git-note-head { align-items: center; }
@@ -70,7 +74,6 @@
 /* The answers stay in sight when the card is longer than its place. */
 .cs-git-notes > [data-git-programs] { overflow: clip; }
 .cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
-.cs-git-page .cs-git-note-detail { margin-left: 0; text-align: left; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
 .cs-git-note-actions > .cs-btn { height: auto; min-height: 28px; max-width: 100%; padding-block: 3px; line-height: 1.3; text-align: left; white-space: normal; }

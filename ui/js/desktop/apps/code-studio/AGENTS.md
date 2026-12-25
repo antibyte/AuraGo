@@ -533,7 +533,11 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `TestCodeStudioGitOperationsBrowser` and `TestCodeStudioGitRefusalsBrowser`.
 - Programs from the settings of a repository run for looking only after the user has seen the commands and allowed exactly these
   (`programs_id`). A card in the Git view asks, a line stays after the answer. Its texts promise nothing about the content of a script,
-  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused.
+  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused. `kind: 'path'` is a
+  file with more settings and not a command; the permission holds for it whatever it will say.
+- `review.shut` says that Git shows nothing of a repository: `programs` (`programs_blocked`, the card is then the whole view), `bare` or
+  `elsewhere` (`git_files_elsewhere`). `state.gitIsRepo` is null then and nothing is listed, because an empty list would read as "no
+  changes"; `gitWhy()` gives the reason to every grey command.
 - Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
   one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
   `conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.

@@ -34,7 +34,7 @@
     // that is known. Without an answer the state stays the one that is known.
     async function readGitOperation(target, result) {
         const review = target.gitReview;
-        if (!result || result.is_repo === false || result.status_failed) return null;
+        if (!result || result.is_repo === false || result.status_failed || result.programs_blocked) return null;
         if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
         return apiClient.gitOperation().then(OPERATION.operationState, () => review.running);
     }

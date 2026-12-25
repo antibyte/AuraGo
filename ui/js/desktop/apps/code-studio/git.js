@@ -84,7 +84,8 @@
 
     function focusGitView() {
         const host = viewHost('git');
-        const page = host.querySelector('[data-git-page] button:not(:disabled)');
+        // A key that is pressed twice must not allow programs.
+        const page = host.querySelector('[data-git-page] button:not(:disabled, [data-git-do="programs-yes"])');
         const message = host.querySelector('[data-git-commit-msg]');
         if (page) page.focus();
         else if (message.offsetParent) message.focus();
@@ -130,9 +131,11 @@
         const page = gitStatePage();
         const main = host.querySelector('[data-git-main]');
         const had = document.activeElement;
-        const lost = page ? main.contains(had) : host.querySelector('[data-git-page]').contains(had);
+        const place = host.querySelector('[data-git-page]');
+        const inside = place.contains(had);
         main.hidden = !!page;
-        drawGitPart(host.querySelector('[data-git-page]'), page);
+        drawGitPart(place, page);
+        const lost = inside ? !place.contains(document.activeElement) : !!page && main.contains(had);
         renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]')); // Also above a page: another repository may be fine.
         if (!page) {
             renderGitNotes();
@@ -162,17 +165,16 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
-        if (review.bare) {
+        if (review.shut === 'programs') return { ...gitProgramsNote(true), card: true };
+        if (review.shut) {
             // Cloning is only offered where it can be done.
-            const clone = commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
+            const clone = review.shut === 'bare' && commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
             return {
-                icon: 'git', attribute: 'data-git-bare', title: tr('codeStudio.gitBareTitle', 'A repository without files'), hint: review.error,
+                icon: 'git', attribute: `data-git-${review.shut}`, title: gitShutTitle(), hint: review.error,
                 actions: clone ? [terminal, clone] : [{ ...terminal, primary: true }]
             };
         }
         if (state.gitIsRepo) return null;
-        const programs = review.error && gitProgramsPage(retry);
-        if (programs) return programs;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
         return {
@@ -180,6 +182,12 @@
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
+    }
+
+    function gitShutTitle() {
+        return {
+            bare: tr('codeStudio.gitBareTitle', 'A repository without files'), elsewhere: tr('codeStudio.gitElsewhereTitle', 'Files in another folder'), programs: gitProgramsState(state.gitReview.programs.answer)
+        }[state.gitReview.shut];
     }
 
     function initGitRepository() {
@@ -237,11 +245,13 @@
     }
 
     // Draws a page or a note, only when something in it is different: a refresh must not take the focus from its buttons.
+    // card: a note that takes the place of the page.
     function drawGitPart(host, part) {
         const look = part ? JSON.stringify(part) : '';
         const old = host.csPart;
         host.csPart = { look, part };
         if (old && old.look === look) return;
+        host.classList.toggle('is-card', !!part && !!part.card);
         if (!part) {
             host.replaceChildren();
             return;
@@ -250,17 +260,17 @@
             host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`;
             return;
         }
-        const page = host.hasAttribute('data-git-page');
+        const page = host.hasAttribute('data-git-page') && !part.card;
         const actions = (part.actions || []).map((action, index) =>
             `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
         const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${esc(text)}</p>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
-            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}</div>`
-            : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
+            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
+            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
                 ${part.quiet ? actions : ''}${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
                 ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
-                ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}`;
+                ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}${part.card ? '</div></div>' : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');
         // The functions come from the last call, whose closures are the current ones.
@@ -274,15 +284,21 @@
     }
 
     // What went wrong and the next step. The complete answer of Git is in the output. again, asIs, givesUp: see gitMutation().
-    function showGitError(err, { again, asIs, givesUp } = {}) {
+    function showGitError(err, { again, asIs, givesUp, stashes } = {}) {
         const code = GIT_MODEL.errorCode(err);
+        if (GIT_SHUT[code]) {
+            // The view shows this as long as it is so.
+            flashStatus(errorText(err), 8000);
+            scheduleGitRefresh();
+            return;
+        }
         if (code === 'git_identity_required') {
             askGitIdentity();
             return;
         }
         if (code === 'git_would_overwrite') {
             if (givesUp) showGitUnsafeFiles(err, again);
-            else showGitBlockedFiles(err, again);
+            else showGitBlockedFiles(err, again, stashes);
             return;
         }
         if (code === 'git_conflict_markers' && gitErrorFiles(err).count) {
@@ -329,6 +345,9 @@
         } else if (code === 'git_programs_blocked') {
             note.tone = 'warning';
             note.actions = [{ id: 'programs', icon: 'trust', label: tr('codeStudio.gitProgramsShow', 'Show the programs'), run: showGitPrograms }];
+        } else if (code === 'git_operation_damaged') {
+            note.tone = 'warning';
+            note.actions = [terminal];
         } else if (code === 'git_diverged') {
             note.text = tr('codeStudio.gitNewer', 'The server has newer commits');
             note.detail = tr('codeStudio.gitNewerHint', 'Sync brings both sides together.');

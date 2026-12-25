@@ -83,12 +83,42 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         return {ok:!lab.get('[data-git-do="programs-yes"]')&&!!lab.get('[data-git-do="programs-no"]')&&says.includes('…')&&says.includes('22')&&says.includes('23')&&says.includes(lab.word('gitProgramsTooLong','At least one command is too long to be shown.'))&&says.includes(lab.word('gitProgramsHidden','These programs cannot be shown completely, so you cannot allow them here. Put the settings that you trust into your own Git settings.')),says};
     }`)
 
-	d.step("where Git cannot even look without them they can still be allowed", `async()=>{
-        lab.asksFor([{name:'a=b',kind:'clean',command:'odd'}],{failed:true});lab.sent.length=0;
-        lab.run('git-refresh');await lab.wait('the old list',()=>csState().gitReview.error);await lab.free();await csFrame();
-        const button=lab.get('[data-git-do="programs-yes"]'), locked=button.disabled;
-        await lab.press('programs-yes');await lab.wait('the list',()=>!csState().gitReview.error&&!lab.card());await lab.free();
-        return {ok:!locked&&lab.posts('git/programs').length===1&&csState().gitChanges.length===1,locked,error:csState().gitReview.error};
+	d.step("where Git shows nothing without them the card is the view, and nothing says that there are no changes", `async()=>{
+        lab.changes=[{path:'src/a.txt',index:' ',worktree:'M'}];const file='../tools/team\u202egitconfig';
+        lab.asksFor([{name:'a=b',kind:'clean',command:'odd'},{name:'includeif.onbranch:main',kind:'path',command:file},{name:'demo',kind:'process',command:'third',folder:'lib/'}],{programs_blocked:true});lab.sent.length=0;
+        const blocked=lab.word('gitProgramsBlocked','Git cannot show this without a program that the repository names. Allow its programs first, or remove the setting.');
+        lab.run('git-refresh');const card=await lab.wait('the card',()=>lab.get('[data-git-page] [data-git-programs]'));await lab.free();await csFrame();
+        const says=card.textContent, rows=[...card.querySelectorAll('li')].map(row=>[!!row.querySelector('code'),row.textContent]), main=lab.get('[data-git-main]').hidden;
+        const state=[csState().gitIsRepo,csState().gitChanges.length], reason=csInner('runWithInstance')(csState(),csInner('gitWhy')(()=>'its own')), history=csInner('gitHistoryNote')();
+        const texts=['gitProgramsFileHint','A file with more Git settings can change at any time and then name new programs for Git.','gitProgramsNothing','Until you agree, Code Studio shows no changes here.'], without=lab.word('gitProgramsWithout','Until then Code Studio shows the repository without them. Some files can look changed that are not.');
+        lab.get('[data-git-do="programs-no"]').focus();await lab.press('programs-no');await lab.wait('the other card',()=>lab.get('[data-git-page] [data-git-programs]')&&!lab.get('[data-git-do="programs-no"]'));await lab.free();
+        const kept=lab.get('[data-git-main]').hidden, at=document.activeElement, safe=!!at.closest('.cs-git')&&at.dataset.gitDo!=='programs-yes';
+        await lab.press('programs-yes');await lab.wait('the list',()=>csState().gitIsRepo&&!lab.card()&&!lab.get('[data-git-main]').hidden);await lab.free();
+        return {ok:main&&state[0]===null&&!state[1]&&rows[0][0]&&!rows[1][0]&&rows[2][0]&&rows[1][1].includes(lab.word('gitProgramsFile','File with more Git settings')+' · includeif.onbranch:main')&&rows[1][1].endsWith('../tools/teamU+202Egitconfig')
+            &&rows[2][1].includes('demo · process · '+lab.word('gitProgramsIn','in the submodule {{folder}}').replace('{{folder}}','lib')+'third')&&says.includes(lab.word(texts[0],texts[1]))&&says.includes(lab.word(texts[2],texts[3]))&&!says.includes(without)
+            &&reason===blocked&&history.text===blocked&&history.action.label===lab.word('gitProgramsShow','Show the programs')&&kept&&safe&&csState().gitChanges.length===1&&lab.posts('git/programs').map(body=>body.allow).join()==='false,true',main,state,rows,says,reason,history,kept,safe,at:at.outerHTML.slice(0,120)};
+    }`)
+
+	d.step("a file with more settings alone is not called a program", `async()=>{
+        lab.asksFor([{name:'include',kind:'path',command:'/home/dev/team.gitconfig'}],{programs_blocked:true});
+        lab.run('git-refresh');const card=await lab.wait('the card',()=>lab.get('[data-git-page] [data-git-programs]'));await lab.free();
+        const says=card.textContent, buttons=[...card.querySelectorAll('button')].map(button=>button.textContent).join();
+        await lab.press('programs-yes');await lab.wait('the line',lab.line);await lab.free();lab.line().querySelector('button').click();const later=(await lab.wait('the card again',lab.card)).textContent;
+        const hint=lab.word('gitProgramsFileHint','A file with more Git settings can change at any time and then name new programs for Git.'), scope=lab.word('gitProgramsScope','Your permission is for these commands, not for what is in the scripts that they start.');
+        return {ok:says.includes(lab.word('gitProgramsFilesTitle','This repository reads more Git settings'))&&!says.includes(lab.word('gitProgramsHint','Its settings tell Git to start these programs when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.'))&&says.includes(hint)&&!says.includes(scope)
+            &&buttons===[lab.word('gitProgramsFilesAllow','Allow these settings'),lab.word('gitProgramsFilesRefuse','Do not allow')].join()&&later.includes(hint)&&!later.includes(scope),says,buttons,later};
+    }`)
+
+	d.step("a repository with its files in another folder is a state of the view, whichever request said so", `async()=>{
+        lab.programs=null;lab.changes=[{path:'src/a.txt',index:' ',worktree:'M'}];await lab.look();await lab.free();
+        lab.elsewhere=[''];lab.run('git-stage-all');
+        const page=await lab.wait('the page',()=>lab.get('[data-git-elsewhere]'));await lab.free();await csFrame();
+        const text=lab.word('gitFilesElsewhere','The settings of this repository say that its files are in another folder. Code Studio does not open it.');
+        const says=page.textContent, hidden=lab.get('[data-git-main]').hidden, note=!!csState().gitReview.note||!!document.querySelector('.cs-notice'), reason=csInner('runWithInstance')(csState(),csInner('gitWhy')(()=>'its own'));
+        lab.elsewhere=[];await lab.look();await lab.wait('the list',()=>!lab.get('[data-git-elsewhere]')&&!lab.get('[data-git-main]').hidden);
+        csInner('showGitError')({code:'git_operation_damaged',status:409});await csFrame();
+        const damaged=lab.notes(), way=!!lab.get('[data-git-notes] [data-git-do="terminal"]');lab.get('[data-git-note-close]').click();
+        return {ok:says.includes(text)&&hidden&&!note&&reason===text&&csState().gitChanges.length===1&&damaged.includes(lab.word('gitOperationDamaged',"Git's notes about this operation are damaged. End it in the terminal."))&&way,says,hidden,note,reason,damaged,way};
     }`)
 
 	d.step("on a read-only desktop there is only the reason why the list may be wrong", `async()=>{
@@ -159,7 +189,8 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         for(const [name,route,paths,start,asks] of [
             ['switch','git/branch',['src/a.txt','build/out.bin'],()=>csInner('changeGitBranch')('main','switch')],
             ['checkout','git/checkout',['vendor/lib/'],()=>csInner('checkoutGitCommit')(lab.commits.find(commit=>commit.hash===lab.at('old7')))],
-            ['discard','git/discard',['src/gone.txt/'],()=>csInner('discardGitChanges')([{path:'src/gone.txt',index:' ',worktree:'D'}]),true]
+            ['discard','git/discard',['src/gone.txt/'],()=>csInner('discardGitChanges')([{path:'src/gone.txt',index:' ',worktree:'D'}]),true],
+            ['stash','git/stash',['src/gone.txt/'],()=>csInner('saveGitStash')()]
         ]){
             const more={files:{count:paths.length,paths}};lab.refusals.push({route,code:'git_would_overwrite',more},{route,code:'git_would_overwrite',more});
             const text=lab.counted('gitInTheWay',['1 file is in the way','','{{count}} files are in the way'],paths.length);
@@ -169,10 +200,10 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
             const notes=lab.notes(), files=lab.all('[data-git-note-file]').length, folder=lab.all('[data-git-note-file] .cs-row-label').map(label=>label.textContent).join();
             await lab.press('again');if(asks)await lab.press('yes');
             await lab.wait('the second try of '+name,()=>tries()===2&&lab.notes().includes(text));await lab.free();
-            seen[name]={files,folder,only:notes.includes(others),notes};
+            seen[name]={files,folder,only:notes.includes(others),stash:!!lab.get('[data-git-notes] [data-git-do="stash"]'),notes};
         }
         lab.get('[data-git-note-close]').click();lab.refusals.length=0;lab.changes=[];await lab.look();
-        return {ok:seen.switch.files===2&&!seen.switch.only&&seen.checkout.only&&seen.checkout.folder==='lib'&&seen.discard.only,seen};
+        return {ok:seen.switch.files===2&&!seen.switch.only&&seen.checkout.only&&seen.checkout.folder==='lib'&&seen.discard.only&&seen.stash.only&&!seen.stash.stash,seen};
     }`)
 
 	d.step("with several repositories the card says which one it means, and one without files is a page of its own", `async()=>{

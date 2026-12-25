@@ -287,7 +287,8 @@ among them, and the view tells you so. You choose the tags in the settings under
 - **Programs of a project:** A repository can make Git start programs of its own. Code Studio shows you their commands and starts them to show changes only
   when you allow it. Allow only what you know. Until then a file can look changed that is not. When you stage, switch or commit, Git starts them as in the terminal,
   also without this permission. When the commands change, Code Studio asks again, but not when a script changes that they start. You change your answer at the top of
-  source control.
+  source control. When the repository reads a file with more Git settings, that file is in the list as well. It can change at any time and name new programs, so
+  Code Studio shows no changes at all until you agree. A permission ends when you delete, move, replace or create its folder in Code Studio.
 - **Author of a line:** When the caret rests, the text behind the line says who changed it, when and in which commit. A click on it shows the commit.
   **Git: Toggle Blame** writes that to the left of all lines.
 

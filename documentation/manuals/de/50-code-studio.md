@@ -307,6 +307,9 @@ unter **Dateien** ein.
   Anzeigen von Änderungen erst, wenn du sie erlaubst. Erlaube nur, was du kennst. Bis dahin kann eine Datei geändert aussehen, obwohl sie es
   nicht ist. Beim Vormerken, Wechseln und Committen startet Git sie wie im Terminal auch ohne diese Erlaubnis. Ändern sich die Befehle, fragt
   Code Studio neu, aber nicht, wenn sich ein Skript ändert, das sie starten. Deine Antwort änderst du oben in der Quellcodeverwaltung.
+  Liest das Repository eine Datei mit weiteren Git-Einstellungen, steht sie auch in der Liste. Sie kann sich jederzeit ändern und neue
+  Programme nennen. Deshalb zeigt Code Studio dann bis zu deiner Zustimmung gar keine Änderungen. Eine Erlaubnis endet, wenn du den Ordner in
+  Code Studio löschst, verschiebst, ersetzt oder neu anlegst.
 - **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
   zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 

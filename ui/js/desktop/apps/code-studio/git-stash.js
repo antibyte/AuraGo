@@ -147,7 +147,7 @@
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
             saved = await putGitAside(name);
-        }, null, { files: true });
+        }, null, { files: true, again: () => saveGitStash(name), stashes: true });
         if (!done || !gitOwnerLive(target, review)) return done;
         if (saved === null) {
             runWithInstance(target, () => showNotice({

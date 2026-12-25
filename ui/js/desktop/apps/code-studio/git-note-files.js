@@ -53,7 +53,7 @@
     // The files are of two kinds. Open changes can be committed or put aside. A file that Git does not track, because it is new
     // or because of the .gitignore, would be replaced without a trace, so the user has to move it away himself; a stash takes the
     // new ones along, but none that Git ignores.
-    function showGitBlockedFiles(err, again) {
+    function showGitBlockedFiles(err, again, stashes) {
         const { count, paths: named } = gitErrorFiles(err);
         // Where a file was deleted, something else stands now.
         const known = new Map(state.gitChanges.filter(change => change.worktree !== 'D').map(change => [change.path, change]));
@@ -71,7 +71,7 @@
             ].filter(Boolean).join(' '),
             files: named.length ? gitNoteFileList({ count, paths: named }) : null,
             actions: [
-                !ignored.length && gitCanStash() && gitStashAgain(again),
+                !stashes && !ignored.length && gitCanStash() && gitStashAgain(again),
                 named.length > 0 && again && { id: 'again', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }
             ].filter(Boolean)
         });

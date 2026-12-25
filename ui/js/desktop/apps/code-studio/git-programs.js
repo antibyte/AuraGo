@@ -4,9 +4,12 @@
     // himself, a commit for example, runs them as in the terminal, whatever he has said.
     //
     // As long as there is no answer, a card at the top of the Git view asks. Afterwards one line says what holds and leads back
-    // to the card.
+    // to the card. Where Git shows nothing at all without a permission (review.shut), the card is all there is in the view.
     //
-    // state.gitReview.programs = { list: [{ name, kind, command, cut }], count, id, answer: 'ask' | 'allowed' | 'refused' | '',
+    // kind 'path' is no program but a file from which the repository reads more settings, command is its path. A permission holds
+    // for the file, whatever will be in it. folder: the submodule that has the entry.
+    //
+    // state.gitReview.programs = { list: [{ name, kind, folder, command, cut }], count, id, answer: 'ask' | 'allowed' | 'refused' | '',
     //   changed: they are others than those that were on screen, open: the user wants to see the card }
 
     registerStudioCommands('git', [
@@ -31,7 +34,7 @@
         showView('git', { focus: true });
         renderGitPanel();
         const part = selector => viewHost('git').querySelector(selector);
-        const first = part('[data-git-do="programs-yes"], [data-git-do="programs-no"]') || part('[data-git-programs] [data-git-note-close]');
+        const first = part('[data-git-do="programs-no"]') || part('[data-git-do="programs-yes"]') || part('[data-git-programs] [data-git-note-close]');
         if (first) first.focus();
     }
 
@@ -44,7 +47,9 @@
         if (inside && line) line.focus();
     }
 
-    const gitProgramsTitle = () => tr('codeStudio.gitProgramsTitle', 'This repository names programs of its own');
+    const isGitSettingsFile = program => program.kind === 'path';
+    const gitProgramsAreFiles = () => state.gitReview.programs.list.every(isGitSettingsFile);
+    const gitProgramsTitle = () => (gitProgramsAreFiles() ? tr('codeStudio.gitProgramsFilesTitle', 'This repository reads more Git settings') : tr('codeStudio.gitProgramsTitle', 'This repository names programs of its own'));
     const gitProgramsState = answer => ({
         allowed: tr('codeStudio.gitProgramsAllowed', 'Git runs the programs of this repository.'), refused: tr('codeStudio.gitProgramsRefused', 'The programs of this repository are switched off.')
     }[answer] || gitProgramsTitle());
@@ -60,9 +65,9 @@
 
     // The card, or the line that leads to it. whole: the card in any case.
     function gitProgramsNote(whole) {
-        const { programs } = state.gitReview;
+        const { programs, shut } = state.gitReview;
         if (!programs.count) return null;
-        const { answer, open } = programs;
+        const { answer, open, list, count } = programs;
         const may = canWrite();
         const asks = answer === 'ask' && may;
         if (!asks && !open && !whole) {
@@ -71,18 +76,29 @@
         }
         const allowed = answer === 'allowed';
         const hidden = allowed ? '' : gitProgramsHiddenReason(programs);
+        const files = list.some(isGitSettingsFile);
+        const alone = gitProgramsAreFiles();
         const always = tr('codeStudio.gitProgramsStarts', 'To stage, to switch the branch and to commit, Git always starts them, as in the terminal.');
+        const until = shut ? tr('codeStudio.gitProgramsNothing', 'Until you agree, Code Studio shows no changes here.')
+            : tr('codeStudio.gitProgramsWithout', 'Until then Code Studio shows the repository without them. Some files can look changed that are not.');
+        const readOnly = shut ? tr('codeStudio.gitProgramsReadOnlyNothing', 'The desktop is read-only, so you cannot agree here, and Code Studio shows no changes.')
+            : tr('codeStudio.gitProgramsReadOnly', 'The desktop is read-only, so Git does not start them. A file can therefore look changed that is not.');
         return {
             id: 'programs', icon: 'trust', attribute: 'data-git-programs', tone: programs.changed ? 'warning' : 'info', place: state.gitReview.found.list.length > 1 ? gitRepositoryName(state.gitRepository) : '',
             text: programs.changed ? tr('codeStudio.gitProgramsChanged', 'The programs of this repository have changed in the meantime. Look at them again.') : gitProgramsState(answer),
-            detail: answer === 'ask' ? tr('codeStudio.gitProgramsHint', 'Its settings tell Git to start these programs when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.') : '',
-            programs: { list: programs.list, count: programs.count },
-            after: (allowed ? [gitProgramsScope()] : !may ? [tr('codeStudio.gitProgramsReadOnly', 'The desktop is read-only, so Git does not start them. A file can therefore look changed that is not.')]
-                : [hidden, `${tr('codeStudio.gitProgramsWithout', 'Until then Code Studio shows the repository without them. Some files can look changed that are not.')} ${always}`, !hidden && gitProgramsScope()]).filter(Boolean),
+            detail: answer !== 'ask' ? '' : alone ? tr('codeStudio.gitProgramsFilesHint', 'They can name programs that Git starts when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.')
+                : tr('codeStudio.gitProgramsHint', 'Its settings tell Git to start these programs when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.'),
+            programs: { list, count },
+            after: [
+                hidden,
+                files && tr('codeStudio.gitProgramsFileHint', 'A file with more Git settings can change at any time and then name new programs for Git.'),
+                allowed ? '' : !may ? readOnly : alone ? until : `${until} ${always}`,
+                may && !hidden && !alone && gitProgramsScope()
+            ].filter(Boolean),
             closes: !asks && !whole, close: closeGitPrograms,
             actions: !may ? [] : [
-                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: tr('codeStudio.gitProgramsAllow', 'Allow these programs'), write: 'old', run: () => answerGitPrograms(true) },
-                answer !== 'refused' && { id: 'programs-no', label: tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: () => answerGitPrograms(false) }
+                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: alone ? tr('codeStudio.gitProgramsFilesAllow', 'Allow these settings') : tr('codeStudio.gitProgramsAllow', 'Allow these programs'), write: 'old', run: () => answerGitPrograms(true) },
+                answer !== 'refused' && { id: 'programs-no', label: alone ? tr('codeStudio.gitProgramsFilesRefuse', 'Do not allow') : tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: () => answerGitPrograms(false) }
             ].filter(Boolean)
         };
     }
@@ -90,17 +106,21 @@
     // The answer is for the commands and not for what is in a file that they start.
     const gitProgramsScope = () => tr('codeStudio.gitProgramsScope', 'Your permission is for these commands, not for what is in the scripts that they start.');
 
-    // Git could not even read the changes without them.
-    function gitProgramsPage(retry) {
-        const note = state.gitReview.programs.answer !== 'allowed' && gitProgramsNote(true);
-        return note && { ...note, title: note.text, hint: `${state.gitReview.error} ${note.detail}`.trim(), actions: [...note.actions, retry] };
-    }
-
-    // Every word of a command stays together where a line ends: a browser would cut "--quiet" behind its hyphens.
+    // Every word of a command stays together where a line ends: a browser would cut "--quiet" behind its hyphens. A sign that
+    // nobody sees stands there with its number.
     function gitProgramsHTML({ list, count }) {
-        const words = command => String(command).split(/( +)/).map((word, index) => (index % 2 ? word : `<span>${esc(word)}</span>`)).join('');
-        const rows = list.map(({ name, kind, command, cut }) =>
-            `<li><small dir="auto">${esc([name, kind].filter(Boolean).join(' · '))}</small><code dir="ltr">${words(command)}${cut ? '…' : ''}</code></li>`);
+        const shown = (text, html) => window.CodeStudioHiddenSigns.parts(text).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : html(part.text))).join('');
+        const words = text => text.split(/( +)/).map((word, index) => (index % 2 ? word : `<span>${esc(word)}</span>`)).join('');
+        const rows = list.map(program => {
+            const { name, kind, command, folder, cut } = program;
+            const file = isGitSettingsFile(program);
+            const about = [
+                ...(file ? [tr('codeStudio.gitProgramsFile', 'File with more Git settings'), String(name).startsWith('includeif.') && name] : [name, kind]),
+                folder && tr('codeStudio.gitProgramsIn', 'in the submodule {{folder}}', { folder: String(folder).replace(/\/$/, '') })
+            ].filter(Boolean).join(' · ');
+            const end = cut ? '…' : '';
+            return `<li><small dir="auto">${shown(about, esc)}</small>${file ? `<span class="cs-git-programs-file" dir="ltr">${csIcon('file', 13)}<span>${shown(command, esc)}${end}</span></span>` : `<code dir="ltr">${shown(command, words)}${end}</code>`}</li>`;
+        });
         if (count > list.length) rows.push(`<li><small>${esc(countedText('codeStudio.gitProgramsMore', ['and 1 more', '', 'and {{count}} more'], count - list.length))}</small></li>`);
         return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
     }
