@@ -29,6 +29,7 @@ type codeStudioChangesLab struct {
 	breaksAt int               // the connection breaks at this row of the next reset, 1 is the first
 	refuses  map[string]string // path to the code with which it cannot be written
 	resets   []string          // the bodies of the requests
+	build    string            // what "go build" prints when it fails
 
 	answers map[string]any // by the end of the route: commit-message, review, pull-request; a string is the code of an error
 	asked   []string       // what was asked of Aura, with the repository
@@ -115,12 +116,24 @@ func (lab *codeStudioChangesLab) overChanges(next http.Handler) http.Handler {
 		route := strings.TrimPrefix(r.URL.Path, "/api/code-studio/")
 		mine := strings.HasPrefix(route, "checkpoints") || route == "ai/commit-message" || route == "ai/review" || route == "ai/pull-request" ||
 			route == "history/restore" || strings.HasPrefix(route, "git/")
-		if !mine {
+		if !mine && route != "exec" {
 			next.ServeHTTP(w, r)
 			return
 		}
 		body, _ := io.ReadAll(r.Body)
 		r.Body = io.NopCloser(bytes.NewReader(body))
+		if !mine {
+			lab.mu.Lock()
+			printed := lab.build
+			lab.mu.Unlock()
+			if printed == "" || !bytes.Contains(body, []byte("go build")) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"status": "ok", "output": printed, "exit_code": 1})
+			return
+		}
 		if gate := lab.gateFor(r.Method, route); gate != nil {
 			close(gate.reached)
 			select {

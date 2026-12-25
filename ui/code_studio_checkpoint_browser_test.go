@@ -41,6 +41,15 @@ func TestCodeStudioChangeCardBrowser(t *testing.T) {
 	lab.until("the comparison has the new line and says that it is not only from Aura", `kc.diff()&&kc.diff()[1].startsWith('// mine\n')&&kc.one('.cs-diff').innerText.includes(kc.word('diffOwnChanges','Also holds your changes'))`)
 	lab.shot("own-changes")
 
+	// The timeline of the file knows the task, and leads to the same comparison.
+	lab.open(0, codeStudioLabStore)
+	lab.do(`const head=ks.root(0).querySelector('[data-section="timeline"]');if(head.getAttribute('aria-expanded')!=='true')head.click()`)
+	const turn = `kc.all('.cs-timeline-item[data-kind="aura"]')`
+	lab.until("the task in the timeline", turn+`.length===1&&`+turn+`[0].textContent.includes('Set Seen')`)
+	lab.shot("timeline")
+	lab.click(turn + `[0]`)
+	lab.until("the comparison that is open already", `kc.tabs().length===5&&ks.front(0).diff&&ks.front(0).path==='/workspace/store.go'&&kc.diff()&&!kc.diff()[0].includes('seen()')&&kc.diff()[1].startsWith('// mine\n')`)
+
 	disk := lab.disk("local", codeStudioLabStore)
 	lab.click(`kc.button('keep')`)
 	lab.until("the card says that everything stays", `kc.state()==='kept'&&!kc.rows().length`)

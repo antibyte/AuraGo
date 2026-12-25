@@ -185,7 +185,11 @@ func TestCodeStudioFixWithAuraBrowser(t *testing.T) {
 	lab.do(`kc.all('[data-row]').find(row=>row.textContent.includes('no required module')).querySelector('[data-problem-aura]').click()`)
 	lab.until("the draft", `csAura.box().value.includes(kc.word('fixTaskProject','Fix the attached problem.'))`)
 	lab.is("nothing was sent", `!csAura.turns.length&&kc.edits.length===1`)
-	lab.do(`csAura.type('');kc.one('.cs-search-file [data-problem-aura]').click()`)
+	// The editor may refuse, for example while another change waits there. The task is not lost then.
+	lab.do(`csAura.type('');kc.takes=false;kc.all('[data-row]').find(row=>row.textContent.includes('save is deprecated')).querySelector('[data-problem-aura]').click()`)
+	lab.until("the draft with the problem of the file", `kc.edits.length===2&&csAura.box().value.includes(kc.word('fixTaskOne','Fix the problem in {{file}}.',{file:'store.go'}))`)
+	lab.is("it waits for the user, too", `!csAura.turns.length`)
+	lab.do(`kc.takes=true;csAura.type('');kc.one('.cs-search-file [data-problem-aura]').click()`)
 	lab.until("the task", `csAura.turns.length===1`)
 	lab.is("with both problems of the file", `JSON.stringify(csAura.turns[0].body).includes('undefined: seen')&&JSON.stringify(csAura.turns[0].body).includes('save is deprecated')`)
 	lab.do(`csAura.turns[0].end('Done');await csWait(()=>!ks.windows()[0].aura.running,3000)`)
@@ -199,6 +203,20 @@ func TestCodeStudioFixWithAuraBrowser(t *testing.T) {
 	lab.do(`csInside.within(()=>csInside.fixTest({name:'TestPut',path:'/workspace/store.go',line:3,message:'want 1, got 2',output:'--- FAIL: TestPut'}))`)
 	lab.until("the task for the test", `csAura.turns.length===3`)
 	lab.is("with its message", `(text=>text.includes('TestPut')&&text.includes('want 1, got 2'))(JSON.stringify(csAura.turns[2].body))`)
+	lab.do(`csAura.turns[2].end('Done');await csWait(()=>!ks.windows()[0].aura.running,3000)`)
+
+	// A check that has failed offers it above its output, and the text of a terminal can be handed over.
+	lab.change(func() { lab.build = "go: cannot find main module\n" })
+	lab.do(`await ks.command(0,'run-checks');await csWait(()=>ks.windows()[0].failedRun);await ks.command(0,'showView','output')`)
+	lab.click(`kc.one('[data-view-action="aura-fix"]')`)
+	lab.until("the task for the check", `csAura.turns.length===4`)
+	lab.is("with the command and what it has printed", `(text=>text.includes('go build ./...')&&text.includes('cannot find main module'))(JSON.stringify(csAura.turns[3].body))`)
+	lab.do(`csAura.turns[3].end('Done');await csWait(()=>!ks.windows()[0].aura.running,3000);await ks.command(0,'showView','terminal');
+		const {term}=ks.windows()[0].terminalSessions[0];await csWait(()=>term.element?.getClientRects().length);await new Promise(done=>term.write('panic: no orbit\\r\\n',done));term.selectAll();
+		const box=term.element.getBoundingClientRect();term.element.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:box.left+20,clientY:box.top+20}))`)
+	lab.click(`[...document.querySelectorAll('[role="menuitem"]')].find(item=>item.textContent.includes(kc.word('giveToAura','Give it to Aura')))`)
+	lab.until("the text of the terminal waits beside the field", `ks.windows()[0].aura.attachments.some(item=>JSON.stringify(item).includes('panic: no orbit'))`)
+	lab.is("nothing goes off by itself", `csAura.turns.length===4`)
 	if strings.Contains(strings.Join(lab.gitCalls(), " "), "commit") {
 		lab.fatal("something was committed")
 	}
