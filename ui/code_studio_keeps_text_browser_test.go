@@ -223,7 +223,7 @@ func TestCodeStudioCommitMessageIsKeptBrowser(t *testing.T) {
 	show := func() {
 		t.Helper()
 		lab.do(`ks.command(0,'showView','git')`)
-		lab.until("the message field", message)
+		lab.until("the message field", message+`?.getClientRects().length`)
 	}
 	show()
 	lab.click(message)
@@ -231,9 +231,14 @@ func TestCodeStudioCommitMessageIsKeptBrowser(t *testing.T) {
 	lab.reload()
 	show()
 	lab.until("the message after a reload", message+`.value==='Explain why'`)
-	lab.do(`await ks.command(0,'switchWorkspace','ws-1')`)
+	// Nobody ever sees the message in the field of the other repository, not even for a moment.
+	lab.do(`window.csWrongPlace=[];const look=()=>{const field=` + message + `;if(ks.windows()[0]?.workspaceId==='ws-1'&&field?.getClientRects().length&&field.value)csWrongPlace.push(field.value);window.csLooking=requestAnimationFrame(look);};look();
+		await ks.command(0,'switchWorkspace','ws-1')`)
 	show()
-	lab.is("the other repository has none", message+`.value===''`)
+	lab.is("the other repository has none", message+`.value===''&&!csWrongPlace.length`)
+	time.Sleep(600 * time.Millisecond)
+	lab.is("and gets none later", message+`.value===''&&!csWrongPlace.length`)
+	lab.do(`cancelAnimationFrame(csLooking)`)
 	lab.do(`await ks.command(0,'switchWorkspace','local')`)
 	show()
 	lab.until("the message after a change of the workspace", message+`.value==='Explain why'`)
