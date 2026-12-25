@@ -23,7 +23,7 @@
         const { workspaceId, gitRepository, context } = state;
         const aside = {
             workspaceId, context, stash: null, back: false, error: null, saved: false,
-            name: `${workspaceDisplayLabel()}, ${gitRepositoryName(gitRepository)}`,
+            name: [workspaceDisplayLabel(), gitRepository && gitRepositoryName(gitRepository)].filter(Boolean).join(', '),
             send(name, body) {
                 const path = `/api/code-studio/git/${name}${gitRepository ? '?' + new URLSearchParams({ repo: gitRepository }) : ''}`;
                 return sendRequest(path, body && { method: 'POST', body: JSON.stringify(body) }, workspaceId);
