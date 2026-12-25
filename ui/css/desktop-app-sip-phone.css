@@ -14,7 +14,11 @@
     min-height: 0;
     overflow: hidden;
     container: sip-app / size;
-    background: var(--sip-ground, var(--vd-mat-canvas-color));
+    background:
+        radial-gradient(120% 55% at 50% -6%, var(--sip-chassis-hi), transparent 60%),
+        linear-gradient(180deg, var(--sip-chassis-hi) 0%, transparent 18%, transparent 82%, var(--sip-chassis-lo) 100%),
+        var(--sip-ground, var(--vd-mat-canvas-color));
+    box-shadow: inset 0 1px 0 var(--sip-sheen-hi), inset 0 -2px 6px var(--sip-chassis-lo);
     color: var(--sip-text);
     font: 14px/1.35 var(--vd-font-ui, system-ui, sans-serif);
     font-variant-numeric: tabular-nums;
@@ -26,6 +30,27 @@
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* subtle recessed mouthpiece acoustic slot at the base of the handset */
+.sip-phone::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2.5px;
+    z-index: 6;
+    width: 28px;
+    height: 2.5px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    background: var(--sip-grille-bg);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.72), 0 1px 0 var(--sip-grille-rim);
+    pointer-events: none;
+    opacity: 0.45;
+}
+
+.sip-phone[data-sip-light="true"]::after {
+    opacity: 0.34;
 }
 
 .sip-phone[data-sip-light="true"] {
@@ -85,14 +110,14 @@
     outline: 0;
 }
 
-.sip-phone button:active:not(:disabled),
+.sip-phone button:active:not(:disabled):not(.sip-key):not(.sip-callbtn):not(.sip-hang):not(.sip-ctrl):not(.sip-star):not(.sip-back):not(.sip-accept):not(.sip-reject),
 .sip-phone .sip-item:active {
-    filter: brightness(1.22);
+    filter: brightness(1.18);
 }
 
-.sip-phone[data-sip-light="true"] button:active:not(:disabled),
+.sip-phone[data-sip-light="true"] button:active:not(:disabled):not(.sip-key):not(.sip-callbtn):not(.sip-hang):not(.sip-ctrl):not(.sip-star):not(.sip-back):not(.sip-accept):not(.sip-reject),
 .sip-phone[data-sip-light="true"] .sip-item:active {
-    filter: brightness(0.9);
+    filter: brightness(0.92);
 }
 
 .sip-phone [hidden] {
@@ -104,7 +129,7 @@
     width: 100%;
     height: 100%;
     display: grid;
-    grid-template: "head" 44px "main" minmax(0, 1fr) "nav" 60px / minmax(0, 1fr);
+    grid-template: "head" 48px "main" minmax(0, 1fr) "nav" 60px / minmax(0, 1fr);
     overflow: hidden;
 }
 
@@ -117,17 +142,51 @@
     border-top: 0;
 }
 
+.vd-sip-phone-gadget .sip-phone .sip-earpiece {
+    display: none;
+}
+
 /* ---------- header / navigation ---------- */
 
 .sip-phone .sip-head {
+    position: relative;
     grid-area: head;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 0 8px 0 20px;
+    padding: 4px 8px 0 18px;
     font-size: 13px;
     color: var(--sip-text2);
+    background: linear-gradient(180deg, var(--sip-chassis-hi), transparent);
+    box-shadow: inset 0 -1px 0 var(--sip-groove), 0 1px 0 var(--sip-sheen-hi);
     min-width: 0;
+}
+
+/* machined acoustic earpiece speaker grille centered along the upper bezel */
+.sip-phone .sip-earpiece {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 56px;
+    height: 6px;
+    transform: translateX(-50%);
+    border-radius: 4px;
+    background:
+        radial-gradient(circle, var(--sip-grille-dot) 0.85px, transparent 1.1px) 2px 1px / 4px 3.5px repeat,
+        var(--sip-grille-bg);
+    box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, 0.84), 0 1px 0 var(--sip-grille-rim);
+    pointer-events: none;
+}
+
+.sip-phone .sip-earpiece i {
+    position: absolute;
+    right: -12px;
+    top: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #4a5e82 0%, #0a0f18 58%, #04060a 100%);
+    box-shadow: 0 0 0 1px var(--sip-groove), 0 1px 0 var(--sip-grille-rim);
 }
 
 .sip-phone .sip-account {
@@ -135,22 +194,28 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 500;
 }
 
+/* backlit domed jewel status LED in a machined socket */
 .sip-phone .sip-dot {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
-    background: var(--sip-ok);
+    background: radial-gradient(circle at 35% 30%, #d2ffe7, var(--sip-ok) 50%, #0d5a33);
+    box-shadow: 0 0 0 1.5px var(--sip-well-ring), 0 0 8px color-mix(in srgb, var(--sip-ok) 65%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.45);
     flex: none;
 }
 
 .sip-phone .sip-dot.is-warn {
-    background: var(--sip-warn);
+    background: radial-gradient(circle at 35% 30%, #fff0c2, var(--sip-warn) 50%, #8a5600);
+    box-shadow: 0 0 0 1.5px var(--sip-well-ring), 0 0 8px color-mix(in srgb, var(--sip-warn) 70%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    animation: sip-led-pulse 1.8s ease-in-out infinite;
 }
 
 .sip-phone .sip-dot.is-bad {
-    background: var(--sip-danger);
+    background: radial-gradient(circle at 35% 30%, #ffd4d6, var(--sip-danger) 50%, #6d1115);
+    box-shadow: 0 0 0 1.5px var(--sip-well-ring), 0 0 8px color-mix(in srgb, var(--sip-danger) 68%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.4);
 }
 
 .sip-phone .sip-head .sip-grow {
@@ -165,19 +230,23 @@
     place-items: center;
     color: var(--sip-text2);
     flex: none;
-    transition: background 0.14s, color 0.14s;
+    transition: background 0.14s, color 0.14s, box-shadow 0.14s;
 }
 
 .sip-phone .sip-iconbtn:hover {
     background: var(--sip-raised-hi);
     color: var(--sip-text);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
+/* machined handset chin dock */
 .sip-phone .sip-nav {
     grid-area: nav;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--sip-line);
+    background: linear-gradient(180deg, color-mix(in srgb, #000 10%, var(--sip-chin)), var(--sip-chin));
+    border-top: 1px solid var(--sip-groove);
+    box-shadow: inset 0 1px 0 var(--sip-sheen-hi);
 }
 
 /* the label is a bare text node: it wraps inside its column */
@@ -187,7 +256,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    padding: 0 4px;
+    padding: 0 4px 5px;
     font-size: 12px;
     line-height: 1.15;
     text-align: center;
@@ -195,11 +264,32 @@
     hyphens: auto;
     color: var(--sip-text2);
     position: relative;
+    transition: color 0.14s, background 0.14s;
+}
+
+.sip-phone .sip-nav button:hover {
+    color: var(--sip-text);
 }
 
 .sip-phone .sip-nav button[aria-current="page"] {
     color: var(--sip-accent-text);
     font-weight: 600;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sip-accent) 14%, transparent), transparent 72%);
+}
+
+/* illuminated top LED bar for the active dock function */
+.sip-phone .sip-nav button[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 28px;
+    height: 3px;
+    transform: translateX(-50%);
+    border-radius: 0 0 3px 3px;
+    background: var(--sip-accent);
+    box-shadow: 0 0 10px var(--sip-accent), 0 0 3px color-mix(in srgb, var(--sip-accent) 80%, #fff);
+    pointer-events: none;
 }
 
 .sip-phone .sip-nav button .sip-badge {
@@ -210,6 +300,7 @@
     height: 8px;
     border-radius: 4px;
     background: var(--sip-danger);
+    box-shadow: 0 0 6px var(--sip-danger-glow);
 }
 
 /* ---------- dial ---------- */
@@ -264,11 +355,13 @@
     width: 52px;
     height: 52px;
     font-size: 16px;
-    transition: transform 0.16s;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.38), inset 0 -2px 4px rgba(0, 0, 0, 0.24);
+    transition: transform 0.16s, box-shadow 0.16s;
 }
 
 .sip-phone .sip-fav:hover .sip-av {
-    transform: scale(1.06);
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.45), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .sip-phone .sip-fav:hover {
@@ -286,9 +379,17 @@
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    border: 1.5px dashed var(--sip-edge);
+    background: var(--sip-bed);
+    border: 1.5px dashed var(--sip-bezel-edge);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 1px 0 var(--sip-sheen-hi);
     display: grid;
     place-items: center;
+    transition: border-color 0.14s, color 0.14s;
+}
+
+.sip-phone .sip-fav:hover .sip-add {
+    border-color: var(--sip-accent);
+    color: var(--sip-accent-text);
 }
 
 .sip-phone .sip-spring {
@@ -300,40 +401,143 @@
     visibility: hidden;
 }
 
+/* recessed dark smoked-glass OLED handset display */
+.sip-phone .sip-display {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 12px 6px;
+    border-radius: var(--sip-r-card);
+    background:
+        radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--sip-oled-accent) 11%, transparent), transparent 62%),
+        linear-gradient(180deg, var(--sip-oled-top), var(--sip-oled-bg));
+    border: 1px solid var(--sip-oled-edge);
+    box-shadow:
+        inset 0 3px 10px rgba(0, 0, 0, 0.72),
+        inset 0 1px 2px rgba(0, 0, 0, 0.88),
+        0 1px 0 var(--sip-sheen-hi);
+    overflow: hidden;
+    transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+/* subtle diagonal anti-reflective glass reflection */
+.sip-phone .sip-display::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(132deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 36%, transparent 37%);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.sip-phone .sip-display:focus-within {
+    border-color: color-mix(in srgb, var(--sip-oled-accent) 60%, var(--sip-oled-edge));
+    box-shadow:
+        inset 0 3px 10px rgba(0, 0, 0, 0.72),
+        inset 0 0 16px color-mix(in srgb, var(--sip-oled-accent) 14%, transparent),
+        0 0 0 1px color-mix(in srgb, var(--sip-oled-accent) 28%, transparent),
+        0 1px 0 var(--sip-sheen-hi);
+}
+
+.sip-phone .sip-display > * {
+    position: relative;
+    z-index: 1;
+}
+
+.sip-phone .sip-display-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 10px;
+    margin-bottom: 2px;
+    pointer-events: none;
+}
+
+.sip-phone .sip-sig {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 8px;
+}
+
+.sip-phone .sip-sig i {
+    display: block;
+    width: 2.5px;
+    border-radius: 1px;
+    background: var(--sip-oled-accent);
+    box-shadow: 0 0 4px color-mix(in srgb, var(--sip-oled-accent) 55%, transparent);
+}
+
+.sip-phone .sip-sig i:nth-child(1) { height: 3px; }
+.sip-phone .sip-sig i:nth-child(2) { height: 4.5px; }
+.sip-phone .sip-sig i:nth-child(3) { height: 6.5px; }
+.sip-phone .sip-sig i:nth-child(4) { height: 8px; }
+
+.sip-phone[data-sip-tone="warn"] .sip-sig i:nth-child(n+3),
+.sip-phone[data-sip-tone="bad"] .sip-sig i {
+    background: var(--sip-oled-line);
+    box-shadow: none;
+}
+
+.sip-phone .sip-display-led {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--sip-ok);
+    box-shadow: 0 0 6px var(--sip-ok);
+}
+
+.sip-phone[data-sip-tone="warn"] .sip-display-led {
+    background: var(--sip-warn);
+    box-shadow: 0 0 6px var(--sip-warn);
+}
+
+.sip-phone[data-sip-tone="bad"] .sip-display-led {
+    background: var(--sip-danger);
+    box-shadow: 0 0 6px var(--sip-danger);
+}
+
 .sip-phone .sip-number {
     flex: none;
     width: 100%;
     min-width: 0;
     min-height: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 8px;
     background: none;
     box-shadow: none;
     text-align: center;
     text-overflow: ellipsis;
-    font-size: 34px;
-    font-weight: 300;
-    height: 46px;
+    color: var(--sip-oled-text);
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    height: 44px;
     outline: none;
-    caret-color: var(--sip-accent);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--sip-oled-accent) 26%, transparent);
+    caret-color: var(--sip-oled-accent);
 }
 
 .sip-phone .sip-number::placeholder {
-    color: var(--sip-text2);
-    font-size: 24px;
-    opacity: 1;
+    color: var(--sip-oled-text2);
+    font-size: 21px;
+    font-weight: 300;
+    letter-spacing: normal;
+    text-shadow: none;
+    opacity: 0.9;
 }
 
 .sip-phone .sip-number.is-s1 {
-    font-size: 28px;
+    font-size: 26px;
 }
 
 .sip-phone .sip-number.is-s2 {
-    font-size: 22px;
+    font-size: 21px;
 }
 
 .sip-phone .sip-number.is-s3 {
-    font-size: 17px;
+    font-size: 16px;
 }
 
 /* the tone thread is the focus mark; the doubled class outranks the themes' input focus rings */
@@ -346,13 +550,13 @@
     flex: none;
     display: block;
     width: 100%;
-    height: 28px;
+    height: 24px;
 }
 
 .sip-phone .sip-matches {
     flex: none;
-    height: 52px;
-    margin: 8px 0 2px;
+    height: 50px;
+    margin: 4px 0 0;
     display: flex;
     justify-content: center;
     gap: 8px;
@@ -364,29 +568,31 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 48px;
+    height: 46px;
     padding: 0 12px 0 8px;
-    border-radius: 24px;
-    border: 1px solid var(--sip-line);
+    border-radius: 23px;
+    background: var(--sip-oled-chip);
+    border: 1px solid var(--sip-oled-chip-edge);
+    color: var(--sip-oled-text);
     text-align: left;
-    transition: background 0.14s;
+    transition: background 0.14s, border-color 0.14s;
 }
 
 .sip-phone .sip-match:hover {
-    background: var(--sip-raised-hi);
+    background: var(--sip-oled-chip-hi);
 }
 
 .sip-phone .sip-match.is-pre {
-    background: var(--sip-raised);
-    border-color: var(--sip-line-hi);
-    box-shadow: var(--sip-lift);
+    background: var(--sip-oled-chip-hi);
+    border-color: color-mix(in srgb, var(--sip-oled-accent) 48%, var(--sip-oled-chip-edge));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .sip-phone .sip-matches .sip-hint {
     align-self: center;
     min-width: 0;
     font-size: 12px;
-    color: var(--sip-text2);
+    color: var(--sip-oled-text2);
     text-align: center;
     text-wrap: balance;
 }
@@ -398,14 +604,14 @@
     margin: -14px 0;
     padding: 14px 4px;
     line-height: 16px;
-    color: var(--sip-accent-text);
+    color: var(--sip-oled-accent);
     text-decoration: none;
     cursor: pointer;
 }
 
 .sip-phone .sip-match .sip-av {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     font-size: 12px;
 }
 
@@ -426,16 +632,17 @@
 
 .sip-phone .sip-match .sip-t b {
     font-size: 13px;
+    color: var(--sip-oled-text);
 }
 
 .sip-phone .sip-match .sip-t small {
     font-size: 12px;
-    color: var(--sip-text2);
+    color: var(--sip-oled-text2);
 }
 
 .sip-phone .sip-match mark {
     background: none;
-    color: var(--sip-accent-text);
+    color: var(--sip-oled-accent);
     font-weight: 700;
 }
 
@@ -451,37 +658,70 @@
     font-size: 11px;
 }
 
+/* recessed machined keypad bay */
 .sip-phone .sip-pad {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
+    padding: 8px;
+    border-radius: calc(var(--sip-r-key) + 6px);
+    background: var(--sip-bed);
+    border: 1px solid var(--sip-bed-edge);
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.42), 0 1px 0 var(--sip-sheen-hi);
     flex: none;
 }
 
+/* sculpted 3D satin-metal / matte-ceramic telephone keycap */
 .sip-phone .sip-key {
     position: relative;
-    height: 60px;
+    height: 58px;
+    padding-bottom: 4px;
     border-radius: var(--sip-r-key);
-    background: var(--sip-raised);
-    border: 1px solid var(--sip-edge);
-    box-shadow: var(--sip-lift);
+    background: linear-gradient(180deg, var(--sip-key-top) 0%, var(--sip-key-mid) 46%, var(--sip-key-bot) 100%);
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow:
+        inset 0 1px 0 var(--sip-key-specular),
+        inset 0 -2px 3px var(--sip-key-under),
+        0 3px 0 var(--sip-key-skirt),
+        0 5px 10px var(--sip-key-drop);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    transition: transform 0.14s, border-color 0.14s;
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, border-color 0.14s, filter 0.14s;
+}
+
+/* tactile raised homing pip on the 5 key */
+.sip-phone .sip-key[data-sip-digit="5"]::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 12px;
+    height: 2px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--sip-text) 34%, transparent);
+    box-shadow: 0 1px 0 var(--sip-key-specular);
+    pointer-events: none;
 }
 
 .sip-phone .sip-key:hover {
     border-color: var(--sip-line-hi);
-    background: var(--sip-raised-hi);
+    filter: brightness(1.06);
+}
+
+.sip-phone[data-sip-light="true"] .sip-key:hover {
+    filter: brightness(0.985);
 }
 
 .sip-phone .sip-key b {
     font-size: 27px;
-    font-weight: 400;
+    font-weight: 500;
     line-height: 1.05;
+    text-shadow: var(--sip-key-engraved);
+    transition: text-shadow 0.12s, color 0.12s;
 }
 
 .sip-phone .sip-key.is-plain b {
@@ -497,6 +737,7 @@
 
 .sip-phone .sip-key small {
     font-size: 11px;
+    font-weight: 600;
     letter-spacing: 0.16em;
     color: var(--sip-text2);
     height: 13px;
@@ -508,17 +749,29 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(90px circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--sip-accent) 55%, transparent), transparent 70%);
+    background: radial-gradient(92px circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--sip-accent) 48%, transparent), transparent 72%);
     opacity: 0;
-    transition: opacity 0.32s;
+    transition: opacity 0.28s;
     pointer-events: none;
 }
 
-.sip-phone .sip-key.is-down {
-    transform: scale(0.97);
+.sip-phone .sip-key.is-down,
+.sip-phone .sip-key:active:not(:disabled) {
+    transform: translateY(2.5px);
+    box-shadow:
+        inset 0 2px 5px var(--sip-key-under),
+        0 0.5px 0 var(--sip-key-skirt),
+        0 1px 2px var(--sip-key-drop);
+    filter: none;
 }
 
-.sip-phone .sip-key.is-down::after {
+.sip-phone .sip-key.is-down b,
+.sip-phone .sip-key:active:not(:disabled) b {
+    text-shadow: 0 0 12px color-mix(in srgb, var(--sip-accent) 68%, transparent);
+}
+
+.sip-phone .sip-key.is-down::after,
+.sip-phone .sip-key:active:not(:disabled)::after {
     opacity: 1;
     transition: none;
 }
@@ -529,37 +782,60 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     justify-items: center;
-    margin-top: 16px;
+    margin-top: 14px;
     gap: 12px;
 }
 
+/* sculpted emerald jewel call dome in a recessed collar */
 .sip-phone .sip-callbtn {
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: var(--sip-green);
+    background:
+        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.34), transparent 52%),
+        linear-gradient(180deg, var(--sip-green-top), var(--sip-green-bot));
     color: #fff;
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 4px 0 var(--sip-green-skirt),
+        0 8px 20px var(--sip-green-glow),
+        inset 0 1px 1px rgba(255, 255, 255, 0.42);
     display: grid;
     place-items: center;
-    transition: background 0.14s, transform 0.14s;
+    transition: filter 0.14s, transform 0.08s ease-out, box-shadow 0.12s;
 }
 
-.sip-phone .sip-callbtn:hover:not(:disabled) {
-    background: var(--sip-green-hi);
+.sip-phone .sip-callbtn:hover:not(:disabled):not([aria-disabled="true"]) {
+    filter: brightness(1.08);
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 4px 0 var(--sip-green-skirt),
+        0 10px 26px color-mix(in srgb, var(--sip-green-top) 55%, transparent),
+        inset 0 1px 1px rgba(255, 255, 255, 0.48);
 }
 
-.sip-phone .sip-callbtn:active:not(:disabled) {
-    transform: scale(0.95);
+.sip-phone .sip-callbtn:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(2.5px);
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 1.5px 0 var(--sip-green-skirt),
+        0 3px 10px var(--sip-green-glow),
+        inset 0 2px 4px rgba(0, 0, 0, 0.28);
 }
 
 .sip-phone .sip-callbtn .sip-i {
     width: 28px;
     height: 28px;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
 /* not allowed to call: the button stays focusable and says why when pressed */
 .sip-phone .sip-callbtn[aria-disabled="true"] {
-    opacity: 0.4;
+    opacity: 0.42;
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 3px 0 var(--sip-green-skirt),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .sip-phone .sip-callbtn[aria-busy="true"] {
@@ -567,14 +843,33 @@
     cursor: progress;
 }
 
+/* flanking tactile circular hardware buttons */
 .sip-phone .sip-actions .sip-iconbtn {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow:
+        inset 0 1px 0 var(--sip-key-specular),
+        0 2px 0 var(--sip-key-skirt),
+        0 4px 8px var(--sip-key-drop);
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, color 0.14s, filter 0.14s;
+}
+
+.sip-phone .sip-actions .sip-iconbtn:hover {
+    filter: brightness(1.06);
+}
+
+.sip-phone .sip-actions .sip-iconbtn:active:not(:disabled) {
+    transform: translateY(1.5px);
+    box-shadow:
+        inset 0 2px 4px var(--sip-key-under),
+        0 0.5px 0 var(--sip-key-skirt);
 }
 
 .sip-phone .sip-actions .sip-iconbtn .sip-i {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
 }
 
 .sip-phone .sip-iconbtn.is-on {
@@ -606,8 +901,9 @@
     position: absolute;
     inset: 2px 0;
     border-radius: 20px;
-    background: var(--sip-raised);
-    border: 1px solid var(--sip-line-hi);
+    background: var(--sip-bed);
+    border: 1px solid var(--sip-bed-edge);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 1px 0 var(--sip-sheen-hi);
     z-index: -1;
 }
 
@@ -635,8 +931,9 @@
     position: absolute;
     inset: 6px 4px;
     border-radius: 16px;
-    background: var(--sip-raised-hi);
-    border: 1px solid var(--sip-line-hi);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 2px 4px var(--sip-key-drop);
     z-index: -1;
 }
 
@@ -649,11 +946,12 @@
     height: 44px;
     padding: 0 12px;
     border-radius: 22px;
-    background: var(--sip-raised);
-    border: 1px solid var(--sip-edge);
-    box-shadow: var(--sip-lift);
+    background: var(--sip-bed);
+    border: 1px solid var(--sip-bed-edge);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.32), 0 1px 0 var(--sip-sheen-hi);
     color: var(--sip-text2);
     flex: none;
+    transition: border-color 0.14s, box-shadow 0.14s;
 }
 
 .sip-phone .sip-search:focus-within {
@@ -748,7 +1046,9 @@
     position: absolute;
     inset: 6px 0;
     border-radius: 16px;
-    border: 1px solid var(--sip-edge);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 1px 2px var(--sip-key-drop);
     z-index: -1;
 }
 
@@ -760,6 +1060,7 @@
 .sip-phone .sip-chip[aria-pressed="true"]::before {
     background: var(--sip-text);
     border-color: var(--sip-text);
+    box-shadow: 0 2px 6px var(--sip-key-drop);
 }
 
 .sip-phone .sip-scroll {
@@ -797,7 +1098,12 @@
 
 .sip-phone .sip-item:hover,
 .sip-phone .sip-item:focus-within {
-    background: var(--sip-raised);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 2px 6px var(--sip-key-drop);
+}
+
+.sip-phone .sip-item .sip-av {
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28), inset 0 1px 0.5px rgba(255, 255, 255, 0.35);
 }
 
 .sip-phone .sip-item .sip-mid {
@@ -1125,8 +1431,10 @@
 }
 
 .sip-phone .sip-who .sip-timer {
+    font-family: var(--vd-mat-mono-font, 'Geist Mono', ui-monospace, monospace);
     font-size: 17px;
     font-weight: 500;
+    letter-spacing: 0.05em;
     margin-top: 4px;
     min-height: 23px;
 }
@@ -1169,7 +1477,12 @@
     width: 100%;
     max-width: 380px;
     flex: none;
-    margin-top: 32px;
+    margin-top: 28px;
+    padding: 10px 12px 6px;
+    border-radius: var(--sip-r-card);
+    background: linear-gradient(180deg, var(--sip-oled-top), var(--sip-oled-bg));
+    border: 1px solid var(--sip-oled-edge);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6), 0 1px 0 var(--sip-sheen-hi);
 }
 
 .sip-phone .sip-trace canvas {
@@ -1181,8 +1494,9 @@
 .sip-phone .sip-trace .sip-times {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
-    color: var(--sip-text2);
+    font-family: var(--vd-mat-mono-font, 'Geist Mono', ui-monospace, monospace);
+    font-size: 11px;
+    color: var(--sip-oled-text2);
     margin-top: 4px;
 }
 
@@ -1241,26 +1555,48 @@
 }
 
 .sip-phone .sip-ctrl .sip-o {
+    position: relative;
     width: 60px;
     height: 60px;
     flex: none;
     border-radius: 50%;
-    background: var(--sip-raised);
-    border: 1px solid var(--sip-edge);
-    box-shadow: var(--sip-lift);
+    background: linear-gradient(180deg, var(--sip-key-top) 0%, var(--sip-key-mid) 48%, var(--sip-key-bot) 100%);
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow:
+        inset 0 1px 0 var(--sip-key-specular),
+        inset 0 -2px 3px var(--sip-key-under),
+        0 3px 0 var(--sip-key-skirt),
+        0 5px 10px var(--sip-key-drop);
     display: grid;
     place-items: center;
     color: var(--sip-text);
-    transition: background 0.16s, color 0.16s, transform 0.14s;
+    transition: background 0.16s, color 0.16s, transform 0.08s ease-out, box-shadow 0.1s ease-out, filter 0.14s;
+}
+
+/* built-in hardware status LED pip on call control buttons */
+.sip-phone .sip-ctrl .sip-o::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--sip-text) 20%, transparent);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    transition: background 0.14s, box-shadow 0.14s;
 }
 
 .sip-phone .sip-ctrl .sip-o .sip-i {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
+    margin-top: 4px;
 }
 
 .sip-phone .sip-ctrl:hover:not(:disabled) .sip-o {
-    background: var(--sip-raised-hi);
+    filter: brightness(1.06);
     border-color: var(--sip-line-hi);
 }
 
@@ -1273,14 +1609,32 @@
 }
 
 .sip-phone .sip-ctrl:active:not(:disabled) .sip-o {
-    transform: scale(0.95);
+    transform: translateY(2px);
+    box-shadow:
+        inset 0 2px 5px var(--sip-key-under),
+        0 0.5px 0 var(--sip-key-skirt),
+        0 1px 3px var(--sip-key-drop);
 }
 
 .sip-phone .sip-ctrl[aria-pressed="true"] .sip-o,
 .sip-phone .sip-ctrl[aria-expanded="true"] .sip-o {
-    background: var(--sip-text);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sip-text) 92%, #fff), var(--sip-text));
     color: var(--sip-ground);
     border-color: var(--sip-text);
+    box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.2),
+        0 1px 0 var(--sip-key-skirt),
+        0 0 14px color-mix(in srgb, var(--sip-accent) 28%, transparent);
+}
+
+.sip-phone .sip-ctrl[aria-pressed="true"] .sip-o::before {
+    background: var(--sip-danger-top);
+    box-shadow: 0 0 6px var(--sip-danger-top);
+}
+
+.sip-phone .sip-ctrl[aria-expanded="true"] .sip-o::before {
+    background: var(--sip-accent);
+    box-shadow: 0 0 6px var(--sip-accent);
 }
 
 .sip-phone .sip-ctrl[aria-pressed="true"] {
@@ -1288,6 +1642,7 @@
     font-weight: 600;
 }
 
+/* sculpted ruby-red physical disconnect bar */
 .sip-phone .sip-hang {
     flex: none;
     width: 100%;
@@ -1295,22 +1650,30 @@
     height: 60px;
     padding: 0 16px;
     border-radius: 30px;
-    background: var(--sip-danger);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 45%),
+        linear-gradient(180deg, var(--sip-danger-top), var(--sip-danger-bot));
     color: #fff;
     font-size: 16px;
     font-weight: 600;
     line-height: 1.15;
     text-align: center;
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 4px 0 var(--sip-danger-skirt),
+        0 8px 22px var(--sip-danger-glow),
+        inset 0 1px 1px rgba(255, 255, 255, 0.36);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 12px;
-    transition: filter 0.14s, transform 0.14s;
+    transition: filter 0.14s, transform 0.08s ease-out, box-shadow 0.1s ease-out;
 }
 
 .sip-phone .sip-hang .sip-i {
     width: 24px;
     height: 24px;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
 .sip-phone .sip-hang:hover {
@@ -1318,9 +1681,15 @@
 }
 
 .sip-phone .sip-hang:active {
-    transform: scale(0.98);
+    transform: translateY(2.5px);
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 1.5px 0 var(--sip-danger-skirt),
+        0 3px 10px var(--sip-danger-glow),
+        inset 0 2px 4px rgba(0, 0, 0, 0.28);
 }
 
+/* recessed dark OLED DTMF tone readout strip */
 .sip-phone .sip-digits {
     display: none;
     height: 36px;
@@ -1328,10 +1697,18 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    font-size: 22px;
-    font-weight: 300;
+    padding: 0 14px;
+    border-radius: min(12px, var(--sip-r-card));
+    background: linear-gradient(180deg, var(--sip-oled-top), var(--sip-oled-bg));
+    border: 1px solid var(--sip-oled-edge);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 var(--sip-sheen-hi);
+    color: var(--sip-oled-text);
+    font-family: var(--vd-mat-mono-font, 'Geist Mono', ui-monospace, monospace);
+    font-size: 20px;
+    font-weight: 400;
     letter-spacing: 0.14em;
     width: 100%;
+    max-width: 380px;
     overflow: hidden;
     white-space: nowrap;
 }
@@ -1340,9 +1717,10 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-family: var(--vd-font-ui, system-ui, sans-serif);
     font-size: 12px;
     letter-spacing: 0;
-    color: var(--sip-text2);
+    color: var(--sip-oled-text2);
     font-weight: 400;
 }
 
@@ -1441,8 +1819,8 @@
     padding: 8px;
     overflow-y: auto;
     background: var(--sip-raised);
-    border: 1px solid var(--sip-edge);
-    box-shadow: var(--sip-lift);
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 8px 24px rgba(0, 0, 0, 0.28);
     border-radius: var(--sip-r-card);
 }
 
@@ -1562,19 +1940,61 @@
     display: grid;
     place-items: center;
     color: #fff;
+    transition: filter 0.14s, transform 0.08s ease-out, box-shadow 0.12s;
 }
 
 .sip-phone .sip-answer .sip-o .sip-i {
     width: 30px;
     height: 30px;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
 .sip-phone .sip-answer .sip-no .sip-o {
-    background: var(--sip-danger);
+    background:
+        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.28), transparent 54%),
+        linear-gradient(180deg, var(--sip-danger-top), var(--sip-danger-bot));
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 4px 0 var(--sip-danger-skirt),
+        0 8px 22px var(--sip-danger-glow),
+        inset 0 1px 1px rgba(255, 255, 255, 0.38);
 }
 
 .sip-phone .sip-answer .sip-yes .sip-o {
-    background: var(--sip-green);
+    background:
+        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.32), transparent 54%),
+        linear-gradient(180deg, var(--sip-green-top), var(--sip-green-bot));
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 4px 0 var(--sip-green-skirt),
+        0 8px 22px var(--sip-green-glow),
+        inset 0 1px 1px rgba(255, 255, 255, 0.42);
+}
+
+.sip-phone .sip-call[data-phase="incoming"].is-open .sip-answer .sip-yes .sip-o {
+    animation: sip-ring-glow 1.8s ease-in-out infinite;
+}
+
+.sip-phone .sip-answer button:hover:not(:disabled) .sip-o {
+    filter: brightness(1.07);
+}
+
+.sip-phone .sip-answer .sip-no:active:not(:disabled) .sip-o {
+    transform: translateY(2.5px);
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 1.5px 0 var(--sip-danger-skirt),
+        0 3px 10px var(--sip-danger-glow),
+        inset 0 2px 4px rgba(0, 0, 0, 0.28);
+}
+
+.sip-phone .sip-answer .sip-yes:active:not(:disabled) .sip-o {
+    transform: translateY(2.5px);
+    box-shadow:
+        0 0 0 3px var(--sip-well-ring),
+        0 1.5px 0 var(--sip-green-skirt),
+        0 3px 10px var(--sip-green-glow),
+        inset 0 2px 4px rgba(0, 0, 0, 0.28);
 }
 
 .sip-phone .sip-answer button[aria-busy="true"] {
@@ -1666,14 +2086,21 @@
 }
 
 .sip-phone .sip-ends .sip-again {
-    background: var(--sip-green);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 45%),
+        linear-gradient(180deg, var(--sip-green-top), var(--sip-green-bot));
+    box-shadow:
+        0 0 0 2px var(--sip-well-ring),
+        0 3px 0 var(--sip-green-skirt),
+        0 6px 16px var(--sip-green-glow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36);
     color: #fff;
 }
 
 .sip-phone .sip-ends .sip-done {
-    background: var(--sip-raised);
-    border: 1px solid var(--sip-edge);
-    box-shadow: var(--sip-lift);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 3px 0 var(--sip-key-skirt), 0 5px 10px var(--sip-key-drop);
 }
 
 .sip-phone .sip-ends .sip-done i {
@@ -1923,9 +2350,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    top: 44px;
+    top: 48px;
     overflow-y: auto;
-    background: var(--sip-ground, var(--vd-mat-canvas-color));
+    background:
+        radial-gradient(120% 55% at 50% -6%, var(--sip-chassis-hi), transparent 60%),
+        var(--sip-ground, var(--vd-mat-canvas-color));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1942,7 +2371,12 @@
     width: 128px;
     height: 128px;
     border-radius: 50%;
-    border: 1.5px solid var(--sip-line-hi);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    border: 1.5px solid var(--sip-bezel-edge);
+    box-shadow:
+        0 0 0 6px var(--sip-bed),
+        inset 0 2px 3px var(--sip-key-specular),
+        0 8px 20px rgba(0, 0, 0, 0.25);
     display: grid;
     place-items: center;
     color: var(--sip-text2);
@@ -2056,8 +2490,9 @@
 
 .sip-phone .sip-card {
     flex: none;
-    background: var(--sip-raised);
-    border: 1px solid var(--sip-line);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-raised));
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 2px 8px var(--sip-key-drop);
     border-radius: var(--sip-r-card);
     padding: 16px 16px;
 }
@@ -2130,8 +2565,9 @@
     width: 100%;
     height: 44px;
     border-radius: min(12px, var(--sip-r-card));
-    background: var(--sip-ground);
-    border: 1px solid var(--sip-line-hi);
+    background: var(--sip-bed);
+    border: 1px solid var(--sip-bed-edge);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.28), 0 1px 0 var(--sip-sheen-hi);
     padding: 0 12px;
     display: flex;
     align-items: center;
@@ -2167,9 +2603,10 @@
 
 .sip-phone .sip-meter {
     flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--sip-line);
+    height: 8px;
+    border-radius: 4px;
+    background: var(--sip-oled-bg);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.72), 0 1px 0 var(--sip-sheen-hi);
     overflow: hidden;
 }
 
@@ -2177,8 +2614,9 @@
     display: block;
     height: 100%;
     width: 100%;
-    border-radius: 3px;
-    background: var(--sip-accent);
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--sip-ok), var(--sip-accent));
+    box-shadow: 0 0 8px color-mix(in srgb, var(--sip-accent) 60%, transparent);
     transform: translateX(-101%);
 }
 
@@ -2186,7 +2624,9 @@
     height: 44px;
     padding: 0 16px;
     border-radius: 22px;
-    border: 1px solid var(--sip-line-hi);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    border: 1px solid var(--sip-bezel-edge);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 1px 3px var(--sip-key-drop);
     font-size: 13px;
     display: inline-flex;
     align-items: center;
@@ -2259,7 +2699,8 @@
     height: 26px;
     border-radius: 13px;
     background: var(--sip-track);
-    transition: background 0.16s;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35), 0 1px 0 var(--sip-sheen-hi);
+    transition: background 0.16s, box-shadow 0.16s;
 }
 
 .sip-phone .sip-switch::after {
@@ -2268,14 +2709,16 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: #fff;
+    background: linear-gradient(180deg, #ffffff, #dde3ec);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.36);
     top: 12px;
     left: 3px;
     transition: transform 0.16s;
 }
 
 .sip-phone .sip-switch[aria-checked="true"]::before {
-    background: var(--sip-green);
+    background: var(--sip-green-top);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 10px var(--sip-green-glow);
 }
 
 .sip-phone .sip-switch[aria-checked="true"]::after {
@@ -2320,6 +2763,10 @@
 /* ---------- wide: two columns (a 760 px window, its border takes 2 px) ---------- */
 
 @container sip-app (min-width: 756px) {
+    .sip-phone::after {
+        display: none;
+    }
+
     .sip-phone .sip-root {
         grid-template: "head head" 44px "list dial" minmax(0, 1fr) / 320px minmax(0, 1fr);
     }
@@ -2329,15 +2776,27 @@
     }
 
     .sip-phone .sip-head {
-        border-bottom: 1px solid var(--sip-line);
+        padding: 0 8px 0 20px;
+        border-bottom: 1px solid var(--sip-groove);
+    }
+
+    .sip-phone .sip-earpiece {
+        top: 4px;
+        left: calc(320px + (100% - 320px) / 2);
     }
 
     /* !important: the narrow views are switched with an inline display */
     .sip-phone .sip-list {
         grid-area: list;
         display: flex !important;
-        border-right: 1px solid var(--sip-line);
+        background: var(--sip-sidecar);
+        border-right: 1px solid var(--sip-groove);
+        box-shadow: inset -1px 0 0 var(--sip-sheen-hi);
         padding-top: 8px;
+    }
+
+    .sip-phone .sip-group {
+        background: var(--sip-sidecar);
     }
 
     .sip-phone .sip-dial {
@@ -2374,6 +2833,7 @@
     }
 
     .sip-phone .sip-block {
+        top: 44px;
         padding-bottom: 40px;
     }
 }
@@ -2403,22 +2863,26 @@
         gap: 4px;
     }
 
+    .sip-phone .sip-display {
+        padding: 6px 10px 4px;
+    }
+
     .sip-phone .sip-number {
-        height: 44px;
-        font-size: 30px;
+        height: 42px;
+        font-size: 29px;
     }
 
     .sip-phone .sip-number::placeholder {
-        font-size: 21px;
+        font-size: 20px;
     }
 
     .sip-phone .sip-thread {
-        height: 22px;
+        height: 20px;
     }
 
     .sip-phone .sip-matches {
         height: 44px;
-        margin: 2px 0;
+        margin: 2px 0 0;
     }
 
     .sip-phone .sip-match {
@@ -2431,12 +2895,20 @@
     }
 
     .sip-phone .sip-pad {
-        gap: 8px;
+        gap: 7px;
+        padding: 6px;
     }
 
     .sip-phone .sip-key {
         height: 50px;
+        padding-bottom: 4px;
         border-radius: min(var(--sip-r-key), 15px);
+    }
+
+    .sip-phone .sip-key[data-sip-digit="5"]::before {
+        bottom: 3px;
+        width: 11px;
+        height: 2px;
     }
 
     .sip-phone .sip-key b {
@@ -2454,62 +2926,112 @@
 
     .sip-phone .sip-actions .sip-iconbtn {
         height: 44px;
+        width: 44px;
     }
 }
 
 @container sip-app (max-height: 580px) {
+    .sip-phone::after {
+        display: none;
+    }
+
     .sip-phone .sip-fav .sip-av,
     .sip-phone .sip-fav .sip-add {
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
     }
 
     .sip-phone .sip-fav {
-        gap: 2px;
+        gap: 1px;
+    }
+
+    .sip-phone .sip-fav span.sip-n {
+        line-height: 1.15;
     }
 
     .sip-phone .sip-favs {
         padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .sip-phone .sip-spring {
+        min-height: 2px;
+    }
+
+    .sip-phone .sip-display {
+        padding: 4px 8px 2px;
+    }
+
+    .sip-phone .sip-display-bar {
+        display: none;
     }
 
     .sip-phone .sip-number {
-        height: 44px;
-        font-size: 27px;
+        height: 38px;
+        font-size: 25px;
     }
 
     .sip-phone .sip-thread {
-        height: 16px;
+        height: 12px;
+    }
+
+    .sip-phone .sip-matches {
+        height: 40px;
+        margin: 0;
+    }
+
+    .sip-phone .sip-match {
+        height: 40px;
     }
 
     .sip-phone .sip-pad {
         gap: 4px;
+        padding: 4px;
     }
 
     .sip-phone .sip-dial {
-        padding-bottom: 8px;
+        padding: 0 12px 6px;
     }
 
     .sip-phone .sip-key {
         height: 44px;
+        padding-bottom: 5px;
         border-radius: min(var(--sip-r-key), 14px);
     }
 
+    .sip-phone .sip-key[data-sip-digit="5"]::before {
+        bottom: 2px;
+        width: 10px;
+        height: 1.5px;
+    }
+
     .sip-phone .sip-key b {
-        font-size: 21px;
+        font-size: 20px;
+        line-height: 0.96;
     }
 
     .sip-phone .sip-key small {
-        height: 12px;
-        line-height: 12px;
+        font-size: 10px;
+        height: 11px;
+        line-height: 11px;
     }
 
     .sip-phone .sip-actions {
-        margin-top: 8px;
+        margin-top: 6px;
     }
 
     .sip-phone .sip-callbtn {
-        width: 50px;
-        height: 50px;
+        width: 48px;
+        height: 48px;
+        box-shadow:
+            0 0 0 2.5px var(--sip-well-ring),
+            0 3px 0 var(--sip-green-skirt),
+            0 5px 14px var(--sip-green-glow),
+            inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    }
+
+    .sip-phone .sip-block {
+        top: 44px;
     }
 
     .sip-phone .sip-block .sip-ring {
@@ -2571,6 +3093,7 @@
 
     .sip-phone .sip-call.is-kp .sip-pad {
         gap: 8px;
+        padding: 6px;
     }
 }
 
@@ -2608,6 +3131,12 @@
     .sip-phone .sip-ctrl .sip-o {
         width: 48px;
         height: 48px;
+    }
+
+    .sip-phone .sip-ctrl .sip-o::before {
+        top: 4px;
+        width: 4px;
+        height: 4px;
     }
 
     .sip-phone .sip-hang {
@@ -2671,6 +3200,7 @@
 
     .sip-phone .sip-call.is-kp .sip-pad {
         gap: 4px;
+        padding: 4px;
     }
 
     .sip-phone .sip-call.is-kp .sip-pad .sip-key {
@@ -2793,6 +3323,28 @@
     from { transform: translateY(40px); opacity: 0; }
 }
 
+@keyframes sip-ring-glow {
+    0%, 100% {
+        box-shadow:
+            0 0 0 3px var(--sip-well-ring),
+            0 4px 0 var(--sip-green-skirt),
+            0 8px 20px var(--sip-green-glow),
+            inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    }
+    50% {
+        box-shadow:
+            0 0 0 6px color-mix(in srgb, var(--sip-green-top) 35%, transparent),
+            0 4px 0 var(--sip-green-skirt),
+            0 10px 30px color-mix(in srgb, var(--sip-green-top) 65%, transparent),
+            inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    }
+}
+
+@keyframes sip-led-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.48; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .sip-phone *,
     .sip-phone *::before,
@@ -2816,6 +3368,11 @@ body[data-animations="false"] .sip-menu * {
 /* ---------- forced colours: edges for keys, controls and the switch; state in system colours ---------- */
 
 @media (forced-colors: active) {
+    .sip-phone .sip-display,
+    .sip-phone .sip-pad,
+    .sip-phone .sip-digits,
+    .sip-phone .sip-trace,
+    .sip-phone .sip-earpiece,
     .sip-phone .sip-key,
     .sip-phone .sip-ctrl .sip-o,
     .sip-phone .sip-answer .sip-o,
@@ -2824,6 +3381,11 @@ body[data-animations="false"] .sip-menu * {
     .sip-phone .sip-ends button,
     .sip-phone .sip-primary {
         border: 1px solid ButtonText;
+    }
+
+    .sip-phone .sip-display::before,
+    .sip-phone .sip-ctrl .sip-o::before {
+        display: none;
     }
 
     .sip-phone .sip-switch::before {

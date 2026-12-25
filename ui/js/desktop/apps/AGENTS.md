@@ -5936,10 +5936,13 @@ buttons and menu popovers remain excluded from those gestures.
   `node scripts/test-realtime-speech.mjs` and
   `go test ./ui -run TestDesktopLiveSpeechLoadsSpeechLabProvider`.
 - `sip-phone.js` is the entry of the Phone app (lazy, loaded last): instances,
-  events, keyboard, contacts loading, key tones and the missed badge. The app is
-  a plain phone that fills its window with no device frame: one field "Name or
-  number" with matches, three views (Dial, Recents, Contacts), settings in a
-  sheet behind the gear, and the call pane that takes over during a call.
+  events, keyboard, contacts loading, key tones and the missed badge. The app
+  fills its window with a tactile telephone look (earpiece grille, recessed
+  smoked-glass OLED readout display, sculpted 3D keypad with homing pip,
+  illuminated hardware call controls and LED indicators) and no outer fake-phone
+  statusbar or notch frame: one field "Name or number" with matches, three views
+  (Dial, Recents, Contacts), settings in a sheet behind the gear, and the call
+  pane that takes over during a call.
   Contacts come from `/api/desktop/integrations/contacts`. The same app runs
   windowless as the desktop gadget (see `sip-phone-gadget-runtime.js` in the
   Child DOX Index).
@@ -8405,16 +8408,18 @@ Verification (System World):
 - `sip-phone-runtime.js` (core, main bundle) - Call state, SIP events, media,
   devices, last call and the trace. Exposes `window.SipPhoneRuntime`.
 - `sip-phone-gadget-runtime.js` (core, main bundle) - Floating phone gadget:
-  mounts `sip-phone.js` windowless into an unscaled 360 px body on the draggable
-  layer `#vd-sip-phone-gadget` inside `#vd-workspace` (instance id
-  `sip-phone-gadget`). Grab handle `.vd-sip-gadget-grab`; drag surfaces are the
-  handle, the header and the body padding; the menu offers open in window,
+  mounts `sip-phone.js` windowless into an unscaled 360 px machined handset body
+  (with perforated earpiece grille, proximity lens dot and decorative side keys)
+  on the draggable layer `#vd-sip-phone-gadget` inside `#vd-workspace` (instance
+  id `sip-phone-gadget`). Grab handle `.vd-sip-gadget-grab`; drag surfaces are
+  the handle, the header and the body padding; the menu offers open in window,
   always on top and remove from desktop. Settings keys `phone_gadget.*`
   (defaults in `desktop-foundation.js`, toggle in the Settings app). Body CSS is
   in `ui/css/desktop-sip-phone-shell.css` (shell bundle), the app CSS in
   `ui/css/desktop-app-sip-phone.css`. Exposes `window.SipPhoneGadget { init,
-  sync, focus, blur }`. The phone has no device frame, so its texts wrap inside
-  its own box (`overflow-wrap`). No child DOX file needed.
+  sync, focus, blur }`. Inside the gadget the app's own `.sip-earpiece` is
+  hidden and texts wrap inside the phone box (`overflow-wrap`). No child DOX
+  file needed.
 - `zipper.js` - Archive browser for ZIP, tar, tar.gz, tar.bz2, tar.xz,
   tar.zst and single-file compression, plus 7-Zip-style and Linux filesystem
   images when the host has a userspace reader. List/create/extract, desktop
