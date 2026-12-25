@@ -16,7 +16,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `debug-commands.js` - Keys, the bug in the title bar, the word in the status bar, the question before a program ends.
 - `debug-start.js` - What is debugged, and the only caller of `startDebugProgram()`. `debug-launch.js`, `debug-launch-tests.js`,
   `debug-shell-line.js` say with which configuration. `debug-missing.js` - a debugger that is not installed.
-- `breakpoint-model.js`, `breakpoints.js`, `breakpoint-edit.js`, `breakpoints-list.js` - Breakpoints in the text, their row, their list.
+- `breakpoint-model.js`, `breakpoints.js` - Breakpoints that stay with their line of code, and what each looks like now.
+  `breakpoint-files.js` - the same for files that nobody has open. `breakpoint-texts.js` - the lines of the program in a text that has
+  changed, and the strip above it. `breakpoint-actions.js` - signs, menus, commands. `breakpoint-edit.js`, `breakpoints-list.js` - the
+  row and the list.
 - `debug-view.js` with `debug-variables*.js`, `debug-watch.js`, `debug-stack*.js`, `debug-card.js` - The view on the left. The card is
   what stands there without values: what can be debugged, that it runs, how it ended and what helps next.
 - `debug-line.js`, `debug-exception.js`, `debug-inline*.js`, `debug-hover.js`, `debug-bar.js`, `debug-source.js` - In the editor.
@@ -62,7 +65,20 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - A breakpoint that is taken away and set again on its line has a new id and the same request, and js-debug answers that with nothing.
   `dap-breakpoints.js` takes over what is known (`takeOver`). A new state of a breakpoint belongs there, not into a view.
 - There are two texts while a program is debugged: the one it was started with and the one on the screen. `debugLineOnScreen(path, line)`
-  and `debugLineAtStart(path, line)` in `breakpoints.js` are the only way between them; 0 is "nobody can know", and nothing is drawn.
+  and `debugLineAtStart(path, line)` in `breakpoint-texts.js` are the only way between them; 0 is "nobody can know", and nothing is
+  drawn. They follow the edits; only what was written while nobody looked is compared. The strip saves every changed text before it
+  starts again.
+- A breakpoint belongs to its line of code. The marks of the editor follow what is typed, and the store gets their lines 200 ms later.
+  Whenever a text comes from somewhere else (disk, Aura, a branch, a file that opens), `reanchor` in `breakpoint-model.js` looks for the
+  line by its words. What is not found keeps its number, and what lies behind the end has no sign but stays in the store.
+- A start waits for `breakpointsAreReady(adapter)`, at most three seconds: files that nobody has open are read before their lines are sent.
+- `breakpointStanding(path, item)` is the only answer to "does it work", with its reason. A sign, a title, a row of the list and a screen
+  reader all take it from there. The forms differ without colours.
+- A view that is no tab of a file (the source of a library) gets breakpoints with `{ path, view, takesBreakpoints: true }`, and calls
+  `drawBreakpointsSoon()` when its text is there. Everything else has no lane for them: comparisons, old versions, pages.
+- `runToLine(path, line)` sets one that is sent once (`breakpointOnce`) and goes on only when the adapter has accepted it. It is gone at the
+  next stop, wherever that is.
+- A sign ends 3 pixels before the number, with two digits as with five, and never moves the text. The lane is 20 pixels, 32 for a finger.
 - What an adapter cannot do is not sent (`unable`): it would stop every time.
 
 ### The Debug view
@@ -120,6 +136,7 @@ comments on it take `--cs-soft`.
 - `node --test ui/js/desktop/apps/code-studio/dap-*.test.cjs ui/js/desktop/apps/code-studio/debug-*.test.cjs`. `debug-shell.fixture.cjs`
   is a window without a browser, `dap-replay.fixture.cjs` plays the recordings and calls everything a misfit that no recording fits.
 - `go test ./ui -run '(?i)(CodeStudioDebug|FakeCodeStudioDAP)' -count=1`, with `AURAGO_RUN_BROWSER_SMOKE=1` in the browser
-  (`newCodeStudioDebug(t, recording)`). `code_studio_debug_contract_test.go` compares codes and limits with the server.
+  (`newCodeStudioDebug(t, recording)`). Breakpoints: `node --test ui/js/desktop/apps/code-studio/breakpoint*.test.cjs` and
+  `go test ./ui -run '(?i)CodeStudioBreakpoint' -count=1` in the browser. `code_studio_debug_contract_test.go` compares codes and limits with the server.
 - A recording is right only for the versions it was made with. A new version of an adapter is recorded anew
   (`TestCodeStudioDAPRecord` in `internal/server`), and the client is tried against the real bridge.

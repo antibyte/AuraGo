@@ -77,7 +77,8 @@
             marks[source] = moved.marks;
             if (moved.lost.length) lost[source] = moved.lost;
         });
-        const next = Object.keys(marks).length ? { marks: { ...value.marks, ...marks }, sets: value.sets, lost } : value;
+        const isSame = !Object.keys(marks).length;
+        const next = isSame && !Object.keys(value.lost).length ? value : { marks: isSame ? value.marks : { ...value.marks, ...marks }, sets: value.sets, lost };
         movedEditorMarks.set(transaction, next);
         return next;
     }
@@ -204,6 +205,7 @@
         const after = transaction.state.field(parts.field, false);
         if (!before || !after || before.marks === after.marks) return;
         Object.keys(after.marks).filter(source => after.marks[source] !== before.marks[source]).forEach(source => {
-            emit('editor-marks', { tab, source, marks: after.marks[source], lost: after.lost[source] || NO_MARKS });
+            const there = new Set(after.marks[source].map(mark => mark.key)); // Undo can bring one back that its own edit takes away.
+            emit('editor-marks', { tab, source, marks: after.marks[source], lost: (after.lost[source] || NO_MARKS).filter(mark => !there.has(mark.key)) });
         });
     }

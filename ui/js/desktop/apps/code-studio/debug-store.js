@@ -7,8 +7,8 @@
     //                                    with (sealing.js): then it holds until the page is closed
     //                            open    this tab of the browser was debugging when its page was left. The program has ended
     //                                    with it; `last` says which one it was
-    //   changeDebugStore(fn)     fn(store) changes a copy or returns another one. Returns '' when it is kept, 'storage' when it
-    //                            only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
+    //   changeDebugStore(fn, id)  fn(store) changes a copy or returns another one. id: another workspace than that of the
+    //                            window. Returns '' when it is kept, 'storage' when it only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
     //                            nothing was changed
     //   debugStoreIsRead()       a promise, for whoever has to know the breakpoints. startDebugProgram() waits by itself
     //   forgetDebugStore(id)     goes with the workspace
@@ -136,9 +136,8 @@
         return shelf.shown;
     }
 
-    function changeDebugStore(fn) {
+    function changeDebugStore(fn, workspaceId = state.workspaceId) {
         debugStoreIsRead();
-        const { workspaceId } = state;
         const { data } = debugShelfOf(workspaceId);
         const copy = JSON.parse(JSON.stringify(data));
         const { store, problem } = DEBUG_STORE.checkStore(fn(copy) || copy);

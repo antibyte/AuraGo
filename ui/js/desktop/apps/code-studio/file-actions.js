@@ -109,6 +109,7 @@
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
         codeTaskPathMoved(workspaceId, from, to);
+        breakpointPathMoved(workspaceId, from, to);
         clipboardPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);

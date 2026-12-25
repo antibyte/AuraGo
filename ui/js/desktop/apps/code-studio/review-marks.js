@@ -145,9 +145,9 @@
             if (open) closeFindingCard();
             else showFindingCard(tab, view, line);
         },
-        menu: ({ mark, event }) => {
+        menu: ({ tab, line, mark, event }) => {
             const finding = shownFindings().find(({ id }) => id === mark.id);
-            if (finding) openMenu(event, () => findingItems(finding));
+            if (finding) openMenu(event, () => [...findingItems(finding), ...breakpointLineItems(tab, line)]);
         }
     });
 

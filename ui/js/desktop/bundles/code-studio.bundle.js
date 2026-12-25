@@ -11928,7 +11928,8 @@
             marks[source] = moved.marks;
             if (moved.lost.length) lost[source] = moved.lost;
         });
-        const next = Object.keys(marks).length ? { marks: { ...value.marks, ...marks }, sets: value.sets, lost } : value;
+        const isSame = !Object.keys(marks).length;
+        const next = isSame && !Object.keys(value.lost).length ? value : { marks: isSame ? value.marks : { ...value.marks, ...marks }, sets: value.sets, lost };
         movedEditorMarks.set(transaction, next);
         return next;
     }
@@ -12055,7 +12056,8 @@
         const after = transaction.state.field(parts.field, false);
         if (!before || !after || before.marks === after.marks) return;
         Object.keys(after.marks).filter(source => after.marks[source] !== before.marks[source]).forEach(source => {
-            emit('editor-marks', { tab, source, marks: after.marks[source], lost: after.lost[source] || NO_MARKS });
+            const there = new Set(after.marks[source].map(mark => mark.key)); // Undo can bring one back that its own edit takes away.
+            emit('editor-marks', { tab, source, marks: after.marks[source], lost: (after.lost[source] || NO_MARKS).filter(mark => !there.has(mark.key)) });
         });
     }
 
@@ -12293,15 +12295,17 @@
     //   bar     right of the number, in front of the folding signs: changes
     //
     //   registerGutterSign('breakpoint', { lane: 'signs', order: 10,          a line shows the sign with the lowest order
-    //       sign: (mark, tab) => ({ tone, icon, title, kind }) or null,       without it a dot (or bar) in the tone of the mark
+    //       sign: (mark, tab) => ({ tone, icon, text, title, kind }) or null, without it a dot (or bar) in the tone of the mark
     //       press({ tab, view, line, mark, event }) { ... },                  a click; mark is null on a line without a sign
-    //       menu({ tab, view, line, mark, event }) { ... },                   the right button
+    //       menu({ tab, view, line, mark, event }) { ... },                   the right button, or a long press
     //       offer: tab => 'Set a breakpoint' });                              for empty lines: title of the pale sign at the pointer
     //
     // Everything a sign shows is in its mark: setEditorMarks() with a changed mark draws it again. Looks are in
     // code-studio-marks.css: .cs-gutter-sign[data-sign="breakpoint"][data-kind="log"], data-edited, data-edge="first last".
 
     const gutterSignTable = new Map();
+    const GUTTER_PRESS_MS = 600; // Android sends its own 'contextmenu' before that, other touch screens send none.
+    const GUTTER_PRESS_MOVE = 10;
 
     function registerGutterSign(source, definition) {
         return registerExtensionPoint(gutterSignTable, 'gutter sign', source, { lane: 'signs', order: 100, ...definition, source }, []);
@@ -12320,7 +12324,7 @@
         }
 
         toDOM() {
-            const { source, tone, icon, title, kind, edited, edge } = this.shown;
+            const { source, tone, icon, text, title, kind, edited, edge } = this.shown;
             const element = document.createElement('span');
             element.className = 'cs-gutter-sign';
             Object.assign(element.dataset, { sign: source, edge });
@@ -12329,6 +12333,7 @@
             if (edited) element.dataset.edited = '';
             if (title) element.title = title;
             if (icon) element.innerHTML = csIcon(icon, 14);
+            if (text) element.textContent = text;
             return element;
         }
     });
@@ -12367,6 +12372,12 @@
             delete element.dataset.offer;
             element.removeAttribute('title');
         };
+        const openSignMenu = answer('menu');
+        let press = null; // { x, y, timer, opened } of the finger that is down
+        const release = () => {
+            if (press) clearTimeout(press.timer);
+            press = null;
+        };
         return cm.gutter({
             class: `cs-gutter-lane cs-gutter-${lane}`,
             renderEmptyElements: entries.some(entry => entry.offer),
@@ -12376,7 +12387,7 @@
                 if (!found) return null;
                 const { entry, mark, look } = found;
                 const edge = [line === mark.line ? 'first' : '', line === mark.toLine ? 'last' : ''].filter(Boolean).join(' ');
-                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
+                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, text: look.text, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
             },
             lineMarkerChange: update => entries.some(({ source }) => editorMarks(update.startState, source) !== editorMarks(update.state, source)),
             domEventHandlers: {
@@ -12385,7 +12396,31 @@
                     return true;
                 },
                 click: answer('press'),
-                contextmenu: answer('menu'),
+                contextmenu: bind((view, block, event) => {
+                    if (press) Object.assign(press, { opened: true, timer: clearTimeout(press.timer) });
+                    return openSignMenu(view, block, event);
+                }),
+                touchstart(_view, _block, { touches, target }) {
+                    release();
+                    if (touches.length !== 1) return false;
+                    const { clientX, clientY } = touches[0];
+                    press = { x: clientX, y: clientY, opened: false };
+                    press.timer = setTimeout(() => target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })), GUTTER_PRESS_MS);
+                    return false;
+                },
+                touchmove(_view, _block, { touches }) {
+                    if (press && !press.opened && Math.hypot(touches[0].clientX - press.x, touches[0].clientY - press.y) > GUTTER_PRESS_MOVE) release();
+                    return false;
+                },
+                touchend() {
+                    const { opened } = press || {};
+                    release();
+                    return !!opened; // No click behind it.
+                },
+                touchcancel() {
+                    release();
+                    return false;
+                },
                 mouseover: bind((_view, _block, event) => {
                     const element = elementAt(event);
                     if (!element || element.classList.contains('has-sign') || element.dataset.offer) return false;
@@ -13068,7 +13103,9 @@
     }
 
     function editorPolicyExtensions(cm) {
-        return [cm.EditorState.readOnly.of(!canWrite()), cm.EditorView.editable.of(canWrite())];
+        // A text that cannot be edited takes no focus of its own, and without it no key reaches the editor.
+        const reading = canWrite() || !cm.EditorView.contentAttributes ? [] : cm.EditorView.contentAttributes.of({ tabindex: '0' });
+        return [cm.EditorState.readOnly.of(!canWrite()), cm.EditorView.editable.of(canWrite()), reading];
     }
 
     // The textarea fallback highlights with highlight.js, which knows JavaScript and
@@ -24661,6 +24698,7 @@
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
         codeTaskPathMoved(workspaceId, from, to);
+        breakpointPathMoved(workspaceId, from, to);
         clipboardPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
@@ -25291,6 +25329,7 @@
 
     // given: Map of tab to the text the user gave up when he was asked about the deletion.
     function filesHaveGone(workspaceId, entries, given, asked) {
+        entries.forEach(entry => breakpointPathMoved(workspaceId, entry.path));
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
             const kept = tabs.filter(tab => textWouldBeLost(tab, given));
@@ -62411,9 +62450,9 @@
             if (open) closeFindingCard();
             else showFindingCard(tab, view, line);
         },
-        menu: ({ mark, event }) => {
+        menu: ({ tab, line, mark, event }) => {
             const finding = shownFindings().find(({ id }) => id === mark.id);
-            if (finding) openMenu(event, () => findingItems(finding));
+            if (finding) openMenu(event, () => [...findingItems(finding), ...breakpointLineItems(tab, line)]);
         }
     });
 
@@ -75875,9 +75914,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return { icon: 'error', tone: isOld ? 'muted' : 'danger', title: [mark.text, more, isOld ? testOldText() : ''].filter(Boolean).join('\n') };
         },
         press: ({ mark }) => { if (mark) showTestResult(mark.node); },
-        menu: ({ mark, event }) => {
+        menu: ({ tab, line, mark, event }) => {
             const node = mark && testBook().model.node(mark.node);
-            if (node) openMenu(event, () => testNodeMenu(node));
+            if (node) openMenu(event, () => [...testNodeMenu(node), ...breakpointLineItems(tab, line)]);
         }
     });
 
@@ -83004,7 +83043,27 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoint-model.js */
-/* How breakpoints move with the text and are found again. Package D2. Pure functions without DOM access. */
+/* Breakpoints and the lines of code they belong to. A breakpoint is { id, line, text, enabled, condition, hit, log, once }, see
+   debug-store-model.js. A text is { lines, textOf(line) }, lines from 1. Labels are { key, text, vars } for runText().
+     lineText(raw)                       what is remembered of a line: without its indentation, at most 120 characters
+     reanchor(items, text, taken) -> Map     { line, found } by id, for a text that nobody has watched changing. The same place,
+                                         else the nearest line with the same text within 50 lines, else the number stays.
+                                         Several that were moved by the same number of lines stay together. taken: lines that
+                                         others have already
+     claimLines(wanted, { ranges, textOf, taken }) -> Map     line by id. wanted: [{ id, text, was }] that a change has parted
+                                         from their text. Who finds it in the lines that the same change has written goes there
+     freeLine(line, lines, taken)        this line or the nearest one that nobody has
+     isSameLine(before, after)           is this the same line, only edited?
+     followed(items, about) -> items     as the marks of an editor say it; the same array when nothing is different
+     moveFiles(files, moved) -> files    moved(path) says the new path
+     takeFiles(files, isGone) -> { files, taken }
+     listed(files) -> [{ path, name, folder, item }]          as a list shows them. folder only where two files have one name
+     formOf(item)                        'log', 'condition', 'count' or 'plain': the form of the sign
+     standingOf(item, about) -> { look, reason, detail, line }     what is true of it now
+     countProblem(text), logProblem(text, adapter) -> label or null     said before it is sent: debugpy takes everything, and
+                                         then never stops
+     exceptionWords(choices, chosen)     labels for the row "Stop at errors"
+   Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -83013,7 +83072,232 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const LINE_TEXT = 120;
+    const NEAR = 50;
+
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, vars });
+    const lineText = raw => String(raw).trim().slice(0, LINE_TEXT);
+
+    /* ---- Finding the line again ---- */
+
+    // 0, 1, -1, 2, -2 …
+    const STEPS = Array.from({ length: 2 * NEAR + 1 }, (_, i) => (i % 2 ? (i + 1) / 2 : -i / 2 || 0));
+
+    function reanchor(items, { lines, textOf }, others = []) {
+        const seen = new Map();
+        const textAt = line => {
+            if (line < 1 || line > lines) return null;
+            if (!seen.has(line)) seen.set(line, lineText(textOf(line)));
+            return seen.get(line);
+        };
+        const places = new Map();
+        const taken = new Set(others);
+        const put = (item, line, found) => { places.set(item.id, { line, found }); taken.add(line); };
+        const fits = (item, step) => !taken.has(item.line + step) && textAt(item.line + step) === item.text;
+        // An empty line says nothing about where it was.
+        let left = items.filter(item => !!item.text);
+        while (left.length) {
+            const best = STEPS.reduce((most, step) => {
+                const count = left.filter(item => fits(item, step)).length;
+                return count > most.count ? { step, count } : most;
+            }, { step: 0, count: 0 });
+            if (!best.count) break;
+            left = left.filter(item => {
+                if (!fits(item, best.step)) return true;
+                put(item, item.line + best.step, true);
+                return false;
+            });
+        }
+        items.filter(item => !places.has(item.id)).forEach(item => put(item, freeLine(item.line, lines, taken), !item.text));
+        return places;
+    }
+
+    // Two on one line would be one, so the second takes the next free one. A number behind the end of the text stays as it is.
+    function freeLine(line, lines, taken) {
+        for (let step = 0; step <= lines + line; step += 1) {
+            if (!taken.has(line + step) && (line + step <= lines || line > lines)) return line + step;
+            if (line - step >= 1 && !taken.has(line - step)) return line - step;
+        }
+        return lines + taken.size + line;
+    }
+
+    // More than half of the longer one is left at the two ends.
+    function isSameLine(before, after) {
+        const most = Math.min(before.length, after.length);
+        let head = 0, tail = 0;
+        while (head < most && before[head] === after[head]) head += 1;
+        while (tail < most - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
+        return before === after || 2 * (head + tail) > Math.max(before.length, after.length);
+    }
+
+    // ranges: [first, last] of what the change has written, in lines of the text after it. was: where the line would be there.
+    function claimLines(wanted, { ranges, textOf, taken }) {
+        const places = new Map();
+        const free = new Map(wanted.filter(({ text }) => text).map(({ text }) => [text, new Set()]));
+        if (!free.size) return places;
+        ranges.forEach(([first, last]) => {
+            for (let line = first; line <= last; line += 1) {
+                const text = lineText(textOf(line));
+                if (free.has(text) && !taken.has(line)) free.get(text).add(line);
+            }
+        });
+        wanted.filter(({ text }) => text && free.get(text).size).forEach(({ id, text, was }) => {
+            const line = [...free.get(text)].reduce((best, other) => (Math.abs(other - was) < Math.abs(best - was) ? other : best));
+            free.get(text).delete(line);
+            places.set(id, line);
+        });
+        return places;
+    }
+
+    // about: { marks, gone, astray, known, textOf }. marks: [{ id, line }] of the editor. gone: ids whose line was deleted.
+    // astray: id -> the text of the line it stands on for want of its own; until that line is edited it keeps the text it is
+    // looking for. known(id): one that an undo has brought back.
+    function followed(items, { marks, gone, astray, known, textOf }) {
+        const places = new Map(marks.map(mark => [mark.id, mark.line]));
+        const at = item => {
+            const line = places.get(item.id);
+            const now = lineText(textOf(line));
+            const text = astray.get(item.id) === now ? item.text : now;
+            return line === item.line && text === item.text ? item : { ...item, line, text };
+        };
+        const own = new Set(items.map(item => item.id));
+        const kept = items.filter(item => places.has(item.id) || !gone.has(item.id)).map(item => (places.has(item.id) ? at(item) : item));
+        const back = marks.filter(mark => !own.has(mark.id)).map(mark => known(mark.id)).filter(Boolean).map(at);
+        // Where two lines have become one, the first breakpoint counts. The mark of the other one waits for an undo.
+        const lines = new Set();
+        const next = [...kept, ...back].filter(item => !lines.has(item.line) && !!lines.add(item.line));
+        if (next.length === items.length && next.every((item, i) => item === items[i])) return items;
+        return next.sort((a, b) => a.line - b.line);
+    }
+
+    /* ---- Files ---- */
+
+    // Where a file has taken the place of another one, its own breakpoints count.
+    function moveFiles(files, moved) {
+        const all = Object.entries(files).map(([path, items]) => ({ path, to: moved(path), items }));
+        const taken = new Set(all.filter(({ path, to }) => to !== path).map(({ to }) => to));
+        return Object.fromEntries(all.filter(({ path, to }) => to !== path || !taken.has(path)).map(({ to, items }) => [to, items]));
+    }
+
+    function takeFiles(files, isGone) {
+        const part = gone => Object.fromEntries(Object.entries(files).filter(([path]) => isGone(path) === gone));
+        return { files: part(false), taken: part(true) };
+    }
+
+    function listed(files) {
+        const own = Object.keys(files).map(path => { const at = path.lastIndexOf('/'); return { path, folder: path.slice(0, at), name: path.slice(at + 1) }; });
+        const count = new Map();
+        own.forEach(({ name }) => count.set(name, (count.get(name) || 0) + 1));
+        return own.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path))
+            .flatMap(({ path, name, folder }) => files[path].map(item => ({ path, name, folder: count.get(name) > 1 ? folder : '', item })));
+    }
+
+    /* ---- What it is and how it stands ---- */
+
+    function formOf({ condition, hit, log }) { return log ? 'log' : condition ? 'condition' : hit ? 'count' : 'plain'; }
+
+    const REASONS = {
+        off: label('breakpointIsOff', 'Switched off.'),
+        muted: label('breakpointsAreOff', 'All breakpoints are switched off.'),
+        missing: label('breakpointFileMissing', 'The file is missing.'),
+        beyond: label('breakpointLineMissing', 'The file has fewer lines now.'),
+        language: label('breakpointOtherLanguage', 'It does not belong to the program that is running.'),
+        changed: label('breakpointChanged', 'Changed since the start. Active after a restart.'),
+        loading: label('breakpointNotLoaded', 'Not active yet: the file has not been loaded.'),
+        noCode: label('breakpointNoCode', 'There is no code here that can be run.'),
+        noFile: label('breakpointNotBuilt', 'The program that is running does not use this file.'),
+        refused: label('breakpointRefused', 'The debugger does not stop here.'),
+        badCondition: label('breakpointBadCondition', 'The debugger does not understand the condition.'),
+        badCount: label('breakpointBadCount', 'The debugger does not understand the count.'),
+        badLog: label('breakpointBadLog', 'The debugger does not understand the log text.'),
+        noConditions: label('breakpointNoConditions', 'This debugger cannot check conditions, so it does not stop here.'),
+        noCounts: label('breakpointNoCounts', 'This debugger cannot count, so it does not stop here.'),
+        noLogs: label('breakpointNoLogs', 'This debugger cannot write log texts, so it leaves this one out.'),
+        noFunctions: label('breakpointNoFunctions', 'This debugger cannot stop at the name of a function.')
+    };
+
+    // No recording has a breakpoint on a line without code: "could not find statement" and "could not find file" are the words
+    // in the source of Delve. js-debug has one sentence for everything, "Unbound breakpoint", also for a condition that is no
+    // code.
+    function reasonOf(item, message) {
+        if (/could not find (?:statement|line)/i.test(message)) return 'noCode';
+        if (/could not find file/i.test(message)) return 'noFile';
+        if (/hit condition/i.test(message)) return 'badCount';
+        if (/log ?(?:point|message)/i.test(message)) return 'badLog';
+        return item.condition && message ? 'badCondition' : 'refused';
+    }
+
+    function unableReason(item, can) {
+        if (item.name && !can.functions) return 'noFunctions';
+        if (item.condition && !can.conditions) return 'noConditions';
+        return item.hit && !can.counts ? 'noCounts' : 'noLogs';
+    }
+
+    const RANK = ['active', 'waiting', 'not-loaded', 'inactive', 'unable'];
+
+    // about: { muted, missing, beyond, programs }. programs are those that run now, each { fits, sent, mark, can }: does the
+    // language fit, the line it was told (0 when that did not exist at its start), what markOf() in dap-breakpoints.js knows,
+    // and canDo() of dap-adapters.js.
+    // look: 'on', 'waiting' (nobody has answered yet), 'off', 'muted', 'missing', or 'idle': not active in the program that
+    // runs. detail: the words of the debugger. line: where the debugger has put it, 0 for its own line.
+    function standingOf(item, { muted = false, missing = false, beyond = false, programs = [] }) {
+        const is = (look, reason = '', detail = '', line = 0) => ({ look, reason: reason ? REASONS[reason] : null, detail, line });
+        if (missing || beyond) return is(item.enabled ? 'missing' : 'off', missing ? 'missing' : 'beyond');
+        if (!item.enabled) return is('off', 'off');
+        if (muted) return is('muted', 'muted');
+        if (!programs.length) return is('on');
+        const own = programs.filter(({ fits }) => fits).map(({ sent, mark, can }) => ({ sent, can, mark: mark || { state: sent ? 'waiting' : 'changed', line: 0, message: '' } }));
+        if (!own.length) return is('idle', 'language');
+        // One that stops in any of the programs is active.
+        const rank = ({ mark }) => (RANK.indexOf(mark.state) + RANK.length + 1) % (RANK.length + 1);
+        const { sent, mark, can } = own.reduce((best, other) => (rank(other) < rank(best) ? other : best));
+        switch (mark.state) {
+            case 'active': return is('on', '', '', mark.line && mark.line !== sent ? mark.line : 0);
+            case 'waiting': return is('waiting');
+            case 'changed': return is('idle', 'changed');
+            case 'not-loaded': return is('idle', 'loading', mark.message);
+            case 'unable': return is('idle', unableReason(item, can));
+            default: return is('idle', reasonOf(item, mark.message), mark.message);
+        }
+    }
+
+    /* ---- What is typed ---- */
+
+    // The forms that all three debuggers understand, see the recordings *-breakpoints.
+    function countProblem(text) {
+        const found = /^(>=|<=|==|>|<|%)?\s*(\d{1,9})$/.exec(text.trim());
+        if (!found) return label('breakpointCountForm', 'That is not a count. Write 5, >8 or %4.');
+        const least = { '>': 0, '>=': 0, '<': 2 }[found[1]] ?? 1;
+        return Number(found[2]) < least ? label('breakpointCountNever', 'With this count it would never stop.') : null;
+    }
+
+    // js-debug writes a brace without a partner as it is, the other two do not understand it.
+    function logProblem(text, adapter) {
+        if (adapter === 'node') return null;
+        let open = 0;
+        for (const sign of text) {
+            open += sign === '{' ? 1 : sign === '}' ? -1 : 0;
+            if (open < 0) break;
+        }
+        if (open) return label('breakpointLogBraces', 'A curly bracket has no partner.');
+        return /\{\s*\}/.test(text) ? label('breakpointLogEmpty', 'There is nothing between the curly brackets.') : null;
+    }
+
+    /* ---- Errors ---- */
+
+    const EVERY = label('exceptionsEvery', 'All');
+    const EXCEPTIONS = { raised: EVERY, all: EVERY, uncaught: label('exceptionsUnhandled', 'Unhandled'), userUnhandled: label('exceptionsLeaving', 'Those that leave your code') };
+
+    // choices as in exceptionChoices() of dap-adapters.js, chosen as in the store. What stops at every error stops at the rest.
+    function exceptionWords(choices, chosen) {
+        const free = choices.filter(choice => !choice.fixed);
+        const on = free.filter(({ filter, on: usual }) => (Array.isArray(chosen) ? chosen.includes(filter) : usual));
+        if (free.length && !on.length) return [label('exceptionsNever', 'Never')];
+        const every = on.filter(({ filter }) => EXCEPTIONS[filter] === EVERY).slice(0, 1);
+        return (every.length ? every : on).map(({ filter, label: words }) => EXCEPTIONS[filter] || words);
+    }
+
+    return { REASONS, lineText, reanchor, freeLine, isSameLine, claimLines, followed, moveFiles, takeFiles, listed, formOf, standingOf, countProblem, logProblem, exceptionWords };
 });
 
 ;
@@ -83755,8 +84039,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //                                    with (sealing.js): then it holds until the page is closed
     //                            open    this tab of the browser was debugging when its page was left. The program has ended
     //                                    with it; `last` says which one it was
-    //   changeDebugStore(fn)     fn(store) changes a copy or returns another one. Returns '' when it is kept, 'storage' when it
-    //                            only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
+    //   changeDebugStore(fn, id)  fn(store) changes a copy or returns another one. id: another workspace than that of the
+    //                            window. Returns '' when it is kept, 'storage' when it only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
     //                            nothing was changed
     //   debugStoreIsRead()       a promise, for whoever has to know the breakpoints. startDebugProgram() waits by itself
     //   forgetDebugStore(id)     goes with the workspace
@@ -83884,9 +84168,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return shelf.shown;
     }
 
-    function changeDebugStore(fn) {
+    function changeDebugStore(fn, workspaceId = state.workspaceId) {
         debugStoreIsRead();
-        const { workspaceId } = state;
         const { data } = debugShelfOf(workspaceId);
         const copy = JSON.parse(JSON.stringify(data));
         const { store, problem } = DEBUG_STORE.checkStore(fn(copy) || copy);
@@ -83933,7 +84216,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
     //                        start; also as a promise. For every restart, and for the first start when launch is not given
     //     stopAt             { path, line } or { name } of a function: stops there once
-    //     It is 'preparing' until the breakpoints are known: nothing runs past one because the browser was slow to read them.
+    //     It is 'preparing' until the breakpoints are known, and their lines in files that are not open: nothing runs past one
+    //     because the browser was slow to read them.
     //   debugEndText(end), debugNoticeText(code), debugActionText(id)     the words for debug-ends.js, '' when there are none
     //
     //   program   { id, label, adapter, cwd, entryKey, state, note, pausing, stepping, stopped, stops, sessions, focus, can, startedAt, endedAt, exitCode, end }
@@ -83955,6 +84239,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //     completions(text, column, frame) setVariable(item, text) jump(path, line)
     //     source(frame)         { content, path }: a file outside of the workspace, or text that only the adapter has
     //     breakpoint(id)        { state, line, message } or null, see dap-breakpoints.js; also after the end
+    //     sendBreakpoints()     tells the debugger at once what is different. After a change of the store that happens by itself
     //     onOutput(fn) -> off   fn(item) for every output, see outputOf() in dap-items.js. Not on the bus: there are too many
     //
     //   emit('debug-state', { program, change })     state, stop, resume, focus, threads, breakpoints, values, end
@@ -84025,8 +84310,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         desk.entries = [...desk.entries.filter(other => !DAP.isOver(other.machine)), entry];
         desk.chosen = id;
         rememberDebugOpen(true);
-        if (debugStore().known) tellDebugEntry(desk, entry, { type: 'start' });
-        else debugStoreIsRead().then(() => beginLateDebug(desk, entry));
+        const wait = debugStore().known ? breakpointsAreReady(adapter)
+            : debugStoreIsRead().then(() => (desk.entries.includes(entry) ? runWithInstance(desk.instance, () => breakpointsAreReady(adapter)) : null));
+        if (wait) wait.then(() => beginLateDebug(desk, entry));
+        else tellDebugEntry(desk, entry, { type: 'start' });
         return entry.program;
     }
 
@@ -84104,6 +84391,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             } catch (err) {
                 if (!(err && err.name === 'AbortError') && isLiveInstance(desk.instance)) runWithInstance(desk.instance, () => showOperationError(err));
             }
+            if (plan && isLiveInstance(desk.instance)) await runWithInstance(desk.instance, () => breakpointsAreReady(entry.machine.adapter));
             if (!isLiveInstance(desk.instance)) return;
             const wanted = runWithInstance(desk.instance, () => adapterBreakpoints(entry.machine.adapter));
             tellDebugEntry(desk, entry, { type: 'respawned', turn, plan: plan ? { ...plan, wanted } : null });
@@ -84146,7 +84434,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const now = debugNow();
         if (now >= desk.resend) {
             desk.resend = Infinity;
-            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter) }));
+            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter, entry.program) }));
         }
         desk.entries.forEach(entry => {
             if (now >= entry.oftenAt) flushDebugOften(entry);
@@ -84179,10 +84467,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const program = {
             id, adapter,
             resume: () => does('resume'), pause: () => does('pause'), step: kind => does('step', { kind }), stop: () => does('stop'),
+            // Without another launch it starts again with what the disk has now. With one, `respawned` brings the breakpoints.
             restart() {
-                does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
+                if (!entry.respawn) does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
                 does('restart');
             },
+            sendBreakpoints: () => does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter, program)) }),
             select: wanted => does('select', wanted),
             threads: session => ask('threads', undefined, { session, level: 'stack', urgency: 4 }),
             stack: (thread, { start = 0, count = 20, session } = {}) => ask('stackTrace', { threadId: thread, startFrame: start, levels: count }, { session, level: 'stack', urgency: 1 }),
@@ -84545,76 +84835,1770 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoints.js */
-    // Breakpoints in the text and what the debugger gets of them. Package D2. So far only what is in the store reaches the
-    // debugger, on the lines that are stored; nothing sets a breakpoint yet.
-    //   breakpointsOf(path) -> [breakpoint]      see debug-store-model.js
+    // Breakpoints: what the store has, at the lines of the text on the screen, and what a debugger gets of it. A breakpoint
+    // belongs to a line of code and not to a number. In an open file it is a mark (editor-marks.js), which follows every edit;
+    // 200 ms after the last one the store gets the new lines. In a file that nobody watches it is looked for by its text, see
+    // breakpoint-files.js. breakpoint-model.js has the rules.
+    //   breakpointsOf(path) -> [breakpoint]      see debug-store-model.js; as they are on the screen at this moment
+    //   setBreakpoint(path, line, more)          sets one, or gives the one on this line other values. Returns '' or why not
     //   toggleBreakpoint(path, line)             sets one or takes it away
-    //   runToLine(path, line)                    goes on and stops there once
-    //   adapterBreakpoints(adapter) -> { files: [{ path, breakpoints }], functions, exceptions }     for debug-program.js: all
-    //                                            that are on and fit the language, in the form of dap-breakpoints.js
-    //   debugLineOnScreen(path, line) -> line    where a line of the program that is debugged stands in the text of the screen,
-    //                                            and
-    //   debugLineAtStart(path, line) -> line     the way back. 0 when nobody can know it. So far both are the same line
+    //   removeBreakpoints(places, text)          [{ path, id }]; text says it in the status bar, beside "Undo"
+    //   breakpointItems(path, line, id)          the menu of a line. id: the breakpoint it is about, '' for none
+    //   breakpointStanding(path, item) -> { look, reason, detail, line }     what is true of it now, see standingOf() in
+    //                                            breakpoint-model.js; line is one of the screen
+    //   breakpointSign(item, look) -> { kind, text }      for an element .cs-gutter-sign[data-sign="breakpoint"]
+    //   breakpointTitle(item, reason, detail)    in words, one line each; breakpointWords(item, reason) for a screen reader
+    //   adapterOfBreakpoint(path) -> 'go' | 'python' | 'node' | ''     '' where no breakpoint can be set
+    //   tabTakesBreakpoints(tab)                 a file of the workspace, or a tab with a text from somewhere else whose view has
+    //                                            the marks and the lane for signs: { path, view, takesBreakpoints: true }. Once it
+    //                                            is there, drawBreakpointsSoon() shows them
+    //   breakpointAbilities(adapter)             canDo() of dap-adapters.js as the debugger has last said it itself
+    //   adapterBreakpoints(adapter, program) -> { files: [{ path, breakpoints }], functions, exceptions }     only for
+    //                                            debug-program.js: all that are on and fit the language, in the form of
+    //                                            dap-breakpoints.js, in lines of the text that the program has. Without a
+    //                                            program in those of the disk: for a start
+    // The marks have the sources 'breakpoint' (where it belongs) and 'breakpoint-moved' (where the debugger has put it while
+    // the program runs). Their fields are only what the sign shows.
 
+    const BREAKPOINTS = window.CodeStudioBreakpointModel;
     const BREAKPOINT_FILES = { go: /\.go$/i, python: /\.pyw?$/i, node: /\.(?:[cm]?[jt]s|[jt]sx|vue|svelte|astro)$/i };
+    const BREAKPOINT_WRITE_MS = 200;
+    const BREAKPOINT_CUT_MS = 120000;      // a line that was cut and is pasted again keeps its breakpoint
+    const BREAKPOINT_UNDO_MS = 8000;
 
-    function breakpointsOf(path) { return debugStore().files[path] || []; }
+    // known: what an edit has taken away, by id: undo brings it back. waiting: tabs whose marks the store does not have yet.
+    const breakpointDesks = new WeakMap();
 
-    function toggleBreakpoint() { sayNotAvailable(); }
+    function breakpointDesk() {
+        let desk = breakpointDesks.get(state);
+        if (!desk) {
+            desk = { workspaceId: state.workspaceId, known: new Map(), tabs: new WeakMap(), waiting: new Set(), timer: 0, strips: 0, drawing: false, undo: null, once: null, unkept: false };
+            breakpointDesks.set(state, desk);
+            const instance = state;
+            registerDisposer(() => clearBreakpointDesk(instance));
+        }
+        return desk;
+    }
 
-    function runToLine() { sayNotAvailable(); }
+    function clearBreakpointDesk(instance) {
+        const desk = breakpointDesks.get(instance);
+        if (desk) [desk.timer, desk.strips, desk.undo && desk.undo.timer].forEach(clearTimeout);
+        breakpointDesks.delete(instance);
+    }
 
-    function debugLineOnScreen(_path, line) { return line; }
+    on('workspace', () => {
+        if (breakpointDesk().workspaceId !== state.workspaceId) clearBreakpointDesk(state);
+        drawBreakpointsSoon();
+    });
 
-    function debugLineAtStart(_path, line) { return line; }
+    function adapterOfBreakpoint(path) { return Object.keys(BREAKPOINT_FILES).find(adapter => BREAKPOINT_FILES[adapter].test(path)) || ''; }
 
-    function adapterBreakpoints(adapter) {
+    function tabTakesBreakpoints(tab) { return !!tab && (isSourceTab(tab) || !!tab.takesBreakpoints) && !!adapterOfBreakpoint(tab.path); }
+
+    // Another window can have another text of the same file. What counts here is the line that this window shows.
+    function breakpointsOf(path) {
+        writeBreakpoints();
+        const items = debugStore().files[path] || [];
+        if (!items.length) return items;
+        const tab = breakpointTabOf(path);
+        const lines = tab ? new Map(editorMarks(breakpointEditor(tab), 'breakpoint').map(({ id, line }) => [id, line])) : breakpointLinesOnDisk(path, items);
+        return items.map(item => ((lines.get(item.id) || item.line) === item.line ? item : { ...item, line: lines.get(item.id) }));
+    }
+
+    /* ---- The marks of one tab ---- */
+
+    // A tab behind the others has the state of its editor. null without one: the text field has no marks.
+    function breakpointEditor(tab) {
+        const [view] = editorViewsOf(tab);
+        const rest = !view && tab.editorSnapshot;
+        return view ? view.state : rest && rest.state && rest.state.doc ? rest.state : null;
+    }
+
+    // doc: the text the marks stand in. gone: ids that an edit has taken away and the store still has. astray: id -> text of the
+    // line it stands on instead of its own. cut: those that were taken away, for a paste. ranges: what was written in this
+    // moment, as places in the text.
+    function breakpointTab(tab) {
+        const { tabs } = breakpointDesk();
+        if (!tabs.has(tab)) tabs.set(tab, { doc: null, lines: 0, gone: new Set(), astray: new Map(), cut: [], ranges: [], disk: false, settling: false });
+        return tabs.get(tab);
+    }
+
+    const breakpointLineAt = (doc, place) => doc.lineAt(Math.min(place, doc.length)).number;
+
+    // Brings the marks of a tab in line with the store. One that has a mark keeps its line: that is where its code is in this
+    // text, also when another window has another text of the file.
+    function placeBreakpoints(tab) {
+        const editorState = breakpointEditor(tab);
+        if (!editorState || !tabTakesBreakpoints(tab)) return;
+        const items = debugStore().files[tab.path] || [];
+        const marks = editorMarks(editorState, 'breakpoint');
+        if (!items.length && !marks.length) return;
+        const { doc } = editorState;
+        const { known } = breakpointDesk();
+        const record = breakpointTab(tab);
+        const byId = new Map(items.map(item => [item.id, item]));
+        const lines = new Map(marks.filter(mark => byId.has(mark.id) || known.has(mark.id)).map(mark => [mark.id, mark.line]));
+        const fresh = items.filter(item => !lines.has(item.id) && !record.gone.has(item.id));
+        record.doc = doc;
+        BREAKPOINTS.reanchor(fresh, { lines: doc.lines, textOf: line => doc.line(line).text }, new Set(lines.values())).forEach(({ line, found }, id) => {
+            const { line: before, text } = byId.get(id);
+            if (line > doc.lines) return; // It waits in the store for the text to grow again.
+            const now = BREAKPOINTS.lineText(doc.line(line).text);
+            lines.set(id, line);
+            if (!found) record.astray.set(id, now);
+            if (line !== before || (found && text !== now)) writeBreakpointsSoon(tab);
+        });
+        showBreakpointMarks(tab, lines, marks);
+    }
+
+    // lines: id -> line. The marks that are there stay the same objects as far as nothing about them is different.
+    function showBreakpointMarks(tab, lines, marks) {
+        const items = new Map((debugStore().files[tab.path] || []).map(item => [item.id, item]));
+        const edited = new Map(marks.map(mark => [mark.id, !!mark.edited]));
+        const moved = [];
+        const shown = [...lines].map(([id, line]) => {
+            const item = items.get(id) || breakpointDesk().known.get(id);
+            const { look, reason, detail, line: other } = breakpointStanding(tab.path, { ...item, line });
+            const sign = { id, ...breakpointSign(item, look), tone: ['on', 'waiting'].includes(look) ? 'danger' : undefined, title: breakpointTitle(item, reason, detail) };
+            if (other) moved.push({ ...sign, line: other });
+            return { ...sign, line, tone: other ? undefined : sign.tone, elsewhere: !!other, edited: edited.get(id) };
+        });
+        setEditorMarks(tab, 'breakpoint', shown);
+        setEditorMarks(tab, 'breakpoint-moved', moved);
+    }
+
+    // The store, a program and the settings change several times in one moment.
+    function drawBreakpointsSoon() {
+        const desk = breakpointDesk();
+        if (desk.drawing) return;
+        desk.drawing = true;
+        Promise.resolve().then(bind(() => {
+            if (breakpointDesk() !== desk) return;
+            desk.drawing = false;
+            state.openTabs.filter(tabTakesBreakpoints).forEach(placeBreakpoints);
+        }));
+    }
+
+    on('editor-mount', ({ tab }) => {
+        if (!adapterOfBreakpoint(tab.path)) return;
+        const record = breakpointTab(tab);
+        const { doc } = breakpointEditor(tab);
+        if (record.doc && !record.doc.eq(doc)) Object.assign(record, { gone: new Set(), astray: new Map(), cut: [], ranges: [] }); // Another text has taken its place.
+        placeBreakpoints(tab);
+    });
+    on('debug-state', ({ change }) => { if (['store', 'breakpoints', 'state', 'end'].includes(change)) drawBreakpointsSoon(); });
+
+    /* ---- Following the text ---- */
+
+    on('file-change', ({ tab, changes }) => {
+        const { tabs } = breakpointDesk();
+        if (!tabs.has(tab) && !(debugStore().files[tab.path] || []).length) return;
+        const record = breakpointTab(tab);
+        const editorState = breakpointEditor(tab);
+        if (!editorState || !changes) { // A text field, or a text that has replaced the one before.
+            writeBreakpointsSoon(tab);
+            return;
+        }
+        record.before = record.doc;
+        record.changes = changes;
+        record.doc = editorState.doc;
+        if (record.ranges.length) record.ranges = record.ranges.map(range => range.map(place => changes.mapPos(place)));
+        record.cut.forEach(entry => { entry.place = changes.mapPos(entry.place); });
+        // Typing in one line writes no line anew.
+        const written = [];
+        let whole = 0;
+        changes.iterChanges((_from, _to, from, to, text) => {
+            written.push([from, to]);
+            whole += text.lines > 1 ? 2 : 1;
+        }, true);
+        if (whole > 1) {
+            record.ranges.push(...written);
+            settleBreakpointsSoon(tab);
+        }
+        writeBreakpointsSoon(tab);
+    });
+
+    // Comes right behind the change, for each of its transactions.
+    on('editor-marks', ({ tab, source, marks, lost }) => {
+        if (source !== 'breakpoint') return;
+        const record = breakpointTab(tab);
+        const { known } = breakpointDesk();
+        const items = new Map((debugStore().files[tab.path] || []).map(item => [item.id, item]));
+        marks.forEach(({ id }) => { if (record.gone.delete(id) && items.has(id)) known.delete(id); }); // An undo was faster than the store.
+        if (marks.some(({ id }) => !items.has(id) && !known.has(id))) drawBreakpointsSoon(); // Removed since then, so undo brings nothing back.
+        if (!lost.length) return;
+        const { before, changes } = record;
+        lost.forEach(({ id, line }) => {
+            const item = items.get(id) || known.get(id);
+            if (!item || !before) return;
+            const own = before.line(Math.min(line, before.lines));
+            const words = BREAKPOINTS.lineText(own.text);
+            const text = record.astray.get(id) === words ? item.text : words;
+            known.set(id, { ...item, line, text });
+            record.gone.add(id);
+            record.cut = [...record.cut.filter(entry => entry.id !== id), { id, place: changes.mapPos(own.from), time: performance.now() }];
+        });
+        settleBreakpointsSoon(tab);
+    });
+
+    on('file-disk', ({ tab }) => { if (breakpointDesk().tabs.has(tab)) breakpointTab(tab).disk = breakpointTab(tab).settling; });
+
+    // An editor cannot get other marks while it is changing.
+    function settleBreakpointsSoon(tab) {
+        const record = breakpointTab(tab);
+        if (record.settling) return;
+        record.settling = true;
+        Promise.resolve().then(bind(() => {
+            const { disk } = record;
+            Object.assign(record, { settling: false, disk: false });
+            if (state.openTabs.includes(tab) && breakpointEditor(tab)) settleBreakpoints(tab, record, disk);
+            record.ranges = [];
+        }));
+    }
+
+    // A line that was taken out and written again in the same moment takes its breakpoint along: the neighbour of a line that is
+    // moved with Alt+Up, lines that are sorted, a text that Aura, a formatter or the disk has written. disk: what is not found
+    // stays at its number and keeps looking for its text: the next branch may have it again.
+    function settleBreakpoints(tab, record, disk) {
+        const { doc } = breakpointEditor(tab);
+        const { known } = breakpointDesk();
+        const marks = editorMarks(breakpointEditor(tab), 'breakpoint');
+        const items = new Map((debugStore().files[tab.path] || []).map(item => [item.id, item]));
+        const textAt = line => BREAKPOINTS.lineText(doc.line(line).text);
+        const textOf = id => (known.get(id) || items.get(id) || { text: '' }).text;
+        const ranges = record.ranges.map(range => range.map(place => breakpointLineAt(doc, place)));
+        const lines = new Map(marks.map(mark => [mark.id, mark.line]));
+        const now = performance.now();
+        record.cut = record.cut.filter(({ id, time }) => !lines.has(id) && known.has(id) && now - time < BREAKPOINT_CUT_MS);
+        const strange = marks.filter(({ id, line }) => textOf(id) && textAt(line) !== textOf(id) && (record.astray.has(id) || ranges.some(([first, last]) => line >= first && line <= last)));
+        const parted = [...record.cut.map(({ id, place }) => ({ id, text: textOf(id), was: breakpointLineAt(doc, place) })), ...strange.map(({ id, line }) => ({ id, text: textOf(id), was: line }))];
+        const waiting = new Set(strange.map(({ id }) => id));
+        const taken = new Set(marks.filter(({ id }) => !waiting.has(id)).map(({ line }) => line));
+        const claimed = BREAKPOINTS.claimLines(parted, { ranges, textOf: line => doc.line(line).text, taken });
+        claimed.forEach((line, id) => {
+            lines.set(id, line);
+            record.astray.delete(id);
+        });
+        if (disk) parted.filter(({ id }) => !claimed.has(id)).forEach(({ id, text, was }) => {
+            const others = new Set([...lines].filter(([other]) => other !== id).map(([, line]) => line));
+            const line = lines.has(id) ? was : BREAKPOINTS.freeLine(was, doc.lines, others);
+            if (line > doc.lines) return;
+            lines.set(id, line);
+            if (!BREAKPOINTS.isSameLine(text, textAt(line))) record.astray.set(id, textAt(line));
+        });
+        lines.forEach((_line, id) => record.gone.delete(id));
+        if (claimed.size || lines.size > marks.length) showBreakpointMarks(tab, lines, marks);
+        writeBreakpointsSoon(tab);
+    }
+
+    function writeBreakpointsSoon(tab) {
+        const desk = breakpointDesk();
+        desk.waiting.add(tab);
+        clearTimeout(desk.timer);
+        desk.timer = setTimeout(bind(writeBreakpoints), BREAKPOINT_WRITE_MS);
+    }
+
+    // The lines of the marks go into the store. Whoever asks for breakpoints does not have to wait for the pause.
+    function writeBreakpoints() {
+        const desk = breakpointDesks.get(state);
+        if (!desk || !desk.waiting.size) return;
+        const tabs = [...desk.waiting].filter(tab => state.openTabs.includes(tab));
+        clearTimeout(desk.timer);
+        desk.waiting.clear();
+        const changed = new Map();
+        tabs.forEach(tab => {
+            const items = debugStore().files[tab.path] || [];
+            const next = breakpointEditor(tab) ? followBreakpointMarks(tab, items) : findBreakpointLines(tab, items);
+            if (next !== items) changed.set(tab.path, next);
+        });
+        if (!changed.size) return;
+        changeDebugStore(store => { changed.forEach((items, path) => { store.files[path] = items; }); });
+        const stored = debugStore().files;
+        changed.forEach((_items, path) => (stored[path] || []).forEach(({ id }) => desk.known.delete(id)));
+    }
+
+    function followBreakpointMarks(tab, items) {
+        const { known } = breakpointDesk();
+        const record = breakpointTab(tab);
+        const editorState = breakpointEditor(tab);
+        const { doc } = editorState;
+        const next = BREAKPOINTS.followed(items, {
+            marks: editorMarks(editorState, 'breakpoint'), gone: record.gone, astray: record.astray, known: id => known.get(id) || null, textOf: line => doc.line(line).text
+        });
+        // One whose line was joined with that of another one: its mark is still there.
+        const kept = new Set(next.map(({ id }) => id));
+        items.filter(({ id }) => !kept.has(id) && !known.has(id)).forEach(item => known.set(item.id, item));
+        record.gone.clear();
+        return next;
+    }
+
+    // The text field that stands in for the editor has no marks. As long as no line comes or goes, a line is the same one.
+    function findBreakpointLines(tab, items) {
+        const record = breakpointTab(tab);
+        const rows = String(tab.content).split('\n');
+        const isSame = record.lines === rows.length;
+        record.lines = rows.length;
+        const places = isSame ? new Map() : BREAKPOINTS.reanchor(items, { lines: rows.length, textOf: line => rows[line - 1] });
+        const next = items.map(item => {
+            const { line, found } = places.get(item.id) || { line: item.line, found: true };
+            const text = found && line <= rows.length ? BREAKPOINTS.lineText(rows[line - 1]) : item.text;
+            return line === item.line && text === item.text ? item : { ...item, line, text };
+        });
+        return next.every((item, i) => item === items[i]) ? items : next.sort((a, b) => a.line - b.line);
+    }
+
+    /* ---- What is true of it now ---- */
+
+    const breakpointCans = new Map(); // adapter -> what the last program could do
+
+    function breakpointAbilities(adapter) { return breakpointCans.get(adapter) || DAP_ADAPTERS.canDo(adapter); }
+
+    on('debug-state', ({ program, change }) => { if (program && change === 'state' && ['running', 'paused'].includes(program.state)) breakpointCans.set(program.adapter, program.can); });
+
+    function breakpointStanding(path, item) {
+        const { muted } = debugStore();
+        const programs = activeDebugPrograms().map(program => {
+            const fits = !path || BREAKPOINT_FILES[program.adapter].test(path);
+            return { fits, sent: !path ? 1 : fits ? debugLineAtStart(path, item.line, program) : 0, mark: program.breakpoint(item.id), can: program.can, program };
+        });
+        const standing = BREAKPOINTS.standingOf(item, { muted, programs, ...(path ? breakpointFileState(path, item) : null) });
+        if (!standing.line || !path) return { ...standing, line: 0 };
+        // The debugger speaks of the text that it has.
+        const { program } = programs.find(({ fits, mark }) => fits && mark && mark.line === standing.line);
+        const line = debugLineOnScreen(path, standing.line, program);
+        return { ...standing, line: line === item.line ? 0 : line };
+    }
+
+    // text: the count itself where it fits into the sign.
+    function breakpointSign(item, look) {
+        const form = BREAKPOINTS.formOf(item);
+        const count = form === 'count' ? /\d+/.exec(item.hit) : null;
+        return { kind: [form, { on: '', waiting: '' }[look] ?? look].filter(Boolean).join(' '), text: count ? (count[0].length < 3 ? count[0] : '#') : undefined };
+    }
+
+    // The parts of what it does, each with its name.
+    function breakpointFacts({ condition, hit, log }) {
+        return [
+            condition && tr('codeStudio.breakpointIf', 'Condition: {{text}}', { text: condition }), hit && tr('codeStudio.breakpointHits', 'Count: {{text}}', { text: hit }),
+            log && tr('codeStudio.breakpointLogs', 'Log text: {{text}}', { text: log })
+        ].filter(Boolean);
+    }
+
+    const breakpointKind = item => (item.log ? tr('codeStudio.logpoint', 'Log point') : tr('codeStudio.breakpoint', 'Breakpoint'));
+
+    // For the pointer: the number stands beside it.
+    function breakpointTitle(item, reason, detail) { return [breakpointKind(item), ...breakpointFacts(item), reason && runText(reason), detail].filter(Boolean).join('\n'); }
+
+    function breakpointWords(item, reason) {
+        const place = item.name ? tr('codeStudio.breakpointOfFunction', 'function {{name}}', { name: item.name }) : tr('codeStudio.breakpointLine', 'line {{line}}', { line: item.line });
+        return [breakpointKind(item), place, ...breakpointFacts(item), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
+    }
+
+    /* ---- What the debugger gets ---- */
+
+    function adapterBreakpoints(adapter, program = null) {
+        writeBreakpoints(); // Somebody may have typed a moment ago.
         const { files, functions, exceptions, muted } = debugStore();
         const wanted = items => (muted ? [] : items.filter(item => item.enabled));
-        const lines = Object.entries(files).filter(([path]) => BREAKPOINT_FILES[adapter].test(path)).map(([path, items]) => ({
-            path, breakpoints: wanted(items).map(({ id, line, condition, hit, log }) => ({ id, line, condition, hitCondition: hit, logMessage: log }))
-        }));
+        const once = breakpointOnce(program);
+        const paths = Object.keys(files).filter(path => BREAKPOINT_FILES[adapter].test(path));
+        if (once && !paths.includes(once.path)) paths.push(once.path);
+        const lines = paths.map(path => {
+            const items = wanted(breakpointsOf(path));
+            const own = once && once.path === path ? [...items.filter(item => item.line !== once.line), { id: once.id, line: once.line, condition: '', hit: '', log: '' }] : items;
+            return { path, breakpoints: breakpointsAtStart(path, own, program).map(({ id, line, condition, hit, log }) => ({ id, line, condition, hitCondition: hit, logMessage: log })) };
+        });
         return {
             files: lines, functions: wanted(functions).map(({ id, name, condition, hit }) => ({ id, name, condition, hitCondition: hit })), exceptions: exceptions[adapter] || null
         };
     }
 
-    const inCodeEditor = place => place.editor && !place.typing && isSourceTab(activeTab());
+    // Lines that the program does not have are left out: on the same number stands something else there.
+    function breakpointsAtStart(path, items, program) {
+        const taken = new Set();
+        return items.map(item => ({ ...item, line: program ? debugLineAtStart(path, item.line, program) : breakpointLineOnDisk(path, item.line) })).filter(({ line }) => line > 0 && !taken.has(line) && !!taken.add(line)).sort((a, b) => a.line - b.line);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-texts.js */
+    // While a program is debugged there are two texts: the one that it has started with, and the one on the screen. The debugger
+    // only knows lines of the first. Everybody who shows one of its lines, or tells it one, asks here and nowhere else:
+    //   debugLineOnScreen(path, line, program) -> line    where a line of the program stands in the text on the screen
+    //   debugLineAtStart(path, line, program) -> line     the way back
+    //                         Both answer 0 when the other text does not have the line: it was deleted, or it is new. Then
+    //                         nothing is drawn, and nothing is told. Without a program they mean the one with the controls
+    //   debugTextState(path, program)     'same' as it was at the start; 'changed', then the lines are known all the same; or
+    //                         'unknown': nobody has seen the text of the start, because the file was opened later and something
+    //                         has written it before. Then both give back the line they get, and it may be another one
+    //   breakpointLineOnDisk(path, line)  a line on the screen in the text that is saved, for a program that starts now
+    // A program gets a new text at every start. It is that of the disk: a tab may have more that is not saved. The edits since then
+    // are kept as ChangeSets, so a line is followed and not guessed.
+
+    const DEBUG_STRIP_MS = 300;
+
+    // program -> { files: path -> { base, now, tab, changes, queue, map }, written: [path] or null for any }
+    // base: the text of the start. changes, and then queue, lead from there to now, the text of tab. now is null when nobody has
+    // seen what led there: then the two texts are compared. map has what follows for the lines.
+    const debugTexts = new WeakMap();
+
+    on('debug-state', ({ program, change }) => {
+        if (program && change === 'state' && program.state === 'preparing') debugTexts.delete(program); // It starts again.
+        if (program && change === 'state' && program.state === 'connecting') {
+            const files = state.openTabs.filter(tab => isSourceTab(tab) && !tab.problem).map(tab => [tab.path, debugTextOfTab(tab)]).filter(([, file]) => file);
+            debugTexts.set(program, { files: new Map([...breakpointDiskDocs().map(([path, doc]) => [path, debugTextFrom(doc)]), ...files]), written: [] });
+        }
+        if (['state', 'end'].includes(change)) drawDebugStripsSoon();
+    });
+
+    const debugTextFrom = (base, more) => ({ base, now: base, tab: null, changes: state.cmModule.ChangeSet.empty(base.length), queue: [], map: null, ...more });
+
+    // null when there is no text that a debugger could have.
+    function debugTextOfTab(tab) {
+        const base = debugSavedDoc(tab);
+        return base && debugTextFrom(base, { tab, now: tab.modified ? null : base });
+    }
+
+    function debugSavedDoc(tab) {
+        const cm = state.cmModule;
+        if (!cm || !tab.modified) return tabDoc(tab);
+        return typeof tab.saved === 'string' ? cm.Text.of(tab.saved.split('\n')) : tab.saved;
+    }
+
+    /* ---- Following ---- */
+
+    const debugTextsNow = () => debugPrograms().map(program => debugTexts.get(program)).filter(Boolean);
+
+    on('file-change', ({ tab, changes }) => {
+        const texts = debugTextsNow();
+        if (!texts.length) return;
+        texts.forEach(({ files }) => {
+            const file = files.get(tab.path);
+            if (!file) return;
+            const isNext = changes && file.tab === tab && !!file.now;
+            if (isNext) file.queue.push(changes);
+            Object.assign(file, { now: isNext ? tabDoc(tab) : null, tab });
+            if (file.queue.length > 200) joinDebugChanges(file);
+        });
+        drawDebugStripsSoon();
+    });
+
+    // A file that is opened while the program runs has the text of the start, unless something has written it since then.
+    on('editor-mount', ({ tab }) => {
+        debugTextsNow().forEach(({ files, written }) => {
+            if (files.has(tab.path) || !written || written.some(path => FILE_MOVES.isWithin(tab.path, path))) return;
+            const file = debugTextOfTab(tab);
+            if (file) files.set(tab.path, file);
+        });
+        drawDebugStripsSoon();
+    });
+
+    on('files-changed', ({ paths }) => debugTextsNow().forEach(texts => { texts.written = paths && texts.written ? [...texts.written, ...paths] : null; }));
+
+    function joinDebugChanges(file) {
+        file.changes = file.queue.reduce((all, changes) => all.compose(changes), file.changes);
+        file.queue = [];
+        file.map = null;
+    }
+
+    // What has happened to the lines since the start, null when nobody knows.
+    function debugLinesOf(path, program) {
+        const texts = program && debugTexts.get(program);
+        const file = texts && texts.files.get(path);
+        if (!file) return null;
+        const tab = state.openTabs.find(other => isSourceTab(other) && !other.problem && other.path === path);
+        const doc = (tab ? tabDoc(tab) : breakpointDiskDoc(path)) || file.now || file.base;
+        const { ChangeSet } = state.cmModule;
+        if (!file.now || (file.now !== doc && !file.now.eq(doc))) {
+            Object.assign(file, { changes: ChangeSet.of(file.base === doc ? [] : docChanges(file.base, doc), file.base.length), queue: [], map: null });
+        } else if (file.queue.length) joinDebugChanges(file);
+        Object.assign(file, { now: doc, tab: tab || null });
+        if (!file.map) {
+            // Taking everything back makes it the same text again, whatever the edits were.
+            const isSame = file.base === doc || file.base.eq(doc);
+            if (isSame) file.changes = ChangeSet.empty(doc.length);
+            file.map = { isSame, base: file.base, doc, there: isSame ? [] : MARKS.lineSteps(file.changes, file.base), back: isSame ? [] : MARKS.lineSteps(file.changes.invert(file.base), doc) };
+        }
+        return file.map;
+    }
+
+    // 0 for a line that is not there any more. One that was taken out where another one was written looks like an edited line:
+    // the text decides.
+    function debugLineAfter(steps, line, from, to) {
+        const [mark] = MARKS.moveMarks([{ line, toLine: line }], steps).marks;
+        if (!mark || line > from.lines) return 0;
+        const textOf = (doc, number) => BREAKPOINTS.lineText(doc.line(number).text);
+        return !mark.edited || BREAKPOINTS.isSameLine(textOf(from, line), textOf(to, mark.line)) ? mark.line : 0;
+    }
+
+    /* ---- Asking ---- */
+
+    function debugLineOnScreen(path, line, program = debugProgram()) {
+        const lines = debugLinesOf(path, program);
+        return lines && !lines.isSame ? debugLineAfter(lines.there, line, lines.base, lines.doc) : line;
+    }
+
+    function debugLineAtStart(path, line, program = debugProgram()) {
+        if (program && !debugTexts.has(program)) return breakpointLineOnDisk(path, line); // It is only being prepared.
+        const lines = debugLinesOf(path, program);
+        return lines && !lines.isSame ? debugLineAfter(lines.back, line, lines.doc, lines.base) : line;
+    }
+
+    function debugTextState(path, program = debugProgram()) {
+        const lines = debugLinesOf(path, program);
+        if (lines) return lines.isSame ? 'same' : 'changed';
+        const texts = program && debugTexts.get(program);
+        const isOpen = state.openTabs.some(tab => isSourceTab(tab) && !tab.problem && tab.path === path);
+        return texts && (isOpen || !texts.written || texts.written.some(other => FILE_MOVES.isWithin(path, other))) ? 'unknown' : 'same';
+    }
+
+    function breakpointLineOnDisk(path, line) {
+        const tab = state.openTabs.find(other => isSourceTab(other) && !other.problem && other.path === path);
+        const doc = tab && tab.modified ? tabDoc(tab) : null;
+        const saved = doc && debugSavedDoc(tab);
+        if (!saved) return line;
+        const known = tab.savedLines;
+        if (!known || known.doc !== doc || known.saved !== tab.saved) {
+            tab.savedLines = { doc, saved: tab.saved, steps: MARKS.lineSteps(state.cmModule.ChangeSet.of(docChanges(doc, saved), doc.length), doc) };
+        }
+        return debugLineAfter(tab.savedLines.steps, line, doc, saved);
+    }
+
+    /* ---- The strip above a text that is not the one of the program ---- */
+
+    function drawDebugStripsSoon() {
+        const desk = breakpointDesk();
+        clearTimeout(desk.strips);
+        desk.strips = setTimeout(bind(drawDebugStrips), DEBUG_STRIP_MS);
+    }
+
+    // Which program has another text of this file. The one with the controls comes first.
+    function debugStripOf(tab) {
+        const first = debugProgram();
+        const programs = activeDebugPrograms().filter(program => BREAKPOINT_FILES[program.adapter].test(tab.path) && debugTexts.has(program));
+        const program = [first, ...programs].find(own => programs.includes(own) && debugTextState(tab.path, own) !== 'same');
+        return program ? { program, state: debugTextState(tab.path, program) } : null;
+    }
+
+    function drawDebugStrips() {
+        state.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab)).forEach(tab => {
+            const views = editorViewsOf(tab);
+            const strip = views.length ? debugStripOf(tab) : null;
+            views.forEach(view => drawDebugStrip(view, strip));
+        });
+    }
+
+    function drawDebugStrip(view, strip) {
+        const host = view.dom.parentElement;
+        if (!host) return;
+        const old = host.querySelector(':scope > .cs-debug-strip');
+        if (!strip) {
+            if (old) keepDebugTextInPlace(view, () => old.remove());
+            return;
+        }
+        const { program, state: now } = strip;
+        const look = `${program.id} ${now} ${program.can.restart} ${canWrite()}`;
+        if (old && old.dataset.look === look) return;
+        const text = now === 'changed' ? tr('codeStudio.debugTextChanged', 'Changed since the start. The debugger runs with the old version.')
+            : tr('codeStudio.debugTextUnknown', 'This file was changed since the start. The lines may have moved.');
+        const element = document.createElement('div');
+        element.className = 'cs-debug-strip';
+        element.dataset.look = look;
+        element.dataset.state = now;
+        element.innerHTML = `<span role="status">${csIcon('info', 14)}<span></span></span>`;
+        element.querySelector('[role="status"] > span').textContent = text;
+        const button = studioButton('cs-btn is-small', () => restartWithNewText(program, button));
+        button.innerHTML = `${csIcon('restart', 14)}<span></span>`;
+        button.lastChild.textContent = tr('codeStudio.debugTextRestart', 'Restart');
+        button.disabled = !program.can.restart || !canWrite();
+        element.append(button);
+        const focused = old && old.contains(document.activeElement);
+        if (old) old.replaceWith(element);
+        else keepDebugTextInPlace(view, () => host.insertBefore(element, view.dom));
+        if (focused) button.focus({ preventScroll: true });
+    }
+
+    // Whoever presses this wants to debug what is on the screen, so every text that has such a strip is saved before. What cannot
+    // be saved says why in its tab, and the program goes on with the old text.
+    async function restartWithNewText(program, button) {
+        const instance = state;
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && !tab.problem && BREAKPOINT_FILES[program.adapter].test(tab.path) && debugTextState(tab.path, program) !== 'same');
+        button.disabled = true;
+        for (const tab of tabs) {
+            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) {
+                button.disabled = false;
+                return;
+            }
+        }
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            if (!activeDebugPrograms().includes(program)) return; // It has ended by itself.
+            chooseDebugProgram(program.id);
+            runCommand('debug-start');
+        });
+    }
+
+    // The strip takes room above the text. What somebody is reading stays where it is, unless it is the very top.
+    function keepDebugTextInPlace(view, change) {
+        const { scrollDOM } = view;
+        const { scrollTop } = scrollDOM;
+        const before = view.dom.getBoundingClientRect().top;
+        change();
+        if (scrollTop > 0) scrollDOM.scrollTop = scrollTop + view.dom.getBoundingClientRect().top - before;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-files.js */
+    // Breakpoints in files that no editor shows. Nobody follows their lines, so they are looked for again by their text. A file
+    // is only read when it matters: a program starts, or the list of the breakpoints is on the screen.
+    //   breakpointsAreReady(adapter) -> null | promise     for debug-program.js, before a start: null when nothing has to be
+    //                                                      read. It always resolves, after three seconds at the latest
+    //   lookForBreakpointFiles()                           for the list
+    //   breakpointText(path) -> { lines, textOf } | null   the text of a file as far as the page has it
+    //   breakpointDiskDoc(path), breakpointDiskDocs()      the documents of those that were read here and are not open
+    //   breakpointFileState(path, item) -> { missing, beyond }
+    //   breakpointPathMoved(workspaceId, from, to)         a file or folder has another path; '' when the user has deleted it
+    // A file that is gone for another reason keeps its breakpoints: another branch may have it again.
+
+    const BREAKPOINT_READS = 4;            // at the same time
+    const BREAKPOINT_READ_MS = 3000;
+
+    // workspace -> { files: path -> { doc, fresh, missing }, reading: path -> promise, taken: { path: [breakpoint] } }. All windows
+    // on the workspace share it. taken: what went with a deleted file, for when the deletion is taken back.
+    const breakpointBooks = new Map();
+
+    function breakpointBook(id = state.workspaceId) {
+        if (!breakpointBooks.has(id)) breakpointBooks.set(id, { files: new Map(), reading: new Map(), taken: {} });
+        return breakpointBooks.get(id);
+    }
+
+    const breakpointFileIsHere = path => path.startsWith(WORKSPACE_ROOT + '/');
+    const breakpointTabOf = path => state.openTabs.find(tab => tab.path === path && tabTakesBreakpoints(tab)) || null;
+
+    function breakpointTabDoc(tab) {
+        if (tab.problem) return null;
+        return isSourceTab(tab) ? tabDoc(tab) : (breakpointEditor(tab) || {}).doc || null;
+    }
+
+    function breakpointText(path) {
+        const tab = breakpointTabOf(path);
+        const doc = tab ? breakpointTabDoc(tab) : breakpointDiskDoc(path);
+        if (doc) return { lines: doc.lines, textOf: line => doc.line(line).text };
+        if (!tab || tab.problem || !isSourceTab(tab)) return null;
+        const rows = String(tab.content).split('\n');
+        return { lines: rows.length, textOf: line => rows[line - 1] };
+    }
+
+    function breakpointDiskDoc(path) {
+        const file = breakpointBook().files.get(path);
+        return file && file.fresh && file.doc || null;
+    }
+
+    // id -> line in the file as it was read, as far as the store has another one from an editor with a text of its own.
+    function breakpointLinesOnDisk(path, items) {
+        const doc = breakpointDiskDoc(path);
+        const textOf = line => doc.line(line).text;
+        if (!doc || items.every(({ line, text }) => line > doc.lines || !text || BREAKPOINTS.lineText(textOf(line)) === text)) return new Map();
+        return new Map([...BREAKPOINTS.reanchor(items, { lines: doc.lines, textOf })].map(([id, { line }]) => [id, line]));
+    }
+
+    function breakpointDiskDocs() { return [...breakpointBook().files].filter(([path, { fresh, doc }]) => fresh && doc && !breakpointTabOf(path)).map(([path, { doc }]) => [path, doc]); }
+
+    function breakpointFileState(path, item) {
+        const tab = breakpointTabOf(path);
+        const file = breakpointBook().files.get(path);
+        const missing = tab ? (!!tab.conflict && tab.conflict.kind === 'deleted') || (!!tab.problem && tab.problem.kind === 'gone') : !!file && file.missing;
+        const doc = tab ? breakpointTabDoc(tab) : breakpointDiskDoc(path);
+        return { missing, beyond: !missing && !!doc && item.line > doc.lines };
+    }
+
+    /* ---- Reading ---- */
+
+    function breakpointsAreReady(adapter) {
+        const { files, muted } = debugStore();
+        const paths = muted ? [] : unreadBreakpointFiles(Object.keys(files).filter(path => BREAKPOINT_FILES[adapter].test(path) && files[path].some(({ enabled }) => enabled)));
+        if (!paths.length) return null;
+        let timer = 0;
+        const late = new Promise(resolve => { timer = setTimeout(resolve, BREAKPOINT_READ_MS); });
+        return Promise.race([readBreakpointFiles(paths), late]).finally(() => clearTimeout(timer));
+    }
+
+    function lookForBreakpointFiles() {
+        const paths = unreadBreakpointFiles(Object.keys(debugStore().files));
+        if (paths.length) readBreakpointFiles(paths);
+    }
+
+    // The text of a library does not change, and one that is open is followed.
+    function unreadBreakpointFiles(paths) {
+        const { files } = breakpointBook();
+        return paths.filter(path => breakpointFileIsHere(path) && !breakpointTabOf(path) && !(files.has(path) && files.get(path).fresh));
+    }
+
+    async function readBreakpointFiles(paths) {
+        const target = state;
+        const { reading } = breakpointBook();
+        const here = sameWorkspace(target);
+        const waiting = [...paths];
+        const next = async () => {
+            while (waiting.length && here()) {
+                const path = waiting.shift();
+                if (!reading.has(path)) reading.set(path, runWithInstance(target, () => readBreakpointFile(target, path)).finally(() => reading.delete(path)));
+                await reading.get(path);
+            }
+        };
+        await Promise.all(Array.from({ length: BREAKPOINT_READS }, next));
+    }
+
+    async function readBreakpointFile(target, path) {
+        const { workspaceId } = target;
+        const file = { doc: null, fresh: true, missing: false };
+        const { files } = breakpointBook(workspaceId);
+        const here = sameWorkspace(target);
+        files.set(path, file); // What changes on the disk from now on makes it old again.
+        const read = await readTabFile(target, path, true);
+        if (!here() || !read || files.get(path) !== file) return;
+        runWithInstance(target, () => {
+            const cm = state.cmModule;
+            file.missing = !!read.gone;
+            if (read.file && typeof read.file.content === 'string' && cm) file.doc = cm.Text.of(DOC.splitDiskText(read.file.content).text.split('\n'));
+            const before = JSON.stringify(debugStore().files[path]);
+            if (file.doc && !breakpointTabOf(path)) findBreakpointsAgain(path, file.doc);
+            if (file.missing && JSON.stringify(debugStore().files[path]) === before) tellDebugStore(id => id === workspaceId);
+        });
+    }
+
+    function findBreakpointsAgain(path, doc) {
+        changeDebugStore(store => {
+            const places = BREAKPOINTS.reanchor(store.files[path] || [], { lines: doc.lines, textOf: line => doc.line(line).text });
+            (store.files[path] || []).forEach(item => {
+                const { line, found } = places.get(item.id);
+                item.line = line;
+                if (found && line <= doc.lines) item.text = BREAKPOINTS.lineText(doc.line(line).text);
+            });
+        });
+    }
+
+    /* ---- What happens to files ---- */
+
+    on('editor-mount', ({ tab }) => { breakpointBook().files.delete(tab.path); });
+
+    // An event for every window on the workspace, and all of them say the same.
+    on('files-changed', ({ paths, gone }) => {
+        const { workspaceId } = state;
+        const book = breakpointBook();
+        const inside = (path, folders) => folders.some(folder => FILE_MOVES.isWithin(path, folder));
+        let isNews = false;
+        book.files.forEach((file, path) => { if (!paths || inside(path, paths)) file.fresh = false; });
+        if (!paths) return;
+        Object.keys(debugStore().files).filter(path => inside(path, paths) && !breakpointTabOf(path)).forEach(path => {
+            const missing = inside(path, gone);
+            const file = book.files.get(path);
+            if (!file && !missing) return;
+            isNews = isNews || missing !== (!!file && file.missing);
+            book.files.set(path, { doc: null, fresh: missing, missing });
+        });
+        const back = Object.keys(book.taken).filter(path => inside(path, paths) && !inside(path, gone));
+        if (back.length) {
+            const items = back.map(path => [path, book.taken[path]]);
+            back.forEach(path => { delete book.taken[path]; });
+            changeDebugStore(store => items.forEach(([path, own]) => { store.files[path] = store.files[path] || own; }));
+        } else if (isNews) tellDebugStore(id => id === workspaceId);
+    });
+
+    function breakpointPathMoved(workspaceId, from, to = '') {
+        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, writeBreakpoints));
+        const book = breakpointBook(workspaceId);
+        const isInside = path => FILE_MOVES.isWithin(path, from);
+        changeDebugStore(store => {
+            if (to) {
+                store.files = BREAKPOINTS.moveFiles(store.files, path => (isInside(path) ? FILE_MOVES.movedPath(path, from, to) : path));
+                return;
+            }
+            const { files, taken } = BREAKPOINTS.takeFiles(store.files, isInside);
+            store.files = files;
+            Object.assign(book.taken, taken);
+        }, workspaceId);
+        [...book.files.keys()].filter(isInside).forEach(path => book.files.delete(path));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-actions.js */
+    // What the user does with a breakpoint, beside the line and with the keys. It works in a read-only desktop too: nothing of
+    // it is in the project.
+    //   breakpointAt(path, line) -> breakpoint | null     the one whose sign stands on this line now
+    //   setBreakpoint(path, line, more) -> bool           sets one, or gives the one on this line other values
+    //   changeBreakpoint(path, id, more) -> bool
+    //   toggleBreakpoint(path, line) -> 'set' | 'removed' | ''
+    //   removeBreakpoints([{ path, id }], text)           path '' for one of a function. One with a condition, a count or a log
+    //                                                     text can be brought back in the status bar for eight seconds; text
+    //                                                     null leaves that to the caller: restoreBreakpoints(what it returned)
+    //   breakpointMenu(path, line, id)                    the items for a line. id: the one it is about, '' for none
+    //   breakpointLineItems(tab, line)                    the same behind the items of another sign
+    //   runToLine(path, line)                             goes on and stops there once
+    //   breakpointOnce(program) -> { id, path, line } | null     the line it is running to
+
+    function breakpointAt(path, line) {
+        const items = breakpointsOf(path);
+        const own = items.find(item => item.line === line);
+        if (own) return own;
+        const tab = state.openTabs.find(other => other.path === path && tabTakesBreakpoints(other));
+        const moved = tab ? MARKS.marksAt(editorMarks(breakpointEditor(tab), 'breakpoint-moved'), line)[0] : null;
+        return moved ? items.find(item => item.id === moved.id) || null : null;
+    }
+
+    // Says why it did not work, and once in a window that nothing is kept.
+    function sayBreakpointProblem(problem) {
+        const desk = breakpointDesk();
+        if (problem === 'breakpoints') showNotice({ text: tr('codeStudio.breakpointTooMany', 'There are 500 breakpoints already'), detail: tr('codeStudio.breakpointTooManyWhy', 'Remove some that you do not need any more.'), tone: 'warning' });
+        else if (problem === 'text') showNotice({ text: tr('codeStudio.breakpointTooLong', 'That is too long. A condition or a log text can have 2,048 characters.'), tone: 'warning' });
+        else if (problem === 'storage' && !desk.unkept) {
+            desk.unkept = true;
+            showNotice({ text: tr('codeStudio.breakpointNotKept', 'Your browser cannot store the breakpoints'), detail: tr('codeStudio.breakpointNotKeptWhy', 'They work until you close this page.'), tone: 'warning' });
+        }
+        return !problem || problem === 'storage';
+    }
+
+    function setBreakpoint(path, line, more = {}) {
+        const own = breakpointAt(path, line);
+        if (own) return changeBreakpoint(path, own.id, more);
+        const text = breakpointText(path);
+        const fresh = { id: newDebugId(), line, text: text && line <= text.lines ? BREAKPOINTS.lineText(text.textOf(line)) : '', enabled: true, condition: '', hit: '', log: '', once: false, ...more };
+        return sayBreakpointProblem(changeDebugStore(store => { store.files[path] = [...(store.files[path] || []), fresh]; }));
+    }
+
+    function changeBreakpoint(path, id, more) {
+        writeBreakpoints();
+        return sayBreakpointProblem(changeDebugStore(store => { Object.assign((path ? store.files[path] || [] : store.functions).find(item => item.id === id) || {}, more); }));
+    }
+
+    function toggleBreakpoint(path, line) {
+        const own = breakpointAt(path, line);
+        if (own) removeBreakpoints([{ path, id: own.id }]);
+        return own ? 'removed' : setBreakpoint(path, line) ? 'set' : '';
+    }
+
+    /* ---- Taking away, and back ---- */
+
+    function removeBreakpoints(places, text = '') {
+        writeBreakpoints();
+        const { known } = breakpointDesk();
+        const { files, functions } = debugStore();
+        const removed = places.map(({ path, id }) => ({ path, item: (path ? files[path] || [] : functions).find(item => item.id === id) })).filter(({ item }) => item);
+        // With it goes one whose line was joined with this one: nobody can see that it is there.
+        state.openTabs.filter(tabTakesBreakpoints).forEach(tab => {
+            const lines = new Set(removed.filter(({ path }) => path === tab.path).map(({ item }) => item.line));
+            if (lines.size) editorMarks(breakpointEditor(tab), 'breakpoint').filter(({ line }) => lines.has(line)).forEach(({ id }) => known.delete(id));
+        });
+        const ids = new Set(removed.map(({ item }) => item.id));
+        const left = items => items.filter(({ id }) => !ids.has(id));
+        sayBreakpointProblem(changeDebugStore(store => {
+            removed.filter(({ path }) => path).forEach(({ path }) => { store.files[path] = left(store.files[path] || []); });
+            store.functions = left(store.functions);
+        }));
+        const [special] = removed.filter(({ item }) => item.condition || item.hit || item.log);
+        if (special && text !== null) offerBreakpointUndo(text || breakpointRemovedText(special.item), removed);
+        return removed;
+    }
+
+    function breakpointRemovedText(item) {
+        switch (BREAKPOINTS.formOf(item)) {
+            case 'log': return tr('codeStudio.logpointRemoved', 'Log point removed');
+            case 'condition': return tr('codeStudio.breakpointConditionRemoved', 'Breakpoint with a condition removed');
+            default: return tr('codeStudio.breakpointCountRemoved', 'Breakpoint with a count removed');
+        }
+    }
+
+    // saved: [{ path, item }] as they were. Lines may have moved since then.
+    function restoreBreakpoints(saved) {
+        writeBreakpoints();
+        const paths = [...new Set(saved.map(({ path }) => path).filter(Boolean))];
+        const lines = new Map(paths.flatMap(path => {
+            const text = breakpointText(path);
+            return text ? [...BREAKPOINTS.reanchor(saved.filter(entry => entry.path === path).map(({ item }) => item), text)] : [];
+        }));
+        sayBreakpointProblem(changeDebugStore(store => {
+            saved.forEach(({ path, item }) => {
+                const line = (lines.get(item.id) || item).line;
+                const others = (path ? store.files[path] || [] : store.functions).filter(other => other.id !== item.id && (!path || other.line !== line));
+                const own = path ? { ...item, line } : item;
+                if (path) store.files[path] = [...others, own];
+                else store.functions = [...others, own];
+            });
+        }));
+    }
+
+    function offerBreakpointUndo(text, saved) {
+        const desk = breakpointDesk();
+        const end = () => {
+            clearTimeout(desk.undo && desk.undo.timer);
+            desk.undo = null;
+            renderStatus();
+        };
+        if (desk.undo) end();
+        desk.undo = { text, timer: setTimeout(bind(end), BREAKPOINT_UNDO_MS), run: () => { end(); restoreBreakpoints(saved); } };
+        renderStatus();
+        sayInStudio(text);
+    }
+
+    registerStatusItem({
+        id: 'breakpoint-removed', side: 'left', order: 37,
+        render: () => (breakpointDesk().undo ? { icon: 'breakpoints-clear', text: breakpointDesk().undo.text, title: breakpointDesk().undo.text } : null)
+    });
+    registerStatusItem({
+        id: 'breakpoint-undo', side: 'left', order: 38,
+        render: () => (breakpointDesk().undo ? { icon: 'undo', text: tr('codeStudio.undo', 'Undo'), title: breakpointDesk().undo.text, className: 'cs-status-undo', run: () => breakpointDesk().undo.run() } : null)
+    });
+
+    /* ---- Beside the line ---- */
+
+    function breakpointMenu(path, line, id = '') {
+        const item = id ? breakpointsOf(path).find(other => other.id === id) : null;
+        const wait = debugWaitText();
+        const cursor = { label: tr('codeStudio.debugToHere', 'Run to here'), icon: 'run-to-cursor', disabled: !!wait, reason: wait, run: () => runToLine(path, line) };
+        if (!item) return [
+            { label: tr('codeStudio.breakpoint', 'Breakpoint'), icon: 'breakpoint', shortcut: shortcutText('F9'), run: () => { setBreakpoint(path, line); } },
+            { label: tr('codeStudio.breakpointWith', 'With a condition…'), icon: 'breakpoint-condition', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, line, 'condition') },
+            { label: tr('codeStudio.logpointNew', 'Log point…'), icon: 'logpoint', run: () => editBreakpoint(path, line, 'log') },
+            { type: 'separator' }, cursor
+        ];
+        const { look, reason } = breakpointStanding(path, item);
+        return [
+            ...(look === 'idle' && reason ? [{ header: runText(reason) }] : []),
+            { label: tr('codeStudio.breakpointChange', 'Edit…'), icon: 'edit', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, item.line, '') },
+            breakpointSwitchItem(path, item),
+            { label: tr('codeStudio.breakpointRemove', 'Remove'), icon: 'trash', shortcut: shortcutText('F9'), run: () => { removeBreakpoints([{ path, id }]); } },
+            { type: 'separator' }, cursor
+        ];
+    }
+
+    function breakpointSwitchItem(path, { id, enabled }) {
+        return { label: enabled ? tr('codeStudio.breakpointOff', 'Switch off') : tr('codeStudio.breakpointOn', 'Switch on'), icon: enabled ? 'breakpoint-off' : 'breakpoint', run: () => { changeBreakpoint(path, id, { enabled: !enabled }); } };
+    }
+
+    function breakpointLineItems(tab, line) {
+        if (!tabTakesBreakpoints(tab)) return [];
+        const [first] = breakpointMenu(tab.path, line);
+        return [{ type: 'separator' }, first];
+    }
+
+    const breakpointSignParts = ({ elsewhere, kind, text, title }) => (elsewhere ? null : { tone: 'breakpoint', kind, text, title });
+    const pressBreakpointSign = ({ tab, line, mark }) => { if (mark) removeBreakpoints([{ path: tab.path, id: mark.id }]); else toggleBreakpoint(tab.path, line); };
+    const breakpointSignMenu = ({ tab, line, mark, event }) => openMenu(event, () => breakpointMenu(tab.path, line, mark ? mark.id : ''));
+
+    registerGutterSign('breakpoint', {
+        lane: 'signs', order: 10, sign: breakpointSignParts, press: pressBreakpointSign, menu: breakpointSignMenu,
+        offer: tab => (tabTakesBreakpoints(tab) ? tr('codeStudio.breakpointSet', 'Set a breakpoint') : '')
+    });
+    registerGutterSign('breakpoint-moved', { lane: 'signs', order: 11, sign: breakpointSignParts, press: pressBreakpointSign, menu: breakpointSignMenu });
+
+    // The sign of a breakpoint covers the dot of a problem in the same line: the number gets its colour instead.
+    const breakpointProblems = new WeakMap(); // marks of the problems -> line -> the worst tone
+
+    function breakpointProblemLines(editorState) {
+        const problems = editorMarks(editorState, 'problem');
+        const lines = ['breakpoint', 'breakpoint-moved'].flatMap(source => editorMarks(editorState, source)).filter(({ elsewhere }) => !elsewhere).map(({ line }) => line);
+        if (!problems.length || !lines.length) return [];
+        if (!breakpointProblems.has(problems)) {
+            const tones = new Map();
+            problems.forEach(({ line, tone }) => { if (tones.get(line) !== 'danger' && (tone === 'danger' || tones.get(line) !== 'warning')) tones.set(line, tone); });
+            breakpointProblems.set(problems, tones);
+        }
+        const tones = breakpointProblems.get(problems);
+        return [...new Set(lines)].filter(line => tones.has(line)).sort((a, b) => a - b).map(line => [line, tones.get(line)]);
+    }
+
+    registerEditorExtension('breakpoint-problems', {
+        order: 90,
+        create: (tab, cm) => {
+            if (!tabTakesBreakpoints(tab)) return [];
+            const beside = tone => new class extends cm.GutterMarker { elementClass = 'cs-line-' + tone; }();
+            const looks = Object.fromEntries(['danger', 'warning', 'info'].map(tone => [tone, beside(tone)]));
+            return cm.gutterLineClass.compute(['doc', editorMarkParts(cm).field], editorState => {
+                const lines = breakpointProblemLines(editorState).filter(([, tone]) => looks[tone]);
+                return lines.length ? cm.RangeSet.of(lines.map(([line, tone]) => looks[tone].range(editorState.doc.line(line).from))) : cm.RangeSet.empty;
+            });
+        }
+    });
+
+    /* ---- Running to a line ---- */
+
+    function breakpointOnce(program) {
+        const { once } = breakpointDesk();
+        return once && once.program === program ? once : null;
+    }
+
+    function runToLine(path, line) {
+        const program = debugProgram();
+        const wait = debugWaitText();
+        const sent = wait || !program ? 0 : debugLineAtStart(path, line, program);
+        const refuse = reason => flashStatus(tr('codeStudio.debugToHereNot', 'It cannot run to this line: {{reason}}', { reason }), 6000);
+        if (wait) return refuse(wait);
+        if (!BREAKPOINT_FILES[program.adapter].test(path)) return refuse(runText(BREAKPOINTS.REASONS.language));
+        if (!sent) return refuse(runText(BREAKPOINTS.REASONS.changed));
+        const own = breakpointsOf(path).find(item => item.line === line);
+        if (own && BREAKPOINTS.formOf(own) === 'plain' && breakpointStanding(path, own).look === 'on') return program.resume();
+        breakpointDesk().once = { program, id: newDebugId(), path, line };
+        program.sendBreakpoints();
+    }
+
+    // First the debugger has to say that it will stop there: otherwise the program would run on to its end.
+    on('debug-state', ({ program, change }) => {
+        const desk = breakpointDesk();
+        const once = program && breakpointOnce(program);
+        if (!once) return;
+        if (change === 'stop' || change === 'end') {
+            desk.once = null;
+            if (change === 'stop') program.sendBreakpoints();
+            return;
+        }
+        const mark = program.breakpoint(once.id);
+        if (change !== 'breakpoints' || once.runs || !mark || mark.state === 'waiting') return;
+        if (['active', 'not-loaded'].includes(mark.state)) {
+            once.runs = true;
+            program.resume();
+            return;
+        }
+        desk.once = null;
+        program.sendBreakpoints();
+        const { reason } = BREAKPOINTS.standingOf({ ...once, enabled: true }, { programs: [{ fits: true, sent: once.line, mark, can: program.can }] });
+        flashStatus(tr('codeStudio.debugToHereNot', 'It cannot run to this line: {{reason}}', { reason: runText(reason) }), 6000);
+    });
+
+    /* ---- Commands ---- */
+
+    // The keys belong to the code, also in the text field that stands in for the editor.
+    function breakpointKeyIsHere({ editor, typing }) {
+        const inCode = editor || (state.editorType === 'textarea' && !!document.activeElement.closest('[data-editor] textarea'));
+        return inCode && !typing && (isSourceTab(activeTab()) || !!(activeTab() || {}).takesBreakpoints);
+    }
+
+    // Why no breakpoint can be set in the file in front, or ''.
+    function breakpointTrouble() {
+        const tab = activeTab();
+        const hasCode = !!tab && (isSourceTab(tab) || !!tab.takesBreakpoints) && !tab.problem;
+        return !hasCode ? tr('codeStudio.noFileOpen', 'No file open') : tabTakesBreakpoints(tab) ? '' : tr('codeStudio.debugNoDebugger', 'There is no debugger for this file');
+    }
+
+    const breakpointIsPossible = () => !breakpointTrouble();
+    const breakpointAtCursor = run => run(activeTab().path, codeStudioCursor().line);
 
     registerStudioCommands('debug', [
         ['breakpoint-toggle', () => tr('codeStudio.breakpointToggle', 'Set or remove a breakpoint'), {
-            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => inCodeEditor(place), why: notAvailable, when: () => false, run: () => toggleBreakpoint(activeTab().path, codeStudioCursor().line)
+            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => breakpointKeyIsHere(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
+            run: () => breakpointAtCursor((path, line) => {
+                const did = toggleBreakpoint(path, line);
+                if (did && !breakpointDesk().undo) sayInStudio(did === 'set' ? tr('codeStudio.breakpointSetAt', 'Breakpoint set in line {{line}}', { line }) : tr('codeStudio.breakpointRemovedAt', 'Breakpoint in line {{line}} removed', { line }));
+            })
         }],
         ['breakpoint-edit', () => tr('codeStudio.breakpointEdit', 'Edit the breakpoint…'), {
-            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => inCodeEditor(place), why: notAvailable, when: () => false,
-            run: () => editBreakpoint(activeTab().path, codeStudioCursor().line, 'condition')
+            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => breakpointKeyIsHere(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
+            words: ['conditional breakpoint', 'hit count', 'bedingter haltepunkt', 'bedingung', 'anzahl'], run: () => breakpointAtCursor((path, line) => editBreakpoint(path, line, ''))
+        }],
+        ['breakpoint-log', () => tr('codeStudio.logpointHere', 'Log point in this line…'), {
+            icon: 'logpoint', needsFile: true, words: ['logpoint', 'tracepoint', 'print', 'logpunkt', 'ausgabe'], why: () => breakpointTrouble(), when: () => breakpointIsPossible(), run: () => breakpointAtCursor((path, line) => editBreakpoint(path, line, 'log'))
         }],
         ['debug-cursor', () => tr('codeStudio.debugToCursor', 'Run to the cursor'), {
-            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugHasKeys(), why: () => debugWaitText() || notAvailable(), when: () => false, run: () => runToLine(activeTab().path, codeStudioCursor().line)
+            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugHasKeys(), why: () => debugWaitText() || breakpointTrouble(), when: () => !debugWaitText() && breakpointIsPossible(),
+            run: () => breakpointAtCursor((path, line) => { runToLine(path, line); })
         }]
     ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoint-edit.js */
-    // The row below a line where a condition, a count or a log text is written. Package D2.
-    //   editBreakpoint(path, line, 'condition' | 'count' | 'log')
+    // The row below a line where the condition, the count and the log text of a breakpoint are written.
+    //   editBreakpoint(path, line, kind = '')     kind: 'condition' | 'count' | 'log', '' for what it has. Opens the file when it
+    //                                             has to. A line without a breakpoint gets one when the row is saved, not before
+    //   editBreakpointFunction(id, anchor)        the same for one of a function, beside an element
+    //   placeBreakpointRow(tab)                   after another editor has taken over the tab
+    // The row is no part of the text and belongs to its tab. It keeps what is typed in it while the debugger stops, while the
+    // file is read again and while other tabs are in front: there is one element, and the editor shows it wherever its line
+    // is. The text field that stands in for the editor has no rows, there it opens beside the caret.
 
-    function editBreakpoint() { sayNotAvailable(); }
+    const BREAKPOINT_FIELDS = { condition: 'condition', count: 'hit', log: 'log' };
+    const BREAKPOINT_TEXT = 2048; // as in debug-store-model.js
+    const BREAKPOINT_EXAMPLES = { go: 'sat.ID == "hubble"', python: 'sat.id == "hubble"', node: 'sat.id === "hubble"' };
+
+    function breakpointKindWords(kind) {
+        switch (kind) {
+            case 'condition': return {
+                name: tr('codeStudio.breakpointKindCondition', 'Condition'), hint: tr('codeStudio.breakpointHintCondition', 'Stops only when this is true.'),
+                cannot: tr('codeStudio.breakpointCannotCondition', 'This debugger cannot check conditions.')
+            };
+            case 'count': return {
+                name: tr('codeStudio.breakpointKindCount', 'Count'), example: tr('codeStudio.breakpointExampleCount', 'Which time? For example 5'),
+                hint: tr('codeStudio.breakpointHintCount', '5: only the 5th time. >8: from the 9th time on. %4: every 4th time.'),
+                cannot: tr('codeStudio.breakpointCannotCount', 'This debugger cannot count.')
+            };
+            default: return {
+                name: tr('codeStudio.breakpointKindLog', 'Log text'), example: tr('codeStudio.breakpointExampleLog', 'Text, values in {curly} brackets'),
+                hint: tr('codeStudio.breakpointHintLog', 'Writes the text to the debug console and does not stop.'),
+                cannot: tr('codeStudio.breakpointCannotLog', 'This debugger cannot write log texts.')
+            };
+        }
+    }
+
+    /* ---- Opening ---- */
+
+    async function editBreakpoint(path, line, kind = '') {
+        const target = state;
+        const here = sameWorkspace(target);
+        if (!activeTab() || activeTab().path !== path) await openSearchResult(path, line);
+        if (here()) runWithInstance(target, () => openBreakpointRow(activeTab(), line, kind));
+    }
+
+    function openBreakpointRow(tab, line, kind) {
+        if (!tab || !tabTakesBreakpoints(tab)) return;
+        const record = breakpointTab(tab);
+        const item = breakpointAt(tab.path, line);
+        const old = record.row;
+        if (old && item && old.id === item.id) {
+            chooseBreakpointKind(old, kind || old.kind);
+            focusBreakpointRow(old);
+            return;
+        }
+        const row = newBreakpointRow({ path: tab.path, tab, item, line, kind });
+        row.close = focus => closeBreakpointRow(tab, focus);
+        const view = editorViewsOf(tab).includes(focusedEditorView(tab)) ? focusedEditorView(tab) : editorViewsOf(tab)[0];
+        if (!view) {
+            openBreakpointPopover(row, breakpointCaret);
+            return;
+        }
+        if (old) closeBreakpointRow(tab, false);
+        record.row = row;
+        showBreakpointRow(view, row, item ? item.line : line);
+        focusBreakpointRow(row);
+    }
+
+    function editBreakpointFunction(id, anchor) {
+        const item = debugStore().functions.find(other => other.id === id);
+        if (item) openBreakpointPopover(newBreakpointRow({ path: '', tab: null, item, line: 0, kind: '' }), anchor);
+    }
+
+    // Where the caret of the text field is nobody can say, so it opens above the text.
+    function breakpointCaret() { return shellPart('[data-breadcrumbs]') || shellPart('[data-editor]'); }
+
+    function openBreakpointPopover(row, anchor) {
+        const popover = openPopover(anchor, row.element, { label: row.element.getAttribute('aria-label'), className: 'cs-breakpoint-popover', sheet: true, toggle: false, focus: 'input' });
+        row.close = () => { if (popover) popover.close(); };
+    }
+
+    // item: null for a line without a breakpoint. drafts: what is in the three fields.
+    function newBreakpointRow({ path, tab, item, line, kind }) {
+        const drafts = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([name, field]) => [name, item ? item[field] || '' : '']));
+        const form = item ? BREAKPOINTS.formOf(item) : 'plain';
+        const row = { path, tab, id: item ? item.id : '', line, drafts, kind: kind || (form === 'plain' ? 'condition' : form), problem: '', hasFocus: false, element: null, close: null };
+        buildBreakpointRow(row);
+        return row;
+    }
+
+    /* ---- The elements ---- */
+
+    function buildBreakpointRow(row) {
+        const element = row.element = document.createElement('div');
+        element.className = 'cs-breakpoint-row';
+        element.setAttribute('role', 'group');
+        nameBreakpointRow(row);
+        const kinds = document.createElement('div');
+        kinds.className = 'cs-seg';
+        kinds.setAttribute('role', 'radiogroup');
+        kinds.setAttribute('aria-label', tr('codeStudio.breakpointKinds', 'What it does'));
+        Object.keys(BREAKPOINT_FIELDS).filter(kind => row.path || kind !== 'log').forEach(kind => {
+            const button = studioButton('', () => { chooseBreakpointKind(row, kind); focusBreakpointRow(row); });
+            button.dataset.kind = kind;
+            button.setAttribute('role', 'radio');
+            button.textContent = breakpointKindWords(kind).name;
+            kinds.append(button);
+        });
+        const field = document.createElement('div');
+        field.className = 'cs-field';
+        field.innerHTML = '<input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
+        const [input] = field.children;
+        const save = studioButton('cs-btn is-small is-primary', () => saveBreakpointRow(row));
+        save.dataset.save = '';
+        save.textContent = tr('codeStudio.save', 'Save');
+        const cancel = studioButton('cs-iconbtn is-small', () => leaveBreakpointRow(row));
+        cancel.innerHTML = csIcon('close', 14);
+        cancel.title = tr('codeStudio.breakpointDiscard', 'Discard (Esc)');
+        cancel.setAttribute('aria-label', cancel.title);
+        const hint = document.createElement('div');
+        hint.className = 'cs-breakpoint-hint';
+        hint.id = 'cs-breakpoint-hint-' + newDebugId();
+        hint.setAttribute('role', 'status');
+        input.setAttribute('aria-describedby', hint.id);
+        const cannot = document.createElement('div');
+        cannot.className = 'cs-breakpoint-cannot';
+        element.append(kinds, field, save, cancel, hint, cannot);
+        row.parts = { kinds, field, input, hint, cannot };
+
+        input.addEventListener('input', bind(() => {
+            row.drafts[row.kind] = input.value;
+            if (row.problem) row.problem = breakpointRowProblem(row, row.kind);
+            drawBreakpointRow(row);
+        }));
+        element.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') leaveBreakpointRow(row);
+            else if (event.key === 'Enter' && event.target === input) saveBreakpointRow(row);
+            else {
+                if (kinds.contains(event.target)) moveInToolbar(event, kinds, 'button', button => button.click());
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+        // The caret of the text stays where it is.
+        element.addEventListener('mousedown', event => event.stopPropagation());
+        element.addEventListener('focusin', () => { row.hasFocus = true; });
+        element.addEventListener('focusout', event => { if (event.relatedTarget && !element.contains(event.relatedTarget)) row.hasFocus = false; });
+        chooseBreakpointKind(row, row.kind);
+    }
+
+    function nameBreakpointRow({ element, path, line }) {
+        setAttribute(element, 'aria-label', path ? tr('codeStudio.breakpointRow', 'Breakpoint in line {{line}}', { line }) : tr('codeStudio.breakpointRowFunction', 'Breakpoint of a function'));
+    }
+
+    function drawBreakpointRow(row) {
+        const { kinds, field, input, hint, cannot } = row.parts;
+        const adapter = adapterOfBreakpoint(row.path);
+        const can = row.path ? breakpointAbilities(adapter) : { conditions: true, counts: true, logs: true };
+        const able = { condition: can.conditions, count: can.counts, log: can.logs };
+        const words = breakpointKindWords(row.kind);
+        kinds.querySelectorAll('button').forEach(button => {
+            const { kind } = button.dataset;
+            const { cannot: reason } = breakpointKindWords(kind);
+            button.disabled = !able[kind] && !row.drafts[kind]; // What is there can still be taken out.
+            setAttribute(button, 'aria-checked', kind === row.kind);
+            setAttribute(button, 'title', able[kind] ? null : reason);
+            setAttribute(button, 'data-has-text', row.drafts[kind].trim() ? '' : null);
+        });
+        keepOneTabStop(kinds, 'button', '[aria-checked="true"]');
+        if (input.value !== row.drafts[row.kind]) input.value = row.drafts[row.kind];
+        input.placeholder = words.example || BREAKPOINT_EXAMPLES[adapter] || BREAKPOINT_EXAMPLES.go;
+        setAttribute(input, 'aria-label', words.name);
+        setAttribute(input, 'aria-invalid', row.problem ? 'true' : null);
+        setAttribute(field, 'data-invalid', row.problem ? '' : null);
+        setAttribute(hint, 'data-problem', row.problem ? '' : null);
+        setText(hint, row.problem || words.hint);
+        const reasons = Object.keys(able).filter(kind => !able[kind]).map(kind => breakpointKindWords(kind).cannot);
+        cannot.hidden = !reasons.length;
+        setText(cannot, reasons.join(' '));
+    }
+
+    function chooseBreakpointKind(row, kind) {
+        if (kind !== row.kind) row.problem = '';
+        row.kind = kind;
+        drawBreakpointRow(row);
+    }
+
+    function focusBreakpointRow(row) {
+        const { input } = row.parts;
+        row.hasFocus = true;
+        if (!input.isConnected) return; // The editor draws it in a moment, see breakpointRowIsBack().
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    /* ---- Saving ---- */
+
+    function breakpointRowProblem(row, kind) {
+        const text = row.drafts[kind].trim();
+        if (text.length > BREAKPOINT_TEXT) return tr('codeStudio.breakpointTextTooLong', 'That is too long. {{count}} characters fit.', { count: formatNumber(BREAKPOINT_TEXT) });
+        const problem = !text ? null : kind === 'count' ? BREAKPOINTS.countProblem(text) : kind === 'log' ? BREAKPOINTS.logProblem(text, adapterOfBreakpoint(row.path)) : null;
+        return problem ? runText(problem) : '';
+    }
+
+    function saveBreakpointRow(row) {
+        const wrong = [row.kind, ...Object.keys(BREAKPOINT_FIELDS)].find(kind => breakpointRowProblem(row, kind));
+        if (wrong) {
+            row.kind = wrong;
+            row.problem = breakpointRowProblem(row, wrong);
+            drawBreakpointRow(row);
+            focusBreakpointRow(row);
+            return;
+        }
+        const more = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([kind, field]) => [field, row.drafts[kind].trim()]));
+        const old = (row.path ? breakpointsOf(row.path) : debugStore().functions).find(item => item.id === row.id);
+        if (!old && !row.path) return row.close(true);
+        const done = old ? changeBreakpoint(row.path, row.id, more) : setBreakpoint(row.path, breakpointRowLine(row), more);
+        if (!done) return undefined;
+        const lost = old && Object.values(BREAKPOINT_FIELDS).find(field => old[field] && !more[field]);
+        if (lost) offerBreakpointUndo(breakpointClearedText(lost), [{ path: row.path, item: old }]);
+        return leaveBreakpointRow(row);
+    }
+
+    function breakpointClearedText(field) {
+        switch (field) {
+            case 'condition': return tr('codeStudio.breakpointConditionCleared', 'Condition removed');
+            case 'hit': return tr('codeStudio.breakpointCountCleared', 'Count removed');
+            default: return tr('codeStudio.breakpointLogCleared', 'Log text removed');
+        }
+    }
+
+    function leaveBreakpointRow(row) { row.close(true); }
+
+    /* ---- Between the lines ---- */
+
+    // The field has { row, place }: a place in its line, which follows the text.
+    const breakpointRowParts = onceForEditor(cm => {
+        const { Decoration, EditorView, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define();
+        class BreakpointRow extends WidgetType {
+            constructor(row) {
+                super();
+                this.row = row;
+            }
+
+            eq(other) {
+                return other.row === this.row;
+            }
+
+            get estimatedHeight() {
+                return this.row.height || 64;
+            }
+
+            toDOM(view) {
+                breakpointRowIsBack(this.row, view);
+                return this.row.room;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const none = { row: null, place: -1, drawn: Decoration.none };
+        const draw = (row, place, doc) => {
+            const { at, side } = rowBelow(doc.lineAt(Math.min(place, doc.length)), doc);
+            return { row, place, drawn: Decoration.set([Decoration.widget({ widget: new BreakpointRow(row), block: true, side }).range(at)]) };
+        };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value.row) next = draw(value.row, transaction.changes.mapPos(value.place, 1), transaction.newDoc);
+                transaction.effects.forEach(effect => { if (effect.is(set)) next = effect.value ? draw(effect.value.row, effect.value.place, transaction.newDoc) : none; });
+                return next;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, field };
+    });
+
+    registerEditorExtension('breakpoint-row', { order: 7, create: (tab, cm) => (tabTakesBreakpoints(tab) ? breakpointRowParts(cm).field : []) });
+
+    function breakpointRowIn(view) {
+        const parts = breakpointRowParts();
+        const value = parts && view.state.field(parts.field, false);
+        return value && value.row ? value : null;
+    }
+
+    function showBreakpointRow(view, row, line) {
+        const parts = breakpointRowParts();
+        const { doc } = view.state;
+        if (!parts || !view.state.field(parts.field, false)) return;
+        if (!row.room) {
+            row.room = document.createElement('div');
+            row.room.className = 'cs-breakpoint-room';
+            row.room.append(row.element);
+        }
+        row.line = Math.min(line, doc.lines);
+        nameBreakpointRow(row);
+        keepCodeRoom(view);
+        view.dispatch({ effects: parts.set.of({ row, place: doc.line(row.line).from }) });
+        scrollToBreakpointRow(view, row);
+        // How high it is depends on the width, which the page knows only now.
+        requestAnimationFrame(bind(() => { if ((breakpointRowIn(view) || {}).row === row) scrollToBreakpointRow(view, row); }));
+    }
+
+    function scrollToBreakpointRow(view, row) {
+        view.requestMeasure({
+            key: 'breakpoint-row',
+            read: () => {
+                const { from, to } = view.state.doc.line(row.line);
+                const height = row.room.offsetHeight;
+                row.height = height || row.height;
+                // The row stands in the block of the next line.
+                return { top: view.lineBlockAt(from).top, bottom: view.lineBlockAt(to).bottom + height, now: view.scrollDOM.scrollTop, room: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: ({ top, bottom, now, room, pad }) => {
+                const down = bottom + pad + 12 - room;
+                const up = top + pad - 8 - stickyHeight(view);
+                const next = Math.min(Math.max(now, down), up);
+                if (next !== now) view.scrollDOM.scrollTop = next;
+            }
+        });
+    }
+
+    // The line it is about by now.
+    function breakpointRowLine(row) {
+        const view = editorViewsOf(row.tab).find(other => (breakpointRowIn(other) || {}).row === row);
+        return view ? view.state.doc.lineAt(breakpointRowIn(view).place).number : row.line;
+    }
+
+    // It was out of sight, or its tab was behind another one. The keys go on where they went, unless somebody has turned to
+    // something else in the meantime.
+    function breakpointRowIsBack(row, view) {
+        const { input } = row.parts;
+        if (!row.hasFocus || input.isConnected) return;
+        const { selectionStart, selectionEnd } = input;
+        view.requestMeasure({
+            key: 'breakpoint-row-focus',
+            read: () => input.isConnected && (document.activeElement === document.body || view.dom.contains(document.activeElement)),
+            write: isFree => {
+                if (!isFree) return;
+                input.focus({ preventScroll: true });
+                input.setSelectionRange(selectionStart, selectionEnd);
+            }
+        });
+    }
+
+    function closeBreakpointRow(tab, focus) {
+        const record = breakpointTab(tab);
+        const { row } = record;
+        const parts = breakpointRowParts();
+        if (!row) return;
+        row.line = breakpointRowLine(row);
+        record.row = null;
+        editorViewsOf(tab).filter(breakpointRowIn).forEach(view => {
+            view.dispatch({ effects: parts.set.of(null) });
+            if (focus) view.focus();
+        });
+    }
+
+    // Another editor, or another text in it. A breakpoint that is gone takes its row along, a line that was moved too.
+    function placeBreakpointRow(tab) {
+        const { row } = breakpointTab(tab);
+        const [first] = editorViewsOf(tab);
+        if (!row || !first) return;
+        const item = row.id ? breakpointsOf(tab.path).find(({ id }) => id === row.id) : null;
+        if (row.id && !item) {
+            closeBreakpointRow(tab, row.element.contains(document.activeElement));
+            return;
+        }
+        const own = editorViewsOf(tab).find(view => (breakpointRowIn(view) || {}).row === row);
+        const line = item ? item.line : breakpointRowLine(row);
+        if (own && line === breakpointRowLine(row)) return;
+        showBreakpointRow(own || first, row, line);
+    }
+
+    on('editor-mount', ({ tab }) => { if (tabTakesBreakpoints(tab) && breakpointTab(tab).row) Promise.resolve().then(bind(() => placeBreakpointRow(tab))); });
+    on('debug-state', ({ program, change }) => {
+        state.openTabs.forEach(tab => {
+            const { row } = breakpointDesk().tabs.get(tab) || {};
+            if (!row) return;
+            if (change === 'store') Promise.resolve().then(bind(() => placeBreakpointRow(tab)));
+            else if (program && change === 'state') drawBreakpointRow(row); // It may be able to do less than was thought.
+        });
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoints-list.js */
-    // The section "Breakpoints" of the Debug view. Package D2.
-    //   mountBreakpointList(host) -> { update, focus }     for debug-view.js
+    // The section "Breakpoints" of the Debug view: all of the workspace, and below them at which errors a program stops.
+    //   mountBreakpointList(host) -> { update, focus, dispose }     for debug-view.js. focus() answers false when nothing is there
+    //                                                               to take the keyboard. A switch for all of them goes into
+    //                                                               the head of the section, .cs-debug-section-head, if it is there
+    //   breakpointAdapters() -> [adapter]                           the debuggers that matter now, the most important one first
+    // One click on the sign switches a breakpoint off and on, one on the row goes to its line.
+
+    const BREAKPOINT_LANGUAGES = { go: 'Go', python: 'Python', node: 'JavaScript, TypeScript' };
 
     function mountBreakpointList(host) {
-        host.textContent = notAvailable();
-        return { update() {}, focus() {} };
+        host.classList.add('cs-breakpoints');
+        host.innerHTML = `<div class="cs-breakpoint-list" role="grid" aria-label="${esc(tr('codeStudio.breakpoints', 'Breakpoints'))}"></div>`;
+        const view = {
+            host, switcher: addBreakpointSwitcher(host), list: createRowList(host.firstChild, {
+                scroller: host,
+                kind: item => item.kind,
+                create: createBreakpointRow,
+                update: updateBreakpointRow,
+                activate: (item, event) => (item.kind !== 'errors' ? openBreakpoint(item) : item.isFree ? openDebugExceptions(event) : null),
+                menu: (event, item) => (item.kind === 'errors' ? item.isFree && openDebugExceptions(event) : openMenu(event, () => breakpointRowMenu(item.key))),
+                key: onBreakpointKey
+            })
+        };
+        state.breakpointView = view;
+        const update = () => drawBreakpointList(view);
+        update();
+        lookForBreakpointFiles();
+        return {
+            update() {
+                lookForBreakpointFiles();
+                update();
+            },
+            focus: () => view.list.focus(view.list.active),
+            dispose() {
+                view.list.dispose();
+                if (view.switcher) view.switcher.remove();
+                if (state.breakpointView === view) state.breakpointView = null;
+            }
+        };
     }
 
+    // Beside the name of the section, so that it can be seen when the section is folded.
+    function addBreakpointSwitcher(host) {
+        const head = host.parentElement && host.parentElement.querySelector('.cs-debug-section-head');
+        if (!head) return null;
+        const button = studioButton('cs-iconbtn is-small cs-breakpoint-all', () => runCommand('debug-mute'));
+        button.innerHTML = csIcon('breakpoints-mute', 14) + '<span></span>';
+        head.append(button);
+        return button;
+    }
+
+    on('debug-state', ({ change }) => { if (['store', 'breakpoints', 'state', 'end', 'focus'].includes(change)) drawBreakpointListSoon(); });
+    on('files-changed', drawBreakpointListSoon);
+    on('editor-mount', drawBreakpointListSoon);
+
+    function drawBreakpointListSoon() {
+        const view = state.breakpointView;
+        if (!view || view.waits) return;
+        view.waits = true;
+        Promise.resolve().then(bind(() => {
+            view.waits = false;
+            if (state.breakpointView === view) drawBreakpointList(view);
+        }));
+    }
+
+    function drawBreakpointList(view) {
+        const { files, functions, muted } = debugStore();
+        const items = [
+            ...functions.map(item => ({ key: item.id, kind: 'breakpoint', path: '', name: item.name, folder: '', item })),
+            ...BREAKPOINTS.listed(Object.fromEntries(Object.keys(files).map(path => [path, breakpointsOf(path)]))).map(entry => ({ ...entry, key: entry.item.id, kind: 'breakpoint' })),
+            { key: 'errors', kind: 'errors', words: breakpointExceptionWords(), isFree: debugExceptionsCanChange() }
+        ];
+        view.list.set(items);
+        view.host.classList.toggle('is-muted', muted);
+        if (!view.switcher) return;
+        const title = muted ? tr('codeStudio.breakpointsAreOffOn', 'All breakpoints are switched off. Switch them on') : tr('codeStudio.debugMute', 'Switch off all breakpoints');
+        view.switcher.hidden = items.length < 2 && !muted;
+        setAttribute(view.switcher, 'aria-pressed', String(muted));
+        setAttribute(view.switcher, 'aria-label', title);
+        setAttribute(view.switcher, 'title', title);
+        view.switcher.classList.toggle('is-active', muted);
+        setText(view.switcher.lastChild, muted ? tr('codeStudio.breakpointsAllOff', 'All switched off') : '');
+    }
+
+    /* ---- Rows ---- */
+
+    function createBreakpointRow(item) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        if (item.kind === 'errors') {
+            row.className = 'cs-row cs-breakpoint-errors';
+            row.innerHTML = `<span role="gridcell" class="cs-row-label"></span><span class="cs-row-end">${csIcon('chevron-down', 12)}</span>`;
+            return row;
+        }
+        row.className = 'cs-row cs-breakpoint';
+        row.innerHTML = '<span role="gridcell"></span><span role="gridcell" class="cs-breakpoint-place"><b></b><span></span><i></i></span><span role="gridcell" class="cs-breakpoint-facts"></span><span role="gridcell" class="cs-breakpoint-buttons"></span>';
+        const [first, , , last] = row.children;
+        const button = (name, icon, run) => {
+            const element = studioButton('cs-iconbtn is-small', event => { const own = breakpointEntry(row.dataset.key); if (own) run(own, event); });
+            element.dataset.do = name;
+            element.tabIndex = -1; // The keys of the row do the same: Space, Enter, Delete, and its menu.
+            if (icon) element.innerHTML = csIcon(icon, 14);
+            return element;
+        };
+        const sign = button('switch', '', ({ path, item: own }) => changeBreakpoint(path, own.id, { enabled: !own.enabled }));
+        sign.className = 'cs-breakpoint-switch';
+        sign.setAttribute('role', 'switch');
+        sign.innerHTML = '<span class="cs-gutter-sign" data-sign="breakpoint"></span>';
+        first.append(sign);
+        last.append(button('edit', 'edit', editBreakpointEntry), button('remove', 'close', ({ path, item: own }) => removeBreakpointEntries([{ path, id: own.id }])));
+        return row;
+    }
+
+    function updateBreakpointRow(row, entry) {
+        if (entry.kind === 'errors') {
+            setText(row.firstChild, entry.words);
+            setAttribute(row, 'title', entry.words);
+            setAttribute(row, 'aria-haspopup', entry.isFree ? 'menu' : null);
+            return;
+        }
+        const { path, name, folder, item } = entry;
+        const { look, reason, detail } = breakpointStanding(path, item);
+        const [first, place, facts, last] = row.children;
+        const sign = first.firstChild;
+        const { kind, text } = breakpointSign(item, look);
+        setAttribute(sign.firstChild, 'data-kind', kind);
+        setText(sign.firstChild, text || '');
+        const turn = item.enabled ? tr('codeStudio.breakpointOff', 'Switch off') : tr('codeStudio.breakpointOn', 'Switch on');
+        setAttribute(sign, 'aria-checked', String(item.enabled));
+        setAttribute(sign, 'aria-label', turn);
+        setAttribute(sign, 'title', turn);
+        row.dataset.look = look;
+        setText(place.firstChild, path ? name : `${name}()`);
+        setText(place.children[1], path ? `:${item.line}` : ''); // Never cut off, however long the name is.
+        setText(place.lastChild, searchResultLabel(folder));
+        // The sentence stands in the row when there is room for it.
+        const says = [item.condition, item.hit, item.log].filter(Boolean).join('  ');
+        setText(facts, says || (reason && ['idle', 'missing'].includes(look) ? runText(reason) : ''));
+        facts.classList.toggle('is-code', !!says);
+        const [edit, remove] = last.children;
+        [[edit, tr('codeStudio.breakpointChange', 'Edit…')], [remove, tr('codeStudio.breakpointRemove', 'Remove')]].forEach(([button, label]) => {
+            setAttribute(button, 'aria-label', label);
+            setAttribute(button, 'title', label);
+        });
+        setAttribute(row, 'title', [path ? `${searchResultLabel(path)}:${item.line}` : `${name}()`, breakpointTitle(item, reason, detail)].join('\n'));
+        setAttribute(row, 'aria-label', `${path ? name : `${name}()`}, ${breakpointWords(item, reason)}`);
+    }
+
+    // The entry as it is now: the store may have changed since the row was drawn.
+    function breakpointEntry(id) {
+        const { files, functions } = debugStore();
+        const item = functions.find(other => other.id === id);
+        if (item) return { path: '', item };
+        const path = Object.keys(files).find(name => files[name].some(other => other.id === id));
+        return path ? { path, item: breakpointsOf(path).find(other => other.id === id) } : null;
+    }
+
+    function breakpointRowMenu(id) {
+        const entry = breakpointEntry(id);
+        if (!entry) return [];
+        const { path, item } = entry;
+        const { reason } = breakpointStanding(path, item);
+        return [
+            ...(reason && item.enabled ? [{ header: runText(reason) }] : []),
+            ...(path ? [{ label: tr('codeStudio.breakpointShow', 'Go to the line'), icon: 'goto-line', run: () => openBreakpoint(entry) }] : []),
+            { label: tr('codeStudio.breakpointChange', 'Edit…'), icon: 'edit', run: () => editBreakpointEntry(entry) },
+            breakpointSwitchItem(path, item),
+            { type: 'separator' },
+            { label: tr('codeStudio.breakpointRemove', 'Remove'), icon: 'trash', shortcut: shortcutText('Delete'), run: () => { removeBreakpointEntries([{ path, id }]); } }
+        ];
+    }
+
+    function onBreakpointKey(event, { key, kind }, index) {
+        if (kind === 'errors' || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+        const entry = breakpointEntry(key);
+        if (!entry) return false;
+        if (event.key === ' ') changeBreakpoint(entry.path, key, { enabled: !entry.item.enabled });
+        else if (event.key === 'Delete' || event.key === 'Backspace') removeBreakpointEntries([{ path: entry.path, id: key }], index);
+        else return false;
+        return true;
+    }
+
+    // The keyboard goes on with the row that takes the place of the removed one.
+    function removeBreakpointEntries(places, index = -1) {
+        const view = state.breakpointView;
+        const inside = view && view.host.contains(document.activeElement);
+        const at = index < 0 && inside ? view.list.active : index;
+        removeBreakpoints(places);
+        if (!inside) return;
+        drawBreakpointList(view);
+        view.list.focus(Math.max(0, Math.min(at, view.list.items.length - 1)));
+    }
+
+    // A file of a library opens where the callers open theirs.
+    function openBreakpoint({ path, name, item }) {
+        if (!path) flashStatus(tr('codeStudio.breakpointFunctionPlace', 'The program stops when it calls {{name}}.', { name: name || item.name }), 6000);
+        else if (breakpointFileIsHere(path)) openSearchResult(path, item.line);
+        else revealFrame({ path, line: item.line, column: 1 }, { focus: true });
+    }
+
+    function editBreakpointEntry({ path, item }) {
+        const { breakpointView: view } = state;
+        const row = view && Array.from(view.host.querySelectorAll('[data-row]')).find(other => other.dataset.key === item.id);
+        if (path) editBreakpoint(path, item.line);
+        else editBreakpointFunction(item.id, row || shellPart('[data-editor]'));
+    }
+
+    /* ---- At which errors a program stops ---- */
+
+    // That of the program that runs, that of the file in front, then those of the files with breakpoints.
+    function breakpointAdapters() {
+        const { files } = debugStore();
+        const tab = activeTab();
+        const programs = [debugProgram(), ...activeDebugPrograms()].filter(Boolean).map(({ adapter }) => adapter);
+        return [...new Set([...programs, tab ? adapterOfBreakpoint(tab.path || '') : '', ...Object.keys(files).map(adapterOfBreakpoint)].filter(Boolean))];
+    }
+
+    // Go has nothing to choose.
+    function debugExceptionsCanChange() {
+        const adapters = breakpointAdapters();
+        return !adapters.length || adapters.some(adapter => DAP_ADAPTERS.exceptionChoices(adapter).some(({ fixed }) => !fixed));
+    }
+
+    function breakpointExceptionWords() {
+        const [adapter] = breakpointAdapters();
+        if (!adapter) return tr('codeStudio.debugExceptions', 'Stop at errors…');
+        if (DAP_ADAPTERS.exceptionChoices(adapter).every(({ fixed }) => fixed)) return tr('codeStudio.exceptionsGo', 'Go always stops at a crash (panic).');
+        const text = BREAKPOINTS.exceptionWords(DAP_ADAPTERS.exceptionChoices(adapter), debugStore().exceptions[adapter]).map(runText).join(', ');
+        return tr('codeStudio.exceptionsNow', 'Stop at errors: {{text}}', { text });
+    }
+
+    function openDebugExceptions(anchor) {
+        const { breakpointView: view } = state;
+        const row = view && view.host.querySelector('.cs-breakpoint-errors');
+        const isPoint = !!anchor && anchor.type === 'contextmenu';
+        openMenu(isPoint || !row ? anchor : row, debugExceptionMenu, { label: tr('codeStudio.debugExceptions', 'Stop at errors…'), title: tr('codeStudio.debugExceptions', 'Stop at errors…') });
+    }
+
+    // At every error means at the unhandled ones too, so that one cannot be taken away on its own then.
+    function debugExceptionMenu() {
+        const known = breakpointAdapters();
+        const adapters = known.length ? known : Object.keys(BREAKPOINT_LANGUAGES);
+        return adapters.flatMap((adapter, index) => {
+            const choices = DAP_ADAPTERS.exceptionChoices(adapter);
+            const chosen = debugStore().exceptions[adapter] || null;
+            const isOn = choice => choice.fixed || (chosen ? chosen.includes(choice.filter) : choice.on);
+            return [
+                ...(index ? [{ type: 'separator' }] : []),
+                ...(adapters.length > 1 ? [{ header: BREAKPOINT_LANGUAGES[adapter] }] : []),
+                ...choices.map(choice => ({
+                    label: runText(choice.label), checked: isOn(choice), keepOpen: true, disabled: choice.fixed, reason: choice.fixed ? tr('codeStudio.exceptionsGo', 'Go always stops at a crash (panic).') : '',
+                    run: () => {
+                        const next = choices.filter(other => !other.fixed && (other === choice ? !isOn(choice) : isOn(other))).map(({ filter }) => filter);
+                        sayBreakpointProblem(changeDebugStore(store => { store.exceptions[adapter] = next; }));
+                    }
+                }))
+            ];
+        });
+    }
+
+    /* ---- All of them, and those of functions ---- */
+
+    function breakpointCount() {
+        const { files, functions } = debugStore();
+        return functions.length + Object.values(files).reduce((sum, items) => sum + items.length, 0);
+    }
+
+    function clearBreakpoints() {
+        const { files, functions } = debugStore();
+        const places = [...functions.map(({ id }) => ({ path: '', id })), ...Object.keys(files).flatMap(path => files[path].map(({ id }) => ({ path, id })))];
+        const removed = removeBreakpoints(places, null);
+        breakpointDesk().known.clear(); // Undo in a text brings none of them back.
+        showNotice({
+            text: countedText('codeStudio.breakpointsCleared', ['1 breakpoint removed', '1 breakpoint removed', '{{count}} breakpoints removed'], removed.length),
+            actions: [{ label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run: () => restoreBreakpoints(removed) }]
+        });
+    }
+
+    const breakpointFunctionAdapter = () => breakpointAdapters().find(adapter => breakpointAbilities(adapter).functions) || '';
+
+    async function addBreakpointFunction() {
+        const target = state;
+        const here = sameWorkspace(target);
+        const example = breakpointFunctionAdapter() === 'python' ? 'receive' : 'main.receive';
+        const name = String(await promptValue(tr('codeStudio.breakpointFunctionName', 'Stop when this function is called, for example {{example}}', { example }), '') || '').trim().replace(/\(\)$/, '');
+        if (!name || !here()) return;
+        runWithInstance(target, () => sayBreakpointProblem(changeDebugStore(store => {
+            const own = store.functions.find(item => item.name === name);
+            if (own) own.enabled = true;
+            else store.functions.push({ id: newDebugId(), name, enabled: true, condition: '', hit: '' });
+        })));
+    }
+
+
     registerStudioCommands('debug', [
-        ['debug-exceptions', () => tr('codeStudio.debugExceptions', 'Stop at errors…'), { icon: 'error', why: notAvailable, when: () => false, run: () => sayNotAvailable() }],
-        ['debug-mute', () => tr('codeStudio.debugMute', 'Switch off all breakpoints'), { icon: 'breakpoints-mute', why: notAvailable, when: () => false, checked: () => debugStore().muted, run: () => sayNotAvailable() }],
-        ['debug-clear', () => tr('codeStudio.debugClear', 'Remove all breakpoints'), { icon: 'breakpoints-clear', why: notAvailable, when: () => false, run: () => sayNotAvailable() }]
+        ['breakpoint-function', () => tr('codeStudio.breakpointFunction', 'Breakpoint on a function…'), {
+            icon: 'breakpoint', words: ['function breakpoint', 'funktion', 'aufruf'], why: () => runText(BREAKPOINTS.REASONS.noFunctions), when: () => !!breakpointFunctionAdapter(), run: () => addBreakpointFunction()
+        }],
+        ['debug-exceptions', () => tr('codeStudio.debugExceptions', 'Stop at errors…'), {
+            icon: 'error', words: ['exceptions', 'uncaught', 'panic', 'ausnahmen', 'bei fehlern anhalten'], run: () => openDebugExceptions(shellPart('[data-editor]'))
+        }],
+        ['debug-mute', () => tr('codeStudio.debugMute', 'Switch off all breakpoints'), {
+            icon: 'breakpoints-mute', words: ['mute breakpoints', 'deactivate', 'haltepunkte ausschalten', 'stumm'], why: () => tr('codeStudio.breakpointNone', 'There is no breakpoint'), when: () => breakpointCount() > 0 || debugStore().muted, checked: () => debugStore().muted,
+            run: () => { sayBreakpointProblem(changeDebugStore(store => { store.muted = !store.muted; })); }
+        }],
+        ['debug-clear', () => tr('codeStudio.debugClear', 'Remove all breakpoints'), {
+            icon: 'breakpoints-clear', words: ['clear breakpoints', 'delete all breakpoints', 'alle haltepunkte entfernen', 'löschen'], why: () => tr('codeStudio.breakpointNone', 'There is no breakpoint'), when: () => breakpointCount() > 0, run: () => clearBreakpoints()
+        }]
     ]);
 
 ;
@@ -87890,7 +89874,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'debug-start', 'debug-pick', 'debug-current', 'debug-test', 'debug-last',
             [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
-            [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
+            [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'breakpoint-log', 'breakpoint-function', '-', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
             'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
             'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
@@ -89962,7 +91946,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const target = event.target;
         const inside = selector => !!(target && target.closest && target.closest(selector));
         const command = commandForKey(event, {
-            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
+            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline, .cs-breakpoint-row'))
         });
         // Whoever holds F11 steps until the program ends. What still comes of the key is not for the window of the desktop.
         const rest = event.repeat && state.takenKey === event.code;

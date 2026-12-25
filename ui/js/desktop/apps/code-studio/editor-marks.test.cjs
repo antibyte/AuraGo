@@ -31,7 +31,7 @@ async function studio() {
         tab.state = transaction.state;
         parts.tellMovedMarks(tab, transaction);
     };
-    const step = (tab, name) => cm[name]({ state: tab.state, dispatch: transaction => { tab.state = transaction.state; } });
+    const step = (tab, name) => cm[name]({ state: tab.state, dispatch: transaction => { tab.state = transaction.state; parts.tellMovedMarks(tab, transaction); } });
     const lines = (tab, name = 'breakpoint') => parts.editorMarks(tab.state, name).map(mark => (mark.toLine > mark.line ? `${mark.line}-${mark.toLine}` : `${mark.line}`) + (mark.edited ? 'e' : '')).sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : 1)).join(); // Marks that begin in the same line have no order.
     return { ...parts, cm, events, open, change, undo: tab => step(tab, 'undo'), redo: tab => step(tab, 'redo'), lines };
 }
@@ -48,6 +48,17 @@ test('a deleted line takes its mark, undo brings it back even when the source wa
     assert.equal(lines(tab), '1,2,4');
     redo(tab);
     assert.equal(lines(tab), '1,3');
+});
+
+test('undo does not say again what the edit before it has taken away', async () => {
+    const { open, change, undo, setEditorMarks, events } = await studio();
+    const tab = open('a\nb\nc\nd');
+    setEditorMarks(tab, 'breakpoint', [{ line: 1, id: 'x' }, { line: 3, id: 'y' }]);
+    change(tab, { from: 4, to: 6 });
+    undo(tab);
+    change(tab, { from: 7, insert: ' ' });
+    change(tab, { from: 0, insert: 'new\n' });
+    assert.deepEqual(events.map(({ marks, lost }) => [marks.map(mark => mark.id).join(' '), lost.map(mark => mark.id).join(' ')]), [['x', 'y'], ['x y', ''], ['x y', '']]);
 });
 
 test('marks without an id come back only while nobody has set their source again', async () => {

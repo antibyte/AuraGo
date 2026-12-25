@@ -294,6 +294,41 @@ test('nothing starts before the breakpoints are known', async () => {
     assert.deepEqual(plain(socket.sent.find(message => message.command === 'setBreakpoints').arguments.breakpoints), [{ line: 7 }]);
 });
 
+test('nothing starts before the lines are looked for in files that nobody has open', async () => {
+    let found;
+    const shell = createShell({ ready: new Promise(resolve => { found = resolve; }) });
+    const window = shell.window();
+    const start = () => window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    const [program, stopped] = [start(), start()];
+    stopped.stop();
+    await shell.run(5000);
+    assert.deepEqual([program.state, stopped.state, shell.sockets.length], ['preparing', 'ended', 0]);
+    shell.asked.length = 0;
+    found();
+    await shell.rest();
+    assert.deepEqual([program.state, stopped.state, shell.sockets.length, shell.asked.includes('start')], ['connecting', 'ended', 1, true]);
+});
+
+test('a change is told in the lines of the program, a restart in those of the disk', async () => {
+    const shell = createShell();
+    const window = shell.window();
+    const program = window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    const [socket] = shell.sockets;
+    socket.opens();
+    socket.says({ seq: 1, type: 'response', request_seq: 1, command: 'initialize', success: true, body: {} });
+    socket.says({ seq: 2, type: 'event', event: 'initialized' });
+    const told = () => socket.sent.filter(message => message.command === 'setBreakpoints').map(message => plain(message.arguments.breakpoints));
+    shell.asked.length = 0;
+    shell.points = { files: [{ path: FILE, breakpoints: [{ id: 'a', line: 3 }] }], functions: [], exceptions: null };
+    program.sendBreakpoints();
+    assert.deepEqual([shell.asked, told()], [[program.state], [[{ line: 3 }]]]); // At once, not 50 ms later.
+    window.changeDebugStore(store => { store.muted = true; });
+    await shell.run(50);
+    assert.deepEqual(shell.asked, [program.state, program.state]);
+    program.restart();
+    assert.equal(shell.asked.at(-1), 'start');
+});
+
 test('a window that closes before the breakpoints are known starts nothing', async () => {
     let known;
     const shell = createShell({ fresh: true, lock: { ready: () => new Promise(resolve => { known = () => resolve(''); }) } });
