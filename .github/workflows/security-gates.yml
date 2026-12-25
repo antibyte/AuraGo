@@ -59,6 +59,9 @@ jobs:
       - name: Test UI delivery regressions
         run: npm run test:ui-regressions
 
+      - name: Test the models of Code Studio
+        run: npm run test:code-studio
+
       - name: Test Storymaker player and compiler
         run: npm run test:storymaker
 

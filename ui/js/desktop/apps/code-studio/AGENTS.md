@@ -632,7 +632,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Verification
 
-- `node --test ui/js/desktop/apps/code-studio/*.test.cjs`; the names of `*.test.cjs` above mean files of this folder.
+- `npm run test:code-studio` runs all `*.test.cjs` of this folder, also in the Security Gates; `node --test <file>` runs one. The names of `*.test.cjs` above mean files of this folder.
 - `go test ./ui -run '(?i)(CodeStudio|LineBudget|I18n|Theme|Bundle)'`
 - Browser: `TestCodeStudio*Browser` and `TestDesktopCodeStudio*Browser` with `AURAGO_RUN_BROWSER_SMOKE=1` draw the real shell and bundle over a
   backend in memory. Small windows: `ui/code_studio_room_browser_test.go`; foreign text: `ui/code_studio_foreign_text_browser_test.go`.
