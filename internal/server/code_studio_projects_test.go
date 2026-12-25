@@ -375,6 +375,11 @@ func TestCodeStudioDesktopAppProject(t *testing.T) {
 	if text := p.refuse(t, p.h.handlePublishProject, publish, http.StatusUnprocessableEntity, "app_invalid"); !strings.Contains(text, "name is required") {
 		t.Fatalf("text = %q", text)
 	}
+	p.write(t, "Apps/list/manifest.json", `{"id":"list","name":"List","entry":"no.html"}`)
+	answer := p.post(t, p.h.handlePublishProject, publish, http.StatusUnprocessableEntity)
+	if answer["reason"] != "entry_missing" || answer["name"] != "no.html" || answer["count"] != nil || answer["size"] != nil {
+		t.Fatalf("a page in the language of its user needs the facts: %v", answer)
+	}
 	for _, dir := range []string{"", "Apps", "Apps/list/test", "projects/list", "Apps/../list", "/etc/Apps/list"} {
 		p.refuse(t, p.h.handlePublishProject, map[string]any{"dir": dir}, http.StatusBadRequest, "invalid_path")
 	}

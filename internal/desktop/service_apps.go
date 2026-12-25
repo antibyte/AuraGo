@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -212,24 +213,24 @@ func normalizeAppManifest(manifest AppManifest) (AppManifest, error) {
 	}
 	manifest.Permissions = permissions
 	if !desktopIDPattern.MatchString(manifest.ID) {
-		return manifest, fmt.Errorf("invalid desktop app id")
+		return manifest, &manifestError{"id_invalid", "", errors.New("invalid desktop app id")}
 	}
 	if manifest.Name == "" {
-		return manifest, fmt.Errorf("desktop app name is required")
+		return manifest, &manifestError{"name_missing", "", errors.New("desktop app name is required")}
 	}
 	if manifest.Icon == "" {
 		manifest.Icon = InferDesktopIconName(manifest.ID, manifest.Name, manifest.Entry, manifest.Description)
 	}
 	icon, err := NormalizeDesktopIconName(manifest.Icon, "desktop app")
 	if err != nil {
-		return manifest, err
+		return manifest, &manifestError{"icon_unknown", "", err}
 	}
 	manifest.Icon = icon
 	if manifest.Version == "" {
 		manifest.Version = "1.0.0"
 	}
 	if manifest.Entry == "." || strings.HasPrefix(manifest.Entry, "..") || filepath.IsAbs(manifest.Entry) {
-		return manifest, fmt.Errorf("desktop app entry must be a relative file")
+		return manifest, &manifestError{"entry_outside", "", errors.New("desktop app entry must be a relative file")}
 	}
 	return manifest, nil
 }

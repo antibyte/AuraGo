@@ -1082,7 +1082,7 @@ func normalizeDesktopPermissions(permissions []string) ([]string, error) {
 			continue
 		}
 		if !allowedDesktopPermission(permission) {
-			return nil, fmt.Errorf("unsupported desktop permission %q", permission)
+			return nil, &manifestError{"permission_unknown", permission, fmt.Errorf("unsupported desktop permission %q", permission)}
 		}
 		if _, ok := seen[permission]; ok {
 			continue

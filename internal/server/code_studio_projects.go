@@ -281,9 +281,25 @@ func codeStudioAppError(err error) error {
 	case errors.Is(err, desktop.ErrAppPermissions):
 		return errCodeStudioAppPermissions
 	case errors.As(err, &project):
-		return codeStudioProjectError(http.StatusUnprocessableEntity, "app_invalid", project.Message)
+		return codeStudioAppInvalid(project)
 	}
 	return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "app_failed", Message: "The desktop could not add the app.", Err: err}
+}
+
+// codeStudioAppInvalid tells the page what is wrong with an app, with the facts that its
+// sentence needs.
+func codeStudioAppInvalid(project *desktop.AppProjectError) error {
+	invalid := &codeStudioRemoteError{Status: http.StatusUnprocessableEntity, Code: "app_invalid", Message: project.Message, Reason: project.Reason}
+	if project.Name != "" {
+		invalid = invalid.with("name", project.Name)
+	}
+	if project.Count > 0 {
+		invalid = invalid.with("count", project.Count)
+	}
+	if project.Size > 0 {
+		invalid = invalid.with("size", project.Size)
+	}
+	return invalid
 }
 
 // codeStudioAppDesktop returns the desktop if the request may create or sign an app there.

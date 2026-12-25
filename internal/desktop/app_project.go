@@ -46,14 +46,31 @@ var ErrAppPermissions = errors.New("the app asks for permissions that nobody has
 // errAppRegistered means that the desktop got another version of an app while its project was read.
 var errAppRegistered = errors.New("the app was changed at the same time")
 
-// AppProjectError says in one sentence what the author of an app has to correct.
-type AppProjectError struct{ Message string }
+// AppProjectError says in one sentence what the author of an app has to correct. Reason names
+// it for a page that has the sentence in the language of its user; Name, Count and Size are
+// what the sentence needs, the size in KB for a manifest and in MB for everything else.
+type AppProjectError struct {
+	Reason, Name string
+	Count, Size  int64
+	Message      string
+}
 
 func (e *AppProjectError) Error() string { return e.Message }
 
-func appProjectError(format string, args ...any) error {
-	return &AppProjectError{Message: fmt.Sprintf(format, args...)}
+// says adds the sentence in English.
+func (e AppProjectError) says(format string, args ...any) error {
+	e.Message = fmt.Sprintf(format, args...)
+	return &e
 }
+
+// manifestError is what normalizeAppManifest finds wrong, with the reason for an AppProjectError.
+type manifestError struct {
+	reason, name string
+	err          error
+}
+
+func (e *manifestError) Error() string { return e.err.Error() }
+func (e *manifestError) Unwrap() error { return e.err }
 
 // CheckNewAppProject returns ErrAppExists if a project cannot become the app id because
 // there is an app or anything in the place of its folder.
@@ -83,7 +100,7 @@ func (s *Service) CheckNewAppProject(ctx context.Context, id string) error {
 
 func checkAppProjectID(id string) error {
 	if !desktopIDPattern.MatchString(id) {
-		return appProjectError("An app ID has 2 to 64 lowercase letters, digits, hyphens or underscores.")
+		return AppProjectError{Reason: "id_invalid"}.says("An app ID has 2 to 64 lowercase letters, digits, hyphens or underscores.")
 	}
 	// Built-in apps count even if they are switched off.
 	builtin := slices.ContainsFunc(BuiltinApps(), func(app AppManifest) bool { return app.ID == id })
@@ -167,7 +184,7 @@ func (s *Service) PublishAppProject(ctx context.Context, id string, agreed []str
 			return review, err
 		}
 	}
-	return AppProjectReview{}, appProjectError("The app was changed at the same time. Publish it again.")
+	return AppProjectReview{}, AppProjectError{Reason: "app_changed"}.says("The app was changed at the same time. Publish it again.")
 }
 
 func (s *Service) mayPublishApps(ctx context.Context) error {
@@ -220,7 +237,7 @@ func (s *Service) readAppProject(ctx context.Context, id string, agreed []string
 		return appProject{}, err
 	}
 	if hash := project.hashes[project.manifest.Entry]; hash == "" || hash == emptyFileHash {
-		return appProject{}, appProjectError("The entry %s of the app does not exist or is empty.", project.manifest.Entry)
+		return appProject{}, AppProjectError{Reason: "entry_missing", Name: project.manifest.Entry}.says("The entry %s of the app does not exist or is empty.", project.manifest.Entry)
 	}
 	return project, nil
 }
@@ -269,7 +286,7 @@ func (s *Service) openAppProject(id string) (*os.Root, error) {
 	}
 	noFolder := func(err error) error {
 		if errors.Is(err, fs.ErrNotExist) {
-			return appProjectError("There is no folder Apps/%s on the desktop.", id)
+			return AppProjectError{Reason: "folder_missing", Name: id}.says("There is no folder Apps/%s on the desktop.", id)
 		}
 		return fmt.Errorf("open the folder of the app: %w", err)
 	}
@@ -291,21 +308,26 @@ func (s *Service) openAppProject(id string) (*os.Root, error) {
 
 func readAppManifest(root *os.Root, id string) (AppManifest, error) {
 	invalid := func(err error) (AppManifest, error) {
-		return AppManifest{}, appProjectError("%s is not valid: %v.", appProjectManifest, err)
+		wrong := AppProjectError{Reason: "manifest_json"}
+		var found *manifestError
+		if errors.As(err, &found) {
+			wrong.Reason, wrong.Name = found.reason, found.name
+		}
+		return AppManifest{}, wrong.says("%s is not valid: %v.", appProjectManifest, err)
 	}
 	file, err := openInRoot(root, appProjectManifest, false)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return AppManifest{}, appProjectError("The app needs a file %s.", appProjectManifest)
+		return AppManifest{}, AppProjectError{Reason: "manifest_missing"}.says("The app needs a file %s.", appProjectManifest)
 	case errors.Is(err, errNotRegularFile):
-		return AppManifest{}, appProjectError("%s must be a normal file.", appProjectManifest)
+		return AppManifest{}, AppProjectError{Reason: "manifest_unusual"}.says("%s must be a normal file.", appProjectManifest)
 	case err != nil:
 		return AppManifest{}, fmt.Errorf("read the manifest of the app: %w", err)
 	}
 	defer file.Close()
 	data, err := io.ReadAll(&fileLimitReader{file, appProjectManifestBytes})
 	if errors.Is(err, errFileTooLarge) {
-		return AppManifest{}, appProjectError("%s is larger than %d KB.", appProjectManifest, appProjectManifestBytes>>10)
+		return AppManifest{}, AppProjectError{Reason: "manifest_large", Size: appProjectManifestBytes >> 10}.says("%s is larger than %d KB.", appProjectManifest, appProjectManifestBytes>>10)
 	}
 	if err != nil {
 		return AppManifest{}, fmt.Errorf("read the manifest of the app: %w", err)
@@ -318,10 +340,10 @@ func readAppManifest(root *os.Root, id string) (AppManifest, error) {
 		return invalid(err)
 	}
 	if manifest.ID != id {
-		return AppManifest{}, appProjectError("The id in %s must be the name of the folder, %s.", appProjectManifest, id)
+		return AppManifest{}, AppProjectError{Reason: "id_differs", Name: id}.says("The id in %s must be the name of the folder, %s.", appProjectManifest, id)
 	}
 	if manifest.Runtime != AuraDesktopRuntime {
-		return AppManifest{}, appProjectError("The runtime in %s must be %s.", appProjectManifest, AuraDesktopRuntime)
+		return AppManifest{}, AppProjectError{Reason: "runtime_unknown", Name: AuraDesktopRuntime}.says("The runtime in %s must be %s.", appProjectManifest, AuraDesktopRuntime)
 	}
 	// An author decides only this. The other fields belong to AuraGo and its store: builtin,
 	// for example, switches the check of the signature off.
@@ -369,7 +391,7 @@ func (p *appPage) readFolder(ctx context.Context, name string) ([]string, error)
 			return nil, appReadError(name, err)
 		}
 		if p.entries += len(entries); p.entries > p.limits.entries {
-			return nil, appProjectError("The folder of the app has more than %d entries. Move what does not belong to the app to another place.", p.limits.entries)
+			return nil, AppProjectError{Reason: "folder_full", Count: int64(p.limits.entries)}.says("The folder of the app has more than %d entries. Move what does not belong to the app to another place.", p.limits.entries)
 		}
 		for _, entry := range entries {
 			if err := ctx.Err(); err != nil {
@@ -390,7 +412,7 @@ func (p *appPage) readFolder(ctx context.Context, name string) ([]string, error)
 }
 
 func (p *appPage) hash(ctx context.Context, rel string) error {
-	tooMuch := appProjectError("The app has more than %d files or %d MB.", p.limits.files, p.limits.bytes>>20)
+	tooMuch := AppProjectError{Reason: "app_large", Count: int64(p.limits.files), Size: p.limits.bytes >> 20}.says("The app has more than %d files or %d MB.", p.limits.files, p.limits.bytes>>20)
 	if len(p.hashes) == p.limits.files {
 		return tooMuch
 	}
@@ -402,7 +424,7 @@ func (p *appPage) hash(ctx context.Context, rel string) error {
 	hash, size, err := hashFile(desktopContextReader{ctx, file}, min(p.limits.fileBytes, p.left))
 	switch {
 	case errors.Is(err, errFileTooLarge) && p.limits.fileBytes <= p.left:
-		return appProjectError("%s is larger than %d MB.", rel, p.limits.fileBytes>>20)
+		return AppProjectError{Reason: "file_large", Name: rel, Size: p.limits.fileBytes >> 20}.says("%s is larger than %d MB.", rel, p.limits.fileBytes>>20)
 	case errors.Is(err, errFileTooLarge):
 		return tooMuch
 	case err != nil:
@@ -422,7 +444,7 @@ func appReadError(rel string, err error) error {
 		if rel == "." {
 			rel = "The folder of the app"
 		}
-		return appProjectError("%s changed while it was read. Publish the app again.", rel)
+		return AppProjectError{Reason: "app_changed"}.says("%s changed while it was read. Publish the app again.", rel)
 	}
 	return fmt.Errorf("read the files of the app: %w", err)
 }

@@ -74,31 +74,36 @@ func TestPublishAppProject(t *testing.T) {
 		t.Fatalf("health after a change = %s", reason)
 	}
 
-	refused := func(id, want string) {
+	refused := func(id, reason, want string) {
 		t.Helper()
 		_, err := svc.PublishAppProject(ctx, id, []string{"files:read"}, SourceUser)
 		var project *AppProjectError
 		if !errors.As(err, &project) || !strings.Contains(project.Message, want) || !strings.HasSuffix(project.Message, ".") {
 			t.Fatalf("%s: %v, want %q", id, err, want)
 		}
+		if got := strings.TrimSpace(project.Reason + " " + project.Name); got != reason {
+			t.Fatalf("%s: reason %q, want %q", id, got, reason)
+		}
 		if reason := health(); reason != "integrity_hash_mismatch" {
 			t.Fatalf("a refusal has changed the app: %s", reason)
 		}
 	}
-	for content, want := range map[string]string{
-		`{`:             "is not valid",
-		`{"id":"list"}`: "name is required",
-		`{"id":"other","name":"Other","entry":"index.html"}`:                                 "must be the name of the folder",
-		`{"id":"list","name":"List"}`:                                                        "must be a relative file",
-		`{"id":"list","name":"List","entry":"../x"}`:                                         "must be a relative file",
-		`{"id":"list","name":"List","entry":"missing.html"}`:                                 "does not exist or is empty",
-		`{"id":"list","name":"List","entry":"empty.css"}`:                                    "does not exist or is empty",
-		`{"id":"list","name":"List","entry":"README.md"}`:                                    "does not exist or is empty",
-		`{"id":"list","name":"List","entry":"index.html","permissions":["root"]}`:            "unsupported desktop permission",
-		`{"id":"list","name":"List","entry":"index.html","runtime":"` + wasBasRuntime + `"}`: "must be " + AuraDesktopRuntime,
+	for content, want := range map[string][2]string{
+		`{`:             {"manifest_json", "is not valid"},
+		`{"id":"list"}`: {"name_missing", "name is required"},
+		`{"id":"other","name":"Other","entry":"index.html"}`:                                 {"id_differs list", "must be the name of the folder"},
+		`{"id":"l","name":"List"}`:                                                           {"id_invalid", "invalid desktop app id"},
+		`{"id":"list","name":"List","entry":"index.html","icon":"no such icon"}`:             {"icon_unknown", "is not valid"},
+		`{"id":"list","name":"List"}`:                                                        {"entry_outside", "must be a relative file"},
+		`{"id":"list","name":"List","entry":"../x"}`:                                         {"entry_outside", "must be a relative file"},
+		`{"id":"list","name":"List","entry":"missing.html"}`:                                 {"entry_missing missing.html", "does not exist or is empty"},
+		`{"id":"list","name":"List","entry":"empty.css"}`:                                    {"entry_missing empty.css", "does not exist or is empty"},
+		`{"id":"list","name":"List","entry":"README.md"}`:                                    {"entry_missing README.md", "does not exist or is empty"},
+		`{"id":"list","name":"List","entry":"index.html","permissions":["root"]}`:            {"permission_unknown root", "unsupported desktop permission"},
+		`{"id":"list","name":"List","entry":"index.html","runtime":"` + wasBasRuntime + `"}`: {"runtime_unknown " + AuraDesktopRuntime, "must be " + AuraDesktopRuntime},
 	} {
 		write(appProjectManifest, content)
-		refused("list", want)
+		refused("list", want[0], want[1])
 	}
 	// What only AuraGo may say about an app is not taken from the project.
 	write(appProjectManifest, `{"id":"list","name":"List","entry":"index.html","builtin":true,"internal":true,"health":"ok",
@@ -114,13 +119,13 @@ func TestPublishAppProject(t *testing.T) {
 	}
 	write(appProjectManifest, manifest)
 	write("big.bin", strings.Repeat("x", 1<<20+1))
-	refused("list", "larger than 1 MB")
+	refused("list", "file_large big.bin", "larger than 1 MB")
 	if err := os.Remove(filepath.Join(folder, "big.bin")); err != nil {
 		t.Fatal(err)
 	}
-	refused("nothing", "There is no folder")
-	refused("List", "lowercase")
-	refused("../list", "lowercase")
+	refused("nothing", "folder_missing nothing", "There is no folder")
+	refused("List", "id_invalid", "lowercase")
+	refused("../list", "id_invalid", "lowercase")
 	for _, id := range []string{"calculator", "wbapp-" + strings.Repeat("0", 32)} {
 		if _, err := svc.PublishAppProject(ctx, id, nil, SourceUser); !errors.Is(err, ErrAppExists) {
 			t.Fatalf("%s: %v", id, err)
