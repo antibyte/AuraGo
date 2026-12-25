@@ -38,9 +38,9 @@ make_folder() {
 fail_with() {
   end_if_stopped
   printf '%s\n' "$1" >&2
-  case $1 in
-    *'No space left'* | *'uota exceeded'*) exit 95 ;;
-    *'Permission denied'* | *'not permitted'* | *'Read-only file system'*) exit 94 ;;
+  case $1$nl in # the reason is at the end of a line, and a name can have any words
+    *": No space left on device$nl"* | *"uota exceeded$nl"*) exit 95 ;;
+    *": Permission denied$nl"* | *": Operation not permitted$nl"* | *": Read-only file system$nl"*) exit 94 ;;
   esac
   exit 99
 }
