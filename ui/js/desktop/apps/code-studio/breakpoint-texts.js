@@ -183,10 +183,7 @@
         element.dataset.state = now;
         element.innerHTML = `<span role="status">${csIcon('info', 14)}<span></span></span>`;
         element.querySelector('[role="status"] > span').textContent = text;
-        const button = studioButton('cs-btn is-small', () => {
-            chooseDebugProgram(program.id);
-            runCommand('debug-start');
-        });
+        const button = studioButton('cs-btn is-small', () => restartWithNewText(program, button));
         button.innerHTML = `${csIcon('restart', 14)}<span></span>`;
         button.lastChild.textContent = tr('codeStudio.debugTextRestart', 'Restart');
         button.disabled = !program.can.restart || !canWrite();
@@ -195,6 +192,26 @@
         if (old) old.replaceWith(element);
         else keepDebugTextInPlace(view, () => host.insertBefore(element, view.dom));
         if (focused) button.focus({ preventScroll: true });
+    }
+
+    // Whoever presses this wants to debug what is on the screen, so every text that has such a strip is saved before. What cannot
+    // be saved says why in its tab, and the program goes on with the old text.
+    async function restartWithNewText(program, button) {
+        const instance = state;
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && !tab.problem && BREAKPOINT_FILES[program.adapter].test(tab.path) && debugTextState(tab.path, program) !== 'same');
+        button.disabled = true;
+        for (const tab of tabs) {
+            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) {
+                button.disabled = false;
+                return;
+            }
+        }
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            if (!activeDebugPrograms().includes(program)) return; // It has ended by itself.
+            chooseDebugProgram(program.id);
+            runCommand('debug-start');
+        });
     }
 
     // The strip takes room above the text. What somebody is reading stays where it is, unless it is the very top.

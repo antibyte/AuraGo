@@ -197,8 +197,7 @@
     // runs. detail: the words of the debugger. line: where the debugger has put it, 0 for its own line.
     function standingOf(item, { muted = false, missing = false, beyond = false, programs = [] }) {
         const is = (look, reason = '', detail = '', line = 0) => ({ look, reason: reason ? REASONS[reason] : null, detail, line });
-        if (missing) return is('missing', 'missing');
-        if (beyond) return is('missing', 'beyond');
+        if (missing || beyond) return is(item.enabled ? 'missing' : 'off', missing ? 'missing' : 'beyond');
         if (!item.enabled) return is('off', 'off');
         if (muted) return is('muted', 'muted');
         if (!programs.length) return is('on');

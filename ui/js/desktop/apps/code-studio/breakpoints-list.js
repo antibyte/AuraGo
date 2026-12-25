@@ -93,11 +93,12 @@
             return row;
         }
         row.className = 'cs-row cs-breakpoint';
-        row.innerHTML = '<span role="gridcell"></span><span role="gridcell" class="cs-breakpoint-place"><b></b><i></i></span><span role="gridcell" class="cs-breakpoint-facts"></span><span role="gridcell" class="cs-breakpoint-buttons"></span>';
+        row.innerHTML = '<span role="gridcell"></span><span role="gridcell" class="cs-breakpoint-place"><b></b><span></span><i></i></span><span role="gridcell" class="cs-breakpoint-facts"></span><span role="gridcell" class="cs-breakpoint-buttons"></span>';
         const [first, , , last] = row.children;
         const button = (name, icon, run) => {
             const element = studioButton('cs-iconbtn is-small', event => { const own = breakpointEntry(row.dataset.key); if (own) run(own, event); });
             element.dataset.do = name;
+            element.tabIndex = -1; // The keys of the row do the same: Space, Enter, Delete, and its menu.
             if (icon) element.innerHTML = csIcon(icon, 14);
             return element;
         };
@@ -129,7 +130,8 @@
         setAttribute(sign, 'aria-label', turn);
         setAttribute(sign, 'title', turn);
         row.dataset.look = look;
-        setText(place.firstChild, path ? `${name}:${item.line}` : `${name}()`);
+        setText(place.firstChild, path ? name : `${name}()`);
+        setText(place.children[1], path ? `:${item.line}` : ''); // Never cut off, however long the name is.
         setText(place.lastChild, searchResultLabel(folder));
         // The sentence stands in the row when there is room for it.
         const says = [item.condition, item.hit, item.log].filter(Boolean).join('  ');

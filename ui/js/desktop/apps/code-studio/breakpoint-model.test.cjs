@@ -121,7 +121,7 @@ test('what is true of a breakpoint now, and why it does not stop', () => {
     assert.deepEqual(says({}, {}), ['on', '', '', 0]);
     assert.deepEqual(says({ enabled: false }, { muted: true, ...runs(program('active')) }), ['off', 'IsOff', '', 0]);
     assert.deepEqual(says({}, { muted: true }), ['muted', 'codeStudio.breakpointsAreOff', '', 0].map(word => (word === 'codeStudio.breakpointsAreOff' ? 'sAreOff' : word)));
-    assert.deepEqual(says({ enabled: false }, { missing: true }), ['missing', 'FileMissing', '', 0]);
+    assert.deepEqual(says({ enabled: false }, { missing: true }), ['off', 'FileMissing', '', 0]);
     assert.deepEqual(says({}, { beyond: true }), ['missing', 'LineMissing', '', 0]);
     assert.deepEqual(says({}, runs(program('active'))), ['on', '', '', 0]);
     assert.deepEqual(says({}, runs(program('active', { line: 7 }))), ['on', '', '', 7]);

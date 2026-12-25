@@ -41,10 +41,10 @@
 }
 .cs-gutter-sign[data-sign^="breakpoint"][data-kind~="log"][data-kind~="muted"]::after { transform: translate(-50%, -50%); }
 .cs-gutter-signs .cm-activeLineGutter .cs-gutter-sign[data-sign^="breakpoint"] { --cs-sign-ground: var(--cs-current-line); }
-/* All signs and dots stand closer to the number they belong to than to the edge, and none reaches into it: the largest one ends
-   with the lane, a number of four digits begins there. */
+/* All signs and dots share one axis and end 3 pixels before the lane does. A number of many digits begins there, so the gap is
+   the same with two digits and with five, and the lane needs no other width when a file gets its ten thousandth line. */
 .code-studio .cs-editor :is(.cs-gutter-signs, .cm-gutter-lint) .cm-gutterElement,
-.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { padding-left: 8px; }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { padding: 0 3px 0 5px; }
 /* What a click would set is the same sign, only pale. */
 .cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign)::before { width: 10px; height: 10px; background: var(--cs-breakpoint); }
 .cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign):active::before { opacity: 0.6; }
@@ -61,7 +61,7 @@
     .code-studio .cs-editor .cm-gutter-lint .cm-gutterElement,
     .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { width: 32px; }
     .code-studio .cs-editor :is(.cs-gutter-signs, .cm-gutter-lint) .cm-gutterElement,
-    .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { padding-left: 0; }
+    .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { padding: 0 10px; }
 }
 
 /* The colours of the system stand for the state, the form stays. */
@@ -101,7 +101,9 @@
 .cs-breakpoint-popover .cs-breakpoint-row { width: min(620px, 92vw); border: 0; background: none; }
 
 :is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row { grid-template-columns: minmax(0, 1fr) auto; }
-:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-seg { justify-self: start; }
+:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-seg { grid-area: 1 / 1 / auto / -1; justify-self: start; min-width: 0; max-width: calc(100% - 40px); }
+/* Words of some languages are long: they get closer first and are cut off before they reach the button beside them. */
+:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-seg > button { flex: 0 1 auto; min-width: 0; padding-inline: 6px; overflow: hidden; text-overflow: ellipsis; }
 :is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-iconbtn { grid-area: 1 / 2; justify-self: end; }
 
 @media (pointer: coarse) {
@@ -121,17 +123,24 @@
 .cs-breakpoint-switch:hover { background: var(--cs-raise-3); }
 .cs-breakpoint-list .cs-gutter-sign:not([data-kind~="condition"], [data-kind~="count"], [data-kind~="log"]) { width: 9px; height: 9px; }
 .cs-breakpoint-list .cs-gutter-sign.cs-gutter-sign { justify-self: center; }
-.cs-breakpoint-place { display: flex; flex: none; gap: 7px; min-width: 0; max-width: 72%; overflow: hidden; line-height: 1.45; }
-.cs-breakpoint-place > b { flex: none; max-width: 100%; overflow: hidden; font-weight: 400; text-overflow: ellipsis; }
-.cs-breakpoint-place > i { flex: 1; min-width: 0; overflow: hidden; color: var(--cs-muted); font-style: normal; text-overflow: ellipsis; }
-.cs-breakpoint-facts { flex: 1; min-width: 0; margin-left: 10px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; text-align: right; text-overflow: ellipsis; }
+.cs-breakpoint-place { display: flex; flex: 0 1 auto; min-width: 0; max-width: 72%; overflow: hidden; line-height: 1.45; }
+/* A condition says more than the folder does. */
+.cs-breakpoint-place:has(> i:not(:empty)) { max-width: 54%; }
+.cs-breakpoint-place.cs-breakpoint-place:has(+ .cs-breakpoint-facts:empty) { max-width: none; }
+.cs-breakpoint-place > b { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; }
+.cs-breakpoint-place > span { flex: none; }
+.cs-breakpoint-place > i { flex: 0 1000 auto; min-width: 0; margin-left: 7px; overflow: hidden; color: var(--cs-muted); font-style: normal; text-overflow: ellipsis; }
+.cs-breakpoint-place > i:empty { display: none; }
+.cs-breakpoint-facts { flex: 1 1 0; min-width: 0; margin-left: 10px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; text-align: right; text-overflow: ellipsis; }
 .cs-breakpoint-facts.is-code { font-family: var(--cs-mono-font); }
 .cs-breakpoint:is([data-look="off"], [data-look="muted"], [data-look="missing"]) .cs-breakpoint-place { color: var(--cs-muted); }
 .cs-breakpoint-buttons { display: none; flex: none; margin: 0 -5px 0 6px; }
 .cs-breakpoint:is(:hover, :focus-within) > .cs-breakpoint-buttons { display: flex; }
 .cs-breakpoint-errors { color: var(--cs-muted); }
 .cs-breakpoint-errors > .cs-row-end { display: grid; }
-.cs-breakpoint-errors:not([aria-haspopup]) { background: none; cursor: default; }
+/* Without a choice it is a sentence and not a button, so it is read as a whole. */
+.cs-breakpoint-errors.cs-breakpoint-errors:not([aria-haspopup]) { height: auto; min-height: var(--cs-row); padding-block: 3px; background: none; line-height: 1.45; cursor: default; }
+.cs-breakpoint-errors.cs-breakpoint-errors:not([aria-haspopup]) > * { overflow: visible; white-space: normal; }
 .cs-breakpoint-errors:not([aria-haspopup]) > .cs-row-end { display: none; }
 .cs-breakpoint-list > :not(.cs-breakpoint-errors) + .cs-breakpoint-errors { margin-top: 3px; }
 .desktop-body .cs-breakpoint-switch:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
