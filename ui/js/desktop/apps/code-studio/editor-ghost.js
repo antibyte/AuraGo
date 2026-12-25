@@ -43,11 +43,14 @@
                 return element;
             }
 
-            updateDOM(element) {
+            updateDOM(element, view) {
                 if ((element.localName === 'div') !== this.block) return false;
                 const rows = this.lines.map(text => {
                     const row = document.createElement(this.block ? 'div' : 'span');
                     row.textContent = text;
+                    // As the editor wraps its own lines, so nothing jumps when it is taken.
+                    const columns = this.block ? wrapIndentColumns(text, view.state.tabSize) : 0;
+                    if (columns) row.style.cssText = `padding-left:${columns}ch;text-indent:-${columns}ch`;
                     return row;
                 });
                 if (this.last) rows[rows.length - 1].append(tabKey());

@@ -465,3 +465,39 @@ func TestCodeStudioGhostBesideOtherPartsBrowser(t *testing.T) {
 		return wrong.join('; ');
 	`)
 }
+
+// The way to the switch for somebody who does not know of it, and the grey text in a narrow window.
+func TestCodeStudioGhostFirstUseBrowser(t *testing.T) {
+	page, check, _, press := newCodeStudioGhost(t)
+	check("the start page has one quiet line that opens the switch", `
+		const hint=await csWait(()=>el('.cs-start-hint'));
+		if(hint.hidden||!hint.getClientRects().length)return 'the line cannot be seen';
+		hint.click();
+		await csWait(()=>document.querySelector('.cs-ghost-popover'));
+		command('refreshWorkspace');
+		await pause(300);
+		return same('it stays as long as it is needed',[hint.hidden,!!document.querySelector('.cs-ghost-popover')],[false,true]);
+	`)
+	press(input.Escape)
+	check("once it was opened it is not needed again", `
+		await csWait(()=>el('.cs-start-hint').hidden);
+		return same('popover',!!document.querySelector('.cs-ghost-popover'),false)||same('the keyboard is on the page',!!document.activeElement.closest('.cs-start'),true)||same('switch',status()?status().dataset.ghost:'off','off');
+	`)
+	check("a file", `await open('main.go');await turn(true);fresh();return '';`)
+	page.MustSetViewport(420, 800, 1, false)
+	press(input.Enter)
+	check("long lines go on where the editor would continue them", `
+		const lines='if err := run(context.Background(), os.Args[1:], os.Stdin, os.Stdout); err != nil {\n\t\tfmt.Fprintln(os.Stderr, "the program has ended with an error:", err, "and nobody has seen it")\n\t\tos.Exit(1)\n\t}';
+		(await csAI.next('complete',1)).answer({text:lines});
+		await csWait(ghost);
+		await csFrame();await csFrame();
+		window.csRows=[...el('.cs-ghost-lines').children].map(row=>{const range=document.createRange(),words=row.firstChild;range.setStart(words,2);range.setEnd(words,words.length);const boxes=[...range.getClientRects()];return [Math.round(boxes[0].left),Math.round(boxes.at(-1).left),Math.round(row.getBoundingClientRect().height)];});
+		return same('the rest begins below the first letter',csRows[0][1],csRows[0][0])||(csRows[0][2]<40?'the line is not wrapped':'');
+	`)
+	press(input.Tab)
+	check("the text that was taken stands where the grey text stood", `
+		await csFrame();await csFrame();
+		const doc=view().state.doc, taken=[8,9].map(number=>{const line=doc.line(number),rest=view().domAtPos(line.from).node.closest?.('.cm-line')||[...view().dom.querySelectorAll('.cm-line')].find(one=>one.textContent===line.text);return [Math.round(view().coordsAtPos(line.from+2,1).left),Math.round(rest.getBoundingClientRect().height)];});
+		return same('first letter and height',csRows.slice(0,2).map(([left,,height])=>[left,height]),taken)||same('errors',fixtureErrors,[]);
+	`)
+}
