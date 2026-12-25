@@ -220,7 +220,9 @@ in the BASIC source when you save.
 | Amiga | `Amiga` | Workbench-style blue title bar, bevelled buttons and monospaced text |
 
 Drag **Icon** onto a form and open its **Icon** property. Filter 100 motifs by category or search by
-label or BASIC name. Resize the icon and add a tooltip to explain its action. The icon follows the form
+label or BASIC name. New icons are for display only. To trigger an action, turn on **Clickable** under
+**Behavior** and bind the **Click** event. Use `GuiSet "Icon1", "Clickable", "0"` to turn off interaction
+without dimming the icon. The icon follows the form
 theme, even in an offline export. Use the same picker in the title bar, buttons, labels, links, checkboxes,
 option buttons, frames, status bars, images and picture boxes. A valid picture takes precedence.
 Under **Icons** choose the corresponding menu, toolbar, tab or tree entry. For example,

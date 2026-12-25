@@ -277,8 +277,11 @@ lines in a button's Click procedure.
 
 Drag **Icon** onto a form, then open **Icon** in its content properties. Search by label or BASIC name,
 or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
-motif, including in an offline HTML export. Resize the control to scale the icon and set its tooltip
-to describe the action. Its default event is **Click**.
+motif, including in an offline HTML export. Resize the control to scale the icon.
+
+New icons are for display only. They keep their colors and stay out of the tab order. To use an icon
+as a button, turn on **Clickable** under **Behavior**, add a tooltip and bind **Click**. Turning
+**Clickable** off preserves your handlers. Older forms without this property keep their clickable icons.
 
 The same picker adds an icon to a form title, button, label, link, checkbox, option button, frame,
 status bar, image or picture box. A valid picture takes precedence over the icon. For menus, toolbars,

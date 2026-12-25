@@ -131,7 +131,7 @@
 
     const captioned = kind => CAPTIONED.includes(kind);
     const listed = kind => F.kinds[kind]?.defaults.Items != null;
-    const focusable = kind => FOCUSABLE.includes(kind);
+    const focusable = c => FOCUSABLE.includes(c.kind) && (c.kind !== 'Icon' || F.iconClickable(c.props.Clickable));
 
     function defaults(c) {
         if (F.components[c.kind]) return { ...F.components[c.kind].defaults };
@@ -144,7 +144,7 @@
 
     const literal = values => values.map(value => [value, null, value]);
     const keyed = values => values.map(value => [value, 'prop.' + value]);
-    const SWITCHES = words('Enabled Visible ReadOnly Password Bold Italic Round');
+    const SWITCHES = words('Enabled Visible Clickable ReadOnly Password Bold Italic Round');
     const NUMBERS = {
         FontSize: { min: 7, max: 96 }, Interval: { min: 1, step: 100 }, TabIndex: { min: -1, max: 32767 },
         Min: {}, Max: {}, Step: {}, Picture: { min: 0 }, Timeout: { min: 0, step: 1000 },
@@ -215,7 +215,7 @@
 
     const CONTENT = words('Caption Items Icon Icons Value Min Max Step Series ChartType Picture Interval Round');
     const FONT = words('FontSize Bold Italic Align');
-    const BEHAVIOR = words('Enabled Visible ReadOnly Password Group ToolTip TabIndex');
+    const BEHAVIOR = words('Enabled Visible Clickable ReadOnly Password Group ToolTip TabIndex');
 
     function place(c, key) {
         const k = c.kind;
@@ -224,7 +224,7 @@
         if (CONTENT.includes(key)) return 'content';
         if (key === 'BackColor' || key === 'ForeColor') return 'colors';
         if (FONT.includes(key)) return TEXTLESS.includes(k) ? 'other' : 'font';
-        if (key === 'TabIndex') return focusable(k) ? 'behavior' : 'other';
+        if (key === 'TabIndex') return focusable(c) ? 'behavior' : 'other';
         return BEHAVIOR.includes(key) ? 'behavior' : 'other';
     }
 

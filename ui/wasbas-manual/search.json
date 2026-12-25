@@ -238,8 +238,8 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Choosing icons",
-      "text": "Drag Icon onto a form, then open Icon in its content properties. Search by label or BASIC name, or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same motif, including in an offline HTML export. Resize the control to scale the icon and set its tooltip…",
-      "words": "describe action default event is click picker adds title button link checkbox option frame status bar image picture box valid takes precedence over for menus toolbars tabs tree entries select entry under first empty slot leaves that undecorated example with three save decorates third use no clear choice"
+      "text": "Drag Icon onto a form, then open Icon in its content properties. Search by label or BASIC name, or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same motif, including in an offline HTML export. Resize the control to scale the icon. New icons are for…",
+      "words": "display only they keep their colors and stay out of tab order use as button turn on clickable under behavior add tooltip bind click turning off preserves your handlers older forms without this property picker adds title link checkbox option frame status bar image picture box valid takes precedence over menus toolbars tabs tree entries select entry first empty slot leaves that undecorated example with three save decorates third no clear choice"
     },
     {
       "id": "ide--layout-and-properties",
@@ -10575,7 +10575,7 @@
       "kind": "ref",
       "title": "GuiSet",
       "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an inva…",
-      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating icon takes built save standalone starts with star menubar toolbar tabstrip treeview icons matches items by position example new print empty unknown draw no changing s theme restyles automatically accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ubuntu amiga ignore case raises guiget reads canonical see ide visual selector guiadd guievent"
+      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating icon takes built save standalone starts with star icon1 clickable display mouse events keyboard input focus button guiadd defaults compatibility designer explicitly sets newly inserted icons inside other controls follow their host menubar toolbar tabstrip treeview matches items by position example new print empty unknown draw no changing s theme restyles automatically accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ubuntu amiga ignore case raises guiget reads canonical see ide visual selector guievent"
     },
     {
       "id": "reference-h",

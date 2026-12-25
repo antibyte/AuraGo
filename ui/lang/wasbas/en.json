@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Right",
   "wasbas.form.prop.BackColor": "Background",
   "wasbas.form.prop.ForeColor": "Text color",
+  "wasbas.form.prop.Clickable": "Clickable",
   "wasbas.form.prop.Enabled": "Enabled",
   "wasbas.form.prop.Visible": "Visible",
   "wasbas.form.prop.ToolTip": "Tooltip",

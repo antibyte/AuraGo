@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Rechts",
   "wasbas.form.prop.BackColor": "Achtergrond",
   "wasbas.form.prop.ForeColor": "Tekstkleur",
+  "wasbas.form.prop.Clickable": "Aanklikbaar",
   "wasbas.form.prop.Enabled": "Ingeschakeld",
   "wasbas.form.prop.Visible": "Zichtbaar",
   "wasbas.form.prop.ToolTip": "Knopinfo",

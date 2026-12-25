@@ -13,6 +13,11 @@ class Element {
     append(...nodes) { for (const n of nodes) { n.parent = this; this.children.push(n); } }
     prepend(node) { node.parent = this; this.children.unshift(node); }
     replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+    replaceWith(node) {
+        node.parent = this.parent;
+        this.parent.children[this.parent.children.indexOf(this)] = node;
+        this.parent = null;
+    }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(n => n !== this); }
     setAttribute() {}
     toggleAttribute() {}
@@ -45,6 +50,19 @@ const gui = host.imports.wb_gui;
 assert.equal(gui.add('Form', 'Form1', 'Test', 0, 0, 480, 320), 0);
 assert.equal(gui.add('Icon', 'Icon1', '', 8, 8, 40, 40), 0);
 assert.equal(gui.get('Icon1', 'Icon'), 'star');
+assert.equal(gui.get('Icon1', 'Clickable'), '1');
+const icon = () => body.querySelector('.wbf-Icon');
+assert.equal(icon().tag, 'button');
+assert.equal(gui.set('Icon1', 'TabIndex', '4'), 0);
+assert.equal(gui.set('Icon1', 'Clickable', '0'), 0);
+assert.equal(gui.get('Icon1', 'clickable'), '0');
+assert.equal(gui.get('Icon1', 'Enabled'), '1');
+assert.equal(icon().tag, 'div');
+assert.equal(icon().inert, false);
+assert.equal(icon().tabIndex, undefined);
+for (const handler of ['onclick', 'ondblclick', 'onpointerdown', 'onpointerup', 'onkeydown']) {
+    assert.equal(icon()[handler], undefined);
+}
 gui.set('Form1', 'Icon', 'home');
 gui.set('Form1', 'Theme', 'Ubuntu');
 for (const name of ['home', 'star']) {
@@ -59,6 +77,11 @@ const event = expected => {
     for (let i = 0; i < 10; i++) if (gui.event() === expected) return;
     assert.fail('Missing event ' + expected);
 };
+assert.equal(gui.set('Icon1', 'Clickable', '1'), 0);
+assert.equal(icon().tag, 'button');
+assert.equal(icon().tabIndex, 4);
+icon().onclick();
+event('Icon1_Click');
 gui.set('Dialog1', 'Mode', 'Input');
 gui.set('Dialog1', 'Text', 'Name?');
 gui.set('Dialog1', 'Action', 'Show');

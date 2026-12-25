@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "右",
   "wasbas.form.prop.BackColor": "背景色",
   "wasbas.form.prop.ForeColor": "文字色",
+  "wasbas.form.prop.Clickable": "クリック可能",
   "wasbas.form.prop.Enabled": "有効",
   "wasbas.form.prop.Visible": "表示",
   "wasbas.form.prop.ToolTip": "ツールチップ",

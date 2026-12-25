@@ -12,7 +12,7 @@
     control('Label', 'Label', 112, 24, 'Label');
     control('TextBox', 'Text', 144, 26, '', 'Change', { Password: '0', ReadOnly: '0' });
     control('CommandButton', 'Command', 112, 32, 'Command');
-    control('Icon', 'Icon', 40, 40, '', 'Click', { Icon: 'star' });
+    control('Icon', 'Icon', 40, 40, '', 'Click', { Icon: 'star', Clickable: '1' });
     control('CheckBox', 'Check', 120, 24, 'Check', 'Click', { Value: '0' });
     control('OptionButton', 'Option', 120, 24, 'Option', 'Click', { Value: '0', Group: 'Options' });
     control('ComboBox', 'Combo', 144, 26, '', 'Change', items);
@@ -296,6 +296,7 @@
     const types = Object.keys(kinds);
     const identifier = /^[a-z][a-z0-9_]{0,62}$/i;
     const on = v => !/^(?:0|false|off|no|)$/i.test(String(v ?? ''));
+    const iconClickable = value => on(value ?? kinds.Icon.defaults.Clickable);
     const number = (v, min, max) => Math.min(max, Math.max(min, Math.trunc(Number(v)) || 0));
     const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '';
     const px = v => number(v, -4096, 4096) + 'px';
@@ -331,8 +332,9 @@
             SpinButton:'number', HScrollBar:'range', VScrollBar:'range', Slider:'range' }[k];
         const memo = k === 'TextArea';
         const rich = k === 'RichTextBox';
+        const passiveIcon = k === 'Icon' && !iconClickable(p.clickable);
         const tag = check ? 'label' : input ? 'input' : list ? 'select' : memo ? 'textarea' :
-            k === 'CommandButton' || k === 'LinkLabel' || k === 'Icon' ? 'button' : k === 'ProgressBar' ? 'progress' :
+            k === 'CommandButton' || k === 'LinkLabel' || (k === 'Icon' && !passiveIcon) ? 'button' : k === 'ProgressBar' ? 'progress' :
             k === 'Frame' ? 'fieldset' : k === 'Chart' ? 'canvas' : 'div';
         const node = element(tag);
         node.className = 'wbf-control wbf-' + k;
@@ -365,6 +367,7 @@
                 change('caption', node.innerText);
             };
         }
+        if (passiveIcon) node.setAttribute('role', 'img');
         field.setAttribute('aria-label', p.tooltip || p.caption || p.name);
         if (list || group) {
             const values = (p.items || '').split('|', 512);
@@ -492,6 +495,7 @@
         if (!design) {
             node.hidden = !on(p.visible) || k === 'Timer';
             node.inert = !on(p.enabled);
+            if (passiveIcon) return node;
             if ('disabled' in field) field.disabled = node.inert;
             if (p.tabindex != null) field.tabIndex = number(p.tabindex, -1, 32767);
             if (input || memo || list || check) field.oninput = () =>
@@ -512,7 +516,7 @@
             ? { type:msg.type, runId:msg.runId, name:msg.name, ok:msg.ok } : null;
     }
     globalThis.WasBasForms = { kinds, types, components, widget, style, canvasKind, identifier, themes, applyTheme,
-        iconKinds, entryKinds, iconGroups, iconURL, iconImage, titleIcon, downloadResultMessage };
+        iconKinds, entryKinds, iconGroups, iconURL, iconImage, iconClickable, titleIcon, downloadResultMessage };
     const R = globalThis.WasBasRuntime;
     if (!R) return;
     R.modules.gui = function (host, opts) {

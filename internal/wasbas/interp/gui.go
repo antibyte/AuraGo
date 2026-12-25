@@ -36,7 +36,7 @@ func guiProperties(kind string) map[string]string {
 	case "Form":
 		p["theme"] = "VB6"
 	case "Icon":
-		p["icon"] = "star"
+		p["icon"], p["clickable"] = "star", "1"
 	case "Label", "CommandButton", "CheckBox", "Frame", "Canvas2D", "Canvas3D", "StatusBar", "LinkLabel":
 	case "TextBox":
 		p["password"], p["readonly"] = "0", "0"

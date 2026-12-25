@@ -34,6 +34,7 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	click("[data-prop=Icon]")
 	click("[data-icon-choice=home]")
 	click("[data-tool=Icon]")
+	wbnbWait(t, page, "new icon is display only", `()=>!!document.querySelector('[data-prop=Clickable][aria-checked=false]')`)
 	click("[data-prop=Icon]")
 	wbnbWait(t, page, "searchable icon gallery", `() => {
 		const gallery = document.querySelector('.wb-fd-symbols[open]');
@@ -47,6 +48,9 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	click("[data-fd=undo]")
 	wbnbWait(t, page, "undo icon", `()=>!!document.querySelector('.wb-fd-work .wbf-Icon [data-wbf-icon=star]')`)
 	click("[data-fd=redo]")
+	click("[data-tool=Icon]")
+	click("[data-prop=Clickable]")
+	wbnbWait(t, page, "second icon is clickable", `()=>!!document.querySelector('[data-prop=Clickable][aria-checked=true]')`)
 	click("[data-tool=CommandButton]")
 	click("[data-prop=Icon]")
 	click("[data-icon-choice=save]")
@@ -61,10 +65,11 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	const icons = `() => {
 		const root = document.querySelector('.wbf-window[data-skin=Ubuntu]');
 		return !!root?.querySelector('.wbf-title [data-wbf-icon=home]') &&
-			!!root.querySelector('.wbf-Icon [data-wbf-icon=zoomin]') &&
+			!!root.querySelector('.wbf-Icon[role=img] [data-wbf-icon=zoomin]') &&
+			!!root.querySelector('button.wbf-Icon [data-wbf-icon=star]') &&
 			!!root.querySelector('.wbf-CommandButton [data-wbf-icon=save]') &&
 			!!root.querySelector('.wbf-ToolBar [data-index="2"] [data-wbf-icon=print]') &&
-			root.querySelectorAll('.wbf-icon').length === 4 &&
+			root.querySelectorAll('.wbf-icon').length === 5 &&
 			[...root.querySelectorAll('.wbf-icon')].every(img=>img.naturalWidth && img.clientWidth);
 	}`
 	wbnbWait(t, page, "designer icons", icons)
@@ -72,6 +77,18 @@ func TestWasBasFormIconsBrowser(t *testing.T) {
 	click("[data-wb=view-preview]")
 	frame := page.MustElement(wbnbWin + ` .wb-runner-frame`).MustFrame()
 	wbnbWait(t, frame, "compiled icons", icons)
+	if !frame.MustEval(`() => {
+		const image = document.querySelector('.wbf-Icon[role=img]');
+		const button = document.querySelector('button.wbf-Icon');
+		button.focus();
+		image.focus();
+		return document.activeElement === button && image.tabIndex === -1 &&
+			getComputedStyle(image).opacity === '1' && getComputedStyle(image).cursor !== 'pointer' &&
+			!image.onclick && !image.ondblclick && !image.onkeydown && !image.onpointerdown && !image.onpointerup &&
+			typeof button.onclick === 'function' && button.tabIndex === 0;
+	}`).Bool() {
+		t.Fatal("only the clickable icon should receive input or take focus")
+	}
 	if !frame.MustEval(`() => {
 		const root = document.querySelector('.wbf-window');
 		const old = [...root.querySelectorAll('.wbf-icon')].map(img=>img.src);

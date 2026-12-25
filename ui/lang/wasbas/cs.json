@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Vpravo",
   "wasbas.form.prop.BackColor": "Pozadí",
   "wasbas.form.prop.ForeColor": "Barva textu",
+  "wasbas.form.prop.Clickable": "Klikatelné",
   "wasbas.form.prop.Enabled": "Aktivní",
   "wasbas.form.prop.Visible": "Viditelné",
   "wasbas.form.prop.ToolTip": "Popisek nástroje",

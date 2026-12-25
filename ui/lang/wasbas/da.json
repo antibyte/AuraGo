@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Højre",
   "wasbas.form.prop.BackColor": "Baggrund",
   "wasbas.form.prop.ForeColor": "Tekstfarve",
+  "wasbas.form.prop.Clickable": "Klikbart",
   "wasbas.form.prop.Enabled": "Aktiveret",
   "wasbas.form.prop.Visible": "Synlig",
   "wasbas.form.prop.ToolTip": "Værktøjstip",

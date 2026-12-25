@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Høyre",
   "wasbas.form.prop.BackColor": "Bakgrunn",
   "wasbas.form.prop.ForeColor": "Tekstfarge",
+  "wasbas.form.prop.Clickable": "Klikkbart",
   "wasbas.form.prop.Enabled": "Aktivert",
   "wasbas.form.prop.Visible": "Synlig",
   "wasbas.form.prop.ToolTip": "Verktøytips",

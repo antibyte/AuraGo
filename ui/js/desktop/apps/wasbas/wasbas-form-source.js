@@ -20,7 +20,10 @@
     function make(kind, n, x, y) {
         const d = F.kinds[kind] || F.components[kind];
         const name = d.prefix + n;
-        return { kind, name, caption: kind === 'Form' || d.caption === d.prefix ? name : d.caption || '', x, y, w: d.w || 0, h: d.h || 0, props: { ...d.defaults } };
+        const props = { ...d.defaults };
+        // New icons start as artwork. Older programs omit Clickable and rely on the button default.
+        if (kind === 'Icon') props.Clickable = '0';
+        return { kind, name, caption: kind === 'Form' || d.caption === d.prefix ? name : d.caption || '', x, y, w: d.w || 0, h: d.h || 0, props };
     }
 
     function parse(source) {

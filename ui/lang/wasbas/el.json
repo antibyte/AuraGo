@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Δεξιά",
   "wasbas.form.prop.BackColor": "Φόντο",
   "wasbas.form.prop.ForeColor": "Χρώμα κειμένου",
+  "wasbas.form.prop.Clickable": "Δυνατότητα κλικ",
   "wasbas.form.prop.Enabled": "Ενεργό",
   "wasbas.form.prop.Visible": "Ορατό",
   "wasbas.form.prop.ToolTip": "Επεξήγηση",

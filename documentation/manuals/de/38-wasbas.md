@@ -230,8 +230,11 @@ Beim Speichern übernimmt WasBas die Auswahl in den BASIC-Quelltext.
 | Amiga | `Amiga` | blaue Titelleiste, kantige Schalter und Festbreitenschrift wie auf der Workbench |
 
 Zieh **Symbol** auf ein Formular und öffne die Eigenschaft **Symbol**. Du kannst die 100 Motive nach
-Kategorie filtern oder nach Bezeichnung und BASIC-Namen suchen. Zieh das Symbol auf die gewünschte Größe
-und beschreibe die Aktion im Hinweistext. Das Symbol folgt dem Design des Formulars, auch im Offline-Export.
+Kategorie filtern oder nach Bezeichnung und BASIC-Namen suchen. Zieh das Symbol auf die gewünschte Größe.
+Neue Symbole dienen zuerst nur der Anzeige. Wenn das Symbol eine Aktion auslösen soll, schalte unter
+**Verhalten** die Eigenschaft **Anklickbar** ein und verknüpfe das Klickereignis. Mit
+`GuiSet "Icon1", "Clickable", "0"` schaltest Du die Interaktion wieder aus. Dabei bleiben die Farben erhalten.
+Das Symbol folgt dem Design des Formulars, auch im Offline-Export.
 Dieselbe Auswahl findest Du bei Fenstertiteln, Schaltflächen, Beschriftungen, Links, Kontrollkästchen,
 Optionsfeldern, Rahmen, Statusleisten und Bildfeldern. Ein gültiges Bild hat Vorrang.
 Bei Menüs, Werkzeugleisten, Reitern und Baumansichten wählst Du unter **Symbole** den jeweiligen Eintrag.

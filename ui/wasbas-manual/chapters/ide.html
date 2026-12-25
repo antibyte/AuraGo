@@ -250,8 +250,10 @@ lines in a button's Click procedure.</p>
 <h3 id="ide--choosing-icons">Choosing icons</h3>
 <p>Drag <strong>Icon</strong> onto a form, then open <strong>Icon</strong> in its content properties. Search by label or BASIC name,
 or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same
-motif, including in an offline HTML export. Resize the control to scale the icon and set its tooltip
-to describe the action. Its default event is <strong>Click</strong>.</p>
+motif, including in an offline HTML export. Resize the control to scale the icon.</p>
+<p>New icons are for display only. They keep their colors and stay out of the tab order. To use an icon
+as a button, turn on <strong>Clickable</strong> under <strong>Behavior</strong>, add a tooltip and bind <strong>Click</strong>. Turning
+<strong>Clickable</strong> off preserves your handlers. Older forms without this property keep their clickable icons.</p>
 <p>The same picker adds an icon to a form title, button, label, link, checkbox, option button, frame,
 status bar, image or picture box. A valid picture takes precedence over the icon. For menus, toolbars,
 tabs and tree entries, select the entry under <strong>Icons</strong> first. An empty slot leaves that entry undecorated.

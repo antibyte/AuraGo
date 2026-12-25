@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Droite",
   "wasbas.form.prop.BackColor": "Arrière-plan",
   "wasbas.form.prop.ForeColor": "Couleur du texte",
+  "wasbas.form.prop.Clickable": "Cliquable",
   "wasbas.form.prop.Enabled": "Activé",
   "wasbas.form.prop.Visible": "Visible",
   "wasbas.form.prop.ToolTip": "Infobulle",

@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "दाएँ",
   "wasbas.form.prop.BackColor": "बैकग्राउंड",
   "wasbas.form.prop.ForeColor": "टेक्स्ट का रंग",
+  "wasbas.form.prop.Clickable": "क्लिक करने योग्य",
   "wasbas.form.prop.Enabled": "सक्षम",
   "wasbas.form.prop.Visible": "दृश्यमान",
   "wasbas.form.prop.ToolTip": "टूलटिप",

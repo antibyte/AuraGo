@@ -905,6 +905,7 @@
   "wasbas.form.prop.right": "Destra",
   "wasbas.form.prop.BackColor": "Sfondo",
   "wasbas.form.prop.ForeColor": "Colore testo",
+  "wasbas.form.prop.Clickable": "Cliccabile",
   "wasbas.form.prop.Enabled": "Abilitato",
   "wasbas.form.prop.Visible": "Visibile",
   "wasbas.form.prop.ToolTip": "Descrizione comando",

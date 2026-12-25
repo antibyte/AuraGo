@@ -864,7 +864,33 @@ check('designer icons: complete local artwork and editable BASIC properties', ()
   }
   const source = S.generate(model);
   assert.ok(source.includes('GuiSet "Tools1", "Icons", "open||save"'));
+  assert.ok(source.includes('GuiSet "Icon1", "Clickable", "0"'));
   assert.equal(S.generate(S.parse(source)), source);
+});
+
+check('designer icons: passive on insertion, interactive in older forms and after opt-in', () => {
+  const { WasBasIDE: { formSource: S, designerCatalog: C } } = loadDesigner();
+  const model = S.parse('');
+  const icon = S.make('Icon', 1, 8, 8);
+  model.controls.push(icon);
+  const behavior = c => C.sections(c).find(s => s.id === 'behavior').fields;
+  assert.ok(behavior(icon).some(f => f.key === 'Clickable' && f.type === 'switch'));
+  const button = S.make('CommandButton', 1, 8, 64);
+  button.props.Icon = 'save';
+  assert.ok(!behavior(button).some(f => f.key === 'Clickable'));
+  assert.ok(C.focusable(button));
+  assert.equal(C.focusable(icon), false);
+  S.bind(model, icon, 'Click');
+  for (const value of ['0', '1', undefined]) {
+    if (value === undefined) delete icon.props.Clickable;
+    else icon.props.Clickable = value;
+    const source = S.generate(model);
+    const parsed = S.parse(source);
+    assert.equal(parsed.controls[1].props.Clickable, value);
+    assert.equal(C.focusable(parsed.controls[1]), value !== '0');
+    assert.ok(source.includes('Sub Icon1_Click'));
+    assert.equal(S.generate(parsed), source);
+  }
 });
 
 check('designer catalog: every element, event, property and label is covered', () => {

@@ -369,7 +369,7 @@
         }
         // Tab visits positive indexes first, then the others as they stand in the program; -1 is left out.
         function tabOrder() {
-            const list = children().filter(c => C.focusable(c.kind));
+            const list = children().filter(C.focusable);
             const index = c => Number(c.props.TabIndex);
             const numbered = list.filter(c => index(c) > 0).sort((a, b) => index(a) - index(b));
             const rest = list.filter(c => !(index(c) > 0) && index(c) !== -1);
@@ -391,7 +391,7 @@
             if (!f) return null;
             const list = core.children(f).filter(visual), at = modelPoint(f, pointer.x, pointer.y);
             const c = list[G.hit(list, at.x, at.y, isFrame(list))];
-            if (!c || core.selection.includes(c) || core.mode === 'order' && !C.focusable(c.kind)) return null;
+            if (!c || core.selection.includes(c) || core.mode === 'order' && !C.focusable(c)) return null;
             return screenRect(f, c);
         }
         // Its own node: following the pointer must not rewrite the marks, let alone the widgets.
@@ -744,7 +744,7 @@
             if (tabs.names.includes(c.name)) return;
             const session = tabs;
             session.names.push(c.name);
-            const own = children().filter(o => C.focusable(o.kind)).map(indexOf);
+            const own = children().filter(C.focusable).map(indexOf);
             const order = session.names.map(name => indexOf(core.model.controls.find(o => o.name === name)));
             const number = model => {
                 for (const i of own) {
