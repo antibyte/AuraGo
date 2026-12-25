@@ -604,6 +604,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/change-commands.js',
       'ui/js/desktop/apps/code-studio/diff-commands.js',
       'ui/js/desktop/apps/code-studio/palette-model.js',
+      'ui/js/desktop/apps/code-studio/palette-query-model.js',
       'ui/js/desktop/apps/code-studio/project-index-model.js',
       'ui/js/desktop/apps/code-studio/project-index.js',
       'ui/js/desktop/apps/code-studio/command-palette-sources.js',

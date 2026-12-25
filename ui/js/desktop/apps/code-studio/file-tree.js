@@ -83,10 +83,11 @@
         }
         const common = { root: state.currentPath, listings: state.treeCache, failed: tree.failed };
         if (tree.query) {
-            tree.hits = TREE_MODEL.filterRows({ ...common, workspaceRoot: WORKSPACE_ROOT, names: projectFiles(), query: tree.query, toggled: tree.toggled });
+            tree.hits = TREE_MODEL.filterRows({ ...common, finder: treeFinder(), query: tree.query, toggled: tree.toggled });
+            findOnInTree();
             treeView.rows = tree.hits.rows;
         } else {
-            tree.hits = null;
+            tree.hits = tree.finder = null;
             treeView.rows = TREE_MODEL.buildRows({ ...common, expanded: state.expandedDirs, looking: tree.looking, draft: tree.edit && tree.edit.folder && !tree.edit.saved ? tree.edit : null });
         }
         drawTreeRows();
@@ -121,7 +122,7 @@
         const box = treeView.scroller.querySelector('[data-tree-message]');
         const { tree } = treeView;
         const listing = state.treeCache[currentPath];
-        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length ? '' : 'none') : treeView.rows.length ? '' : 'empty';
+        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length || !tree.finder.atEnd() ? '' : 'none') : treeView.rows.length ? '' : 'empty';
         const complete = kind === 'none' && filterIsComplete();
         const signature = [kind, treeError, !!listing, canWrite(), complete].join('\n');
         if (box.csDrawn === signature) return;

@@ -46,15 +46,21 @@
         notice.className = 'cs-notice cs-card';
         notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
             <span class="cs-notice-text"><span>${esc(text)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
-        (actions || []).forEach(action => {
+        const row = document.createElement('span');
+        row.className = 'cs-notice-actions';
+        const buttons = actions || [];
+        // Beside the text, or below it where they would leave it no room.
+        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 ? 'two' : buttons.length ? 'one' : '';
+        buttons.forEach(action => {
             const button = studioButton('cs-btn is-small', () => {
                 hideNotice();
                 if (state.workspaceId === workspaceId) action.run();
             });
             button.dataset.noticeAction = action.id || '';
             button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${esc(action.label)}</span>`;
-            notice.append(button);
+            row.append(button);
         });
+        if (buttons.length) notice.append(row);
         const close = studioButton('cs-iconbtn is-small', hideNotice);
         close.innerHTML = csIcon('close', 14);
         close.title = tr('codeStudio.closeNotice', 'Close message');

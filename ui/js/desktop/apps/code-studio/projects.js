@@ -27,7 +27,7 @@
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -76,12 +76,26 @@
         return answer ? answer.files || [] : null;
     }
 
-    // All names, and the folders of the repositories.
-    async function readAllNames(instance, ask) {
+    // The names that say something about a project. There can be very many others, and most of the time the list is the same.
+    async function namesOfProjects(book, all) {
+        if (book.names && book.names.all === all && book.names.count === all.length) return book.names.found;
+        const count = all.length;
+        const found = [];
+        const rest = workInPieces();
+        for (let at = 0; at < count; at += 1) {
+            if (PROJECTS.isProjectFile(all[at])) found.push(all[at]);
+            if (at % 500 === 499) await rest();
+        }
+        book.names = { all, count, found };
+        return found;
+    }
+
+    // Their names, and the folders of the repositories.
+    async function readAllNames(instance, book, ask) {
         await refreshProjectIndex(instance);
         if (!ask.here()) return null;
         const { files, repositories } = projectIndex(instance);
-        if (files) return { paths: files.paths, repositories };
+        if (files) return { paths: await namesOfProjects(book, files.paths), repositories };
         const names = await readNearNames(ask);
         const folders = (names.get('') || []).filter(entry => entry.type === 'directory' && !names.has(entry.name)).map(entry => entry.name).filter(name => !PROJECT_SKIPPED.has(name)).slice(0, PROJECT_FOLDERS_MAX);
         await treeInParallel(folders, ask.here, async folder => { names.set(folder, await readProjectFolder(ask, folder)); }, PROJECT_READS);
@@ -152,7 +166,7 @@
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
-        const names = await readAllNames(instance, ask);
+        const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
         if (ask.here()) showProjects(instance.workspaceId, book, all);

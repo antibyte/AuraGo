@@ -2,6 +2,34 @@
     // folders on the way to them, also in folders that were never opened. With a slash the path counts, as in "store/get".
 
     const TREE_FILTER_DELAY = 70;
+    const TREE_FILTER_READS = 8;      // milliseconds in which names are read before a key or a frame gets its turn
+    const TREE_FILTER_DRAWS = 200;    // while a long list is read, what was found so far is drawn after so many
+
+    // The search for the text of the filter in the names of all files. What one slice does not get to is read by findOnInTree().
+    function treeFinder() {
+        const tree = fileTree();
+        const search = { names: projectFiles(), root: state.currentPath, workspaceRoot: WORKSPACE_ROOT, query: tree.query };
+        if (!tree.finder || !tree.finder.fits(search)) tree.finder = TREE_MODEL.nameFinder(search);
+        tree.finder.read(TREE_FILTER_READS);
+        return tree.finder;
+    }
+
+    // Reads the rest, unless there are more hits than the tree shows already.
+    function findOnInTree() {
+        const target = state;
+        const tree = fileTree();
+        const { finder } = tree;
+        clearTimeout(tree.findTimer);
+        if (finder.atEnd() || tree.hits.more) return;
+        const began = Date.now();
+        const goOn = () => {
+            if (!isLiveInstance(target) || target.fileTree !== tree || tree.finder !== finder) return;
+            finder.read(TREE_FILTER_READS);
+            if (finder.atEnd() || Date.now() - began > TREE_FILTER_DRAWS) runWithInstance(target, renderTree);
+            else tree.findTimer = setTimeout(goOn);
+        };
+        tree.findTimer = setTimeout(goOn);
+    }
 
     function treeFilterMarkup() {
         const label = tr('codeStudio.filterFiles', 'Filter files');
@@ -36,6 +64,11 @@
                 return;
             }
             applyTreeFilter(input.value);
+            const { finder } = fileTree();
+            if (finder && !finder.atEnd() && !fileTree().hits.more) {
+                finder.read(); // The first hit is meant, not the first of those that were found so far.
+                renderTree();
+            }
             const { rows, list } = state.treeView;
             const hit = rows.findIndex(row => row.parts && row.parts[row.parts.length - 1].hit && (event.key === 'ArrowDown' || row.type === 'file'));
             if (hit < 0) return;
@@ -101,13 +134,14 @@
         if (count.hidden) return;
         const { files, folders, more } = tree.hits;
         const found = files + folders;
-        setText(count, formatNumber(found) + (more ? '+' : projectIndex().loading ? ' …' : ''));
+        setText(count, formatNumber(found) + (more ? '+' : projectIndex().loading || !tree.finder.atEnd() ? ' …' : ''));
         setAttribute(count, 'title', filterIsComplete() ? null : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'));
     }
 
     function filterIsComplete() {
         const index = projectIndex();
-        return !!index.files && !index.partial && !index.loading;
+        const { finder } = fileTree();
+        return !!index.files && !index.partial && !index.loading && (!finder || finder.atEnd());
     }
 
     // Nothing has that name. Perhaps it stands in a file.

@@ -124,7 +124,7 @@
     function firstChoice(groups, query) {
         const rows = groups.flatMap(group => group.rows);
         const aura = rows.find(row => row.key === 'aura');
-        if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
+        if (aura && !aura.off && PALETTE_QUERY.isQuestion(query.text)) return 'aura';
         const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
         if (!certain && groups.some(group => group.pending && (group.id === 'files' || !group.rows.length))) return '';
         if (palette.symbolsPending && query.mode === 'files' && groups[0].best < 780) return '';
@@ -140,19 +140,35 @@
 
     /* ---- Searching ---- */
 
-    const paletteQuery = (value, pick) => (pick ? { mode: 'files', prefix: '', text: value.trim(), line: 0, column: 0 } : PALETTE_MODEL.parseQuery(value));
+    const paletteQuery = (value, pick) => (pick ? { mode: 'files', prefix: '', text: value.trim(), line: 0, column: 0 } : PALETTE_QUERY.parseQuery(value));
 
     // typed: the input has changed, so everything is sorted anew. Otherwise results came late.
     function updatePalette(typed) {
+        const session = palette;
         if (typed) {
-            palette.query = paletteQuery(palette.input.value, palette.pick);
-            palette.more = false;
-            palette.enter = null;
+            session.query = paletteQuery(session.input.value, session.pick);
+            session.more = false;
+            session.enter = null;
+            session.typed = true;
             wantProjectSymbols();
         }
+        const show = () => {
+            const first = session.typed;
+            session.typed = false;
+            showFound(first);
+        };
+        // Until a long list is searched, the rows of before stay.
+        if (searchLongList(session, () => {
+            show();
+            const { files, growing } = projectIndex();
+            if (palette === session && session.found && files && !growing && session.found.count !== files.count) updatePalette(false);
+        })) show();
+    }
+
+    function showFound(typed) {
         const { query } = palette;
         const fresh = paletteGroups(query, palette);
-        palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
+        palette.groups = typed ? fresh : PALETTE_QUERY.mergeGroups(palette.groups, fresh, palette.chosen);
         const waited = !palette.chosen;
         if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
         drawPalette();
@@ -162,7 +178,9 @@
             palette.scrolled = false;
             if (query.mode === 'symbols' && !query.text) choosePaletteRow(chosenPaletteIndex(), { scroll: true });
         }
-        if (palette.enter && palette.chosen) runPaletteRow(chosenPaletteIndex(), palette.enter.side);
+        const { enter } = palette;
+        const row = enter && (enter.aura ? palette.rows.findIndex(found => found.key === 'aura') : chosenPaletteIndex());
+        if (enter && row >= 0) runPaletteRow(row, enter.side);
     }
 
     // The symbols of the project are asked for once the typing rests, one question after the other. The last one counts.
@@ -255,7 +273,9 @@
             stepPalette(PALETTE_STEPS[event.key]);
         } else if (event.key === 'Enter' && inField) {
             const aura = palette.rows.findIndex(row => row.key === 'aura');
-            if (event.shiftKey && aura >= 0) runPaletteRow(aura);
+            // The rows still belong to the text of before: Enter counts for what arrives.
+            if (palette.typed) palette.enter = { side: event.ctrlKey || event.metaKey, aura: event.shiftKey };
+            else if (event.shiftKey && aura >= 0) runPaletteRow(aura);
             else if (!event.repeat) runPaletteRow(chosenPaletteIndex(), event.ctrlKey || event.metaKey);
         } else if (event.key === 'Escape') closePalette();
         else if (!runStudioKeyInPalette(event)) return;
@@ -277,7 +297,7 @@
     function buildPalette(query, pick) {
         const session = {
             pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
-            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: '', typed: false, finding: null, found: null
         };
         const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;

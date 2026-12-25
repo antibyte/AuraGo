@@ -15,8 +15,8 @@
         if (!instance.fileTree || instance.fileTree.workspaceId !== workspaceId) {
             if (instance.fileTree && instance.fileTree.edit) instance.fileTree.edit.resolve(null);
             instance.fileTree = {
-                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), withGit: new Set(), looked: new Set(), looking: new Set(), followed: new Set(),
-                query: '', toggled: new Set(), hits: null, edit: null, drop: null, revealed: ''
+                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), withGit: new Set(), looked: new Set(), chains: null, looking: new Set(), followed: new Set(),
+                query: '', toggled: new Set(), hits: null, finder: null, findTimer: 0, edit: null, drop: null, revealed: ''
             };
         }
         return instance.fileTree;
@@ -230,7 +230,7 @@
     // opens them, as in "cmd/orbit".
     function scheduleTreeChains() {
         clearTimeout(state.treeChainTimer);
-        if (!state.booted || fileTree().query || !projectFiles().length) return;
+        if (!state.booted || fileTree().query || !projectFiles().length || projectIndex().growing) return;
         state.treeChainTimer = setTimeout(bind(findTreeChains), 250);
     }
 
@@ -238,11 +238,27 @@
         const target = state;
         const { treeView } = target;
         if (!treeView) return;
-        const { looked, looking } = treeView.tree;
-        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path));
-        const folders = TREE_MODEL.likelyChains(unknown, projectFiles(), WORKSPACE_ROOT, TREE_CHAIN_LOOKS);
-        folders.forEach(folder => looked.add(folder));
+        const { tree } = treeView;
+        const { looked, looking } = tree;
         const here = sameWorkspace(target);
+        const names = projectFiles();
+        // The same list of files says the same about a folder each time.
+        if (!tree.chains || tree.chains.names !== names) tree.chains = { names, asked: new Set() };
+        const { asked } = tree.chains;
+        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path) && !asked.has(row.path)).map(row => row.path);
+        if (!unknown.length) return;
+        unknown.forEach(folder => asked.add(folder));
+        const finder = TREE_MODEL.chainFinder(unknown, WORKSPACE_ROOT);
+        const rest = workInPieces();
+        for (let at = 0; at < names.length; at += 1) {
+            finder.add(names[at]);
+            if (at % 1000 === 999) await rest();
+        }
+        if (!here()) return;
+        const found = finder.found();
+        const folders = found.slice(0, TREE_CHAIN_LOOKS);
+        folders.forEach(folder => looked.add(folder));
+        found.slice(TREE_CHAIN_LOOKS).forEach(folder => asked.delete(folder)); // They come next.
         await treeInParallel(folders, here, async folder => {
             // The row stays as it is until the end is known: a name that grows piece by piece would be restless.
             looking.add(folder);

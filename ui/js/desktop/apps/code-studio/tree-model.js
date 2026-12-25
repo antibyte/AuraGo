@@ -92,22 +92,25 @@
         return rows;
     }
 
-    // Collapsed folders whose only content seems to be one folder. The list of the project leaves out ignored files, so this
-    // is a hint which folders are worth a look and no more.
-    function likelyChains(rows, names, workspaceRoot, limit) {
-        const waiting = new Map();
-        rows.forEach(row => { if (row.type === 'directory' && !row.expanded) waiting.set(row.path.slice(workspaceRoot.length + 1), { path: row.path, only: null }); });
-        if (!waiting.size) return [];
-        names.forEach(name => {
-            for (let end = name.indexOf('/'); end > 0; end = name.indexOf('/', end + 1)) {
-                const folder = waiting.get(name.slice(0, end));
-                if (!folder || folder.only === '') continue;
-                const next = name.indexOf('/', end + 1);
-                const child = next < 0 ? '' : name.slice(end + 1, next);
-                folder.only = folder.only === null || folder.only === child ? child : '';
-            }
-        });
-        return Array.from(waiting.values()).filter(item => item.only).slice(0, limit).map(item => item.path);
+    // Which of these folders seem to hold one folder and nothing else. The list of the project leaves out ignored files, so this
+    // is a hint which folders are worth a look and no more. add() takes one name of the list after the other, found() answers.
+    function chainFinder(folders, workspaceRoot) {
+        const waiting = new Map(folders.map(path => [path.slice(workspaceRoot.length + 1), { path, only: null }]));
+        const depths = new Set(Array.from(waiting.keys(), name => name.split('/').length));
+        const deepest = Math.max(0, ...depths);
+        return {
+            add(name) {
+                let depth = 1;
+                for (let end = name.indexOf('/'); end > 0 && depth <= deepest; end = name.indexOf('/', end + 1), depth += 1) {
+                    const folder = depths.has(depth) && waiting.get(name.slice(0, end));
+                    if (!folder || folder.only === '') continue;
+                    const next = name.indexOf('/', end + 1);
+                    const child = next < 0 ? '' : name.slice(end + 1, next);
+                    folder.only = folder.only === null || folder.only === child ? child : '';
+                }
+            },
+            found: () => Array.from(waiting.values()).filter(item => item.only).map(item => item.path)
+        };
     }
 
     /* ---- Filter ---- */
@@ -125,11 +128,53 @@
         return at < 0 || at + query.length <= start ? null : [Math.max(0, at - start), at + query.length - start];
     }
 
-    // The files and folders below root whose name contains the query, with the folders on the way. names: all files known to the
-    // project, from the workspace on. A folder that was read knows better: what it does not hold is gone. toggled: folders the
+    // Looks for a query in the names of all files, from the workspace on. The list can be long and still grow at its end, and
+    // the tree is drawn often: no name is read twice, and read(ms) stops after that time or when there is enough for one draw.
+    // An item is a file with a hit and its folder, or a folder with a hit in it or in one above it.
+    function nameFinder({ names, root, workspaceRoot, query }) {
+        const wanted = query.trim().toLowerCase();
+        const from = root === workspaceRoot ? 0 : root.length - workspaceRoot.length;
+        const below = from ? root.slice(workspaceRoot.length + 1) + '/' : '';
+        const items = [];
+        const folders = new Map(); // name => path, and whether it was given
+        let read = 0;
+        const look = name => {
+            if (from && !name.startsWith(below)) return;
+            const text = name.toLowerCase();
+            const first = text.indexOf(wanted, from);
+            if (first < 0) return;
+            const slash = text.lastIndexOf('/');
+            const above = slash < 0 ? '' : name.slice(0, name.lastIndexOf('/'));
+            if (!folders.has(above)) folders.set(above, { path: above ? workspaceRoot + '/' + above : workspaceRoot, given: false });
+            const folder = folders.get(above);
+            if (first < slash && !folder.given) {
+                folder.given = true;
+                items.push({ path: folder.path, type: 'directory' });
+            }
+            const last = text.lastIndexOf(wanted);
+            if (last >= from && last + wanted.length > slash + 1) items.push({ path: workspaceRoot + '/' + name, type: 'file', folder: folder.path });
+        };
+        return {
+            items,
+            fits: other => other.names === names && other.root === root && other.query === query,
+            atEnd: () => !wanted || read >= names.length,
+            read(ms = Infinity) {
+                const end = Date.now() + ms;
+                const enough = items.length + FILTER_LIMIT * 2;
+                while (wanted && read < names.length) {
+                    look(names[read]);
+                    read += 1;
+                    if (ms < Infinity && read % 256 === 0 && (Date.now() >= end || items.length >= enough)) return;
+                }
+            }
+        };
+    }
+
+    // The files and folders below root whose name contains the query, with the folders on the way. finder: nameFinder() over the
+    // files of the project. A folder that was read knows better: what it does not hold is gone. toggled: folders the
     // user has opened or closed by hand. A folder with hits is open, one that is a hit itself is closed and shows everything
     // when it is opened.
-    function filterRows({ root, workspaceRoot, listings, names, query, toggled, loading, failed, limit = FILTER_LIMIT }) {
+    function filterRows({ root, listings, finder, query, toggled, failed, limit = FILTER_LIMIT }) {
         const wanted = query.trim().toLowerCase();
         const hits = new Map();
         const inside = new Map(); // folder => Map(path => entry) of what is shown in it
@@ -141,34 +186,40 @@
             return list && new Map(list.map(entry => [entry.path, entry]));
         };
         const listed = new Map();
-        const entryOf = (path, type) => {
-            const folder = parentOf(path);
+        // The folder of a path comes along where it is known: cutting it off costs most here.
+        const entryOf = (path, type, folder = parentOf(path)) => {
             if (!listed.has(folder)) listed.set(folder, know(folder) || null);
             const known = listed.get(folder);
             return known ? known.get(path) || null : { name: nameOf(path), path, type };
         };
-        const show = (path, type) => {
-            for (let at = path, kind = type; at !== root; at = parentOf(at), kind = 'directory') {
-                const folder = parentOf(at);
-                if (!inside.has(folder)) inside.set(folder, new Map());
-                if (inside.get(folder).has(at)) return;
-                inside.get(folder).set(at, entryOf(at, kind));
+        const show = (path, entry, above) => {
+            for (let at = path, item = entry, folder = above; ; at = folder, folder = parentOf(at), item = entryOf(at, 'directory', folder)) {
+                const shown = inside.get(folder);
+                if (shown) shown.set(at, shown.get(at) || item);
+                else inside.set(folder, new Map([[at, item]]));
+                // A folder in which something is shown already is shown itself.
+                if (shown || folder === root) return;
             }
         };
-        const exists = (path, type) => {
-            for (let at = path, kind = type; at !== root; at = parentOf(at), kind = 'directory') if (!entryOf(at, kind)) return false;
-            return true;
+        const there = new Map([[root, true]]); // folder => whether it is still there
+        const isThere = folder => {
+            if (!there.has(folder)) {
+                const above = parentOf(folder);
+                there.set(folder, isThere(above) && !!entryOf(folder, 'directory', above));
+            }
+            return there.get(folder);
         };
-        const look = (path, type) => {
+        const look = (path, type, folder = parentOf(path)) => {
             if (seen.has(path)) return;
             seen.add(path);
             const hit = hitIn(path, path.slice(root.length + 1), wanted);
             if (!hit) return;
             if (hits.size >= limit) { more = true; return; }
-            if (!exists(path, type)) return;
+            const entry = isThere(folder) && entryOf(path, type, folder);
+            if (!entry) return;
             hits.set(path, hit);
             if (type !== 'directory') files += 1;
-            show(path, type);
+            show(path, entry, folder);
         };
         const lookUp = (path, type) => {
             look(path, type);
@@ -178,10 +229,11 @@
             Object.keys(listings).forEach(folder => {
                 if (folder === root || isInside(folder, root)) listings[folder].forEach(entry => lookUp(entry.path, entry.type));
             });
-            names.forEach(name => {
-                const path = workspaceRoot + '/' + name;
-                if (isInside(path, root)) lookUp(path, 'file');
-            });
+            for (const item of finder.items) {
+                if (more) break;
+                if (item.type === 'directory') lookUp(item.path, item.type);
+                else if (isThere(item.folder)) look(item.path, item.type, item.folder);
+            }
         }
         const rows = [];
         const hitOf = path => hits.get(path) || null;
@@ -253,6 +305,6 @@
     }
 
     return {
-        FILTER_LIMIT, sortEntries, buildRows, likelyChains, filterRows, folderStates, rowOfPath, activeGuide, parentRow, parentOf, nameOf, isInside
+        FILTER_LIMIT, sortEntries, buildRows, chainFinder, nameFinder, filterRows, folderStates, rowOfPath, activeGuide, parentRow, parentOf, nameOf, isInside
     };
 });
