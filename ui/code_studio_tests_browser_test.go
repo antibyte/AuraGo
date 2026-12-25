@@ -347,6 +347,15 @@ func TestCodeStudioTestRunEndsBrowser(t *testing.T) {
 		await lab.wait('the word below',()=>lab.status().includes(lab.word('codeStudio.testsIncompleteShort','Tests incomplete')));
 		return {ok:lab.flat(lab.get('.cs-tests-hints')).includes(lab.word('codeStudio.testsGap','The beginning of the output is missing.')),c:lab.counts(),hints:lab.flat(lab.get('.cs-tests-hints'))};
 	}`)
+
+	d.runs.program("go test -json ./...", csPrints("sh: 1: go: not found\r\n", 1, 10*time.Millisecond, 127))
+	d.step("a tool that is not there is said, with what helps", `async()=>{
+		await lab.press('all');
+		await lab.over();
+		await lab.wait('the bar',()=>csShown(lab.result().querySelector('.cs-missing')));
+		const c=lab.counts();
+		return {ok:c.none===39&&!c.passed&&c.errors===1&&lab.result().querySelector('h3').textContent.startsWith('Go '),c,page:lab.flat(lab.result())};
+	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
 
