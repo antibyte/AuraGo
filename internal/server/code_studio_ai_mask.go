@@ -23,11 +23,15 @@ type codeStudioAIMask struct {
 	names  *regexp.Regexp
 	traces *regexp.Regexp // of a name, also a damaged or a cut one
 	values []string       // the credential behind the name with the number 1, 2, ...
+	// The values that are credentials for certain. Only the name in front of the other ones
+	// says so. They are hidden as well, but can also be the password of a test: an edit may
+	// write them again.
+	certain map[string]bool
 }
 
 func newCodeStudioAIMask(id string) *codeStudioAIMask {
 	id = strings.ToUpper(id)
-	return &codeStudioAIMask{id: id, names: regexp.MustCompile(`SECRET_([0-9]+)_` + id),
+	return &codeStudioAIMask{id: id, certain: map[string]bool{}, names: regexp.MustCompile(`SECRET_([0-9]+)_` + id),
 		traces: regexp.MustCompile(`(?i)` + id + `|SECRET_[0-9]+_` + id[:2])}
 }
 
@@ -35,14 +39,21 @@ func newCodeStudioAIMask(id string) *codeStudioAIMask {
 // that is cut by the end of a part gets a name in each: half of it is no longer
 // recognisable. For the same reason text is cut only after this.
 func (m *codeStudioAIMask) hide(parts ...string) []string {
-	spans := security.CredentialSpans(strings.Join(parts, ""))
+	text := strings.Join(parts, "")
+	// A text can come here twice, and password = "SECRET_1_4F2A90C7" looks like one, too.
+	spans := slices.DeleteFunc(codeStudioCredentialSpans(text), func(span codeStudioCredentialSpan) bool {
+		return span.assumed && m.names.MatchString(text[span.from:span.to])
+	})
 	hidden, begin := make([]string, len(parts)), 0
 	for i, part := range parts {
 		var out strings.Builder
 		done := 0
 		for _, span := range spans {
-			if from, to := max(span[0]-begin, 0), min(span[1]-begin, len(part)); from < to {
+			if from, to := max(span.from-begin, 0), min(span.to-begin, len(part)); from < to {
 				out.WriteString(part[done:from] + m.name(part[from:to]))
+				if !span.assumed {
+					m.certain[part[from:to]] = true
+				}
 				done = to
 			}
 		}
@@ -50,6 +61,33 @@ func (m *codeStudioAIMask) hide(parts ...string) []string {
 		begin += len(part)
 	}
 	return hidden
+}
+
+// codeStudioCredentialSpan is a credential in a text. assumed: only its name says so.
+type codeStudioCredentialSpan struct {
+	from, to int
+	assumed  bool
+}
+
+// codeStudioCredentialSpans has them in their order. Where both rules find one, the whole
+// place is a credential for certain.
+func codeStudioCredentialSpans(text string) []codeStudioCredentialSpan {
+	var all, apart []codeStudioCredentialSpan
+	for _, span := range security.CredentialSpans(text) {
+		all = append(all, codeStudioCredentialSpan{from: span[0], to: span[1]})
+	}
+	for _, span := range security.AssignedCredentialSpans(text) {
+		all = append(all, codeStudioCredentialSpan{from: span[0], to: span[1], assumed: true})
+	}
+	slices.SortStableFunc(all, func(a, b codeStudioCredentialSpan) int { return a.from - b.from })
+	for _, span := range all {
+		if last := len(apart) - 1; last >= 0 && span.from < apart[last].to {
+			apart[last].to, apart[last].assumed = max(apart[last].to, span.to), apart[last].assumed && span.assumed
+		} else {
+			apart = append(apart, span)
+		}
+	}
+	return apart
 }
 
 func (m *codeStudioAIMask) name(value string) string {
@@ -66,7 +104,8 @@ func (m *codeStudioAIMask) in(text string) bool { return m.traces.MatchString(te
 
 // restore puts the credentials back into code that replaces selection, both as the model
 // saw them. A credential that the selection does not have, or not as often, would be
-// written to a new place; that is an error, and so is a damaged name.
+// written to a new place; that is an error, and so is a damaged name. An assumed one can
+// also come from the lines around the selection: it stays in its file.
 func (m *codeStudioAIMask) restore(code, selection string) (string, error) {
 	left := map[string]int{}
 	for _, name := range m.names.FindAllString(selection, -1) {
@@ -75,6 +114,9 @@ func (m *codeStudioAIMask) restore(code, selection string) (string, error) {
 	copied := false
 	code = m.names.ReplaceAllStringFunc(code, func(name string) string {
 		n, _ := strconv.Atoi(m.names.FindStringSubmatch(name)[1])
+		if n >= 1 && n <= len(m.values) && !m.certain[m.values[n-1]] {
+			return m.values[n-1]
+		}
 		if left[name]--; left[name] < 0 || n < 1 || n > len(m.values) {
 			copied = true
 			return name
@@ -97,7 +139,7 @@ func (m *codeStudioAIMask) readable(text string) string {
 
 // codeStudioInsideCredential reports whether the cursor stands inside of a credential.
 func codeStudioInsideCredential(prefix, suffix string) bool {
-	return slices.ContainsFunc(security.CredentialSpans(prefix+suffix), func(span [2]int) bool {
-		return span[0] < len(prefix) && len(prefix) < span[1]
+	return slices.ContainsFunc(codeStudioCredentialSpans(prefix+suffix), func(span codeStudioCredentialSpan) bool {
+		return span.from < len(prefix) && len(prefix) < span.to
 	})
 }

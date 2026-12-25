@@ -1005,11 +1005,13 @@ Server-owned HTTP and cross-component integration contracts.
   id, so new workspace text has to go through `block`. Hide before you cut: half of a token
   is no longer recognised. A name never gets into a file: ghost text with one is dropped, an
   edit gets the credentials of its own selection back and fails with `ai_secret_copied` for
-  any other, and text for people shows `[redacted]`. Excerpts are checked for private keys
+  any other, and text for people shows `[redacted]`. A value that only the name in front of
+  it calls a credential (`password = "…"`) is hidden as well, but an edit may write it
+  again anywhere in its file: in a test it stands in every second line. Excerpts are checked for private keys
   with `codehistory.ShowsPrivateKey`, which also knows the end and the middle of a key;
   whole files with `HasPrivateKey`. The Desktop chat does not mask tokens, because its agent
   could write a name into a file. Verify `TestCodeStudioAI*Credentials`,
-  `TestCodeStudioAIMask`, `go test ./internal/security -run CredentialSpans` and
+  `TestCodeStudioAIHidesAssignedPasswords`, `TestCodeStudioAIMask`, `go test ./internal/security -run CredentialSpans` and
   `go test ./internal/codehistory -run PrivateKey`.
 - An AI request that AuraGo ends while its page is still there answers with the code of
   `codeStudioAccess.refusal`. Without a refusal it is 503 `interrupted`, which the page may

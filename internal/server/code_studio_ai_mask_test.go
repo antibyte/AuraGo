@@ -123,6 +123,39 @@ func TestCodeStudioAICompleteHidesCredentials(t *testing.T) {
 	}
 }
 
+// A password that only its name gives away never reaches the model either, but an edit may
+// write it again: in a test it stands in every second line.
+func TestCodeStudioAIHidesAssignedPasswords(t *testing.T) {
+	h, model, _ := studioAIHandlers(t)
+	const password = "w1nter-of-1999"
+	line := "login(user=\"a\", password=\"" + password + "\")\n"
+	model.reply = func(string) string { return "42" }
+	studioAICall(t, h.handleAIComplete, studioBody{"path": "a.py", "prefix": line + "x = ", "suffix": "\nDB_PASSWORD=" + password + "\n",
+		"related": []studioBody{{"path": "b.py", "text": "password = '" + password + "'"}}}, 200, "")
+	expectMasked(t, model, 3)
+	if prompt := studioAILastPrompt(t, model); strings.Contains(prompt, password) {
+		t.Errorf("the password is in the prompt:\n%s", prompt)
+	}
+
+	edit := studioBody{"path": "a.py", "before": line, "selection": "pass\n", "after": "", "instruction": "Add a second login"}
+	model.reply = func(prompt string) string {
+		name := maskName.FindString(prompt)
+		return studioEditAnswer("login(user=\"b\", password=\""+name+"\")\nlogin(user=\"c\", password=\""+name+"\")", "x")
+	}
+	reply := studioAICall(t, h.handleAIEdit, edit, 200, "")
+	if want := "login(user=\"b\", password=\"" + password + "\")\nlogin(user=\"c\", password=\"" + password + "\")\n"; reply["replacement"] != want {
+		t.Errorf("replacement = %q, want %q", reply["replacement"], want)
+	}
+	expectMasked(t, model, 1)
+
+	// The same value as a token of a well-known shape stays one, whatever stands before it.
+	mask := newCodeStudioAIMask("4f2a90c7")
+	hidden := mask.hide("password = \"" + maskGitHub + "\"\nother(\"" + maskGitHub + "\")\n")
+	if _, err := mask.restore(maskName.FindString(hidden[0]), "nothing"); !errors.Is(err, errCodeStudioAISecretCopied) {
+		t.Errorf("a copied token: %v", err)
+	}
+}
+
 func TestCodeStudioAIEditKeepsCredentials(t *testing.T) {
 	h, model, _ := studioAIHandlers(t)
 	line := "connect(\"" + maskOpenAI + "\")\n"
