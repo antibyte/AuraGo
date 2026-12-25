@@ -216,6 +216,19 @@ func (u *updateTest) wantContainers(t *testing.T, running bool, network string) 
 	}
 }
 
+// Without Code Studio the desktop has nothing to give up: every app goes on with its service.
+func TestDesktopServiceStaysWithoutCodeStudio(t *testing.T) {
+	u := newStartTest(t, "running")
+	configureServer(u.s, func(cfg *config.Config) { cfg.VirtualDesktop.CodeStudio.Enabled = false })
+	first, hub, err := u.s.getDesktopService(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, sameHub, err := u.s.getDesktopService(t.Context()); err != nil || again != first || sameHub != hub {
+		t.Errorf("the next request gets another service: %v", err)
+	}
+}
+
 // Switched off and on again: the programs have ended, but there is one container with one
 // owner, and nobody uses it before the first one has stopped.
 func TestCodeStudioContainerOffAndOnAgain(t *testing.T) {

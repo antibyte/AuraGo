@@ -44,8 +44,12 @@ func (s *Service) HandOverCodeContainer(next *Service) {
 
 // FollowSettings ends the container of Code Studio as soon as settings are saved that do not
 // allow it. The next service comes only with the next request to the desktop, and until then
-// a job could still bring the container that the user has just forbidden.
+// a job could still bring the container that the user has just forbidden. Without Code Studio
+// s has none to give up, and it stays the service of these settings.
 func (s *Service) FollowSettings(next Config) {
+	if !s.cfg.CodeStudio.Enabled {
+		return
+	}
 	if normalized, err := normalizeConfig(next); err == nil && !codeContainerStays(s.cfg, normalized) {
 		s.codeContainer.letGo(true)
 	}
