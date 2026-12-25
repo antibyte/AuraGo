@@ -93,12 +93,3 @@
             }
         });
     }
-
-    /* ---- What was replaced ---- */
-
-    // Another text lies at these paths. Tabs that show them read them again; unsaved text stays and the tab says what happened.
-    function filesWereReplaced(workspaceId, paths) {
-        windowsOnWorkspace(workspaceId).forEach(instance => {
-            instance.openTabs.filter(tab => isSourceTab(tab) && paths.includes(tab.path)).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
-        });
-    }

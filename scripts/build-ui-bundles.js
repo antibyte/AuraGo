@@ -399,6 +399,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/symbols.js',
       'ui/js/desktop/apps/code-studio/timeline-versions.js',
       'ui/js/desktop/apps/code-studio/timeline.js',
+      'ui/js/desktop/apps/code-studio/file-watch.js',
       'ui/js/desktop/apps/code-studio/search-model.js',
       'ui/js/desktop/apps/code-studio/search.js',
       'ui/js/desktop/apps/code-studio/search-results.js',

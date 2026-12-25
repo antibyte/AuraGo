@@ -36,6 +36,8 @@
         renderTimeline();
     }
 
+    on('files-changed', ({ paths = [''] }) => paths.forEach(versionsChanged));
+
     /* ---- Comparing ---- */
 
     function versionTime(version) { return gitAbsoluteDate(version.created_at); }
@@ -139,7 +141,7 @@
             const show = filesAreBack(path);
             if (old && before !== done.sha) offerUndo({ text, answers: [{ kept: [{ path, id: old.id, sha: done.sha }] }], restored: show });
             else showNotice({ text, tone: 'success' });
-            lookAgainEverywhere(target.workspaceId, path);
+            lookAgainEverywhere(target.workspaceId, [path]);
             show([path]);
             lspNotifyFilesChanged([{ path, type: before ? 2 : 1 }]);
             scheduleGitRefresh();

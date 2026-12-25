@@ -40,7 +40,7 @@
                         if (kept.length) move.replaced = kept[0].id;
                         lost.push({ not_kept });
                         done.push(move);
-                        if (replaces) filesWereReplaced(workspaceId, [path]);
+                        if (replaces) lookAgainEverywhere(workspaceId, [path]);
                     }
                 }
             },
@@ -94,7 +94,7 @@
                 } });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
-                    filesWereReplaced(workspaceId, [item.to]);
+                    lookAgainEverywhere(workspaceId, [item.to]);
                 }
             } catch (error) {
                 if (error.code === 'workspace_changed') {

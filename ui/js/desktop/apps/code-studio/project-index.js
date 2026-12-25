@@ -131,6 +131,11 @@
         if (!entry.names.has(codeStudioDesktopPath(path))) entry.changed = true;
         entry.symbols.clear();
     });
+    on('files-changed', () => {
+        const entry = projectIndex();
+        entry.changed = true;
+        entry.symbols.clear();
+    });
 
     /* ---- Symbols of the project ---- */
 

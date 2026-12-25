@@ -70,6 +70,8 @@
         }), 200);
     }
 
+    on('files-changed', scheduleGitRefresh);
+
     // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
     async function refreshGitStatus(owner) {
         const target = state;
