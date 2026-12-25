@@ -3,7 +3,10 @@
 .cs-git { container: git-panel / inline-size; display: flex; flex-direction: column; }
 .cs-git [hidden] { display: none; }
 .cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.cs-git-top { flex: none; }
+.cs-git-top { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+.cs-git-top > * { flex: none; }
+/* In a low window the messages scroll, so that the commit and the start of the list stay in sight. */
+.cs-git-top > .cs-git-notes { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
 
@@ -48,11 +51,26 @@
 .cs-git-note-file > small { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
 .cs-git-note-more { padding: 2px 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 /* What a project wants to run, word for word. */
-.cs-git-programs { max-height: 168px; margin: 7px 0 0; padding: 6px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); list-style: none; }
+.cs-git-programs { max-height: 196px; margin: 7px 0 0; padding: 6px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); list-style: none; }
 .cs-git-programs > li + li { margin-top: 6px; }
 .cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
 .cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
 .cs-git-page .cs-git-programs { box-sizing: border-box; width: 100%; margin-top: 12px; text-align: left; }
+/* One line about something that is settled, and the way back to it. */
+.cs-git-note.is-quiet { padding: 0 2px; }
+.cs-git-note.is-quiet > .cs-git-note-head { align-items: center; }
+.cs-git-note.is-quiet > .cs-git-note-head > svg { margin: 0; }
+.cs-git-note.is-quiet .cs-git-note-text { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-git-note.is-quiet .cs-btn { flex: none; background: var(--cs-raise-3); }
+.cs-git-note-place { display: flex; align-items: center; gap: 4px; margin-top: 1px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-git-note-place > svg { flex: none; }
+.cs-git-note[data-git-programs] :is(.cs-git-note-detail, .cs-git-note-actions) { margin-left: 0; }
+.cs-git-programs + .cs-git-note-detail { margin-top: 7px; }
+/* The answers stay in sight when the card is longer than its place. */
+.cs-git-notes > [data-git-programs] { overflow: clip; }
+.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 4px -10px -8px; padding: 6px 10px 9px; border-radius: inherit; background: inherit; }
+.cs-git-page .cs-git-note-detail { margin-left: 0; text-align: left; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
 .cs-git-note-actions > .cs-btn { height: auto; min-height: 28px; max-width: 100%; padding-block: 3px; line-height: 1.3; text-align: left; white-space: normal; }
@@ -102,7 +120,7 @@
 
 /* ---- Lists ---------------------------------------------------------------------------------------------------------- */
 
-.cs-git-lists { flex: 1; scroll-padding: calc(var(--cs-row) + 6px) 0 8px; }
+.cs-git-lists { flex: 1; min-height: 96px; scroll-padding: calc(var(--cs-row) + 6px) 0 8px; }
 .cs-git-section { border-top: 1px solid var(--cs-line); }
 .cs-git-section-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; padding-right: 8px; background: var(--cs-isle); }
 .cs-git-section-bar > .cs-section-head { flex: 1; min-width: 0; }

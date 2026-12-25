@@ -8,15 +8,15 @@
     //   showGitUnsafeFiles(err, again)    giving up would lose what the local history cannot keep
     //   showGitKeptFiles(answers, since)  what an action has thrown away and the local history has
     //
-    // note.files: { list: [{ path, title, run }], count }   path is the full one of the workspace, count may be larger
+    // note.files: { list: [{ path, title, isFolder, run }], count }   path is the full one of the workspace, count may be larger
 
     const GIT_NOTE_FILES = 6;
 
     function gitNoteFilesHTML({ list, count }) {
         const shown = list.slice(0, count > GIT_NOTE_FILES ? GIT_NOTE_FILES - 1 : GIT_NOTE_FILES);
-        const rows = shown.map(({ path, title }, index) => {
+        const rows = shown.map(({ path, title, isFolder }, index) => {
             const { name, folder } = GIT_MODEL.splitPath(path.slice(WORKSPACE_ROOT.length + 1));
-            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`)}">${fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small dir="auto">${esc(folder)}</small>` : ''}</button></li>`;
+            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`)}">${isFolder ? csIcon('folder', 14) : fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small dir="auto">${esc(folder)}</small>` : ''}</button></li>`;
         });
         const more = count - shown.length;
         if (more > 0) rows.push(`<li class="cs-git-note-more">${esc(countedText('codeStudio.gitFilesMore', ['and 1 more file', '', 'and {{count}} more files'], more))}</li>`);
@@ -36,7 +36,7 @@
             count: Math.max(Number(count) || 0, paths.length),
             list: paths.map(name => {
                 const path = GIT_MODEL.workspacePath(state.gitRepository, name.replace(/\/$/, ''));
-                return { path, title, run: () => (open ? open(name) : revealFileInTree(path)) };
+                return { path, title, isFolder: name.endsWith('/'), run: () => (open ? open(name) : revealFileInTree(path)) };
             })
         };
     }
@@ -55,7 +55,8 @@
     // new ones along, but none that Git ignores.
     function showGitBlockedFiles(err, again) {
         const { count, paths: named } = gitErrorFiles(err);
-        const known = new Map(state.gitChanges.map(change => [change.path, change]));
+        // Where a file was deleted, something else stands now.
+        const known = new Map(state.gitChanges.filter(change => change.worktree !== 'D').map(change => [change.path, change]));
         const ignored = named.filter(path => !known.has(path));
         const fresh = named.filter(path => known.has(path) && GIT_MODEL.isUntracked(GIT_MODEL.normalizeChange(known.get(path))));
         const changed = named.length - ignored.length - fresh.length;
@@ -64,8 +65,8 @@
             text: count ? countedText('codeStudio.gitInTheWay', ['1 file is in the way', '', '{{count}} files are in the way'], count) : tr('codeStudio.gitChangesInTheWay', 'Your open changes are in the way'),
             detail: [
                 (changed > 0 || !named.length) && tr('codeStudio.gitWayChanged', 'Git would replace changes that are not committed. Commit or stash them first.'),
-                fresh.length > 0 && tr('codeStudio.gitWayNew', 'Git would replace files that are new here. Commit them, stash them or move them away.'),
-                ignored.length > 0 && tr('codeStudio.gitWayIgnored', 'Git would replace files that it ignores here, and nothing would bring them back. Rename or move them first.'),
+                changed > 0 && changed < named.length && tr('codeStudio.gitWayOthers', 'The others are new here, or Git ignores them. Nothing would bring them back: rename them or move them away first.'),
+                !changed && named.length > 0 && tr('codeStudio.gitWayIgnoredOrNew', 'Git would replace these files, and nothing would bring them back. Rename them or move them away, then try again.'),
                 tr('codeStudio.gitNothingChanged', 'Nothing was changed.')
             ].filter(Boolean).join(' '),
             files: named.length ? gitNoteFileList({ count, paths: named }) : null,
@@ -95,7 +96,7 @@
             files: gitNoteFileList({ count, paths }, openGitMarkers, tr('codeStudio.gitMarkersOpen', 'Open at the first mark')),
             actions: [
                 again && { id: 'again', icon: 'check', label: tr('codeStudio.gitMarkersAgain', 'Stage and go on'), write: true, run: retry },
-                asIs && { id: 'as-is', label: tr('codeStudio.gitMarkersAnyway', 'Commit them anyway'), write: true, run: asIs }
+                asIs && { id: 'as-is', label: tr('codeStudio.gitMarkersAsIs', 'Commit them as they are'), write: true, run: asIs }
             ].filter(Boolean)
         });
     }
@@ -117,7 +118,7 @@
         showGitNote({
             tone: 'warning',
             text: countedText('codeStudio.gitUnsafe', ['1 file would be lost', '', '{{count}} files would be lost'], files.count || 1),
-            detail: `${tr('codeStudio.gitUnsafeHint', 'You have changed them since the operation began, and the local history cannot keep them. Copy what you still need. Then discard the changes or move the files away, and try again.')} ${tr('codeStudio.gitNothingChanged', 'Nothing was changed.')}`,
+            detail: `${tr('codeStudio.gitGiveUpUnsafe', 'You have changed these files since the operation began, and the local history cannot keep them. Copy what you still need. Then discard the changes or move the files away, and try again.')} ${tr('codeStudio.gitNothingChanged', 'Nothing was changed.')}`,
             files: files.paths.length ? gitNoteFileList(files) : null,
             actions: again ? [{ id: 'again', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }] : []
         });

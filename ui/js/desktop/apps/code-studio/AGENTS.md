@@ -252,11 +252,12 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `:` line, none for everything. The prefix is part of the text; chips and shortcuts only set it. Late results never move
   the chosen row or a row above it (`mergeGroups`); a new letter sorts anew. An empty result names the next step.
 - Ranking lives in `palette-model.js` (pure). Before changing a weight add the input and the expected first hit to
-  `palette-model.test.cjs`; 20,000 files stay below 50 ms per key.
+  `palette-model.test.cjs`. From 10,000 files on `searchLongList()` works in slices; until the answer is there the old rows stay, and
+  Enter counts for what arrives (`palette.enter`).
 - `project-index.js` keeps one list of files per workspace, shared by its windows, from `GET /files/list` (also on a read-only
   desktop). The answer comes in lines: the first list can be searched while it grows, a later one takes its place when it is whole.
-  Work on it goes in slices of 8 ms (`workInPieces`), so 200,000 names hold up no frame. A list that is cut off or has unreadable
-  folders says so in the palette. `projectFiles()` hands it out.
+  Whoever goes through all names does it in slices (`workInPieces()`, `nameFinder()` of the tree) and once for each list, so 200,000
+  names hold up no frame. A list that is cut off or has unreadable folders says so in the palette. `projectFiles()` hands it out.
 - For a thing with a route nobody runs a shell command. `POST /exec` is left where a program of the project runs or no route exists:
   formatters (`format.js`), checks (`problems.js`), and the files that differ between two branches (`lsp-workspace.js`).
 - The command palette captures its originating window and uses `CodeStudioApp.command(name, args, windowId)`; never dispatch
@@ -530,9 +531,11 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   route for it.
 - What Git refuses is a message with a way on: files that lie in the way (`git_would_overwrite`), marks of a conflict that would be
   committed (`git_conflict_markers`, "as it is" sends `as_is`), a history that is cut off. `showGitError(err, { again, asIs, givesUp
-  })` is the one place for it; every refusal names its files as buttons. Programs from the settings of a repository only run for
-  looking after the user has seen the commands and allowed exactly these (`programs_id`). Verify `git-operation-model.test.cjs`,
+  })` is the one place for it; every refusal names its files as buttons. Verify `git-operation-model.test.cjs`,
   `TestCodeStudioGitOperationsBrowser` and `TestCodeStudioGitRefusalsBrowser`.
+- Programs from the settings of a repository run for looking only after the user has seen the commands and allowed exactly these
+  (`programs_id`). A card in the Git view asks, a line stays after the answer. Its texts promise nothing about the content of a script,
+  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused.
 - Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
   one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
   `conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.

@@ -285,7 +285,9 @@ among them, and the view tells you so. You choose the tags in the settings under
   files. **Undo last commit** takes the commit apart, and its files stay staged. Both work only while no server has the commit.
 - **Tags and remotes** are in the same menu.
 - **Programs of a project:** A repository can make Git start programs of its own. Code Studio shows you their commands and starts them to show changes only
-  when you allow it. Allow only what you know. When you stage, switch or commit, Git starts them as in the terminal, also without this permission.
+  when you allow it. Allow only what you know. Until then a file can look changed that is not. When you stage, switch or commit, Git starts them as in the terminal,
+  also without this permission. When the commands change, Code Studio asks again, but not when a script changes that they start. You change your answer at the top of
+  source control.
 - **Author of a line:** When the caret rests, the text behind the line says who changed it, when and in which commit. A click on it shows the commit.
   **Git: Toggle Blame** writes that to the left of all lines.
 

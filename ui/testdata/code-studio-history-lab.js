@@ -36,6 +36,8 @@
         shallow: false, outcomes: [], operation: null,
         // What the status says about the programs of the repository, and refusals of any route: { route, code, more }, once each.
         programs: null, refusals: [],
+        // Further repositories of the workspace, and those of them that have no files: paths.
+        others: [], bare: [],
         head: () => refs.find(ref => ref.name === lab.branch).hash,
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
         // Also counts what is only there for a moment, so nothing has to be caught in time.
@@ -199,8 +201,8 @@
             if (body.unshallow) lab.shallow = false;
             return json({ status: 'ok', remote: 'origin', shallow: lab.shallow });
         }
-        if (route === 'git/repositories') return json({ status: 'ok', repositories: [{ path: '', branch: lab.branch, head: lab.head() }], truncated: false });
-        if (route === 'git/status') return status();
+        if (route === 'git/repositories') return json({ status: 'ok', repositories: [{ path: '', branch: lab.branch, head: lab.head() }, ...lab.others.map(path => ({ path, branch: lab.branch, head: lab.head() }))], truncated: false });
+        if (route === 'git/status') return lab.bare.includes(target.searchParams.get('repo') || '') ? refuse(409, 'git_bare_repository') : status();
         if (route === 'git/stash') return json({ status: 'ok', stashes: [] });
         if (route === 'git/graph') return graph(target.searchParams);
         if (route === 'git/show') {

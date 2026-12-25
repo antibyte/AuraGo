@@ -115,7 +115,7 @@
             discarded(changes);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
             else offerUndo({ text: finished, answers: sent.answers });
-        }));
+        }, { again: () => discardGitChanges(changes.slice(sent.count)) }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
             discarded(changes.slice(0, sent.count));
@@ -194,7 +194,7 @@
             const file = GIT_MODEL.workspacePath(state.gitRepository, path);
             filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
-        }));
+        }, { again: () => resolveGitConflict(change, action) }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
         return done;
     }

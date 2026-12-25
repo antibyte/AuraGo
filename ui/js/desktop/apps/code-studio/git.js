@@ -48,9 +48,9 @@
         host.classList.add('cs-git');
         host.dataset.gitPanel = '';
         host.innerHTML = `<div class="cs-git-progress" aria-hidden="true" data-git-bar hidden></div><span class="cs-sr" role="status" data-git-progress></span>
+            <div data-git-repository-place></div>
             <div class="cs-git-main" data-git-main hidden>
                 <div class="cs-git-top">
-                    <div data-git-repository-place></div>
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
                     ${gitFilterMarkup()}
@@ -133,8 +133,8 @@
         const lost = page ? main.contains(had) : host.querySelector('[data-git-page]').contains(had);
         main.hidden = !!page;
         drawGitPart(host.querySelector('[data-git-page]'), page);
+        renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]')); // Also above a page: another repository may be fine.
         if (!page) {
-            renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]'));
             renderGitNotes();
             renderGitCommit();
             drawPullRequestSection(host.querySelector('[data-git-pull-request]'));
@@ -162,6 +162,12 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
+        if (review.bare) {
+            return {
+                icon: 'git', attribute: 'data-git-bare', title: tr('codeStudio.gitBareTitle', 'A repository without files'), hint: review.error,
+                actions: [terminal, { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') }]
+            };
+        }
         if (state.gitIsRepo) return null;
         const programs = review.error && gitProgramsPage(retry);
         if (programs) return programs;
@@ -184,8 +190,9 @@
     /* ---- Messages above the lists ---- */
 
     // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
-    // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the view is out of sight the same words come as a
-    // notice, which leads to the files.
+    // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
+    // view is out of sight the same words come as a notice, which leads to the files.
+    // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
         state.gitReview.note = note;
         if (gitViewIsVisible() && state.gitIsRepo) {
@@ -218,7 +225,8 @@
         const focused = place.contains(document.activeElement);
         syncChildren(place, notes.map(note => ({ key: note.id, note })), ({ note }) => {
             const card = document.createElement('div');
-            card.className = 'cs-git-note cs-card';
+            card.className = `cs-git-note${note.quiet ? ' is-quiet' : ' cs-card'}`;
+            if (note.attribute) card.setAttribute(note.attribute, '');
             card.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
             return card;
         }, (card, { note }) => drawGitPart(card, note));
@@ -242,14 +250,15 @@
         }
         const page = host.hasAttribute('data-git-page');
         const actions = (part.actions || []).map((action, index) =>
-            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
+            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
+        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${esc(text)}</p>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
-            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}${part.programs ? gitProgramsHTML(part.programs) : ''}</div>`
-            : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text">${esc(part.text)}</span>
-                ${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
-                ${part.programs ? gitProgramsHTML(part.programs) : ''}${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
-                ${actions ? `<div class="cs-git-note-actions">${actions}</div>` : ''}`;
+            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}</div>`
+            : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
+                ${part.quiet ? actions : ''}${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
+                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
+                ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');
         // The functions come from the last call, whose closures are the current ones.
@@ -258,7 +267,7 @@
         const button = host.querySelector('[data-git-note-close]');
         if (button) button.addEventListener('click', bind(() => {
             (host.csPart.part.close || hideGitNote)();
-            focusGitView();
+            if (!viewHost('git').contains(document.activeElement)) focusGitView();
         }));
     }
 

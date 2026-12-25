@@ -11,13 +11,13 @@
     // found: the repositories of the workspace, shared by the reviews of all of them.
     function newGitReview(found) {
         return {
-            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
+            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, bare: false, files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
             operation: '', running: null, course: null, prepared: '', // git-operations.js
             read: 0, missed: false, // somebody wanted a look while a change was running
             moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
-            programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false, closed: '' }, // git-programs.js
+            programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }
@@ -132,6 +132,7 @@
         const code = GIT_MODEL.errorCode(error);
         review.read = Date.now();
         review.missing = code === 'git_not_installed';
+        review.bare = code === 'git_bare_repository';
         if (!error && result) takeGitPrograms(result);
         if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.

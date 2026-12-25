@@ -304,8 +304,9 @@ unter **Dateien** ein.
   auf keinem Server ist.
 - **Tags und Remotes** verwaltest du im selben Menü.
 - **Programme eines Projekts:** Ein Repository kann Git eigene Programme starten lassen. Code Studio zeigt dir ihre Befehle und startet sie zum
-  Anzeigen von Änderungen erst, wenn du sie erlaubst. Erlaube nur, was du kennst. Beim Vormerken, Wechseln und Committen startet Git sie
-  wie im Terminal auch ohne diese Erlaubnis.
+  Anzeigen von Änderungen erst, wenn du sie erlaubst. Erlaube nur, was du kennst. Bis dahin kann eine Datei geändert aussehen, obwohl sie es
+  nicht ist. Beim Vormerken, Wechseln und Committen startet Git sie wie im Terminal auch ohne diese Erlaubnis. Ändern sich die Befehle, fragt
+  Code Studio neu, aber nicht, wenn sich ein Skript ändert, das sie starten. Deine Antwort änderst du oben in der Quellcodeverwaltung.
 - **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
   zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 
