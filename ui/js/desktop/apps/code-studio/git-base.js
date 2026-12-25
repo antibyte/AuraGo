@@ -148,7 +148,8 @@
         state.gitBaseTurn = (state.gitBaseTurn || 0) + 1;
         state.openTabs.forEach(tab => { if (editorViewsOf(tab).length) loadGitBase(tab); });
     });
-    on('editor-mount', ({ tab }) => { loadGitBase(tab); });
+    // When a look at Git is due anyway, as after a file was made, that one asks.
+    on('editor-mount', ({ tab }) => { if (!gitRefreshIsDue()) loadGitBase(tab); });
 
     /* ---- Versions to compare ---- */
 

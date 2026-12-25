@@ -3,7 +3,7 @@
     //
     //   filter: { query, author, branch, path }   branch: '' all, GIT_HERE the one that is checked out, else its name
     //
-    // The server has no filter for another branch. Its commits are found here, by walking down from its label.
+    // The server follows a file on one branch only: without a name on the one that is checked out.
 
     const GIT_HISTORY_REST = 250; // milliseconds without a key before typing searches
     const GIT_HERE = 'HEAD';
@@ -15,33 +15,9 @@
     // With gaps between the commits there are no lines.
     function gitHistoryIsPlain(filter) { return !!(filter.query || filter.author || filter.path); }
 
-    function gitHistoryNamedBranch({ branch, path }) { return branch && branch !== GIT_HERE && !path ? branch : ''; }
-
-    function gitHistoryNeedsMembers(filter) { return gitHistoryIsPlain(filter) && !!gitHistoryNamedBranch(filter); }
-
-    // The server follows the history of a file on the current branch only.
     function gitHistoryQuery({ query, author, branch, path }) {
-        return { scope: path || branch === GIT_HERE ? 'head' : 'all', ...(query && { q: query }), ...(author && { author }), ...(path && { path }) };
-    }
-
-    // The commits of a branch, for a search that only means this one.
-    async function readGitBranchMembers(branch, ask, live) {
-        const members = new Set();
-        let frontier = null;
-        let answer = { more: true, next_skip: 0 };
-        try {
-            while (answer.more && !(frontier && !frontier.length && members.size)) {
-                const { next_skip: skip } = answer;
-                answer = await ask(() => apiClient.gitGraph({ scope: 'all', skip, limit: GIT_HISTORY_MOST }));
-                if (!live()) return members;
-                const { kept, frontier: left } = GIT_GRAPH.keepBranch(answer.commits, branch, frontier);
-                kept.forEach(commit => members.add(commit.hash));
-                frontier = left;
-            }
-        } catch (err) {
-            if (GIT_MODEL.errorCode(err) !== 'git_graph_end') throw err;
-        }
-        return members;
+        const named = branch && branch !== GIT_HERE;
+        return { ...(named ? { branch } : { scope: path || branch ? 'head' : 'all' }), ...(query && { q: query }), ...(author && { author }), ...(path && { path }) };
     }
 
     // What is looked for, in one line.
@@ -111,19 +87,17 @@
         const input = bar.querySelector('input');
         if (input !== document.activeElement && input.value !== filter.query) input.value = filter.query;
         bar.querySelector('[data-git-history-empty]').hidden = !input.value;
-        const showChoice = (name, label, value, set, reason) => {
+        const showChoice = (name, label, value, set) => {
             const button = bar.querySelector(`[data-git-history-${name}]`);
             setText(button.querySelector('span'), value);
             button.classList.toggle('is-set', set);
-            button.disabled = !!reason;
-            setAttribute(button, 'title', reason || (set ? `${label}: ${value}` : label));
+            setAttribute(button, 'title', set ? `${label}: ${value}` : label);
             setAttribute(button, 'aria-label', `${label}: ${value}`);
         };
         showChoice('author', tr('codeStudio.gitHistoryAuthor', 'Author'), filter.author || tr('codeStudio.gitHistoryAnyAuthor', 'All authors'), !!filter.author);
-        const { path } = filter;
-        const here = path || filter.branch === GIT_HERE;
-        showChoice('branch', tr('codeStudio.gitHistoryBranch', 'Branch'), here ? state.gitBranch || GIT_HERE : filter.branch || tr('codeStudio.gitHistoryAllBranches', 'All branches'), !!filter.branch && !path,
-            path ? tr('codeStudio.gitHistoryPathBranch', 'The history of a file is that of the current branch') : '');
+        const { path, branch } = filter;
+        const here = branch === GIT_HERE || (!!path && !branch);
+        showChoice('branch', tr('codeStudio.gitHistoryBranch', 'Branch'), here ? state.gitBranch || GIT_HERE : branch || tr('codeStudio.gitHistoryAllBranches', 'All branches'), !!branch);
         const chip = bar.querySelector('[data-git-history-file]');
         chip.hidden = !path;
         if (chip.dataset.path === path) return;
@@ -219,20 +193,17 @@
             if (gitOwnerLive(target, review)) runWithInstance(target, () => flashStatus(errorText(err), 5000));
             return;
         }
-        if (gitOwnerLive(target, review) && button.isConnected) runWithInstance(target, () => openMenu(button, gitHistoryBranchItems(result.branches || []), { label: tr('codeStudio.gitHistoryBranch', 'Branch') }));
+        if (gitOwnerLive(target, review) && button.isConnected) runWithInstance(target, () => openMenu(button, gitHistoryBranchItems(gitBranchNames(result)), { label: tr('codeStudio.gitHistoryBranch', 'Branch') }));
     }
 
-    function gitHistoryBranchItems(branches) {
-        const { branch } = state.gitReview.history.filter;
-        const names = branches.map(name => String(name || '').trim().replace(/^\+ /, '')).filter(name => name && !name.startsWith('(') && !name.includes(' -> '));
-        const local = names.filter(name => !name.startsWith('remotes/'));
-        const remote = names.filter(name => name.startsWith('remotes/') && !name.endsWith('/HEAD')).map(name => name.slice('remotes/'.length));
+    function gitHistoryBranchItems({ local, elsewhere, remote }) {
+        const { branch, path } = state.gitReview.history.filter;
         const radio = (label, value) => ({ label, type: 'radio', checked: branch === value, run: () => setGitHistoryFilter({ branch: value }) });
         const here = state.gitBranch ? tr('codeStudio.gitHistoryHere', 'Only {{branch}}, the current one', { branch: state.gitBranch }) : tr('codeStudio.gitHistoryHead', 'Only what is checked out');
         return [
-            radio(tr('codeStudio.gitHistoryAllBranches', 'All branches'), ''), radio(here, GIT_HERE),
+            ...(path ? [radio(here, '')] : [radio(tr('codeStudio.gitHistoryAllBranches', 'All branches'), ''), radio(here, GIT_HERE)]),
             { type: 'separator' },
-            ...local.filter(name => name !== state.gitBranch).map(name => radio(name, name)),
+            ...[...local, ...elsewhere].filter(name => name !== state.gitBranch).map(name => radio(name, name)),
             remote.length > 0 && { label: tr('codeStudio.gitHistoryServers', 'On the server'), icon: 'remote', items: remote.map(name => radio(name, name)) }
         ].filter(Boolean);
     }

@@ -129,26 +129,28 @@
 
     /* ---- In the Git view ---- */
 
-    // The last section of the Git view. Called each time the view draws; the place is hidden until it gets something.
+    // The last section of the Git view, below the stashes. It is hidden while there is nothing to prepare.
+    function buildPullRequestSection(host) {
+        const { element, body } = gitSection(host, 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
+        element.querySelector('.cs-count').remove();
+        element.hidden = true;
+        const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
+        button.dataset.pullPrepare = '';
+        button.append(document.createElement('span'));
+        const place = document.createElement('div');
+        place.className = 'cs-git-pull';
+        place.dataset.gitPullRequest = '';
+        place.append(button);
+        body.append(place);
+    }
+
+    // Called each time the view draws.
     function drawPullRequestSection(place) {
         if (!place) return;
         const draft = state.gitBranch ? pullDraft(state.gitRepository, state.gitBranch) : null;
         const { tracking } = state.gitReview;
         const remotes = tracking && tracking.remotes || [];
         const wanted = !!draft && (!!draft.text || !!draft.job || !!draft.trouble || (state.gitLog.length > 0 && remotes.length > 0 && !TRUNKS.includes(state.gitBranch)));
-        if (!place.firstChild) {
-            if (!wanted) return;
-            const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
-            button.dataset.pullPrepare = '';
-            button.append(document.createElement('span'));
-            place.className = 'cs-git-pull';
-            place.append(button);
-            // Below the lists, with a head that folds it like theirs.
-            const { element, body } = gitSection(shellPart('[data-git-lists]'), 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
-            element.querySelector('.cs-count').remove();
-            body.append(place);
-            place.hidden = false;
-        }
         place.closest('[data-git-section]').hidden = !wanted;
         if (!wanted) return;
         const button = place.firstElementChild;

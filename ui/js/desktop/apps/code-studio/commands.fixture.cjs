@@ -49,7 +49,7 @@ function loadCommands(language, env) {
         stopLabel: () => 'Stop',
         notAvailable: () => 'not yet',
         gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing',
-        gitAmendReason: () => 'published', gitUndoReason: () => 'published'
+        gitAmendReason: () => 'published', gitUndoReason: () => 'published', gitContinueReason: () => 'nothing waits', gitStartReason: () => 'a merge waits', gitChosenReason: () => 'choose one'
     };
     vm.runInNewContext(read('commands.js') + '\n' + OTHERS + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
     return {

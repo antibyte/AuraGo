@@ -236,6 +236,44 @@
         ];
     }
 
+    // For several chosen commits: the context menu and the button in the head of the dock.
+    function gitManyCommitsMenu() {
+        const commits = gitChosenCommits();
+        return [
+            ...gitRepeatItems(commits),
+            { type: 'separator' },
+            { label: tr('codeStudio.gitCopyHashes', 'Copy hashes'), icon: 'hash', run: () => copyTextToClipboard(commits.map(commit => commit.hash).join('\n')) },
+            { label: tr('codeStudio.gitChooseNone', 'Choose none'), icon: 'close', run: () => { state.gitHistoryList.clearSelection(); focusGitHistory(); } }
+        ];
+    }
+
+    function gitRepeatItems(commits) {
+        const reason = gitBlockedReason() || gitStartReason();
+        const locked = { disabled: !!reason, reason };
+        const head = state.gitLog[0] && state.gitLog[0].hash;
+        const many = commits.length > 1;
+        const count = formatNumber(commits.length);
+        return [
+            // What was done last would only be done twice.
+            (many || commits[0].hash !== head) && {
+                label: many ? tr('codeStudio.gitPickMany', 'Cherry-pick {{count}} commits…', { count }) : tr('codeStudio.gitPickOne', 'Cherry-pick this commit…'), icon: 'cherry-pick', ...locked, run: () => repeatGitCommits('cherry-pick', commits)
+            },
+            { label: many ? tr('codeStudio.gitRevertMany', 'Revert {{count}} commits…', { count }) : tr('codeStudio.gitRevertOne', 'Revert this commit…'), icon: 'revert', ...locked, run: () => repeatGitCommits('revert', commits) }
+        ].filter(Boolean);
+    }
+
+    // The branch of a commit when it has one, else the commit itself. A tag can have the name of a branch, so it is only shown.
+    function gitJoinCommitItems(commit, labels) {
+        const reason = gitBlockedReason() || gitStartReason();
+        const here = gitHereName();
+        const label = labels.find(({ kind, current }) => kind === 'branch' && !current) || labels.find(({ kind }) => kind === 'remote');
+        const name = label ? label.name : commit.hash.slice(0, 7);
+        const item = (kind, text) => ({ label: text, icon: kind, disabled: !!reason, reason, run: () => joinGitBranch(kind, label ? name : commit.hash, { name, hash: commit.hash }) });
+        return [
+            item('merge', tr('codeStudio.gitMergeThis', 'Merge {{name}} into {{branch}}…', { name, branch: here })), item('rebase', tr('codeStudio.gitRebaseThis', 'Rebase {{branch}} onto {{name}}…', { name, branch: here }))
+        ];
+    }
+
     // Also behind the button "more" of the details.
     function gitCommitMenu(commit, { details = false } = {}) {
         const reason = gitBlockedReason();
@@ -256,7 +294,10 @@
             { label: tr('codeStudio.gitBranchHere', 'Create a branch here…'), icon: 'branch-new', ...locked, run: () => createGitBranch(hash) },
             { label: tr('codeStudio.gitTagHere', 'Create a tag here…'), icon: 'tag', ...locked, run: () => createGitTag(commit) },
             ...tags.slice(0, 6).map(name => ({ label: tr('codeStudio.gitLabelTag', 'Tag {{name}}', { name }), icon: 'tag', items: gitTagItems(name) })),
-            ...(current ? [{ type: 'separator' }, ...gitMenu(['git-amend', 'git-undo-commit'])] : []),
+            { type: 'separator' },
+            ...gitRepeatItems([commit]),
+            ...(current ? gitMenu(['git-amend', 'git-undo-commit']) : gitJoinCommitItems(commit, labels)),
+            !details && gitChooseItem(hash),
             { type: 'separator' },
             { label: tr('codeStudio.gitCopyHash', 'Copy hash'), icon: 'hash', run: () => copyTextToClipboard(hash) },
             { label: tr('codeStudio.gitCopySubject', 'Copy message'), icon: 'copy', run: () => copyTextToClipboard(commit.body ? `${commit.subject}\n\n${commit.body}` : commit.subject) },
@@ -265,33 +306,32 @@
         ].filter(Boolean);
     }
 
+    // The other way to choose several: one after the other, without Ctrl or Shift.
+    function gitChooseItem(hash) {
+        const list = state.gitHistoryList;
+        const at = list ? list.items.indexOf(hash) : -1;
+        if (at < 0) return null;
+        const item = list.items.at(at);
+        return list.isChosen(item) ? { label: tr('codeStudio.gitUnchoose', 'Take out of the selection'), icon: 'close', run: () => list.toggle(item) }
+            : { label: tr('codeStudio.gitChoose', 'Add to the selection'), icon: 'check', run: () => list.toggle(item) };
+    }
+
     // An older version of all files. No branch is checked out then, and the way back is offered at once.
     async function checkoutGitCommit(commit) {
-        if (gitBlockedReason() || gitNeedsSave(null, () => checkoutGitCommit(commit))) return false;
+        const again = () => checkoutGitCommit(commit);
+        if (gitBlockedReason() || gitNeedsSave(null, again)) return false;
         const target = state;
         const review = target.gitReview;
-        const before = target.gitBranch;
-        const short = commit.hash.slice(0, 7);
-        let refused = false;
-        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), () => gitCommand(['switch', '--detach', commit.hash]).catch(err => {
-            if (!/overwritten by (checkout|merge)/i.test(String(err.message))) throw err;
-            refused = true;
-        }), null, { files: true });
-        if (!gitOwnerLive(target, review)) return done;
-        runWithInstance(target, () => {
-            if (refused) {
-                showGitNote({
-                    tone: 'warning', text: tr('codeStudio.gitSwitchBlocked', 'Your open changes do not fit {{name}}', { name: short }), detail: tr('codeStudio.gitSwitchBlockedHint', 'Put them aside, then switch. You find them under Stashes.'),
-                    actions: [{ id: 'stash', icon: 'stash', label: tr('codeStudio.gitStashPut', 'Stash changes'), write: true, run: () => saveGitStash() }]
-                });
-            } else if (done) {
-                showNotice({
-                    tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: short }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
-                    actions: before ? [{ id: 'back', icon: 'branch-switch', label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: before }), run: () => changeGitBranch(before, 'switch') }] : []
-                });
-            }
-        });
-        return done && !refused;
+        let before = null;
+        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, { files: true, again });
+        if (!done || !gitOwnerLive(target, review)) return done;
+        const { previous, previous_branch: branch } = before;
+        const back = { label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: branch || String(previous || '').slice(0, 7) }), icon: 'branch-switch' };
+        runWithInstance(target, () => showNotice({
+            tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: commit.hash.slice(0, 7) }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
+            actions: branch ? [{ id: 'back', ...back, run: () => changeGitBranch(branch, 'switch') }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => checkoutGitCommit({ hash: previous }) }] : []
+        }));
+        return true;
     }
 
     /* ---- Dates ---- */

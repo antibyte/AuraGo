@@ -286,15 +286,15 @@
 
     function tabIsSeen(tab) { return tabIsShown(tab) || tabIsCompared(tab); }
 
-    async function checkListedTabs(target, wanted) {
+    // since: the tree may have read a folder after this moment, then its answer counts here, too.
+    async function checkListedTabs(target, wanted, since = Infinity) {
         const tabs = wanted.filter(tab => tab.stamp && !tab.pendingSave && !tab.pathMutation);
         const folders = new Set(tabs.map(tab => parentPath(tab.path)));
         tabs.forEach(tab => { tab.checkedAt = Date.now(); });
         for (const folder of folders) {
-            let entries;
+            let entries = runWithInstance(target, () => (fileTree().readAt.get(folder) >= since ? state.treeCache[folder] : null));
             try {
-                const answer = await runAsyncStep(target, () => apiClient.files(folder));
-                entries = answer && answer.files;
+                if (!entries) entries = (await runAsyncStep(target, () => apiClient.files(folder))).files;
             } catch (_) {
                 continue;
             }
@@ -321,18 +321,21 @@
             return;
         }
         tabs.filter(tabIsSeen).forEach(read);
-        checkListedTabs(target, tabs.filter(tab => !tabIsSeen(tab)));
+        const since = Date.now();
+        const here = sameWorkspace(target);
+        treeIsRead().then(() => { if (here()) runWithInstance(target, () => checkListedTabs(target, state.openTabs.filter(tab => isSourceTab(tab) && !tabIsSeen(tab)), since)); });
     }
 
-    // In every window with the workspace.
-    function lookAgainEverywhere(workspaceId, paths, except = null) {
-        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => runWithInstance(instance, () => lookAgain(paths)));
-    }
+    // A tab whose file was deleted here has its message already.
+    const tabKnowsItsFileIsGone = (tab, path) => !!tab.conflict && tab.conflict.kind === 'deleted' && FILE_MOVES.isWithin(tab.path, path);
 
-    on('files-changed', ({ paths }) => lookAgain(paths));
+    on('files-changed', (change, instance) => {
+        const paths = textsToRead(change);
+        lookAgain(paths && paths.filter(path => !change.gone.includes(path) || !instance.openTabs.some(tab => tabKnowsItsFileIsGone(tab, path))));
+    });
 
-    // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, [path], instance));
+    // For the other windows a file that was saved here is one that something else has written.
+    on('file-save', ({ path }, instance) => windowsOnWorkspace(instance.workspaceId).filter(other => other !== instance).forEach(other => filesChangedOnDisk([path], { only: other })));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;

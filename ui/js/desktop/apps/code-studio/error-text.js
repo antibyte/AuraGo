@@ -102,6 +102,12 @@
         git_filtered_file: () => tr('codeStudio.errorGitFiltered', 'Git converts this file (for example with LFS). Only the whole of it can be staged.'),
         git_blob_unreadable: () => tr('codeStudio.errorGitBroken', 'Git cannot read this version. The repository may be damaged.'),
         git_output_too_large: () => tr('codeStudio.errorGitTooMuch', 'The answer of Git is too large to show.'),
+        git_parent_required: () => tr('codeStudio.errorGitParent', 'This commit has joined two lines. Choose which of them is meant.'),
+        git_unrelated_histories: () => tr('codeStudio.errorGitUnrelated', 'The two have no commit in common, so Git does not join them.'),
+        git_hook_refused: () => tr('codeStudio.errorGitHook', 'A hook of this repository has refused it.'),
+        git_operation_missing: () => tr('codeStudio.errorGitNoOperation', 'Nothing is waiting any more. Check the refreshed list.'),
+        git_remote_missing: () => tr('codeStudio.errorGitWhichRemote', 'It is not clear which server is meant. Set one for this branch first.'),
+        git_graph_end: () => tr('codeStudio.errorGitGraphEnd', 'The list of commits ends here.'),
         git_ref_not_found: () => tr('codeStudio.errorGitRef', 'This branch, tag or commit does not exist any more.'),
         git_invalid_ref: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
         git_detached_head: () => tr('codeStudio.errorGitDetached', 'No branch is checked out. Switch to a branch first.'),
@@ -116,6 +122,14 @@
         git_remote_tag_exists: () => tr('codeStudio.errorGitTagRemote', 'The server already has another tag with this name.'),
         git_tag_not_found: () => tr('codeStudio.errorGitTagGone', 'This tag does not exist any more.'),
         git_tag_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_history_incomplete: () => tr('codeStudio.gitHistoryCutOff', 'The older commits of this repository were not downloaded, and this needs them. Get all commits first.'),
+        git_bare_repository: () => tr('codeStudio.gitBareRepository', 'This folder is a repository without files of its own. Code Studio does not open it.'),
+        git_files_elsewhere: () => tr('codeStudio.gitFilesElsewhere', 'The settings of this repository say that its files are in another folder. Code Studio does not open it.'),
+        git_operation_damaged: () => tr('codeStudio.gitOperationDamaged', "Git's notes about this operation are damaged. End it in the terminal."),
+        git_programs_changed: () => tr('codeStudio.gitProgramsChanged', 'The programs of this repository have changed in the meantime. Look at them again.'),
+        git_programs_hidden: () => tr('codeStudio.gitProgramsHidden', 'These programs cannot be shown completely, so you cannot allow them here. Put the settings that you trust into your own Git settings.'),
+        git_programs_blocked: () => tr('codeStudio.gitProgramsBlocked', 'Git cannot show this without a program that the repository names. Allow its programs first, or remove the setting.'),
+        copy_failed: err => (err.body && err.body.left && err.body.left.length ? tr('codeStudio.nothingCopied', 'Nothing was copied') : tr('codeStudio.errorCopy', 'The copy could not be made. Nothing is left of it.')),
         git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
         git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
         git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
@@ -205,7 +219,13 @@
     // The kinds that document-model.js reads from an answer without a code.
     const ERROR_KINDS = ['offline', 'signed-out', 'locked', 'access', 'denied', 'disk-full'];
 
+    // may_have_changed: the work was ended in the middle, for example because a setting was changed.
     function errorText(err) {
+        const text = errorReason(err);
+        return err && err.body && err.body.may_have_changed ? `${text} ${tr('codeStudio.mayHaveChanged', 'Some of it can have happened already. Look at the files before you try again.')}` : text;
+    }
+
+    function errorReason(err) {
         const code = GIT_MODEL.errorCode(err);
         const kind = DOC.saveErrorKind(err);
         const status = Number(err && err.status) || 0;

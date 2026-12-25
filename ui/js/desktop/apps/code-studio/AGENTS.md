@@ -29,8 +29,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `commands.js`, `command-words.js`, `shortcut-keys.js`, `shortcuts.js`, `shortcut-sheet.js` - Command registry and menus, other
   words for commands, key model, key handling and the overview of all shortcuts with its search.
 - `palette-model.js`, `command-palette-sources.js`, `command-palette.js` - Ranking and prefixes without DOM, what the command
-  search finds, and its window. `project-index-model.js` and `project-index.js` own the list of files and the search for symbols
-  in the project.
+  search finds, and its window. `palette-query-model.js` reads what was typed and merges late results. `project-index.js` owns the
+  list of files and `project-index-model.js` the search for symbols.
 - `row-list.js`, `undo-notice.js`, `undo-model.js` - Long lists, notices, the way back after discarding, deleting and replacing.
 - `documents.js` - Files in the tabs: open, restore, save queue, close, rename. `document-model.js` has the rules without DOM,
   `document-files.js` reads, saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be read or
@@ -64,8 +64,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
   `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
   the name field, the filter, dragging, the menus, and the strip for work on many files.
-- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete, download;
-  what arrives in a folder and the question about taken names; moving; their rules without DOM; files from the computer.
+- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-copies.js`, `tree-clipboard.js`, `file-move-model.js`,
+  `file-uploads.js` - New, rename, delete, download; what arrives in a folder and the question about taken names; moving; copying
+  and its way back; cut, copy, paste; their rules without DOM; files from the computer.
 - `outline.js`, `timeline.js`, `timeline-model.js`, `timeline-versions.js` - Symbols of the open file; its commits and versions in
   one list; reading, comparing, restoring and deleting versions, their commands and the settings of the local history.
 - `kept-text.js` - The one place that says why the local history kept no copy (`keptReasonText(reason)` for
@@ -83,7 +84,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   the list of each workspace, shared by view and start page; the view with its chips, filter and commands.
 - `git.js` - Source control view: frame, notes and locks; its head comment names the duty of every `git-*.js` part.
   `git-repository.js` owns the state, the repositories and the one way to change something (`gitMutation`), `git-model.js` the
-  rules without DOM.
+  rules without DOM. `git-note-files.js` writes the messages that name files, `git-programs.js` asks about programs of a repository.
+- `git-operation-model.js`, `git-operation-start.js`, `git-operations.js` - Merge, rebase, cherry-pick and revert: rules without
+  DOM; the question before and the sentence after; going on, leaving a commit out, giving up.
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
   rules without DOM, HEAD and index of an open file, the bars, the old lines, and staging one change.
 - `git-blame.js`, `blame-line.js` - Who wrote a line: the gutter, the text behind the line of the caret, the card.
@@ -109,7 +112,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   Aura: events to a turn, limits of what goes along, connection, safe text and code blocks, questions, the drawn conversation, chips,
   field with drafts and ready-made tasks, the list behind "@", code to take over, conversations, sending and stopping, the view.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
-  limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
+  limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` has the event
+  `files-changed` and hears what others write to the disk.
 - `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
   through it before somebody agrees to it. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
@@ -201,10 +205,12 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   a file only when the tab has no text yet. An SVG with a draft comes back as text (`readWithDraft`). The page beside a text holds nothing of its
   own: it goes without a question, stays while the text stays, and a file has one at most. Verify
   `ui/code_studio_views_keep_text_browser_test.go`.
-- Whoever writes a file past its tab says so: a part of the page with `lookAgainEverywhere(workspaceId, paths)`, news from outside with
-  `filesChangedOnDisk(paths, { gone })`. Both end in the event `files-changed` (`{ paths, gone }`, no `paths` = many), which every window
-  on the workspace gets once; tabs, tree, search, tasks, index, Git and language servers each listen for themselves. One change is read
-  once for all windows. Only `file-watch.js` listens to the events of the server. Verify `TestCodeStudioFilesWrittenElsewhereBrowser`.
+- Whoever lets the server write files calls `filesChangedOnDisk(paths, { gone, followed, head })` once for the whole action, and
+  nothing else. Every window on the workspace gets the event `files-changed` (no `paths` = many, `followed` = the page has moved
+  along, `head` = other commits may be checked out); tabs, tree, search, tasks, projects, index, Git and language servers each
+  listen for themselves, so nothing is asked twice. Only `file-watch.js` listens to the events of the server. Verify
+  `TestCodeStudioOneRequestForAChangeBrowser` (it counts the requests of each action) and
+  `TestCodeStudioFilesWrittenElsewhereBrowser`.
 - Files that come from the desktop belong to this computer. The desktop asks `showsThisComputer(windowId)` before it takes a
   window for a file. A window with an SSH folder hands a dropped file on, another or a new window opens it (`desktop-files.js`).
   In a window that starts, files keep their order and wait for `tabsKnown`, not for the text of every tab (`desktop-files.test.cjs`).
@@ -245,11 +251,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `:` line, none for everything. The prefix is part of the text; chips and shortcuts only set it. Late results never move
   the chosen row or a row above it (`mergeGroups`); a new letter sorts anew. An empty result names the next step.
 - Ranking lives in `palette-model.js` (pure). Before changing a weight add the input and the expected first hit to
-  `palette-model.test.cjs`; 20,000 files stay below 50 ms per key.
-- `project-index.js` keeps one list of files per workspace, shared by its windows: one script through
-  `POST /api/code-studio/exec` (`indexScript`, POSIX sh, works without Git), or the folders through `GET /files` where
-  no command may run. `projectFiles()` hands it out. A cut-off list says so in the palette. Test fixtures recognise the
-  script by `codeStudioIndexMarker` and do not count it as a command somebody ran.
+  `palette-model.test.cjs`. From 10,000 files on `searchLongList()` works in slices; until the answer is there the old rows stay, and
+  Enter counts for what arrives (`palette.enter`).
+- `project-index.js` keeps one list of files per workspace, shared by its windows, from `GET /files/list` (also on a read-only
+  desktop). The answer comes in lines: the first list can be searched while it grows, a later one takes its place when it is whole.
+  Whoever goes through all names does it in slices (`workInPieces()`, `nameFinder()` of the tree) and once for each list, so 200,000
+  names hold up no frame. A list that is cut off or has unreadable folders says so in the palette. `projectFiles()` hands it out.
+- For a thing with a route nobody runs a shell command. `POST /exec` is left where a program of the project runs or no route exists:
+  formatters (`format.js`), checks (`problems.js`), and the files that differ between two branches (`lsp-workspace.js`).
 - The command palette captures its originating window and uses `CodeStudioApp.command(name, args, windowId)`; never dispatch
   synthetic keys or click hidden buttons from the palette. Palette and shortcut overlays close with their owner; closing another
   window must leave them intact. Dialogs trap keyboard focus and restore it on close.
@@ -350,6 +359,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     question, which names unsaved text of that file in every window (`unsavedTexts`). What was replaced is named by the answer
     that replaced it. Folders are never merged. What was replaced or deleted comes back through the local history, a move
     through the way back.
+  - A copy is one request for each entry (`POST /file/copy`); the server makes it whole or not at all. The names in its answer that
+    are `missing`, `changed`, `skipped` or `left` are said. Undo deletes a copy only while size and time of every file in it are as
+    they were, else it stays and is named. The clipboard of the tree belongs to the page, not to the system, and is good for one
+    workspace. After pasting the new row has the focus. Verify `TestCodeStudioCopyFilesBrowser`.
   - Every action keeps `requestsOf(target)`: when the workspace changes in the middle it stops and says how far it came
     (`keepUndo` or `showNotice`). Reasons of a failure go through `errorText`, never as raw browser text.
   - `readTreeFolder` is the only reader of a listing (`treeCache`); the newest request of a folder wins. Changing
@@ -444,7 +457,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 - `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer lists only hold the rows near the window;
   an update keeps scroll position, focus and selection. All rows of a list have one height. Instead of an array it takes `{
-  length, at, indexOf }` for a list that never has all rows at once. A new element costs about 0.15 ms of style work on the whole
+  length, at, indexOf }` for a list that never has all rows at once. With `select` several rows can be chosen, with mouse, keyboard and
+  from the menu. A new element costs about 0.15 ms of style work on the whole
   desktop, so long lists use their elements again: `reuse` for rows that are all built alike (scrolling only changes their texts),
   `kind` for rows of different build (a row that leaves becomes the one of the same kind that comes in its place, as with every
   key in a filter). `inFlow` is how many rows a list may have before it leaves out what nobody sees: small for rows that change often.
@@ -499,7 +513,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   step of their own before the editors are built.
 - Verify `node --test ui/js/desktop/apps/code-studio/diff-model.test.cjs`, `TestCodeStudioDiffEditingBrowser`,
   `TestCodeStudioDiffActionsBrowser` and `TestCodeStudioDiffHistoryBrowser`.
-- Git status refreshes after startup and successful mutations, coalesced at 200 ms. Verify
+- Git status refreshes after startup and changes, coalesced at 200 ms. A wish that comes while a change runs is kept
+  (`review.missed`) and answered after it. Verify
   `TestDesktopCodeStudioDiffTabPreservesSource`, `TestDesktopCodeStudioLivePolicyAndDrafts`, `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
   `TestDesktopCodeStudioRenderCostAndWindowWidth`.
 - "One change" is an entry of `tabChanges(tab)` for the bars, the old lines, staging and comparisons. Compare texts with
@@ -510,6 +525,22 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   order mark and a missing last line break stay as in the index. Discarding a change is one edit that undo takes back; it never
   writes the file. HEAD and index come from `git-base.js`, which reads them again after each look at Git. Verify
   `change-model.test.cjs`, `change-git.test.cjs` (the second one asks a real Git) and `TestCodeStudioChangesBrowser`.
+- A merge, rebase, cherry-pick or revert begins with a sentence that says what will happen and to which commits, and the `hash` that
+  was meant; `POST /git/operation` does one commit in one request, so `review.course` holds what is still to come (100 at most) and
+  outlives conflicts. Going on with an own message is an ordinary commit. Giving up says what goes, and is refused while something
+  would go that nobody keeps. The way back afterwards is `git reset --keep`, written into the terminal and not run: there is no
+  route for it.
+- What Git refuses is a message with a way on: files that lie in the way (`git_would_overwrite`), marks of a conflict that would be
+  committed (`git_conflict_markers`, "as it is" sends `as_is`), a history that is cut off. `showGitError(err, { again, asIs, givesUp
+  })` is the one place for it; every refusal names its files as buttons. Verify `git-operation-model.test.cjs`,
+  `TestCodeStudioGitOperationsBrowser` and `TestCodeStudioGitRefusalsBrowser`.
+- Programs from the settings of a repository run for looking only after the user has seen the commands and allowed exactly these
+  (`programs_id`). A card in the Git view asks, a line stays after the answer. Its texts promise nothing about the content of a script,
+  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused. `kind: 'path'` is a
+  file with more settings and not a command; the permission holds for it whatever it will say.
+- `review.shut` says that Git shows nothing of a repository: `programs` (`programs_blocked`, the card is then the whole view), `bare` or
+  `elsewhere` (`git_files_elsewhere`). `state.gitIsRepo` is null then and nothing is listed, because an empty list would read as "no
+  changes"; `gitWhy()` gives the reason to every grey command.
 - Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
   one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
   `conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.
@@ -534,7 +565,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   fails without a readable problem is not called clean and leads to the output. A check that ends after the window has left its
   workspace reports nothing. Verify `TestCodeStudioProblemsAndOutputBrowser` and `problems-model.test.cjs`.
 - Language server sockets: `lsp-status.js` maps every close code. After 4401 (signed out) and 4403 (not allowed) nothing connects
-  again by itself, after 1012 (new settings) once. The status bar shows the reason.
+  again by itself, after 1012 (new settings) once. While the container is away a server waits for it and never starts it; a click on
+  its status item does. The status bar shows the reason.
 - What nobody asked for (symbols, hints, numbers) never shows an error: when a server is missing, slow or fails, the scan goes
   on and what may be wrong disappears. What somebody asked for always answers: a jump, a list, or one sentence.
   - Who asks for symbols reads `symbolsOfTab(tab)`; what only stands there (outline, crumbs, rows) reads `shownSymbols(tab)`, null while a

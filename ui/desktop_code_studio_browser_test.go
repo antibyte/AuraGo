@@ -77,9 +77,6 @@ func (b *codeStudioFixtureBackend) setDraftsKey(which string) {
 	b.draftsKey = which
 }
 
-// The first line of the script in project-index-model.js that lists the files.
-const codeStudioIndexMarker = "aurago code-studio file index"
-
 func newCodeStudioFixtureBackend() *codeStudioFixtureBackend {
 	return &codeStudioFixtureBackend{
 		files: map[string]string{
@@ -132,6 +129,21 @@ func (b *codeStudioFixtureBackend) list(dir string) []map[string]interface{} {
 	return entries
 }
 
+// writeCodeStudioFileList answers GET /files/list as the server does: the names in pieces, one
+// object in a line, and the line that says that these were all.
+func writeCodeStudioFileList(w http.ResponseWriter, names []string) {
+	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+	lines := json.NewEncoder(w)
+	for at := 0; at < len(names); at += 4 {
+		_ = lines.Encode(map[string]interface{}{"paths": names[at:min(at+4, len(names))]})
+		if flusher, ok := w.(http.Flusher); ok {
+			flusher.Flush()
+		}
+	}
+	_ = lines.Encode(map[string]interface{}{"status": "ok", "path": "/workspace", "count": len(names), "complete": true, "repositories": []string{""},
+		"unreadable": map[string]interface{}{"count": 0, "paths": []string{}}, "invalid_names": 0})
+}
+
 func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 	writeJSON := func(w http.ResponseWriter, v interface{}) {
 		w.Header().Set("Content-Type", "application/json")
@@ -165,6 +177,16 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, map[string]interface{}{"status": "ok", "path": dir, "files": b.list(dir)})
+	})
+	mux.HandleFunc("/api/code-studio/files/list", func(w http.ResponseWriter, r *http.Request) {
+		b.mu.Lock()
+		names := []string{}
+		for path := range b.files {
+			names = append(names, strings.TrimPrefix(path, "/workspace/"))
+		}
+		b.mu.Unlock()
+		sort.Strings(names)
+		writeCodeStudioFileList(w, names)
 	})
 	mux.HandleFunc("/api/code-studio/file", func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
@@ -224,16 +246,6 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 		defer b.mu.Unlock()
 		var body struct{ Command string }
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		// The list of files is read in the background. It is no command that somebody ran.
-		if strings.Contains(body.Command, codeStudioIndexMarker) {
-			names := []string{}
-			for path := range b.files {
-				names = append(names, "./"+strings.TrimPrefix(path, "/workspace/"))
-			}
-			sort.Strings(names)
-			writeJSON(w, map[string]interface{}{"status": "ok", "output": "//index 1\n//in .\n" + strings.Join(names, "\n") + "\n//end\n", "exit_code": 0})
-			return
-		}
 		b.execs = append(b.execs, body.Command)
 		output := "hello from code studio\n"
 		for prefix, canned := range b.execOutputs {

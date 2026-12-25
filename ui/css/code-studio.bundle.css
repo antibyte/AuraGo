@@ -1793,9 +1793,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tree-item.is-chosen,
 .cs-tree-item.is-chosen:hover { background: var(--cs-accent-soft); color: var(--cs-text); }
 .cs-tree-item.is-menu:not(.active, .is-chosen) { background: var(--cs-hover); }
-.cs-tree-item.is-cut > .cs-tree-twisty,
-.cs-tree-item.is-cut > .cs-tree-badge,
-.cs-tree-item.is-cut > .cs-file-name { opacity: 0.45; }
 
 /* Unsaved, as in its tab. */
 .cs-tree-item.is-modified > .cs-file-name { display: flex; align-items: center; gap: 6px; }
@@ -1809,6 +1806,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
 .cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
 .cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
+
+/* Cut, until it is pasted: a dashed frame, and everything in it steps back. */
+.cs-tree-rows > .cs-tree-item.is-cut > .cs-file-name { color: var(--cs-soft); }
+.cs-tree-item.is-cut > .cs-tree-twisty,
+.cs-tree-item.is-cut > .cs-tree-badge { opacity: 0.45; }
+.cs-tree-item.is-cut-top { outline: 1px dashed var(--cs-soft); outline-offset: -2px; }
 
 /* What can be done with the row, in the place of the Git letter while the pointer or the keyboard is on it. Not displayed
    and not only invisible: the browser then leaves the buttons out when it works out the styles of a long list. */
@@ -1909,6 +1912,26 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-tree-drag > span:last-child { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+
+/* What a drop would do, beside the pointer. */
+.cs-drop-word {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    max-width: min(300px, calc(100% - 16px));
+    padding: 4px 9px;
+    border: 1px solid var(--cs-line);
+    border-radius: var(--cs-radius-control);
+    background: var(--cs-raise-2);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    font: 500 var(--cs-ui-small)/1.35 var(--cs-ui-font);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+.cs-drop-word.is-refused { color: var(--cs-soft); }
 
 /* ---- Below the rows ------------------------------------------------------------------------------------------------- */
 
@@ -2024,8 +2047,23 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-notice-icon { display: grid; flex: none; align-self: flex-start; margin-top: 1px; }
-.cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; margin-right: 6px; overflow-wrap: anywhere; }
+.cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; max-height: 40vh; margin-right: 6px; overflow-y: auto; overflow-wrap: anywhere; }
 .cs-notice-text > small { color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+
+.cs-notice-actions { display: flex; flex: none; flex-wrap: wrap; gap: 6px; min-width: 0; }
+
+/* Three buttons, or two in a narrow window, would leave the text no room: they stand below it. */
+.cs-notice[data-actions="many"] { flex-wrap: wrap; }
+.cs-notice[data-actions="many"] > .cs-iconbtn { align-self: flex-start; }
+.cs-notice[data-actions="many"] > .cs-notice-actions { flex: 1 0 100%; order: 1; box-sizing: border-box; padding: 0 6px 6px 0; }
+.cs-notice[data-actions="many"] > .cs-notice-icon ~ .cs-notice-actions { padding-left: 24px; }
+
+@container code-studio (width < 640px) {
+    .cs-notice[data-actions="two"] { flex-wrap: wrap; }
+    .cs-notice[data-actions="two"] > .cs-iconbtn { align-self: flex-start; }
+    .cs-notice[data-actions="two"] > .cs-notice-actions { flex: 1 0 100%; order: 1; box-sizing: border-box; padding: 0 6px 6px 0; }
+    .cs-notice[data-actions="two"] > .cs-notice-icon ~ .cs-notice-actions { padding-left: 24px; }
+}
 
 @keyframes cs-notice-in {
     from { opacity: 0; transform: translateY(8px); }
@@ -2255,9 +2293,13 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git { container: git-panel / inline-size; display: flex; flex-direction: column; }
 .cs-git [hidden] { display: none; }
 .cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.cs-git-top { flex: none; }
+.cs-git-top { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+.cs-git-top > * { flex: none; }
+/* In a low window the messages scroll, so that the commit and the start of the list stay in sight. */
+.cs-git-top > .cs-git-notes { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
+.cs-git-page.is-card { padding-top: 0; }
 
 /* The desktop and some themes draw the ring around a focused control, where the edge of a view or the head of a section would
    cut it. Here it lies inside, whatever the theme says. */
@@ -2297,8 +2339,39 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-note-head > .cs-iconbtn { margin: -2px -5px -2px 0; }
 .cs-git-note-detail { margin: 3px 0 0 22px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; overflow-wrap: anywhere; }
 .cs-git-note-output { max-height: 132px; margin: 7px 0 0; padding: 7px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); color: var(--cs-soft); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-note-files { margin: 6px 0 0 14px; padding: 0; list-style: none; }
+.cs-git-note-file { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; min-height: 24px; padding: 2px 8px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-text); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
+.cs-git-note-file:hover { background: var(--cs-raise-3); }
+.cs-git-note-file > .cs-row-label { flex: 0 1 auto; }
+.cs-git-note-file > small { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.cs-git-note-more { padding: 2px 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+/* What a project wants to run, word for word. The card scrolls and not the list, which would hide lines of a command without a sign. */
+.cs-git-programs { margin: 7px 0 0; padding: 6px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); list-style: none; }
+.cs-git-programs > li + li { margin-top: 6px; }
+.cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
+.cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
+.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font: 400 11px/1.4 var(--cs-mono-font); }
+.cs-git-programs-file { display: flex; gap: 5px; color: var(--cs-text); font-size: var(--cs-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
+.cs-git-programs-file > svg { flex: none; margin-top: 2px; color: var(--cs-muted); }
+.cs-git-programs-file > span { min-width: 0; }
+/* One line about something that is settled, and the way back to it. */
+.cs-git-note.is-quiet { padding: 0 2px; }
+.cs-git-note.is-quiet > .cs-git-note-head { align-items: center; }
+.cs-git-note.is-quiet > .cs-git-note-head > svg { margin: 0; }
+.cs-git-note.is-quiet .cs-git-note-text { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-git-note.is-quiet .cs-btn { flex: none; background: var(--cs-raise-3); }
+.cs-git-note-place { display: flex; align-items: center; gap: 4px; margin-top: 1px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-git-note-place > svg { flex: none; }
+.cs-git-note[data-git-programs] .cs-git-note-detail,
+.cs-git-note[data-git-programs] .cs-git-note-actions { margin-left: 0; }
+.cs-git-programs + .cs-git-note-detail { margin-top: 7px; }
+/* The answers stay in sight when the card is longer than its place. */
+.cs-git-notes > [data-git-programs] { overflow: clip; }
+.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
+.cs-git-note-actions > .cs-btn { height: auto; min-height: 28px; max-width: 100%; padding-block: 3px; line-height: 1.3; text-align: left; white-space: normal; }
 
 .cs-git-commit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 10px 10px; }
 
@@ -2345,7 +2418,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Lists ---------------------------------------------------------------------------------------------------------- */
 
-.cs-git-lists { flex: 1; scroll-padding: calc(var(--cs-row) + 6px) 0 8px; }
+.cs-git-lists { flex: 1; min-height: 96px; scroll-padding: calc(var(--cs-row) + 6px) 0 8px; }
 .cs-git-section { border-top: 1px solid var(--cs-line); }
 .cs-git-section-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; padding-right: 8px; background: var(--cs-isle); }
 .cs-git-section-bar > .cs-section-head { flex: 1; min-width: 0; }
@@ -4222,6 +4295,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 .desktop-body .cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-ask-list > li { padding: 2px 12px; overflow: hidden; color: var(--cs-text); text-overflow: ellipsis; white-space: nowrap; }
+.cs-ask-list > li > code { margin-right: 5px; color: var(--cs-soft); font: 400 12px/1 var(--cs-mono-font); }
 .cs-ask-list.is-prose > li { white-space: normal; }
 .cs-ask .cs-modal-actions { flex-flow: row wrap; flex: none; }
 

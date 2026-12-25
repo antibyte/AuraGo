@@ -666,6 +666,7 @@
         const root = studioRoot();
         if (!root) return;
         updateFileActionPolicy(root);
+        renderGitNotes();
         updateGitControls();
         updateQuickActions();
         const message = root.querySelector('[data-git-commit-msg]');
@@ -677,10 +678,32 @@
 ;
 /* ui/js/desktop/apps/code-studio/api.js */
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
-    // names the repository inside the workspace when it is not the workspace root itself.
+    // names the repository inside the workspace when it is not the workspace root itself. apiLines() reads an answer while
+    // it is still being made.
     // An error carries status, code and body of the answer, and with retryAfter the seconds that the server asks to wait.
 
-    async function api(path, options) {
+    const api = (path, options) => requestInWindow(path, options);
+
+    // An answer with one JSON object in each line. take(object) may return a promise: the next line waits for it, and so
+    // does the workspace. Resolves when the answer has ended; whether it was whole is for take() to see.
+    async function apiLines(path, take, options) {
+        const reader = (await requestInWindow(path, options, response => response.body)).getReader();
+        const decoder = new TextDecoder();
+        let rest = '';
+        try {
+            for (;;) {
+                const { done, value } = await reader.read();
+                const lines = (rest + (done ? decoder.decode() : decoder.decode(value, { stream: true }))).split('\n');
+                rest = done ? '' : lines.pop();
+                for (const line of lines) if (line.trim()) await take(JSON.parse(line));
+                if (done) return;
+            }
+        } finally {
+            reader.cancel().catch(() => {}); // Nobody reads the rest.
+        }
+    }
+
+    async function requestInWindow(path, options, read) {
         // Scoped requests name their workspace. The id is read when the request starts, so a request on its
         // way stays with the workspace it was started for (switching waits for pending saves).
         const instance = requestWindow(path);
@@ -688,7 +711,7 @@
         const workspaceId = instance && scoped ? instance.workspaceId : 'local';
         for (let turn = 1; ; turn += 1) {
             try {
-                return await sendRequest(path, options, workspaceId);
+                return await sendRequest(path, options, workspaceId, read);
             } catch (err) {
                 workspaceNoteRequestError(instance, workspaceId, err);
                 // Refused because the container does not run: it is started once for all who wait, then this is sent again.
@@ -699,7 +722,7 @@
     }
 
     // One request for the named workspace, without a window. Everybody but container-start.js uses api().
-    async function sendRequest(path, options, workspaceId) {
+    async function sendRequest(path, options, workspaceId, read = readAnswer) {
         // Two workspaces have the same address and another header. With its cache on, the browser would let the second request
         // wait for the first, so a slow computer would hold up the files of this one.
         const requestOptions = Object.assign({
@@ -728,6 +751,10 @@
             throw error;
         }
         noteServerTime(response.headers.get('Date'));
+        return read(response);
+    }
+
+    async function readAnswer(response) {
         if (response.status === 204) return {};
         try {
             return await response.json();
@@ -787,20 +814,10 @@
         return api(path + (search ? '?' + search : ''), body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) });
     }
 
-    // For what no route offers: ending a merge or a rebase, bringing in the other side of a branch. Runs in the active
-    // repository. The output of Git is the message of the error, in English on every computer: gitOperationStep() reads it.
-    async function gitCommand(args) {
-        const instance = state || currentInstance();
-        const result = await api('/api/code-studio/exec', {
-            method: 'POST',
-            body: JSON.stringify({ args: ['env', 'LC_ALL=C', 'GIT_TERMINAL_PROMPT=0', 'git', ...args], cwd: window.CodeStudioGitModel.workspacePath(instance.gitRepository, ''), timeout_seconds: 60 })
-        });
-        if (result.exit_code) throw new Error(String(result.output || '').trim() || 'git ' + args[0]);
-        return result;
-    }
-
     const apiClient = {
         files: path => api('/api/code-studio/files?path=' + encodeURIComponent(path || WORKSPACE_ROOT)),
+        // The names of all files, in pieces: take({ paths }) for each, take({ status, complete, reason, … }) at the end.
+        fileList: (take, signal) => apiLines('/api/code-studio/files/list', take, { signal }),
         file: path => api('/api/code-studio/file?path=' + encodeURIComponent(path)),
         // expectedSha: the sha of the answer the change is based on. The server refuses with file_changed when somebody else
         // has written the file since. undefined writes in any case.
@@ -813,6 +830,11 @@
         renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
             method: 'PATCH',
             body: JSON.stringify({ old_path: oldPath, new_path: newPath, replace: replace || undefined })
+        }),
+        // Takes as long as the copy does. Ended with the signal before that, there is no copy. Refused like renamePath().
+        copyPath: (path, newPath, replace, signal) => api('/api/code-studio/file/copy', {
+            method: 'POST', signal,
+            body: JSON.stringify({ path, new_path: newPath, replace: replace || undefined })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
         createDirectory: path => api('/api/code-studio/directory', {
@@ -845,9 +867,9 @@
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
-        // amend replaces the last commit, which has to be head.
-        gitCommit: (message, { addAll, amend, head } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }) }),
+        // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
+        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
         gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
@@ -858,7 +880,16 @@
             const changes = action === 'create' || action === 'switch' || action === 'delete';
             return gitApi('/api/code-studio/git/branch', null, changes ? { name, action } : undefined);
         },
+        // options: limit and skip, q, author, path, and scope or branch. The answer says whether the repository is a shallow copy.
         gitGraph: options => gitApi('/api/code-studio/git/graph', options),
+        gitFetch: options => gitApi('/api/code-studio/git/fetch', null, options),
+        // A merge, rebase, cherry-pick or revert that waits. ref: what one with this commit or branch would mean.
+        gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
+        // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
+        gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
+        // What the user says about the programs that a repository names, see git-programs.js.
+        gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
+        gitCheckout: hash => gitApi('/api/code-studio/git/checkout', null, { hash }),
         // The text of a file at "HEAD", ":0" to ":3" (stages of the index) or a commit. known: a blob whose text is already here.
         gitFile: (path, ref, known, repository) => gitApi('/api/code-studio/git/file', { path, ref, ...(known ? { known } : {}) }, undefined, repository),
         // The next text of the index. Refused when the index no longer has the blob it was made from.
@@ -1133,6 +1164,11 @@
         'new-folder': ['new folder', 'create folder', 'mkdir', 'neuer ordner', 'verzeichnis anlegen', 'ordner erstellen'],
         'open-file-dialog': ['open file', 'browse', 'datei öffnen', 'durchsuchen'],
         upload: ['upload', 'import', 'hochladen', 'importieren'],
+        'tree-cut': ['cut file', 'move file', 'datei ausschneiden', 'datei verschieben'],
+        'tree-copy': ['copy file', 'copy folder', 'datei kopieren', 'ordner kopieren'],
+        'tree-paste': ['paste file', 'datei einfügen'],
+        'tree-duplicate': ['duplicate file', 'copy beside', 'datei duplizieren', 'datei verdoppeln'],
+        'tree-download': ['download file', 'download folder', 'zip', 'archive', 'datei herunterladen', 'ordner herunterladen', 'archiv'],
         'workspace-switch': ['switch workspace', 'open folder', 'open project', 'change project', 'workspace wechseln', 'projekt wechseln', 'ordner öffnen', 'projekt öffnen'],
         'workspace-connect': ['ssh', 'connect to ssh', 'remote ssh', 'server', 'mit ssh verbinden', 'server verbinden', 'fernzugriff'],
         'workspace-reconnect': ['reconnect', 'ssh', 'neu verbinden', 'wieder verbinden'],
@@ -1272,9 +1308,17 @@
         'git-history-head': ['go to head', 'current commit', 'aktueller commit', 'zum aktuellen commit', 'letzter commit'],
         'git-amend': ['amend', 'fix last commit', 'change commit message', 'letzten commit ändern', 'letzten commit korrigieren', 'commit-nachricht ändern'],
         'git-undo-commit': ['undo commit', 'reset --soft', 'uncommit', 'commit rückgängig', 'letzten commit zurücknehmen'],
+        'git-merge': ['merge', 'merge branch', 'branch zusammenführen', 'zweig einbinden', 'mergen'],
+        'git-rebase': ['rebase', 'move branch', 'branch umsetzen', 'rebasen'],
+        'git-cherry-pick': ['cherry-pick', 'pick commit', 'copy commit', 'commit übernehmen', 'commit kopieren'],
+        'git-revert': ['revert', 'take back commit', 'undo commit', 'commit zurücknehmen', 'commit rückgängig'],
+        'git-continue': ['merge --continue', 'rebase --continue', 'go on', 'fortsetzen', 'weitermachen'],
+        'git-skip': ['rebase --skip', 'skip commit', 'commit auslassen', 'überspringen'],
+        'git-abort': ['merge --abort', 'rebase --abort', 'cancel merge', 'merge abbrechen', 'rebase abbrechen'],
         'git-tags': ['tags', 'releases', 'versions', 'tag löschen', 'tag pushen', 'versionen'],
         'git-new-tag': ['new tag', 'release', 'version', 'tag anlegen', 'neuer tag', 'version markieren'],
         'git-remotes': ['remotes', 'origin', 'add remote', 'remote url', 'server', 'remote hinzufügen', 'adresse ändern'],
+        'git-programs': ['filter', 'hooks', 'clean smudge', 'trust', 'allow programs', 'programme erlauben', 'filter erlauben', 'vertrauen'],
         'git-stash': ['stash', 'shelve', 'put aside', 'beiseitelegen', 'änderungen beiseitelegen'],
         'git-stash-named': ['stash with message', 'stash push -m', 'stash mit namen', 'beiseitelegen mit namen'],
         'git-sync': ['sync', 'pull and push', 'synchronisieren', 'abgleichen', 'holen und hochladen'],
@@ -1944,6 +1988,9 @@
             stash: line('M4.5 13.5H9l1.5 2.25h3L15 13.5h4.5M4.5 13.5 6.6 5.7A1.65 1.65 0 0 1 8.2 4.5h7.6a1.65 1.65 0 0 1 1.6 1.2l2.1 7.8V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18z'),
             'stash-apply': line('M4.5 13.5H9l1.5 2.25h3L15 13.5h4.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18zM12 11.25V3M8.25 6.75 12 3l3.75 3.75'),
             merge: ring(7.5, 5.25, 2.25) + ring(7.5, 18.75, 2.25) + ring(17.25, 13.5, 2.25) + line('M7.5 7.5v9M7.5 7.5c.4 3.6 3.2 6 7.5 6'),
+            rebase: TRUNK + line('M8.25 18.75h6.75a3 3 0 0 0 3-3V6M14.25 9.375 18 5.625l3.75 3.75'),
+            'cherry-pick': ring(7.5, 16.5, 3) + ring(17.25, 17.25, 3) + line('M7.5 13.5C7.9 9.4 10 6.2 14.25 4.5M17.25 14.25C17.2 10.4 16.4 7.1 14.25 4.5M14.25 4.5h4.5'),
+            revert: ring(12, 16.5, 3) + line('M3 16.5h6M15 16.5h6M8.25 3 5.25 6l3 3M5.25 6h9.75a3 3 0 0 1 3 3v1.5'),
             conflict: TRUNK + line('M15.75 4.5v10.5') + point(15.75, 18.6),
             resolve: TRUNK + line('m11.25 12.25 3 3 6-6.75'),
             'pull-request': TRUNK + ring(18, 18.75, 2.25) + line('M18 16.5V9a3 3 0 0 0-3-3h-3M14.25 3.375 11.625 6l2.625 2.625'),
@@ -2468,13 +2515,18 @@
     //     sticky(item)                    true for the head of a group, which stays visible above its rows (position: sticky)
     //     kind(item)                      rows of the same kind can be used again: update() then has to set everything that
     //                                     depends on the item, also what create() has written
-    //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
+    //     select: true                    several rows can be chosen: Ctrl and Shift with the mouse, Shift+arrows, Ctrl+A,
+    //                                     Ctrl+arrows and Ctrl+Space for single ones
+    //     select(items)                   the same, and decides what becomes of a choice: the rows of it that can be chosen, or
+    //                                     null to leave everything as it was
+    //     chosen()                        other rows are chosen now
     //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
     //                                     it is scrolled and only their texts change: a new element is slow in the desktop
     //     inFlow: 60                      from so many rows on only those near the window exist, instead of ROWS_IN_FLOW. For
     //                                     rows of many parts, with reuse
     //   })
     //   list.set(items)   items: { key, ... }     list.focus(index)     list.reveal(key)     list.refresh()     list.active     list.selection(item)
+    //   list.chosen       the chosen rows, from the top     list.toggle(item)   for a menu: what a finger has instead of Ctrl
     //   list.set(items, { keep: true })   the row at the top edge stays where it is, whatever came or went above it
     //
     // Instead of an array, items can be something that never has all of its rows at once: { length, at(index), indexOf(key) }.
@@ -2690,8 +2742,10 @@
             items = next;
             source = rowSource(next);
             if (indexOf(activeKey) < 0) activeKey = source.length ? source.at(Math.min(before, source.length - 1)).key : null;
+            const chosen = selected.size;
             selected.forEach(key => { if (indexOf(key) < 0) selected.delete(key); });
             draw();
+            if (selected.size !== chosen) tellChosen();
             holdRow(sight);
             if (!had || host.contains(document.activeElement)) return;
             if (source.length) focus(activeIndex());
@@ -2722,9 +2776,34 @@
             return !!row;
         }
 
-        function choose(from, to) {
+        function tellChosen() { if (options.chosen) runWithInstance(instance, options.chosen); }
+
+        // In the order of the list, whatever was chosen first.
+        function chosenRows() { return Array.from(selected, indexOf).filter(index => index >= 0).sort((a, b) => a - b).map(index => source.at(index)); }
+
+        function chooseRows(rows) {
+            const taken = typeof options.select === 'function' ? options.select(rows) : rows;
+            if (!taken) return;
             selected.clear();
-            for (let index = Math.min(from, to); index <= Math.max(from, to); index++) selected.add(source.at(index).key);
+            taken.forEach(item => selected.add(item.key));
+            tellChosen();
+        }
+
+        function choose(from, to) {
+            const first = Math.min(from, to);
+            chooseRows(Array.from({ length: Math.abs(to - from) + 1 }, (_, step) => source.at(first + step)));
+        }
+
+        function toggle(item) {
+            chooseRows(selected.has(item.key) ? chosenRows().filter(row => row.key !== item.key) : [...chosenRows(), item]);
+            anchorKey = item.key;
+            draw();
+        }
+
+        function chooseNone() {
+            if (!selected.size) return;
+            selected.clear();
+            tellChosen();
         }
 
         function onClick(event) {
@@ -2732,9 +2811,7 @@
             if (!item || event.target.closest('button, a, input')) return;
             activeKey = item.key;
             if (options.select && (event.ctrlKey || event.metaKey)) {
-                if (!selected.delete(item.key)) selected.add(item.key);
-                anchorKey = item.key;
-                draw();
+                toggle(item);
                 return;
             }
             if (options.select && event.shiftKey) {
@@ -2777,7 +2854,13 @@
                 draw();
                 return;
             }
-            if (event.ctrlKey || event.metaKey) return;
+            const alone = event.ctrlKey || event.metaKey; // the keyboard goes on and leaves what is chosen
+            if (options.select && alone && event.key === ' ') {
+                taken();
+                toggle(item);
+                return;
+            }
+            if (alone && !(options.select && !event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown'))) return;
             if (event.key === 'Enter') {
                 taken();
                 options.activate(item, event);
@@ -2799,7 +2882,7 @@
             if (options.select && event.shiftKey) {
                 if (indexOf(anchorKey) < 0 || !selected.size) anchorKey = item.key;
                 choose(indexOf(anchorKey), next);
-            } else if (selected.size > 1) selected.clear();
+            } else if (selected.size > 1 && !alone) chooseNone();
             focus(next);
         }
 
@@ -2831,9 +2914,12 @@
             reveal: key => { if (indexOf(key) >= 0) show(indexOf(key)); },
             get items() { return items; },
             get active() { return activeIndex(); },
+            get chosen() { return chosenRows(); },
             // The chosen rows when the row belongs to them, else the row alone.
-            selection: item => (selected.has(item.key) ? items.filter(entry => selected.has(entry.key)) : [item]),
-            clearSelection() { selected.clear(); draw(); },
+            selection: item => (selected.has(item.key) ? chosenRows() : [item]),
+            clearSelection() { chooseNone(); draw(); },
+            isChosen: item => selected.has(item.key),
+            toggle,
             dispose() {
                 cancelAnimationFrame(frame);
                 sizes.disconnect();
@@ -3726,7 +3812,7 @@
             return `<div class="cs-menu-item" role="${checkable ? 'menuitem' + entry.type : 'menuitem'}" tabindex="-1" data-index="${index}"`
                 + (checkable ? ` aria-checked="${entry.checked}"` : '') + (entry.disabled ? ' aria-disabled="true"' : '')
                 + (entry.items ? ' aria-haspopup="menu" aria-expanded="false"' : '') + (entry.tone ? ` data-tone="${esc(entry.tone)}"` : '')
-                + (reasonId ? ` aria-describedby="${reasonId}"` : '') + '>'
+                + (reasonId ? ` aria-describedby="${reasonId}"` : '') + (entry.item.id ? ` data-menu-id="${esc(entry.item.id)}"` : '') + '>'
                 + (lead ? `<span class="cs-menu-lead">${picture || check}</span>` : '')
                 + `<span class="cs-menu-text"><span class="cs-menu-label">${esc(entry.label)}</span>`
                 + (entry.hint ? `<span class="cs-menu-hint">${esc(entry.hint)}</span>` : '')
@@ -4699,7 +4785,8 @@
     function createDockAction({ view, action }) {
         const button = studioButton(action.text ? 'cs-btn is-ghost is-small' : 'cs-iconbtn is-small');
         button.dataset.viewAction = action.id;
-        button.innerHTML = '<span class="cs-action-icon"></span>' + (action.text ? '<span class="cs-action-text"></span><span class="cs-action-more"></span>' : '');
+        button.innerHTML = '<span class="cs-action-icon"></span>' + (action.text ? `<span class="cs-action-text"></span><span class="cs-action-more"></span>${action.menu ? csIcon('chevron-down', 11) : ''}` : '');
+        if (action.menu) button.setAttribute('aria-haspopup', 'menu');
         button.addEventListener('click', bind(() => {
             const mounted = state.views.get(view);
             const current = mounted && mounted.handle.actions().find(item => item.id === action.id);
@@ -6076,7 +6163,7 @@
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
-                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(askLineHTML).join('')}</ul>` : ''}
                 <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
@@ -6090,6 +6177,12 @@
                 return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }
         });
+    }
+
+    // A line of the details: a text, or [mark, text] for one that begins with the hash of a commit.
+    function askLineHTML(line) {
+        const [mark, text] = Array.isArray(line) ? line : ['', line];
+        return `<li title="${esc([mark, text].filter(Boolean).join(' '))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${esc(text)}</li>`;
     }
 
     // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own).
@@ -6274,6 +6367,12 @@
         git_filtered_file: () => tr('codeStudio.errorGitFiltered', 'Git converts this file (for example with LFS). Only the whole of it can be staged.'),
         git_blob_unreadable: () => tr('codeStudio.errorGitBroken', 'Git cannot read this version. The repository may be damaged.'),
         git_output_too_large: () => tr('codeStudio.errorGitTooMuch', 'The answer of Git is too large to show.'),
+        git_parent_required: () => tr('codeStudio.errorGitParent', 'This commit has joined two lines. Choose which of them is meant.'),
+        git_unrelated_histories: () => tr('codeStudio.errorGitUnrelated', 'The two have no commit in common, so Git does not join them.'),
+        git_hook_refused: () => tr('codeStudio.errorGitHook', 'A hook of this repository has refused it.'),
+        git_operation_missing: () => tr('codeStudio.errorGitNoOperation', 'Nothing is waiting any more. Check the refreshed list.'),
+        git_remote_missing: () => tr('codeStudio.errorGitWhichRemote', 'It is not clear which server is meant. Set one for this branch first.'),
+        git_graph_end: () => tr('codeStudio.errorGitGraphEnd', 'The list of commits ends here.'),
         git_ref_not_found: () => tr('codeStudio.errorGitRef', 'This branch, tag or commit does not exist any more.'),
         git_invalid_ref: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
         git_detached_head: () => tr('codeStudio.errorGitDetached', 'No branch is checked out. Switch to a branch first.'),
@@ -6288,6 +6387,14 @@
         git_remote_tag_exists: () => tr('codeStudio.errorGitTagRemote', 'The server already has another tag with this name.'),
         git_tag_not_found: () => tr('codeStudio.errorGitTagGone', 'This tag does not exist any more.'),
         git_tag_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
+        git_history_incomplete: () => tr('codeStudio.gitHistoryCutOff', 'The older commits of this repository were not downloaded, and this needs them. Get all commits first.'),
+        git_bare_repository: () => tr('codeStudio.gitBareRepository', 'This folder is a repository without files of its own. Code Studio does not open it.'),
+        git_files_elsewhere: () => tr('codeStudio.gitFilesElsewhere', 'The settings of this repository say that its files are in another folder. Code Studio does not open it.'),
+        git_operation_damaged: () => tr('codeStudio.gitOperationDamaged', "Git's notes about this operation are damaged. End it in the terminal."),
+        git_programs_changed: () => tr('codeStudio.gitProgramsChanged', 'The programs of this repository have changed in the meantime. Look at them again.'),
+        git_programs_hidden: () => tr('codeStudio.gitProgramsHidden', 'These programs cannot be shown completely, so you cannot allow them here. Put the settings that you trust into your own Git settings.'),
+        git_programs_blocked: () => tr('codeStudio.gitProgramsBlocked', 'Git cannot show this without a program that the repository names. Allow its programs first, or remove the setting.'),
+        copy_failed: err => (err.body && err.body.left && err.body.left.length ? tr('codeStudio.nothingCopied', 'Nothing was copied') : tr('codeStudio.errorCopy', 'The copy could not be made. Nothing is left of it.')),
         git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
         git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
         git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
@@ -6377,7 +6484,13 @@
     // The kinds that document-model.js reads from an answer without a code.
     const ERROR_KINDS = ['offline', 'signed-out', 'locked', 'access', 'denied', 'disk-full'];
 
+    // may_have_changed: the work was ended in the middle, for example because a setting was changed.
     function errorText(err) {
+        const text = errorReason(err);
+        return err && err.body && err.body.may_have_changed ? `${text} ${tr('codeStudio.mayHaveChanged', 'Some of it can have happened already. Look at the files before you try again.')}` : text;
+    }
+
+    function errorReason(err) {
         const code = GIT_MODEL.errorCode(err);
         const kind = DOC.saveErrorKind(err);
         const status = Number(err && err.status) || 0;
@@ -6591,7 +6704,8 @@
     }
 
     // Brings the files back, a few at a time. restore(item) writes one and throws the error of the server.
-    //   restored, changed (somebody has written the file since), failed: lists of { path, error? }
+    //   restored, changed (somebody has written the file since), failed: lists of { path, error? }. restored has open: true for
+    //   an item whose text was in an open tab, not in its file
     //   left: the items that were not touched because the window shows another workspace now
     async function bringBack(kept, restore) {
         const result = { restored: [], changed: [], failed: [], left: [] };
@@ -6600,7 +6714,7 @@
             for (let item = waiting.shift(); item; item = waiting.shift()) {
                 try {
                     await restore(item);
-                    result.restored.push({ path: item.path });
+                    result.restored.push(item.tab ? { path: item.path, open: true } : { path: item.path });
                 } catch (error) {
                     const code = error && error.code;
                     if (code === 'workspace_changed') {
@@ -6708,15 +6822,22 @@
         notice.className = 'cs-notice cs-card';
         notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
             <span class="cs-notice-text"><span>${esc(text)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
-        (actions || []).forEach(action => {
+        const row = document.createElement('span');
+        row.className = 'cs-notice-actions';
+        const buttons = actions || [];
+        // Beside the text, or below it where they would leave it no room.
+        // In a narrow window a long text needs the whole width, like two buttons.
+        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 || (buttons.length && String(detail || '').length > 120) ? 'two' : buttons.length ? 'one' : '';
+        buttons.forEach(action => {
             const button = studioButton('cs-btn is-small', () => {
                 hideNotice();
                 if (state.workspaceId === workspaceId) action.run();
             });
             button.dataset.noticeAction = action.id || '';
             button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${esc(action.label)}</span>`;
-            notice.append(button);
+            row.append(button);
         });
+        if (buttons.length) notice.append(row);
         const close = studioButton('cs-iconbtn is-small', hideNotice);
         close.innerHTML = csIcon('close', 14);
         close.title = tr('codeStudio.closeNotice', 'Close message');
@@ -6759,14 +6880,24 @@
         return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
     }
 
+    // The same for an answer that counts paths and names the first of them: { count, paths }.
+    function countedNames({ count, paths }, most = 3) {
+        const shown = Math.min(most, paths.length);
+        const names = paths.slice(0, shown).map(path => baseName(path)).join(', ');
+        return count > shown ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(count - shown) }) : names;
+    }
+
+    // Does the local history take what is thrown away now? It can be switched off. Without a quick answer nothing is promised.
+    function historyKeeps(path) {
+        return Promise.race([apiClient.historyEnabled(path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
+    }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
         if (comesBack === 'none') return never;
         const probe = items.find(item => window.CodeStudioUndoModel.canComeBack(item)) || items[0];
-        // The history can be switched off. Without a quick answer nothing is promised.
-        const enabled = await Promise.race([apiClient.historyEnabled(probe.path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
-        if (!enabled) return never;
+        if (!await historyKeeps(probe.path)) return never;
         if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
         if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
@@ -6829,20 +6960,21 @@
             if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
             return runWithInstance(target, request);
         };
-        const { restored, changed, failed, left = [] } = await entry.bringBack(ask, entry.items);
-        if (!isLiveInstance(target)) return;
+        const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
+        // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
+        // had replaced there (again).
+        // A copy is taken away (removed). A text that was only changed in its tab (open) is no news.
+        const back = restored.filter(item => item.was);
+        filesChangedOnDisk([...restored.filter(item => !item.open && !item.removed).map(item => item.path), ...back.map(item => item.was)], {
+            gone: [...back.filter(item => !item.again).map(item => item.was), ...restored.filter(item => item.removed).map(item => item.path)],
+            followed: back.map(item => item.path), workspaceId: entry.workspaceId
+        });
+        if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
-            if (paths.length && here()) {
-                lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
-                lookAgainEverywhere(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
-                codeTaskFilesChanged(entry.workspaceId, paths);
-                if (entry.restored) entry.restored(paths);
-                refreshGitWorkspaceView();
-                scheduleGitRefresh();
-            }
+            if (paths.length && here() && entry.restored) entry.restored(paths);
             if (!left.length) {
-                showUndoResult({ restored, changed, failed });
+                showUndoResult({ restored, changed, failed, changedText });
                 return;
             }
             const count = left.length + paths.length + changed.length + failed.length;
@@ -6853,9 +6985,10 @@
         });
     }
 
-    function showUndoResult({ restored, changed, failed }) {
+    // changedText(names): another sentence about those that were changed.
+    function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
-        if (changed.length) lines.push(tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names: fileNames(changed) }));
+        if (changed.length) lines.push(changedText(fileNames(changed)));
         if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
         const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
@@ -7354,15 +7487,15 @@
 
     function tabIsSeen(tab) { return tabIsShown(tab) || tabIsCompared(tab); }
 
-    async function checkListedTabs(target, wanted) {
+    // since: the tree may have read a folder after this moment, then its answer counts here, too.
+    async function checkListedTabs(target, wanted, since = Infinity) {
         const tabs = wanted.filter(tab => tab.stamp && !tab.pendingSave && !tab.pathMutation);
         const folders = new Set(tabs.map(tab => parentPath(tab.path)));
         tabs.forEach(tab => { tab.checkedAt = Date.now(); });
         for (const folder of folders) {
-            let entries;
+            let entries = runWithInstance(target, () => (fileTree().readAt.get(folder) >= since ? state.treeCache[folder] : null));
             try {
-                const answer = await runAsyncStep(target, () => apiClient.files(folder));
-                entries = answer && answer.files;
+                if (!entries) entries = (await runAsyncStep(target, () => apiClient.files(folder))).files;
             } catch (_) {
                 continue;
             }
@@ -7389,18 +7522,21 @@
             return;
         }
         tabs.filter(tabIsSeen).forEach(read);
-        checkListedTabs(target, tabs.filter(tab => !tabIsSeen(tab)));
+        const since = Date.now();
+        const here = sameWorkspace(target);
+        treeIsRead().then(() => { if (here()) runWithInstance(target, () => checkListedTabs(target, state.openTabs.filter(tab => isSourceTab(tab) && !tabIsSeen(tab)), since)); });
     }
 
-    // In every window with the workspace.
-    function lookAgainEverywhere(workspaceId, paths, except = null) {
-        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => runWithInstance(instance, () => lookAgain(paths)));
-    }
+    // A tab whose file was deleted here has its message already.
+    const tabKnowsItsFileIsGone = (tab, path) => !!tab.conflict && tab.conflict.kind === 'deleted' && FILE_MOVES.isWithin(tab.path, path);
 
-    on('files-changed', ({ paths }) => lookAgain(paths));
+    on('files-changed', (change, instance) => {
+        const paths = textsToRead(change);
+        lookAgain(paths && paths.filter(path => !change.gone.includes(path) || !instance.openTabs.some(tab => tabKnowsItsFileIsGone(tab, path))));
+    });
 
-    // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, [path], instance));
+    // For the other windows a file that was saved here is one that something else has written.
+    on('file-save', ({ path }, instance) => windowsOnWorkspace(instance.workspaceId).filter(other => other !== instance).forEach(other => filesChangedOnDisk([path], { only: other })));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;
@@ -9076,7 +9212,6 @@
                 throw err;
             }
             follow();
-            if (here()) runWithInstance(target, scheduleGitRefresh);
             return here();
         } finally {
             tabs.forEach(tab => { tab.pathMutation = null; });
@@ -14395,7 +14530,8 @@
             if (page && !page.textTab()) page.changed(true);
         });
     });
-    on('files-changed', ({ paths }, instance) => {
+    on('files-changed', (change, instance) => {
+        const paths = textsToRead(change);
         instance.openTabs.filter(tab => isBesideTab(tab) && tab.viewPage && !tab.viewPage.textTab() && (!paths || paths.includes(tab.path))).forEach(tab => tab.viewPage.changed(true));
     });
     on('settings', (_detail, instance) => {
@@ -21422,22 +21558,25 @@
         return rows;
     }
 
-    // Collapsed folders whose only content seems to be one folder. The list of the project leaves out ignored files, so this
-    // is a hint which folders are worth a look and no more.
-    function likelyChains(rows, names, workspaceRoot, limit) {
-        const waiting = new Map();
-        rows.forEach(row => { if (row.type === 'directory' && !row.expanded) waiting.set(row.path.slice(workspaceRoot.length + 1), { path: row.path, only: null }); });
-        if (!waiting.size) return [];
-        names.forEach(name => {
-            for (let end = name.indexOf('/'); end > 0; end = name.indexOf('/', end + 1)) {
-                const folder = waiting.get(name.slice(0, end));
-                if (!folder || folder.only === '') continue;
-                const next = name.indexOf('/', end + 1);
-                const child = next < 0 ? '' : name.slice(end + 1, next);
-                folder.only = folder.only === null || folder.only === child ? child : '';
-            }
-        });
-        return Array.from(waiting.values()).filter(item => item.only).slice(0, limit).map(item => item.path);
+    // Which of these folders seem to hold one folder and nothing else. The list of the project leaves out ignored files, so this
+    // is a hint which folders are worth a look and no more. add() takes one name of the list after the other, found() answers.
+    function chainFinder(folders, workspaceRoot) {
+        const waiting = new Map(folders.map(path => [path.slice(workspaceRoot.length + 1), { path, only: null }]));
+        const depths = new Set(Array.from(waiting.keys(), name => name.split('/').length));
+        const deepest = Math.max(0, ...depths);
+        return {
+            add(name) {
+                let depth = 1;
+                for (let end = name.indexOf('/'); end > 0 && depth <= deepest; end = name.indexOf('/', end + 1), depth += 1) {
+                    const folder = depths.has(depth) && waiting.get(name.slice(0, end));
+                    if (!folder || folder.only === '') continue;
+                    const next = name.indexOf('/', end + 1);
+                    const child = next < 0 ? '' : name.slice(end + 1, next);
+                    folder.only = folder.only === null || folder.only === child ? child : '';
+                }
+            },
+            found: () => Array.from(waiting.values()).filter(item => item.only).map(item => item.path)
+        };
     }
 
     /* ---- Filter ---- */
@@ -21455,11 +21594,53 @@
         return at < 0 || at + query.length <= start ? null : [Math.max(0, at - start), at + query.length - start];
     }
 
-    // The files and folders below root whose name contains the query, with the folders on the way. names: all files known to the
-    // project, from the workspace on. A folder that was read knows better: what it does not hold is gone. toggled: folders the
+    // Looks for a query in the names of all files, from the workspace on. The list can be long and still grow at its end, and
+    // the tree is drawn often: no name is read twice, and read(ms) stops after that time or when there is enough for one draw.
+    // An item is a file with a hit and its folder, or a folder with a hit in it or in one above it.
+    function nameFinder({ names, root, workspaceRoot, query }) {
+        const wanted = query.trim().toLowerCase();
+        const from = root === workspaceRoot ? 0 : root.length - workspaceRoot.length;
+        const below = from ? root.slice(workspaceRoot.length + 1) + '/' : '';
+        const items = [];
+        const folders = new Map(); // name => path, and whether it was given
+        let read = 0;
+        const look = name => {
+            if (from && !name.startsWith(below)) return;
+            const text = name.toLowerCase();
+            const first = text.indexOf(wanted, from);
+            if (first < 0) return;
+            const slash = text.lastIndexOf('/');
+            const above = slash < 0 ? '' : name.slice(0, name.lastIndexOf('/'));
+            if (!folders.has(above)) folders.set(above, { path: above ? workspaceRoot + '/' + above : workspaceRoot, given: false });
+            const folder = folders.get(above);
+            if (first < slash && !folder.given) {
+                folder.given = true;
+                items.push({ path: folder.path, type: 'directory' });
+            }
+            const last = text.lastIndexOf(wanted);
+            if (last >= from && last + wanted.length > slash + 1) items.push({ path: workspaceRoot + '/' + name, type: 'file', folder: folder.path });
+        };
+        return {
+            items,
+            fits: other => other.names === names && other.root === root && other.query === query,
+            atEnd: () => !wanted || read >= names.length,
+            read(ms = Infinity) {
+                const end = Date.now() + ms;
+                const enough = items.length + FILTER_LIMIT * 2;
+                while (wanted && read < names.length) {
+                    look(names[read]);
+                    read += 1;
+                    if (ms < Infinity && read % 256 === 0 && (Date.now() >= end || items.length >= enough)) return;
+                }
+            }
+        };
+    }
+
+    // The files and folders below root whose name contains the query, with the folders on the way. finder: nameFinder() over the
+    // files of the project. A folder that was read knows better: what it does not hold is gone. toggled: folders the
     // user has opened or closed by hand. A folder with hits is open, one that is a hit itself is closed and shows everything
     // when it is opened.
-    function filterRows({ root, workspaceRoot, listings, names, query, toggled, loading, failed, limit = FILTER_LIMIT }) {
+    function filterRows({ root, listings, finder, query, toggled, failed, limit = FILTER_LIMIT }) {
         const wanted = query.trim().toLowerCase();
         const hits = new Map();
         const inside = new Map(); // folder => Map(path => entry) of what is shown in it
@@ -21471,34 +21652,40 @@
             return list && new Map(list.map(entry => [entry.path, entry]));
         };
         const listed = new Map();
-        const entryOf = (path, type) => {
-            const folder = parentOf(path);
+        // The folder of a path comes along where it is known: cutting it off costs most here.
+        const entryOf = (path, type, folder = parentOf(path)) => {
             if (!listed.has(folder)) listed.set(folder, know(folder) || null);
             const known = listed.get(folder);
             return known ? known.get(path) || null : { name: nameOf(path), path, type };
         };
-        const show = (path, type) => {
-            for (let at = path, kind = type; at !== root; at = parentOf(at), kind = 'directory') {
-                const folder = parentOf(at);
-                if (!inside.has(folder)) inside.set(folder, new Map());
-                if (inside.get(folder).has(at)) return;
-                inside.get(folder).set(at, entryOf(at, kind));
+        const show = (path, entry, above) => {
+            for (let at = path, item = entry, folder = above; ; at = folder, folder = parentOf(at), item = entryOf(at, 'directory', folder)) {
+                const shown = inside.get(folder);
+                if (shown) shown.set(at, shown.get(at) || item);
+                else inside.set(folder, new Map([[at, item]]));
+                // A folder in which something is shown already is shown itself.
+                if (shown || folder === root) return;
             }
         };
-        const exists = (path, type) => {
-            for (let at = path, kind = type; at !== root; at = parentOf(at), kind = 'directory') if (!entryOf(at, kind)) return false;
-            return true;
+        const there = new Map([[root, true]]); // folder => whether it is still there
+        const isThere = folder => {
+            if (!there.has(folder)) {
+                const above = parentOf(folder);
+                there.set(folder, isThere(above) && !!entryOf(folder, 'directory', above));
+            }
+            return there.get(folder);
         };
-        const look = (path, type) => {
+        const look = (path, type, folder = parentOf(path)) => {
             if (seen.has(path)) return;
             seen.add(path);
             const hit = hitIn(path, path.slice(root.length + 1), wanted);
             if (!hit) return;
             if (hits.size >= limit) { more = true; return; }
-            if (!exists(path, type)) return;
+            const entry = isThere(folder) && entryOf(path, type, folder);
+            if (!entry) return;
             hits.set(path, hit);
             if (type !== 'directory') files += 1;
-            show(path, type);
+            show(path, entry, folder);
         };
         const lookUp = (path, type) => {
             look(path, type);
@@ -21508,10 +21695,11 @@
             Object.keys(listings).forEach(folder => {
                 if (folder === root || isInside(folder, root)) listings[folder].forEach(entry => lookUp(entry.path, entry.type));
             });
-            names.forEach(name => {
-                const path = workspaceRoot + '/' + name;
-                if (isInside(path, root)) lookUp(path, 'file');
-            });
+            for (const item of finder.items) {
+                if (more) break;
+                if (item.type === 'directory') lookUp(item.path, item.type);
+                else if (isThere(item.folder)) look(item.path, item.type, item.folder);
+            }
         }
         const rows = [];
         const hitOf = path => hits.get(path) || null;
@@ -21583,13 +21771,14 @@
     }
 
     return {
-        FILTER_LIMIT, sortEntries, buildRows, likelyChains, filterRows, folderStates, rowOfPath, activeGuide, parentRow, parentOf, nameOf, isInside
+        FILTER_LIMIT, sortEntries, buildRows, chainFinder, nameFinder, filterRows, folderStates, rowOfPath, activeGuide, parentRow, parentOf, nameOf, isInside
     };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/file-move-model.js */
-// The rules for names, for moving files and for names that are taken already. Pure functions, see file-move-model.test.cjs.
+// The rules for names, for moving and copying files and for names that are taken already. Pure functions, see
+// file-move-model.test.cjs.
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -21627,11 +21816,31 @@
         return value !== before && taken(value) ? 'exists' : '';
     }
 
+    // The name with something before its ending. What makes it longer than a disk takes is cut off, by whole characters.
+    function nameWith(stem, sign, ending) {
+        const bytes = text => new TextEncoder().encode(text).length;
+        if (bytes(sign + ending) > MAX_NAME_BYTES / 2) return nameWith(stem + ending, sign, ''); // More of a sentence than an ending.
+        const chars = Array.from(stem);
+        while (chars.length && bytes(chars.join('') + sign + ending) > MAX_NAME_BYTES) chars.pop();
+        return chars.join('') + sign + ending;
+    }
+
     // store.go => store-2.go, the first one that is free. taken: a set of names.
     function freeName(name, taken, isFolder) {
         const at = endingAt(name, isFolder);
         for (let number = 2; ; number += 1) {
-            const candidate = `${name.slice(0, at)}-${number}${name.slice(at)}`;
+            const candidate = nameWith(name.slice(0, at), `-${number}`, name.slice(at));
+            if (!taken.has(candidate)) return candidate;
+        }
+    }
+
+    // The copy beside its original: store.go => store copy.go, then store copy 2.go, also when the original is a copy itself.
+    function copyName(name, taken, isFolder) {
+        const at = endingAt(name, isFolder);
+        const again = /^([^]+) copy(?: (\d{1,6}))?$/.exec(name.slice(0, at));
+        const stem = again ? again[1] : name.slice(0, at);
+        for (let number = again ? Number(again[2] || 1) + 1 : 1; ; number += 1) {
+            const candidate = nameWith(stem, number === 1 ? ' copy' : ` copy ${number}`, name.slice(at));
             if (!taken.has(candidate)) return candidate;
         }
     }
@@ -21654,10 +21863,33 @@
         return { entries: moving, reason: moving.length ? '' : 'same' };
     }
 
+    // The same for copying. What is in the folder already gets a copy beside it (beside: true), and nobody is asked about that.
+    function copyable(entries, folder) {
+        const list = topmost(entries);
+        if (list.some(entry => entry.type === 'directory' && isWithin(folder, entry.path))) return { entries: [], reason: 'inside' };
+        return { entries: list.map(entry => (parentOf(entry.path) === folder ? { ...entry, beside: true } : entry)), reason: '' };
+    }
+
+    // Is what was copied still as it came? A copy keeps the times of its files, so stamp(entry) of a file is that of its
+    // original. More than the original has is something new. What was taken out of the copy since does not matter.
+    // own, original: the listings of the same folder on both sides. Resolves the pairs of folders that are left to look at, or
+    // null when something is different.
+    function sameListing(own, original, stamp) {
+        const known = new Map(original.map(entry => [entry.name, entry]));
+        const deeper = [];
+        for (const entry of own) {
+            const one = known.get(entry.name);
+            if (!one || one.type !== entry.type) return null;
+            if (entry.type === 'directory') deeper.push([entry.path, one.path]);
+            else if (!stamp(entry) || stamp(entry) !== stamp(one)) return null;
+        }
+        return deeper;
+    }
+
     // Things that go into folders where their names may be taken already. The server decides about that; this only remembers
     // what the tree has listed and what the server has refused. items: [{ name, folder, type, ... }], listed(folder): the
     // entries as far as they are known. Two of the same name that arrive together are both wanted: the second is kept beside
-    // the first.
+    // the first. An item with beside: true is a copy next to its original and gets a name that says so.
     //   conflicts()             what to ask the user: [{ item, old, answer }], old is the entry with the name. Set answer to
     //                           'replace', 'keep' or 'skip'; without one, nothing happens to the item
     //   steps()                 what to do now: [{ item, to, replaces }]. It hands each of them out once
@@ -21666,7 +21898,7 @@
     function newArrivals(items, listed) {
         const folders = new Map(); // folder => the entries by name
         const placed = new Set();  // the paths that a step has got
-        let waiting = items.map(item => ({ item, old: null, answer: '' }));
+        let waiting = items.map(item => ({ item, old: null, answer: item.beside ? 'keep' : '' }));
         const inFolder = folder => {
             if (!folders.has(folder)) folders.set(folder, new Map((listed(folder) || []).map(entry => [entry.name, entry])));
             return folders.get(folder);
@@ -21692,10 +21924,10 @@
                 waiting.forEach(one => {
                     const { item } = one;
                     const there = inFolder(item.folder);
-                    const old = there.get(item.name);
+                    const old = there.get(item.name) || (item.beside ? item : null);
                     const answer = one.answer === 'skip' || !old ? one.answer : isTwin(item) ? 'keep' : one.answer || 'skip';
                     if (answer === 'skip' || (old && answer === 'replace' && !canReplace(item, old))) return;
-                    const to = old && answer === 'keep' ? freeName(item.name, there, item.type === 'directory') : item.name;
+                    const to = old && answer === 'keep' ? (item.beside ? copyName : freeName)(item.name, there, item.type === 'directory') : item.name;
                     there.set(to, { name: to, path: item.folder + '/' + to, type: item.type });
                     placed.add(item.folder + '/' + to);
                     steps.push({ item, to, replaces: old && answer === 'replace' ? old : null });
@@ -21734,7 +21966,7 @@
         return isWithin(path, from) ? to + path.slice(from.length) : path;
     }
 
-    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, topmost, movable, newArrivals, canReplace, movedPath };
+    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, copyName, topmost, movable, copyable, sameListing, newArrivals, canReplace, movedPath };
 });
 
 ;
@@ -21833,7 +22065,6 @@
     //   refreshFiles(folder)      reads the tree again. Another folder than before becomes the only one it shows
     //   revealInTree(path)        unfolds the way to a file and brings its row into sight
     //   revealFileInTree(path)    the same for somebody who asked for it: ends the filter, leaves a folder shown alone
-    //   treeFilesChanged(paths)   these files were made, moved or deleted: every window on this workspace reads their folders
 
     const TREE_MODEL = window.CodeStudioTreeModel;
     const TREE_READS = 6;            // folders that are read at the same time
@@ -21846,8 +22077,8 @@
         if (!instance.fileTree || instance.fileTree.workspaceId !== workspaceId) {
             if (instance.fileTree && instance.fileTree.edit) instance.fileTree.edit.resolve(null);
             instance.fileTree = {
-                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), looked: new Set(), looking: new Set(), followed: new Set(),
-                query: '', toggled: new Set(), hits: null, cut: [], cutEntries: [], edit: null, drop: null, revealed: ''
+                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), withGit: new Set(), looked: new Set(), chains: null, looking: new Set(), followed: new Set(),
+                query: '', toggled: new Set(), hits: null, finder: null, findTimer: 0, edit: null, drop: null, revealed: ''
             };
         }
         return instance.fileTree;
@@ -21868,6 +22099,7 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
+            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;
@@ -21948,33 +22180,33 @@
         if (gone(target.selectedDir)) target.selectedDir = parentPath(folder);
     }
 
-    // Reads folders again that the tree shows or has read before, in these windows, else in all on this workspace. A folder the
-    // tree does not know yet leads to the next one above, which may have to show it now.
-    async function reloadTreeFolders(folders, windows) {
+    // Reads folders again that the tree shows or has read before. For a folder it has never read those above it are read, too, up
+    // to one that it knows: that one may have to show it now.
+    async function reloadTreeFolders(folders) {
         const target = state;
-        const { workspaceId } = target;
-        projectIndex(target).changed = true;
-        const shown = windows || Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.workspaceId === workspaceId);
-        await Promise.all(shown.map(async instance => {
-            const here = sameWorkspace(instance);
-            const wanted = new Set();
-            folders.forEach(folder => {
-                let at = normalizeCodeStudioPath(folder);
-                while (at !== WORKSPACE_ROOT && !instance.treeCache[at] && !instance.expandedDirs.has(at)) at = parentPath(at);
-                if (instance.treeCache[at] || at === instance.currentPath || instance.expandedDirs.has(at)) wanted.add(at);
-            });
-            await treeInParallel(Array.from(wanted), here, folder => runAsyncStep(instance, () => readTreeFolder(folder, { fresh: true })));
-            if (here()) runWithInstance(instance, filesChanged);
-        }));
-    }
-
-    function treeFilesChanged(paths) {
-        return reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
+        const here = sameWorkspace(target);
+        const wanted = new Set();
+        folders.forEach(folder => {
+            for (let at = normalizeCodeStudioPath(folder); ; at = parentPath(at)) {
+                const known = !!target.treeCache[at];
+                if (known || at === target.currentPath || target.expandedDirs.has(at)) wanted.add(at);
+                if (known || at === target.currentPath || at === WORKSPACE_ROOT) break;
+            }
+        });
+        await treeInParallel(Array.from(wanted), here, folder => runAsyncStep(target, () => readTreeFolder(folder, { fresh: true })));
+        if (here()) runWithInstance(target, filesChanged);
     }
 
     // Git names files the tree does not know: something else has made or deleted them, a command in the terminal or Aura.
-    // Each folder is read once for the same finding, whatever comes back.
-    on('git-status', () => {
+    // Each folder is read once for the same finding, whatever comes back. What the tree is reading now it may know in a moment.
+    on('git-status', (_detail, target) => {
+        renderTree();
+        const { files } = state.gitReview;
+        const here = sameWorkspace(target);
+        treeIsRead().then(() => { if (here() && target.gitReview.files === files) runWithInstance(target, followGitFiles); });
+    });
+
+    function followGitFiles() {
         const tree = fileTree();
         const stale = new Set();
         const found = new Set();
@@ -21989,15 +22221,18 @@
             if (!tree.followed.has(path + there)) stale.add(folder);
         });
         tree.followed = found;
-        if (stale.size) reloadTreeFolders(Array.from(stale), [state]);
-        else renderTree();
-    });
+        if (stale.size) reloadTreeFolders(Array.from(stale));
+    }
 
     // A folder that is still there is read itself, too: something was unpacked into it.
-    on('files-changed', ({ paths, gone }, instance) => {
-        if (paths) reloadTreeFolders([...paths.map(parentPath), ...paths.filter(path => !gone.includes(path) && state.treeCache[path])], [instance]);
-        else refreshFiles(state.currentPath);
+    on('files-changed', change => {
+        const tree = fileTree();
+        const { paths, gone } = change;
+        const reading = paths ? reloadTreeFolders([...paths.map(parentPath), ...textsToRead(change).filter(path => !gone.includes(path) && state.treeCache[path])]) : refreshFiles(state.currentPath);
+        tree.reading = Promise.allSettled([tree.reading, reading]);
     });
+
+    function treeIsRead() { return fileTree().reading || Promise.resolve(); }
 
     /* ---- Unfolding ---- */
 
@@ -22057,7 +22292,7 @@
     // opens them, as in "cmd/orbit".
     function scheduleTreeChains() {
         clearTimeout(state.treeChainTimer);
-        if (!state.booted || fileTree().query || !projectFiles().length) return;
+        if (!state.booted || fileTree().query || !projectFiles().length || projectIndex().growing) return;
         state.treeChainTimer = setTimeout(bind(findTreeChains), 250);
     }
 
@@ -22065,11 +22300,27 @@
         const target = state;
         const { treeView } = target;
         if (!treeView) return;
-        const { looked, looking } = treeView.tree;
-        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path));
-        const folders = TREE_MODEL.likelyChains(unknown, projectFiles(), WORKSPACE_ROOT, TREE_CHAIN_LOOKS);
-        folders.forEach(folder => looked.add(folder));
+        const { tree } = treeView;
+        const { looked, looking } = tree;
         const here = sameWorkspace(target);
+        const names = projectFiles();
+        // The same list of files says the same about a folder each time.
+        if (!tree.chains || tree.chains.names !== names) tree.chains = { names, asked: new Set() };
+        const { asked } = tree.chains;
+        const unknown = treeView.rows.filter(row => row.type === 'directory' && !row.expanded && !target.treeCache[row.path] && !looked.has(row.path) && !asked.has(row.path)).map(row => row.path);
+        if (!unknown.length) return;
+        unknown.forEach(folder => asked.add(folder));
+        const finder = TREE_MODEL.chainFinder(unknown, WORKSPACE_ROOT);
+        const rest = workInPieces();
+        for (let at = 0; at < names.length; at += 1) {
+            finder.add(names[at]);
+            if (at % 1000 === 999) await rest();
+        }
+        if (!here()) return;
+        const found = finder.found();
+        const folders = found.slice(0, TREE_CHAIN_LOOKS);
+        folders.forEach(folder => looked.add(folder));
+        found.slice(TREE_CHAIN_LOOKS).forEach(folder => asked.delete(folder)); // They come next.
         await treeInParallel(folders, here, async folder => {
             // The row stays as it is until the end is known: a name that grows piece by piece would be restless.
             looking.add(folder);
@@ -22089,7 +22340,6 @@
     // The list of all files is on its way when a workspace opens, see project-index.js.
     on('workspace', () => {
         const target = state;
-        if (!canWrite()) return; // Then it is only made when somebody needs it.
         const here = sameWorkspace(target);
         clearTimeout(target.treeIndexTimer);
         target.treeIndexTimer = setTimeout(() => {
@@ -22159,14 +22409,16 @@
             rows: [], list, tree: fileTree(), scroller, host,
             view: { open: new Map(), active: null, guide: null, fileStates: new Map(), folderStates: new Map(), menuKey: '', many: null, canDrag: false }
         };
-        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there.
+        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there. While the
+        // clicked file is still being read, the one before it stays highlighted and does not count.
         host.addEventListener('click', bind(event => {
             const item = treeItemAt(event.target);
             if (!item || event.target.closest('button, input')) return;
             const { treeView } = state;
             const { active } = treeView.view;
             const adds = event.ctrlKey || event.metaKey || event.shiftKey;
-            if (adds && active && treeView.clicked !== active.path) {
+            const leaving = treeView.opening && active && treeView.opening.from === active.path;
+            if (adds && active && !leaving && treeView.clicked !== active.path) {
                 const row = Array.from(host.children).find(child => child.dataset.filePath === active.path);
                 treeView.clicked = active.path;
                 list.clearSelection();
@@ -22230,10 +22482,11 @@
         }
         const common = { root: state.currentPath, listings: state.treeCache, failed: tree.failed };
         if (tree.query) {
-            tree.hits = TREE_MODEL.filterRows({ ...common, workspaceRoot: WORKSPACE_ROOT, names: projectFiles(), query: tree.query, toggled: tree.toggled });
+            tree.hits = TREE_MODEL.filterRows({ ...common, finder: treeFinder(), query: tree.query, toggled: tree.toggled });
+            findOnInTree();
             treeView.rows = tree.hits.rows;
         } else {
-            tree.hits = null;
+            tree.hits = tree.finder = null;
             treeView.rows = TREE_MODEL.buildRows({ ...common, expanded: state.expandedDirs, looking: tree.looking, draft: tree.edit && tree.edit.folder && !tree.edit.saved ? tree.edit : null });
         }
         drawTreeRows();
@@ -22268,7 +22521,7 @@
         const box = treeView.scroller.querySelector('[data-tree-message]');
         const { tree } = treeView;
         const listing = state.treeCache[currentPath];
-        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length ? '' : 'none') : treeView.rows.length ? '' : 'empty';
+        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length || !tree.finder.atEnd() ? '' : 'none') : treeView.rows.length ? '' : 'empty';
         const complete = kind === 'none' && filterIsComplete();
         const signature = [kind, treeError, !!listing, canWrite(), complete].join('\n');
         if (box.csDrawn === signature) return;
@@ -22310,6 +22563,13 @@
         const row = treeView && TREE_MODEL.rowOfPath(treeView.rows, path);
         if (row) treeView.list.focus(treeView.rows.indexOf(row));
         return !!row;
+    }
+
+    // Where the keyboard is after something arrived: on it, unless it is busy elsewhere.
+    function landOnTreeRow(path) {
+        const { treeView } = state;
+        const { activeElement } = document;
+        return treeView && (activeElement === document.body || treeView.host.contains(activeElement)) ? focusTreeRow(path) : showTreeRow(path);
     }
 
     // The element of a path. In a long tree it exists only after its row was brought into sight.
@@ -22377,7 +22637,11 @@
         }
         state.selectedDir = parentPath(item.path);
         if (event.type === 'keydown') openFile(item.path).then(bind(tab => { if (tab && activeTab() === tab) focusEditor(); }));
-        else openFilePreview(item.path);
+        else {
+            const { treeView } = state;
+            const opening = treeView.opening = { from: treeView.view.active ? treeView.view.active.path : '' };
+            openFilePreview(item.path).finally(() => { if (treeView.opening === opening) treeView.opening = null; });
+        }
     }
 
     function runTreeAction(button) {
@@ -22399,12 +22663,16 @@
         const { tree, rows, list, view } = state.treeView;
         const { key } = event;
         const command = event.ctrlKey || event.metaKey;
+        if (key === 'ArrowDown' && event.shiftKey && event.altKey && !command) { // As a line in the editor.
+            if (item.entry) duplicatePaths(treeTargets(item));
+            return true;
+        }
         if (event.shiftKey || view.many || command) queueMicrotask(bind(drawTreeRows)); // The list may choose other rows now.
         if (command) return !event.altKey && !event.shiftKey && treeCommandKey(key, item);
         if (event.altKey) return false;
         if (key === 'Escape') {
-            if (tree.cut.length) tree.cut = [];
-            else if (view.many) list.clearSelection();
+            if (giveUpCut()) return true;
+            if (view.many) list.clearSelection();
             else if (tree.query) setTreeFilter('');
             else return false;
             drawTreeRows();
@@ -22444,39 +22712,14 @@
 
     function treeCommandKey(key, item) {
         switch (key.toLowerCase()) {
-            case 'x': cutTreeItems(item); return true;
+            case 'x': if (item.entry) takeIntoClipboard(treeTargets(item), true); return true;
+            case 'c': if (item.entry) takeIntoClipboard(treeTargets(item), false); return true;
             case 'v': pasteTreeFiles(item.type === 'file' ? parentPath(item.path) : item.path); return true;
             case 'z': if (lastRemoval()) undoRemoval(); return true;
             case 'enter': if (item.type === 'file') openToSide(item.path); return true;
             case 'backspace': if (item.entry) deletePaths(treeTargets(item)); return true;
             default: return false;
         }
-    }
-
-    /* ---- Cutting and pasting: moving without a mouse ---- */
-
-    function cutTreeItems(item) {
-        const tree = fileTree();
-        if (!item.entry) return;
-        if (!canWrite()) {
-            flashStatus(unavailableReason('rename'), 5000);
-            return;
-        }
-        tree.cutEntries = treeTargets(item);
-        tree.cut = tree.cutEntries.map(entry => entry.path);
-        flashStatus(tr('codeStudio.cutReady', 'Go to a folder and paste: {{names}}', { names: fileNames(tree.cut) }), 6000);
-        drawTreeRows();
-    }
-
-    function pasteTreeFiles(folder) {
-        const tree = fileTree();
-        if (!tree.cut.length) {
-            flashStatus(tr('codeStudio.nothingCut', 'Cut files in the tree first.'), 4000);
-            return;
-        }
-        tree.cut = [];
-        drawTreeRows();
-        movePaths(tree.cutEntries, folder);
     }
 
 ;
@@ -22576,7 +22819,10 @@
         row.classList.toggle('is-modified', !!tab && !!tab.modified);
         row.classList.toggle('selected', folder && state.selectedDir === item.path && item.path !== state.currentPath);
         row.classList.toggle('is-chosen', picked);
-        row.classList.toggle('is-cut', tree.cut.some(path => path === item.path || TREE_MODEL.isInside(item.path, path)));
+        const cut = cutInTree(item);
+        row.classList.toggle('is-cut', !!cut);
+        row.classList.toggle('is-cut-top', cut === 'top');
+        setAttribute(row, 'aria-description', cut ? tr('codeStudio.cutState', 'Cut') : null);
         row.classList.toggle('is-menu', view.menuKey === item.key);
         row.draggable = view.canDrag && !editing;
         setAttribute(row, 'aria-current', active ? 'true' : null);
@@ -22650,6 +22896,34 @@
     // folders on the way to them, also in folders that were never opened. With a slash the path counts, as in "store/get".
 
     const TREE_FILTER_DELAY = 70;
+    const TREE_FILTER_READS = 8;      // milliseconds in which names are read before a key or a frame gets its turn
+    const TREE_FILTER_DRAWS = 200;    // while a long list is read, what was found so far is drawn after so many
+
+    // The search for the text of the filter in the names of all files. What one slice does not get to is read by findOnInTree().
+    function treeFinder() {
+        const tree = fileTree();
+        const search = { names: projectFiles(), root: state.currentPath, workspaceRoot: WORKSPACE_ROOT, query: tree.query };
+        if (!tree.finder || !tree.finder.fits(search)) tree.finder = TREE_MODEL.nameFinder(search);
+        tree.finder.read(TREE_FILTER_READS);
+        return tree.finder;
+    }
+
+    // Reads the rest, unless there are more hits than the tree shows already.
+    function findOnInTree() {
+        const target = state;
+        const tree = fileTree();
+        const { finder } = tree;
+        clearTimeout(tree.findTimer);
+        if (finder.atEnd() || tree.hits.more) return;
+        const began = Date.now();
+        const goOn = () => {
+            if (!isLiveInstance(target) || target.fileTree !== tree || tree.finder !== finder) return;
+            finder.read(TREE_FILTER_READS);
+            if (finder.atEnd() || Date.now() - began > TREE_FILTER_DRAWS) runWithInstance(target, renderTree);
+            else tree.findTimer = setTimeout(goOn);
+        };
+        tree.findTimer = setTimeout(goOn);
+    }
 
     function treeFilterMarkup() {
         const label = tr('codeStudio.filterFiles', 'Filter files');
@@ -22684,6 +22958,11 @@
                 return;
             }
             applyTreeFilter(input.value);
+            const { finder } = fileTree();
+            if (finder && !finder.atEnd() && !fileTree().hits.more) {
+                finder.read(); // The first hit is meant, not the first of those that were found so far.
+                renderTree();
+            }
             const { rows, list } = state.treeView;
             const hit = rows.findIndex(row => row.parts && row.parts[row.parts.length - 1].hit && (event.key === 'ArrowDown' || row.type === 'file'));
             if (hit < 0) return;
@@ -22707,7 +22986,7 @@
         // The names of folders that were never opened come from the list of the project.
         const target = state;
         const here = sameWorkspace(target);
-        refreshProjectIndex().then(() => { if (here() && tree.filtering) runWithInstance(target, renderTree); });
+        followProjectIndex(() => { if (here() && tree.filtering) runWithInstance(target, renderTree); });
     }
 
     function applyTreeFilter(text) {
@@ -22749,13 +23028,14 @@
         if (count.hidden) return;
         const { files, folders, more } = tree.hits;
         const found = files + folders;
-        setText(count, formatNumber(found) + (more ? '+' : projectIndex().loading ? ' …' : ''));
+        setText(count, formatNumber(found) + (more ? '+' : projectIndex().loading || !tree.finder.atEnd() ? ' …' : ''));
         setAttribute(count, 'title', filterIsComplete() ? null : tr('codeStudio.filterPartial', 'Not all folders have been read yet.'));
     }
 
     function filterIsComplete() {
         const index = projectIndex();
-        return !!index.files && !index.partial && !index.loading;
+        const { finder } = fileTree();
+        return !!index.files && !index.partial && !index.loading && (!finder || finder.atEnd());
     }
 
     // Nothing has that name. Perhaps it stands in a file.
@@ -22964,6 +23244,144 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/tree-clipboard.js */
+    // Cutting, copying and pasting in the file tree, and the commands for it. What was cut or copied is known to every window:
+    // it can be pasted in another one, as long as that shows the same workspace. What was cut looks so until it is pasted or
+    // given up with Escape.
+
+    let treeClipboard = null; // { workspaceId, workspace, cut, entries }
+
+    function drawAllTrees() {
+        instances.forEach(instance => { if (isLiveInstance(instance)) runWithInstance(instance, drawTreeRows); });
+    }
+
+    // Of a row: 'top' for what was cut, 'inside' for what goes with its folder, '' for the rest.
+    function cutInTree(item) {
+        if (!treeClipboard || !treeClipboard.cut || treeClipboard.workspaceId !== state.workspaceId) return '';
+        const entry = treeClipboard.entries.find(one => FILE_MOVES.isWithin(item.path, one.path));
+        return !entry ? '' : item.parts.some(part => part.path === entry.path) ? 'top' : 'inside';
+    }
+
+    function takeIntoClipboard(entries, cut) {
+        if (!entries.length || !mayChangeFiles()) return;
+        treeClipboard = { workspaceId: state.workspaceId, workspace: workspaceDisplayLabel(), cut, entries };
+        const names = fileNames(entries);
+        flashStatus(cut ? tr('codeStudio.cutReady', 'Go to a folder and paste: {{names}}', { names }) : tr('codeStudio.copyReady', 'Copied. Go to a folder and paste: {{names}}', { names }), 6000);
+        drawAllTrees();
+    }
+
+    // Answers false when nothing is cut.
+    function giveUpCut() {
+        if (!treeClipboard || !treeClipboard.cut || treeClipboard.workspaceId !== state.workspaceId) return false;
+        treeClipboard = null;
+        drawAllTrees();
+        return true;
+    }
+
+    // Why nothing can be pasted here, '' when it can.
+    function pasteReason() {
+        if (!treeClipboard) return tr('codeStudio.nothingToPaste', 'Cut or copy something in the file tree first.');
+        if (treeClipboard.workspaceId === state.workspaceId) return '';
+        return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
+    }
+
+    function pasteTreeFiles(folder) {
+        const reason = pasteReason();
+        if (reason) {
+            flashStatus(reason, 6000);
+            return undefined;
+        }
+        const { cut, entries } = treeClipboard;
+        flashStatus(''); // It still says that a folder has to be chosen.
+        if (!cut) return copyPaths(entries, folder);
+        if (!mayChangeFiles()) return undefined;
+        giveUpCut();
+        return movePaths(entries, folder);
+    }
+
+    // What was cut or copied got another path, or is gone.
+    function clipboardPathMoved(workspaceId, from, to) {
+        if (!treeClipboard || treeClipboard.workspaceId !== workspaceId) return;
+        treeClipboard.entries = treeClipboard.entries.map(entry => {
+            const path = FILE_MOVES.movedPath(entry.path, from, to);
+            return path === entry.path ? entry : { ...entry, path, name: baseName(path) };
+        });
+    }
+
+    on('files-changed', ({ gone }) => {
+        if (!gone.length || !treeClipboard || treeClipboard.workspaceId !== state.workspaceId) return;
+        treeClipboard.entries = treeClipboard.entries.filter(entry => !gone.some(path => FILE_MOVES.isWithin(entry.path, path)));
+        if (!treeClipboard.entries.length) treeClipboard = null;
+    });
+
+    /* ---- For the menus ---- */
+
+    function treePasteItems(folder) {
+        if (!treeClipboard) return [];
+        const names = fileNames(treeClipboard.entries, 1);
+        const reason = pasteReason();
+        const label = reason ? tr('codeStudio.paste', 'Paste') : treeClipboard.cut ? tr('codeStudio.pasteHere', 'Move here: {{names}}', { names }) : tr('codeStudio.pasteCopy', 'Copy here: {{names}}', { names });
+        return [treeMenuItem('tree-paste', label, 'paste', () => pasteTreeFiles(folder), { shortcut: 'Ctrl+V', disabled: !!reason, reason })];
+    }
+
+    function treeClipboardItems(targets) {
+        return [
+            treeMenuItem('tree-cut', tr('codeStudio.cut', 'Cut'), 'cut', () => takeIntoClipboard(targets, true), { shortcut: 'Ctrl+X' }),
+            treeMenuItem('tree-copy', tr('desktop.copy', 'Copy'), 'copy', () => takeIntoClipboard(targets, false), { shortcut: 'Ctrl+C' }),
+            treeMenuItem('tree-duplicate', tr('codeStudio.duplicate', 'Duplicate'), 'duplicate', () => duplicatePaths(targets), { shortcut: 'Shift+Alt+Down' })
+        ];
+    }
+
+    // A finger has no Ctrl and no Shift. It adds one row after the other to those that are chosen.
+    function treeChoiceItems(item) {
+        if (TREE_HOVER.matches) return [];
+        const { list } = state.treeView;
+        const label = list.isChosen(item) && list.chosen.length > 1 ? tr('codeStudio.chooseLess', 'Take out of the choice') : tr('codeStudio.chooseMore', 'Choose as well');
+        return [treeMenuItem('choose', label, 'check', () => {
+            if (!list.isChosen(item) || list.chosen.length > 1) list.toggle(item);
+            drawTreeRows();
+            flashStatus(tr('codeStudio.chosenCount', '{{count}} chosen', { count: formatNumber(list.chosen.length) }), 3000);
+        })];
+    }
+
+    /* ---- As commands: for the menu "Edit" and the command search ---- */
+
+    // The row the keyboard is on or was on last.
+    function treeCommandRow() {
+        const { treeView } = state;
+        return treeView && viewIsVisible('files') ? treeView.rows[treeView.list.active] || null : null;
+    }
+
+    // With the others that are chosen.
+    function commandEntries() {
+        const row = treeCommandRow();
+        return row && row.entry ? treeTargets(row) : [];
+    }
+
+    function pasteFolder() {
+        const row = treeCommandRow();
+        return !row ? targetDirectory() : row.type === 'file' ? parentPath(row.path) : row.path;
+    }
+
+    function nothingInTree() { return tr('codeStudio.treeChooseFirst', 'Choose something in the file tree first.'); }
+
+    registerStudioCommands('file', [
+        ['tree-cut', () => tr('codeStudio.cutFiles', 'Cut files'), {
+            icon: 'cut', writes: true, why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => takeIntoClipboard(commandEntries(), true)
+        }],
+        ['tree-copy', () => tr('codeStudio.copyFiles', 'Copy files'), {
+            icon: 'copy', writes: true, why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => takeIntoClipboard(commandEntries(), false)
+        }],
+        ['tree-paste', () => tr('codeStudio.pasteFiles', 'Paste files'), { icon: 'paste', writes: true, why: () => pasteReason(), when: () => !pasteReason(), run: () => pasteTreeFiles(pasteFolder()) }],
+        ['tree-duplicate', () => tr('codeStudio.duplicateFiles', 'Duplicate files'), {
+            icon: 'duplicate', writes: true, why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => duplicatePaths(commandEntries())
+        }],
+        ['tree-download', () => tr('codeStudio.downloadFiles', 'Download files'), {
+            icon: 'download', why: () => nothingInTree(), when: () => commandEntries().length > 0, run: () => downloadEntries(commandEntries())
+        }]
+    ]);
+
+;
 /* ui/js/desktop/apps/code-studio/tree-menu.js */
     // The menu of the file tree: on a row with the right button, the menu key or the "..." a finger can press, and beside the
     // rows for the folder the whole tree shows. For several chosen rows it holds what works for all of them.
@@ -22977,7 +23395,7 @@
         const named = part && part.dataset.treePart !== item.path ? { path: part.dataset.treePart, name: baseName(part.dataset.treePart), type: 'directory' } : null;
         const targets = !item ? [] : named ? [named] : treeTargets(item);
         if (item) {
-            if (targets.length < 2) list.clearSelection();
+            if (targets.length < 2 && TREE_HOVER.matches) list.clearSelection(); // With a finger the menu adds to the choice.
             if (anchor.target) list.focus(rows.indexOf(item)); // The menu gives the keyboard back to it.
         }
         const items = !item ? treeFolderMenu(null) : targets.length > 1 ? treeManyMenu(item, targets) : targets[0].type === 'directory' ? treeFolderMenu(targets[0]) : treeFileMenu(targets[0], item);
@@ -23003,15 +23421,21 @@
     const TREE_MENU_LINE = { separator: true };
 
     function treeNewItems(folder) {
-        const items = [
+        return [
             treeMenuItem('new-file', tr('codeStudio.newFile', 'New File'), 'file-plus', () => createNewFile(folder)),
             treeMenuItem('new-folder', tr('codeStudio.newFolder', 'New Folder'), 'folder-plus', () => createNewFolder(folder)),
-            treeMenuItem('upload', tr('codeStudio.uploadHere', 'Upload files here'), 'upload', () => uploadFile(folder))
+            treeMenuItem('upload', tr('codeStudio.uploadHere', 'Upload files here'), 'upload', () => uploadFile(folder)),
+            ...treePasteItems(folder)
         ];
-        const { cut } = fileTree();
-        if (cut.length) {
-            items.push(treeMenuItem('paste', tr('codeStudio.pasteHere', 'Move here: {{names}}', { names: fileNames(cut, 1) }), 'paste', () => pasteTreeFiles(folder), { shortcut: 'Ctrl+V' }));
-        }
+    }
+
+    // Files as they are, folders as ZIP. With what Git has only where there is a repository.
+    function treeDownloadItems(targets) {
+        const one = targets.length === 1;
+        const folders = targets.filter(entry => entry.type === 'directory');
+        const load = git => () => downloadEntries(targets, { git });
+        const items = [treeMenuItem('download', one && folders.length ? tr('codeStudio.downloadZip', 'Download as ZIP') : tr('codeStudio.download', 'Download'), 'download', load(false))];
+        if (folders.some(entry => folderHasGit(entry.path))) items.push(treeMenuItem('download-git', one ? tr('codeStudio.downloadZipGit', 'Download as ZIP with Git history') : tr('codeStudio.downloadGit', 'Download with Git history'), 'download', load(true)));
         return items;
     }
 
@@ -23022,8 +23446,6 @@
             treeMenuItem('copy-relative', tr('codeStudio.copyRelativePath', 'Copy relative path'), 'copy', () => copyTextToClipboard(join(codeStudioDesktopPath)))
         ];
     }
-
-    const cutMenuItem = item => treeMenuItem('cut', tr('codeStudio.cut', 'Cut'), 'cut', () => cutTreeItems(item), { shortcut: 'Ctrl+X', disabled: !canWrite(), reason: unavailableReason('rename') });
 
     function treeFileMenu(file, item) {
         const items = [
@@ -23038,10 +23460,9 @@
         }
         if (state.gitIsRepo) items.push(TREE_MENU_LINE, ...gitTreeActions(file.path));
         items.push(TREE_MENU_LINE, ...treeNewItems(parentPath(file.path)), TREE_MENU_LINE);
-        items.push(cutMenuItem(item));
+        items.push(...treeClipboardItems([file]), ...treeChoiceItems(item), TREE_MENU_LINE);
         items.push(treeMenuItem('rename', tr('codeStudio.rename', 'Rename'), 'rename', () => renamePath(file), { shortcut: 'F2' }));
-        items.push(treeMenuItem('download', tr('codeStudio.download', 'Download'), 'download', () => downloadFile(file)));
-        items.push(...treePathItems([file]), TREE_MENU_LINE);
+        items.push(...treeDownloadItems([file]), ...treePathItems([file]), TREE_MENU_LINE);
         items.push(treeMenuItem('delete', tr('desktop.delete', 'Delete'), 'trash', () => deletePaths([file]), { shortcut: 'Delete', tone: 'danger' }));
         return items;
     }
@@ -23053,15 +23474,16 @@
         items.push(TREE_MENU_LINE, treeMenuItem('search-in-folder', tr('codeStudio.searchInFolder', 'Search in this folder'), 'search', () => searchInFolder(path)));
         if (!folder) {
             if (state.currentPath !== WORKSPACE_ROOT) items.push(treeMenuItem('show-all', tr('codeStudio.showAllFiles', 'Show all files'), 'files', () => showWholeTree()));
+            items.push(...treeDownloadItems([{ path, name: path === WORKSPACE_ROOT ? 'workspace' : baseName(path), type: 'directory' }]));
             items.push(TREE_MENU_LINE, ...commandMenu(['filter-files', 'refresh', 'collapse-all']));
             return items;
         }
         items.push(treeMenuItem('open-folder', tr('codeStudio.showOnlyFolder', 'Show only this folder'), 'folder-only', () => showOnlyFolder(path)));
         const row = TREE_MODEL.rowOfPath(state.treeView.rows, path);
-        items.push(TREE_MENU_LINE);
-        if (row && row.path === path) items.push(cutMenuItem(row));
-        items.push(treeMenuItem('rename', tr('codeStudio.rename', 'Rename'), 'rename', () => renamePath(folder), { shortcut: 'F2' }));
-        items.push(...treePathItems([folder]), TREE_MENU_LINE);
+        items.push(TREE_MENU_LINE, ...treeClipboardItems([folder]));
+        if (row && row.path === path) items.push(...treeChoiceItems(row));
+        items.push(TREE_MENU_LINE, treeMenuItem('rename', tr('codeStudio.rename', 'Rename'), 'rename', () => renamePath(folder), { shortcut: 'F2' }));
+        items.push(...treeDownloadItems([folder]), ...treePathItems([folder]), TREE_MENU_LINE);
         items.push(treeMenuItem('delete', tr('desktop.delete', 'Delete'), 'trash', () => deletePaths([folder]), { shortcut: 'Delete', tone: 'danger' }));
         return items;
     }
@@ -23073,10 +23495,11 @@
             { header: tr('codeStudio.chosenCount', '{{count}} chosen', { count }) },
             treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openTreeFiles(files), { hidden: !files.length }),
             treeMenuItem('compare', tr('codeStudio.diffCompareTwo', 'Compare the two files'), 'compare', () => compareFiles(files[0].path, files[1].path), { hidden: files.length !== 2 || targets.length !== 2 }),
-            cutMenuItem(item),
-            treeMenuItem('download', tr('codeStudio.download', 'Download'), 'download', () => downloadFiles(files), {
-                disabled: files.length < targets.length, reason: tr('codeStudio.downloadNoFolders', 'Folders cannot be downloaded, only files.')
-            }),
+            TREE_MENU_LINE,
+            ...treeClipboardItems(targets),
+            ...treeChoiceItems(item),
+            TREE_MENU_LINE,
+            ...treeDownloadItems(targets),
             ...treePathItems(targets),
             TREE_MENU_LINE,
             treeMenuItem('delete', tr('desktop.delete', 'Delete'), 'trash', () => deletePaths(targets), { shortcut: 'Delete', tone: 'danger' })
@@ -23096,6 +23519,7 @@
 /* ui/js/desktop/apps/code-studio/tree-drag.js */
     // Dragging in the file tree: rows into another folder, and files and folders from the computer into the one under the
     // pointer. The folder that takes them is marked with everything in it; on a collapsed folder a short wait unfolds it.
+    // With Ctrl, on a Mac with Option, the rows are copied. A word beside the pointer says what a drop would do.
 
     const TREE_DRAG_TYPE = 'application/x-aurago-code-studio';
     const TREE_UNFOLD_MS = 700;
@@ -23110,7 +23534,7 @@
             }
             const entries = treeTargets(item);
             treeDrag = { workspaceId: state.workspaceId, entries };
-            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.effectAllowed = 'copyMove';
             event.dataTransfer.setData(TREE_DRAG_TYPE, JSON.stringify(entries.map(entry => entry.path)));
             const image = document.createElement('div');
             image.className = 'cs-tree-drag';
@@ -23121,7 +23545,7 @@
         }));
         host.addEventListener('dragend', bind(() => {
             treeDrag = null;
-            markTreeDrop(null);
+            endTreeDrop();
         }));
         scroller.addEventListener('dragover', bind(event => {
             const kind = treeDragKind(event);
@@ -23129,27 +23553,70 @@
             // Also where nothing can be dropped: the browser would open the file in place of the desktop.
             event.preventDefault();
             const folder = treeDropFolder(event);
-            const refused = !canWrite() || (kind === 'rows' && (treeDrag.workspaceId !== state.workspaceId || !FILE_MOVES.movable(treeDrag.entries, folder).entries.length));
-            event.dataTransfer.dropEffect = refused ? 'none' : kind === 'rows' ? 'move' : 'copy';
+            const { does, text } = treeDropPlan(kind, folder, treeDragCopies(event));
+            const refused = !does;
+            event.dataTransfer.dropEffect = does || 'none';
             markTreeDrop(refused ? null : folder);
+            showDropWord(event, text, refused);
             unfoldBelowPointer(refused && kind !== 'rows' ? null : treeItemAt(event.target));
         }));
-        scroller.addEventListener('dragleave', bind(event => { if (!scroller.contains(event.relatedTarget)) markTreeDrop(null); }));
+        scroller.addEventListener('dragleave', bind(event => { if (!scroller.contains(event.relatedTarget)) endTreeDrop(); }));
         scroller.addEventListener('drop', bind(event => {
             const kind = treeDragKind(event);
             if (!kind) return;
             event.preventDefault();
             const folder = treeDropFolder(event);
             const rows = treeDrag;
+            const copies = treeDragCopies(event);
+            const { does, text } = kind === 'rows' ? treeDropPlan(kind, folder, copies, rows) : treeDropPlan(kind, folder);
             treeDrag = null;
-            markTreeDrop(null);
-            if (!canWrite()) {
-                flashStatus(unavailableReason('upload'), 5000);
-                return;
-            }
-            if (kind === 'files') uploadDropped(event.dataTransfer, folder);
-            else if (rows.workspaceId === state.workspaceId) movePaths(rows.entries, folder);
+            endTreeDrop();
+            if (!does) flashStatus(text, 5000);
+            else if (kind === 'files') uploadDropped(event.dataTransfer, folder);
+            else if (copies) copyPaths(rows.entries, folder);
+            else movePaths(rows.entries, folder);
         }));
+    }
+
+    const treeDragCopies = event => (studioKeyboard().mac ? event.altKey : event.ctrlKey);
+
+    // What a drop on the folder does: 'move', 'copy' or '' for nothing, and the word for it.
+    function treeDropPlan(kind, folder, copies = false, drag = treeDrag) {
+        const to = { folder: folderLabel(folder) };
+        const no = text => ({ does: '', text });
+        if (!canWrite()) return no(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+        if (kind === 'files') return { does: 'copy', text: tr('codeStudio.dropUpload', 'Upload to {{folder}}', to) };
+        if (drag.workspaceId !== state.workspaceId) return no(tr('codeStudio.dropElsewhere', 'This is from another workspace. Download it there and upload it here.'));
+        const { reason, entries } = (copies ? FILE_MOVES.copyable : FILE_MOVES.movable)(drag.entries, folder);
+        if (reason === 'inside') return no(copies ? tr('codeStudio.copyInside', 'A folder cannot be copied into itself.') : tr('codeStudio.moveInside', 'A folder cannot be moved into itself.'));
+        const key = studioKeyboard().mac ? '⌥' : shortcutWords().Ctrl;
+        if (reason === 'same') return no(tr('codeStudio.dropSame', 'It is here already. With {{key}} you duplicate it.', { key }));
+        if (copies) return { does: 'copy', text: entries.every(entry => entry.beside) ? tr('codeStudio.duplicate', 'Duplicate') : tr('codeStudio.dropCopy', 'Copy to {{folder}}', to) };
+        return { does: 'move', text: tr('codeStudio.dropMove', 'Move to {{folder}} (copy with {{key}})', { ...to, key }) };
+    }
+
+    // Beside the pointer, below what is dragged, and always inside the window.
+    function showDropWord(event, text, refused) {
+        const root = studioRoot();
+        let word = root.querySelector(':scope > .cs-drop-word');
+        if (!word) {
+            word = document.createElement('div');
+            word.className = 'cs-drop-word';
+            word.setAttribute('aria-hidden', 'true');
+            root.append(word);
+        }
+        setText(word, text);
+        word.classList.toggle('is-refused', refused);
+        const box = root.getBoundingClientRect();
+        const left = Math.min(event.clientX - box.left + 12, box.width - word.offsetWidth - 8);
+        const top = Math.min(event.clientY - box.top + 24, box.height - word.offsetHeight - 8);
+        word.style.transform = `translate(${Math.max(8, Math.round(left))}px, ${Math.max(8, Math.round(top))}px)`;
+    }
+
+    function endTreeDrop() {
+        markTreeDrop(null);
+        const word = studioRoot() && studioRoot().querySelector(':scope > .cs-drop-word');
+        if (word) word.remove();
     }
 
     function treeDragKind(event) {
@@ -23357,12 +23824,9 @@
                 }
                 edit.saved = true;
                 await runAsyncStep(target, () => {
-                    scheduleGitRefresh();
-                    lspNotifyFilesChanged([{ path, type: 1 }]);
-                    const way = [];
-                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) way.push(at);
-                    way.forEach(at => state.expandedDirs.add(at));
-                    return reloadTreeFolders([directory, ...way]);
+                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) state.expandedDirs.add(at);
+                    filesChangedOnDisk([path]);
+                    return treeIsRead();
                 });
                 return { path };
             }
@@ -23385,25 +23849,29 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => pathHasMoved(workspaceId, entry, to) });
+                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => {
+                        pathHasMoved(workspaceId, entry, to);
+                        filesChangedOnDisk([to], { gone: [entry.path], followed: [to], workspaceId });
+                    } });
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
                     throw nameError(err, to);
                 }
                 edit.saved = true;
-                await runAsyncStep(target, () => reloadTreeFolders([folder, parentPath(to)]));
+                await runAsyncStep(target, treeIsRead);
                 return { path: to };
             }
         });
         return renamed && renamed.path;
     }
 
-    // The entry lies at another path now: tabs, history, unfolded folders and language servers follow, in every window that
-    // shows this workspace.
+    // The entry lies at another path now: tabs, history and unfolded folders follow, in every window that shows this workspace.
+    // The caller tells everybody else once for the whole action, with filesChangedOnDisk().
     function pathHasMoved(workspaceId, entry, to) {
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
         codeTaskPathMoved(workspaceId, from, to);
+        clipboardPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
             const inside = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
@@ -23434,7 +23902,6 @@
             renderTabs();
             renderBreadcrumbs();
             renderStatus();
-            lspNotifyFilesChanged([{ path: from, type: 3 }, { path: to, type: 1 }]);
             saveState();
         }));
     }
@@ -23498,6 +23965,7 @@
             job.step();
         }
         job.end();
+        filesChangedOnDisk([], { gone: gone.map(entry => entry.path), workspaceId });
         if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
             const count = gone.length;
@@ -23517,16 +23985,15 @@
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
             else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
         });
-        if (gone.length) await runAsyncStep(target, () => reloadTreeFolders(gone.map(entry => parentPath(entry.path))));
+        await runAsyncStep(target, treeIsRead);
     }
 
     // Called with the paths that an undo has brought back. shown: the file that was open in front, which opens again.
     function filesAreBack(shown) {
         return paths => {
             const target = state;
-            reloadTreeFolders(Array.from(new Set(paths.map(parentPath)))).then(() => {
-                if (shown && paths.includes(shown) && isLiveInstance(target)) runWithInstance(target, () => openFile(shown));
-            });
+            const here = sameWorkspace(target);
+            if (shown && paths.includes(shown)) treeIsRead().then(() => { if (here()) runWithInstance(target, () => openFile(shown)); });
         };
     }
 
@@ -23539,8 +24006,6 @@
             updateTabPaths(entry.path);
             if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
         });
-        lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
-        entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) takeTabsOut(removed);
         diffsLookAgain(path => entries.some(entry => FILE_MOVES.isWithin(path, entry.path)));
         saveState();
@@ -23548,28 +24013,38 @@
 
     /* ---- Downloading ---- */
 
-    function downloadFile(entry) {
-        if (!entry || entry.type !== 'file') return Promise.resolve();
+    // A folder comes as a ZIP that the server makes while it is sent. git: with the .git folders in it.
+    function downloadFile(entry, { git = false } = {}) {
+        if (!entry) return Promise.resolve();
         const target = state;
-        const url = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(entry.path));
+        const folder = entry.type === 'directory';
+        const name = (entry.name || baseName(entry.path)) + (folder ? '.zip' : '');
+        const url = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(entry.path) + (folder && git ? '&git=1' : ''));
+        if (folder) flashStatus(tr('codeStudio.zipStarts', 'The browser is downloading {{name}}.', { name }), 6000);
         const { exportDesktopFile } = target.context || {};
         if (typeof exportDesktopFile !== 'function') {
             window.location.href = url;
             return Promise.resolve();
         }
-        return exportDesktopFile({ path: entry.path, name: entry.name || baseName(entry.path), url }).catch(err => {
-            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: errorText(err), tone: 'danger' }));
+        return exportDesktopFile({ path: entry.path, name, url }).catch(err => {
+            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name }), detail: errorText(err), tone: 'danger' }));
         });
     }
 
-    async function downloadFiles(entries) {
+    async function downloadEntries(entries, options) {
         const target = state;
         const here = sameWorkspace(target);
         for (const entry of entries) {
             if (!here()) return;
-            await runAsyncStep(target, () => downloadFile(entry));
+            await runAsyncStep(target, () => downloadFile(entry, options));
             await new Promise(resolve => setTimeout(resolve, 300)); // Browsers drop downloads that start at the same moment.
         }
+    }
+
+    // Is there a repository in the folder, or is it one? As far as the tree, the Git view and the list of files know.
+    function folderHasGit(path) {
+        const known = [...state.gitReview.found.list.map(repository => repository.path), ...projectIndex().repositories];
+        return fileTree().withGit.has(path) || known.some(repository => FILE_MOVES.isWithin(GIT_MODEL.workspacePath(repository, ''), path));
     }
 
 ;
@@ -23672,85 +24147,133 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/file-moves.js */
-    // Moving files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules in
-    // file-move-model.js.
+    // Moving and copying files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules
+    // in file-move-model.js, the way back of a copy in file-copies.js.
 
     async function movePaths(entries, folder) {
-        const target = state;
         if (!mayChangeFiles()) return;
         const { entries: moving, reason } = FILE_MOVES.movable(entries, folder);
         if (!moving.length) {
             flashStatus(reason === 'inside' ? tr('codeStudio.moveInside', 'A folder cannot be moved into itself.') : tr('codeStudio.moveSame', 'It is in this folder already.'), 5000);
             return;
         }
+        await transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
+    }
+
+    // What is in the folder already gets a copy beside it.
+    async function copyPaths(entries, folder) {
+        if (!mayChangeFiles()) return;
+        const { entries: copying, reason } = FILE_MOVES.copyable(entries, folder);
+        if (reason) {
+            flashStatus(tr('codeStudio.copyInside', 'A folder cannot be copied into itself.'), 5000);
+            return;
+        }
+        await transferEntries(copying.map(item => ({ ...item, folder })), COPYING);
+    }
+
+    async function duplicatePaths(entries) {
+        if (mayChangeFiles()) await transferEntries(entries.map(item => ({ ...item, folder: parentPath(item.path), beside: true })), COPYING);
+    }
+
+    const folderLabel = folder => (folder === WORKSPACE_ROOT ? projectName() : baseName(folder));
+
+    // items: entries of the tree, each with the folder it goes to. way: MOVING or COPYING.
+    //   send(step)     does one of them: { target, workspaceId, ask, job, item, path, replaces, done(record, answer) }
+    //   words          what is said
+    //   news(done)     what the event files-changed says about the records
+    //   landed(done)   once the tree shows them
+    //   bringBack      for undo
+    //   detail         more to say, from the answers and the errors
+    async function transferEntries(items, way) {
+        const target = state;
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : errorText(reason), tone: 'danger' })); };
-        const job = startTreeJob((at, count) => (count === 1
-            ? tr('codeStudio.movingOne', 'Moving {{name}}', { name: moving[0].name })
-            : tr('codeStudio.movingMany', 'Moving {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), moving.length);
+        const { words } = way;
+        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: words.nothing(), detail, tone: 'danger' })); };
+        const job = startTreeJob((at, count) => (count === 1 ? words.doingOne(items[0].name) : words.doingMany(formatNumber(at), formatNumber(count))), items.length, { stops: way.stops || items.length > 1 });
         if (!job) return;
         const done = [];
+        const answers = [];
         const failed = [];
-        const lost = [];
-        const skipped = await bringIntoFolders(target, job, moving.map(item => ({ ...item, folder })), {
-            async send({ item, to, replaces }) {
-                const path = joinPath(folder, to);
-                const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
-                let answer = null;
-                let moved = false;
-                try {
-                    await changePath(target, item, async () => {
-                        try {
-                            answer = await ask(() => apiClient.renamePath(item.path, path, !!replaces));
-                        } catch (err) {
-                            answer = err.answer;
-                            throw err;
-                        }
-                    }, { replaces: replaces ? path : '', follow: () => { moved = true; pathHasMoved(workspaceId, item, path); } });
-                } finally {
-                    if (moved) {
-                        const { kept = [], not_kept } = answer || {};
-                        if (kept.length) move.replaced = kept[0].id;
-                        lost.push({ not_kept });
-                        done.push(move);
-                        if (replaces) lookAgainEverywhere(workspaceId, [path]);
-                    }
+        const skipped = await bringIntoFolders(target, job, items, {
+            send: ({ item, to, replaces }) => way.send({
+                target, workspaceId, ask, job, item, path: joinPath(item.folder, to), replaces: !!replaces,
+                done(record, answer) {
+                    done.push(record);
+                    answers.push(answer || {});
                 }
-            },
+            }),
             failed({ item }, error) { failed.push({ path: item.path, error }); }
         });
         job.end();
+        if (isLiveInstance(target) && ask.here()) done.map(record => parentPath(record.path)).filter(folder => folder !== target.currentPath).forEach(folder => target.expandedDirs.add(folder));
+        const { paths, ...news } = way.news(done);
+        filesChangedOnDisk(paths, { ...news, workspaceId });
         if (!isLiveInstance(target)) return;
-        const folders = Array.from(new Set([folder, ...done.map(move => parentPath(move.from))]));
-        const undo = { count: done.length, items: done.slice().reverse(), answers: lost, bringBack: bringMovedBack, restored: () => { reloadTreeFolders(folders); } };
         const count = done.length;
-        const text = count === 1 ? tr('codeStudio.movedOne', 'Moved: {{name}}', { name: done[0].name }) : tr('codeStudio.movedMany', 'Moved: {{count}} items', { count: formatNumber(count) });
+        const undo = { count, items: done.slice().reverse(), answers, bringBack: way.bringBack };
         if (!ask.here()) {
+            const wanted = items.length - skipped;
             if (!count) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
-            else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === moving.length - skipped ? text
-                : tr('codeStudio.moveStopped', 'Moving stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(moving.length - skipped) }) }));
+            else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === wanted ? words.done(done, items) : words.stopped(formatNumber(count), formatNumber(wanted)) }));
             return;
         }
-        await runAsyncStep(target, () => {
-            if (folder !== state.currentPath) state.expandedDirs.add(folder);
-            return reloadTreeFolders(folders);
-        });
+        // What was stopped in the middle is taken away again by the server. Whether it was in time shows the folder.
+        if (job.stopped) await runAsyncStep(target, () => reloadTreeFolders(Array.from(new Set(items.map(item => item.folder)))));
+        await runAsyncStep(target, treeIsRead);
         if (!ask.here()) return;
         runWithInstance(target, () => {
-            const left = moving.length - skipped - count - failed.length;
+            const left = items.length - skipped - count - failed.length;
             const detail = [
                 failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
-                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+                left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
+                way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
                 if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
+                else if (job.stopped) flashStatus(words.nothing(), 4000);
                 return;
             }
-            showTreeRow(done[0].to);
-            offerUndo({ ...undo, text, detail, tone: failed.length ? 'warning' : '' });
+            if (way.landed) way.landed(done);
+            landOnTreeRow(done[0].path);
+            offerUndo({ ...undo, text: words.done(done, items), detail, tone: failed.length || (way.warns && way.warns(answers)) ? 'warning' : '' });
         });
     }
+
+    const MOVING = {
+        words: {
+            nothing: () => tr('codeStudio.nothingMoved', 'Nothing was moved'),
+            doingOne: name => tr('codeStudio.movingOne', 'Moving {{name}}', { name }),
+            doingMany: (at, count) => tr('codeStudio.movingMany', 'Moving {{at}} of {{count}}', { at, count }),
+            stopped: (done, count) => tr('codeStudio.moveStopped', 'Moving stopped after {{done}} of {{count}} because the workspace was changed.', { done, count }),
+            done(done) {
+                const folder = folderLabel(parentPath(done[0].path));
+                return done.length === 1 ? tr('codeStudio.movedOneTo', 'Moved to {{folder}}: {{name}}', { folder, name: baseName(done[0].path) })
+                    : tr('codeStudio.movedManyTo', 'Moved to {{folder}}: {{count}} items', { folder, count: formatNumber(done.length) });
+            }
+        },
+        async send({ target, workspaceId, ask, item, path, replaces, done }) {
+            let answer = null;
+            let moved = false;
+            try {
+                await changePath(target, item, async () => {
+                    try {
+                        answer = await ask(() => apiClient.renamePath(item.path, path, replaces));
+                    } catch (err) {
+                        answer = err.answer;
+                        throw err;
+                    }
+                }, { replaces: replaces ? path : '', follow: () => { moved = true; pathHasMoved(workspaceId, item, path); } });
+            } finally {
+                if (moved) {
+                    const { kept = [], not_kept } = answer || {};
+                    done({ from: item.path, path, name: item.name, type: item.type, replaces, replaced: kept.length ? kept[0].id : '' }, { not_kept });
+                }
+            }
+        },
+        news: done => ({ paths: done.map(move => move.path), gone: done.map(move => move.from), followed: done.filter(move => !move.replaces).map(move => move.path) }),
+        bringBack: bringMovedBack
+    };
 
     // The way back: the file returns to its old place, and what it had replaced to its own. A place that is taken by now stays.
     async function bringMovedBack(ask, items) {
@@ -23760,25 +24283,147 @@
         for (const [index, item] of items.entries()) {
             let isBack = false;
             try {
-                const entry = { path: item.to, name: item.name, type: item.type };
-                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.to, item.from)), { follow: () => {
+                const entry = { path: item.path, name: item.name, type: item.type };
+                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.path, item.from)), { follow: () => {
                     pathHasMoved(workspaceId, entry, item.from);
-                    result.restored.push({ path: item.from });
+                    result.restored.push({ path: item.from, was: item.path });
                     isBack = true;
                 } });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
-                    lookAgainEverywhere(workspaceId, [item.to]);
+                    result.restored.at(-1).again = true;
                 }
             } catch (error) {
                 if (error.code === 'workspace_changed') {
                     result.left = items.slice(index + (isBack ? 1 : 0));
                     break;
                 }
-                result.failed.push({ path: isBack ? item.to : item.from, error }); // Once it is back, only what it had replaced can fail.
+                result.failed.push({ path: isBack ? item.path : item.from, error }); // Once it is back, only what it had replaced can fail.
             }
         }
         return result;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-copies.js */
+    // Copies of files and folders: how one is made, what is said about it, and the way back. The server makes a copy as a
+    // whole or not at all. transferEntries() in file-moves.js does the rest.
+
+    const COPY_CHECK_FOLDERS = 400; // so many folders of a copy are compared with their original before undo takes it away
+
+    const COPYING = {
+        stops: true,
+        words: {
+            nothing: () => tr('codeStudio.nothingCopied', 'Nothing was copied'),
+            doingOne: name => tr('codeStudio.copyingOne', 'Copying {{name}}', { name }),
+            doingMany: (at, count) => tr('codeStudio.copyingMany', 'Copying {{at}} of {{count}}', { at, count }),
+            stopped: (done, count) => tr('codeStudio.copyStopped', 'Copying stopped after {{done}} of {{count}} because the workspace was changed.', { done, count }),
+            done(done, items) {
+                const [first] = done;
+                const vars = { folder: folderLabel(parentPath(first.path)), name: baseName(first.path), count: formatNumber(done.length) };
+                if (items.every(item => item.beside)) {
+                    return done.length === 1 ? tr('codeStudio.duplicatedOne', 'Duplicated as {{name}}', vars) : tr('codeStudio.duplicatedMany', 'Duplicated: {{count}} items', vars);
+                }
+                return done.length === 1 ? tr('codeStudio.copiedOneTo', 'Copied to {{folder}}: {{name}}', vars) : tr('codeStudio.copiedManyTo', 'Copied to {{folder}}: {{count}} items', vars);
+            }
+        },
+        async send({ target, workspaceId, ask, job, item, path, replaces, done }) {
+            // A save that is on its way belongs to the copy.
+            await Promise.all(windowsOnWorkspace(workspaceId).flatMap(instance => instance.openTabs.filter(tab => tab.pendingSave && FILE_MOVES.isWithin(tab.path, item.path)).map(tab => tab.pendingSave)));
+            const unsaved = target.openTabs.filter(tab => isSourceTab(tab) && tab.modified && FILE_MOVES.isWithin(tab.path, item.path)).map(tab => tab.path);
+            const made = answer => {
+                const { kept: [replaced = null] } = window.CodeStudioUndoModel.readKept(answer);
+                done({ path, from: item.path, name: baseName(path), type: item.type, replaces, replaced, unsaved }, answer);
+            };
+            try {
+                made(await ask(() => apiClient.copyPath(item.path, path, replaces, job.signal)));
+            } catch (err) {
+                if (err.code === 'workspace_changed' && err.sent) made(err.answer);
+                throw err;
+            }
+        },
+        news: done => ({ paths: done.map(copy => copy.path) }),
+        landed: done => done.forEach(copy => { copy.stamp = DOC.fileStamp((state.treeCache[parentPath(copy.path)] || []).find(entry => entry.path === copy.path)); }),
+        bringBack: takeCopiesBack,
+        warns: answers => answers.some(answer => ['skipped', 'changed'].some(what => answer[what] && answer[what].count) || (answer.left || []).length),
+        // An answer with an error names the files that are missing, and why it does not count as a copy.
+        detail(done, answers, failed) {
+            const bodies = [...answers, ...failed.map(({ error }) => error.body || {})];
+            const all = what => bodies.map(answer => answer[what]).filter(list => list && list.count)
+                .reduce((sum, list) => ({ count: sum.count + list.count, paths: [...sum.paths, ...(list.paths || [])] }), { count: 0, paths: [] });
+            const missing = all('missing');
+            const skipped = all('skipped');
+            const changed = all('changed');
+            const left = bodies.flatMap(answer => answer.left || []);
+            const unsaved = done.flatMap(copy => copy.unsaved);
+            return [
+                missing.count ? tr('codeStudio.copyMissing', 'Missing: {{names}}.', { names: countedNames(missing) }) : '',
+                skipped.count ? tr('codeStudio.copySkipped', 'Left out, because it is no file, folder or link: {{names}}.', { names: countedNames(skipped) }) : '',
+                changed.count ? tr('codeStudio.copyChanged', 'These files changed during the copy, so the copy can have the old or the new content: {{names}}.', { names: countedNames(changed) }) : '',
+                unsaved.length ? tr('codeStudio.copyUnsaved', 'What you have not saved yet is not in the copy: {{names}}.', { names: fileNames(unsaved) }) : '',
+                left.length ? tr('codeStudio.copyLeft', 'A hidden folder of the copy may still be there: {{names}}. Code Studio removes it the next time you use this workspace.', { names: countedNames({ count: left.length, paths: left }) }) : ''
+            ].filter(Boolean).join(' ');
+        }
+    };
+
+    // Undo: a copy goes when it is still what it was, and a file that had to make room for it returns.
+    async function takeCopiesBack(ask, items) {
+        const target = state;
+        const { workspaceId } = target;
+        const result = {
+            restored: [], changed: [], failed: [], left: [],
+            changedText: names => tr('codeStudio.undoCopyChanged', 'No longer the same as the original and left alone: {{names}}.', { names })
+        };
+        for (const [index, item] of items.entries()) {
+            const { path } = item;
+            let isBack = false;
+            try {
+                if (item.replaces) {
+                    if (!item.replaced) continue; // The history did not take it, and that was said.
+                    await ask(() => apiClient.restoreVersion(item.replaced));
+                    result.restored.push({ path });
+                    continue;
+                }
+                const { tabs, windows } = await unsavedTexts(target, [item]);
+                if (tabs.length || windows || !await copyIsUntouched(ask, item)) {
+                    result.changed.push({ path });
+                    continue;
+                }
+                await changePath(target, item, () => ask(() => apiClient.deletePath(path)), { follow: () => {
+                    isBack = true;
+                    filesHaveGone(workspaceId, [item], new Map(), target);
+                    result.restored.push({ path, removed: true });
+                } });
+            } catch (error) {
+                if (error.code === 'workspace_changed') {
+                    result.left = items.slice(index + (isBack ? 1 : 0));
+                    break;
+                }
+                if (error.code === 'history_file_changed') result.changed.push({ path });
+                else result.failed.push({ path, error });
+            }
+        }
+        return result;
+    }
+
+    // item.stamp: size and time of the file as it was listed right after it was copied. A folder is compared with its original.
+    async function copyIsUntouched(ask, item) {
+        const list = async path => (await ask(() => apiClient.files(path))).files || [];
+        const stampOf = async path => DOC.fileStamp((await list(parentPath(path))).find(entry => entry.path === path));
+        if (item.type !== 'directory') {
+            const now = await stampOf(item.path);
+            return !!now && now === (item.stamp || await stampOf(item.from));
+        }
+        const waiting = [[item.path, item.from]];
+        for (let looked = 0; waiting.length;) {
+            const some = waiting.splice(0, 4);
+            looked += some.length;
+            if (looked > COPY_CHECK_FOLDERS) throw new Error(tr('codeStudio.copyTooLarge', 'It has too many folders to compare them all with the original. You can delete it in the file tree.'));
+            const pairs = await Promise.all(some.map(async ([own, from]) => FILE_MOVES.sameListing(...await Promise.all([list(own), list(from)]), DOC.fileStamp)));
+            if (pairs.includes(null)) return false;
+            waiting.push(...pairs.flat());
+        }
+        return true;
     }
 
 ;
@@ -23978,6 +24623,8 @@
             if (err.code !== 'workspace_changed') refused = err;
         }
         job.end();
+        if (isLiveInstance(target) && ask.here() && (result.done.length || result.folders.length) && directory !== target.currentPath) target.expandedDirs.add(directory);
+        filesChangedOnDisk([...result.done, ...result.folders.map(path => joinPath(directory, path))], { workspaceId });
         if (isLiveInstance(target)) await runAsyncStep(target, () => showArrivals({ ...result, total: total - skipped, left, directory, workspaceId, refused, stopped: job.stopped }));
     }
 
@@ -23994,25 +24641,14 @@
         const target = state;
         const count = done.length;
         const text = count === 1 ? tr('codeStudio.uploadedOne', 'Uploaded: {{name}}', { name: baseName(done[0]) }) : tr('codeStudio.uploadedMany', 'Uploaded: {{count}} files', { count: formatNumber(count) });
-        const restored = paths => {
-            reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
-            lookAgainEverywhere(workspaceId, paths);
-        };
         if (target.workspaceId !== workspaceId) {
-            if (count) keepUndo(workspaceId, { answers, restored, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
+            if (count) keepUndo(workspaceId, { answers, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
             else nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
             return;
         }
-        if (count || folders.length) {
-            scheduleGitRefresh();
-            lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
-            codeTaskFilesChanged(workspaceId, done);
-            if (directory !== state.currentPath) state.expandedDirs.add(directory);
-            lookAgainEverywhere(workspaceId, done);
-            const here = sameWorkspace(target);
-            await reloadTreeFolders(Array.from(new Set([directory, ...done.map(parentPath)])));
-            if (!here()) return;
-        }
+        const here = sameWorkspace(target);
+        await treeIsRead();
+        if (!here()) return;
         runWithInstance(target, () => {
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
@@ -24026,7 +24662,7 @@
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
             if (!count && !folders.length) {
                 if (detail) nothingUploaded(detail);
-            } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored });
+            } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers });
             else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
             else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);
         });
@@ -25185,11 +25821,8 @@
             const show = filesAreBack(path);
             if (old && before !== done.sha) offerUndo({ text, answers: [{ kept: [{ path, id: old.id, sha: done.sha }] }], restored: show });
             else showNotice({ text, tone: 'success' });
-            lookAgainEverywhere(target.workspaceId, [path]);
+            filesChangedOnDisk([path]);
             show([path]);
-            lspNotifyFilesChanged([{ path, type: before ? 2 : 1 }]);
-            scheduleGitRefresh();
-            versionsChanged(path);
         });
     }
 
@@ -25563,24 +26196,36 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/file-watch.js */
-    // Files on disk are newer than what the page knows: Aura, another app of the desktop or a command has written them. The way
-    // in is only here, and what follows is one event that goes to every window on the workspace:
+    // Files on disk are others than the page knows: an action of the studio, Aura, another app of the desktop or a command has
+    // written them. One event goes to every window on the workspace:
     //
-    //   on('files-changed', ({ paths, gone }) => …)   paths: files, or folders with everything in them. Without paths it is not
-    //                                                 known which: there may be many. gone: those of them that were deleted
-    //   filesChangedOnDisk(paths, { gone, workspaceId })
-    //                                                 for whoever has let the server write files. Without paths: many of them
+    //   on('files-changed', ({ paths, gone, followed, head }) => …)
+    //        paths      files, or folders with everything in them. Without paths it is not known which: there may be many
+    //        gone       those of them that are not there any more
+    //        followed   those that a rename or a move has brought there. What the page knows about them has moved along
+    //        head       a Git command was it, so other commits may be checked out
+    //   filesChangedOnDisk(paths, { gone, followed, head, workspaceId, only })
+    //        for whoever has let the server write files, once for the whole action. only: this window and no other
+    //   textsToRead(change)   the paths whose text may be another one, null for all
+    //   treeIsRead()          resolves when the tree shows what the last event was about
     //
-    // Whoever shows files or knows something about them listens, once. Nobody else listens to the server for it.
+    // Whoever shows files or knows something about them listens, once, and nobody tells the parts one by one. A file that is
+    // saved from its tab is the event file-save instead. Nobody else listens to the server for changes.
 
     const DISK_NEWS_MS = 150;     // what is written in one go is one event
     const diskNews = new Map();   // workspace -> { paths: Map(path -> gone), many }
     let diskNewsReaders = 0;
 
-    function filesChangedOnDisk(paths = null, { gone = [], workspaceId = state.workspaceId } = {}) {
-        const change = paths ? { paths: Array.from(new Set([...paths, ...gone].map(normalizeCodeStudioPath))).filter(path => path !== WORKSPACE_ROOT), gone: gone.map(normalizeCodeStudioPath) } : { gone: [] };
+    function filesChangedOnDisk(paths = null, { gone = [], followed = [], head = false, only = null, workspaceId = (only || state).workspaceId } = {}) {
+        const names = list => Array.from(new Set(list.map(normalizeCodeStudioPath))).filter(path => path !== WORKSPACE_ROOT);
+        const change = paths ? { paths: names([...paths, ...gone]), gone: names(gone), followed: names(followed), head } : { gone: [], followed: [], head };
         if (paths && !change.paths.length) return;
-        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => emit('files-changed', change)));
+        const windows = only ? [only].filter(isLiveInstance) : windowsOnWorkspace(workspaceId);
+        windows.forEach(instance => runWithInstance(instance, () => emit('files-changed', change)));
+    }
+
+    function textsToRead({ paths, followed }) {
+        return paths ? paths.filter(path => !followed.includes(path)) : null;
     }
 
     // changes: [[path, gone]] in the order in which it happened, null for many files.
@@ -26072,6 +26717,7 @@
         const request = target.searchRequest = Symbol();
         const current = () => isLiveInstance(target) && target.searchRequest === request;
         clearTimeout(target.searchTimer);
+        clearTimeout(target.searchRefresh);
         if (target.searchAbort) target.searchAbort.abort();
         const abort = target.searchAbort = new AbortController();
         const plan = model.searchRequests(options);
@@ -26921,6 +27567,7 @@
         const { workspaceId } = target;
         const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
         const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
+        const written = [];
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
@@ -26943,6 +27590,7 @@
                     report.names.push(file.path);
                     report.undo.push(outcome.undo);
                     if (outcome.status === 'buffer') report.buffers += 1;
+                    else written.push(file.path);
                 } else {
                     if (outcome.status === 'stale') report.stale += 1;
                     report.skipped.push(outcome.message);
@@ -26951,6 +27599,8 @@
         } finally {
             target.projectReplaceBusy = false;
         }
+        // A tab that was opened meanwhile shows the new text, too, and so do the other windows.
+        filesChangedOnDisk(written, { workspaceId });
         if (!isLiveInstance(target)) return null;
         if (!here()) {
             runWithInstance(target, () => stopProjectReplace(report, files.length, workspaceId));
@@ -26991,13 +27641,6 @@
         } catch (err) {
             return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
         }
-        // The language servers re-read the closed file the replace just wrote.
-        if (here()) {
-            runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
-            codeTaskFilesChanged(target.workspaceId, [file.path]);
-        }
-        const late = here() ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
-        if (late) await reloadCleanTabFromDisk(target, late);
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
 
@@ -27068,7 +27711,6 @@
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
         }
-        if (report.files > report.buffers) scheduleGitRefresh();
         renderTabs();
         renderWindowMenus();
         renderStatus();
@@ -27307,31 +27949,16 @@
         return [WORKSPACE, repository, path].filter(Boolean).join('/');
     }
 
-    /* ---- An operation that waits: merge, rebase ... ---- */
-
-    // names: what lies in the .git folder.
-    function runningOperation(names) {
-        const has = name => names.includes(name);
-        if (has('rebase-merge') || has('rebase-apply')) return 'rebase';
-        if (has('MERGE_HEAD')) return 'merge';
-        if (has('CHERRY_PICK_HEAD')) return 'cherry-pick';
-        if (has('REVERT_HEAD')) return 'revert';
-        return '';
-    }
-
-    // The message Git prepared, without its comment lines.
-    function preparedMessage(text) {
-        return String(text || '').split('\n').filter(line => !line.startsWith('#')).join('\n').trim();
-    }
-
     /* ---- What the buttons will do ---- */
 
-    // what: 'conflicts' | 'finish' | 'staged' | 'all' | 'nothing'
+    // what: 'terminal' | 'conflicts' | 'continue' | 'finish' | 'staged' | 'all' | 'nothing'. operation: what waits, see
+    // git-operation-model.js. While Git looks for an error (bisect) a commit is an ordinary one.
     function commitPlan(groups, operation) {
+        if (operation === 'am') return { what: 'terminal', count: 0 };
         if (groups.conflicts.length) return { what: 'conflicts', count: groups.conflicts.length };
         if (operation === 'rebase') return { what: 'continue', count: groups.staged.length };
         // A merge ends with a commit even when nothing is left to commit.
-        if (operation) return { what: 'finish', count: groups.staged.length };
+        if (operation && operation !== 'bisect') return { what: 'finish', count: groups.staged.length };
         if (groups.staged.length) return { what: 'staged', count: groups.staged.length };
         if (groups.changes.length) return { what: 'all', count: groups.changes.length, untracked: groups.changes.filter(isUntracked).length };
         return { what: 'nothing', count: 0 };
@@ -27393,7 +28020,7 @@
 
     return {
         PATHS_PER_REQUEST, normalizeChange, changeGroups, moveChanges, isUntracked, statusCode, statusKind, conflictKind, splitPath, inChunks, unquotePath,
-        patchNumbers, normalizeRepositories, repositoryOf, chooseRepository, workspacePath, runningOperation, preparedMessage, commitPlan,
+        patchNumbers, normalizeRepositories, repositoryOf, chooseRepository, workspacePath, commitPlan,
         remoteOf, syncPlan, errorCode, stashName, patchFile
     };
 });
@@ -27611,19 +28238,6 @@
         return null;
     }
 
-    // Keeps the commits that belong to a branch: from its label down along the parents. frontier is what a page hands to the
-    // next one, the parents that are still to come. Without one nothing of the branch has been seen.
-    function keepBranch(commits, name, frontier) {
-        const waiting = new Set(frontier || []);
-        const kept = commits.filter(commit => {
-            const tip = (commit.refs || []).some(ref => (ref.type === 'branch' || ref.type === 'remote') && ref.name === name);
-            if (!waiting.delete(commit.hash) && !tip) return false;
-            (commit.parents || []).forEach(parent => waiting.add(parent));
-            return true;
-        });
-        return { kept, frontier: Array.from(waiting) };
-    }
-
     // The drawing of the rows from..to as paths, one for each colour, so that a browser has a few elements to deal with instead
     // of some for every row. The list has `above` rows (0 or 1) for the open changes before the commits.
     //   at(index) => a row of layoutGraph, or null     line: see pendingLine     head: the hash of the current commit
@@ -27660,7 +28274,7 @@
         return { lines, dots, current, pending };
     }
 
-    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, remoteWith, keepBranch, flowMessage };
+    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, remoteWith, flowMessage };
 });
 
 ;
@@ -27679,30 +28293,23 @@
     // options:
     //   seed     the commit of the left lane
     //   plain    the commits have gaps, as in a search: they get no lanes
-    //   branch   only the commits of this branch
-    //   members  only these commits (a Set of hashes)
     // The list is as long as what was read so far; at(index) answers { hash, commit, row }, or null for a row that was let go.
-    function createHistoryPages({ seed = '', plain = false, branch = '', members = null } = {}) {
+    function createHistoryPages({ seed = '', plain = false } = {}) {
         const pages = [];
         const places = new Map(); // hash -> index, for the rows that are there
         let carry = plain ? null : GRAPH.startCarry(seed);
-        let frontier = [];
         let length = 0;
         let more = true;
         let next = 0;
 
         // The rows of an answer, from the state in which its page began.
         function lay(commits, begin) {
-            let list = commits;
-            let left = begin.frontier;
-            if (branch) ({ kept: list, frontier: left } = GRAPH.keepBranch(commits, branch, begin.frontier));
-            if (members) list = list.filter(commit => members.has(commit.hash));
             // A commit whose hash was searched for comes first, and can come again where it belongs.
             const lead = plain && begin.start ? pages[0].first : '';
-            if (lead) list = list.filter(commit => commit.hash !== lead);
-            if (plain) return { rows: list.map(commit => ({ hash: commit.hash, commit, row: null })), carry: null, frontier: left };
+            const list = lead ? commits.filter(commit => commit.hash !== lead) : commits;
+            if (plain) return { rows: list.map(commit => ({ hash: commit.hash, commit, row: null })), carry: null };
             const laid = GRAPH.layoutGraph(list, { carry: begin.carry });
-            return { rows: list.map((commit, index) => ({ hash: commit.hash, commit, row: laid.rows[index] })), carry: laid.carry, frontier: left, width: laid.width };
+            return { rows: list.map((commit, index) => ({ hash: commit.hash, commit, row: laid.rows[index] })), carry: laid.carry, width: laid.width };
         }
 
         function pageAt(index) {
@@ -27727,10 +28334,10 @@
 
             // answer: { commits, more, next_skip } for what begins at .next. asked: how many were asked for.
             append(answer, asked) {
-                const page = { skip: next, asked, start: length, carry, frontier };
+                const page = { skip: next, asked, start: length, carry };
                 const laid = lay(answer.commits, page);
                 Object.assign(page, { rows: laid.rows, count: laid.rows.length, width: laid.width || 0, first: laid.rows.length ? laid.rows[0].hash : '' });
-                ({ carry, frontier } = laid);
+                ({ carry } = laid);
                 // An empty page is only worth remembering for what it hands on.
                 if (page.count) pages.push(page);
                 length += page.count;
@@ -27789,18 +28396,26 @@
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
     // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
+    //
+    // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
+    // of its own, those of 'elsewhere' lie in another folder. review.error says so in words. Nothing is listed then, because an
+    // empty list would read as "no changes".
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
+    const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
     // found: the repositories of the workspace, shared by the reviews of all of them.
     function newGitReview(found) {
         return {
-            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
-            numbers: { staged: new Map(), changes: new Map() }, loaded: false, operation: '', prepared: '', note: null,
-            read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
+            numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
+            operation: '', running: null, course: null, prepared: '', // git-operations.js
+            read: 0, missed: false, // somebody wanted a look while a change was running
+            moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
+            programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }
@@ -27835,7 +28450,7 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
     }
 
     // Without the moment in which a change runs.
@@ -27856,13 +28471,26 @@
         }), 200);
     }
 
+    function gitRefreshIsDue() { return !!state.gitRefreshTimer; }
+
+    function dropGitRefresh(target) {
+        clearTimeout(target.gitRefreshTimer);
+        target.gitRefreshTimer = null;
+    }
+
     on('files-changed', scheduleGitRefresh);
 
-    // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
+    // owner: the review whose own change is running, for the look at its end. Everybody else waits for that one, and a wish
+    // that comes while it is being read gets another one: Git may have looked at that file already.
     async function refreshGitStatus(owner) {
         const target = state;
-        if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
+        if (!isLiveInstance(target)) return;
+        if (target.gitReview.busy && target.gitReview !== owner) {
+            target.gitReview.missed = true;
+            return;
+        }
         const { workspaceId } = target;
+        dropGitRefresh(target); // Whoever wanted a look gets this one.
         const request = target.gitRequest = Symbol();
         const current = () => isLiveInstance(target) && target.workspaceId === workspaceId && target.gitRequest === request;
         const available = workspaceHas('git', target);
@@ -27902,9 +28530,18 @@
         const code = GIT_MODEL.errorCode(error);
         review.read = Date.now();
         review.missing = code === 'git_not_installed';
-        if (error || (result && result.status_failed)) {
+        const blocked = !!result && !!result.programs_blocked;
+        if (GIT_SHUT[code] || (!error && result)) takeGitPrograms(result || {});
+        // Without a list, because the settings have just changed, there is nothing to allow: then the look has failed.
+        review.shut = GIT_SHUT[code] || (blocked && review.programs.count ? 'programs' : '');
+        if (review.shut) {
+            review.error = errorText(error || { code: 'git_programs_blocked' });
+            review.tracking = null;
+            Object.assign(state, { gitIsRepo: null, gitBranch: '', gitChanges: [], gitLog: [] });
+            takeGitOperation(null);
+        } else if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.
-            review.error = error && !review.missing ? errorText(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+            review.error = error && !review.missing ? errorText(error) : blocked ? errorText({ code: 'git_programs_blocked' }) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
         } else {
             review.error = '';
             state.gitIsRepo = result ? result.is_repo !== false : null;
@@ -28043,14 +28680,18 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
-    async function gitMutation(label, execute, success, { files, step } = {}) {
+    //   again: the same action once more, for the message about what was in its way
+    //   asIs: the same, but files with the marks of a conflict are taken as they are
+    //   givesUp: it ends an operation that waits
+    //   stashes: it puts the changes aside itself
+    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
         const target = state;
-        const review = target.gitReview;
+        const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
-        clearTimeout(target.gitRefreshTimer);
+        dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
         try {
@@ -28059,20 +28700,19 @@
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
+            // The other windows on this workspace show the same repository, also when this one has left it meanwhile.
+            if (files) filesChangedOnDisk(null, { head: true, workspaceId });
+            else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
             if (gitOwnerLive(target, review)) {
-                refreshOtherWindows(target, files);
                 try {
                     review.stashesOld = review.historyOld = true;
-                    if (files) runWithInstance(target, () => {
-                        refreshGitWorkspaceView();
-                        lspNotifyBranchSwitch();
-                    });
+                    review.missed = false;
                     await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
                     if (gitOwnerLive(target, review)) {
@@ -28080,22 +28720,12 @@
                         runWithInstance(target, () => {
                             updateGitControls();
                             followGitRepository();
+                            if (review.missed && state.gitReview === review) refreshGitStatus();
                         });
                     }
                 }
             }
         }
-    }
-
-    // The other windows on this workspace show the same repository.
-    function refreshOtherWindows(target, files) {
-        instances.forEach(instance => {
-            if (instance === target || instance.workspaceId !== target.workspaceId) return;
-            runWithInstance(instance, () => {
-                if (files) refreshGitWorkspaceView();
-                scheduleGitRefresh();
-            });
-        });
     }
 
     // Who stages file after file, or stages and commits, is faster than Git. The next step waits for the list instead of
@@ -28127,14 +28757,6 @@
         return true;
     }
 
-    // Files on disk are others now: the tree and the tabs without local edits are read again. reloadCleanTabFromDisk skips
-    // pending saves, edits and virtual tabs.
-    async function refreshGitWorkspaceView() {
-        const target = state;
-        target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
-        await runAsyncStep(target, () => refreshFiles(target.currentPath));
-    }
-
 ;
 /* ui/js/desktop/apps/code-studio/git.js */
     // Source control: the view in the left dock. This part builds it, shows what stands in the way (no Git, no repository, an
@@ -28148,6 +28770,7 @@
     //   git-patch.js       patches of several files   git-history.js     bottom view with the commits
     //   git-commit-tab.js  tab of a commit            git-tree.js        marks in the file tree
     //   git-blame.js       authors beside the lines   diff-open.js       the changes of a file, see diff-editor.js
+    //   git-programs.js    programs that a repository brings along
 
     const GIT_STATUS_AGE = 3000;
 
@@ -28186,12 +28809,11 @@
         host.classList.add('cs-git');
         host.dataset.gitPanel = '';
         host.innerHTML = `<div class="cs-git-progress" aria-hidden="true" data-git-bar hidden></div><span class="cs-sr" role="status" data-git-progress></span>
+            <div data-git-repository-place></div>
             <div class="cs-git-main" data-git-main hidden>
                 <div class="cs-git-top">
-                    <div data-git-repository-place></div>
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
-                    <div data-git-pull-request hidden></div>
                     ${gitFilterMarkup()}
                 </div>
                 <div class="cs-git-lists cs-scroll" data-git-lists></div>
@@ -28200,6 +28822,7 @@
         wireGitCommit(host);
         wireGitFilter(host);
         buildGitLists(host.querySelector('[data-git-lists]'));
+        buildPullRequestSection(host.querySelector('[data-git-lists]'));
         // So is the moment in which somebody turns to the view.
         const look = bind(() => { if (Date.now() - state.gitReview.read > GIT_STATUS_AGE) scheduleGitRefresh(); });
         host.addEventListener('pointerenter', look);
@@ -28222,7 +28845,8 @@
 
     function focusGitView() {
         const host = viewHost('git');
-        const page = host.querySelector('[data-git-page] button:not(:disabled)');
+        // A key that is pressed twice must not allow programs.
+        const page = host.querySelector('[data-git-page] button:not(:disabled, [data-git-do="programs-yes"])');
         const message = host.querySelector('[data-git-commit-msg]');
         if (page) page.focus();
         else if (message.offsetParent) message.focus();
@@ -28253,9 +28877,10 @@
         return [
             ...gitMenu(['git-fetch', 'git-pull', 'git-push']), ...gitRemoteItems(), { type: 'separator' },
             ...gitMenu(['git-switch-branch', 'git-new-branch', 'git-tags', 'git-remotes']), { type: 'separator' },
+            ...(gitOperationWaits() ? gitMenu(['git-continue', 'git-skip', 'git-abort']) : gitMenu(['git-merge', 'git-rebase', 'git-cherry-pick', 'git-revert'])), { type: 'separator' },
             ...gitMenu(['git-stage-all', 'git-unstage-all', 'git-stash', 'git-stash-named']), { type: 'separator' },
             ...gitMenu(['git-amend', 'git-undo-commit']), ...gitReviewItems(), { type: 'separator' },
-            ...gitMenu(['git-history', 'git-filter', 'git-refresh'])
+            ...gitMenu(['git-history', 'git-filter', ...(state.gitReview.programs.count ? ['git-programs'] : []), 'git-refresh'])
         ];
     }
 
@@ -28267,11 +28892,13 @@
         const page = gitStatePage();
         const main = host.querySelector('[data-git-main]');
         const had = document.activeElement;
-        const lost = page ? main.contains(had) : host.querySelector('[data-git-page]').contains(had);
+        const place = host.querySelector('[data-git-page]');
+        const inside = place.contains(had);
         main.hidden = !!page;
-        drawGitPart(host.querySelector('[data-git-page]'), page);
+        drawGitPart(place, page);
+        const lost = inside ? !place.contains(document.activeElement) : !!page && main.contains(had);
+        renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]')); // Also above a page: another repository may be fine.
         if (!page) {
-            renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]'));
             renderGitNotes();
             renderGitCommit();
             drawPullRequestSection(host.querySelector('[data-git-pull-request]'));
@@ -28285,7 +28912,7 @@
     function gitStatePage() {
         const review = state.gitReview;
         const retry = { id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView };
-        const terminal = { id: 'terminal', icon: 'terminal', label: tr('codeStudio.gitOpenTerminal', 'Open terminal'), write: true, run: addTerminalSession };
+        const terminal = gitTerminalAction();
         if (!workspaceHas('git')) {
             return {
                 icon: 'git', attribute: 'data-ws-git-missing', title: tr('codeStudio.workspaceGitMissing', 'Git is not installed on {{host}}', { host: workspaceHostLabel() }),
@@ -28299,6 +28926,15 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
+        if (review.shut === 'programs') return { ...gitProgramsNote(true), card: true };
+        if (review.shut) {
+            // Cloning is only offered where it can be done.
+            const clone = review.shut === 'bare' && commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
+            return {
+                icon: 'git', attribute: `data-git-${review.shut}`, title: gitShutTitle(), hint: review.error,
+                actions: clone ? [terminal, clone] : [{ ...terminal, primary: true }]
+            };
+        }
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
@@ -28307,6 +28943,12 @@
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
+    }
+
+    function gitShutTitle() {
+        return {
+            bare: tr('codeStudio.gitBareTitle', 'A repository without files'), elsewhere: tr('codeStudio.gitElsewhereTitle', 'Files in another folder'), programs: gitProgramsState(state.gitReview.programs.answer)
+        }[state.gitReview.shut];
     }
 
     function initGitRepository() {
@@ -28318,12 +28960,18 @@
 
     /* ---- Messages above the lists ---- */
 
-    // note: { tone, text, detail, output, actions: [{ id, label, icon, write, run }] }. One at a time; the next change
-    // or the close button takes it away. While the view is out of sight the same words come as a notice.
+    // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
+    // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
+    // view is out of sight the same words come as a notice, which leads to the files.
+    // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
         state.gitReview.note = note;
-        if (gitViewIsVisible() && state.gitIsRepo) renderGitNotes();
-        else showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: note.actions, stays: note.tone === 'danger' });
+        if (gitViewIsVisible() && state.gitIsRepo) {
+            renderGitNotes();
+            return;
+        }
+        const files = note.files && { id: 'files', icon: 'files', label: tr('codeStudio.gitShowFiles', 'Show the files'), run: () => showView('git', { focus: true }) };
+        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || [])].filter(Boolean), stays: note.tone === 'danger' || !!files });
     }
 
     function hideGitNote() {
@@ -28342,12 +28990,14 @@
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
             gitOperationNote(),
-            review.note && { ...review.note, id: 'note', closes: true }
+            review.note && { ...review.note, id: 'note', closes: true },
+            gitProgramsNote()
         ].filter(Boolean);
         const focused = place.contains(document.activeElement);
         syncChildren(place, notes.map(note => ({ key: note.id, note })), ({ note }) => {
             const card = document.createElement('div');
-            card.className = 'cs-git-note cs-card';
+            card.className = `cs-git-note${note.quiet ? ' is-quiet' : ' cs-card'}`;
+            if (note.attribute) card.setAttribute(note.attribute, '');
             card.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
             return card;
         }, (card, { note }) => drawGitPart(card, note));
@@ -28356,11 +29006,13 @@
     }
 
     // Draws a page or a note, only when something in it is different: a refresh must not take the focus from its buttons.
+    // card: a note that takes the place of the page.
     function drawGitPart(host, part) {
         const look = part ? JSON.stringify(part) : '';
         const old = host.csPart;
         host.csPart = { look, part };
         if (old && old.look === look) return;
+        host.classList.toggle('is-card', !!part && !!part.card);
         if (!part) {
             host.replaceChildren();
             return;
@@ -28369,38 +29021,64 @@
             host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`;
             return;
         }
-        const page = host.hasAttribute('data-git-page');
+        const page = host.hasAttribute('data-git-page') && !part.card;
         const actions = (part.actions || []).map((action, index) =>
-            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ' data-git-write' : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
+            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
+        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${esc(text)}</p>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
             ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
-            : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text">${esc(part.text)}</span>
-                ${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
-                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
-                ${actions ? `<div class="cs-git-note-actions">${actions}</div>` : ''}`;
+            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
+                ${part.quiet ? actions : ''}${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
+                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
+                ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}${part.card ? '</div></div>' : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');
         // The functions come from the last call, whose closures are the current ones.
         host.querySelectorAll('[data-git-step]').forEach(button => button.addEventListener('click', bind(() => host.csPart.part.actions[button.dataset.gitStep].run())));
+        host.querySelectorAll('[data-git-note-file]').forEach(file => file.addEventListener('click', bind(() => host.csPart.part.files.list[file.dataset.gitNoteFile].run())));
         const button = host.querySelector('[data-git-note-close]');
         if (button) button.addEventListener('click', bind(() => {
-            hideGitNote();
-            focusGitView();
+            (host.csPart.part.close || hideGitNote)();
+            if (!viewHost('git').contains(document.activeElement)) focusGitView();
         }));
     }
 
-    // What went wrong and the next step. The complete answer of Git is in the output.
-    function showGitError(err) {
+    // What went wrong and the next step. The complete answer of Git is in the output. again, asIs, givesUp: see gitMutation().
+    function showGitError(err, { again, asIs, givesUp, stashes } = {}) {
         const code = GIT_MODEL.errorCode(err);
+        if (GIT_SHUT[code]) {
+            // The view shows this as long as it is so.
+            flashStatus(errorText(err), 8000);
+            scheduleGitRefresh();
+            return;
+        }
         if (code === 'git_identity_required') {
             askGitIdentity();
+            return;
+        }
+        if (code === 'git_would_overwrite') {
+            if (givesUp) showGitUnsafeFiles(err, again);
+            else showGitBlockedFiles(err, again, stashes);
+            return;
+        }
+        if (code === 'git_conflict_markers' && gitErrorFiles(err).count) {
+            showGitMarkers(err, again, asIs);
+            return;
+        }
+        if (code === 'git_programs_changed') {
+            // The look at the end of the change brings the new ones, and the message about them says so.
+            state.gitReview.programs.changed = true;
+            return;
+        }
+        if (code === 'git_dirty' && state.gitReview.operation === 'rebase') {
+            showGitUnstagedNote();
             return;
         }
         const message = errorText(err);
         if (!message) return;
         appendOutput(message, 'git');
-        const terminal = { id: 'terminal', icon: 'terminal', label: tr('codeStudio.gitOpenTerminal', 'Open terminal'), write: true, run: addTerminalSession };
+        const terminal = gitTerminalAction();
         const lines = message.split('\n').filter(line => line.trim());
         const note = { tone: 'danger', text: lines[0], actions: [] };
         if (code === 'git_commit_failed') {
@@ -28417,7 +29095,20 @@
         } else if (code === 'git_sync_failed') {
             note.actions = [terminal];
         } else if (code === 'git_dirty') {
-            note.actions = [{ id: 'stash', icon: 'stash', label: tr('codeStudio.gitStashPut', 'Stash changes'), write: true, run: () => saveGitStash() }];
+            note.tone = 'warning';
+            note.actions = [gitStashAgain(again)];
+        } else if (code === 'git_hook_refused' && err.message) {
+            note.text = message;
+            note.output = String(err.message).trim();
+        } else if (code === 'git_history_incomplete') {
+            note.tone = 'warning';
+            note.actions = [{ id: 'unshallow', icon: 'fetch', label: tr('codeStudio.gitUnshallow', 'Get all commits'), write: true, run: fetchWholeGitHistory }];
+        } else if (code === 'git_programs_blocked') {
+            note.tone = 'warning';
+            note.actions = [{ id: 'programs', icon: 'trust', label: tr('codeStudio.gitProgramsShow', 'Show the programs'), run: showGitPrograms }];
+        } else if (code === 'git_operation_damaged') {
+            note.tone = 'warning';
+            note.actions = [terminal];
         } else if (code === 'git_diverged') {
             note.text = tr('codeStudio.gitNewer', 'The server has newer commits');
             note.detail = tr('codeStudio.gitNewerHint', 'Sync brings both sides together.');
@@ -28478,16 +29169,18 @@
     }
 
     // Called by the core too, when the desktop becomes read-only or writable again.
-    //   data-git-write    changes something: locked while a change runs, on a read-only desktop and with an old list
+    //   data-git-write    changes something: locked while a change runs, on a read-only desktop and with an old list; "old" goes
+    //                     with an old list too
     //   data-git-blocked  the reason why this one cannot be used now, whatever else is going on
     function updateGitControls() {
         const root = studioRoot();
         if (!root) return;
-        const lasting = gitLastingReason();
+        const lastingReason = gitLastingReason();
         const { busy, syncing, moving } = state.gitReview;
         const running = busy || syncing;
         root.querySelectorAll('[data-git-write]').forEach(control => {
             const own = control.hasAttribute('data-git-blocked');
+            const lasting = control.dataset.gitWrite === 'old' && canWrite() ? '' : lastingReason;
             const reason = lasting || control.dataset.gitBlocked || '';
             if (control.dataset.gitTitle === undefined) control.dataset.gitTitle = control.title;
             // Locked for a moment only: such a control keeps its look, or the view would flicker with every step.
@@ -28540,11 +29233,11 @@
     ]);
 
     function gitCommitReady() {
-        return state.gitIsRepo === true && !['nothing', 'conflicts'].includes(gitCommitPlan().what);
+        return state.gitIsRepo === true && !['nothing', 'conflicts', 'terminal'].includes(gitCommitPlan().what);
     }
 
     function gitCommitReason() {
-        return gitCommitPlan().what === 'conflicts' ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : tr('codeStudio.gitNothing', 'Nothing to commit');
+        return gitCommitButton(gitCommitPlan()).label;
     }
 
     function gitCommitPlan() { return GIT_MODEL.commitPlan(gitChangeGroups(), state.gitReview.operation); }
@@ -28658,6 +29351,7 @@
         switch (plan.what) {
         case 'conflicts': return { label: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first'), blocked: tr('codeStudio.gitConflictsLeft', 'Files in conflict: {{count}}', count) };
         case 'nothing': return { label: tr('codeStudio.gitNothing', 'Nothing to commit'), blocked: tr('codeStudio.gitClean', 'Everything is committed.') };
+        case 'terminal': return { label: tr('codeStudio.gitFinishTerminal', 'Finish it in the terminal'), blocked: gitOperationTexts(state.gitReview.operation).waits };
         case 'continue': return { label: tr('codeStudio.gitContinueRebase', 'Continue rebase') };
         case 'finish': return { label: gitFinishLabel(state.gitReview.operation) };
         case 'staged':
@@ -28681,8 +29375,8 @@
         setAttribute(box, 'placeholder', placeholder + (matchMedia('(hover: none) and (pointer: coarse)').matches ? '' : ` (${shortcutText('Ctrl+Enter')})`));
         box.readOnly = !canWrite();
         const plan = gitCommitPlan();
-        // A rebase goes on with the messages its commits already have.
-        area.querySelector('[data-git-message-box]').hidden = state.gitReview.operation === 'rebase' && ['conflicts', 'continue'].includes(plan.what);
+        // A rebase goes on with the messages its commits already have, and the banner has its button.
+        area.hidden = state.gitReview.operation === 'rebase' && !state.gitIdentityPrompt;
         const amend = gitAmending();
         const next = amend ? '' : gitNextSync();
         const { label, short, blocked } = amend ? gitAmendButton() : next ? { label: next } : gitCommitButton(plan, gitPreferences().push && gitCanPush());
@@ -28700,6 +29394,7 @@
         const form = area.querySelector('[data-git-identity]');
         form.hidden = !state.gitIdentityPrompt;
         area.querySelector('.cs-git-commit-row').hidden = !form.hidden; // the form has the button that commits
+        setText(form.querySelector('button'), state.gitReview.identityThen ? tr('codeStudio.gitSaveAndGo', 'Save and continue') : tr('codeStudio.gitIdentityCommit', 'Save and commit'));
         drawCommitProposal(area.querySelector('[data-git-propose]'), area.querySelector('[data-git-proposal]'));
         if (!form.hidden && !form.contains(document.activeElement)) {
             form.elements.name.value = state.gitIdentityName || '';
@@ -28745,18 +29440,18 @@
         flashStatus(tr('codeStudio.gitMessageMissing', 'Write a commit message first.'), 5000);
     }
 
-    async function commitGitChanges({ push = !!gitPreferences().push } = {}) {
-        if (state.gitReview.moving) return gitWhenFree(() => commitGitChanges({ push }));
+    async function commitGitChanges({ push = !!gitPreferences().push, asIs = false } = {}) {
+        if (state.gitReview.moving) return gitWhenFree(() => commitGitChanges({ push, asIs }));
         const target = state;
         const review = target.gitReview;
         if (!target.gitIsRepo || gitBlockedReason()) return undefined;
         if (gitAmending()) return commitGitAmend();
         const plan = gitCommitPlan();
-        if (plan.what === 'conflicts' || plan.what === 'nothing') {
+        if (['conflicts', 'nothing', 'terminal'].includes(plan.what)) {
             flashStatus(gitCommitButton(plan).label, 4000);
             return undefined;
         }
-        if (plan.what === 'continue') return continueGitRebase();
+        if (plan.what === 'continue' || (plan.what === 'finish' && !OPERATION.ownMessage(target.gitCommitMessage, review.prepared))) return continueGitOperation({ asIs });
         const draft = target.gitCommitMessage || '';
         if (!draft.trim()) {
             askGitMessage();
@@ -28764,23 +29459,28 @@
         }
         const addAll = plan.what === 'all';
         if (addAll) {
-            if (gitNeedsSave(null, () => commitGitChanges({ push }))) return undefined;
+            if (gitNeedsSave(null, () => commitGitChanges({ push, asIs }))) return undefined;
             if (!gitPreferences().all && !await confirmAllFiles(plan)) return undefined;
             if (!gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return undefined;
         }
         // Only one accepted commit is pushed, never what was there before a failure.
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll }), result => {
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll, asIs }), result => {
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
             followCommitDraft();
             state.gitIdentityPrompt = false;
-        }));
+        }, { again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }) }));
         if (!gitOwnerLive(target, review)) return done;
-        if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
+        if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
+        else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
         else if (!done && target.gitIdentityPrompt) {
+            review.identityThen = null;
             review.identityPush = push;
-            runWithInstance(target, focusGitIdentity);
+            runWithInstance(target, () => {
+                renderGitCommit();
+                focusGitIdentity();
+            });
         }
         return done;
     }
@@ -28815,7 +29515,11 @@
             const box = shellPart('[data-git-commit-msg]');
             if (box) box.focus(); // the form with the focus goes
         });
-        if (saved && gitOwnerLive(target, review)) await runWithInstance(target, () => commitGitChanges({ push: !!review.identityPush }));
+        if (!saved || !gitOwnerLive(target, review)) return;
+        // What was refused for want of a name goes on now.
+        const { identityThen } = review;
+        review.identityThen = null;
+        await runWithInstance(target, identityThen || (() => commitGitChanges({ push: !!review.identityPush })));
     }
 
 ;
@@ -28848,7 +29552,7 @@
 
     // A page from the top of the whole list tells it. The history reads such a page anyway.
     function noteGitHead(answer, filter) {
-        if (filter && (gitHistoryIsPlain(filter) || filter.branch === GIT_HERE)) return;
+        if (filter && (gitHistoryIsPlain(filter) || filter.branch)) return;
         const head = answer.commits.find(commit => commit.hash === answer.head);
         const remote = answer.refs_truncated ? null : GIT_GRAPH.remoteWith(answer.commits, answer.head);
         if (!state.gitLog[0] || state.gitLog[0].hash !== answer.head) return;
@@ -29489,25 +30193,23 @@
         const names = fileNames(changes);
         const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
         const sent = { answers: [], count: 0 };
+        const discarded = some => {
+            const paths = some.map(change => [GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), GIT_MODEL.isUntracked(change)]);
+            filesChangedOnDisk(paths.map(([path]) => path), { gone: paths.filter(([, fresh]) => fresh).map(([path]) => path), workspaceId });
+        };
         const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
-            gitFilesChanged(changes.map(change => ({ path: change.path, type: GIT_MODEL.isUntracked(change) ? 3 : change.worktree === 'D' ? 1 : 2 })));
+            discarded(changes);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
             else offerUndo({ text: finished, answers: sent.answers });
-        }));
+        }, { again: () => discardGitChanges(changes.slice(sent.count)) }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
-            if (gitOwnerLive(target, review)) refreshGitWorkspaceView();
+            discarded(changes.slice(0, sent.count));
             keepUndo(workspaceId, {
                 answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
             });
         });
         return done;
-    }
-
-    // Files of the active repository changed on disk: the language servers hear of it, tree and clean tabs are read again.
-    function gitFilesChanged(changes) {
-        lspNotifyFilesChanged(changes.map(change => ({ path: GIT_MODEL.workspacePath(state.gitRepository, change.path.replace(/\/$/, '')), type: change.type })));
-        refreshGitWorkspaceView();
     }
 
     /* ---- Conflicts ---- */
@@ -29575,9 +30277,10 @@
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
-            gitFilesChanged([{ path, type: action === 'delete' ? 3 : 2 }]);
+            const file = GIT_MODEL.workspacePath(state.gitRepository, path);
+            filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
-        }));
+        }, { again: () => resolveGitConflict(change, action) }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
         return done;
     }
@@ -29696,7 +30399,7 @@
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
-            return inside(() => gitMutation(label, execute, null, { ...options, step: true }));
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again: () => synchronizeGit({ only }) }));
         };
         const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
@@ -29770,7 +30473,7 @@
         const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
             review.aside = '';
-            await ask(() => dropGitStash(stash));
+            await ask(() => apiClient.gitStash({ action: 'drop', hash: stash.hash }));
         }, { files: true });
         if (!gitOwnerLive(target, review)) return false;
         if (!back) {
@@ -29790,6 +30493,7 @@
     async function mergeGitUpstream(target, plan, step, pushes) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
+        const ask = inside(gitSteps);
         if (target.gitChanges.length) {
             inside(() => showGitNote({
                 tone: 'warning', text: tr('codeStudio.gitBothMoved', '{{branch}} and {{target}} both have new commits', { branch: plan.branch, target: plan.target }),
@@ -29805,113 +30509,1033 @@
         { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
         if (!agreed || !gitOwnerLive(target, review)) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
-        let conflicts = false;
-        const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => { conflicts = await gitOperationStep(['merge', '--no-edit', plan.upstream]); }, { files: true });
-        return merged && !conflicts;
+        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, head: plan.head });
+        const request = { action: 'start', ref: plan.upstream };
+        let answer = null;
+        const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => {
+            answer = await ask(() => apiClient.gitOperate({ kind: 'merge', head: plan.head, ...request }));
+            OPERATION.noteStep(course, request, answer);
+            review.course = answer.operation ? course : null;
+        }, { files: true });
+        if (!merged || !answer.operation) return merged;
+        if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
+        return false;
     }
 
     function gitChangeGroupsOf(target) { return runWithInstance(target, gitChangeGroups); }
 
 ;
-/* ui/js/desktop/apps/code-studio/git-operations.js */
-    // A merge, a rebase, a cherry-pick or a revert that waits: seeing that it does, going on and giving up.
+/* ui/js/desktop/apps/code-studio/git-operation-model.js */
+/* A merge, a rebase, a cherry-pick or a revert, without DOM access and without texts: what the server says about the one that
+   waits, which commits it is about, and the course of one that was begun here. Runs in the code-studio bundle
+   (window.CodeStudioOperationModel) and under node (git-operation-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioOperationModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
 
-    // Resolves with { kind, message }, or with null when nothing was looked up. The names in the .git folder tell it. Looking
-    // costs a request, so it is only done when there is a reason: the first time, a conflict, no branch, or one that is known.
-    async function readGitOperation(target, result) {
-        const review = target.gitReview;
-        if (!result || result.is_repo === false || result.status_failed) return null;
-        if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
-        const folder = GIT_MODEL.workspacePath(target.gitRepository, '.git');
-        const ask = gitSteps();
-        try {
-            const listing = await apiClient.files(folder);
-            const kind = GIT_MODEL.runningOperation((listing.files || []).map(file => file.name));
-            if (!kind || kind === 'rebase' || kind === review.operation) return { kind, message: '' };
-            const prepared = await ask(() => apiClient.file(folder + '/MERGE_MSG')).catch(() => null);
-            return { kind, message: GIT_MODEL.preparedMessage(prepared && prepared.content) };
-        } catch (_) {
-            // In a work tree .git is a file. Then Git has the last word when it commits.
-            return { kind: '', message: '' };
-        }
+    const KINDS = ['merge', 'rebase', 'cherry-pick', 'revert'];
+    const MOST = 100; // so many commits are taken over or back in one go
+
+    // An answer of /git/operation in a form that is always complete. kind: '' when nothing waits; 'am' and 'bisect' can only be
+    // ended in the terminal. head is the commit that the next request has to name.
+    function operationState(answer) {
+        const { operation, message, head, branch, step, steps, conflicts } = answer || {};
+        const { count, paths } = conflicts || {};
+        return {
+            kind: String(operation || ''), message: String(message || '').trim(), head: String(head || ''), branch: String(branch || ''),
+            step: Number(step) || 0, steps: Number(steps) || 0, conflicts: { count: Number(count) || 0, paths: Array.isArray(paths) ? paths : [] }
+        };
     }
 
-    function takeGitOperation(operation) {
+    const endsHere = kind => KINDS.includes(kind);
+    // A merge is one commit, it has nothing to leave out.
+    const canSkip = kind => endsHere(kind) && kind !== 'merge';
+
+    // The commits that lead to `to` and not to `from`, newest first, from a page of the list of all commits. A merge brings
+    // them, a rebase makes them anew. count is how many there are: null when the page does not hold every one of them.
+    function commitsBetween(commits, from, to, count) {
+        const parents = new Map(commits.map(commit => [commit.hash, commit.parents || []]));
+        const leadingTo = start => {
+            const found = new Set();
+            const waiting = [start];
+            while (waiting.length) {
+                const hash = waiting.pop();
+                if (found.has(hash) || !parents.has(hash)) continue;
+                found.add(hash);
+                waiting.push(...parents.get(hash));
+            }
+            return found;
+        };
+        const known = leadingTo(from);
+        const wanted = leadingTo(to);
+        const list = commits.filter(({ hash }) => wanted.has(hash) && !known.has(hash));
+        return list.length === count ? list : null;
+    }
+
+    // Commits as the history lists them, newest first, in the order in which they are done.
+    function chainOrder(kind, commits) { return kind === 'cherry-pick' ? commits.slice().reverse() : commits.slice(); }
+
+    /* ---- The course of one operation ---- */
+
+    // What was begun in this window, until it has ended. A cherry-pick or a revert of several commits is one request for each.
+    //   name    what is merged, or what the branch is moved to
+    //   start   the commit before all of it, '' when it was begun elsewhere
+    //   head    the commit after the last step
+    //   rest    the commits that are still to come: { hash, subject, parent }; the first one is the next
+    //   made, empty, left   how many became a commit, had nothing to add and were left out
+    //   alone   nobody else has made a commit in between, so everything after start belongs to it
+    function newCourse({ kind, name = '', head, rest = [], started = true }) {
+        return { kind, name, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true };
+    }
+
+    function nextStep({ rest }) {
+        const [commit] = rest;
+        return commit ? { action: 'start', ref: commit.hash, hash: commit.hash, ...(commit.parent && { parent: commit.parent }) } : null;
+    }
+
+    // Before a request. head is the commit the window shows as the last one.
+    function atHead(course, head) {
+        if (head === course.head) return;
+        course.head = head;
+        course.alone = false;
+    }
+
+    // After a request that was not refused. A commit that has stopped with a conflict is made by the step that ends it.
+    function noteStep(course, { action }, answer) {
+        const { result, head, operation } = answer;
+        const moved = head !== course.head;
+        course.head = head;
+        if (action === 'start') course.rest = course.rest.slice(1);
+        if (action === 'abort') course.rest = [];
+        if (operation) return;
+        if (result === 'nothing') course.empty += 1;
+        else if (action === 'skip' && !moved) course.left += 1;
+        else if (action !== 'abort') course.made += 1;
+    }
+
+    // Where a reset would lead that takes back exactly this operation; '' when there is nothing, or when it would take more.
+    function wayBack({ start, head, alone }) { return start && alone && start !== head ? start : ''; }
+
+    // Has the user written a message of his own? Then the commit is made with it, else Git takes the one it has prepared.
+    function ownMessage(typed, prepared) {
+        const text = String(typed || '').trim();
+        return !!text && text !== String(prepared || '').trim();
+    }
+
+    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, nextStep, atHead, noteStep, wayBack, ownMessage };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/git-operations.js */
+    // A merge, a rebase, a cherry-pick or a revert that waits: seeing that it does, going on, leaving a commit out and giving
+    // up. How one begins: git-operation-start.js.
+    //
+    //   review.operation   its kind, '' when nothing waits. 'am' and 'bisect' can only be ended in the terminal
+    //   review.running     what the server says about it: OPERATION.operationState()
+    //   review.course      what was begun in this window, with the commits that are still to come: OPERATION.newCourse()
+
+    const OPERATION = window.CodeStudioOperationModel;
+
+    registerStudioCommands('git', [
+        ['git-continue', () => tr('codeStudio.gitContinueCommand', 'Git: Continue'), { icon: 'continue', writes: true, why: gitWhy(gitContinueReason), when: () => state.gitIsRepo === true && !gitContinueReason(), run: () => continueGitOperation() }],
+        ['git-skip', () => tr('codeStudio.gitSkipCommand', 'Git: Leave this commit out'), {
+            icon: 'skipped', writes: true, why: gitWhy(() => tr('codeStudio.gitNoStep', 'No rebase, cherry-pick or revert is waiting.')), when: () => state.gitIsRepo === true && OPERATION.canSkip(state.gitReview.operation), run: () => skipGitCommit()
+        }],
+        ['git-abort', () => tr('codeStudio.gitAbortCommand', 'Git: Abort the merge, rebase, cherry-pick or revert'), {
+            icon: 'close', writes: true, why: gitWhy(() => tr('codeStudio.gitNoOperation', 'No merge, rebase, cherry-pick or revert is waiting.')), when: () => state.gitIsRepo === true && gitOperationWaits(), run: () => abortGitOperation()
+        }]
+    ]);
+
+    // Something that this page can bring to its end, or commits that are still to come.
+    function gitOperationWaits() {
+        const { operation, course } = state.gitReview;
+        return OPERATION.endsHere(operation) || (!operation && !!course && course.rest.length > 0);
+    }
+
+    function gitContinueReason() {
+        if (!gitOperationWaits()) return tr('codeStudio.gitNoOperation', 'No merge, rebase, cherry-pick or revert is waiting.');
+        return gitChangeGroups().conflicts.length ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : '';
+    }
+
+    /* ---- What waits ---- */
+
+    // Looking costs a request, so it is only done when there is a reason: the first time, a conflict, no branch, or an operation
+    // that is known. Without an answer the state stays the one that is known.
+    async function readGitOperation(target, result) {
+        const review = target.gitReview;
+        if (!result || result.is_repo === false || result.status_failed || result.programs_blocked) return null;
+        if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
+        return apiClient.gitOperation().then(OPERATION.operationState, () => review.running);
+    }
+
+    function takeGitOperation(running) {
         const review = state.gitReview;
-        const kind = operation ? operation.kind : '';
+        const kind = running ? running.kind : '';
         const typed = (state.gitCommitMessage || '').trim();
+        const prepared = running && kind !== 'rebase' ? running.message : '';
         // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
-        if (kind && operation.message && !typed) state.gitCommitMessage = review.prepared = operation.message;
-        else if (!kind && review.operation && typed === review.prepared) {
+        if (prepared && (!typed || typed === review.prepared)) state.gitCommitMessage = review.prepared = prepared;
+        else if (!prepared && review.prepared && typed === review.prepared) {
             state.gitCommitMessage = '';
             followCommitDraft();
         }
+        if (!prepared) review.prepared = '';
         review.operation = kind;
+        review.running = kind ? running : null;
         review.loaded = true;
+        // The terminal has ended it, or has begun another one.
+        const { course } = review;
+        if (course && !review.busy && (kind ? kind !== course.kind : !course.rest.length)) review.course = null;
     }
 
     // The words for each kind of operation. The commands are those of Git.
     function gitOperationTexts(kind) {
         return {
-            merge: { waits: tr('codeStudio.gitMergeWaits', 'A merge is not finished'), abort: tr('codeStudio.gitMergeAbort', 'Abort merge'), ask: tr('codeStudio.gitMergeAbortAsk', 'Abort the merge? Everything goes back to where it was before it. Conflicts you have resolved are lost.') },
-            rebase: { waits: tr('codeStudio.gitRebaseWaits', 'A rebase is not finished'), abort: tr('codeStudio.gitRebaseAbort', 'Abort rebase'), ask: tr('codeStudio.gitRebaseAbortAsk', 'Abort the rebase? The branch goes back to where it was before it. Conflicts you have resolved are lost.') },
-            'cherry-pick': { waits: tr('codeStudio.gitPickWaits', 'A cherry-pick is not finished'), abort: tr('codeStudio.gitPickAbort', 'Abort cherry-pick'), ask: tr('codeStudio.gitPickAbortAsk', 'Abort the cherry-pick? Everything goes back to where it was before it.') },
-            revert: { waits: tr('codeStudio.gitRevertWaits', 'A revert is not finished'), abort: tr('codeStudio.gitRevertAbort', 'Abort revert'), ask: tr('codeStudio.gitRevertAbortAsk', 'Abort the revert? Everything goes back to where it was before it.') }
+            merge: {
+                waits: tr('codeStudio.gitMergeWaits', 'A merge is not finished'), runs: tr('codeStudio.gitMerging', 'Merging'), abort: tr('codeStudio.gitMergeAbort', 'Abort merge'),
+                ask: tr('codeStudio.gitMergeAbortQuestion', 'Abort the merge? The files go back to where they were before it.'), aborted: tr('codeStudio.gitMergeAborted', 'Merge aborted'), conflicts: tr('codeStudio.gitMergeConflicts', 'The merge has conflicts')
+            },
+            rebase: {
+                waits: tr('codeStudio.gitRebaseWaits', 'A rebase is not finished'), runs: tr('codeStudio.gitRebasing', 'Rebasing'), abort: tr('codeStudio.gitRebaseAbort', 'Abort rebase'),
+                ask: tr('codeStudio.gitRebaseAbortQuestion', 'Abort the rebase? The branch goes back to where it was before it.'), aborted: tr('codeStudio.gitRebaseAborted', 'Rebase aborted'), conflicts: tr('codeStudio.gitRebaseConflicts', 'The rebase has conflicts')
+            },
+            'cherry-pick': {
+                waits: tr('codeStudio.gitPickWaits', 'A cherry-pick is not finished'), runs: tr('codeStudio.gitPicking', 'Cherry-picking'), abort: tr('codeStudio.gitPickAbort', 'Abort cherry-pick'),
+                ask: tr('codeStudio.gitPickAbortQuestion', 'Abort the cherry-pick? The files go back to where they were before this commit.'), aborted: tr('codeStudio.gitPickAborted', 'Cherry-pick aborted'), conflicts: tr('codeStudio.gitPickConflicts', 'The cherry-pick has conflicts')
+            },
+            revert: {
+                waits: tr('codeStudio.gitRevertWaits', 'A revert is not finished'), runs: tr('codeStudio.gitReverting', 'Reverting'), abort: tr('codeStudio.gitRevertAbort', 'Abort revert'),
+                ask: tr('codeStudio.gitRevertAbortQuestion', 'Abort the revert? The files go back to where they were before this commit.'), aborted: tr('codeStudio.gitRevertAborted', 'Revert aborted'), conflicts: tr('codeStudio.gitRevertConflicts', 'The revert has conflicts')
+            },
+            am: { waits: tr('codeStudio.gitMailWaits', 'Patches from mails are being taken over (git am)') },
+            bisect: { waits: tr('codeStudio.gitBisectWaits', 'Git is looking for the commit with an error (git bisect)') }
         }[kind];
     }
 
+    // The banner above the lists.
     function gitOperationNote() {
-        const kind = state.gitReview.operation;
-        const left = gitChangeGroups().conflicts.length;
-        if (!kind && !state.gitBranch && state.gitLog.length) {
-            return {
-                id: 'detached', tone: 'info', text: tr('codeStudio.gitDetachedNote', 'No branch is checked out'), detail: tr('codeStudio.gitDetachedHint', 'New commits belong to no branch and are easily lost. Create one to keep them.'),
-                actions: [{ id: 'branch', icon: 'branch-new', label: tr('codeStudio.gitCreateBranchShort', 'Create branch'), write: true, run: () => createGitBranch() }]
-            };
-        }
-        if (!kind) return null;
+        const { operation: kind, running, course } = state.gitReview;
+        const after = course && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
+        const giveUp = { id: 'abort', icon: 'close', write: true, run: () => abortGitOperation() };
+        if (!kind) return after ? gitCourseNote(course, giveUp) : gitDetachedNote();
         const texts = gitOperationTexts(kind);
-        const detail = left === 1 ? tr('codeStudio.gitOneConflict', 'One file still has a conflict.') : left ? tr('codeStudio.gitManyConflicts', '{{count}} files still have conflicts.', { count: left })
-            : tr('codeStudio.gitNoConflict', 'There are no conflicts left.');
-        return { id: 'operation', icon: 'merge', tone: left ? 'warning' : 'info', text: texts.waits, detail, actions: [{ id: 'abort', icon: 'close', label: texts.abort, write: true, run: () => abortGitOperation() }] };
+        if (!OPERATION.endsHere(kind)) {
+            return { id: 'operation', icon: 'merge', tone: 'info', text: texts.waits, detail: tr('codeStudio.gitEndInTerminal', 'It can only be ended in the terminal.'), actions: [gitTerminalAction()] };
+        }
+        const { conflicts } = gitChangeGroups();
+        const first = firstGitConflict(conflicts);
+        const left = conflicts.length;
+        const detail = [
+            left === 1 ? tr('codeStudio.gitOneConflict', 'One file still has a conflict.') : left ? tr('codeStudio.gitManyConflicts', '{{count}} files still have conflicts.', { count: formatNumber(left) })
+                : tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
+            running && running.steps > 1 && tr('codeStudio.gitStepOf', 'This is commit {{step}} of {{steps}}.', { step: formatNumber(running.step), steps: formatNumber(running.steps) }),
+            after
+        ].filter(Boolean).join(' ');
+        // Leaving out the only commit is the same as giving up.
+        const more = kind === 'rebase' || !course || !!after;
+        return {
+            id: 'operation', icon: 'merge', tone: left ? 'warning' : 'info', text: texts.waits, detail,
+            actions: [
+                first && { id: 'resolve', icon: 'conflict', label: tr('codeStudio.gitResolve', 'Resolve'), primary: true, run: () => openGitConflict(firstGitConflict()) },
+                // The button below the message ends the others too, and that one is the coloured one.
+                !left && { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: kind === 'rebase', run: () => continueGitOperation() },
+                OPERATION.canSkip(kind) && more && { id: 'skip', icon: 'skipped', label: tr('codeStudio.gitSkip', 'Leave out'), write: true, run: () => skipGitCommit() },
+                { ...giveUp, label: texts.abort }
+            ].filter(Boolean)
+        };
+    }
+
+    // Git waits for nothing, but some of the chosen commits have not been done yet: one was refused, or the terminal has ended
+    // the one that waited.
+    function gitCourseNote(course, giveUp) {
+        const count = course.rest.length;
+        return {
+            id: 'operation', icon: course.kind, tone: 'info',
+            text: course.kind === 'revert' ? countedText('codeStudio.gitRevertRest', ['1 commit is not taken back yet', '', '{{count}} commits are not taken back yet'], count)
+                : countedText('codeStudio.gitPickRest', ['1 commit is not taken over yet', '', '{{count}} commits are not taken over yet'], count),
+            detail: tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) }),
+            actions: [
+                { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                { ...giveUp, label: tr('codeStudio.gitRestLeave', 'Leave them out') }
+            ]
+        };
+    }
+
+    function gitDetachedNote() {
+        if (state.gitBranch || !state.gitLog.length) return null;
+        return {
+            id: 'detached', tone: 'info', text: tr('codeStudio.gitDetachedNote', 'No branch is checked out'), detail: tr('codeStudio.gitDetachedHint', 'New commits belong to no branch and are easily lost. Create one to keep them.'),
+            actions: [{ id: 'branch', icon: 'branch-new', label: tr('codeStudio.gitCreateBranchShort', 'Create branch'), write: true, run: () => createGitBranch() }]
+        };
+    }
+
+    function gitTerminalAction() {
+        return { id: 'terminal', icon: 'terminal', label: tr('codeStudio.gitOpenTerminal', 'Open terminal'), write: true, run: addTerminalSession };
+    }
+
+    function gitCommitName({ hash, subject }) { return [hash.slice(0, 7), subject].filter(Boolean).join(' '); }
+
+    // The first one that the editor can show; a file that both sides deleted has no text.
+    function firstGitConflict(conflicts = gitChangeGroups().conflicts) {
+        return conflicts.find(change => GIT_MODEL.conflictKind(change) !== 'both-deleted') || null;
+    }
+
+    /* ---- One step ---- */
+
+    // step: { action, … } of the next request; without it the next commit of the course. Goes on with the commits that follow
+    // until Git stops or all of them are done. Resolves with true when nothing was refused.
+    async function runGitCourse(course, step) {
+        const target = state;
+        const review = target.gitReview;
+        if (gitBlockedReason()) return false;
+        const ask = gitSteps();
+        const known = review.running ? review.running.head : state.gitLog[0] && state.gitLog[0].hash;
+        if (known) OPERATION.atHead(course, known);
+        review.course = course;
+        let next = step || OPERATION.nextStep(course);
+        const answers = [];
+        const done = await gitMutation(gitCourseLabel(course, next), async () => {
+            while (next) {
+                if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitProgress(gitCourseLabel(course, next)));
+                const answer = await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...next }));
+                answers.push(answer);
+                OPERATION.noteStep(course, next, answer);
+                next = answer.operation ? null : OPERATION.nextStep(course);
+            }
+        }, null, {
+            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action),
+            // The last step can have been refused for what only the user could change, so his own way is taken once more.
+            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next)), asIs: () => continueGitOperation({ asIs: true })
+        });
+        if (!gitOwnerLive(target, review)) return done;
+        if (!done) {
+            // Nothing has begun yet, so nothing waits either.
+            if (!review.operation && !course.made && !course.empty && !course.left) review.course = null;
+            runWithInstance(target, () => {
+                renderGitNotes();
+                if (!state.gitIdentityPrompt) return;
+                review.identityThen = () => runGitCourse(course, next);
+                renderGitCommit();
+                focusGitIdentity();
+            });
+        }
+        // Also when a later commit was refused: what an earlier step has thrown away is in the local history.
+        const { action = 'start' } = step || {};
+        if (answers.length) runWithInstance(target, () => showGitKeptFiles(answers, action === 'abort' ? gitOperationTexts(course.kind).aborted : tr('codeStudio.gitSkipped', 'The commit was left out')));
+        if (done) runWithInstance(target, () => showGitCourseEnd(course, answers.at(-1), action));
+        return done;
+    }
+
+    // While several commits are done: which of them it is.
+    function gitCourseLabel({ kind, rest, total }, { action }) {
+        const { runs } = gitOperationTexts(kind);
+        return total > 1 ? `${runs} ${formatNumber(total - rest.length + (action === 'start' ? 1 : 0))}/${formatNumber(total)}` : runs;
+    }
+
+    function showGitProgress(label) {
+        state.gitReview.busy = label + '…';
+        updateGitControls();
+    }
+
+    function showGitCourseEnd(course, answer, action) {
+        const review = state.gitReview;
+        if (answer.operation) {
+            // A rebase can also stop where it was told to; then the banner has it all.
+            if (answer.result === 'stopped') showGitStopReason(answer);
+            else leadToGitConflicts(gitOperationTexts(course.kind).conflicts);
+            return;
+        }
+        if (!course.rest.length) review.course = null;
+        flashStatus(''); // It may still speak of the conflicts.
+        renderGitNotes();
+        tellGitCourse(course, action);
+    }
+
+    // Git waits although nothing is in conflict: a hook has refused the commit, or it could not be signed.
+    function showGitStopReason(answer) {
+        showView('git');
+        if (answer.code) showGitError(Object.assign(new Error(answer.error || ''), { code: answer.code, printed: true, body: answer }));
+    }
+
+    // Into the conflict editor. The banner in the Git view leads to the others and goes on after the last one.
+    function leadToGitConflicts(text) {
+        const { conflicts } = gitChangeGroups();
+        showView('git');
+        const first = firstGitConflict(conflicts);
+        if (first) openGitConflict(first);
+        flashStatus(`${text}: ${fileNames(conflicts)}`, 8000);
+        sayInStudio(`${text}. ${countedText('codeStudio.conflictFilesLeft', ['1 file still has conflicts', '', '{{count}} files still have conflicts'], conflicts.length)}`);
+    }
+
+    /* ---- Going on, leaving out, giving up ---- */
+
+    // The course of what waits. One that was begun in the terminal has none yet.
+    function gitCourseHere() {
+        const { operation, course, running } = state.gitReview;
+        return course && (!operation || course.kind === operation) ? course : OPERATION.newCourse({ kind: operation, head: running ? running.head : '', started: false });
+    }
+
+    // asIs: also files that still have the marks of a conflict.
+    async function continueGitOperation({ asIs = false } = {}) {
+        const review = state.gitReview;
+        const kind = review.operation;
+        const reason = gitContinueReason();
+        if (reason || gitBlockedReason()) {
+            flashStatus(reason || gitBlockedReason(), 5000);
+            return false;
+        }
+        if (gitNeedsSave(null, () => continueGitOperation({ asIs }))) return false;
+        if (!kind) return runGitCourse(gitCourseHere());
+        // A message of one's own needs a commit of its own.
+        if (kind !== 'rebase' && OPERATION.ownMessage(state.gitCommitMessage, review.prepared)) return commitGitChanges({ asIs });
+        return runGitCourse(gitCourseHere(), { action: 'continue', ...(asIs && { as_is: true }) });
+    }
+
+    // After the commit box has ended what waited, with another message than the one of Git.
+    async function goOnAfterGitCommit() {
+        const { course } = state.gitReview;
+        if (!course || !state.gitLog[0]) return;
+        OPERATION.noteStep(course, { action: 'continue' }, { result: 'done', operation: '', head: state.gitLog[0].hash });
+        if (course.rest.length) await runGitCourse(course);
+        else showGitCourseEnd(course, { operation: '' }, 'continue');
+    }
+
+    // What becomes of the files that were changed since the operation has begun, before it is thrown away.
+    async function gitLossOutlook() {
+        const { conflicts, staged, changes } = gitChangeGroups();
+        const [first] = [...conflicts, ...changes, ...staged];
+        if (!first) return '';
+        return await historyKeeps(GIT_MODEL.workspacePath(state.gitRepository, first.path)) ? tr('codeStudio.gitChangesKept', 'What you have changed in the files since then goes into their local history.')
+            : tr('codeStudio.gitChangesLost', 'What you have changed in the files since then is lost.');
+    }
+
+    async function askGitStep(question, options, still) {
+        const target = state;
+        const review = target.gitReview;
+        const live = () => gitOwnerLive(target, review) && still();
+        const outlook = review.operation ? await gitLossOutlook() : '';
+        if (!live()) return false;
+        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), options));
+        return confirmed && live();
+    }
+
+    async function skipGitCommit() {
+        const target = state;
+        const review = target.gitReview;
+        const kind = review.operation;
+        if (!OPERATION.canSkip(kind) || gitBlockedReason()) return false;
+        const question = kind === 'rebase' ? tr('codeStudio.gitSkipRebaseAsk', 'Leave this commit out? Its changes are not in the branch afterwards, and the rebase goes on with the next one.')
+            : tr('codeStudio.gitSkipAsk', 'Leave this commit out? The files go back to where they were before it.');
+        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' }, () => review.operation === kind)) return false;
+        return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'skip' }));
     }
 
     async function abortGitOperation() {
         const target = state;
         const review = target.gitReview;
         const kind = review.operation;
-        if (!kind || gitBlockedReason()) return false;
+        const course = review.course;
+        if (!gitOperationWaits() || gitBlockedReason()) return false;
+        if (!kind) {
+            // Nothing runs. The commits that were still to come are left out, nothing else changes.
+            review.course = null;
+            renderGitNotes();
+            tellGitCourse(course, 'rest');
+            return true;
+        }
         const texts = gitOperationTexts(kind);
-        const confirmed = await confirmValue(texts.ask, { confirmLabel: texts.abort, confirmIcon: 'close' });
-        if (!confirmed || !gitOwnerLive(target, review) || review.operation !== kind) return false;
-        return runWithInstance(target, () => gitMutation(texts.abort, () => gitCommand([kind, '--abort']), null, { files: true }));
+        const made = course && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
+        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' }, () => review.operation === kind)) return false;
+        return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'abort' }));
     }
 
-    async function continueGitRebase() {
-        if (gitNeedsSave(null, continueGitRebase)) return false;
+;
+/* ui/js/desktop/apps/code-studio/git-operation-start.js */
+    // Beginning a merge, a rebase, a cherry-pick or a revert, and what is said when it is over. Nothing begins before the page
+    // has said in a sentence what will happen, and with which commits.
+    //
+    //   joinGitBranch(kind, ref, { name, hash })   'merge' or 'rebase' with a branch or a commit. name: how it is called here,
+    //                                              hash: the commit that is meant, whatever ref stands for by now
+    //   repeatGitCommits(kind, commits)            'cherry-pick' or 'revert' of commits as the history lists them, newest first
+    //
+    // The server does one commit in one request. Several of them, conflicts in the middle and going on: git-operations.js.
+
+    const GIT_COMMITS_NAMED = 100; // so many commits stand in a question
+
+    registerStudioCommands('git', [
+        ['git-merge', () => tr('codeStudio.gitMergeCommand', 'Git: Merge a branch…'), { icon: 'merge', writes: true, why: gitWhy(gitStartReason), when: () => state.gitIsRepo === true && !gitStartReason(), run: () => showGitJoinMenu('merge') }],
+        ['git-rebase', () => tr('codeStudio.gitRebaseCommand', 'Git: Rebase onto a branch…'), { icon: 'rebase', writes: true, why: gitWhy(gitStartReason), when: () => state.gitIsRepo === true && !gitStartReason(), run: () => showGitJoinMenu('rebase') }],
+        ['git-cherry-pick', () => tr('codeStudio.gitPickCommand', 'Git: Cherry-pick the chosen commits'), {
+            icon: 'cherry-pick', writes: true, why: gitWhy(gitChosenReason), when: () => state.gitIsRepo === true && !gitChosenReason(), run: () => repeatGitCommits('cherry-pick', gitChosenCommits())
+        }],
+        ['git-revert', () => tr('codeStudio.gitRevertCommand', 'Git: Revert the chosen commits'), {
+            icon: 'revert', writes: true, why: gitWhy(gitChosenReason), when: () => state.gitIsRepo === true && !gitChosenReason(), run: () => repeatGitCommits('revert', gitChosenCommits())
+        }]
+    ]);
+
+    // Why nothing can begin now, whatever is running for a moment; '' when it can.
+    function gitStartReason() {
+        const { operation, course } = state.gitReview;
+        if (operation) return gitOperationTexts(operation).waits;
+        if (course && course.rest.length) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
+        return state.gitLog.length ? gitLastingReason() : tr('codeStudio.gitNoCommits', 'No commits yet');
+    }
+
+    function gitChosenReason() {
+        return gitStartReason() || (gitChosenCommits().length ? '' : tr('codeStudio.gitChooseCommits', 'Choose commits in the history first.'));
+    }
+
+    // What is checked out, by its name.
+    function gitHereName() { return state.gitBranch || (state.gitLog[0] ? state.gitLog[0].hash.slice(0, 7) : ''); }
+
+    // Another program or a second click can be faster than the question. Resolves with false when nothing may begin.
+    function gitMayBegin(again) {
+        const reason = gitBlockedReason() || gitStartReason();
+        if (reason) flashStatus(reason, 5000);
+        return !reason && !gitNeedsSave(null, again);
+    }
+
+    /* ---- Merge and rebase ---- */
+
+    // The branches that can be merged, or that the current one can be moved to.
+    function gitJoinItems(kind, { local, remote }) {
+        const reason = gitBlockedReason() || gitStartReason();
+        const item = name => ({ label: name, disabled: !!reason, reason, run: () => joinGitBranch(kind, name) });
+        const others = local.filter(name => name !== state.gitBranch);
+        return [...others.map(item), others.length > 0 && remote.length > 0 && { type: 'separator' }, ...remote.map(item)].filter(Boolean);
+    }
+
+    function gitJoinLabel(kind) {
+        return kind === 'merge' ? tr('codeStudio.gitMergeInto', 'Merge into {{branch}}', { branch: gitHereName() }) : tr('codeStudio.gitRebaseOnto', 'Rebase {{branch}} onto', { branch: gitHereName() });
+    }
+
+    async function showGitJoinMenu(kind) {
         const target = state;
         const review = target.gitReview;
-        let conflicts = false;
-        // Git would open an editor for the message. "true" takes it as it is.
-        const done = await gitMutation(tr('codeStudio.gitContinueRebase', 'Continue rebase'), async () => { conflicts = await gitOperationStep(['-c', 'core.editor=true', 'rebase', '--continue']); }, null, { files: true });
-        if (done && conflicts && gitOwnerLive(target, review)) runWithInstance(target, () => showGitNote({ tone: 'warning', text: tr('codeStudio.gitNextConflict', 'The next commit has conflicts too') }));
-        return done;
+        const anchor = gitBranchAnchor();
+        let names;
+        try {
+            names = gitBranchNames(await requestsOf(target)(() => apiClient.gitBranch()));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            return;
+        }
+        if (!gitOwnerLive(target, review)) return;
+        runWithInstance(target, () => {
+            const items = gitJoinItems(kind, names);
+            if (items.length) openMenu(anchor, items, { label: gitJoinLabel(kind) });
+            else flashStatus(tr('codeStudio.gitNoOtherBranch', 'There is no other branch.'), 5000);
+        });
     }
 
-    // Runs a command that may stop because of conflicts. That is no error: resolves with true, and the lists show the files.
-    async function gitOperationStep(args) {
-        try {
-            await gitCommand(args);
+    async function joinGitBranch(kind, ref, { name = ref, hash: wanted = '' } = {}) {
+        const target = state;
+        const review = target.gitReview;
+        const again = () => joinGitBranch(kind, ref, { name, hash: wanted });
+        if (!gitMayBegin(again)) return false;
+        if (kind === 'rebase' && target.gitChanges.some(change => !GIT_MODEL.isUntracked(GIT_MODEL.normalizeChange(change)))) {
+            showGitDirtyNote(again);
             return false;
-        } catch (err) {
-            if (/^CONFLICT |could not apply|Automatic merge failed/m.test(String(err && err.message))) return true;
-            throw err;
         }
+        // Of two questions only the one for the last click is asked.
+        const asked = review.asking = Symbol();
+        const live = () => gitOwnerLive(target, review) && review.asking === asked;
+        const ask = requestsOf(target);
+        const { hash: head } = target.gitLog[0];
+        flashStatus(tr('codeStudio.gitComparing', 'Comparing with {{name}}…', { name }), 8000);
+        let found = null;
+        let page = null;
+        try {
+            ({ target: found } = await ask(() => apiClient.gitOperation(ref)));
+            // Without the list the question names the number alone.
+            if (live() && found.behind) page = await ask(() => apiClient.gitGraph({ limit: GIT_HISTORY_MOST })).catch(() => null);
+        } catch (err) {
+            if (live()) runWithInstance(target, () => {
+                flashStatus('');
+                showGitError(err);
+            });
+            return false;
+        }
+        if (!live()) return false;
+        runWithInstance(target, () => flashStatus(''));
+        const { ahead, behind, hash } = found;
+        // The branch has moved on since the list was read, or its name means something else.
+        if (wanted && hash !== wanted) return runWithInstance(target, () => joinGitBranch(kind, wanted, { name: wanted.slice(0, 7), hash: wanted }));
+        const [from, to, count] = kind === 'rebase' && ahead ? [hash, head, ahead] : [head, hash, behind];
+        const commits = page && OPERATION.commitsBetween(page.commits, from, to, count);
+        if (!behind) {
+            runWithInstance(target, () => showGitNothing(kind, name));
+            return false;
+        }
+        const values = { name, branch: runWithInstance(target, gitHereName) };
+        const forced = kind === 'rebase' && ahead > 0 && found.remote_contains;
+        const text = kind === 'merge' ? [
+            countedText('codeStudio.gitMergeBrings', ['1 commit of {{name}} comes into {{branch}}.', '', '{{count}} commits of {{name}} come into {{branch}}.'], behind, 0, values),
+            ahead > 0 && tr('codeStudio.gitMergeJoins', 'A new commit joins the two.')
+        ] : ahead > 0 ? [
+            countedText('codeStudio.gitRebaseMakes', ['1 commit of {{branch}} is made anew on top of {{name}}.', '', '{{count}} commits of {{branch}} are made anew on top of {{name}}.'], ahead, 0, values),
+            forced && tr('codeStudio.gitRebasePublished', 'Some of this is already on the server. There it stays as it was, so the next push is refused unless it is forced, and others get these commits twice.')
+        ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
+        const agreed = await runWithInstance(target, () => askGitCommits({
+            title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
+            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
+        }));
+        if (!agreed || !live()) return false;
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, head }), { action: 'start', ref, hash }));
+    }
+
+    // Resolves with true, or with false when the answer was no.
+    async function askGitCommits({ title, text, commits, choice }) {
+        const named = (commits || []).slice(0, GIT_COMMITS_NAMED).map(({ hash, subject }) => [hash.slice(0, 7), subject]);
+        const more = commits ? commits.length - named.length : 0;
+        if (more > 0) named.push(countedText('codeStudio.gitCommitsMore', ['and 1 more commit', '', 'and {{count}} more commits'], more));
+        return await askChoice({ title, message: text.filter(Boolean).join(' '), details: named, choices: [{ id: 'go', ...choice }] }) === 'go';
+    }
+
+    /* ---- Cherry-pick and revert ---- */
+
+    async function repeatGitCommits(kind, commits) {
+        const target = state;
+        const review = target.gitReview;
+        const again = () => repeatGitCommits(kind, commits);
+        if (!commits.length || !gitMayBegin(again)) return false;
+        if (commits.length > OPERATION.MOST) {
+            showNotice({ tone: 'warning', text: tr('codeStudio.gitTooManyCommits', 'At most {{count}} commits in one go', { count: formatNumber(OPERATION.MOST) }) });
+            return false;
+        }
+        // Git puts the staged files into the new commit.
+        if (gitChangeGroups().staged.length) {
+            showGitDirtyNote(again);
+            return false;
+        }
+        const asked = review.asking = Symbol();
+        const live = () => gitOwnerLive(target, review) && review.asking === asked;
+        const { hash: head } = target.gitLog[0];
+        const one = commits.length === 1;
+        const rest = [];
+        for (const commit of OPERATION.chainOrder(kind, commits)) {
+            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit)) : 0;
+            if (parent === null || !live()) return false;
+            rest.push({ hash: commit.hash, subject: commit.subject, parent });
+        }
+        // The question about the sides of a merge has said it all when it is the only commit.
+        if (!one || !rest[0].parent) {
+            const count = commits.length;
+            const values = { branch: runWithInstance(target, gitHereName) };
+            const pick = kind === 'cherry-pick';
+            const agreed = await runWithInstance(target, () => askGitCommits({
+                title: pick ? countedText('codeStudio.gitPickTitle', ['Cherry-pick this commit?', '', 'Cherry-pick {{count}} commits?'], count) : countedText('codeStudio.gitRevertTitle', ['Revert this commit?', '', 'Revert {{count}} commits?'], count),
+                text: [pick ? countedText('codeStudio.gitPickMakes', ['Its change is made once more, as a new commit on {{branch}}.', '', 'Their changes are made once more, as new commits on {{branch}}, in this order.'], count, 0, values)
+                    : countedText('codeStudio.gitRevertMakes', ['A new commit on {{branch}} takes its change back. The commit itself stays in the history.', '', 'New commits on {{branch}} take their changes back, in this order. The commits themselves stay in the history.'], count, 0, values)],
+                commits: rest, choice: { kind: 'primary', icon: kind, label: pick ? tr('codeStudio.gitPick', 'Cherry-pick') : tr('codeStudio.gitRevert', 'Revert') }
+            }));
+            if (!agreed || !live()) return false;
+        }
+        // They are on their way: a second click on the button for the chosen ones must not mean them again.
+        if (!one && target.gitHistoryList) target.gitHistoryList.clearSelection();
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, head, rest })));
+    }
+
+    // A merge commit differs from each of its parents. Which of these differences is meant: the number of the parent that stays
+    // as it is, or null when the question was given up.
+    async function askGitSide(kind, commit) {
+        const target = state;
+        const review = target.gitReview;
+        const pick = kind === 'cherry-pick';
+        const subjects = await Promise.all(commit.parents.map(hash => gitSubjectOf(target, hash)));
+        if (!gitOwnerLive(target, review)) return null;
+        return runWithInstance(target, async () => {
+            const names = commit.parents.map((hash, index) => gitCommitName({ hash, subject: subjects[index] }));
+            const [here, ...brought] = names;
+            const answer = await askChoice({
+                title: pick ? tr('codeStudio.gitPickMergeTitle', 'Cherry-pick a merge?') : tr('codeStudio.gitRevertMergeTitle', 'Revert a merge?'),
+                message: pick ? tr('codeStudio.gitPickSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take over?', { name: gitCommitName(commit), branch: gitHereName() })
+                    : tr('codeStudio.gitRevertSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take back?', { name: gitCommitName(commit), branch: gitHereName() }),
+                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: brought.join(', ') }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
+                choices: [
+                    { id: '1', kind: 'primary', icon: kind, label: tr('codeStudio.gitSideTakeBrought', 'What was merged in') },
+                    // Of more than two lines only all but one can be taken together.
+                    ...brought.map((name, index) => ({ id: String(index + 2), label: brought.length === 1 ? tr('codeStudio.gitSideTakeHere', 'What was there before') : tr('codeStudio.gitSideWithout', 'All but {{name}}', { name: name.slice(0, 7) }) }))
+                ]
+            });
+            return answer === 'cancel' ? null : Number(answer);
+        });
+    }
+
+    // '' when nobody knows it: then the hash has to do.
+    async function gitSubjectOf(target, hash) {
+        const { pages } = target.gitReview.history;
+        const entry = pages && pages.at(pages.indexOf(hash));
+        if (entry) return entry.commit.subject;
+        const answer = await requestsOf(target)(() => apiClient.gitGraph({ q: hash, limit: 1 })).catch(() => null);
+        const [commit] = answer && answer.commits || [];
+        return commit && commit.hash === hash ? commit.subject : '';
+    }
+
+    /* ---- When it is over ---- */
+
+    function showGitNothing(kind, name) {
+        const values = { name, branch: gitHereName() };
+        showNotice({
+            tone: 'success', text: tr('codeStudio.gitNothingToDo', 'Nothing to do'),
+            detail: kind === 'merge' ? tr('codeStudio.gitMergeNothing', '{{branch}} already has all commits of {{name}}.', values) : kind === 'rebase' ? tr('codeStudio.gitRebaseNothing', '{{branch}} already stands on {{name}}.', values)
+                : kind === 'revert' ? tr('codeStudio.gitRevertNothing', 'These changes are not in {{branch}} any more.', values) : tr('codeStudio.gitPickNothing', '{{branch}} already has these changes.', values)
+        });
+    }
+
+    // action: the step that has ended it, 'rest' when only the commits that were still to come are left out.
+    function tellGitCourse(course, action) {
+        const { kind, name, made, empty, left } = course;
+        const texts = gitOperationTexts(kind);
+        const given = action === 'abort' || action === 'rest';
+        const joins = kind === 'merge' || kind === 'rebase';
+        if (!given && !made && !left) {
+            showGitNothing(kind, name);
+            return;
+        }
+        const picked = () => (kind === 'revert' ? countedText('codeStudio.gitRevertDone', ['1 commit taken back', '', '{{count}} commits taken back'], made) : countedText('codeStudio.gitPickDone', ['1 commit taken over', '', '{{count}} commits taken over'], made));
+        const omitted = countedText('codeStudio.gitCommitsLeft', ['1 commit left out', '', '{{count}} commits left out'], left);
+        const text = action === 'abort' ? texts.aborted
+            : kind === 'merge' ? (name ? tr('codeStudio.gitMergeDone', 'Merged: {{name}}', { name }) : tr('codeStudio.gitMergeFinished', 'Merge finished'))
+            : kind === 'rebase' ? (name ? tr('codeStudio.gitRebaseDone', '{{branch}} stands on {{name}} now', { name, branch: gitHereName() }) : tr('codeStudio.gitRebaseFinished', 'Rebase finished'))
+            : made ? picked() : action === 'rest' ? tr('codeStudio.gitRestLeft', 'The commits were left out') : omitted;
+        const detail = joins ? '' : [
+            action === 'abort' && made && `${picked()}.`, empty && countedText('codeStudio.gitCommitsEmpty', ['1 commit had nothing new.', '', '{{count}} commits had nothing new.'], empty), made && left && `${omitted}.`
+        ].filter(Boolean).join(' ');
+        const start = OPERATION.wayBack(course);
+        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => prepareGitReset(start, course.head) } : null;
+        const notice = showNotice({ tone: 'success', text, detail, actions: back ? [back] : [] });
+        if (back) state.gitBackNotice = { notice, head: course.head };
+    }
+
+    // The server has no route for a branch that goes back over several commits or a merge. The command stands in the terminal, and
+    // Enter runs it. --keep refuses to touch files with changes of their own.
+    async function prepareGitReset(start, head) {
+        if (!state.gitLog[0] || state.gitLog[0].hash !== head) {
+            showNotice({ tone: 'warning', text: tr('codeStudio.gitBackTooLate', 'There are newer commits now, so this can no longer be undone in one step.') });
+            return;
+        }
+        const target = state;
+        const root = [workspaceIsRemote() ? activeWorkspace().root : WORKSPACE_ROOT, state.gitRepository].filter(Boolean).join('/');
+        const there = await prepareInTerminal(`git -C ${shellQuotePath(root)} reset --keep ${start.slice(0, 12)}`);
+        if (there && isLiveInstance(target)) runWithInstance(target, () => flashStatus(tr('codeStudio.gitBackReady', 'Enter takes it back. Files with open changes stay as they are.'), 12000));
+    }
+
+    // With the next commit the way back would lead too far.
+    on('git-status', () => {
+        const { gitBackNotice: back } = state;
+        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head)) return;
+        state.gitBackNotice = null;
+        if (back.notice && back.notice.isConnected) hideNotice();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/git-note-files.js */
+    // The messages of the Git view that are about files, all in one form: the names stand below the message as buttons that lead
+    // to the file.
+    //
+    //   showGitBlockedFiles(err, again)   Git refuses because it would replace them. again: the same action once more
+    //   showGitDirtyNote(again)           an action needs a clean folder
+    //   showGitUnstagedNote()             a rebase goes on only when everything is staged
+    //   showGitMarkers(err, again, asIs)  files that would be committed with the marks of a conflict
+    //   showGitUnsafeFiles(err, again)    giving up would lose what the local history cannot keep
+    //   showGitKeptFiles(answers, since)  what an action has thrown away and the local history has
+    //
+    // note.files: { list: [{ path, title, isFolder, run }], count }   path is the full one of the workspace, count may be larger
+
+    const GIT_NOTE_FILES = 6;
+
+    function gitNoteFilesHTML({ list, count }) {
+        const shown = list.slice(0, count > GIT_NOTE_FILES ? GIT_NOTE_FILES - 1 : GIT_NOTE_FILES);
+        const rows = shown.map(({ path, title, isFolder }, index) => {
+            const { name, folder } = GIT_MODEL.splitPath(path.slice(WORKSPACE_ROOT.length + 1));
+            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`)}">${isFolder ? csIcon('folder', 14) : fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small dir="auto">${esc(folder)}</small>` : ''}</button></li>`;
+        });
+        const more = count - shown.length;
+        if (more > 0) rows.push(`<li class="cs-git-note-more">${esc(countedText('codeStudio.gitFilesMore', ['and 1 more file', '', 'and {{count}} more files'], more))}</li>`);
+        return `<ul class="cs-git-note-files">${rows.join('')}</ul>`;
+    }
+
+    // The files that a refusal names: { count, paths }. The server names at most 20 of them.
+    function gitErrorFiles({ body }) {
+        const { count, paths } = body && body.files || {};
+        const names = Array.isArray(paths) ? paths : [];
+        return { count: Math.max(Number(count) || 0, names.length), paths: names };
+    }
+
+    // Paths of the repository; a slash at the end is a folder that Git does not look into. open(path, name) instead of the tree.
+    function gitNoteFileList({ count, paths }, open, title = tr('codeStudio.showFolder', 'Show in the file tree')) {
+        return {
+            count: Math.max(Number(count) || 0, paths.length),
+            list: paths.map(name => {
+                const path = GIT_MODEL.workspacePath(state.gitRepository, name.replace(/\/$/, ''));
+                return { path, title, isFolder: name.endsWith('/'), run: () => (open ? open(name) : revealFileInTree(path)) };
+            })
+        };
+    }
+
+    function gitStashAgain(again) {
+        const target = state;
+        const review = target.gitReview;
+        return {
+            id: 'stash', icon: 'stash', write: true, label: again ? tr('codeStudio.gitStashAgain', 'Stash and try again') : tr('codeStudio.gitStashPut', 'Stash changes'),
+            run: async () => { if (await saveGitStash() && again && gitOwnerLive(target, review)) runWithInstance(target, again); }
+        };
+    }
+
+    // The files are of two kinds. Open changes can be committed or put aside. A file that Git does not track, because it is new
+    // or because of the .gitignore, would be replaced without a trace, so the user has to move it away himself; a stash takes the
+    // new ones along, but none that Git ignores.
+    function showGitBlockedFiles(err, again, stashes) {
+        const { count, paths: named } = gitErrorFiles(err);
+        // Where a file was deleted, something else stands now.
+        const known = new Map(state.gitChanges.filter(change => change.worktree !== 'D').map(change => [change.path, change]));
+        const ignored = named.filter(path => !known.has(path));
+        const fresh = named.filter(path => known.has(path) && GIT_MODEL.isUntracked(GIT_MODEL.normalizeChange(known.get(path))));
+        const changed = named.length - ignored.length - fresh.length;
+        showGitNote({
+            tone: 'warning',
+            text: count ? countedText('codeStudio.gitInTheWay', ['1 file is in the way', '', '{{count}} files are in the way'], count) : tr('codeStudio.gitChangesInTheWay', 'Your open changes are in the way'),
+            detail: [
+                (changed > 0 || !named.length) && tr('codeStudio.gitWayChanged', 'Git would replace changes that are not committed. Commit or stash them first.'),
+                changed > 0 && changed < named.length && tr('codeStudio.gitWayOthers', 'The others are new here, or Git ignores them. Nothing would bring them back: rename them or move them away first.'),
+                !changed && named.length > 0 && tr('codeStudio.gitWayIgnoredOrNew', 'Git would replace these files, and nothing would bring them back. Rename them or move them away, then try again.'),
+                tr('codeStudio.gitNothingChanged', 'Nothing was changed.')
+            ].filter(Boolean).join(' '),
+            files: named.length ? gitNoteFileList({ count, paths: named }) : null,
+            actions: [
+                !stashes && !ignored.length && gitCanStash() && gitStashAgain(again),
+                named.length > 0 && again && { id: 'again', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }
+            ].filter(Boolean)
+        });
+    }
+
+    // Files that were in conflict and still have its marks. Such lines can belong into a file, so the user has the last word.
+    function showGitMarkers(err, again, asIs) {
+        const target = state;
+        const review = target.gitReview;
+        const { count, paths } = gitErrorFiles(err);
+        const live = run => { if (gitOwnerLive(target, review)) runWithInstance(target, run); };
+        // What was corrected and saved meanwhile is not staged yet.
+        const retry = async () => {
+            if (gitNeedsSave(paths, retry)) return;
+            const fixed = state.gitChanges.filter(change => paths.includes(change.path) && change.worktree.trim()).map(change => change.path);
+            if (!fixed.length || await stageGitPaths(fixed)) live(() => gitWhenFree(again));
+        };
+        showGitNote({
+            tone: 'warning',
+            text: countedText('codeStudio.gitMarkersIn', ['1 file still has conflict marks', '', '{{count}} files still have conflict marks'], count),
+            detail: tr('codeStudio.gitMarkersHint', 'Nothing was committed. Resolve what is left in the editor, then go on here.'),
+            files: gitNoteFileList({ count, paths }, openGitMarkers, tr('codeStudio.gitMarkersOpen', 'Open at the first mark')),
+            actions: [
+                again && { id: 'again', icon: 'check', label: tr('codeStudio.gitMarkersAgain', 'Stage and go on'), write: true, run: retry },
+                asIs && { id: 'as-is', label: tr('codeStudio.gitMarkersAsIs', 'Commit them as they are'), write: true, run: asIs }
+            ].filter(Boolean)
+        });
+    }
+
+    function openGitMarkers(name) {
+        revealGitEditor();
+        return openFile(GIT_MODEL.workspacePath(state.gitRepository, name), true, tab => {
+            const lines = String(editorValue(tab)).split('\n');
+            const [block] = CONFLICTS.conflictBlocks(lines);
+            const line = block ? block.start : lines.findIndex(text => /^(<{7,}|>{7,}|[|]{7,})(\s|$)/.test(text));
+            if (line >= 0) jumpToLine(line + 1, 1, false);
+        });
+    }
+
+    // Whoever gives up an operation gets his changes since its start back from the local history, except those that it cannot
+    // take. The server then leaves everything as it is.
+    function showGitUnsafeFiles(err, again) {
+        const files = gitErrorFiles(err);
+        showGitNote({
+            tone: 'warning',
+            text: countedText('codeStudio.gitUnsafe', ['1 file would be lost', '', '{{count}} files would be lost'], files.count || 1),
+            detail: `${tr('codeStudio.gitGiveUpUnsafe', 'You have changed these files since the operation began, and the local history cannot keep them. Copy what you still need. Then discard the changes or move the files away, and try again.')} ${tr('codeStudio.gitNothingChanged', 'Nothing was changed.')}`,
+            files: files.paths.length ? gitNoteFileList(files) : null,
+            actions: again ? [{ id: 'again', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }] : []
+        });
+    }
+
+    function showGitDirtyNote(again) {
+        showGitNote({ tone: 'warning', text: errorText({ code: 'git_dirty', status: 409 }), actions: gitCanStash() ? [gitStashAgain(again)] : [] });
+    }
+
+    // A rebase goes on with what is staged and with nothing else, so it waits until every change of a known file is staged.
+    function showGitUnstagedNote() {
+        const target = state;
+        const review = target.gitReview;
+        const paths = gitChangeGroups().changes.filter(change => !GIT_MODEL.isUntracked(change)).map(change => change.path);
+        showGitNote({
+            tone: 'warning',
+            text: countedText('codeStudio.gitNotStaged', ['1 file has changes that are not staged', '', '{{count}} files have changes that are not staged'], paths.length || 1),
+            detail: tr('codeStudio.gitNotStagedHint', 'The rebase takes over what is staged. Stage the changes that belong to it and discard the others.'),
+            files: paths.length ? gitNoteFileList({ count: paths.length, paths }) : null,
+            actions: paths.length ? [{
+                id: 'stage', icon: 'plus', write: true, label: tr('codeStudio.gitStageGoOn', 'Stage all and continue'),
+                run: async () => { if (await stageGitPaths(paths) !== false && gitOwnerLive(target, review)) runWithInstance(target, () => gitWhenFree(continueGitOperation)); }
+            }] : []
+        });
+    }
+
+    // Resolved conflicts and other changes that went with a commit that was left out, or with an operation that was given up.
+    // Returns whether there was something to say.
+    function showGitKeptFiles(answers, text) {
+        const { kept, lost } = window.CodeStudioUndoModel.readKept(...answers);
+        if (!kept.length && !lost.count) return false;
+        const title = tr('codeStudio.historyCompare', 'Compare with the file now');
+        showView('git');
+        showGitNote({
+            tone: lost.count ? 'warning' : 'info', text,
+            detail: [kept.length && countedText('codeStudio.gitKeptThere', ['What you had changed in this file is in its local history.', '', 'What you had changed in these files is in their local history.'], kept.length), keptText(lost)].filter(Boolean).join(' '),
+            files: kept.length ? { count: kept.length, list: kept.map(({ path, id }) => ({ path, title, run: () => compareVersions(path, { id, created_at: new Date().toISOString() }) })) } : null
+        });
+        return true;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-programs.js */
+    // Programs that the settings of a repository want Git to start when it compares or converts files. Whoever made the project
+    // can have written them. The server therefore starts none of them only to show something, unless the user has allowed
+    // exactly these commands for this repository. Without them a file can look changed that is not. What the user starts
+    // himself, a commit for example, runs them as in the terminal, whatever he has said.
+    //
+    // As long as there is no answer, a card at the top of the Git view asks. Afterwards one line says what holds and leads back
+    // to the card. Where Git shows nothing at all without a permission (review.shut), the card is all there is in the view.
+    //
+    // kind 'path' is no program but a file from which the repository reads more settings, command is its path. A permission holds
+    // for the file, whatever will be in it.
+    //
+    // state.gitReview.programs = { list: [{ name, kind, command, cut }], count, id, answer: 'ask' | 'allowed' | 'refused' | '',
+    //   changed: they are others than those that were on screen, open: the user wants to see the card }
+
+    registerStudioCommands('git', [
+        ['git-programs', () => tr('codeStudio.gitProgramsCommand', 'Git: Programs of this repository'), {
+            icon: 'trust', why: gitWhy(() => tr('codeStudio.gitProgramsNone', 'The settings of this repository name no programs.')), when: () => state.gitReview.programs.count > 0, run: () => showGitPrograms()
+        }]
+    ]);
+
+    // From the answer of the status. Other programs than before ask again, whatever was said about the old ones.
+    function takeGitPrograms(result) {
+        const review = state.gitReview;
+        const before = review.programs;
+        const list = Array.isArray(result.programs) ? result.programs : [];
+        const count = Math.max(Number(result.programs_count) || 0, list.length);
+        const id = String(result.programs_id || '');
+        review.programs = { ...before, list, count, id, answer: count ? result.programs_state || 'ask' : '', open: before.open && before.id === id };
+        if (!count || review.programs.answer !== 'ask') review.programs.changed = false;
+    }
+
+    function showGitPrograms() {
+        state.gitReview.programs.open = true;
+        showView('git', { focus: true });
+        renderGitPanel();
+        const part = selector => viewHost('git').querySelector(selector);
+        const first = part('[data-git-do="programs-no"]') || part('[data-git-do="programs-yes"]') || part('[data-git-programs] [data-git-note-close]');
+        if (first) first.focus();
+    }
+
+    // Back to the line, and with the focus on it if that was in the card.
+    function closeGitPrograms() {
+        const inside = viewHost('git').contains(document.activeElement);
+        state.gitReview.programs.open = false;
+        renderGitNotes();
+        const line = viewHost('git').querySelector('[data-git-do="programs"]');
+        if (inside && line) line.focus();
+    }
+
+    const isGitSettingsFile = program => program.kind === 'path';
+    const gitProgramsAreFiles = () => state.gitReview.programs.list.every(isGitSettingsFile);
+    const gitProgramsTitle = () => (gitProgramsAreFiles() ? tr('codeStudio.gitProgramsFilesTitle', 'This repository reads more Git settings') : tr('codeStudio.gitProgramsTitle', 'This repository names programs of its own'));
+    const gitProgramsState = answer => ({
+        allowed: tr('codeStudio.gitProgramsAllowed', 'Git runs the programs of this repository.'), refused: tr('codeStudio.gitProgramsRefused', 'The programs of this repository are switched off.')
+    }[answer] || gitProgramsTitle());
+
+    // What is not on screen in full cannot be allowed. Returns why, or an empty text.
+    function gitProgramsHiddenReason({ list, count }) {
+        const why = [
+            count > list.length && tr('codeStudio.gitProgramsTooMany', 'There are {{count}} of them, and only {{shown}} can be shown.', { count, shown: list.length }),
+            list.some(program => program.cut) && tr('codeStudio.gitProgramsTooLong', 'At least one command is too long to be shown.')
+        ].filter(Boolean);
+        return why.length ? [...why, tr('codeStudio.gitProgramsHidden', 'These programs cannot be shown completely, so you cannot allow them here. Put the settings that you trust into your own Git settings.')].join(' ') : '';
+    }
+
+    // The card, or the line that leads to it. whole: the card in any case.
+    function gitProgramsNote(whole) {
+        const { programs, shut } = state.gitReview;
+        if (!programs.count) return null;
+        const { answer, open, list, count } = programs;
+        const may = canWrite();
+        const asks = answer === 'ask' && may;
+        if (!asks && !open && !whole) {
+            const short = { allowed: tr('codeStudio.gitProgramsLineAllowed', 'Programs allowed'), refused: tr('codeStudio.gitProgramsLineRefused', 'Programs refused') }[answer];
+            return { id: 'programs-line', icon: 'trust', quiet: true, text: short || tr('codeStudio.gitProgramsLine', 'Programs'), title: gitProgramsState(answer), actions: [{ id: 'programs', label: may ? tr('codeStudio.gitProgramsChange', 'Change') : tr('codeStudio.show', 'Show'), run: showGitPrograms }] };
+        }
+        const allowed = answer === 'allowed';
+        const hidden = allowed ? '' : gitProgramsHiddenReason(programs);
+        const files = list.some(isGitSettingsFile);
+        const alone = gitProgramsAreFiles();
+        const always = tr('codeStudio.gitProgramsStarts', 'To stage, to switch the branch and to commit, Git always starts them, as in the terminal.');
+        const until = shut ? tr('codeStudio.gitProgramsNothing', 'Until you agree, Code Studio shows no changes here.')
+            : tr('codeStudio.gitProgramsWithout', 'Until then Code Studio shows the repository without them. Some files can look changed that are not.');
+        const readOnly = shut ? tr('codeStudio.gitProgramsReadOnlyNothing', 'The desktop is read-only, so you cannot agree here, and Code Studio shows no changes.')
+            : tr('codeStudio.gitProgramsReadOnly', 'The desktop is read-only, so Git does not start them. A file can therefore look changed that is not.');
+        return {
+            id: 'programs', icon: 'trust', attribute: 'data-git-programs', tone: programs.changed ? 'warning' : 'info', place: state.gitReview.found.list.length > 1 ? gitRepositoryName(state.gitRepository) : '',
+            text: programs.changed ? tr('codeStudio.gitProgramsChanged', 'The programs of this repository have changed in the meantime. Look at them again.') : gitProgramsState(answer),
+            detail: answer !== 'ask' ? '' : alone ? tr('codeStudio.gitProgramsFilesHint', 'They can name programs that Git starts when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.')
+                : tr('codeStudio.gitProgramsHint', 'Its settings tell Git to start these programs when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.'),
+            programs: { list, count },
+            after: [
+                hidden,
+                files && tr('codeStudio.gitProgramsFileHint', 'A file with more Git settings can change at any time and then name new programs for Git.'),
+                allowed ? '' : !may ? readOnly : alone ? until : `${until} ${always}`,
+                may && !hidden && !alone && gitProgramsScope()
+            ].filter(Boolean),
+            closes: !asks && !whole, close: closeGitPrograms,
+            actions: !may ? [] : [
+                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: alone ? tr('codeStudio.gitProgramsFilesAllow', 'Allow these settings') : tr('codeStudio.gitProgramsAllow', 'Allow these programs'), write: 'old', run: () => answerGitPrograms(true) },
+                answer !== 'refused' && { id: 'programs-no', label: alone ? tr('codeStudio.gitProgramsFilesRefuse', 'Do not allow') : tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: () => answerGitPrograms(false) }
+            ].filter(Boolean)
+        };
+    }
+
+    // The answer is for the commands and not for what is in a file that they start.
+    const gitProgramsScope = () => tr('codeStudio.gitProgramsScope', 'Your permission is for these commands, not for what is in the scripts that they start.');
+
+    // Every word of a command stays together where a line ends: a browser would cut "--quiet" behind its hyphens. A sign that
+    // nobody sees stands there with its number.
+    function gitProgramsHTML({ list, count }) {
+        const shown = (text, html) => window.CodeStudioHiddenSigns.parts(text).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : html(part.text))).join('');
+        const words = text => text.split(/( +)/).map((word, index) => (index % 2 ? word : `<span>${esc(word)}</span>`)).join('');
+        const rows = list.map(program => {
+            const { name, kind, command, cut } = program;
+            const file = isGitSettingsFile(program);
+            const about = (file ? [tr('codeStudio.gitProgramsFile', 'File with more Git settings'), String(name).startsWith('includeif.') && name] : [name, kind]).filter(Boolean).join(' · ');
+            const end = cut ? '…' : '';
+            return `<li><small dir="auto">${shown(about, esc)}</small>${file ? `<span class="cs-git-programs-file" dir="ltr">${csIcon('file', 13)}<span>${shown(command, esc)}${end}</span></span>` : `<code dir="ltr">${shown(command, words)}${end}</code>`}</li>`;
+        });
+        if (count > list.length) rows.push(`<li><small>${esc(countedText('codeStudio.gitProgramsMore', ['and 1 more', '', 'and {{count}} more'], count - list.length))}</small></li>`);
+        return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
+    }
+
+    // The answer is for exactly the commands that were on screen; with any other ones the server refuses it.
+    function answerGitPrograms(allow) {
+        const { id } = state.gitReview.programs;
+        return gitMutation(tr('codeStudio.gitProgramsSaving', 'Saving your answer'), () => apiClient.gitPrograms(id, allow), result => {
+            takeGitPrograms(result);
+            state.gitReview.programs.changed = false;
+            closeGitPrograms();
+        });
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-branches.js */
-    // The branch menu: at the branch in the status bar and behind "Switch branch". Creates, switches and deletes.
+    // The branch menu: at the branch in the status bar and behind "Switch branch". Creates, switches, merges and deletes.
 
     registerStudioCommands('git', [
         ['git-switch-branch', () => tr('codeStudio.gitSwitchCommand', 'Git: Switch branch…'), { icon: 'branch-switch', why: gitWhy(), when: () => state.gitIsRepo === true, run: () => showGitBranchMenu(gitBranchAnchor()) }],
@@ -29938,12 +31562,21 @@
         if (gitOwnerLive(target, review)) runWithInstance(target, () => openMenu(anchor, gitBranchItems(result), { label: tr('codeStudio.gitBranchMenu', 'Switch, create or delete branches') }));
     }
 
+    // The names of an answer of /git/branch: those here, those that another work tree uses ("+" stands before them), and those of
+    // the servers with the name of the server before them. "(" begins a detached HEAD, "->" stands in what is only another name.
+    function gitBranchNames(result) {
+        const all = (result && Array.isArray(result.branches) ? result.branches : []).map(name => String(name || '').trim());
+        return {
+            local: all.filter(name => name && !/^(remotes\/|\(|\+ )/.test(name)), elsewhere: all.filter(name => name.startsWith('+ ')).map(name => name.slice(2)),
+            remote: all.filter(name => /^remotes\/[^/]+\/./.test(name) && !name.includes(' -> ') && !name.endsWith('/HEAD')).map(name => name.slice('remotes/'.length))
+        };
+    }
+
     function gitBranchItems(result) {
         const review = state.gitReview;
         const current = String(result && result.current || '');
-        const all = (result && Array.isArray(result.branches) ? result.branches : []).map(name => String(name || '').trim());
-        // "+" stands before a branch that another work tree uses, "(" before a detached HEAD.
-        const local = all.filter(name => name && !name.startsWith('remotes/') && !name.startsWith('(') && !name.startsWith('+ '));
+        const names = gitBranchNames(result);
+        const { local } = names;
         const reason = gitBlockedReason();
         const same = fn => bind(() => { if (review === state.gitReview) fn(); });
         const items = local.map((name, index) => ({
@@ -29954,14 +31587,18 @@
         items.push({ id: 'git-branch-create', label: tr('codeStudio.gitCreateBranch', 'Create new branch…'), icon: 'branch-new', disabled: !!reason, reason, action: same(() => createGitBranch()) });
         // A branch that only exists on the server: switching creates the local one that follows it.
         const taken = new Set(local);
-        const remote = all.filter(name => name.startsWith('remotes/')).map(name => name.slice('remotes/'.length))
-            .filter(name => name.includes('/') && !taken.has(name.slice(name.indexOf('/') + 1)));
+        const remote = names.remote.filter(name => !taken.has(name.slice(name.indexOf('/') + 1)));
         if (remote.length) {
             items.push({
                 id: 'git-branch-remote', label: tr('codeStudio.gitRemoteBranches', 'Get from the server'), icon: 'remote', disabled: !!reason, reason,
                 items: remote.map(name => ({ label: name, run: same(() => changeGitBranch(name.slice(name.indexOf('/') + 1), 'switch')) }))
             });
         }
+        ['merge', 'rebase'].forEach(kind => {
+            const others = gitJoinItems(kind, names);
+            const blocked = gitStartReason() || reason;
+            if (others.length) items.push({ id: 'git-branch-' + kind, label: gitJoinLabel(kind), icon: kind, disabled: !!blocked, reason: blocked, items: others.map(item => ({ ...item, run: same(item.run || (() => {})) })) });
+        });
         // The current branch is never offered for deletion.
         const removable = local.filter(name => name !== current);
         if (removable.length) {
@@ -29974,35 +31611,14 @@
     }
 
     async function changeGitBranch(name, action) {
-        const target = state;
-        const review = target.gitReview;
         if (!name || (action === 'switch' && gitNeedsSave(null, () => changeGitBranch(name, action)))) return false;
         const label = action === 'delete' ? tr('codeStudio.gitDeletingBranch', 'Deleting the branch') : action === 'create' ? tr('codeStudio.gitCreatingBranch', 'Creating the branch') : tr('codeStudio.gitSwitching', 'Switching');
-        let refused = null;
-        const done = await gitMutation(label, () => apiClient.gitBranch(name, action).catch(err => {
-            // Git keeps open changes when they fit the other branch. When they do not, they can be put aside.
-            if (action !== 'switch' || GIT_MODEL.errorCode(err) !== 'git_would_overwrite') throw err;
-            refused = err;
-        }), result => {
-            if (refused) return;
+        // Git keeps open changes when they fit the other branch. When they do not, they can be put aside.
+        return gitMutation(label, () => apiClient.gitBranch(name, action), result => {
             flashStatus(action === 'delete' ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
                 : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name }), 4000);
             if (action !== 'delete') state.gitReview.remote = '';
-        }, { files: action !== 'delete' });
-        if (refused && gitOwnerLive(target, review)) {
-            runWithInstance(target, () => showGitNote({
-                tone: 'warning', text: tr('codeStudio.gitSwitchBlocked', 'Your open changes do not fit {{name}}', { name }), detail: tr('codeStudio.gitSwitchBlockedHint', 'Put them aside, then switch. You find them under Stashes.'),
-                actions: [{ id: 'stash-switch', icon: 'stash', label: tr('codeStudio.gitStashSwitch', 'Stash and switch'), write: true, run: () => stashAndSwitch(name) }]
-            }));
-        }
-        return done && !refused;
-    }
-
-    async function stashAndSwitch(name) {
-        const target = state;
-        const review = target.gitReview;
-        if (!await saveGitStash() || !gitOwnerLive(target, review)) return;
-        await runWithInstance(target, () => changeGitBranch(name, 'switch'));
+        }, { files: action !== 'delete', again: () => changeGitBranch(name, action) });
     }
 
     // startPoint is for the history: a branch at an older commit.
@@ -30012,9 +31628,30 @@
         if (gitBlockedReason()) return;
         const name = String(await promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), '') || '').trim().replace(/\s+/g, '-');
         if (!name || !gitOwnerLive(target, review)) return;
-        await runWithInstance(target, () => (startPoint
-            ? gitMutation(tr('codeStudio.gitCreatingBranch', 'Creating the branch'), () => gitCommand(['switch', '-c', name, startPoint]), () => flashStatus(tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name }), 4000), { files: true })
-            : changeGitBranch(name, 'create')));
+        await runWithInstance(target, () => (startPoint && target.gitLog[0] && startPoint !== target.gitLog[0].hash ? branchFromGitCommit(name, startPoint) : changeGitBranch(name, 'create')));
+    }
+
+    // A branch begins at what is checked out. So the commit is checked out first; when the branch is refused after that, the way
+    // goes back, so that nobody stands on no branch without having asked for it.
+    async function branchFromGitCommit(name, startPoint) {
+        const again = () => branchFromGitCommit(name, startPoint);
+        if (gitNeedsSave(null, again)) return false;
+        const ask = gitSteps();
+        return gitMutation(tr('codeStudio.gitCreatingBranch', 'Creating the branch'), async () => {
+            if (gitBranchNames(await apiClient.gitBranch()).local.includes(name)) throw Object.assign(new Error('git_branch_exists'), { code: 'git_branch_exists', status: 409 });
+            const before = await ask(() => apiClient.gitCheckout(startPoint));
+            try {
+                await ask(() => apiClient.gitBranch(name, 'create'));
+            } catch (err) {
+                await ask(() => leaveGitCommit(before)).catch(() => {});
+                throw err;
+            }
+        }, () => flashStatus(tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name }), 4000), { files: true, again });
+    }
+
+    // Back to what was checked out before a commit was. before: the answer of the checkout.
+    function leaveGitCommit({ previous, previous_branch }) {
+        return previous_branch ? apiClient.gitBranch(previous_branch, 'switch') : apiClient.gitCheckout(previous);
     }
 
     async function deleteGitBranch(name) {
@@ -30177,7 +31814,7 @@
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
             saved = await putGitAside(name);
-        }, null, { files: true });
+        }, null, { files: true, again: () => saveGitStash(name), stashes: true });
         if (!done || !gitOwnerLive(target, review)) return done;
         if (saved === null) {
             runWithInstance(target, () => showNotice({
@@ -30205,8 +31842,8 @@
         const ask = gitSteps();
         const done = await gitMutation(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: entry.hash }));
-            if (drop) await ask(() => dropGitStash(entry));
-        }, null, { files: true });
+            if (drop) await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+        }, null, { files: true, again: () => applyGitStash(entry, drop) });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
             tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: drop ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
@@ -30215,27 +31852,17 @@
         return done;
     }
 
-    // Git numbers stashes, and another program may have added one: the number is only used after its hash was checked, and only
-    // in the repository it was read from.
-    async function dropGitStash(entry) {
-        const ask = gitSteps();
-        const data = await apiClient.gitStashes();
-        const index = (data && data.stashes || []).findIndex(item => item.hash === entry.hash);
-        if (index < 0) throw Object.assign(new Error('git_target_changed'), { code: 'git_target_changed' });
-        await ask(() => gitCommand(['stash', 'drop', `stash@{${index}}`]));
-    }
-
     async function deleteGitStash(entry) {
         const target = state;
         const review = target.gitReview;
         const root = target.gitRepository;
         if (gitBlockedReason()) return false;
-        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => dropGitStash(entry));
+        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
         if (!done || !gitOwnerLive(target, review)) return done;
         // Git keeps the commit of a deleted stash for a while, so it can be put on the list again.
         runWithInstance(target, () => showNotice({
             text: tr('codeStudio.gitStashDropped', 'Stash deleted: {{name}}', { name: GIT_MODEL.stashName(entry.message) }),
-            actions: [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => gitMutation(tr('codeStudio.undo', 'Undo'), () => gitCommand(['stash', 'store', '-m', entry.message, entry.hash]))) }]
+            actions: [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => gitMutation(tr('codeStudio.undo', 'Undo'), () => apiClient.gitStash({ action: 'restore', hash: entry.hash }))) }]
         }));
         return done;
     }
@@ -30694,7 +32321,7 @@
 
     // Below 640 pixels the list and the tab do not fit side by side. The button leads back to the list.
     function gitBackButton() {
-        const label = tr('codeStudio.gitPanel', 'Source Control');
+        const label = tr('codeStudio.gitPanel', 'Source control');
         return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(label)}" aria-label="${esc(label)}">${csIcon('back', 14)}</button>`;
     }
 
@@ -30845,8 +32472,8 @@
 
     function newGitHistory() {
         return {
-            pages: null, revision: '', head: '', branch: '', line: null, limited: false, shallow: null, // what was read
-            loaded: '', looked: 0, loading: false, error: '', request: null, looking: '', authors: new Map(),
+            pages: null, revision: '', head: '', branch: '', line: null, limited: false, shallow: false, // what was read
+            loaded: '', looked: 0, loading: false, error: '', gone: false, request: null, looking: '', authors: new Map(),
             filter: newGitHistoryFilter(), barOpen: false,
             selected: '', detailsOpen: false, commits: new Map() // git-history-details.js
         };
@@ -30878,10 +32505,15 @@
     function gitHistoryActions() {
         const { history } = state.gitReview;
         if (state.gitIsRepo !== true || !history.head) return [];
+        const chosen = gitChosenRows().length;
         return [
+            chosen > 1 && {
+                id: 'history-chosen', icon: 'check', menu: true, text: countedText('codeStudio.gitCommitsChosen', ['1 commit', '', '{{count}} commits'], chosen), title: tr('codeStudio.gitChosenMenu', 'What can be done with the chosen commits'),
+                run: button => openMenu(button, gitManyCommitsMenu, { placement: 'bottom-end', label: button.title })
+            },
             { id: 'history-head', icon: 'reveal', title: tr('codeStudio.gitHistoryToHead', 'Go to the current commit'), run: () => showGitCommitInHistory(state.gitReview.history.head) },
             { id: 'history-search', icon: 'search', title: tr('codeStudio.gitHistoryFilter', 'Search and filter'), active: gitHistoryBarShown(), run: () => toggleGitHistoryBar() }
-        ];
+        ].filter(Boolean);
     }
 
     registerStudioCommands('git', [
@@ -30916,7 +32548,10 @@
         }), { passive: true });
         state.gitHistoryList = createRowList(rows, {
             scroller, reuse: true, create: createGitCommitRow, update: updateGitCommitRow, activate: openGitHistoryRow, drawn: gitHistoryDrawn,
-            menu: (event, item) => { if (!item.waiting) openMenu(event, item.pending ? gitPendingMenu() : gitCommitMenu(item.commit)); },
+            select: chooseGitCommits, chosen: refreshHeads,
+            menu: (event, item) => {
+                if (!item.waiting) openMenu(event, item.pending ? gitPendingMenu() : state.gitHistoryList.selection(item).length > 1 ? gitManyCommitsMenu() : gitCommitMenu(item.commit));
+            },
             leave: step => { if (step < 0 && gitHistoryBarShown()) shellPart('[data-git-history-filter]').focus(); },
             key: event => {
                 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') toggleGitHistoryBar(true);
@@ -30979,9 +32614,10 @@
         }
     }
 
-    // Escape goes back one step: out of the filter, out of the details, into the code.
+    // Escape goes back one step: out of the choice of several commits, out of the filter, out of the details, into the code.
     function leaveGitHistory() {
-        if (gitHistoryBarShown()) clearGitHistoryFilter();
+        if (gitChosenRows().length > 1) state.gitHistoryList.clearSelection();
+        else if (gitHistoryBarShown()) clearGitHistoryFilter();
         else if (state.gitReview.history.detailsOpen) closeGitCommitDetails();
         else focusEditor();
     }
@@ -31029,7 +32665,7 @@
         if (!target.gitHistoryList || !viewIsVisible('git-history') || target.gitIsRepo !== true || !history.pages || history.loading || review.busy || review.syncing) return;
         history.looked = Date.now();
         const answer = await requestsOf(target)(() => apiClient.gitGraph({ limit: 1 })).catch(() => null);
-        if (!answer || !gitOwnerLive(target, review) || history.loading || answer.revision === history.revision) return;
+        if (!answer || !gitOwnerLive(target, review) || history.loading || gitHistoryIsSame(history, answer)) return;
         runWithInstance(target, () => {
             review.historyOld = true;
             refreshGitStatus();
@@ -31048,9 +32684,11 @@
         const { filter } = history;
         if (clear) Object.assign(history, { pages: null, revision: '', line: null });
         const old = history.pages;
-        const wanted = old && target.gitHistoryList ? Math.min(old.length, (history.sight || 0) + GIT_HISTORY_AHEAD) : 0;
+        // As far as somebody has scrolled, and down to the last chosen commit.
+        const chosen = runWithInstance(target, gitChosenRows).at(-1);
+        const wanted = old && target.gitHistoryList ? Math.min(old.length, Math.max((history.sight || 0) + GIT_HISTORY_AHEAD, chosen ? old.indexOf(chosen.key) + 1 : 0)) : 0;
         const now = gitHistoryState();
-        Object.assign(history, { loading: true, loaded: now, error: '', looked: Date.now() });
+        Object.assign(history, { loading: true, loaded: now, error: '', gone: false, looked: Date.now() });
         review.historyOld = false;
         if (!old) renderGitHistory();
         let pages = null;
@@ -31069,35 +32707,37 @@
                 }
                 if (!pages) {
                     // The same as before: nothing has to be drawn again.
-                    if (old && answer.revision === history.revision) break;
+                    if (old && gitHistoryIsSame(history, answer)) break;
                     first = answer;
-                    const members = gitHistoryNeedsMembers(filter) ? await readGitBranchMembers(filter.branch, ask, live) : null;
-                    if (!live()) return;
-                    const plain = gitHistoryIsPlain(filter);
-                    const named = gitHistoryNamedBranch(filter);
-                    pages = window.CodeStudioHistoryPages.createHistoryPages({ seed: named ? '' : answer.default_hash, plain, branch: plain ? '' : named, members });
+                    pages = window.CodeStudioHistoryPages.createHistoryPages({ seed: answer.default_hash, plain: gitHistoryIsPlain(filter) });
                 }
                 if (!old) runWithInstance(target, () => noteGitAuthors(answer.commits));
                 pages.append(answer, asked);
-                pages.release(wanted - GIT_HISTORY_MOST, pages.length, GIT_HISTORY_MOST, [history.selected]);
+                pages.release(wanted - GIT_HISTORY_MOST, pages.length, GIT_HISTORY_MOST, runWithInstance(target, gitKeptCommits));
             }
         } catch (err) {
             if (!live()) return;
             if (GIT_MODEL.errorCode(err) === 'git_graph_end' && pages) limited = true;
             else error = runWithInstance(target, () => errorText(err));
+            history.gone = GIT_MODEL.errorCode(err) === 'git_branch_not_found';
         }
         runWithInstance(target, () => {
             Object.assign(history, { loading: false, error, failed: !!error });
             if (error) history.loaded = '';
+            if (history.gone) history.pages = null;
             if (pages && !error) {
-                Object.assign(history, { pages, limited, shallow: null, revision: first.revision, head: first.head, branch: first.branch, refsTruncated: !!first.refs_truncated });
+                Object.assign(history, { pages, limited, shallow: !!first.shallow, revision: first.revision, head: first.head, branch: first.branch, refsTruncated: !!first.refs_truncated });
                 history.line = gitHistoryIsPlain(filter) ? null : GIT_GRAPH.pendingLine(gitHistoryTopRows(pages), first.head);
                 noteGitHead(first, filter);
             }
             renderGitHistory();
             refreshHeads();
-            lookForShallowCopy();
         });
+    }
+
+    // Older commits that were fetched later move no branch, so the revision alone does not tell.
+    function gitHistoryIsSame(history, answer) {
+        return answer.revision === history.revision && !!answer.shallow === history.shallow;
     }
 
     // The lanes of the first rows, down to where a line from the open changes may lead.
@@ -31145,7 +32785,6 @@
                 noteGitAuthors(answer.commits);
             }
             renderGitHistory();
-            lookForShallowCopy();
         });
     }
 
@@ -31159,13 +32798,42 @@
         const above = gitPendingShown() ? 1 : 0;
         const [first, end] = [Math.max(0, from - above), Math.max(0, to - above)];
         history.sight = end;
-        const list = state.gitHistoryList;
-        const active = list && list.items.length ? list.items.at(list.active) : null;
-        pages.release(first, end, GIT_HISTORY_KEPT, [history.selected, history.looking, active && active.key]);
+        pages.release(first, end, GIT_HISTORY_KEPT, gitKeptCommits());
         if (history.loading || history.error) return;
         const gap = pages.missing(first, end) || pages.missing(first - GIT_HISTORY_AHEAD, end + GIT_HISTORY_AHEAD);
         if (gap) readGitHistoryPage(gap);
         else if (pages.more && !history.limited && pages.length - end < GIT_HISTORY_AHEAD) readGitHistoryPage();
+    }
+
+    // Their rows stay, however far away they are: the shown one, the one that is looked for, that of the keyboard, the chosen ones.
+    function gitKeptCommits() {
+        const { history } = state.gitReview;
+        const list = state.gitHistoryList;
+        const active = list && list.items.length ? list.items.at(list.active) : null;
+        return [history.selected, history.looking, active && active.key, ...gitChosenRows().map(item => item.key)];
+    }
+
+    /* ---- Several commits at once ---- */
+
+    function gitChosenRows() { return state.gitHistoryList ? state.gitHistoryList.chosen : []; }
+
+    // What Ctrl, Shift or Ctrl+A would choose. The row with the open changes is no commit. A row that has not been read yet
+    // cannot be left out without a word, and more than a cherry-pick takes are of no use.
+    function chooseGitCommits(rows) {
+        const commits = rows.filter(item => !item.pending);
+        if (commits.length > OPERATION.MOST) flashStatus(tr('codeStudio.gitTooManyCommits', 'At most {{count}} commits in one go', { count: formatNumber(OPERATION.MOST) }), 5000);
+        else if (commits.some(item => item.waiting)) flashStatus(tr('codeStudio.gitHistoryReading', 'Reading the commits…'), 3000);
+        else return commits;
+        return null;
+    }
+
+    // What the commands mean: the chosen commits, else the one of the row with the keyboard. Newest first.
+    function gitChosenCommits() {
+        const list = state.gitHistoryList;
+        if (!list || !list.items.length || !viewIsVisible('git-history')) return [];
+        const several = list.chosen;
+        const rows = several.length > 1 ? several : [list.items.at(list.active)];
+        return rows.map(item => item.commit).filter(Boolean);
     }
 
     function retryGitHistory() {
@@ -31283,6 +32951,9 @@
         const again = { icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: retryGitHistory };
         if (state.gitIsRepo !== true) {
             if (state.gitReview.missing) return { kind: 'page', title: tr('codeStudio.gitMissing', 'Git is not installed here'), text: tr('codeStudio.gitHistoryMissing', 'With Git, every commit of this project is listed here.') };
+            if (state.gitReview.shut) {
+                return { kind: 'page', title: gitShutTitle(), text: state.gitReview.error, action: state.gitReview.shut === 'programs' ? { icon: 'trust', label: tr('codeStudio.gitProgramsShow', 'Show the programs'), run: showGitPrograms } : null };
+            }
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
             return {
@@ -31290,6 +32961,8 @@
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }
             };
         }
+        // The branch of the filter is not there any more.
+        if (history.gone) return { kind: 'page', title: history.error, text: '', action: { icon: 'close', label: tr('codeStudio.gitHistoryShowAll', 'Show all commits'), run: clearGitHistoryFilter } };
         if (history.error) return { kind: pages && pages.length ? 'strip' : 'page', failed: true, title: tr('codeStudio.gitHistoryFailed', 'The commits could not be read'), text: history.error, action: again };
         if (!pages || (!pages.length && (history.loading || pages.more))) {
             return { kind: 'page', waiting: gitHistoryFiltered(filter) ? tr('codeStudio.gitHistorySearching', 'Looking through the commits…') : tr('codeStudio.gitHistoryReading', 'Reading the commits…') };
@@ -31312,22 +32985,8 @@
         return { kind: 'page', title: tr('codeStudio.gitHistoryNothing', 'No commit fits'), text: gitHistoryFilterText(filter), action: clear };
     }
 
-    // A copy can be made without the older commits. Git lists its last ones as if they were the first of the project, so it has
-    // to be asked, once, when the end of the list is known.
-    async function lookForShallowCopy() {
-        const target = state;
-        const review = target.gitReview;
-        const { history } = review;
-        const { pages } = history;
-        if (!pages || !pages.length || pages.more || history.limited || history.error || history.shallow !== null) return;
-        history.shallow = false;
-        const answer = await requestsOf(target)(() => gitCommand(['rev-parse', '--is-shallow-repository'])).catch(() => null);
-        if (!answer || !gitOwnerLive(target, review) || history.pages !== pages || String(answer.output).trim() !== 'true') return;
-        history.shallow = true;
-        runWithInstance(target, renderGitHistoryNote);
-    }
-
-    // The older commits can be fetched.
+    // A copy can be made without the older commits. Git lists its last ones as if they were the first of the project. The others
+    // can be fetched.
     function gitShallowNote() {
         return {
             kind: 'end', text: tr('codeStudio.gitShallow', 'This copy only has the newest commits. The older ones are on the server.'),
@@ -31341,7 +33000,10 @@
             showGitNote({ tone: 'warning', text: gitPushReason(), detail: tr('codeStudio.gitOfflineHint', 'Allow network access for Code Studio in the settings of AuraGo.') });
             return false;
         }
-        return gitMutation(tr('codeStudio.gitUnshallowing', 'Getting all commits'), () => gitCommand(['fetch', '--unshallow']), () => { state.gitReview.history.revision = ''; });
+        return gitMutation(tr('codeStudio.gitUnshallowing', 'Getting all commits'), () => apiClient.gitFetch({ unshallow: true }), () => {
+            state.gitReview.history.revision = '';
+            flashStatus(tr('codeStudio.gitUnshallowed', 'All commits are here now'), 5000);
+        }, { again: fetchWholeGitHistory });
     }
 
 ;
@@ -31584,6 +33246,44 @@
         ];
     }
 
+    // For several chosen commits: the context menu and the button in the head of the dock.
+    function gitManyCommitsMenu() {
+        const commits = gitChosenCommits();
+        return [
+            ...gitRepeatItems(commits),
+            { type: 'separator' },
+            { label: tr('codeStudio.gitCopyHashes', 'Copy hashes'), icon: 'hash', run: () => copyTextToClipboard(commits.map(commit => commit.hash).join('\n')) },
+            { label: tr('codeStudio.gitChooseNone', 'Choose none'), icon: 'close', run: () => { state.gitHistoryList.clearSelection(); focusGitHistory(); } }
+        ];
+    }
+
+    function gitRepeatItems(commits) {
+        const reason = gitBlockedReason() || gitStartReason();
+        const locked = { disabled: !!reason, reason };
+        const head = state.gitLog[0] && state.gitLog[0].hash;
+        const many = commits.length > 1;
+        const count = formatNumber(commits.length);
+        return [
+            // What was done last would only be done twice.
+            (many || commits[0].hash !== head) && {
+                label: many ? tr('codeStudio.gitPickMany', 'Cherry-pick {{count}} commits…', { count }) : tr('codeStudio.gitPickOne', 'Cherry-pick this commit…'), icon: 'cherry-pick', ...locked, run: () => repeatGitCommits('cherry-pick', commits)
+            },
+            { label: many ? tr('codeStudio.gitRevertMany', 'Revert {{count}} commits…', { count }) : tr('codeStudio.gitRevertOne', 'Revert this commit…'), icon: 'revert', ...locked, run: () => repeatGitCommits('revert', commits) }
+        ].filter(Boolean);
+    }
+
+    // The branch of a commit when it has one, else the commit itself. A tag can have the name of a branch, so it is only shown.
+    function gitJoinCommitItems(commit, labels) {
+        const reason = gitBlockedReason() || gitStartReason();
+        const here = gitHereName();
+        const label = labels.find(({ kind, current }) => kind === 'branch' && !current) || labels.find(({ kind }) => kind === 'remote');
+        const name = label ? label.name : commit.hash.slice(0, 7);
+        const item = (kind, text) => ({ label: text, icon: kind, disabled: !!reason, reason, run: () => joinGitBranch(kind, label ? name : commit.hash, { name, hash: commit.hash }) });
+        return [
+            item('merge', tr('codeStudio.gitMergeThis', 'Merge {{name}} into {{branch}}…', { name, branch: here })), item('rebase', tr('codeStudio.gitRebaseThis', 'Rebase {{branch}} onto {{name}}…', { name, branch: here }))
+        ];
+    }
+
     // Also behind the button "more" of the details.
     function gitCommitMenu(commit, { details = false } = {}) {
         const reason = gitBlockedReason();
@@ -31604,7 +33304,10 @@
             { label: tr('codeStudio.gitBranchHere', 'Create a branch here…'), icon: 'branch-new', ...locked, run: () => createGitBranch(hash) },
             { label: tr('codeStudio.gitTagHere', 'Create a tag here…'), icon: 'tag', ...locked, run: () => createGitTag(commit) },
             ...tags.slice(0, 6).map(name => ({ label: tr('codeStudio.gitLabelTag', 'Tag {{name}}', { name }), icon: 'tag', items: gitTagItems(name) })),
-            ...(current ? [{ type: 'separator' }, ...gitMenu(['git-amend', 'git-undo-commit'])] : []),
+            { type: 'separator' },
+            ...gitRepeatItems([commit]),
+            ...(current ? gitMenu(['git-amend', 'git-undo-commit']) : gitJoinCommitItems(commit, labels)),
+            !details && gitChooseItem(hash),
             { type: 'separator' },
             { label: tr('codeStudio.gitCopyHash', 'Copy hash'), icon: 'hash', run: () => copyTextToClipboard(hash) },
             { label: tr('codeStudio.gitCopySubject', 'Copy message'), icon: 'copy', run: () => copyTextToClipboard(commit.body ? `${commit.subject}\n\n${commit.body}` : commit.subject) },
@@ -31613,33 +33316,32 @@
         ].filter(Boolean);
     }
 
+    // The other way to choose several: one after the other, without Ctrl or Shift.
+    function gitChooseItem(hash) {
+        const list = state.gitHistoryList;
+        const at = list ? list.items.indexOf(hash) : -1;
+        if (at < 0) return null;
+        const item = list.items.at(at);
+        return list.isChosen(item) ? { label: tr('codeStudio.gitUnchoose', 'Take out of the selection'), icon: 'close', run: () => list.toggle(item) }
+            : { label: tr('codeStudio.gitChoose', 'Add to the selection'), icon: 'check', run: () => list.toggle(item) };
+    }
+
     // An older version of all files. No branch is checked out then, and the way back is offered at once.
     async function checkoutGitCommit(commit) {
-        if (gitBlockedReason() || gitNeedsSave(null, () => checkoutGitCommit(commit))) return false;
+        const again = () => checkoutGitCommit(commit);
+        if (gitBlockedReason() || gitNeedsSave(null, again)) return false;
         const target = state;
         const review = target.gitReview;
-        const before = target.gitBranch;
-        const short = commit.hash.slice(0, 7);
-        let refused = false;
-        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), () => gitCommand(['switch', '--detach', commit.hash]).catch(err => {
-            if (!/overwritten by (checkout|merge)/i.test(String(err.message))) throw err;
-            refused = true;
-        }), null, { files: true });
-        if (!gitOwnerLive(target, review)) return done;
-        runWithInstance(target, () => {
-            if (refused) {
-                showGitNote({
-                    tone: 'warning', text: tr('codeStudio.gitSwitchBlocked', 'Your open changes do not fit {{name}}', { name: short }), detail: tr('codeStudio.gitSwitchBlockedHint', 'Put them aside, then switch. You find them under Stashes.'),
-                    actions: [{ id: 'stash', icon: 'stash', label: tr('codeStudio.gitStashPut', 'Stash changes'), write: true, run: () => saveGitStash() }]
-                });
-            } else if (done) {
-                showNotice({
-                    tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: short }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
-                    actions: before ? [{ id: 'back', icon: 'branch-switch', label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: before }), run: () => changeGitBranch(before, 'switch') }] : []
-                });
-            }
-        });
-        return done && !refused;
+        let before = null;
+        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, { files: true, again });
+        if (!done || !gitOwnerLive(target, review)) return done;
+        const { previous, previous_branch: branch } = before;
+        const back = { label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: branch || String(previous || '').slice(0, 7) }), icon: 'branch-switch' };
+        runWithInstance(target, () => showNotice({
+            tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: commit.hash.slice(0, 7) }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
+            actions: branch ? [{ id: 'back', ...back, run: () => changeGitBranch(branch, 'switch') }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => checkoutGitCommit({ hash: previous }) }] : []
+        }));
+        return true;
     }
 
     /* ---- Dates ---- */
@@ -31702,7 +33404,7 @@
     //
     //   filter: { query, author, branch, path }   branch: '' all, GIT_HERE the one that is checked out, else its name
     //
-    // The server has no filter for another branch. Its commits are found here, by walking down from its label.
+    // The server follows a file on one branch only: without a name on the one that is checked out.
 
     const GIT_HISTORY_REST = 250; // milliseconds without a key before typing searches
     const GIT_HERE = 'HEAD';
@@ -31714,33 +33416,9 @@
     // With gaps between the commits there are no lines.
     function gitHistoryIsPlain(filter) { return !!(filter.query || filter.author || filter.path); }
 
-    function gitHistoryNamedBranch({ branch, path }) { return branch && branch !== GIT_HERE && !path ? branch : ''; }
-
-    function gitHistoryNeedsMembers(filter) { return gitHistoryIsPlain(filter) && !!gitHistoryNamedBranch(filter); }
-
-    // The server follows the history of a file on the current branch only.
     function gitHistoryQuery({ query, author, branch, path }) {
-        return { scope: path || branch === GIT_HERE ? 'head' : 'all', ...(query && { q: query }), ...(author && { author }), ...(path && { path }) };
-    }
-
-    // The commits of a branch, for a search that only means this one.
-    async function readGitBranchMembers(branch, ask, live) {
-        const members = new Set();
-        let frontier = null;
-        let answer = { more: true, next_skip: 0 };
-        try {
-            while (answer.more && !(frontier && !frontier.length && members.size)) {
-                const { next_skip: skip } = answer;
-                answer = await ask(() => apiClient.gitGraph({ scope: 'all', skip, limit: GIT_HISTORY_MOST }));
-                if (!live()) return members;
-                const { kept, frontier: left } = GIT_GRAPH.keepBranch(answer.commits, branch, frontier);
-                kept.forEach(commit => members.add(commit.hash));
-                frontier = left;
-            }
-        } catch (err) {
-            if (GIT_MODEL.errorCode(err) !== 'git_graph_end') throw err;
-        }
-        return members;
+        const named = branch && branch !== GIT_HERE;
+        return { ...(named ? { branch } : { scope: path || branch ? 'head' : 'all' }), ...(query && { q: query }), ...(author && { author }), ...(path && { path }) };
     }
 
     // What is looked for, in one line.
@@ -31810,19 +33488,17 @@
         const input = bar.querySelector('input');
         if (input !== document.activeElement && input.value !== filter.query) input.value = filter.query;
         bar.querySelector('[data-git-history-empty]').hidden = !input.value;
-        const showChoice = (name, label, value, set, reason) => {
+        const showChoice = (name, label, value, set) => {
             const button = bar.querySelector(`[data-git-history-${name}]`);
             setText(button.querySelector('span'), value);
             button.classList.toggle('is-set', set);
-            button.disabled = !!reason;
-            setAttribute(button, 'title', reason || (set ? `${label}: ${value}` : label));
+            setAttribute(button, 'title', set ? `${label}: ${value}` : label);
             setAttribute(button, 'aria-label', `${label}: ${value}`);
         };
         showChoice('author', tr('codeStudio.gitHistoryAuthor', 'Author'), filter.author || tr('codeStudio.gitHistoryAnyAuthor', 'All authors'), !!filter.author);
-        const { path } = filter;
-        const here = path || filter.branch === GIT_HERE;
-        showChoice('branch', tr('codeStudio.gitHistoryBranch', 'Branch'), here ? state.gitBranch || GIT_HERE : filter.branch || tr('codeStudio.gitHistoryAllBranches', 'All branches'), !!filter.branch && !path,
-            path ? tr('codeStudio.gitHistoryPathBranch', 'The history of a file is that of the current branch') : '');
+        const { path, branch } = filter;
+        const here = branch === GIT_HERE || (!!path && !branch);
+        showChoice('branch', tr('codeStudio.gitHistoryBranch', 'Branch'), here ? state.gitBranch || GIT_HERE : branch || tr('codeStudio.gitHistoryAllBranches', 'All branches'), !!branch);
         const chip = bar.querySelector('[data-git-history-file]');
         chip.hidden = !path;
         if (chip.dataset.path === path) return;
@@ -31918,20 +33594,17 @@
             if (gitOwnerLive(target, review)) runWithInstance(target, () => flashStatus(errorText(err), 5000));
             return;
         }
-        if (gitOwnerLive(target, review) && button.isConnected) runWithInstance(target, () => openMenu(button, gitHistoryBranchItems(result.branches || []), { label: tr('codeStudio.gitHistoryBranch', 'Branch') }));
+        if (gitOwnerLive(target, review) && button.isConnected) runWithInstance(target, () => openMenu(button, gitHistoryBranchItems(gitBranchNames(result)), { label: tr('codeStudio.gitHistoryBranch', 'Branch') }));
     }
 
-    function gitHistoryBranchItems(branches) {
-        const { branch } = state.gitReview.history.filter;
-        const names = branches.map(name => String(name || '').trim().replace(/^\+ /, '')).filter(name => name && !name.startsWith('(') && !name.includes(' -> '));
-        const local = names.filter(name => !name.startsWith('remotes/'));
-        const remote = names.filter(name => name.startsWith('remotes/') && !name.endsWith('/HEAD')).map(name => name.slice('remotes/'.length));
+    function gitHistoryBranchItems({ local, elsewhere, remote }) {
+        const { branch, path } = state.gitReview.history.filter;
         const radio = (label, value) => ({ label, type: 'radio', checked: branch === value, run: () => setGitHistoryFilter({ branch: value }) });
         const here = state.gitBranch ? tr('codeStudio.gitHistoryHere', 'Only {{branch}}, the current one', { branch: state.gitBranch }) : tr('codeStudio.gitHistoryHead', 'Only what is checked out');
         return [
-            radio(tr('codeStudio.gitHistoryAllBranches', 'All branches'), ''), radio(here, GIT_HERE),
+            ...(path ? [radio(here, '')] : [radio(tr('codeStudio.gitHistoryAllBranches', 'All branches'), ''), radio(here, GIT_HERE)]),
             { type: 'separator' },
-            ...local.filter(name => name !== state.gitBranch).map(name => radio(name, name)),
+            ...[...local, ...elsewhere].filter(name => name !== state.gitBranch).map(name => radio(name, name)),
             remote.length > 0 && { label: tr('codeStudio.gitHistoryServers', 'On the server'), icon: 'remote', items: remote.map(name => radio(name, name)) }
         ].filter(Boolean);
     }
@@ -33026,7 +34699,8 @@
         state.gitBaseTurn = (state.gitBaseTurn || 0) + 1;
         state.openTabs.forEach(tab => { if (editorViewsOf(tab).length) loadGitBase(tab); });
     });
-    on('editor-mount', ({ tab }) => { loadGitBase(tab); });
+    // When a look at Git is due anyway, as after a file was made, that one asks.
+    on('editor-mount', ({ tab }) => { if (!gitRefreshIsDue()) loadGitBase(tab); });
 
     /* ---- Versions to compare ---- */
 
@@ -34910,7 +36584,7 @@
         }));
     }
 
-    // Where it goes on: the next file with conflicts, or the end of the merge in the Git view.
+    // Where it goes on: the next file with conflicts, or the end of the merge.
     function tellConflictsLeft(file) {
         const { conflicts } = gitChangeGroups();
         const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(file) });
@@ -34921,9 +36595,13 @@
                 actions: [{ id: 'next', icon: 'conflict', label: tr('codeStudio.conflictNextFile', 'Next file'), run: () => openGitConflict(next) }]
             });
         } else if (!conflicts.length && state.gitReview.operation) {
+            const { label, blocked } = gitCommitButton(gitCommitPlan(), false);
             showNotice({
-                tone: 'success', text, detail: tr('codeStudio.conflictAllDone', 'No file has conflicts any more. Go on in the Git view.'),
-                actions: [{ id: 'git', icon: 'git', label: tr('codeStudio.conflictOpenGit', 'Open Git'), run: () => showView('git', { focus: true }) }]
+                tone: 'success', text, detail: tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
+                actions: [
+                    !blocked && OPERATION.endsHere(state.gitReview.operation) && { id: 'continue', icon: 'continue', label, run: () => continueGitOperation() },
+                    { id: 'git', icon: 'git', label: tr('codeStudio.conflictOpenGit', 'Open Git'), run: () => showView('git', { focus: true }) }
+                ].filter(Boolean)
             });
         }
     }
@@ -38788,7 +40466,12 @@
     /* ---- What makes it old ---- */
 
     on('file-save', ({ path }) => codeTaskFilesChanged(state.workspaceId, [path]));
-    on('files-changed', ({ paths }) => (paths ? codeTaskFilesChanged(state.workspaceId, paths) : codeTasksAreOld(state.workspaceId)));
+    on('files-changed', change => {
+        const { paths, gone } = change;
+        gone.forEach(path => codeTaskPathMoved(state.workspaceId, path));
+        if (paths) codeTaskFilesChanged(state.workspaceId, textsToRead(change).filter(path => !gone.includes(path)));
+        else codeTasksAreOld(state.workspaceId);
+    });
     on('agent-turn', event => { if (event && event.phase === 'end') codeTasksAreOld(state.workspaceId); });
     on('workspace', () => {
         const entry = codeTasks();
@@ -41775,7 +43458,7 @@
                 id: 'add-problems', label: tr('codeStudio.auraAddProblems', 'All problems'), icon: 'warning', detail: all.length ? formatNumber(all.length) : '', disabled: !all.length, reason: tr('codeStudio.problemsNone', 'No problems found'),
                 run: () => addAuraAttachment({ kind: 'problem', path: '', label: `${tr('codeStudio.auraAddProblems', 'All problems')} (${formatNumber(all.length)})`, text: AURA_CONTEXT.problemText(all) })
             },
-            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitNone', 'This folder has no repository yet'), run: addAuraDiff },
+            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: gitWhy(() => (state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitStillReading', 'Git is still being read')))(), run: addAuraDiff },
             { id: 'add-selected-output', label: tr('codeStudio.auraAddMarked', 'Selection in the terminal'), icon: 'snippet', hidden: !marked.trim(), run: () => addAuraOutput(session, marked, true) },
             {
                 id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),
@@ -47042,16 +48725,14 @@
     // The files can be read again: everything that shows them asks once more.
     function workspaceCatchUp() {
         const instance = state;
-        refreshFiles(instance.currentPath);
+        filesChangedOnDisk(null, { only: instance });
         restoreFolders();
-        scheduleGitRefresh();
         if (instance.lsp) {
             Object.keys(instance.lsp.connections).forEach(language => {
                 const conn = instance.lsp.connections[language];
                 if (conn.state === 'error' || conn.state === 'disconnected') lspRestart(language);
             });
         }
-        instance.openTabs.forEach(tab => reloadCleanTabFromDisk(instance, tab));
     }
 
     // A remote shell that closes may mean the SSH connection broke: one connect call tells (and redials).
@@ -49121,8 +50802,8 @@
     //
     // instance.lsp.connections[language] holds one connection ("conn") in one of the contract states:
     // off | starting | ready | disconnected | not-installed | too-many | stopped | error. A session is one LSPClient. It starts
-    // with the first editor of its language, survives reconnects (1, 2, 5, 10, 10 s) and the 10-minute idle close,
-    // and ends when the server refuses it, after the last failed reconnect, on a restart and when LSP is switched off.
+    // with the first editor of its language, survives reconnects (1, 2, 5, 10, 10 s) and the 10-minute idle close, waits
+    // without trying while the container is away, and ends when the server refuses it, after the last failed reconnect, on a restart and when LSP is switched off.
     //
     // Editors carry the LSP extensions in a compartment of their own (view.csLsp), attached once the session's client
     // has connected, so nothing waits on a client that never started. The Workspace subclass keeps one LSP document
@@ -49191,6 +50872,7 @@
         if (!lspAvailable(instance, instance.cmModule)) return;
         lspClearTimers(conn);
         conn.retries = 0;
+        conn.cause = '';
         conn.attached = false;
         conn.linked = false;
         try {
@@ -49250,6 +50932,7 @@
 
     function lspOpenSocket(conn) {
         const instance = conn.instance;
+        if (lspWaitsForContainer(conn)) return;
         let socket;
         try {
             // The bridge serves the active workspace; a switch shuts the sessions down and later opens new sockets.
@@ -49314,6 +50997,7 @@
             lspEndSession(conn, ended || 'error');
             return;
         }
+        if (lspWaitsForContainer(conn)) return;
         if (conn.retries >= LSP_BACKOFF_MS.length) {
             lspEndSession(conn, 'error');
             return;
@@ -49323,7 +51007,13 @@
         conn.retries += 1;
         conn.state = 'disconnected';
         lspScheduleStatus(instance);
-        conn.retryTimer = setTimeout(bindInstance(instance, () => {
+        conn.retryTimer = setTimeout(bindInstance(instance, async () => {
+            // A socket that breaks does not say why. A missing container is no reason to try five times.
+            if (cause !== 'settings' && !workspaceIsRemote(instance)) {
+                const timer = conn.retryTimer;
+                await requestsOf(instance)(askContainer).catch(() => {});
+                if (conn.retryTimer !== timer) return;
+            }
             conn.retryTimer = 0;
             if (conn.state !== 'disconnected' || !conn.client) return;
             if (!lspAvailable(instance, instance.cmModule)) {
@@ -49332,6 +51022,16 @@
             }
             lspOpenSocket(conn);
         }), delay);
+    }
+
+    // Without the container nothing is tried: the session waits until workspaceCatchUp() starts it again.
+    function lspWaitsForContainer(conn) {
+        if (workspaceIsRemote(conn.instance) || !containerIsAway()) return false;
+        conn.state = 'disconnected';
+        conn.cause = 'container';
+        conn.retries = 0;
+        lspScheduleStatus(conn.instance);
+        return true;
     }
 
     function lspEndSession(conn, nextState, reconfigure = true) {
@@ -49493,6 +51193,7 @@
         if (!conn || !lspAvailable(instance, instance.cmModule)) return;
         lspEndSession(conn, 'off', false);
         lspStart(conn, true);
+        if (conn.cause === 'container') startContainer({ again: true }).catch(() => {}); // The window says why it does not run.
     }
 
     // 4429: the next focus of an editor of that language tries again.
@@ -50025,7 +51726,11 @@
             .map(match => ({ path: match[2], type: types[match[1]] }));
     }
 
-    on('files-changed', ({ paths, gone }, instance) => {
+    on('files-changed', ({ paths, gone, head }, instance) => {
+        if (head && !paths) {
+            lspNotifyBranchSwitch();
+            return;
+        }
         const { files, names } = projectIndex(instance);
         const typeOf = path => (gone.includes(path) ? 3 : files && !names.has(codeStudioDesktopPath(path)) ? 1 : 2);
         lspNotifyFilesChanged(paths ? paths.map(path => ({ path, type: typeOf(path) })) : instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 })));
@@ -50222,6 +51927,7 @@
             case 'start': return tr('codeStudio.lspStartFailed', 'It did not start');
             case 'settings': return tr('codeStudio.lspSettingsChanged', 'The settings were changed');
             case 'exited': return tr('codeStudio.lspExited', 'It has ended by itself');
+            case 'container': return tr('codeStudio.lspNoContainer', 'Waiting for the container');
             default: return '';
         }
     }
@@ -50267,7 +51973,7 @@
                 { binary: LSP_PROTOCOL.binaryForLanguage(language), host }));
         } else {
             if (remote) hints.push(tr('codeStudio.lspRemoteRunning', 'Runs on {{host}} over SSH', { host }));
-            if (!signedOut) hints.push(tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
+            if (!signedOut) hints.push(conn.cause === 'container' ? tr('codeStudio.lspContainerHint', 'Click to start the container') : tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
         }
         const failed = ['stopped', 'error', 'not-installed', 'too-many', 'disconnected'].includes(conn.state);
         return {
@@ -51014,6 +52720,7 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
+        const { workspaceId } = target;
         const here = sameWorkspace(target);
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
@@ -51048,7 +52755,8 @@
             target.lspActBusy = false;
         }
         report.failures = skipped.concat(report.failures);
-        if (!here()) report.written = []; // They are not files of the workspace the window shows now.
+        // A tab that was opened meanwhile shows the new text, too, and so do the other windows.
+        filesChangedOnDisk(report.written, { workspaceId });
         if (isLiveInstance(target)) runWithInstance(target, () => lspActFinish(target, report, settings, dialog));
         else if (dialog) dialog.close();
         return report.failures.length ? { applied: false, reason: report.failures.join('\n') } : { applied: true };
@@ -51119,9 +52827,6 @@
             if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
             return { ok: false, message: lspActFailure(label, err) };
         }
-        // A tab opened after the write re-reads the file while its buffer is untouched.
-        const late = here() ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
-        if (late) await reloadCleanTabFromDisk(target, late);
         return { ok: true, buffer: false };
     }
 
@@ -51155,10 +52860,6 @@
     }
 
     function lspActFinish(target, report, settings, dialog) {
-        if (report.written.length) {
-            lspNotifyFilesChanged(report.written.map(path => ({ path, type: 2 })));
-            scheduleGitRefresh();
-        }
         renderTabs();
         renderStatus();
         const summary = !report.count ? tr('codeStudio.lspResultNone', 'Nothing was changed.')
@@ -59289,26 +60990,28 @@
 
     /* ---- In the Git view ---- */
 
-    // The last section of the Git view. Called each time the view draws; the place is hidden until it gets something.
+    // The last section of the Git view, below the stashes. It is hidden while there is nothing to prepare.
+    function buildPullRequestSection(host) {
+        const { element, body } = gitSection(host, 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
+        element.querySelector('.cs-count').remove();
+        element.hidden = true;
+        const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
+        button.dataset.pullPrepare = '';
+        button.append(document.createElement('span'));
+        const place = document.createElement('div');
+        place.className = 'cs-git-pull';
+        place.dataset.gitPullRequest = '';
+        place.append(button);
+        body.append(place);
+    }
+
+    // Called each time the view draws.
     function drawPullRequestSection(place) {
         if (!place) return;
         const draft = state.gitBranch ? pullDraft(state.gitRepository, state.gitBranch) : null;
         const { tracking } = state.gitReview;
         const remotes = tracking && tracking.remotes || [];
         const wanted = !!draft && (!!draft.text || !!draft.job || !!draft.trouble || (state.gitLog.length > 0 && remotes.length > 0 && !TRUNKS.includes(state.gitBranch)));
-        if (!place.firstChild) {
-            if (!wanted) return;
-            const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
-            button.dataset.pullPrepare = '';
-            button.append(document.createElement('span'));
-            place.className = 'cs-git-pull';
-            place.append(button);
-            // Below the lists, with a head that folds it like theirs.
-            const { element, body } = gitSection(shellPart('[data-git-lists]'), 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
-            element.querySelector('.cs-count').remove();
-            body.append(place);
-            place.hidden = false;
-        }
         place.closest('[data-git-section]').hidden = !wanted;
         if (!wanted) return;
         const button = place.firstElementChild;
@@ -60951,12 +62654,13 @@
     const OTHERS_CODE = new Set(['node_modules', 'vendor', 'target', 'dist', 'build', '.venv', 'venv']);
     // The files a start entry is made of, seen from the folder of the project.
     const PROGRAM = /^(?:main\.go|cmd\/[^/]+\/main\.go|src\/main\.rs|src\/bin\/(?:[^/]+\.rs|[^/]+\/main\.rs)|manage\.py|main\.py|app\.py|app\/main\.py)$/;
-    const PROGRAM_NAMES = /(?:^|\/)(?:main\.go|manage\.py|main\.py|app\.py|[^/]+\.rs)$/;
+    // How such a path ends: of a long list only these are looked at further.
+    const PROGRAM_NAMES = /(?:^|\/)(?:main\.(?:go|rs|py)|manage\.py|app\.py|src\/bin\/[^/]+\.rs)$/;
 
     function clean(path) {
         let text = String((path && typeof path === 'object' ? path.path : path) || '').replaceAll('\x5c', '/');
         if (text.startsWith('/workspace/')) text = text.slice(11);
-        return text.replace(/^(?:\.?\/)+/, '');
+        return text[0] === '/' || text[0] === '.' ? text.replace(/^(?:\.?\/)+/, '') : text;
     }
 
     /* ---- Finding ---- */
@@ -62210,7 +63914,7 @@ chmod +x "$file"
     //                                sha is null while there is no such file
     //   event 'projects'             after a change
     // The names of the files say where a project is (project-index.js). Its manifests are read once and then only after their
-    // size or time has changed. A read-only desktop has no list of files: there the root and its folders are looked at.
+    // size or time has changed. While the list of files cannot be read, the root and its folders are looked at instead.
 
     const PROJECTS = window.CodeStudioProjects;
     const RUN_CONFIG = window.CodeStudioRunConfig;
@@ -62221,11 +63925,13 @@ chmod +x "$file"
     const PROJECT_PAUSE_MS = 5000;       // Between two looks because of commands in a terminal.
     const PROJECT_RETRY_MS = 15000;      // After the server has not answered.
     const PROJECT_SIGNS = ['node_modules', '.venv', 'venv', '.code-studio'];
+    // Folders of tools, in which nobody looks for a project of his own.
+    const PROJECT_SKIPPED = new Set(['.git', '.hg', '.svn', 'node_modules', 'bower_components', '.venv', 'venv', '__pycache__', '.tox', 'site-packages', '.cache', '.next', '.nuxt']);
     const projectBooks = new Map();      // The id of the workspace and what is known about its projects
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0 });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -62274,14 +63980,28 @@ chmod +x "$file"
         return answer ? answer.files || [] : null;
     }
 
-    // All names, and the folders of the repositories.
-    async function readAllNames(instance, ask) {
-        if (canWrite(instance)) await refreshProjectIndex(instance);
+    // The names that say something about a project. There can be very many others, and most of the time the list is the same.
+    async function namesOfProjects(book, all) {
+        if (book.names && book.names.all === all && book.names.count === all.length) return book.names.found;
+        const count = all.length;
+        const found = [];
+        const rest = workInPieces();
+        for (let at = 0; at < count; at += 1) {
+            if (PROJECTS.isProjectFile(all[at])) found.push(all[at]);
+            if (at % 500 === 499) await rest();
+        }
+        book.names = { all, count, found };
+        return found;
+    }
+
+    // Their names, and the folders of the repositories.
+    async function readAllNames(instance, book, ask) {
+        await refreshProjectIndex(instance);
         if (!ask.here()) return null;
         const { files, repositories } = projectIndex(instance);
-        if (files) return { paths: files.paths, repositories };
+        if (files) return { paths: await namesOfProjects(book, files.paths), repositories };
         const names = await readNearNames(ask);
-        const folders = (names.get('') || []).filter(entry => entry.type === 'directory' && !names.has(entry.name)).map(entry => entry.name).filter(name => !INDEX_SKIPPED.has(name)).slice(0, PROJECT_FOLDERS_MAX);
+        const folders = (names.get('') || []).filter(entry => entry.type === 'directory' && !names.has(entry.name)).map(entry => entry.name).filter(name => !PROJECT_SKIPPED.has(name)).slice(0, PROJECT_FOLDERS_MAX);
         await treeInParallel(folders, ask.here, async folder => { names.set(folder, await readProjectFolder(ask, folder)); }, PROJECT_READS);
         return { paths: namesAsPaths(names), repositories: [] };
     }
@@ -62350,7 +64070,7 @@ chmod +x "$file"
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
-        const names = await readAllNames(instance, ask);
+        const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
         if (ask.here()) showProjects(instance.workspaceId, book, all);
@@ -62378,6 +64098,9 @@ chmod +x "$file"
         const book = projectBook();
         const id = instance.workspaceId;
         clearTimeout(book.timer);
+        // Everything is read now, so nobody has to look whether that is needed.
+        clearTimeout(book.look);
+        book.look = 0;
         if (!wait) {
             // Everybody who asks during the rest gets the same answer.
             if (!book.resting) {
@@ -62418,19 +64141,23 @@ chmod +x "$file"
 
     /* ---- When to look again ---- */
 
-    // Called when a folder of the tree was read. Only what decides about projects counts: another file does not matter.
+    // Called when folders of the tree were read. Only what decides about projects counts: another file does not matter. A folder
+    // that is unfolded for the first time is no change, unless it has a file that the list of files does not know.
     function projectFilesChanged() {
-        if (!state.booted) return;
-        const signature = projectSignature();
-        if (signature === state.projectSignature) return;
-        const known = state.projectSignature !== undefined;
-        state.projectSignature = signature;
-        if (known && projectsAreRead()) refreshProjects();
+        const before = state.projectSigns;
+        const now = state.projectSigns = projectSigns();
+        if (!before || !state.booted || !projectsAreRead()) return;
+        const { files, growing, names } = projectIndex();
+        const unknown = folder => state.treeCache[folder].some(entry => entry.type !== 'directory' && PROJECTS.isProjectFile(entry.path) && !names.has(codeStudioDesktopPath(entry.path)));
+        if (Array.from(before).some(([folder, signs]) => (now.get(folder) || '') !== signs)
+            || (files && !growing && Array.from(now.keys()).some(folder => now.get(folder) && !before.has(folder) && unknown(folder)))) refreshProjects();
     }
 
-    function projectSignature() {
-        return Object.values(state.treeCache).flatMap(entries => (entries || []).filter(entry => (entry.type === 'directory' ? PROJECT_SIGNS.includes(entry.name) : PROJECTS.isProjectFile(entry.path))))
-            .map(entry => (entry.type === 'directory' ? entry.path : `${entry.path}|${entry.modified}`)).sort().join('\n');
+    // For each folder that the tree has read.
+    function projectSigns() {
+        return new Map(Object.entries(state.treeCache).map(([folder, entries]) => [folder, (entries || [])
+            .filter(entry => (entry.type === 'directory' ? PROJECT_SIGNS.includes(entry.name) : PROJECTS.isProjectFile(entry.path)))
+            .map(entry => (entry.type === 'directory' ? entry.name : `${entry.name}|${entry.modified}`)).sort().join('\n')]));
     }
 
     function forgetUnusedProjects() {
@@ -62450,13 +64177,13 @@ chmod +x "$file"
             instance.projectsWatched = true;
             registerDisposer(() => setTimeout(forgetUnusedProjects));
         }
-        instance.projectSignature = projectSignature();
+        instance.projectSigns = projectSigns();
         refreshProjects({ wait: true });
     });
     on('file-save', ({ path }) => { if (PROJECTS.isProjectFile(path)) refreshProjects(); });
     // Folders come without what is in them, so everything that can be one counts.
     on('files-changed', ({ paths }) => {
-        if (!paths) lookAtProjectsSoon();
+        if (!paths) lookAtProjectsSoon({ treeReads: true });
         else if (paths.some(path => PROJECTS.isProjectFile(path) || !/\.[^/]*$/.test(path))) refreshProjects();
     });
     on('agent-turn', ({ phase }) => { if (phase === 'end') refreshProjects(); });
@@ -62478,10 +64205,12 @@ chmod +x "$file"
     });
 
     // Most programs have changed nothing about the projects. So two folders are looked at, and only a new folder or manifest in
-    // them means reading everything again.
-    function lookAtProjectsSoon() {
+    // them means reading everything again. treeReads: the tree reads what it shows after the same change, and that is enough.
+    function lookAtProjectsSoon({ treeReads = false } = {}) {
         const book = projectBook();
-        if (book.look || !book.projects) return;
+        if (!book.projects) return;
+        book.fromTree = treeReads && (book.fromTree || !book.look);
+        if (book.look) return;
         const pause = Math.max(PROJECT_REST_MS, book.lookedAt + PROJECT_PAUSE_MS - Date.now());
         book.look = setTimeout(bind(() => { lookAtProjectFolders(book); }), pause);
     }
@@ -62492,9 +64221,12 @@ chmod +x "$file"
         const active = activeProject();
         const folders = new Set(['', ...(active ? [active.dir] : [])]);
         book.lookedAt = Date.now();
+        const { fromTree } = book;
+        if (fromTree) await runAsyncStep(instance, treeIsRead);
+        const inTree = path => fromTree && (path === instance.currentPath || (instance.expandedDirs.has(path) && TREE_MODEL.isInside(path, instance.currentPath))) && instance.treeCache[path];
         let changed = false;
         await treeInParallel(Array.from(folders), ask.here, async dir => {
-            const entries = await readProjectFolder(ask, dir);
+            const entries = inTree(projectPath(dir)) || await readProjectFolder(ask, dir);
             const signature = entries && folderSignature(entries);
             if (signature && book.folders.has(dir) && book.folders.get(dir) !== signature) changed = true;
         }).catch(() => {});
@@ -62502,9 +64234,9 @@ chmod +x "$file"
         if (changed && ask.here()) runWithInstance(instance, () => { refreshProjects(); });
     }
 
-    // Folders count with their names, files only when they say something about a project.
+    // Folders count with their names, files only when they say something about a project. The tree does not know .git.
     function folderSignature(entries) {
-        return entries.filter(entry => entry.type === 'directory' || PROJECTS.isProjectFile(entry.path)).map(entry => (entry.type === 'directory' ? entry.name + '/' : `${entry.name}|${entry.size}|${entry.modified}`)).sort().join('\n');
+        return entries.filter(entry => (entry.type === 'directory' ? entry.name !== '.git' : PROJECTS.isProjectFile(entry.path))).map(entry => (entry.type === 'directory' ? entry.name + '/' : `${entry.name}|${entry.size}|${entry.modified}`)).sort().join('\n');
     }
 
     /* ---- The name of the whole ---- */
@@ -67821,6 +69553,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
          files  its test files. tool: its name for hasTool() of tools.js, '' for one of the project itself, which is not listed there
      testProjects(projects, paths, { lines }) -> [{ project, runners }] for a whole workspace. A test file belongs to the
        innermost project that can run it. paths are those of the workspace, lines has them too
+     mattersForTests(path) -> false for a file that changes nothing in these answers. Most of a large workspace can be left out by it
      testCommand(runner, project, scope) -> { command, env, entry, context } for startRun() in the folder of the project, or null
        when the tool cannot run just that. scope is null for everything or
          { files: [paths below the project] }
@@ -67867,6 +69600,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     /* ---- Which files ---- */
 
     const OTHERS_CODE = /(?:^|\/)(?:node_modules|vendor|testdata|target|dist|build|coverage|__pycache__|site-packages|\.[^/]+|venv)\//;
+    const MATTERS = /_test\.go$|\.(?:py|rs|[cm]?[jt]sx?)$|(?:^|\/)\.?pytest\.(?:ini|toml)$/;
+    const mattersForTests = path => MATTERS.test(path);
     const JS_TEST = /(?:^|\/)__tests__\/.+\.[cm]?[jt]sx?$|[^/]\.(?:test|spec)\.[cm]?[jt]sx?$/;
     // Where node --test looks by itself.
     const NODE_TEST = /(?:^|\/)test\/.+\.[cm]?[jt]s$|(?:^|\/)(?:test|test-[^/]+|[^/]+[._-]test)\.[cm]?[jt]s$/;
@@ -68276,7 +70011,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, testCommand, testContextOf, testEntryKey };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey };
 });
 
 ;
@@ -69433,7 +71168,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const TEST_SLOW_MS = 4000;            // Reading took longer: it is done again only when somebody looks at the tests.
     const TEST_DRAW_MS = 100;
     const TEST_NAME = /test|spec|\.rs$/i; // Another file has no tests, so saving it asks for nothing.
-    // Without a list of the files, on a read-only desktop, the search says which ones have tests.
+    // Without a list of the files, because it could not be read, the search says which ones have tests.
     const TEST_FILES_LIKE = { go: [['go', 'a_test.go']], node: [['node', 'a.spec.js'], ['node', 'a_test.js']], python: [['pytest', 'test_a.py']], rust: [['rust', 'a.rs']] };
     const testBooks = new Map();          // The id of the workspace and its tests
 
@@ -69441,7 +71176,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return {
             id, model: TEST_MODEL.createTestModel(), owners: [], files: new Map(), lines: new Map(),
             isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
-            drawnAt: 0, drawing: 0, drawTook: 0,
+            drawnAt: 0, drawing: 0, drawTook: 0, names: null,
             // What tests-run.js knows about the runs
             runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
         };
@@ -69471,7 +71206,23 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Reading everything ---- */
 
-    // What has to be searched for, one entry for each language: { runner, files }, files from the workspace on.
+    // The names that matter for tests, null without a list. There can be very many others.
+    async function namesForTests(instance, book) {
+        const all = runWithInstance(instance, projectFiles);
+        const count = all.length;
+        if (!count) return null;
+        if (book.names && book.names.all === all && book.names.count === count) return book.names.found;
+        const found = [];
+        const rest = workInPieces();
+        for (let at = 0; at < count; at += 1) {
+            if (TESTS.mattersForTests(all[at])) found.push(all[at]);
+            if (at % 500 === 499) await rest();
+        }
+        book.names = { all, count, found };
+        return found;
+    }
+
+    // What has to be searched for, one entry for each language: { runner, files }, files from the workspace on. paths: see namesForTests.
     function testSearches(projects, paths) {
         const searches = new Map();
         const put = (runner, files) => {
@@ -69481,7 +71232,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             known.files.push(...files);
             searches.set(search.query + search.include, known);
         };
-        if (paths.length) {
+        if (paths) {
             const byRunner = new Map();
             TESTS.testProjects(projects, paths).forEach(({ project, runners }) => runners.forEach(runner => {
                 const id = ['vitest', 'jest'].includes(runner.id) ? 'node' : runner.id;
@@ -69578,10 +71329,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             Object.assign(book, { isStale: false, again: 0 });
             book.waiting.clear();
             try {
-                if (canWrite(instance)) await refreshProjectIndex(instance);
+                await refreshProjectIndex(instance); // While it grows, the list lacks files.
                 if (!ask.here()) throw workspaceChangedError(false);
                 const projects = runWithInstance(instance, studioProjects);
-                const { lines, isCut } = await readTestLines(instance, ask, projects, runWithInstance(instance, projectFiles));
+                const { lines, isCut } = await readTestLines(instance, ask, projects, await namesForTests(instance, book));
                 if (!ask.here()) throw workspaceChangedError(false);
                 Object.assign(book, { lines, isCut });
                 await placeTests(instance, book);
@@ -69618,15 +71369,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Puts what was read into the model. changed: only these files, else everything.
     async function placeTests(instance, book, changed = null) {
-        const known = runWithInstance(instance, projectFiles);
-        const paths = known.length ? [...known] : [...book.lines.keys()];
+        // The window can turn to another workspace while the names are sorted out.
+        const projects = runWithInstance(instance, studioProjects);
+        const { names } = projectIndex(instance);
+        const known = await namesForTests(instance, book);
+        const paths = known ? [...known] : [...book.lines.keys()];
         // A new file is not in the list of files yet.
-        if (changed && known.length) {
-            const { names } = projectIndex(instance);
-            paths.push(...changed.filter(file => book.lines.has(file) && !names.has(file)));
-        }
+        if (changed && known) paths.push(...changed.filter(file => book.lines.has(file) && !names.has(file)));
         const python = [...book.lines].filter(([file]) => file.endsWith('.py')).flatMap(([file, lines]) => Array.from(lines, ([line, text]) => ({ file, line, text })));
-        const found = TESTS.testProjects(runWithInstance(instance, studioProjects), paths, { lines: python });
+        const found = TESTS.testProjects(projects, paths, { lines: python });
         book.owners = found.flatMap(({ project, runners }) => runners.map(runner => ({
             key: `${project.dir}|${runner.id}`, dir: project.dir, project, runner, whole: !runner.can.one && !runner.can.file && !runner.can.live,
             caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event)
@@ -69642,14 +71393,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             for (let at = 0; at < files.length; at += TEST_FILES_PER_STEP) list.push({ owner, files: files.slice(at, at + TEST_FILES_PER_STEP) });
             return list;
         });
-        await workInSlices(() => {
-            const step = steps.shift();
-            if (!step) return true;
-            const { owner, files } = step;
+        const rest = workInPieces();
+        for (const { owner, files, tests } of steps) {
             const lines = files.flatMap(file => Array.from(book.lines.get(joinNames(owner.dir, file)) || [], ([line, text]) => ({ file, line, text })));
-            model.discover(owner.key, step.tests || TEST_SCAN.testsInLines(owner.runner, lines), files);
-            return !steps.length;
-        });
+            model.discover(owner.key, tests || TEST_SCAN.testsInLines(owner.runner, lines), files);
+            await rest();
+        }
     }
 
     /* ---- Single files ---- */
@@ -78379,7 +80128,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
             icon: 'mail', writes: true, needsFile: true, when: () => !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
         }],
-        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; refreshProjects(); return refreshFiles(state.currentPath); } }],
+        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { filesChangedOnDisk(null, { only: state }); refreshProjects(); return treeIsRead(); } }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', why: () => tr('codeStudio.noFolderExpanded', 'No folder is expanded'), when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
             icon: 'reveal', needsFile: true, run: () => revealFileInTree(activeTab().path)
@@ -78570,7 +80319,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'project-new', 'project-clone', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect', '?workspace-renew',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
             [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', [() => tr('codeStudio.menuFileTree', 'In the file tree'), ['tree-cut', 'tree-copy', 'tree-paste', 'tree-duplicate', '-', 'tree-download']], '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
             'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
@@ -78805,10 +80554,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const MODES = { '>': 'commands', '@': 'symbols', '#': 'project', ':': 'line' };
     // Weak matches are only worth showing when there is nothing better. Next to a name that begins with what was typed, one
     // that merely has its letters somewhere is noise.
     const GOOD = 600;
+    const SLICE = 1000; // names that are looked at in one step of a search
     const floorFor = best => (best >= 880 ? 400 : best >= GOOD ? 250 : 0);
 
     /* ---- Text ---- */
@@ -79018,38 +80767,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return Math.max(110, 330 + (startsWord(raw, spanStart) ? 40 : 0) - (spanEnd - spanStart - word.length) * 14);
     }
 
-    /* ---- The query ---- */
-
-    // '>' commands, '@' symbols of the file, '#' symbols of the project, ':' a line, otherwise files. A place as compilers
-    // write it, store.go:44:21, opens the file there.
-    function parseQuery(value) {
-        const input = String(value || '').replace(/^\s+/, '');
-        const mode = MODES[input[0]];
-        if (mode === 'line') {
-            const place = /^\s*(\d+)\s*(?:[:,]\s*(\d+)?\s*)?$/.exec(input.slice(1));
-            return { mode, prefix: ':', text: input.slice(1).trim(), line: place ? Number(place[1]) : 0, column: place && place[2] ? Number(place[2]) : 0 };
-        }
-        if (mode) return { mode, prefix: input[0], text: input.slice(1).trim(), line: 0, column: 0 };
-        let text = input.trim().replace(/^["'`]+|["'`]+$/g, '');
-        let line = 0;
-        let column = 0;
-        const place = /^(\S+?):(\d+)(?::(\d+))?(?::.*)?$/.exec(text) || /^(\S+?)\((\d+)(?:,\s*(\d+))?\)?(?::.*)?$/.exec(text);
-        if (place) {
-            text = place[1];
-            line = Number(place[2]);
-            column = Number(place[3] || 0);
-        }
-        // "store.go:" is on its way to "store.go:44".
-        text = text.split(String.fromCharCode(92)).join('/').replace(/^(?:\.\/|\/workspace\/)+/, '').replace(/([^:(])[:(]$/, '$1');
-        return { mode: 'files', prefix: '', text, line, column };
-    }
-
-    // A sentence for Aura rather than a name.
-    function isQuestion(text) {
-        const words = String(text || '').trim().split(/\s+/);
-        return words.length > 3 || (words.length > 1 && /\?$/.test(text.trim()));
-    }
-
     const wordsOf = text => fold(text).split(/\s+/).filter(Boolean).slice(0, 6);
 
     /* ---- Files ---- */
@@ -79057,29 +80774,30 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const GENERATED = /(?:^|\/)(?:node_modules|vendor|dist|build|out|target|coverage|bundles?|__pycache__|third_party)\/|\.min\.|\.map$|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum|cargo\.lock)$/;
     const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|testdata|fixtures?)\/|[._-](?:test|spec)s?\.|(?:^|\/)test_/;
 
-    // The list of the project, prepared for many searches. paths are relative to the workspace. fill(index, from, to) does
-    // the work in pieces, so that a large project does not hold up the page.
-    function newFileIndex(paths) {
-        const count = paths.length;
-        return {
-            paths, count, folders: [], folderIds: new Map(), folder: new Int32Array(count), lower: new Array(count), start: new Uint16Array(count), stem: new Uint16Array(count), mask: new Int32Array(count), nameMask: new Int32Array(count),
-            extra: new Int16Array(count), ids: new Int32Array(count), scores: new Int16Array(count), possible: new Int32Array(count), last: null
-        };
+    // The list of the project, prepared for many searches. paths are relative to the workspace. It can be searched while it
+    // still grows: addFiles() takes the next names.
+    const FILE_COLUMNS = { folder: Int32Array, start: Uint16Array, stem: Uint16Array, mask: Int32Array, nameMask: Int32Array, extra: Int16Array, ids: Int32Array, scores: Int16Array, possible: Int32Array };
+    function makeRoom(index, room) {
+        for (const [name, Column] of Object.entries(FILE_COLUMNS)) {
+            const before = index[name] || [];
+            (index[name] = new Column(room)).set(before);
+        }
+        return index;
     }
 
-    function fillFileIndex(index, from, to) {
-        for (let i = from; i < Math.min(to, index.count); i += 1) {
-            const path = index.paths[i];
+    function addFiles(index, paths) {
+        const count = index.count + paths.length;
+        if (count > index.mask.length) makeRoom(index, Math.max(count, index.mask.length * 2, 1024));
+        index.last = null; // What the last search has found is no longer everything.
+        for (const path of paths) {
+            const i = index.paths.push(path) - 1;
             const text = fold(path);
             const start = text.lastIndexOf('/') + 1;
             const dot = text.lastIndexOf('.');
-            let depth = 0;
-            for (let at = text.indexOf('/'); at >= 0; at = text.indexOf('/', at + 1)) depth += 1;
             const above = text.slice(0, start);
             let folder = index.folderIds.get(above);
             if (folder === undefined) {
-                folder = index.folders.length;
-                index.folders.push(above.split('/').filter(Boolean));
+                folder = index.folders.push(above.split('/').filter(Boolean)) - 1;
                 index.folderIds.set(above, folder);
             }
             index.folder[i] = folder;
@@ -79088,15 +80806,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             index.stem[i] = dot > start ? dot : text.length;
             index.mask[i] = letterMask(text);
             index.nameMask[i] = start ? letterMask(text.slice(start)) : index.mask[i];
-            index.extra[i] = -Math.min(8, depth) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
+            index.extra[i] = -Math.min(8, index.folders[folder].length) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
         }
-    }
-
-    function prepareFiles(paths) {
-        const index = newFileIndex(paths);
-        fillFileIndex(index, 0, index.count);
+        index.count = count;
         return index;
     }
+
+    const newFileIndex = () => makeRoom({ paths: [], count: 0, folders: [], folderIds: new Map(), lower: [], last: null }, 0);
+    const prepareFiles = paths => addFiles(newFileIndex(), paths);
 
     function segmentScore(query, segment) {
         if (segment === query) return 100;
@@ -79177,22 +80894,38 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
-    // The best matches, the shorter path first where two are equal. Counting how often every score appears tells where to stop.
-    function bestFiles(index, count, floor, limit) {
-        const amounts = new Uint32Array(1200);
+    // The best matches, the shorter path first where two are equal. Thousands can be equal, so only the best so far are kept.
+    function* bestFiles(index, count, floor, limit) {
+        const before = (a, b) => b.score - a.score || a.path.length - b.path.length || (a.path < b.path ? -1 : 1);
         const rows = [];
         let total = 0;
-        for (let i = 0; i < count; i += 1) if (index.scores[i] >= floor) { amounts[index.scores[i]] += 1; total += 1; }
-        let least = amounts.length - 1;
-        for (let sum = 0; least > 0; least -= 1) { sum += amounts[least]; if (sum >= limit) break; }
-        for (let i = 0; i < count; i += 1) if (index.scores[i] >= Math.max(least, floor)) rows.push({ path: index.paths[index.ids[i]], score: index.scores[i] });
-        rows.sort((a, b) => b.score - a.score || a.path.length - b.path.length || (a.path < b.path ? -1 : 1));
-        return { rows: rows.slice(0, limit), total };
+        for (let i = 0; i < count; i += 1) {
+            if (i % SLICE === SLICE - 1) yield;
+            const score = index.scores[i];
+            if (score < floor) continue;
+            total += 1;
+            if (rows.length === limit && score < rows[limit - 1].score) continue;
+            const row = { path: index.paths[index.ids[i]], score };
+            if (rows.length === limit && before(row, rows[limit - 1]) > 0) continue;
+            let low = 0;
+            for (let high = rows.length; low < high;) { const mid = (low + high) >> 1; if (before(rows[mid], row) < 0) low = mid + 1; else high = mid; }
+            rows.splice(low, 0, row);
+            if (rows.length > limit) rows.pop();
+        }
+        return { rows, total };
     }
 
     // Returns { rows: [{ path, score }], total }. recent maps a path to how recently it was used, 0 first.
     function findFiles(index, text, options) {
+        const search = searchFiles(index, text, options);
+        for (;;) { const { done, value } = search.next(); if (done) return value; }
+    }
+
+    // The same in steps of SLICE names, for a list that is long. The names may grow meanwhile, they count the next time. When
+    // another search has begun on the same list, this one ends with null.
+    function* searchFiles(index, text, options) {
         const { recent, limit = 200 } = options || {};
+        const turn = index.turn = {};
         const words = wordsOf(text).map(word => (word.includes('/') ? pathWord(word) : compile(word)));
         if (!words.length) return { rows: [], total: 0 };
         const mask = words.reduce((bits, word) => bits | word.mask, 0);
@@ -79200,7 +80933,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const only = words.length === 1 ? words[0].text : '';
         // Typing one more letter can only take files away.
         const narrow = only && index.last && only.startsWith(index.last.text) ? index.last.count : -1;
-        const size = narrow < 0 ? index.count : narrow;
+        const all = index.count;
+        const size = narrow < 0 ? all : narrow;
+        index.last = null;
         let count = 0;
         let kept = 0;
         let top = 0;
@@ -79212,6 +80947,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (at === count) count += 1;
         };
         for (let n = 0; n < size; n += 1) {
+            if (n % SLICE === SLICE - 1) { yield; if (index.turn !== turn) return null; }
             const i = narrow < 0 ? n : index.possible[n];
             if ((index.mask[i] & mask) !== mask) continue;
             let sum = 0;
@@ -79223,18 +80959,29 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
             if (sum) take(i, sum / words.length);
         }
-        index.last = only ? { text: only, count: kept } : null;
-        if (top < 520) addMistyped(index, words, mask, take, new Map(Array.from(index.ids.subarray(0, count), (id, at) => [id, at])));
-        return bestFiles(index, count, Math.max(1, floorFor(top)), limit);
+        const rest = function* () {
+            if (top < 520) yield* addMistyped(index, all, words, mask, take, count);
+            return yield* bestFiles(index, count, Math.max(1, floorFor(top)), limit);
+        }();
+        for (;;) {
+            const { done, value } = rest.next();
+            if (done && only && index.count === all) index.last = { text: only, count: kept };
+            if (done) return value;
+            yield;
+            if (index.turn !== turn) return null;
+        }
     }
 
-    // Only when nothing fits well: names that differ by a typing error. found: where the files are that matched anyhow.
-    function addMistyped(index, words, mask, take, found) {
+    // Only when nothing fits well: names that differ by a typing error. found: how many files matched anyhow, in the order of the list.
+    function* addMistyped(index, all, words, mask, take, found) {
         const errors = words.reduce((sum, word) => sum + word.errors, 0);
         if (!errors || words.some(word => word.path)) return;
         // "stroe.go": the ending is right, and the error lies in the name.
         const stems = words.map(word => compile(word.text.replace(/\.[a-z0-9]{1,4}$/, '') || word.text));
-        for (let i = 0; i < index.count; i += 1) {
+        let at = 0;
+        for (let i = 0; i < all; i += 1) {
+            if (i % SLICE === SLICE - 1) yield;
+            while (at < found && index.ids[at] < i) at += 1;
             if (countBits(mask & ~index.mask[i]) > errors) continue;
             let sum = 0;
             for (let w = 0; w < words.length; w += 1) {
@@ -79244,7 +80991,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (!score) { sum = 0; break; }
                 sum += score;
             }
-            if (sum) take(i, sum / words.length, found.get(i));
+            if (sum) take(i, sum / words.length, at < found && index.ids[at] === i ? at : undefined);
         }
     }
 
@@ -79362,6 +81109,57 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }, []);
     }
 
+    return {
+        fold, startsWord, newFileIndex, addFiles, prepareFiles, findFiles, searchFiles, findCommands, findSymbols, marks
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/palette-query-model.js */
+// What the text in the field of the command search means, and how results that come late join the list. Pure functions, see
+// palette-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPaletteQuery = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MODES = { '>': 'commands', '@': 'symbols', '#': 'project', ':': 'line' };
+
+    /* ---- The query ---- */
+
+    // '>' commands, '@' symbols of the file, '#' symbols of the project, ':' a line, otherwise files. A place as compilers
+    // write it, store.go:44:21, opens the file there.
+    function parseQuery(value) {
+        const input = String(value || '').replace(/^\s+/, '');
+        const mode = MODES[input[0]];
+        if (mode === 'line') {
+            const place = /^\s*(\d+)\s*(?:[:,]\s*(\d+)?\s*)?$/.exec(input.slice(1));
+            return { mode, prefix: ':', text: input.slice(1).trim(), line: place ? Number(place[1]) : 0, column: place && place[2] ? Number(place[2]) : 0 };
+        }
+        if (mode) return { mode, prefix: input[0], text: input.slice(1).trim(), line: 0, column: 0 };
+        let text = input.trim().replace(/^["'`]+|["'`]+$/g, '');
+        let line = 0;
+        let column = 0;
+        const place = /^(\S+?):(\d+)(?::(\d+))?(?::.*)?$/.exec(text) || /^(\S+?)\((\d+)(?:,\s*(\d+))?\)?(?::.*)?$/.exec(text);
+        if (place) {
+            text = place[1];
+            line = Number(place[2]);
+            column = Number(place[3] || 0);
+        }
+        // "store.go:" is on its way to "store.go:44".
+        text = text.split(String.fromCharCode(92)).join('/').replace(/^(?:\.\/|\/workspace\/)+/, '').replace(/([^:(])[:(]$/, '$1');
+        return { mode: 'files', prefix: '', text, line, column };
+    }
+
+    // A sentence for Aura rather than a name.
+    function isQuestion(text) {
+        const words = String(text || '').trim().split(/\s+/);
+        return words.length > 3 || (words.length > 1 && /\?$/.test(text.trim()));
+    }
+
     /* ---- Late results ---- */
 
     // Files and symbols can arrive after the list is on the screen. Nothing above the chosen row may move then, and the chosen
@@ -79385,15 +81183,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return merged;
     }
 
-    return {
-        fold, startsWord, parseQuery, isQuestion, newFileIndex, fillFileIndex, prepareFiles, findFiles, findCommands, findSymbols, marks, mergeGroups
-    };
+    return { parseQuery, isQuestion, mergeGroups };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/project-index-model.js */
-// The list of all files of a workspace and the symbols of the project: the script that collects the names, how its answer is
-// read, and the pattern that finds a definition. Pure functions, see project-index-model.test.cjs.
+// The symbols of the project: the pattern that finds a definition in the text, and what the answers of the search and of a
+// language server mean. Pure functions, see project-index-model.test.cjs.
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -79401,135 +81197,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     if (root) root.CodeStudioProjectIndexModel = api;
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
-
-    const INDEX_LIMIT = 50000;       // names
-    const INDEX_BYTES = 3900000;     // the server cuts an answer at 4 MiB
-    const INDEX_NAME = 'aurago code-studio file index';
-
-    // Folders of dependencies and caches are left out where Git does not decide. What a build puts out comes last, because
-    // a folder can be called build and still hold sources.
-    const DEPENDENCIES = 'node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .local .cargo .rustup .gradle .m2 .npm .nvm .terraform .next .nuxt .svn .hg';
-    const BUILT = 'target dist build out vendor coverage';
-
-    // Runs in sh of any system, also in that of BusyBox. Git names the files of its repositories: tracked and new ones,
-    // without ignored ones. find names the rest. A workspace can hold several repositories, also inside of each other.
-    // "//index" and "//end" frame the answer, because a login shell can print something first and the end can be cut off.
-    //   //in ./sub   the following names lie in this folder
-    //   //gone       Git has answered; the following names are in its list, but are no files: deleted ones and submodules
-    function indexScript(limit) {
-        return `( # ${INDEX_NAME}
-exec 2>/dev/null
-LC_ALL=C GIT_OPTIONAL_LOCKS=0
-export LC_ALL GIT_OPTIONAL_LOCKS
-nl='
-'
-deps='${DEPENDENCIES}'
-built='${BUILT}'
-files() {
-  set -- -name .git
-  for name in $deps; do set -- "$@" -o -name "$name"; done
-  while IFS= read -r folder; do
-    if [ -n "$folder" ]; then set -- "$@" -o -path "$folder"; fi
-  done <<END
-$inner
-END
-  find . -type d \\( "$@" -o ${BUILT.split(' ').map(name => `-name ${name}`).join(' -o ')} \\) -prune -o \\( -type f -o -type l \\) ! -name .git ! -name "*$nl*" -print
-  find . -type d \\( "$@" \\) -prune -o \\( -type f -o -type l \\) \\( ${BUILT.split(' ').map(name => `-path '*/${name}/*'`).join(' -o ')} \\) ! -name .git ! -name "*$nl*" -print
-}
-repository() {
-  printf '//in %s\\n' "$1"
-  if (cd "$1" && git -c core.quotePath=false ls-files -co --exclude-standard); then
-    echo //gone
-    (cd "$1" && git -c core.quotePath=false ls-files -d
-      git -c core.quotePath=false ls-files -s | sed -n 's/^160000 [0-9a-f]* [0-9][[:space:]]//p')
-  else
-    (cd "$1" && inner= && files)
-  fi
-}
-set -- -name "*$nl*"
-for name in $deps $built; do set -- "$@" -o -name "$name"; done
-repositories=$(find . -maxdepth 6 \\( "$@" \\) -prune -o -name .git -prune -print | sed 's,/\\.git$,,' | sort | head -n 100)
-{
-  echo '//index 1'
-  case "$nl$repositories$nl" in
-    *"$nl.$nl"*) ;;
-    *)
-      inner=$(printf '%s\\n' "$repositories" | sed 's/[][*?\\\\]/\\\\&/g')
-      echo '//in .'
-      files ;;
-  esac
-  while IFS= read -r folder; do
-    if [ -n "$folder" ]; then repository "$folder"; fi
-  done <<END
-$repositories
-END
-  echo '//end'
-} | head -n ${limit || INDEX_LIMIT} | head -c ${INDEX_BYTES}
-)`;
-    }
-
-    // Git puts names with special characters into quotation marks. Those with a line break or a control character are left
-    // out: nobody can type them, and no list can show them.
-    function plainName(line) {
-        if (line[0] !== '"') return line.startsWith('./') ? line.slice(2) : line;
-        const inner = line.slice(1, -1);
-        const backslash = String.fromCharCode(92);
-        let name = '';
-        for (let i = 0; i < inner.length; i += 1) {
-            if (inner[i] !== backslash) { name += inner[i]; continue; }
-            i += 1;
-            if (inner[i] !== '"' && inner[i] !== backslash) return '';
-            name += inner[i];
-        }
-        return name;
-    }
-
-    // Reads the answer in steps, so that a list of 50,000 names does not hold up the page: read(lines) returns true when the
-    // end is reached, result() then has { paths, repositories, partial }, or null when the answer is not one of the script.
-    function indexReader(output) {
-        const text = String(output || '');
-        const begin = /(?:^|\n)\/\/index 1\r?\n/.exec(text);
-        const paths = new Set();
-        const repositories = [];
-        let at = begin ? begin.index + begin[0].length : text.length;
-        let folder = '';
-        let gone = false;
-        let complete = false;
-        const take = line => {
-            if (line === '//end') { complete = true; return; }
-            if (line === '//gone') { gone = true; repositories.push(folder.slice(0, -1)); return; }
-            if (line.startsWith('//in ')) {
-                folder = line === '//in .' ? '' : line.slice(7) + '/';
-                gone = false;
-                return;
-            }
-            const name = plainName(line);
-            if (!name || name.endsWith('/')) return; // A repository inside of this one has a list of its own.
-            if (gone) paths.delete(folder + name);
-            else paths.add(folder + name);
-        };
-        return {
-            read(lines) {
-                for (let left = lines || Infinity; left > 0 && at < text.length && !complete; left -= 1) {
-                    const end = text.indexOf('\n', at);
-                    if (end < 0) { at = text.length; break; } // The last line is cut off.
-                    const line = text[end - 1] === '\r' ? text.slice(at, end - 1) : text.slice(at, end);
-                    at = end + 1;
-                    if (line) take(line);
-                }
-                return complete || at >= text.length;
-            },
-            result: () => (begin ? { paths: Array.from(paths), repositories, partial: !complete } : null)
-        };
-    }
-
-    function readIndex(output) {
-        const reader = indexReader(output);
-        reader.read();
-        return reader.result();
-    }
-
-    /* ---- Symbols ---- */
 
     const WORD = '[A-Za-z0-9_$]';
     const DEFINES = ['func', 'function', 'fn', 'def', 'class', 'interface', 'struct', 'enum', 'trait', 'type', 'const', 'let', 'var', 'val', 'sub', 'property', 'module', 'namespace', 'typedef', '#define'];
@@ -79586,7 +81253,7 @@ END
         });
     }
 
-    return { INDEX_LIMIT, INDEX_NAME, indexScript, indexReader, readIndex, symbolPattern, symbolsFromHits, symbolsFromServer, mergeSymbols };
+    return { symbolPattern, symbolsFromHits, symbolsFromServer, mergeSymbols };
 });
 
 ;
@@ -79596,14 +81263,14 @@ END
     //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
     //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be. isMissed: somebody looks for a file that is
     //                           not in it, so it is read again at once unless that takes long
-    // The names come from a script in the workspace (project-index-model.js). On a read-only desktop no command may run, so
-    // there the folders are read one after the other.
+    //   followProjectIndex(fn)  the same, and calls fn() when there is more to see
+    // The names come in pieces while the workspace still looks (GET /files/list). The first list can be searched while it
+    // grows, a later one takes the place of the one before when it is whole.
 
     const INDEX_MODEL = window.CodeStudioProjectIndexModel;
     const INDEX_FRESH_MS = 10000;
     const INDEX_QUICK_MS = 1500;
-    const INDEX_FOLDERS = 400;
-    const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
+    const INDEX_DRAW_MS = 250;
     const SYMBOL_HITS = 400;
     const SYMBOL_SEARCH_MS = 2000;
     const projectIndexes = new Map(); // The id of the workspace and its list
@@ -79611,7 +81278,7 @@ END
     function projectIndex(instance = state) {
         const id = instance.workspaceId;
         if (!projectIndexes.has(id)) {
-            projectIndexes.set(id, { files: null, names: new Set(), repositories: [], partial: '', error: '', at: 0, took: 0, changed: true, loading: null, symbols: new Map() });
+            projectIndexes.set(id, { files: null, names: new Set(), repositories: [], unreadable: null, partial: '', error: '', at: 0, took: 0, changed: true, loading: null, growing: false, stop: null, symbols: new Map() });
         }
         return projectIndexes.get(id);
     }
@@ -79621,93 +81288,114 @@ END
         return files ? files.paths : [];
     }
 
-    // Long work in pieces, so that a key press never waits for it. step() returns true when it is done.
-    async function workInSlices(step) {
-        for (;;) {
-            const until = performance.now() + 8;
-            do { if (step()) return; } while (performance.now() < until);
+    // Long work in pieces, so that a key press never waits for it: await rest() between two pieces.
+    function workInPieces() {
+        let until = performance.now() + 8;
+        return async () => {
+            if (performance.now() < until) return;
             await new Promise(done => { setTimeout(done); });
-        }
-    }
-
-    async function readIndexScript(instance) {
-        const result = await runAsyncStep(instance, () => api('/api/code-studio/exec', {
-            method: 'POST', body: JSON.stringify({ command: INDEX_MODEL.indexScript(), cwd: WORKSPACE_ROOT, timeout_seconds: 60 })
-        }));
-        if (!result) return null;
-        const reader = INDEX_MODEL.indexReader(result.output);
-        await workInSlices(() => reader.read(400));
-        const list = reader.result();
-        return list && Object.assign(list, { partial: list.partial ? 'limit' : '' });
-    }
-
-    async function readIndexFolders(instance) {
-        const id = instance.workspaceId;
-        const paths = [];
-        const waiting = [WORKSPACE_ROOT];
-        let read = 0;
-        while (waiting.length && read < INDEX_FOLDERS) {
-            const folders = waiting.splice(0, Math.min(4, INDEX_FOLDERS - read));
-            read += folders.length;
-            const answers = await Promise.all(folders.map(folder => runAsyncStep(instance, () => apiClient.files(folder)).catch(err => {
-                if (folder === WORKSPACE_ROOT) throw err;
-                return { files: [] }; // One folder that cannot be read is no reason to know nothing.
-            })));
-            if (!isLiveInstance(instance) || instance.workspaceId !== id) return null; // The rest would come from another workspace.
-            answers.forEach(answer => ((answer && answer.files) || []).forEach(file => {
-                if (file.type !== 'directory') paths.push(codeStudioDesktopPath(file.path));
-                else if (!INDEX_SKIPPED.has(file.name)) waiting.push(file.path);
-            }));
-        }
-        return { paths, repositories: [], partial: waiting.length ? 'folders' : '' };
+            until = performance.now() + 8;
+        };
     }
 
     async function loadProjectIndex(instance, entry) {
         const started = performance.now();
-        const id = instance.workspaceId;
-        const mayRun = canWrite(instance);
-        let failure = null;
-        let list = mayRun ? await readIndexScript(instance).catch(err => { failure = err; return null; }) : null;
-        // A command that never ran, because the container or the host is away, would fail the same way for each folder.
-        if (!list && isLiveInstance(instance) && instance.workspaceId === id && !(failure && !failure.status)) list = await readIndexFolders(instance);
-        if (!list) throw failure || new Error('');
-        entry.partial = list.partial;
-        entry.repositories = list.repositories;
-        const same = entry.files && entry.files.count === list.paths.length && list.paths.every((path, i) => path === entry.files.paths[i]);
-        if (!same) {
-            const files = PALETTE_MODEL.newFileIndex(list.paths);
-            let at = 0;
-            await workInSlices(() => {
-                PALETTE_MODEL.fillFileIndex(files, at, at += 200);
-                return at >= files.count;
-            });
-            entry.names = new Set(list.paths);
-            entry.files = files;
-            entry.symbols.clear();
-        }
+        const before = entry.files;
+        const rest = workInPieces();
+        const list = { files: PALETTE_MODEL.newFileIndex(), names: new Set() };
+        const read = []; // The new names, as long as the list before may be the same.
+        let end = null;
+        const add = async paths => {
+            for (let at = 0; at < paths.length; at += 200) {
+                const piece = paths.slice(at, at + 200);
+                PALETTE_MODEL.addFiles(list.files, piece);
+                piece.forEach(name => list.names.add(name));
+                await rest();
+            }
+        };
+        const take = async answer => {
+            if (!answer.paths) end = answer;
+            else if (before) answer.paths.forEach(name => read.push(name));
+            else {
+                if (!entry.files) Object.assign(entry, list, { growing: true });
+                await add(answer.paths);
+            }
+            await rest();
+        };
+        entry.stop = new AbortController();
+        let trouble = null;
+        await runWithInstance(instance, () => apiClient.fileList(take, entry.stop.signal)).catch(err => { trouble = err; });
+        if (!trouble && (!end || end.reason === 'failed')) trouble = Object.assign(new Error((end && end.error) || tr('codeStudio.indexBroken', 'The list of files broke off.')), { code: (end && end.code) || '' });
+        // A piece of a list is better than none, and worse than the whole one of before.
+        if (trouble && (before || !entry.files)) throw trouble;
+        if (before) {
+            let same = before.count === read.length;
+            for (let i = 0; same && i < read.length; i += 1) {
+                same = read[i] === before.paths[i];
+                if (i % 1000 === 999) await rest();
+            }
+            if (!same) {
+                await add(read);
+                Object.assign(entry, list);
+                entry.symbols.clear();
+            }
+        } else Object.assign(entry, list);
+        entry.partial = trouble ? 'broken' : end.complete ? '' : end.reason;
+        entry.repositories = (end && end.repositories) || [];
+        entry.unreadable = (end && end.unreadable && end.unreadable.count && end.unreadable) || null;
         entry.took = performance.now() - started;
+        if (trouble) throw trouble;
     }
 
     // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
     // what went wrong stands in error, and the last list stays.
     function refreshProjectIndex(instance = state, { isMissed = false } = {}) {
+        if (!isLiveInstance(instance)) return Promise.resolve();
+        watchIndex(instance);
         const entry = projectIndex(instance);
         const age = Date.now() - entry.at;
         if (entry.loading) return entry.loading;
         const isFresh = !(isMissed && entry.took < INDEX_QUICK_MS) && age < Math.max(INDEX_FRESH_MS, entry.took * 20);
         if (entry.files && !entry.changed && isFresh) return Promise.resolve();
         entry.changed = false;
-        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
-            entry.at = Date.now();
-            entry.loading = null;
-        });
+        entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => {
+            entry.error = runWithInstance(instance, () => errorText(err));
+            entry.changed = true;
+        }).then(() => Object.assign(entry, { at: Date.now(), loading: null, growing: false, stop: null }));
         return entry.loading;
+    }
+
+    // Reads the list when it has to, and calls draw() while the first one grows and when it is there.
+    function followProjectIndex(draw, options) {
+        const entry = projectIndex();
+        const loading = refreshProjectIndex(state, options);
+        let shown = entry.files ? entry.files.count : 0;
+        const timer = setInterval(() => {
+            if (!entry.growing || entry.files.count === shown) return;
+            shown = entry.files.count;
+            draw();
+        }, INDEX_DRAW_MS);
+        return loading.then(() => {
+            clearInterval(timer);
+            draw();
+        });
     }
 
     // A window that closes or changes its workspace leaves a list behind that nobody needs.
     function forgetUnusedIndexes() {
         const used = new Set(Array.from(instances.values(), instance => instance.workspaceId));
-        projectIndexes.forEach((_, id) => { if (!used.has(id)) projectIndexes.delete(id); });
+        projectIndexes.forEach((entry, id) => {
+            if (used.has(id)) return;
+            projectIndexes.delete(id);
+            if (entry.stop) entry.stop.abort();
+        });
+    }
+
+    // From the first question on, which can come before the window has started.
+    function watchIndex(instance) {
+        if (instance.indexWatched) return;
+        instance.indexWatched = true;
+        runWithInstance(instance, () => registerDisposer(() => setTimeout(forgetUnusedIndexes)));
     }
 
     // The list is read ahead, so that the first Ctrl+P does not have to wait.
@@ -79715,11 +81403,7 @@ END
         const instance = state;
         const id = instance.workspaceId;
         forgetUnusedIndexes();
-        if (!instance.indexWatched) {
-            instance.indexWatched = true;
-            registerDisposer(() => setTimeout(forgetUnusedIndexes));
-        }
-        setTimeout(bindInstance(instance, () => { if (instance.workspaceId === id && canWrite()) refreshProjectIndex(); }), 1500);
+        setTimeout(bindInstance(instance, () => { if (instance.workspaceId === id) refreshProjectIndex(); }), 1500);
     });
     on('git-status', () => { projectIndex().changed = true; });
     on('file-save', ({ path }) => {
@@ -79829,12 +81513,15 @@ END
     // but nothing in it fits, so it is read once more), tail and empty: the sentence that is shown when it has no rows.
 
     const PALETTE_MODEL = window.CodeStudioPaletteModel;
+    const PALETTE_QUERY = window.CodeStudioPaletteQuery;
     const RECENT_COMMANDS_KEY = 'aurago.codeStudio.recentCommands';
     const PALETTE_MODES = [
         ['commands', '>', () => tr('codeStudio.commands', 'Commands')], ['symbols', '@', () => tr('codeStudio.symbols', 'Symbols')],
         ['project', '#', () => tr('codeStudio.paletteProject', 'Project')], ['line', ':', () => tr('codeStudio.paletteLine', 'Line')]
     ];
     const PALETTE_ROWS = 200;
+    const PALETTE_LONG_LIST = 10000; // from so many files on a search is done in slices of so many milliseconds
+    const PALETTE_SLICE = 10;
 
     /* ---- Files ---- */
 
@@ -79873,14 +81560,49 @@ END
         return Array.from(new Set(seen.map(codeStudioDesktopPath))).filter(name => name && !names.has(name));
     }
 
+    const recentAges = () => new Map(recentNames().map((name, age) => [name, age]));
+
+    // Searches a long list in slices, so that keys and frames get their turn. Returns whether the answer for the text in the
+    // field is there; if not, come() is called when it is. One for a list that has grown since is good enough to be shown.
+    function searchLongList(session, come) {
+        const { files } = projectIndex();
+        const { mode, text } = session.query;
+        const same = search => search && search.files === files && search.text === text;
+        if (mode !== 'files' || !text || !files || files.count < PALETTE_LONG_LIST) {
+            session.finding = session.found = null;
+            return true;
+        }
+        if (same(session.found) && session.found.count === files.count) return true;
+        if (same(session.finding)) return false;
+        const search = session.finding = { files, text, count: files.count, steps: PALETTE_MODEL.searchFiles(files, text, { recent: recentAges(), limit: PALETTE_ROWS }) };
+        const goOn = () => {
+            if (session.finding !== search) return false;
+            const until = performance.now() + PALETTE_SLICE;
+            let step;
+            do step = search.steps.next(); while (!step.done && performance.now() < until);
+            if (!step.done) {
+                setTimeout(bind(() => { if (palette === session && goOn()) come(); }));
+                return false;
+            }
+            // Another part has searched the same list in between: once more, in one go.
+            session.found = { files, text, count: search.count, result: step.value || PALETTE_MODEL.findFiles(files, text, { recent: recentAges(), limit: PALETTE_ROWS }) };
+            session.finding = null;
+            return true;
+        };
+        return goOn();
+    }
+
     // The unlisted files and the recent ones stay the same while the list and the open files do.
     function findPaletteFiles(text, limit, session) {
         const { files } = projectIndex();
-        if (!session.extra || session.extra.files !== files) {
-            session.extra = { files, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: new Map(recentNames().map((name, age) => [name, age])) };
+        const count = files ? files.count : 0;
+        if (!session.extra || session.extra.files !== files || session.extra.count !== count) {
+            session.extra = { files, count, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: recentAges() };
         }
         const { unlisted, recent } = session.extra;
-        const lists = [files, unlisted].filter(index => index && index.count).map(index => PALETTE_MODEL.findFiles(index, text, { recent, limit }));
+        const { found } = session;
+        const lists = [files, unlisted].filter(index => index && index.count).map(index => (
+            index === files && found && found.files === files && found.text === text ? found.result : PALETTE_MODEL.findFiles(index, text, { recent, limit })));
         return {
             rows: lists.flatMap(list => Array.from(list.rows)).sort((a, b) => b.score - a.score).slice(0, limit),
             total: lists.reduce((sum, list) => sum + list.total, 0)
@@ -79888,12 +81610,12 @@ END
     }
 
     function fileGroup(query, session) {
-        const { loading, files } = projectIndex();
+        const { loading, files, growing } = projectIndex();
         const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
         return {
             id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
             best: rows.length ? rows[0].score : 0,
-            pending: !!loading && (!files || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files
+            pending: !!loading && (!files || growing || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files && !growing
         };
     }
 
@@ -80003,7 +81725,7 @@ END
 
     // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
     function auraGroup({ mode, text }) {
-        const question = mode === 'commands' || PALETTE_MODEL.isQuestion(text);
+        const question = mode === 'commands' || PALETTE_QUERY.isQuestion(text);
         const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text });
         return {
             id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
@@ -80114,7 +81836,7 @@ END
             const steps = nextSteps(query, session);
             const missing = mode === 'files' && listIsMissing() && tr('codeStudio.indexMissingSearch', 'The file list could not be read. Only files you have already seen were searched.');
             const empty = groups.map(group => group.empty).find(Boolean) || missing || (text ? tr('codeStudio.nothingFound', 'No file, symbol or command is called that.') : tr('codeStudio.noFilesYet', 'This workspace has no files yet.'));
-            groups = [{ id: 'none', rows: steps, empty: PALETTE_MODEL.isQuestion(text) ? '' : empty }];
+            groups = [{ id: 'none', rows: steps, empty: PALETTE_QUERY.isQuestion(text) ? '' : empty }];
         }
         if (text && ['files', 'commands', 'project'].includes(mode)) groups.push(auraGroup(query));
         return groups.filter(group => group.rows.length || group.pending || group.empty);
@@ -80128,10 +81850,13 @@ END
             return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
         }
         if (mode !== 'files') return {};
-        const { error, partial, files } = projectIndex();
+        const { error, partial, files, growing, unreadable } = projectIndex();
         if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };
-        if (partial === 'limit') return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count: files.count.toLocaleString() }) };
-        return partial ? { text: tr('codeStudio.indexFolders', 'Not all folders were read') } : {};
+        const count = files ? formatNumber(files.count) : '';
+        if (growing) return { text: tr('codeStudio.indexGrowing', '{{count}} files so far', { count }) };
+        if (partial === 'repositories') return { text: tr('codeStudio.indexRepositories', 'Not all repositories were read'), title: tr('codeStudio.indexRepositoriesHint', 'There are too many Git repositories in this workspace, or one lies too deep. Their files are missing in the list.') };
+        if (partial) return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count }), title: partial === 'time' ? tr('codeStudio.indexTime', 'Reading all names took too long.') : error };
+        return unreadable ? { text: tr('codeStudio.indexFolders', 'Not all folders were read'), title: tr('codeStudio.indexUnreadable', 'Not allowed to open: {{names}}', { names: countedNames(unreadable, 5) }) } : {};
     }
 
 ;
@@ -80263,7 +81988,7 @@ END
     function firstChoice(groups, query) {
         const rows = groups.flatMap(group => group.rows);
         const aura = rows.find(row => row.key === 'aura');
-        if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
+        if (aura && !aura.off && PALETTE_QUERY.isQuestion(query.text)) return 'aura';
         const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
         const hasOther = groups.some(group => group.rows.length && !group.tail);
         if (!certain && groups.some(group => group.pending && (group.isAgain ? !hasOther : group.id === 'files' || !group.rows.length))) return '';
@@ -80280,16 +82005,32 @@ END
 
     /* ---- Searching ---- */
 
-    const paletteQuery = (value, pick) => (pick ? { mode: 'files', prefix: '', text: value.trim(), line: 0, column: 0 } : PALETTE_MODEL.parseQuery(value));
+    const paletteQuery = (value, pick) => (pick ? { mode: 'files', prefix: '', text: value.trim(), line: 0, column: 0 } : PALETTE_QUERY.parseQuery(value));
 
     // typed: the input has changed, so everything is sorted anew. Otherwise results came late.
     function updatePalette(typed) {
+        const session = palette;
         if (typed) {
-            palette.query = paletteQuery(palette.input.value, palette.pick);
-            palette.more = false;
-            palette.enter = null;
+            session.query = paletteQuery(session.input.value, session.pick);
+            session.more = false;
+            session.enter = null;
+            session.typed = true;
             wantProjectSymbols();
         }
+        const show = () => {
+            const first = session.typed;
+            session.typed = false;
+            showFound(first);
+        };
+        // Until a long list is searched, the rows of before stay.
+        if (searchLongList(session, () => {
+            show();
+            const { files, growing } = projectIndex();
+            if (palette === session && session.found && files && !growing && session.found.count !== files.count) updatePalette(false);
+        })) show();
+    }
+
+    function showFound(typed) {
         const { query } = palette;
         let fresh = paletteGroups(query, palette);
         const hasFiles = fresh.some(group => group.id === 'files' && group.rows.length);
@@ -80299,7 +82040,7 @@ END
             readPaletteFiles({ isMissed: true });
             fresh = paletteGroups(query, palette);
         } else if (fresh.some(group => group.id === 'files' && group.pending)) readPaletteFiles();
-        palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
+        palette.groups = typed ? fresh : PALETTE_QUERY.mergeGroups(palette.groups, fresh, palette.chosen);
         const waited = !palette.chosen;
         if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
         drawPalette();
@@ -80309,7 +82050,9 @@ END
             palette.scrolled = false;
             if (query.mode === 'symbols' && !query.text) choosePaletteRow(chosenPaletteIndex(), { scroll: true });
         }
-        if (palette.enter && palette.chosen) runPaletteRow(chosenPaletteIndex(), palette.enter.side);
+        const { enter } = palette;
+        const row = enter && (enter.aura ? palette.rows.findIndex(found => found.key === 'aura') : chosenPaletteIndex());
+        if (enter && row >= 0) runPaletteRow(row, enter.side);
     }
 
     // The symbols of the project are asked for once the typing rests, one question after the other. The last one counts.
@@ -80345,10 +82088,7 @@ END
         const session = palette;
         if (session.readsFiles) return;
         session.readsFiles = true;
-        refreshProjectIndex(state, options).then(bind(() => {
-            session.readsFiles = false;
-            if (palette === session) updatePalette(false);
-        }));
+        followProjectIndex(bind(() => { if (palette === session) updatePalette(false); }), options).then(() => { session.readsFiles = false; });
     }
 
     // Changes the field, for example with the button of a prefix.
@@ -80407,7 +82147,9 @@ END
             stepPalette(PALETTE_STEPS[event.key]);
         } else if (event.key === 'Enter' && inField) {
             const aura = palette.rows.findIndex(row => row.key === 'aura');
-            if (event.shiftKey && aura >= 0) runPaletteRow(aura);
+            // The rows still belong to the text of before: Enter counts for what arrives.
+            if (palette.typed) palette.enter = { side: event.ctrlKey || event.metaKey, aura: event.shiftKey };
+            else if (event.shiftKey && aura >= 0) runPaletteRow(aura);
             else if (!event.repeat) runPaletteRow(chosenPaletteIndex(), event.ctrlKey || event.metaKey);
         } else if (event.key === 'Escape') closePalette();
         else if (!runStudioKeyInPalette(event)) return;
@@ -80429,7 +82171,7 @@ END
     function buildPalette(query, pick) {
         const session = {
             pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
-            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: '', readsFiles: false, lookedAgain: false
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: '', typed: false, finding: null, found: null, readsFiles: false, lookedAgain: false
         };
         const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;

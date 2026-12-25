@@ -117,7 +117,7 @@
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
-                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(askLineHTML).join('')}</ul>` : ''}
                 <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
@@ -131,6 +131,12 @@
                 return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }
         });
+    }
+
+    // A line of the details: a text, or [mark, text] for one that begins with the hash of a commit.
+    function askLineHTML(line) {
+        const [mark, text] = Array.isArray(line) ? line : ['', line];
+        return `<li title="${esc([mark, text].filter(Boolean).join(' '))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${esc(text)}</li>`;
     }
 
     // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own).

@@ -216,7 +216,8 @@
             if (page && !page.textTab()) page.changed(true);
         });
     });
-    on('files-changed', ({ paths }, instance) => {
+    on('files-changed', (change, instance) => {
+        const paths = textsToRead(change);
         instance.openTabs.filter(tab => isBesideTab(tab) && tab.viewPage && !tab.viewPage.textTab() && (!paths || paths.includes(tab.path))).forEach(tab => tab.viewPage.changed(true));
     });
     on('settings', (_detail, instance) => {

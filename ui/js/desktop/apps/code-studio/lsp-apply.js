@@ -114,6 +114,7 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
+        const { workspaceId } = target;
         const here = sameWorkspace(target);
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
@@ -148,7 +149,8 @@
             target.lspActBusy = false;
         }
         report.failures = skipped.concat(report.failures);
-        if (!here()) report.written = []; // They are not files of the workspace the window shows now.
+        // A tab that was opened meanwhile shows the new text, too, and so do the other windows.
+        filesChangedOnDisk(report.written, { workspaceId });
         if (isLiveInstance(target)) runWithInstance(target, () => lspActFinish(target, report, settings, dialog));
         else if (dialog) dialog.close();
         return report.failures.length ? { applied: false, reason: report.failures.join('\n') } : { applied: true };
@@ -219,9 +221,6 @@
             if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
             return { ok: false, message: lspActFailure(label, err) };
         }
-        // A tab opened after the write re-reads the file while its buffer is untouched.
-        const late = here() ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
-        if (late) await reloadCleanTabFromDisk(target, late);
         return { ok: true, buffer: false };
     }
 
@@ -255,10 +254,6 @@
     }
 
     function lspActFinish(target, report, settings, dialog) {
-        if (report.written.length) {
-            lspNotifyFilesChanged(report.written.map(path => ({ path, type: 2 })));
-            scheduleGitRefresh();
-        }
         renderTabs();
         renderStatus();
         const summary = !report.count ? tr('codeStudio.lspResultNone', 'Nothing was changed.')

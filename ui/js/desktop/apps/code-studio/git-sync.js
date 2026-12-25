@@ -110,7 +110,7 @@
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
-            return inside(() => gitMutation(label, execute, null, { ...options, step: true }));
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again: () => synchronizeGit({ only }) }));
         };
         const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
@@ -184,7 +184,7 @@
         const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
             review.aside = '';
-            await ask(() => dropGitStash(stash));
+            await ask(() => apiClient.gitStash({ action: 'drop', hash: stash.hash }));
         }, { files: true });
         if (!gitOwnerLive(target, review)) return false;
         if (!back) {
@@ -204,6 +204,7 @@
     async function mergeGitUpstream(target, plan, step, pushes) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
+        const ask = inside(gitSteps);
         if (target.gitChanges.length) {
             inside(() => showGitNote({
                 tone: 'warning', text: tr('codeStudio.gitBothMoved', '{{branch}} and {{target}} both have new commits', { branch: plan.branch, target: plan.target }),
@@ -219,9 +220,17 @@
         { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
         if (!agreed || !gitOwnerLive(target, review)) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
-        let conflicts = false;
-        const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => { conflicts = await gitOperationStep(['merge', '--no-edit', plan.upstream]); }, { files: true });
-        return merged && !conflicts;
+        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, head: plan.head });
+        const request = { action: 'start', ref: plan.upstream };
+        let answer = null;
+        const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => {
+            answer = await ask(() => apiClient.gitOperate({ kind: 'merge', head: plan.head, ...request }));
+            OPERATION.noteStep(course, request, answer);
+            review.course = answer.operation ? course : null;
+        }, { files: true });
+        if (!merged || !answer.operation) return merged;
+        if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
+        return false;
     }
 
     function gitChangeGroupsOf(target) { return runWithInstance(target, gitChangeGroups); }

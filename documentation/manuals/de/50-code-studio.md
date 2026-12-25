@@ -123,8 +123,12 @@ Frage an Aura. Ist ein Befehl gerade nicht möglich, steht der Grund daneben.
   eine Änderung hält den Tab offen.
 - **Neue Datei, neuer Ordner und Umbenennen** tippst du direkt im Baum. Mit `ordner/datei.go` entsteht der Ordner gleich mit.
 - **Verschieben:** Ziehe Dateien im Baum in einen anderen Ordner. Mit Strg oder Umschalt wählst du mehrere aus.
+- **Kopieren:** **Strg+C** und **Strg+V** kopieren Dateien und Ordner im Baum, **Strg+X** schneidet sie aus, **Umschalt+Alt+↓** dupliziert sie. Du
+  kannst auch mit gedrückter **Strg**-Taste ziehen. Alles steht auch im Kontextmenü. Einfügen geht in jedem Fenster mit demselben Arbeitsbereich.
+  Fehlt etwas in der Kopie, nennt eine Meldung die Dateien.
 - **Hochladen:** Ziehe Dateien von deinem Computer in den Baum oder nimm **Datei → Hochladen**. Gibt es den Namen schon, fragt Code
   Studio: ersetzen, beide behalten oder überspringen.
+- **Herunterladen:** Im Kontextmenü einer Datei oder eines Ordners. Ein Ordner kommt als ZIP, auf Wunsch mit seinem Git-Verlauf.
 - **Filtern:** Tippe im Baum einfach los oder nimm **Gehe zu → Dateien filtern**.
 - **Nur diesen Ordner zeigen** im Kontextmenü macht einen Ordner zur Wurzel des Baums. **In diesem Ordner suchen** grenzt die Suche ein.
 
@@ -284,8 +288,12 @@ unter **Dateien** ein.
   darunter kopiert den Text und öffnet die Seite von GitHub, GitLab oder Gitea. Den Pull Request erstellst du dort selbst.
 - **Branches:** Ein Klick auf den Branch in der Statusleiste wechselt ihn oder legt einen neuen an.
 - **Stashes:** **Änderungen stashen** legt deine Änderungen beiseite. Die Liste unter den Dateien bringt sie zurück.
-- **Konflikte:** Nach einem Merge oder Rebase mit Konflikten zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen
-  oder Abbrechen. Ein Klick auf eine Datei öffnet sie im Editor. Beide Fassungen sind dort farbig und nach ihren Branches benannt. Über
+- **Merge und Rebase** stehen im Menü der Ansicht (**…**) und im Kontextmenü eines Commits. Vorher sagt dir Code Studio, welche Commits
+  dazukommen oder neu gemacht werden, und warnt dich, wenn ein Teil davon schon auf einem Server ist.
+- **Cherry-Pick und Revert:** Wähle im Verlauf einen oder mehrere Commits aus, mit **Strg** oder **Umschalt**. Das Kontextmenü übernimmt ihre
+  Änderungen in deinen Branch oder nimmt sie mit neuen Commits zurück.
+- **Konflikte:** Bleibt einer dieser Schritte an Konflikten hängen, zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen,
+  Auslassen oder Abbrechen. Ein Klick auf eine Datei öffnet sie im Editor. Beide Fassungen sind dort farbig und nach ihren Branches benannt. Über
   jedem Konflikt behältst du die eine, die andere oder beide, oder du vergleichst sie nebeneinander. Du kannst den Text auch von
   Hand ändern. Die Leiste über dem Editor zählt, was noch offen ist. Ist nichts mehr offen, drückst du **Als gelöst markieren**. Hat eine
   Seite die Datei gelöscht, wählst du dort, ob sie bleibt.
@@ -299,6 +307,13 @@ unter **Dateien** ein.
   Vorgemerkte Dateien kommen dazu. **Letzten Commit zurücknehmen** löst ihn auf, seine Dateien bleiben vorgemerkt. Beides geht nur, solange der Commit
   auf keinem Server ist.
 - **Tags und Remotes** verwaltest du im selben Menü.
+- **Programme eines Projekts:** Ein Repository kann Git eigene Programme starten lassen. Code Studio zeigt dir ihre Befehle und startet sie zum
+  Anzeigen von Änderungen erst, wenn du sie erlaubst. Erlaube nur, was du kennst. Bis dahin kann eine Datei geändert aussehen, obwohl sie es
+  nicht ist. Beim Vormerken, Wechseln und Committen startet Git sie wie im Terminal auch ohne diese Erlaubnis. Ändern sich die Befehle, fragt
+  Code Studio neu, aber nicht, wenn sich ein Skript ändert, das sie starten. Deine Antwort änderst du oben in der Quellcodeverwaltung.
+  Liest das Repository eine Datei mit weiteren Git-Einstellungen, steht sie auch in der Liste. Sie kann sich jederzeit ändern und neue
+  Programme nennen. Deshalb zeigt Code Studio dann bis zu deiner Zustimmung gar keine Änderungen. Eine Erlaubnis endet, wenn du den Ordner in
+  Code Studio löschst, verschiebst, ersetzt oder neu anlegst.
 - **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
   zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 
@@ -398,6 +413,8 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Umschalt+Alt+T` | Geschlossenen Tab wieder öffnen |
 | `Strg+Umschalt+E` | Tab wechseln |
 | `F2`, `Entf` | Im Baum: umbenennen, löschen |
+| `Strg+C`, `Strg+X`, `Strg+V` | Im Baum: kopieren, ausschneiden, einfügen |
+| `Umschalt+Alt+↓` | Im Baum: duplizieren |
 | **Bearbeiten** | |
 | `Strg+Z`, `Strg+Y` | Rückgängig, Wiederholen |
 | `Strg+F`, `Strg+H` | In der Datei suchen, ersetzen |

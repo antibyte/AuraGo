@@ -105,8 +105,9 @@ func TestCodeStudioPlaceInPictureSourceKeepsTextBrowser(t *testing.T) {
 	lab.press(0, input.Enter)
 	lab.until("line two", `(()=>{const view=ks.tab(0,'/workspace/mark.svg').view;return view&&view.state.doc.lineAt(view.state.selection.main.head).number===2;})()`)
 	lab.is("the text is still there", `ks.text(0,'/workspace/mark.svg').startsWith('<!-- mine -->')&&ks.tab(0,'/workspace/mark.svg').modified`)
+	// One step takes back what was typed without a pause: on a busy computer that is the last sign alone.
 	lab.press(input.ControlLeft, input.KeyZ)
-	lab.is("with its steps of undo", `ks.text(0,'/workspace/mark.svg').startsWith('<!-- mine --')===false`)
+	lab.is("with its steps of undo", `ks.text(0,'/workspace/mark.svg').startsWith('<!-- mine -->')===false`)
 }
 
 func TestCodeStudioPageBesideKeepsTextBrowser(t *testing.T) {

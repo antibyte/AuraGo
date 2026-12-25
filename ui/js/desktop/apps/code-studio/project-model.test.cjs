@@ -123,8 +123,11 @@ test('the files whose change means reading again', () => {
 
 test('50,000 names are gone through in the time of a picture', () => {
     const paths = Array.from({ length: 50000 }, (_, i) => `src/part${i % 300}/deep/er/file${i}.${i % 3 ? 'ts' : 'rs'}`).concat('a/go.mod', 'b/package.json');
-    M.findProjects(paths);
-    const started = performance.now();
-    assert.equal(M.findProjects(paths).length, 2);
-    assert.ok(performance.now() - started < 200, 'far below what a person notices, also on a busy computer');
+    // The fastest of several: on a busy computer any single one can be interrupted for longer than it takes.
+    const times = Array.from({ length: 8 }, () => {
+        const started = performance.now();
+        assert.equal(M.findProjects(paths).length, 2);
+        return performance.now() - started;
+    });
+    assert.ok(Math.min(...times) < 200, 'far below what a person notices: ' + times.map(Math.round));
 });

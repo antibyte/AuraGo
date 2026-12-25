@@ -91,6 +91,8 @@
             if (err.code !== 'workspace_changed') refused = err;
         }
         job.end();
+        if (isLiveInstance(target) && ask.here() && (result.done.length || result.folders.length) && directory !== target.currentPath) target.expandedDirs.add(directory);
+        filesChangedOnDisk([...result.done, ...result.folders.map(path => joinPath(directory, path))], { workspaceId });
         if (isLiveInstance(target)) await runAsyncStep(target, () => showArrivals({ ...result, total: total - skipped, left, directory, workspaceId, refused, stopped: job.stopped }));
     }
 
@@ -107,25 +109,14 @@
         const target = state;
         const count = done.length;
         const text = count === 1 ? tr('codeStudio.uploadedOne', 'Uploaded: {{name}}', { name: baseName(done[0]) }) : tr('codeStudio.uploadedMany', 'Uploaded: {{count}} files', { count: formatNumber(count) });
-        const restored = paths => {
-            reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
-            lookAgainEverywhere(workspaceId, paths);
-        };
         if (target.workspaceId !== workspaceId) {
-            if (count) keepUndo(workspaceId, { answers, restored, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
+            if (count) keepUndo(workspaceId, { answers, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
             else nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
             return;
         }
-        if (count || folders.length) {
-            scheduleGitRefresh();
-            lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
-            codeTaskFilesChanged(workspaceId, done);
-            if (directory !== state.currentPath) state.expandedDirs.add(directory);
-            lookAgainEverywhere(workspaceId, done);
-            const here = sameWorkspace(target);
-            await reloadTreeFolders(Array.from(new Set([directory, ...done.map(parentPath)])));
-            if (!here()) return;
-        }
+        const here = sameWorkspace(target);
+        await treeIsRead();
+        if (!here()) return;
         runWithInstance(target, () => {
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
@@ -139,7 +130,7 @@
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
             if (!count && !folders.length) {
                 if (detail) nothingUploaded(detail);
-            } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored });
+            } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers });
             else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
             else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);
         });
