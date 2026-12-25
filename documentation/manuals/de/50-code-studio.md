@@ -269,9 +269,15 @@ unter **Dateien** ein.
   alten Zeilen an Ort und Stelle. Von dort merkst du genau diese Änderung vor oder verwirfst sie. **Strg+Z** holt Verworfenes zurück.
   Beim Vormerken speichert Code Studio die Datei zuerst.
 - **Committen:** Schreibe eine Nachricht und drücke den Knopf darunter. Er sagt immer, was er tut, etwa **2 Dateien committen**. Ist
-  nichts vorgemerkt, fragt er, ob alle Änderungen in den Commit sollen.
+  nichts vorgemerkt, fragt er, ob alle Änderungen in den Commit sollen. Der Knopf mit dem Funken daneben lässt Aura die Nachricht
+  vorschlagen. Hast du schon etwas geschrieben, steht der Vorschlag darunter, und erst **Übernehmen** setzt ihn ein.
 - **Danach** bietet derselbe Knopf den nächsten Schritt an: pushen, pullen, synchronisieren oder den Branch veröffentlichen. Vor dem
   ersten Push auf einen Branch fragt Code Studio nach.
+- **Prüfen lassen:** Die Lupe mit dem Funken neben **Vorgemerkt** und **Änderungen** lässt Aura diese Änderungen lesen. Was ihr auffällt,
+  steht im Bereich **Prüfung** und als Funke neben der Zeile. Ein Klick darauf zeigt den Hinweis mit **Beheben**, **Fragen** und
+  **Ausblenden**. Die Hinweise wandern mit ihrer Zeile und sagen, wenn du sie inzwischen geändert hast. Aura ändert dabei nichts.
+- **Pull Request:** **Aus diesem Branch vorbereiten** lässt Aura Titel und Text schreiben. Du änderst beides, wie du willst. Der Knopf
+  darunter kopiert den Text und öffnet die Seite von GitHub, GitLab oder Gitea. Den Pull Request erstellst du dort selbst.
 - **Branches:** Ein Klick auf den Branch in der Statusleiste wechselt ihn oder legt einen neuen an.
 - **Stashes:** **Änderungen stashen** legt deine Änderungen beiseite. Die Liste unter den Dateien bringt sie zurück.
 - **Konflikte:** Nach einem Merge oder Rebase mit Konflikten zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen
@@ -307,7 +313,8 @@ mit Go, Python, JavaScript, TypeScript, C und WasBas, und mit Rust, wenn der Com
   teilen. Ein Dateipfad in der Ausgabe öffnet mit **Strg+Klick** die Datei. Mehrzeiligen Text zeigt Code Studio vor dem Einfügen, wenn die Shell ihn sonst sofort ausführen würde.
   Endet die Verbindung, steht der Grund im Terminal.
 - **Probleme** (**Strg+Umschalt+M**) sammelt, was Sprachserver und Prüfungen melden, nach Dateien geordnet. **Prüfungen ausführen** startet
-  die Werkzeuge der Sprache, etwa `go vet` oder `tsc`. **F8** springt zum nächsten Problem.
+  die Werkzeuge der Sprache, etwa `go vet` oder `tsc`. **F8** springt zum nächsten Problem. **Mit Aura beheben** gibt es an jedem Problem, im
+  Menü an der Zeile (**Strg+.**) und für die Ausgabe einer fehlgeschlagenen Prüfung.
 - **Ausgabe** (**Strg+Umschalt+U**) zeigt, was Prüfungen und Formatierer geschrieben haben.
 
 ## Aura
@@ -321,6 +328,21 @@ Schritt, und bei Rückfragen antwortest du direkt im Gespräch.
 - Code in einer Antwort kannst du kopieren oder am Cursor einfügen. Bei **Refaktorieren** und **Kommentare erzeugen** ersetzt
   **Übernehmen** die Stelle im Editor. **Strg+Z** nimmt es zurück.
 - **Stopp** beendet die Antwort. Was schon geschehen ist, bleibt.
+
+### Was Aura geändert hat
+
+Hat Aura Dateien geändert, zeigt eine Karte im Gespräch, welche es sind.
+
+- **Prüfen** öffnet jede Datei als Vergleich mit dem Stand vor dem Auftrag. Einzelne Änderungen nimmst du dort zurück.
+- **Behalten** schließt die Sache ab.
+- **Zurücksetzen** bringt die Dateien auf den Stand vor dem Auftrag. Angelegte Dateien werden gelöscht, gelöschte kommen zurück. Im Menü
+  einer Zeile geht das auch für eine Datei allein.
+
+Was du selbst geschrieben hast, geht dabei nicht verloren. Ungespeicherter Text bleibt in seinem Tab. Hast du eine Datei nach dem Auftrag
+geändert, fragt Code Studio nach und legt deine Fassung vorher in die Zeitachse. Gibt es von einer Datei keine Kopie, etwa weil sie zu groß
+ist, bleibt sie, wie sie ist, bis du sie ausdrücklich ankreuzt. Lässt sich eine Datei nicht zurücksetzen, steht der Grund in ihrer Zeile.
+
+### Das Sprachmodell
 
 Welches Sprachmodell Aura benutzt, stellst du in den Einstellungen ein. Die Auswahl gilt für den Assistenten auf dem ganzen Desktop.
 
@@ -410,7 +432,8 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
 - **Der Container** hat keinen Zugriff auf Docker und keine besonderen Rechte. Das Netzwerk ist aus, bis du es erlaubst.
 - **Was Aura sieht:** Deine Nachricht, die offene Datei und deine Auswahl gehen an das eingestellte Sprachmodell. Läuft es bei einem
   Anbieter im Internet, sieht dieser sie auch. Dateien mit Zugangsdaten, etwa `.env` oder private Schlüssel, geben die Dateiwerkzeuge
-  nicht heraus. Ein Shell-Befehl, den Aura ausführt, kann sie trotzdem ausgeben. Was sie nie sehen darf, gehört nicht in den
+  nicht heraus. Für eine Prüfung, eine Commit-Nachricht oder einen Pull Request gehen die Änderungen mit, um die es geht, ohne solche
+  Dateien. Ein Shell-Befehl, den Aura ausführt, kann sie trotzdem ausgeben. Was sie nie sehen darf, gehört nicht in den
   Arbeitsbereich.
 - **Zugangsdaten** für SSH liegen im Tresor von AuraGo, nicht im Browser.
 - **Ungespeicherter Text** liegt als Kopie in deinem Browser (siehe [Ungespeicherter Text](#ungespeicherter-text)). Wer deinen Browser
