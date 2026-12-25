@@ -111,7 +111,7 @@ func TestCodeStudioResetKeepsOwnWorkBrowser(t *testing.T) {
 		lab.keys("// mine\n")
 		lab.card()
 		lab.click(`kc.button('reset')`)
-		lab.until("the question names both tabs, also the one of the other window", `ks.choice('reset')&&kc.question().includes(kc.word('resetUnsaved','What is not saved stays in its tab: {{names}}.',{names:'store.go, orbits.md'}))`)
+		lab.until("the question names both tabs, also the one of the other window", `ks.choice('reset')&&kc.question().includes(kc.word('resetUnsaved','What is not saved stays in its tab: {{names}}.',{names:'store.go, docs/orbits.md'}))`)
 		lab.shot("question")
 		lab.click(`ks.choice('reset')`)
 		lab.until("the card is done", `kc.state()==='reset'`)
@@ -365,7 +365,7 @@ func TestCodeStudioChangeCardFoldersBrowser(t *testing.T) {
 	lab.click(`kc.one('.cs-changes-more')||kc.card()`)
 	lab.until("all files", `kc.rows().length===7`)
 	const name = `(row=>[...row.querySelectorAll('.cs-changes-name>*')].map(e=>e.textContent).filter(Boolean).join('|'))`
-	lab.is("folders where the name is not enough", `[['web/store.go','store.go|web'],['hooks/run.sh','run.sh|.github/hooks'],['clock.go','clock.go']].every(([file,wanted])=>`+name+`(kc.rows().find(row=>row.dataset.key.endsWith('/'+file)))===wanted)`)
+	lab.is("folders where the name is not enough", `[['web/store.go','store.go|web'],['hooks/run.sh','run.sh|.github/hooks'],['clock.go','clock.go'],['docs/orbits.md','orbits.md|docs']].every(([file,wanted])=>`+name+`(kc.rows().find(row=>row.dataset.key.endsWith('/'+file)))===wanted)`)
 	lab.is("a hidden sign in a name is a point", `kc.rows().some(row=>row.querySelector('.cs-changes-name .cs-sign')?.title.startsWith('U+202E'))`)
 	lab.shot("1-card")
 	lab.click(`kc.button('reset')`)

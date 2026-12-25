@@ -10,11 +10,11 @@ import (
 func TestDesktopCodeStudioCopyI18n(t *testing.T) {
 	t.Parallel()
 
-	source := readDesktopAssetText(t, "js/desktop/apps/code-studio/aura-markdown.js")
+	source := readDesktopAssetText(t, "js/desktop/apps/code-studio/aura-code.js")
 	for _, want := range []string{
 		"setAttribute(copy, 'title', tr('desktop.copy'))",
 		"setAttribute(copy, 'aria-label', tr('desktop.copy'))",
-		"copyTextToClipboard(figure.auraSource)",
+		"run: copyTextToClipboard",
 	} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("code studio copy i18n missing marker %q", want)

@@ -178,7 +178,7 @@
         }
         if (HIDDEN_SIGNS.has(baseName(file.path))) setSignText(name.firstElementChild, baseName(file.path));
         else drawFileName(name.firstElementChild, baseName(file.path));
-        const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(file.path), entry.checkpoint.files.map(item => searchResultLabel(item.path)));
+        const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(file.path), entry.checkpoint.files.flatMap(item => [item.path, item.from]).filter(Boolean).map(path => searchResultLabel(path)));
         setText(name.lastElementChild, signText(folder));
         row.dataset.state = file.restored ? 'reset' : file.kind;
         const words = changedFileState(file);

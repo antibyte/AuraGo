@@ -103,7 +103,7 @@
 
     // What a file is called where there is little room. Its folder comes along when the name alone could mean another file.
     function checkpointName(path, all = []) {
-        const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(path), all.map(item => searchResultLabel(item.path || item)));
+        const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(path), all.flatMap(item => [item.path || item, item.from]).filter(Boolean).map(path => searchResultLabel(path)));
         return signText(folder ? `${folder}/${baseName(path)}` : baseName(path));
     }
 
