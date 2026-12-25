@@ -18,8 +18,9 @@
 })(typeof window !== 'undefined' ? window : null, EVENTS => {
     'use strict';
 
-    const { testId } = EVENTS;
+    const { testId, nameParts, fitsParts } = EVENTS;
     const LIMIT = 2000;    // The most the server gives.
+    const LONGEST = 2000;  // Nobody writes a test in a longer line, and its spaces alone could keep an expression busy.
     const ODD_BACKTICKS = '^[^`]*`([^`]*`[^`]*`)*[^`]*$';
     const COMMENT = '/\\*|\\*/';
 
@@ -46,7 +47,7 @@
             }
             return -1;
         }
-        return text => {
+        const read = text => {
             let code = '';
             let at = 0;
             while (at < text.length) {
@@ -85,6 +86,7 @@
             }
             return code;
         };
+        return text => read(text).slice(0, LONGEST);
     }
 
     const indentOf = text => /^\s*/.exec(text)[0].replace(/\t/g, '    ').length;
@@ -414,19 +416,12 @@
         });
     }
 
-    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
-
-    function fits(template, name) {
-        const pattern = template.split(PLACEHOLDER).map((part, at) => (at % 2 ? (part === '%%' ? '%' : '[^]*') : part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))).join('');
-        return new RegExp(`^${pattern}$`).test(name);
-    }
-
     function caseOf(runner, tests, event) {
         const here = tests.filter(test => test.place === event.place && test.id !== event.id);
         // test_a[1-2] is told as [1-2] below test_a, also when a fixture makes the cases.
         if (runner.id === 'pytest') return /^\[/.test(event.name) && here.find(test => !test.group && test.id === testId(test.place, event.path.slice(0, -1), event.path[event.path.length - 1])) || null;
         const names = [...event.path, event.name];
-        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fits(name, names[at]))) || null;
+        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fitsParts(nameParts(name), names[at]))) || null;
     }
 
     return { testSearch, testsInLines, caseOf };

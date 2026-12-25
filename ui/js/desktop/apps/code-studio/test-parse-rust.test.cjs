@@ -72,3 +72,16 @@ test('a test in a comment above a whole file has no name but its line', () => {
     const text = '   Doc-tests orbit\n\nrunning 1 test\ntest src/lib.rs - (line 3) ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n';
     assert.deepEqual(readRun('rust-text', {}, [text], { state: 'exited', exit_code: 0 }).tests.map(({ id, line }) => [id, line]), [['["src/lib.rs","(line 3)"]', 3]]);
 });
+
+test('the forms of a panic', () => {
+    const run = said => named(readRun('rust-text', {}, [`     Running unittests src/lib.rs (target/debug/deps/a-1)\n\nrunning 1 test\ntest a ... FAILED\n\nfailures:\n\n---- a stdout ----\n${said}\n\nfailures:\n    a\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n`], { state: 'exited', exit_code: 101 }), 'a').failure;
+    const short = said => { const { message, file, line, actual, expected } = run(said); return [message, file, line, actual, expected]; };
+    const note = '\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace';
+    assert.deepEqual(short(`printed before\n\nthread 'a' panicked at src/a.rs:7:5:\nno: 'x', y${note}`), ["no: 'x', y", 'src/a.rs', 7, undefined, undefined]);
+    assert.deepEqual(short(`thread 'a' (123) panicked at src/a.rs:7:5:\nfirst\n\nsecond\nstack backtrace:\n   0: x`), ['first\n\nsecond', 'src/a.rs', 7, undefined, undefined], 'a message can have an empty line');
+    assert.deepEqual(short(`thread 'a' panicked at 'it's gone', src/a.rs:7:5${note}`), ["it's gone", 'src/a.rs', 7, undefined, undefined], 'before Rust 1.73');
+    assert.deepEqual(short("thread 'a' panicked at 'assertion failed: `(left == right)`\n  left: `1`,\n right: `2`', src/a.rs:7:5" + note), ['assertion failed: `(left == right)`', 'src/a.rs', 7, '`1`', '`2`']);
+    assert.deepEqual(short("thread 'a' panicked at src/a.rs:7:5:\nassertion `left == right` failed: a reason\nof two lines\n  left: \"a\\nb\"\n right: \"a\\nc\"" + note), ['a reason\nof two lines', 'src/a.rs', 7, 'a\nb', 'a\nc']);
+    assert.deepEqual(short("thread 'a' panicked at src/a.rs:7:5:" + note), ['', 'src/a.rs', 7, undefined, undefined]);
+    assert.deepEqual(short("thread 'a' panicked at nowhere"), ["thread 'a' panicked at nowhere", '', 0, undefined, undefined]);
+});

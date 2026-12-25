@@ -22,6 +22,8 @@
      and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
      the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
+     nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
+     when it has none. fitsParts(parts, name) says whether a name can be made from them
      createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
      It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives. */
 (function (root, factory) {
@@ -42,6 +44,33 @@
     function registerTestFormat(format, create) { formats.set(format, create); }
 
     function testId(place, path, name, n) { return JSON.stringify([place, ...path, name]) + (n > 1 ? '#' + n : ''); }
+
+    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
+
+    function nameParts(template) {
+        const parts = [''];
+        template.split(PLACEHOLDER).forEach((part, at) => {
+            if (at % 2 && part !== '%%') parts.push('');
+            else parts[parts.length - 1] += at % 2 ? '%' : part;
+        });
+        return parts;
+    }
+
+    // Each part is looked for behind the one before it. That is enough, and an expression would try every way to share the name
+    // among the values.
+    function fitsParts(parts, name) {
+        const [first] = parts;
+        const last = parts[parts.length - 1];
+        if (parts.length === 1) return name === first;
+        const end = name.length - last.length;
+        if (end < first.length || !name.startsWith(first) || !name.endsWith(last)) return false;
+        let from = first.length;
+        return parts.slice(1, -1).every(part => {
+            const at = name.indexOf(part, from);
+            from = at + part.length;
+            return at >= 0 && from <= end;
+        });
+    }
 
     /* ---- Files ---- */
 
@@ -360,5 +389,5 @@
         };
     }
 
-    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, workspaceFile, cleanPath };
+    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, nameParts, fitsParts, workspaceFile, cleanPath };
 });

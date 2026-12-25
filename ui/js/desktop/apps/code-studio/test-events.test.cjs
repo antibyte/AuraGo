@@ -261,3 +261,43 @@ for (const [format, make] of [
         assert.ok(Number(half) < 8, `half of the portions took up to ${half} ms`);
     });
 }
+
+test('output that is made to be slow is read as fast as any other', () => {
+    // A test prints what it wants. Each of these once took a time that grew with the square of its length or more: minutes for
+    // 100 KB. Now it is some milliseconds, so the limit is far away also on a computer that is busy.
+    const fill = unit => unit.repeat(Math.floor(200 * 1024 / unit.length));
+    const cargo = said => `     Running unittests src/lib.rs (target/debug/deps/a-1)\n\nrunning 1 test\ntest a ... FAILED\n\nfailures:\n\n---- a stdout ----\n${said}x y\n\nfailures:\n    a\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n`;
+    const go = (Output, Test = 'TestA') => [{ Action: 'run' }, { Action: 'output', Output }, { Action: 'fail' }].map(event => JSON.stringify({ ...event, Package: 'a', Test }) + '\n').join('') + '{"Action":"fail","Package":"a"}\n';
+    const said = message => go('    a_test.go:3: ' + message);
+    const report = failure => line({ type: 'report', name: '/w/a.test.js', assertionResults: [{ ancestorTitles: [], title: 'a', status: 'failed', failureMessages: [failure] }] }) + line(finish);
+    const panic = "thread 'a' panicked at ";
+    const shapes = {
+        'rust-text': {
+            panics: cargo(fill(`${panic}'', \n`)), 'panics in a line': cargo(fill("thread '' panicked at '', a:1:1")), 'ends of a name': cargo("thread '" + fill("' panicked at '")), commas: cargo(`${panic}'` + fill("', ")),
+            'blank lines': cargo(`${panic}a:1:1:\nassertion \`left == right\` failed\n  left: 1${fill('\n')}`), programs: ' Running ' + fill(' (') + '\n', 'tests in comments': `   Doc-tests a\n\nrunning 1 test\ntest ${fill('.a - ')}(line 3) ... ok\n`
+        },
+        'go-json': {
+            got: said(fill('got ')), values: said('got "a" ' + fill('"a" ')), equals: said(fill(' = 1')), legend: said(fill('-want ') + '\n'), testify: said('\n\tError Trace:\ta_test.go:3\n\tError:      \tNot equal:\n' + fill('\t            \texpected: 1\n')),
+            examples: go(fill('got:\n'), 'ExampleA'), frames: go('=== a' + fill(' ') + '\nx'), slashes: go('a', 'TestA' + fill('/').slice(0, 20000))
+        },
+        'jest-json': { places: report('Error: a\n    at ' + fill('(') + '\n    at x'), 'blank lines': report('Error: a' + fill('\n') + 'x') },
+        lines: { signs: fill(SIGN), marks: fill(`${SIGN}aurago-test:${KEY} `), escapes: fill(`${ESC}[`) }
+    };
+    for (const [format, texts] of Object.entries(shapes)) {
+        for (const [name, text] of Object.entries(texts)) {
+            const begun = performance.now();
+            readRun(format, { key: KEY, cwd: '/w' }, text.match(/[^]{1,4096}/g), { state: 'exited', exit_code: 1 });
+            const took = performance.now() - begun;
+            assert.ok(took < 3000, `${format}, ${name}: ${Math.round(took)} ms`);
+        }
+    }
+});
+
+test('the names a table makes', () => {
+    const fits = (template, name) => E.fitsParts(E.nameParts(template), name);
+    for (const [template, name] of [['adds %i to %s', 'adds 1 to two'], ['%s', ''], ['100%% of $user.name', '100% of Ada'], ['${a}-${b}', '1-2-3'], ['%s and %s', 'a and b and c'], ['plain', 'plain']]) assert.ok(fits(template, name), `${template}: ${name}`);
+    for (const [template, name] of [['adds %i to %s', 'adds 1'], ['aa%saa', 'aaa'], ['100%%', '100%%'], ['%s and %s.', 'a. and b'], ['plain', 'plain '], ['a.c', 'abc']]) assert.ok(!fits(template, name), `${template}: ${name}`);
+    const begun = performance.now();
+    assert.ok(!fits('%s '.repeat(12) + 'x', 'a '.repeat(2000)));
+    assert.ok(performance.now() - begun < 1000);
+});
