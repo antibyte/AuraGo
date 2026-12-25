@@ -141,7 +141,7 @@ func TestCodeStudioSelectionBarBrowser(t *testing.T) {
 		const ask=await csAI.next('edit',2);
 		ask.answer({replacement:ask.body.selection.replace('hello','servus'),note:''});
 		await csWait(()=>main().inlineEdit.model.phase==='result');
-		return same('question',[title,ask.body.instruction,ask.body.diagnostics],['Fix 1 problem','Fix the reported problems',[{line:6,message:'undefined: fmt',source:'compiler'}]]);
+		return same('question',[title,ask.body.instruction,ask.body.diagnostics],['Fix 1 problem','Fix the reported problem',[{line:6,message:'undefined: fmt',source:'compiler'}]]);
 	`)
 	press(input.ControlLeft, input.Enter)
 	check("and afterwards the keyboard is in the text", `return same('taken',[main().view.state.doc.toString().includes('servus'),view().hasFocus,!!main().inlineEdit],[true,true,false]);`)

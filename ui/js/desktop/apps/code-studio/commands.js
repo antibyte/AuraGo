@@ -49,7 +49,7 @@
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
             icon: 'mail', writes: true, needsFile: true, when: () => !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
         }],
-        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; refreshProjects(); return refreshFiles(state.currentPath); } }],
+        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { filesChangedOnDisk(null, { only: state }); refreshProjects(); return treeIsRead(); } }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', why: () => tr('codeStudio.noFolderExpanded', 'No folder is expanded'), when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
             icon: 'reveal', needsFile: true, run: () => revealFileInTree(activeTab().path)
@@ -240,7 +240,7 @@
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'project-new', 'project-clone', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect', '?workspace-renew',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
             [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', [() => tr('codeStudio.menuFileTree', 'In the file tree'), ['tree-cut', 'tree-copy', 'tree-paste', 'tree-duplicate', '-', 'tree-download']], '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
             'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',

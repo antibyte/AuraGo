@@ -31,8 +31,23 @@
 }
 
 .cs-notice-icon { display: grid; flex: none; align-self: flex-start; margin-top: 1px; }
-.cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; margin-right: 6px; overflow-wrap: anywhere; }
+.cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; max-height: 40vh; margin-right: 6px; overflow-y: auto; overflow-wrap: anywhere; }
 .cs-notice-text > small { color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+
+.cs-notice-actions { display: flex; flex: none; flex-wrap: wrap; gap: 6px; min-width: 0; }
+
+/* Three buttons, or two in a narrow window, would leave the text no room: they stand below it. */
+.cs-notice[data-actions="many"] { flex-wrap: wrap; }
+.cs-notice[data-actions="many"] > .cs-iconbtn { align-self: flex-start; }
+.cs-notice[data-actions="many"] > .cs-notice-actions { flex: 1 0 100%; order: 1; box-sizing: border-box; padding: 0 6px 6px 0; }
+.cs-notice[data-actions="many"] > .cs-notice-icon ~ .cs-notice-actions { padding-left: 24px; }
+
+@container code-studio (width < 640px) {
+    .cs-notice[data-actions="two"] { flex-wrap: wrap; }
+    .cs-notice[data-actions="two"] > .cs-iconbtn { align-self: flex-start; }
+    .cs-notice[data-actions="two"] > .cs-notice-actions { flex: 1 0 100%; order: 1; box-sizing: border-box; padding: 0 6px 6px 0; }
+    .cs-notice[data-actions="two"] > .cs-notice-icon ~ .cs-notice-actions { padding-left: 24px; }
+}
 
 @keyframes cs-notice-in {
     from { opacity: 0; transform: translateY(8px); }

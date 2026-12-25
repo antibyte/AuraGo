@@ -118,8 +118,12 @@ command is not possible right now, the reason stands beside it.
   tab open.
 - **New files, new folders and new names** are typed directly in the tree. `folder/file.go` creates the folder as well.
 - **Moving:** Drag files to another folder in the tree. Select several with Ctrl or Shift.
+- **Copying:** **Ctrl+C** and **Ctrl+V** copy files and folders in the tree, **Ctrl+X** cuts them, **Shift+Alt+↓** duplicates them. You can also
+  hold **Ctrl** while you drag. All of it is in the context menu too. You can paste in every window with the same workspace. When something is missing
+  from the copy, a message names the files.
 - **Uploading:** Drag files from your computer into the tree, or use **File → Upload**. If the name exists, Code Studio asks: replace, keep both
   or skip.
+- **Downloading:** In the context menu of a file or folder. A folder comes as a ZIP, with its Git history if you want it.
 - **Filtering:** Just start typing in the tree, or use **Go to → Filter files**.
 - **Show only this folder** in the context menu makes a folder the root of the tree. **Search in this folder** limits the search to it.
 
@@ -190,14 +194,18 @@ lets you compare both versions, load the one from disk or overwrite it. A window
 
 ### Unsaved Text
 
-When the browser crashes or you load the page again, your text is back: about a second after you type, the browser keeps a copy, also of the
+When the browser crashes or you load the page again, your text is back: about a second after you type, the browser keeps an encrypted copy, also of the
 message for a commit. The text comes back as unsaved, and a message offers **Discard**. When the file has changed in the meantime, Code Studio
 asks you as it always does.
 
 - The copies are only in this browser. They go as soon as you save or discard, at the latest after 30 days. Together they take 50 MB at most;
   above that the oldest go first.
-- They stay when you sign out. On a computer that is not yours, delete them first: **Settings → Files → Delete all drafts**. You also switch them
-  off there.
+- They can only be read while you are signed in: AuraGo hands out the key after you sign in, and the browser does not store it. The names of your open
+  files are encrypted, too. The copies stay when you sign out and are back after you sign in again. Under **Settings → Files** you delete all of
+  them or switch them off.
+- Without encryption the browser keeps nothing. That is so when you open AuraGo in your network with `http://` instead of `https://`, when AuraGo has no
+  vault, and while the Virtual Desktop is read-only. Your text and your open tabs then stay only until you leave the page. The settings name the
+  reason, and the browser asks before you leave.
 - Files with secrets, for example `.env` or private keys, get **no** copy. Save them before you leave the page.
 - In a private window the browser keeps nothing. The settings say so.
 
@@ -264,7 +272,11 @@ among them, and the view tells you so. You choose the tags in the settings under
   page of GitHub, GitLab or Gitea. You create the pull request there yourself.
 - **Branches:** A click on the branch in the status bar switches it or creates a new one.
 - **Stashes:** **Stash changes** puts your changes aside. The list below the files brings them back.
-- **Conflicts:** After a merge or rebase with conflicts, the view shows the files concerned and the buttons to continue or abort. A click on a file opens
+- **Merge and rebase** are in the menu of the view (**…**) and in the context menu of a commit. Before it begins, Code Studio says which commits come in
+  or are made anew, and warns you when some of them are already on a server.
+- **Cherry-pick and revert:** Choose one or more commits in the history, with **Ctrl** or **Shift**. The context menu takes their changes over into your
+  branch, or takes them back with new commits.
+- **Conflicts:** When one of these steps stops at conflicts, the view shows the files concerned and the buttons to continue, leave the commit out or abort. A click on a file opens
   it in the editor. Both versions are coloured there and named after their branches. Above each conflict you keep one, the other or both, or you compare
   them side by side. You can also change the text by hand. The bar above the editor counts what is left. When nothing is left, press **Mark as resolved**.
   If one side has deleted the file, you choose there whether it stays.
@@ -276,6 +288,11 @@ among them, and the view tells you so. You choose the tags in the settings under
 - **Correcting the last commit:** In the menu of the view (**…**), **Amend last commit** brings the message back into the field and adds the staged
   files. **Undo last commit** takes the commit apart, and its files stay staged. Both work only while no server has the commit.
 - **Tags and remotes** are in the same menu.
+- **Programs of a project:** A repository can make Git start programs of its own. Code Studio shows you their commands and starts them to show changes only
+  when you allow it. Allow only what you know. Until then a file can look changed that is not. When you stage, switch or commit, Git starts them as in the terminal,
+  also without this permission. When the commands change, Code Studio asks again, but not when a script changes that they start. You change your answer at the top of
+  source control. When the repository reads a file with more Git settings, that file is in the list as well. It can change at any time and name new programs, so
+  Code Studio shows no changes at all until you agree. A permission ends when you delete, move, replace or create its folder in Code Studio.
 - **Author of a line:** When the caret rests, the text behind the line says who changed it, when and in which commit. A click on it shows the commit.
   **Git: Toggle Blame** writes that to the left of all lines.
 
@@ -371,6 +388,8 @@ The colours around the code come from the theme of the desktop.
 | `Shift+Alt+T` | Reopen closed tab |
 | `Ctrl+Shift+E` | Switch tabs |
 | `F2`, `Del` | In the tree: rename, delete |
+| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | In the tree: copy, cut, paste |
+| `Shift+Alt+↓` | In the tree: duplicate |
 | **Editing** | |
 | `Ctrl+Z`, `Ctrl+Y` | Undo, Redo |
 | `Ctrl+F`, `Ctrl+H` | Find, replace in the file |
@@ -412,7 +431,8 @@ Alt still work there. On a Mac, use the Command key where Ctrl stands here.
   or a pull request the changes in question go along, without such files. A shell command that Aura runs can still print them. What she must never see does not
   belong in the workspace.
 - **Credentials** for SSH are in the vault of AuraGo, not in the browser.
-- **Unsaved text** is in your browser as a copy (see [Unsaved Text](#unsaved-text)). Whoever uses your browser can read it.
+- **Unsaved text** is in your browser as an encrypted copy (see [Unsaved Text](#unsaved-text)). Whoever uses your browser can read it only while you are
+  still signed in.
 - **Read-only:** In a read-only Virtual Desktop you can read and search. Saving, the terminal, running, Aura and everything that changes Git are locked.
 
 ## When Something Goes Wrong

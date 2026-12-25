@@ -345,7 +345,11 @@
 
     // Only written into the field of Aura: the user looks at it and sends it.
     function giveTaskToAura(task) {
-        askAura({ text: tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }) });
+        const { path, line } = task;
+        askAura({
+            text: tr('codeStudio.taskAuraAttached', 'Do the attached task and take the comment out afterwards.'),
+            attachments: [{ kind: 'problem', path, from: line, to: line, label: `${baseName(path)}:${line}`, text: taskSentence(task) }]
+        });
     }
 
     /* ---- The view around the rows ---- */

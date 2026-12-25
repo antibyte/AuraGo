@@ -90,7 +90,7 @@
                 cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
-                cm.highlightSpecialChars({ render: specialCharMark }),
+                specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),
                 cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
                 wrapIndentExtension(cm),
                 cm.drawSelection(), cm.dropCursor(),

@@ -73,7 +73,7 @@ func TestCodeStudioSanitizesPersistedStateAndSocketAliases(t *testing.T) {
 		},
 		"session.js": {
 			"state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);", "clampEditorFontSize(saved.editorFontSize)",
-			"SESSION_MODEL.read(pageStorage(), id, place) || SESSION_MODEL.read(localStorage, id, place)",
+			"SESSION_MODEL.read(sessionsOf.page, id, place) || SESSION_MODEL.read(sessionsOf.browser, id, place)",
 		},
 		// Every stored path is checked when it is read, and every list has an end. What the rules do: session-model.test.cjs.
 		"session-model.js": {

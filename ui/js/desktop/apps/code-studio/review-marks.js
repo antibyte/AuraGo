@@ -164,14 +164,27 @@
 
     const findingText = ({ title, detail }) => [title, detail].filter(Boolean).join('\n');
 
+    // While its file is closed nobody follows the line. The file opens first, and then the finding is mended where it stands now.
     function fixFinding(finding) {
         closeFindingCard();
-        return fixProblem({ file: finding.path, line: finding.line, endLine: finding.line, column: 1, severity: 'warning', source: 'Aura', message: findingText(finding) });
+        const problem = () => ({ file: finding.path, line: finding.line, endLine: finding.line, column: 1, severity: 'warning', source: 'Aura', message: findingText(finding) });
+        return fixProblems([problem()], () => {
+            if (REVIEW_MODEL.stands(finding)) return [problem()];
+            flashStatus(findingWhere(finding), 5000);
+            return [];
+        });
     }
 
-    // Aura gets the finding and the user writes the question.
-    function askAboutFinding(finding) {
+    // Aura gets the finding and the user writes the question. The line goes along only when it is known, see above.
+    async function askAboutFinding(finding) {
         if (auraIsMissing('ask')) return;
+        const target = state;
+        const here = sameWorkspace(target);
+        if (!state.openTabs.some(tab => !tab.diff && tab.path === finding.path && tabDoc(tab))) await openSearchResult(finding.path, finding.line, 1);
+        if (here()) runWithInstance(target, () => giveFindingToAura(finding));
+    }
+
+    function giveFindingToAura(finding) {
         const lines = REVIEW_MODEL.stands(finding) ? { from: finding.line, to: finding.line } : {};
         askAura({ text: '', mode: 'ask', attachments: [{ kind: 'problem', path: finding.path, ...lines, label: FIX_MODEL.shorten(finding.title, 160), text: findingText(finding) }], send: false });
     }

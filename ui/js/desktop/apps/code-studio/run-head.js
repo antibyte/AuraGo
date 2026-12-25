@@ -35,8 +35,10 @@
         };
         head.addEventListener('click', bind(event => {
             const button = event.target.closest('[data-run-head]');
-            // Letters that are being marked are no click.
-            if (button && !button.disabled && String(document.getSelection()) === '') actions[button.dataset.runHead](button);
+            // Letters of the command that are being marked are no click. What is marked elsewhere, as in the editor, is none of this.
+            const marked = document.getSelection();
+            if (!button || button.disabled || (String(marked) && button.contains(marked.anchorNode))) return;
+            actions[button.dataset.runHead](button);
         }));
         head.addEventListener('keydown', bind(event => moveInToolbar(event, head, '[data-run-head]')));
     }
@@ -155,7 +157,7 @@
         }
         const view = tab.textView = new cm.EditorView({
             parent: box, doc: tab.text || '', extensions: [
-                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
+                cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
                 cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label }), editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm), cm.keymap.of(cm.defaultKeymap)
             ]
         });

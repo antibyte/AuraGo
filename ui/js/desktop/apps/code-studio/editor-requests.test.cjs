@@ -42,7 +42,7 @@ function load(answer) {
         ${part('lsp-apply.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer as one step')}
         const FILE_MOVES = { isWithin: (path, folder) => path === folder || path.startsWith(folder + '/') };
         const isSourceTab = () => true, windowsOnWorkspace = id => [...instances.values()].filter(item => item.workspaceId === id);
-        const isVirtualTab = () => false, scheduleGitRefresh = () => sent.push('git ' + state.windowId);
+        const isVirtualTab = () => false;
         ${part('documents.js', '    async function mutatePath(', '\n    }\n')}
     }
         return {
@@ -85,7 +85,7 @@ test('nothing is written after the window has closed', async () => {
 test('a file is removed for the window that asked for it', async () => {
     const { mutate, sent } = load(() => null);
     assert.equal(await mutate('one'), true);
-    assert.deepEqual(sent, ['delete one a:local', 'git a']);
+    assert.deepEqual(sent, ['delete one a:local']);
 });
 
 test('the other windows wait too, and the tabs follow before anything that waits goes on', async () => {

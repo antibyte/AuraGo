@@ -53,7 +53,6 @@
 .cs-tree-item.is-chosen,
 .cs-tree-item.is-chosen:hover { background: var(--cs-accent-soft); color: var(--cs-text); }
 .cs-tree-item.is-menu:not(.active, .is-chosen) { background: var(--cs-hover); }
-.cs-tree-item.is-cut > :is(.cs-tree-twisty, .cs-tree-badge, .cs-file-name) { opacity: 0.45; }
 
 /* Unsaved, as in its tab. */
 .cs-tree-item.is-modified > .cs-file-name { display: flex; align-items: center; gap: 6px; }
@@ -67,6 +66,11 @@
 .cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
 .cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
 .cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
+
+/* Cut, until it is pasted: a dashed frame, and everything in it steps back. */
+.cs-tree-rows > .cs-tree-item.is-cut > .cs-file-name { color: var(--cs-soft); }
+.cs-tree-item.is-cut > :is(.cs-tree-twisty, .cs-tree-badge) { opacity: 0.45; }
+.cs-tree-item.is-cut-top { outline: 1px dashed var(--cs-soft); outline-offset: -2px; }
 
 /* What can be done with the row, in the place of the Git letter while the pointer or the keyboard is on it. Not displayed
    and not only invisible: the browser then leaves the buttons out when it works out the styles of a long list. */
@@ -166,6 +170,26 @@
 }
 
 .cs-tree-drag > span:last-child { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+
+/* What a drop would do, beside the pointer. */
+.cs-drop-word {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    max-width: min(300px, calc(100% - 16px));
+    padding: 4px 9px;
+    border: 1px solid var(--cs-line);
+    border-radius: var(--cs-radius-control);
+    background: var(--cs-raise-2);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    font: 500 var(--cs-ui-small)/1.35 var(--cs-ui-font);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+.cs-drop-word.is-refused { color: var(--cs-soft); }
 
 /* ---- Below the rows ------------------------------------------------------------------------------------------------- */
 

@@ -147,7 +147,7 @@
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
             saved = await putGitAside(name);
-        }, null, { files: true });
+        }, null, { files: true, again: () => saveGitStash(name), stashes: true });
         if (!done || !gitOwnerLive(target, review)) return done;
         if (saved === null) {
             runWithInstance(target, () => showNotice({
@@ -175,8 +175,8 @@
         const ask = gitSteps();
         const done = await gitMutation(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: entry.hash }));
-            if (drop) await ask(() => dropGitStash(entry));
-        }, null, { files: true });
+            if (drop) await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+        }, null, { files: true, again: () => applyGitStash(entry, drop) });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
             tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: drop ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
@@ -185,27 +185,17 @@
         return done;
     }
 
-    // Git numbers stashes, and another program may have added one: the number is only used after its hash was checked, and only
-    // in the repository it was read from.
-    async function dropGitStash(entry) {
-        const ask = gitSteps();
-        const data = await apiClient.gitStashes();
-        const index = (data && data.stashes || []).findIndex(item => item.hash === entry.hash);
-        if (index < 0) throw Object.assign(new Error('git_target_changed'), { code: 'git_target_changed' });
-        await ask(() => gitCommand(['stash', 'drop', `stash@{${index}}`]));
-    }
-
     async function deleteGitStash(entry) {
         const target = state;
         const review = target.gitReview;
         const root = target.gitRepository;
         if (gitBlockedReason()) return false;
-        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => dropGitStash(entry));
+        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
         if (!done || !gitOwnerLive(target, review)) return done;
         // Git keeps the commit of a deleted stash for a while, so it can be put on the list again.
         runWithInstance(target, () => showNotice({
             text: tr('codeStudio.gitStashDropped', 'Stash deleted: {{name}}', { name: GIT_MODEL.stashName(entry.message) }),
-            actions: [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => gitMutation(tr('codeStudio.undo', 'Undo'), () => gitCommand(['stash', 'store', '-m', entry.message, entry.hash]))) }]
+            actions: [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => gitMutation(tr('codeStudio.undo', 'Undo'), () => apiClient.gitStash({ action: 'restore', hash: entry.hash }))) }]
         }));
         return done;
     }

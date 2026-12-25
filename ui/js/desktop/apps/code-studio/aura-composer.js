@@ -82,7 +82,7 @@
         }));
         // A reload ends the turn, and the server does not say why. The next page does. Some browsers cut the connection before they
         // tell the page that it goes, so the first word about leaving counts as well.
-        const ways = { beforeunload: bind(() => { state.aura.leaving = Date.now(); }), pagehide: bind(() => { if (state.aura.running) rememberAuraCut(state.aura.running); }) };
+        const ways = { beforeunload: bind(() => { state.aura.leaving = Date.now(); }), pagehide: bind(() => { if (state.aura.running) rememberAuraTurn(state.aura.running, { cut: true }); }) };
         Object.entries(ways).forEach(([type, listener]) => window.addEventListener(type, listener));
         registerDisposer(() => Object.entries(ways).forEach(([type, listener]) => window.removeEventListener(type, listener)));
     }
@@ -141,16 +141,20 @@
         const stopAction = (work, run) => ({ id: 'stop', label: work && work.stopping ? tr('codeStudio.aiStopping', 'Stopping…') : tr('codeStudio.stop', 'Stop'), disabled: !!(work && work.stopping), run });
         const off = auraBlock('ask');
         if (off) return { id: 'off', text: off.text, actions: [aiAction(off.action)].filter(Boolean) };
+        if (resetsIn(state.workspaceId)) return { id: 'reset', works: true, text: tr('codeStudio.auraWaitsForReset', 'Files are being reset. After that you can send.'), actions: [] };
         const place = auraElsewhere();
+        if (place === 'window') return { id: 'elsewhere', works: true, text: tr('codeStudio.auraOtherWindow', 'Aura works on this in another window'), actions: [stopAction(conversation.running, stopAuraElsewhere)] };
         if (place) {
+            // The end comes by events of the server, so the button says at once that it was heard, and later that it did not help.
+            const stops = auraStopState(auraSessionOf(conversation));
             return {
-                id: 'elsewhere', works: true, actions: [stopAction(conversation.running, stopAuraElsewhere)],
-                text: place === 'window' ? tr('codeStudio.auraOtherWindow', 'Aura works on this in another window') : tr('codeStudio.auraOtherPage', 'Aura works on this in another tab or on another device')
+                id: 'elsewhere', works: true, text: tr('codeStudio.auraOtherPage', 'Aura works on this in another tab or on another device'), actions: [stopAction({ stopping: stops === 'asked' }, stopAuraElsewhere)],
+                note: stops === 'late' ? tr('codeStudio.auraStopLate', 'She has not stopped yet. She may still finish a step.') : ''
             };
         }
         if (running && running.conversation !== conversation) {
             return {
-                id: 'busy', works: true, text: tr('codeStudio.auraBusyIn', 'Aura is still working in “{{title}}”', { title: TIMELINE_MODEL.shortTask(running.conversation.title, 36) }),
+                id: 'busy', works: true, text: tr('codeStudio.auraBusyIn', 'Aura is still working in “{{title}}”', { title: signText(TIMELINE_MODEL.shortTask(running.conversation.title, 36)) }),
                 actions: [{ id: 'go', label: tr('codeStudio.auraGoThere', 'Go there'), run: () => showConversation(running.conversation) }, stopAction(running, () => stopAura())]
             };
         }
@@ -164,7 +168,7 @@
         const files = auraUnsavedFiles();
         const button = (id, label, kind = '') => ({ id, label, kind, disabled: saving, run: () => answerAuraWaiting(id) });
         const gate = {
-            id: 'unsaved', works: saving, title: files.map(codeStudioDesktopPath).join('\n'), note: request.field ? '' : TIMELINE_MODEL.shortTask(request.text),
+            id: 'unsaved', works: saving, title: signText(files.map(codeStudioDesktopPath).join('\n')), note: request.field ? '' : signText(TIMELINE_MODEL.shortTask(request.text)),
             text: saving ? tr('codeStudio.auraSaving', 'Saving…') : files.length ? auraUnsavedText() : tr('codeStudio.auraAllSaved', 'Everything is saved now'), cancel: () => answerAuraWaiting('cancel')
         };
         gate.actions = !files.length && !saving ? [button('send', tr('desktop.send', 'Send'), 'ai')] : [
@@ -231,7 +235,7 @@
         stop.hidden = !works;
         if (focused && stop.hidden) box.focus();
         const off = !!auraBlock('ask');
-        send.disabled = off || !box.value.trim() || !!auraElsewhere() || (!!running && !works) || !!(waiting && waiting.saving);
+        send.disabled = off || !box.value.trim() || !!auraHold() || !!(waiting && waiting.saving);
         const label = tr('desktop.send', 'Send');
         setAttribute(send, 'title', label);
         setAttribute(send, 'aria-label', label);
@@ -250,69 +254,6 @@
         mode.disabled = off;
     }
 
-    /* ---- A copy of the field ---- */
-
-    // What nobody has but this page: the field, a task that waits, and a message that has not reached the server. It is kept like
-    // the text of a tab (drafts.js) for each window and workspace, unless it holds credentials.
-    function auraDraftValue(aura = state.aura) {
-        const { running, waiting, draft } = aura;
-        const onTheWay = new Set([...aura.turns, ...(running ? [running.turn] : [])].filter(turn => !turn.heard).map(turn => turn.user.text));
-        const text = [...onTheWay, waiting && waiting.request.text, draft].filter(part => part && part.trim()).join('\n\n');
-        const attachments = aura.attachments.filter(item => !item.loading && !holdsCredentials('', item.text));
-        return text || attachments.length ? { text, attachments } : null;
-    }
-
-    function hasAuraDraft(instance) { return !!instance.aura.draft.trim() || !!auraDraftValue(instance.aura); }
-
-    function followAuraDraft() {
-        const owner = state.aura.field;
-        if (!hasAuraDraft(state)) dropDraft(owner);
-        else if (draftsWanted() && isLiveInstance(state)) scheduleDraft(owner, writeAuraDraft);
-    }
-
-    function writeAuraDraft() {
-        const owner = state.aura.field;
-        clearTimeout(owner.draftTimer);
-        owner.draftSince = 0;
-        const value = auraDraftValue();
-        if (value && draftsWanted() && state.sessionPlace && !holdsCredentials('', value.text)) writeDraft(owner, 'aura', String(state.sessionPlace), JSON.stringify(value), {});
-        else dropDraft(owner);
-    }
-
-    // The window or the workspace goes: what still waits for a pause is written now.
-    function leaveAuraDraft() { if (state.aura.field.draftSince) writeAuraDraft(); }
-
-    // What has no copy, because it holds credentials or no copies are wanted, stays in the page while the window is elsewhere.
-    const auraLeftFields = new Map(); // workspace#place -> { text, attachments }
-
-    function keepAuraField() {
-        const place = `${state.workspaceId}#${state.sessionPlace}`;
-        const value = auraDraftValue();
-        if (value) auraLeftFields.set(place, value);
-        else auraLeftFields.delete(place);
-    }
-
-    async function takeAuraDraft(target) {
-        const here = sameWorkspace(target);
-        const place = `${target.workspaceId}#${target.sessionPlace}`;
-        const left = auraLeftFields.get(place);
-        const found = await draftsFor(target, 'aura');
-        // Another window that has closed leaves its text to the last one that is there.
-        const mine = found.get(String(target.sessionPlace)) || (windowsOnWorkspace(target.workspaceId).length === 1 ? Array.from(found.values())[0] : null);
-        if ((!mine && !left) || !here() || hasAuraDraft(target)) return;
-        let value = left;
-        try { value = value || JSON.parse(mine.text); } catch (_) { /* not from here */ }
-        if (!value || typeof value.text !== 'string') return;
-        runWithInstance(target, () => {
-            auraLeftFields.delete(place);
-            if (mine) state.aura.field.draft = { key: mine.draft.key, id: mine.draft.id };
-            state.aura.attachments = (Array.isArray(value.attachments) ? value.attachments : []).filter(item => item && AURA_KINDS.includes(item.kind));
-            setAuraDraft(value.text);
-        });
-    }
-
-    on('workspace', (_detail, instance) => { takeAuraDraft(instance); });
-
     /* ---- The ready-made tasks ---- */
 
     function auraTaskLabel(id) {
@@ -324,7 +265,7 @@
 
     AURA_TASKS.forEach(id => registerCommand({
         id, category: 'aura', writes: true, label: () => auraTaskLabel(id), icon: { explain: 'ai-explain', tests: 'ai-test', comments: 'ai-document', refactor: 'ai-edit' }[id],
-        when: () => !state.aura.running && isSourceTab(activeTab()), run: () => runCodeAction(id)
+        when: () => !auraHold() && isSourceTab(activeTab()), run: () => runCodeAction(id)
     }));
 
     // An empty conversation offers up to three things that fit what is open.
@@ -338,8 +279,10 @@
         }
         const file = baseName(tab.path);
         const wrong = problemsForFile(tab.path).some(problem => problem.severity === 'error');
+        const path = quotedPath(searchResultLabel(tab.path));
+        const fixThis = path ? tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path }) : tr('codeStudio.auraStartFixOpen', 'Fix the errors in the open file.');
         return [
-            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path: tab.path }) }] : []),
+            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: fixThis }] : []),
             { id: 'explain', icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }, { id: 'tests', icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) },
             ...(wrong ? [] : [{ id: 'refactor', icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }])
         ];
@@ -368,7 +311,7 @@
         }, (button, { starter }) => {
             button.auraStarter = starter;
             setText(button.lastElementChild, starter.label);
-            button.disabled = !!auraBlock(starter.mode === 'agent' ? 'agent' : 'ask') || !!state.aura.running;
+            button.disabled = !!auraBlock(starter.mode === 'agent' ? 'agent' : 'ask') || !!auraHold();
         });
     }
 

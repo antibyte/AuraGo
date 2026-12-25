@@ -134,6 +134,7 @@ func TestCodeStudioNewProjectBrowser(t *testing.T) {
 	d.step("Enter creates it once, opens its file and says what comes next", `async()=>{
 		await lab.gone();
 		await lab.wait('the card',()=>lab.said(lab.card()).includes('go run ./cmd/mein-dienst'));
+		await lab.wait('its headline, which comes a frame later',()=>lab.card().querySelector('[role="status"]').textContent);
 		const got={tabs:lab.tabs().join(),entry:csInner('selectedRunEntry')().command,buttons:[...lab.card().querySelectorAll('.cs-next-actions button')].map(b=>b.dataset.key).join(),status:lab.card().querySelector('[role="status"]').textContent};
 		return {ok:got.tabs==='/workspace/mein-dienst/cmd/mein-dienst/main.go'&&got.entry==='go run ./cmd/mein-dienst'&&got.buttons==='start,test'&&got.status.includes('mein-dienst'),...got};
 	}`)

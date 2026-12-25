@@ -20,7 +20,7 @@ function globalRequests() {
     return new Set(Array.from(list.matchAll(/^ {8}(\w+): [\s\S]*?'(\/api\/[^'?]*)/gm)).filter(match => !WS_MODEL.isScopedPath(match[2])).map(match => match[1]));
 }
 
-const REQUEST = /\b(?:apiClient\.(\w+)|gitApi|gitCommand|api)\(/;
+const REQUEST = /\b(?:apiClient\.(\w+)|gitApi|apiLines|api)\(/;
 const NAMED = /\b(?:ask|requestsOf\([^)]*\)|runWithInstance|runAsyncStep|bind|bindInstance)\(/;
 const HEAD = /^(\s*)(?:async function\b|(?:const|let) \w+ = async\b|\w+: async\b|.*\basync (?:\([^)]*\)|\w+) => \{$|.*\basync function\s*\()/;
 
@@ -109,6 +109,52 @@ function load(windows) {
         return { requestsOf, requestWindow, runWithInstance, instances, errors, now: () => state };
     })()`, context);
 }
+
+// apiLines() with an answer that comes in these pieces.
+function linesOf(pieces, { ok = true, body = '' } = {}) {
+    const source = read('api.js');
+    const context = {
+        WS_MODEL, TextDecoder, FormData, instances: new Map(), console, tr: (key, text) => text, window: { CodeStudioAIModel: { retryAfterSeconds: () => 0 } }, workspaceNoteRequestError() {}, noteServerTime() {}, CONTAINER_MODEL: { needOfError: () => '' },
+        fetch: async () => ({
+            ok, status: ok ? 200 : 403, statusText: '', text: async () => body, headers: new Headers(),
+            body: new ReadableStream({ start(to) { pieces.forEach(piece => to.enqueue(piece)); to.close(); } })
+        })
+    };
+    return vm.runInNewContext(`(() => {
+        let state = { windowId: 'a', workspaceId: 'local' };
+        const currentInstance = () => state;
+        const isLiveInstance = () => true;
+        const runWithInstance = (instance, fn) => fn();
+        ${source.slice(0, source.indexOf('    // Every Git request goes through here.'))}
+        return apiLines;
+    })()`, context);
+}
+
+test('an answer in lines is read piece by piece, each line when the one before is done', async () => {
+    const bytes = new TextEncoder().encode('{"paths":["größe.txt","a\\nb"]}\n\n{"paths":["c"]}\n{"status":"ok"}');
+    for (const size of [1, 7, 21, 1000]) {
+        const pieces = [];
+        for (let at = 0; at < bytes.length; at += size) pieces.push(bytes.slice(at, at + size));
+        const seen = [];
+        let busy = false;
+        await linesOf(pieces)('/api/code-studio/files/list', async answer => {
+            assert.equal(busy, false);
+            busy = true;
+            await new Promise(done => { setTimeout(done); });
+            busy = false;
+            seen.push(JSON.stringify(answer));
+        });
+        assert.deepEqual(seen, ['{"paths":["größe.txt","a\\nb"]}', '{"paths":["c"]}', '{"status":"ok"}'], String(size));
+    }
+});
+
+test('an answer in lines that is refused or breaks off is an error', async () => {
+    const refused = linesOf([], { ok: false, body: '{"error":"no","code":"permission_denied"}' });
+    await assert.rejects(refused('/api/code-studio/files/list', () => assert.fail()), error => error.code === 'permission_denied' && error.status === 403);
+    const seen = [];
+    await assert.rejects(linesOf([new TextEncoder().encode('{"paths":["a"]}\n{"paths":["b')])('/api/code-studio/files/list', answer => { seen.push(answer); }), { name: 'SyntaxError' });
+    assert.equal(seen.length, 1);
+});
 
 const FILE = '/api/code-studio/file?path=x';
 const changed = sent => error => error.code === 'workspace_changed' && error.sent === sent;

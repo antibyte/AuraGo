@@ -8,7 +8,7 @@ const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
 // needs: the models it finds in window when it loads, in the order of the bundle.
 function pureModel(name, ...needs) {
-    const context = vm.createContext({ window: {} });
+    const context = vm.createContext({ window: {}, URL });
     needs.forEach(other => vm.runInContext(read(other), context));
     context.module = { exports: {} };
     vm.runInContext(read(name), context);
@@ -51,7 +51,7 @@ function loadCommands(language, env) {
         stopLabel: () => 'Stop',
         notAvailable: () => 'not yet',
         gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing',
-        gitAmendReason: () => 'published', gitUndoReason: () => 'published'
+        gitAmendReason: () => 'published', gitUndoReason: () => 'published', gitContinueReason: () => 'nothing waits', gitStartReason: () => 'a merge waits', gitChosenReason: () => 'choose one'
     };
     vm.runInNewContext(read('commands.js') + '\n' + OTHERS + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
     return {

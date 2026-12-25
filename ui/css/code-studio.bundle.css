@@ -279,6 +279,10 @@
     scrollbar-color: var(--cs-line-2) transparent;
 }
 
+/* A code block in the middle of a page does not hold the wheel. */
+.cs-scroll .cs-scroll,
+pre.cs-scroll { overscroll-behavior-y: auto; }
+
 /* Everything that can be pressed. Rows keep the ring inside, because their list clips it. */
 .cs-btn,
 .cs-iconbtn,
@@ -1793,9 +1797,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tree-item.is-chosen,
 .cs-tree-item.is-chosen:hover { background: var(--cs-accent-soft); color: var(--cs-text); }
 .cs-tree-item.is-menu:not(.active, .is-chosen) { background: var(--cs-hover); }
-.cs-tree-item.is-cut > .cs-tree-twisty,
-.cs-tree-item.is-cut > .cs-tree-badge,
-.cs-tree-item.is-cut > .cs-file-name { opacity: 0.45; }
 
 /* Unsaved, as in its tab. */
 .cs-tree-item.is-modified > .cs-file-name { display: flex; align-items: center; gap: 6px; }
@@ -1809,6 +1810,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
 .cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
 .cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
+
+/* Cut, until it is pasted: a dashed frame, and everything in it steps back. */
+.cs-tree-rows > .cs-tree-item.is-cut > .cs-file-name { color: var(--cs-soft); }
+.cs-tree-item.is-cut > .cs-tree-twisty,
+.cs-tree-item.is-cut > .cs-tree-badge { opacity: 0.45; }
+.cs-tree-item.is-cut-top { outline: 1px dashed var(--cs-soft); outline-offset: -2px; }
 
 /* What can be done with the row, in the place of the Git letter while the pointer or the keyboard is on it. Not displayed
    and not only invisible: the browser then leaves the buttons out when it works out the styles of a long list. */
@@ -1909,6 +1916,26 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-tree-drag > span:last-child { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+
+/* What a drop would do, beside the pointer. */
+.cs-drop-word {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    max-width: min(300px, calc(100% - 16px));
+    padding: 4px 9px;
+    border: 1px solid var(--cs-line);
+    border-radius: var(--cs-radius-control);
+    background: var(--cs-raise-2);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    font: 500 var(--cs-ui-small)/1.35 var(--cs-ui-font);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+.cs-drop-word.is-refused { color: var(--cs-soft); }
 
 /* ---- Below the rows ------------------------------------------------------------------------------------------------- */
 
@@ -2024,8 +2051,23 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 .cs-notice-icon { display: grid; flex: none; align-self: flex-start; margin-top: 1px; }
-.cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; margin-right: 6px; overflow-wrap: anywhere; }
+.cs-notice-text { display: grid; flex: 1; gap: 1px; min-width: 0; max-height: 40vh; margin-right: 6px; overflow-y: auto; overflow-wrap: anywhere; }
 .cs-notice-text > small { color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+
+.cs-notice-actions { display: flex; flex: none; flex-wrap: wrap; gap: 6px; min-width: 0; }
+
+/* Three buttons, or two in a narrow window, would leave the text no room: they stand below it. */
+.cs-notice[data-actions="many"] { flex-wrap: wrap; }
+.cs-notice[data-actions="many"] > .cs-iconbtn { align-self: flex-start; }
+.cs-notice[data-actions="many"] > .cs-notice-actions { flex: 1 0 100%; order: 1; box-sizing: border-box; padding: 0 6px 6px 0; }
+.cs-notice[data-actions="many"] > .cs-notice-icon ~ .cs-notice-actions { padding-left: 24px; }
+
+@container code-studio (width < 640px) {
+    .cs-notice[data-actions="two"] { flex-wrap: wrap; }
+    .cs-notice[data-actions="two"] > .cs-iconbtn { align-self: flex-start; }
+    .cs-notice[data-actions="two"] > .cs-notice-actions { flex: 1 0 100%; order: 1; box-sizing: border-box; padding: 0 6px 6px 0; }
+    .cs-notice[data-actions="two"] > .cs-notice-icon ~ .cs-notice-actions { padding-left: 24px; }
+}
 
 @keyframes cs-notice-in {
     from { opacity: 0; transform: translateY(8px); }
@@ -2255,9 +2297,13 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git { container: git-panel / inline-size; display: flex; flex-direction: column; }
 .cs-git [hidden] { display: none; }
 .cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.cs-git-top { flex: none; }
+.cs-git-top { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+.cs-git-top > * { flex: none; }
+/* In a low window the messages scroll, so that the commit and the start of the list stay in sight. */
+.cs-git-top > .cs-git-notes { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
+.cs-git-page.is-card { padding-top: 0; }
 
 /* The desktop and some themes draw the ring around a focused control, where the edge of a view or the head of a section would
    cut it. Here it lies inside, whatever the theme says. */
@@ -2297,8 +2343,39 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-note-head > .cs-iconbtn { margin: -2px -5px -2px 0; }
 .cs-git-note-detail { margin: 3px 0 0 22px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; overflow-wrap: anywhere; }
 .cs-git-note-output { max-height: 132px; margin: 7px 0 0; padding: 7px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); color: var(--cs-soft); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-note-files { margin: 6px 0 0 14px; padding: 0; list-style: none; }
+.cs-git-note-file { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; min-height: 24px; padding: 2px 8px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-text); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
+.cs-git-note-file:hover { background: var(--cs-raise-3); }
+.cs-git-note-file > .cs-row-label { flex: 0 1 auto; }
+.cs-git-note-file > small { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.cs-git-note-more { padding: 2px 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+/* What a project wants to run, word for word. The card scrolls and not the list, which would hide lines of a command without a sign. */
+.cs-git-programs { margin: 7px 0 0; padding: 6px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); list-style: none; }
+.cs-git-programs > li + li { margin-top: 6px; }
+.cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
+.cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-programs code > span { display: inline-block; max-width: 100%; word-break: break-all; }
+.cs-git-programs mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font: 400 11px/1.4 var(--cs-mono-font); }
+.cs-git-programs-file { display: flex; gap: 5px; color: var(--cs-text); font-size: var(--cs-ui-small); line-height: 1.5; overflow-wrap: anywhere; }
+.cs-git-programs-file > svg { flex: none; margin-top: 2px; color: var(--cs-muted); }
+.cs-git-programs-file > span { min-width: 0; }
+/* One line about something that is settled, and the way back to it. */
+.cs-git-note.is-quiet { padding: 0 2px; }
+.cs-git-note.is-quiet > .cs-git-note-head { align-items: center; }
+.cs-git-note.is-quiet > .cs-git-note-head > svg { margin: 0; }
+.cs-git-note.is-quiet .cs-git-note-text { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-git-note.is-quiet .cs-btn { flex: none; background: var(--cs-raise-3); }
+.cs-git-note-place { display: flex; align-items: center; gap: 4px; margin-top: 1px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
+.cs-git-note-place > svg { flex: none; }
+.cs-git-note[data-git-programs] .cs-git-note-detail,
+.cs-git-note[data-git-programs] .cs-git-note-actions { margin-left: 0; }
+.cs-git-programs + .cs-git-note-detail { margin-top: 7px; }
+/* The answers stay in sight when the card is longer than its place. */
+.cs-git-notes > [data-git-programs] { overflow: clip; }
+.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
+.cs-git-note-actions > .cs-btn { height: auto; min-height: 28px; max-width: 100%; padding-block: 3px; line-height: 1.3; text-align: left; white-space: normal; }
 
 .cs-git-commit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 10px 10px; }
 
@@ -2345,7 +2422,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Lists ---------------------------------------------------------------------------------------------------------- */
 
-.cs-git-lists { flex: 1; scroll-padding: calc(var(--cs-row) + 6px) 0 8px; }
+.cs-git-lists { flex: 1; min-height: 96px; scroll-padding: calc(var(--cs-row) + 6px) 0 8px; }
 .cs-git-section { border-top: 1px solid var(--cs-line); }
 .cs-git-section-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; padding-right: 8px; background: var(--cs-isle); }
 .cs-git-section-bar > .cs-section-head { flex: 1; min-width: 0; }
@@ -2718,6 +2795,11 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff .cs-peek-part { border-radius: 2px; background: color-mix(in srgb, var(--cs-diff-new) 24%, transparent); }
 .cs-diff :is(.cs-diff-del .cs-diff-part),
 .cs-diff :is(.cs-diff-old .cs-peek-part) { background: color-mix(in srgb, var(--cs-diff-old) 21%, transparent); }
+/* Without the colours the signs behind the numbers stay, and the parts that differ are underlined. */
+@media (forced-colors: active) {
+    .code-studio .cs-diff-part,
+.code-studio .cs-peek-part { text-decoration: underline 2px; text-underline-offset: 2px; }
+}
 
 /* No line of this side stands here. The band goes on under the numbers, which let it through there. */
 .cs-diff-gap {
@@ -3806,6 +3888,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     .cs-conflict-ways > [aria-disabled="true"] { display: none; }
 }
 
+/* The system takes the colours of areas away, and with them these signs. */
+@media (forced-colors: active) {
+    .cs-gutter-bar .cs-gutter-sign[data-sign="change"]:not([data-cs-tone="del"], [data-kind~="staged"]),
+    .cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"]::before { background: CanvasText; forced-color-adjust: none; }
+}
+
 /* ui/css/code-studio-chrome.css */
 /* Code Studio: tab strip and tab picker, breadcrumbs, status bar. */
 
@@ -4211,6 +4299,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 .desktop-body .cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-ask-list > li { padding: 2px 12px; overflow: hidden; color: var(--cs-text); text-overflow: ellipsis; white-space: nowrap; }
+.cs-ask-list > li > code { margin-right: 5px; color: var(--cs-soft); font: 400 12px/1 var(--cs-mono-font); }
 .cs-ask-list.is-prose > li { white-space: normal; }
 .cs-ask .cs-modal-actions { flex-flow: row wrap; flex: none; }
 
@@ -4515,7 +4604,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     white-space: pre-wrap;
 }
 
-.cs-agent-message.agent { display: flex; flex-direction: column; gap: 11px; }
+/* A turn out of sight is not laid out; its height is a guess until it was there once, see updateAuraTurn(). What it paints ends at
+   its edge, so the edge lies outside of the focus rings and of the buttons that reach over the text. A browser that does not keep
+   the place by itself while guesses become heights lays out everything. */
+.cs-agent-message.agent { display: flex; flex-direction: column; gap: 11px; max-width: none; margin: -4px -8px; padding: 4px 8px; }
+@supports (overflow-anchor: auto) { .cs-agent-message.agent:not(.is-near) { content-visibility: auto; } }
 .cs-agent-message.agent:empty { display: none; }
 .cs-aura-icon { display: inline-grid; flex: none; place-items: center; width: 14px; height: 1.5em; }
 
@@ -4602,7 +4695,19 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* ---- What Aura writes ---- */
 .cs-md { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-.cs-md.is-plain { display: block; white-space: pre-wrap; }
+.cs-md-plain { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* A sign that nobody sees. The point is not part of the text, so it does not look like one of its letters. */
+.cs-sign { display: inline-block; min-width: 1ch; margin: 0 1px; border-radius: 2px; background: var(--cs-warning-soft); color: var(--cs-warning); cursor: help; font-weight: 700; text-align: center; text-decoration: none; }
+@media (forced-colors: active) { .cs-sign { border: 1px solid; } }
+
+/* A long text comes in slices. One that ends in the middle of a line says so. */
+.cs-long-more { display: flex; margin-top: 6px; font-family: var(--cs-ui-font); }
+.cs-long-more[hidden] { display: none; }
+:where(.cs-md-plain):not(._):not(_) > div,
+:is(.cs-code code) > div { content-visibility: auto; contain-intrinsic-block-size: auto 900px; }
+:is(.cs-md-plain, .cs-code code) > div.is-cut::after { color: var(--cs-muted); content: " \21a9"; }
+.cs-code code > div { overflow-wrap: anywhere; white-space: pre-wrap; }
 .cs-md-block { min-width: 0; }
 .cs-md-block > * { margin: 0; }
 .cs-md-block > * + * { margin-top: 8px; }
@@ -4657,6 +4762,14 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 .cs-code-head > .cs-row-label { margin-left: 5px; }
 
+.cs-code-signs { display: flex; gap: 6px; margin: 0; padding: 5px 10px; border-bottom: 1px solid var(--cs-line); background: var(--cs-warning-soft); color: var(--cs-text); font-size: var(--cs-ui-small); }
+.cs-code-signs[hidden] { display: none; }
+.cs-code-signs > svg { flex: none; margin-top: 2px; color: var(--cs-warning); }
+.cs-sign-popover { width: min(340px, calc(100vw - 16px)); }
+.cs-sign-popover p { margin: 0; padding: 9px 12px 0; color: var(--cs-soft); }
+.cs-sign-popover p:first-of-type { color: var(--cs-text); }
+.cs-sign-popover .cs-popover-foot { margin-top: 10px; }
+
 .cs-code pre {
     margin: 0;
     padding: 9px 11px;
@@ -4697,16 +4810,23 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-aura-end small:empty { display: none; }
 .cs-aura-end-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .cs-aura-end[data-cs-tone="danger"] > .cs-aura-icon { color: var(--cs-danger); }
-.cs-aura-end[data-cs-tone="danger"] p { flex-basis: calc(100% - 22px); }
-.cs-aura-end[data-cs-tone="danger"] > .cs-btn,
-.cs-aura-end[data-cs-tone="danger"] > .cs-aura-end-actions { margin-left: 22px; }
+.cs-aura-end:not([data-cs-tone="muted"]) p { flex-basis: calc(100% - 22px); }
+.cs-aura-end:not([data-cs-tone="muted"]) > .cs-btn,
+.cs-aura-end:not([data-cs-tone="muted"]) > .cs-aura-end-actions { margin-left: 22px; }
 .cs-aura-end[data-cs-tone="muted"] { align-items: center; color: var(--cs-soft); }
 .cs-aura-end[data-cs-tone="muted"] p { flex-basis: 110px; }
 
 /* ---- A question ---- */
 .cs-aura-question { display: grid; gap: 4px; padding: 4px; }
 .cs-aura-question p { margin: 0; }
-.cs-aura-question-text { padding: 6px 8px 4px; font-weight: 500; }
+.cs-aura-question-head { padding: 6px 8px 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-aura-question-text { padding: 4px 8px; font-weight: 500; }
+.cs-aura-options { display: grid; gap: 4px; }
+.cs-aura-option-sends { padding: 3px 8px 4px 10px; color: var(--cs-soft); font-size: var(--cs-ui-small); overflow-wrap: anywhere; }
+.cs-aura-option-sends > span:last-child { color: var(--cs-text); }
+.cs-aura-option-sends .cs-md-plain { display: inline; }
+.cs-aura-option-sends .cs-md-plain:has(> div) { display: block; }
+.cs-aura-question :is(.cs-aura-option, .cs-aura-question-head, .cs-row, form)[hidden] { display: none; }
 .cs-aura-question .cs-row { width: 100%; height: auto; min-height: var(--cs-row); padding-block: 5px; background: var(--cs-raise-2); white-space: normal; }
 .cs-aura-question .cs-row:hover:not(:disabled) { background: var(--cs-raise-3); }
 .cs-aura-question .cs-row-label { overflow: visible; }
@@ -5033,7 +5153,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .code-studio .cs-editor .cm-editor .cm-scroller .cm-gutters .cm-gutterElement.cs-inline-old { background: linear-gradient(var(--cs-del-soft), var(--cs-del-soft)) var(--cs-isle); }
 .code-studio .cs-editor .cm-gutters .cm-gutterElement.cs-inline-new { background: linear-gradient(var(--cs-add-soft), var(--cs-add-soft)) var(--cs-isle); }
 .code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-inline-old { color: var(--cs-muted); }
-.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-inline-new::before { content: "+"; color: var(--cs-add); font-weight: 600; }
+/* The signs stand where a comparison has them, behind the numbers: nobody has to see red and green for it. */
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement:is(.cs-inline-old, .cs-inline-new)::before { display: block; font-weight: 600; text-align: center; }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-old::before { content: "\2212"; color: var(--cs-del); }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-new::before { content: "+"; color: var(--cs-add); }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-old > * { display: none; }
 .cs-inline-row,
 .cs-inline-old { --cs-syn-comment: var(--cs-soft); }
 .cs-inline-part {
@@ -5048,6 +5172,20 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-inline-row .cs-inline-part { background: color-mix(in srgb, var(--cs-add) 26%, transparent); }
 .cs-inline-old .cs-inline-part { background: color-mix(in srgb, var(--cs-del) 21%, transparent); }
 
+/* A line that goes on beyond the right edge (edge-marks.js). The host stays at the left edge when long lines are moved sideways. */
+.cs-edges { position: sticky; left: 0; z-index: 4; flex: none; width: 0; height: 0; }
+.cs-edge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    background: linear-gradient(to right, transparent, var(--cs-raise-3) 45%);
+    color: var(--cs-text);
+    cursor: pointer;
+}
+
 /* A file that is not in front has something to decide. */
 .cs-tab.has-inline .cs-tab-sign { position: relative; }
 .cs-tab.has-inline .cs-tab-sign::after { content: ""; position: absolute; right: -2px; bottom: -1px; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-ai); box-shadow: 0 0 0 2px var(--cs-canvas); }
@@ -5058,6 +5196,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-inline-card[data-room="narrow"][data-wish] .cs-inline-again { display: none; }
 .cs-inline-card[data-room="narrow"] .cs-inline-foot { flex-wrap: wrap; row-gap: 4px; }
 .cs-inline-card[data-room="narrow"] .cs-inline-say { flex-wrap: wrap; }
+.cs-inline-card[data-room="narrow"] .cs-inline-actions { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 .cs-inline-card[data-room="narrow"] .cs-inline-text { flex-basis: 100%; }
 
 /* ---- Suggestions while typing -------------------------------------------------------------------------------------- */
@@ -5156,6 +5295,13 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-inline-card[data-phase="waiting"] .cs-inline-sign,
     .cs-float { animation: none; }
 }
+/* The colours of the system know no red and no green: the signs stay, and the parts that differ are underlined. */
+@media (forced-colors: active) {
+    .cs-inline-row { margin-left: -4px; border-left: 4px double CanvasText; }
+    .cs-inline-part { text-decoration: underline 2px; text-underline-offset: 2px; }
+    .cs-ghost { color: GrayText; }
+    .cs-edge { background: Canvas; }
+}
 .desktop-body[data-animations="false"] :is(.cs-inline-card[data-phase="waiting"] .cs-inline-sign),
 .desktop-body[data-animations="false"] :where(.cs-status-ai-work > .cs-status-icon):not(._):not(._):not(._),
 .desktop-body[data-animations="false"] :where(.cs-float):not(._):not(._):not(._) { animation: none; }
@@ -5178,7 +5324,10 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-changes-file { position: relative; border-top: 1px solid var(--cs-line); }
 .cs-changes-file > .cs-row { height: max(28px, var(--cs-row)); padding: 0 10px; border-radius: 0; }
 .cs-changes-badge { display: inline-grid; flex: none; }
-.cs-changes-name { flex: 0 1 auto; min-width: 40px; overflow: hidden; color: var(--cs-text); line-height: 1.45; text-overflow: ellipsis; }
+.cs-changes-name { display: flex; flex: 0 1 auto; gap: 6px; min-width: 40px; overflow: hidden; color: var(--cs-text); line-height: 1.45; }
+.cs-changes-name > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-changes-name > small { flex: 0 2 auto; min-width: 24px; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); text-overflow: ellipsis; }
+.cs-changes-name > small:empty { display: none; }
 .cs-changes-state { flex: 0 3 auto; min-width: 0; overflow: hidden; font-size: var(--cs-ui-small); line-height: 1.45; text-overflow: ellipsis; }
 .cs-changes-file .cs-git-numbers { margin-left: auto; }
 .cs-changes-file[data-state="deleted"] .cs-changes-name { color: var(--cs-soft); text-decoration: line-through; }
@@ -5201,7 +5350,9 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-changes-notes > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-changes-notes > p > span { flex: 1 1 160px; min-width: 0; }
 .cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning); }
-.cs-changes-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
+.cs-changes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
+.cs-changes-why { flex: 1 1 100px; min-width: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-changes-why:empty { display: none; }
 .cs-changes-notes + .cs-changes-actions:not([hidden]) { margin-top: 0; }
 .cs-changes :is(.cs-changes-files, .cs-changes-more, .cs-changes-notes, .cs-changes-actions, .cs-btn, .cs-iconbtn, small, .cs-git-numbers)[hidden] { display: none; }
 

@@ -408,6 +408,7 @@
         const { workspaceId } = target;
         const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
         const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
+        const written = [];
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
         runWithInstance(target, () => {
             updateProjectReplaceControls();
@@ -430,6 +431,7 @@
                     report.names.push(file.path);
                     report.undo.push(outcome.undo);
                     if (outcome.status === 'buffer') report.buffers += 1;
+                    else written.push(file.path);
                 } else {
                     if (outcome.status === 'stale') report.stale += 1;
                     report.skipped.push(outcome.message);
@@ -438,6 +440,8 @@
         } finally {
             target.projectReplaceBusy = false;
         }
+        // A tab that was opened meanwhile shows the new text, too, and so do the other windows.
+        filesChangedOnDisk(written, { workspaceId });
         if (!isLiveInstance(target)) return null;
         if (!here()) {
             runWithInstance(target, () => stopProjectReplace(report, files.length, workspaceId));
@@ -478,13 +482,6 @@
         } catch (err) {
             return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
         }
-        // The language servers re-read the closed file the replace just wrote.
-        if (here()) {
-            runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
-            codeTaskFilesChanged(target.workspaceId, [file.path]);
-        }
-        const late = here() ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
-        if (late) await reloadCleanTabFromDisk(target, late);
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
 

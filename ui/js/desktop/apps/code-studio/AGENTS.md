@@ -29,15 +29,16 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `commands.js`, `command-words.js`, `shortcut-keys.js`, `shortcuts.js`, `shortcut-sheet.js` - Command registry and menus, other
   words for commands, key model, key handling and the overview of all shortcuts with its search.
 - `palette-model.js`, `command-palette-sources.js`, `command-palette.js` - Ranking and prefixes without DOM, what the command
-  search finds, and its window. `project-index-model.js` and `project-index.js` own the list of files and the search for symbols
-  in the project.
+  search finds, and its window. `palette-query-model.js` reads what was typed and merges late results. `project-index.js` owns the
+  list of files and `project-index-model.js` the search for symbols.
 - `row-list.js`, `undo-notice.js`, `undo-model.js` - Long lists, notices, the way back after discarding, deleting and replacing.
 - `documents.js` - Files in the tabs: open, restore, save queue, close, rename. `document-model.js` has the rules without DOM,
   `document-files.js` reads, saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be read or
   saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and `tab-restore.js` brings
   the tabs back.
-- `drafts.js`, `drafts-model.js`, `drafts-settings.js` - Copies of unsaved text in the browser, their rules without DOM, and
-  their rows in the settings. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
+- `drafts.js`, `drafts-store.js`, `drafts-model.js`, `drafts-settings.js` - Copies of unsaved text in the browser, where they lie, their rules
+  without DOM, and their rows in the settings. `sealing.js` and `seal-model.js` have the key and lock them, `sealed-values.js` and
+  `session-names-model.js` do so with small values that name files. `closing.js` asks and waits before text goes, `tab-follow.js` moves and closes tabs when files
   move, go or are replaced, `desktop-files.js` opens files that come from the desktop.
 - `container-start-model.js`, `container-start.js` - What the server says about the container and what follows from it;
   the one start for all windows, requests and connections that wait for it, its question and its notes.
@@ -63,8 +64,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
   `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
   the name field, the filter, dragging, the menus, and the strip for work on many files.
-- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete, download;
-  what arrives in a folder and the question about taken names; moving; their rules without DOM; files from the computer.
+- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-copies.js`, `tree-clipboard.js`, `file-move-model.js`,
+  `file-uploads.js` - New, rename, delete, download; what arrives in a folder and the question about taken names; moving; copying
+  and its way back; cut, copy, paste; their rules without DOM; files from the computer.
 - `outline.js`, `timeline.js`, `timeline-model.js`, `timeline-versions.js` - Symbols of the open file; its commits and versions in
   one list; reading, comparing, restoring and deleting versions, their commands and the settings of the local history.
 - `kept-text.js` - The one place that says why the local history kept no copy (`keptReasonText(reason)` for
@@ -82,7 +84,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   the list of each workspace, shared by view and start page; the view with its chips, filter and commands.
 - `git.js` - Source control view: frame, notes and locks; its head comment names the duty of every `git-*.js` part.
   `git-repository.js` owns the state, the repositories and the one way to change something (`gitMutation`), `git-model.js` the
-  rules without DOM.
+  rules without DOM. `git-note-files.js` writes the messages that name files, `git-programs.js` asks about programs of a repository.
+- `git-operation-model.js`, `git-operation-start.js`, `git-operations.js` - Merge, rebase, cherry-pick and revert: rules without
+  DOM; the question before and the sentence after; going on, leaving a commit out, giving up.
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
   rules without DOM, HEAD and index of an open file, the bars, the old lines, and staging one change.
 - `git-blame.js`, `blame-line.js` - Who wrote a line: the gutter, the text behind the line of the caret, the card.
@@ -103,22 +107,20 @@ shared parts, then each feature with its model before its consumers, and `app.js
   paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
   `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit.
 - `git-amend.js`, `git-tags.js`, `git-remotes.js` - Correcting or undoing the last commit; tags; servers, and the list dialog both use.
-- `aura-model.js`, `aura-context-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
-  `aura-composer.js`, `aura-mention.js`, `aura-suggestion.js`, `aura-conversations.js`, `aura-session.js`, `aura-view.js` - The chat with
-  Aura: events to a turn, limits of what goes along, connection, safe text and code blocks, questions, the drawn conversation, chips,
-  field with drafts and ready-made tasks, the list behind "@", code to take over, conversations, sending and stopping, the view.
+- `aura-*.js` - The chat with Aura; each head comment says for what. Without DOM: `aura-model.js` (events to a turn), `aura-text-model.js`
+  (what is shown of a text, and its limits), `aura-history-model.js` (what the server and what this page knows), `aura-context-model.js`
+  (what goes along). `aura-log.js` draws the conversation, `aura-session.js` sends and stops, `aura-elsewhere.js` hears other pages.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
-  limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
+  limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` has the event
+  `files-changed` and hears what others write to the disk.
 - `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
-  through it before somebody agrees to it.
+  through it before somebody agrees to it. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
   `container-update*.js` - Read `RUNS.md`.
-- `inline-edit-model.js`, `inline-edit.js`, `inline-edit-card.js` - Changing code in place: steps without DOM, the work, the card.
-- `ghost-model.js`, `editor-ghost.js`, `ghost-status.js` - Suggestions while typing: rules and pace without DOM, the grey text and its keys,
-  the status item and its popover. `floating-bar.js` is a bar in the code, `selection-bar.js` with its model what Aura does with a selection.
-- `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js` - Read `REVIEW.md`.
+- `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js`, `inline-edit*.js`, `ghost-*.js`,
+  `editor-ghost.js`, `selection-bar*.js`, `floating-bar.js` - Read `REVIEW.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Problems without DOM, with their marks, as a list; what tools printed.
-- `symbols-model.js`, `symbols.js` - The one list of symbols of a file: `symbolsOfTab(tab)`, from the server or from the scan.
+- `symbols-model.js`, `line-scan-model.js`, `symbols.js` - The one list of symbols of a file, from the server or from the scan.
 - `lsp.js` - Language server sessions: connect, restart, idle, `lspClientState`, `lspSupports`, `lspRequest`.
   - `lsp-protocol.js`, `lsp-config.js` - Languages, paths and addresses; what a server is told when it starts, and its settings.
   - `lsp-transport.js`, `lsp-workspace.js` - Messages and the requests of a server; the client for files and saves, changes on the disk.
@@ -168,7 +170,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 ### Unsaved text
 
 What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_test.go` and `ui/code_studio_drafts_browser_test.go`
-(one test for each way in which it once did), and `drafts-model.test.cjs`.
+(one test for each way in which it once did), `ui/code_studio_sealed_browser_test.go`, and `{drafts,seal,session-names}-model.test.cjs`.
 
 - Whoever asks first and waits afterwards compares again after the wait. `textMayGo(target, which, options)` in `closing.js` does
   it for every way out (tab, tabs, window, workspace): it waits for `tabWork(tab)` (saves, format, rename), says so after 300 ms,
@@ -179,29 +181,35 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
   the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
 - Only `applyTabChanges()` in `tab-doc.js` changes the text of a tab, so marks, draft and auto save follow, on screen or not.
-- Drafts (`drafts.js`): every unsaved tab, commit message and message to Aura, also the one that waits while a commit is corrected, has a copy in
-  the IndexedDB `aurago.codeStudio.drafts`: one second after the last key, every five seconds while somebody types on, and when the
-  page is hidden or left. The database can lose what it has not confirmed by then, so that also goes into `localStorage`, from where
-  `listDrafts()` takes it. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
+- Nothing that somebody typed lies readable in the browser, and names of files, projects and commands only where there can be no key. The key comes from
+  `GET /api/code-studio/drafts/key` after signing in and stays in the memory of the page. A new thing to remember goes through
+  `sealedValue()`; ids, sizes and switches may stay readable. `TestCodeStudioKeptTextIsLockedBrowser` reads everything that lies there.
+  - No key (`sealTrouble()`: plain http, no vault, signed out): text lives as long as the page, the settings say why, and the browser asks
+    before the page goes. Over http and without a vault names are stored readable beside the locked note (`<name>.readable`), or no tab would come back
+    after a reload. With the key both are put together and the readable one goes.
+  - WebCrypto answers too late for a page that is being left: `sealNow()` writes with bytes made beforehand, each used once.
+- Drafts (`drafts.js`): every unsaved tab, commit message and message to Aura, also the one that waits while a commit is corrected, has a
+  locked copy in the IndexedDB `aurago.codeStudio.drafts`, one second after the last key, every five seconds while somebody types on, and
+  when the page is hidden or left. What the database has not confirmed by then also goes into `localStorage`, from where `listDrafts()`
+  takes it. A copy is text, time and the `sha` it is based on, no undo steps.
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
     screen is never trimmed. Files that hold secrets (`sensitive-model.js`) get none; keep the manual and the hint in the settings true.
-  - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. When the file on disk has another `sha`
-    the usual conflict notice shows it, now with "Compare".
+  - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. Another `sha` on disk is the usual conflict.
   - Each page (tab of the browser) writes copies of its own. Before it takes, replaces or deletes one of another page it asks over a
     `BroadcastChannel` whether the text is on screen there. Of texts nobody shows, the one of this page comes back, else the
     last typed one.
-  - They stay in this browser when somebody signs out. The settings have a switch, the number and size, and "Delete all drafts".
-  - Only pages with AuraGo's origin can read them. Generated apps, widgets, previews and players run in a sandbox without
-    `allow-same-origin` or on another port. Keep it that way: a frame with foreign code and this origin could read every draft.
-  - Without a storage everything works; `draftStore.trouble` and one line in the settings say so.
+  - What this key does not open is ignored, goes after its 30 days, and is counted in the settings, which have a switch and "Delete all drafts".
+  - Only pages with AuraGo's origin get the key. A frame with foreign code runs without `allow-same-origin` or on another port, always.
 - A file with two looks (`viewer-source.js`, `beside.js`) keeps its text as well. `openAsPicture()` asks with `textMayGo()`, `openAsText()` reads
   a file only when the tab has no text yet. An SVG with a draft comes back as text (`readWithDraft`). The page beside a text holds nothing of its
   own: it goes without a question, stays while the text stays, and a file has one at most. Verify
   `ui/code_studio_views_keep_text_browser_test.go`.
-- Whoever writes a file past its tab says so: a part of the page with `lookAgainEverywhere(workspaceId, paths)`, news from outside with
-  `filesChangedOnDisk(paths, { gone })`. Both end in the event `files-changed` (`{ paths, gone }`, no `paths` = many), which every window
-  on the workspace gets once; tabs, tree, search, tasks, index, Git and language servers each listen for themselves. One change is read
-  once for all windows. Only `file-watch.js` listens to the events of the server. Verify `TestCodeStudioFilesWrittenElsewhereBrowser`.
+- Whoever lets the server write files calls `filesChangedOnDisk(paths, { gone, followed, head })` once for the whole action, and
+  nothing else. Every window on the workspace gets the event `files-changed` (no `paths` = many, `followed` = the page has moved
+  along, `head` = other commits may be checked out); tabs, tree, search, tasks, projects, index, Git and language servers each
+  listen for themselves, so nothing is asked twice. Only `file-watch.js` listens to the events of the server. Verify
+  `TestCodeStudioOneRequestForAChangeBrowser` (it counts the requests of each action) and
+  `TestCodeStudioFilesWrittenElsewhereBrowser`.
 - Files that come from the desktop belong to this computer. The desktop asks `showsThisComputer(windowId)` before it takes a
   window for a file. A window with an SSH folder hands a dropped file on, another or a new window opens it (`desktop-files.js`).
   In a window that starts, files keep their order and wait for `tabsKnown`, not for the text of every tab (`desktop-files.test.cjs`).
@@ -242,11 +250,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `:` line, none for everything. The prefix is part of the text; chips and shortcuts only set it. Late results never move
   the chosen row or a row above it (`mergeGroups`); a new letter sorts anew. An empty result names the next step.
 - Ranking lives in `palette-model.js` (pure). Before changing a weight add the input and the expected first hit to
-  `palette-model.test.cjs`; 20,000 files stay below 50 ms per key.
-- `project-index.js` keeps one list of files per workspace, shared by its windows: one script through
-  `POST /api/code-studio/exec` (`indexScript`, POSIX sh, works without Git), or the folders through `GET /files` where
-  no command may run. `projectFiles()` hands it out. A cut-off list says so in the palette. Test fixtures recognise the
-  script by `codeStudioIndexMarker` and do not count it as a command somebody ran.
+  `palette-model.test.cjs`. From 10,000 files on `searchLongList()` works in slices; until the answer is there the old rows stay, and
+  Enter counts for what arrives (`palette.enter`).
+- `project-index.js` keeps one list of files per workspace, shared by its windows, from `GET /files/list` (also on a read-only
+  desktop). The answer comes in lines: the first list can be searched while it grows, a later one takes its place when it is whole.
+  Whoever goes through all names does it in slices (`workInPieces()`, `nameFinder()` of the tree) and once for each list, so 200,000
+  names hold up no frame. A list that is cut off or has unreadable folders says so in the palette. `projectFiles()` hands it out.
+- For a thing with a route nobody runs a shell command. `POST /exec` is left where a program of the project runs or no route exists:
+  formatters (`format.js`), checks (`problems.js`), and the files that differ between two branches (`lsp-workspace.js`).
 - The command palette captures its originating window and uses `CodeStudioApp.command(name, args, windowId)`; never dispatch
   synthetic keys or click hidden buttons from the palette. Palette and shortcut overlays close with their owner; closing another
   window must leave them intact. Dialogs trap keyboard focus and restore it on close.
@@ -295,12 +306,12 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ### Workspace, session and start
 
-- `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its tabs, split, docks, open folders and recent files
-  (`session-model.js`, no DOM; `session.js`). Each tab of the browser has its own copy in `sessionStorage`, which it reads first;
+- `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its docks, and the locked `...workspaceSessions.names` its tabs, split, open
+  folders and recent files (`session-model.js`, no DOM; `session.js`). Each tab of the browser has its own copy in `sessionStorage`, which it reads first;
   `localStorage` is what a new tab starts with. An own copy that cannot be written goes, or it would hide the newer one. After a
   reload each window has its workspace again (`aurago.codeStudio.windows`). A full storage is said once.
-  `aurago.codeStudio.state.v2` keeps what all share: code size, run entries, project names and the last docks, with which a new
-  workspace starts. `saveState()` leaves the stored session alone until the workspace is open and writes only its own changes.
+  `aurago.codeStudio.state.v2` keeps what all share: code size and the last docks, with which a new workspace starts; run entries and
+  project names are in the locked `aurago.codeStudio.projects`. `saveState()` leaves the stored session alone until the workspace is open and writes only its own changes.
 - Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so none
   writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the workspace: change
   them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Verify `session-pages.test.cjs`.
@@ -347,6 +358,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     question, which names unsaved text of that file in every window (`unsavedTexts`). What was replaced is named by the answer
     that replaced it. Folders are never merged. What was replaced or deleted comes back through the local history, a move
     through the way back.
+  - A copy is one request for each entry (`POST /file/copy`); the server makes it whole or not at all. The names in its answer that
+    are `missing`, `changed`, `skipped` or `left` are said. Undo deletes a copy only while size and time of every file in it are as
+    they were, else it stays and is named. The clipboard of the tree belongs to the page, not to the system, and is good for one
+    workspace. After pasting the new row has the focus. Verify `TestCodeStudioCopyFilesBrowser`.
   - Every action keeps `requestsOf(target)`: when the workspace changes in the middle it stops and says how far it came
     (`keepUndo` or `showNotice`). Reasons of a failure go through `errorText`, never as raw browser text.
   - `readTreeFolder` is the only reader of a listing (`treeCache`); the newest request of a folder wins. Changing
@@ -441,7 +456,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 - `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer lists only hold the rows near the window;
   an update keeps scroll position, focus and selection. All rows of a list have one height. Instead of an array it takes `{
-  length, at, indexOf }` for a list that never has all rows at once. A new element costs about 0.15 ms of style work on the whole
+  length, at, indexOf }` for a list that never has all rows at once. With `select` several rows can be chosen, with mouse, keyboard and
+  from the menu. A new element costs about 0.15 ms of style work on the whole
   desktop, so long lists use their elements again: `reuse` for rows that are all built alike (scrolling only changes their texts),
   `kind` for rows of different build (a row that leaves becomes the one of the same kind that comes in its place, as with every
   key in a filter). `inFlow` is how many rows a list may have before it leaves out what nobody sees: small for rows that change often.
@@ -496,7 +512,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   step of their own before the editors are built.
 - Verify `node --test ui/js/desktop/apps/code-studio/diff-model.test.cjs`, `TestCodeStudioDiffEditingBrowser`,
   `TestCodeStudioDiffActionsBrowser` and `TestCodeStudioDiffHistoryBrowser`.
-- Git status refreshes after startup and successful mutations, coalesced at 200 ms. Verify
+- Git status refreshes after startup and changes, coalesced at 200 ms. A wish that comes while a change runs is kept
+  (`review.missed`) and answered after it. Verify
   `TestDesktopCodeStudioDiffTabPreservesSource`, `TestDesktopCodeStudioLivePolicyAndDrafts`, `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
   `TestDesktopCodeStudioRenderCostAndWindowWidth`.
 - "One change" is an entry of `tabChanges(tab)` for the bars, the old lines, staging and comparisons. Compare texts with
@@ -507,6 +524,22 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   order mark and a missing last line break stay as in the index. Discarding a change is one edit that undo takes back; it never
   writes the file. HEAD and index come from `git-base.js`, which reads them again after each look at Git. Verify
   `change-model.test.cjs`, `change-git.test.cjs` (the second one asks a real Git) and `TestCodeStudioChangesBrowser`.
+- A merge, rebase, cherry-pick or revert begins with a sentence that says what will happen and to which commits, and the `hash` that
+  was meant; `POST /git/operation` does one commit in one request, so `review.course` holds what is still to come (100 at most) and
+  outlives conflicts. Going on with an own message is an ordinary commit. Giving up says what goes, and is refused while something
+  would go that nobody keeps. The way back afterwards is `git reset --keep`, written into the terminal and not run: there is no
+  route for it.
+- What Git refuses is a message with a way on: files that lie in the way (`git_would_overwrite`), marks of a conflict that would be
+  committed (`git_conflict_markers`, "as it is" sends `as_is`), a history that is cut off. `showGitError(err, { again, asIs, givesUp
+  })` is the one place for it; every refusal names its files as buttons. Verify `git-operation-model.test.cjs`,
+  `TestCodeStudioGitOperationsBrowser` and `TestCodeStudioGitRefusalsBrowser`.
+- Programs from the settings of a repository run for looking only after the user has seen the commands and allowed exactly these
+  (`programs_id`). A card in the Git view asks, a line stays after the answer. Its texts promise nothing about the content of a script,
+  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused. `kind: 'path'` is a
+  file with more settings and not a command; the permission holds for it whatever it will say.
+- `review.shut` says that Git shows nothing of a repository: `programs` (`programs_blocked`, the card is then the whole view), `bare` or
+  `elsewhere` (`git_files_elsewhere`). `state.gitIsRepo` is null then and nothing is listed, because an empty list would read as "no
+  changes"; `gitWhy()` gives the reason to every grey command.
 - Conflicts are read from their marks in the text, so undo, typing and a merge started in the terminal work alike. A choice is
   one edit; only "Mark as resolved" tells Git, and only without conflicts left. Verify
   `conflict-model.test.cjs` and `TestCodeStudioConflictsBrowser`.
@@ -531,10 +564,13 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   fails without a readable problem is not called clean and leads to the output. A check that ends after the window has left its
   workspace reports nothing. Verify `TestCodeStudioProblemsAndOutputBrowser` and `problems-model.test.cjs`.
 - Language server sockets: `lsp-status.js` maps every close code. After 4401 (signed out) and 4403 (not allowed) nothing connects
-  again by itself, after 1012 (new settings) once. The status bar shows the reason.
+  again by itself, after 1012 (new settings) once. While the container is away a server waits for it and never starts it; a click on
+  its status item does. The status bar shows the reason.
 - What nobody asked for (symbols, hints, numbers) never shows an error: when a server is missing, slow or fails, the scan goes
   on and what may be wrong disappears. What somebody asked for always answers: a jump, a list, or one sentence.
-  - Outline, crumbs, `@` and rows read `symbolsOfTab(tab)` and draw again on the event `symbols`; nobody asks the server alone.
+  - Who asks for symbols reads `symbolsOfTab(tab)`; what only stands there (outline, crumbs, rows) reads `shownSymbols(tab)`, null while a
+    long file is read in pieces, and draws again on the event `symbols`. A key reads its line again and no other. Verify
+    `TestCodeStudioPartsOfALongFileBrowser` and `line-scan-model.test.cjs`.
   - The rows for the numbers are reserved as soon as symbols are known and a server may come, so an answer never moves the
     text. At most two questions for references run at a time in all windows, only for lines on screen; two timeouts in a
     row pause them until something is saved.
@@ -551,39 +587,32 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ### Aura, AI and the preview
 
-- A conversation belongs to its workspace and is shared by the windows of the page (`aura-conversations.js`); the server keeps its words,
-  the session its id. It has one running turn: another window or page shows it, can stop it and starts none. Steps are not kept, so none
-  are shown after a reload. The number of a turn that a reload cut off lies in `aurago.codeStudio.aura.v1`, without words.
-- Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is there, and nothing is sent while a
-  turn runs. A turn in the mode `agent` needs a checkpoint first; it goes without one only when the user has said so (`unkept`). Unsaved
-  files are asked about before. Stop asks the server for the end and reads on, because the changes come last (`aura-stream.js`, which
-  alone knows the transport). A field that waits is a draft like the text of a tab (`drafts.js`, kind `aura`). Verify `TestCodeStudioAura*Browser`.
+- A conversation belongs to its workspace and is shared by the windows of the page; the server keeps its words, the session its id. What
+  becomes of a turn that both know is the table in `aura-history-model.js`. Steps are not kept, so none are shown after a reload.
+- One turn runs in a conversation: another page shows it, can stop it and starts none. Silence is no end: without a sign the turn says that
+  nobody knows and offers to look (`fateOf()`). Nothing is reset while a turn runs, and none starts while files are reset.
+- Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is there. A turn in the mode `agent`
+  needs a checkpoint first; it goes without one only when the user has said so (`unkept`). Unsaved files are asked about before. Stop reads
+  on, because the changes come last. What the server refused can be sent again, also after a reload. Verify `TestCodeStudioAura*Browser`.
 - What goes along is what the chips show: `collectAura()` makes both from one list, cuts texts to the limits of the server and leaves out
   what `holdsCredentials()`. Text of files goes into its own fields, never into the message. Verify `aura-context-model.test.cjs`.
-- The text of the model is untrusted: `aura-markdown.js` only takes tokens from markdown-it and builds every element from a fixed list,
-  never through `innerHTML`. Pictures stay text, links go through `linkTarget`, and a web link shows its address before it opens.
-  Finished blocks keep their elements while the rest streams in; the log follows the end only while the reader is there. A screen
-  reader hears `sayAura()` and nothing of the stream. Verify `aura-model.test.cjs` and `aura-markdown.test.cjs`.
+- The text of the model is untrusted: `aura-markdown.js` builds every element from a fixed list, never through `innerHTML`; pictures stay
+  text, links go through `linkTarget`. What a button sends or takes is what it shows; who takes hidden signs is asked first.
+- A part is drawn in `tryAura()`: what cannot be drawn becomes its text and stops nothing beside it. No task draws longer than
+  `AURA_TASK_MS`, above `LIMITS` a text waits behind "Show all of it", and reading one takes time linear to its length.
+- Turns out of sight are not laid out: draw through `keepAuraPlace()`, or the text jumps. A screen reader hears `sayAura()` and nothing of
+  the stream. Verify `aura-*.test.cjs` and `TestCodeStudioAura{BrokenParts,LargeAnswers,ReaderStays}Browser`.
 - Everything else goes through `aiRequest(kind, body, { signal, repo })`: the provider comes from the settings, and the request ends with
   its window or workspace. Text that `holdsCredentials()` never leaves the page, also not with a message to Aura. `aiState(feature)` says
-  whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps.
+  whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps. An answer
+  without its content (`isAnswer()`) is an error like one that cannot be read.
   `ai-model.test.cjs`, `sensitive-model.test.cjs` compare codes, limits and rules with the server's sources, `ai-api.test.cjs` what is sent.
 - What takes a while calls `beginAIWork({ kind, label, stop })` and `done()` in `finally`: it stands in the status bar and can be stopped
   there. Verify `TestCodeStudioRunningAIWorkBrowser`.
 - Text of a model changes a tab through `applyTabChanges()` as one undo step, and only where the text is still the one it was asked about
   (window, tab, path, revision, range). Else it stays copyable. A late reply cannot change messages, busy state or pending suggestions.
-- A change in place belongs to its tab (`tab.inlineEdit`), so it outlives tabs, splits and scrolling. `startInlineEdit(view, { from, to,
-  instruction, diagnostics, send })` begins one, `step()` in the model decides what follows. Typing in its range ends the attempt and keeps
-  the instruction. Nothing is in the file before it is taken. With `send` it returns `true` only when the task went off; `showInlineDiff()`
-  says in the status bar why it opened nothing. Words that were not sent wait in `tab.inlineDraft`. Verify `TestCodeStudioInlineEdit*Browser`.
-- A suggestion is drawn and never part of the text. `quiet()` says when nothing is asked, `createPacer()` owns every pause, trouble shows in
-  the status item only. An answer with signs that nobody sees (`hasHidden()`, the one list) is no suggestion; a proposal shows them as
-  points. `Tab`, `Escape` and Ctrl+Right belong to it while it is there and do what they did when it is not. Verify
-  `TestCodeStudioGhost*Browser`.
-- Problems, findings and answers become proposals through these two functions. The tests of the panel and of the reviews have stand-ins
-  for them; verify the real ones with `TestCodeStudioAura{Fixes,Answers}InEditorBrowser`.
-- `SELECTION_TASKS` is the one list for the bar, the menu on the text and the commands. The bar never covers the selection (`placeBar()`)
-  and never takes the keyboard. Verify `TestCodeStudioSelectionBar*Browser` and `TestCodeStudioFloatingBarsTouchBrowser`.
+- What a compiler, a program, a test, a file or a model wrote is data. It goes along as `diagnostics` or as an attachment, and the
+  instruction is a sentence of ours, at most with a number or a quoted path. Verify `TestCodeStudioForeignTextIsNoTaskBrowser`.
 - The preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from that frame, with origin
   `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and layouts change its size, never its
   address. Console messages of the page are untrusted text and reach Aura only as a draft. Verify `TestCodeStudioPreviewDevicesBrowser`,
@@ -610,5 +639,6 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Child DOX Index
 
-- `RUNS.md` - Terminals, runs, tests, ports and projects. `REVIEW.md` - Aura's changes, fixes, reviews, messages and pull requests.
+- `RUNS.md` - Terminals, runs, tests, ports and projects. `REVIEW.md` - Aura's changes, proposals in the editor, suggestions, fixes,
+  reviews, messages and pull requests.
   They lie here because their files do.

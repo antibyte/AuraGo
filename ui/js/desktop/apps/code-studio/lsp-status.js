@@ -31,6 +31,7 @@
             case 'start': return tr('codeStudio.lspStartFailed', 'It did not start');
             case 'settings': return tr('codeStudio.lspSettingsChanged', 'The settings were changed');
             case 'exited': return tr('codeStudio.lspExited', 'It has ended by itself');
+            case 'container': return tr('codeStudio.lspNoContainer', 'Waiting for the container');
             default: return '';
         }
     }
@@ -76,7 +77,7 @@
                 { binary: LSP_PROTOCOL.binaryForLanguage(language), host }));
         } else {
             if (remote) hints.push(tr('codeStudio.lspRemoteRunning', 'Runs on {{host}} over SSH', { host }));
-            if (!signedOut) hints.push(tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
+            if (!signedOut) hints.push(conn.cause === 'container' ? tr('codeStudio.lspContainerHint', 'Click to start the container') : tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
         }
         const failed = ['stopped', 'error', 'not-installed', 'too-many', 'disconnected'].includes(conn.state);
         return {

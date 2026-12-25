@@ -46,15 +46,22 @@
         notice.className = 'cs-notice cs-card';
         notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
             <span class="cs-notice-text"><span>${esc(text)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
-        (actions || []).forEach(action => {
+        const row = document.createElement('span');
+        row.className = 'cs-notice-actions';
+        const buttons = actions || [];
+        // Beside the text, or below it where they would leave it no room.
+        // In a narrow window a long text needs the whole width, like two buttons.
+        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 || (buttons.length && String(detail || '').length > 120) ? 'two' : buttons.length ? 'one' : '';
+        buttons.forEach(action => {
             const button = studioButton('cs-btn is-small', () => {
                 hideNotice();
                 if (state.workspaceId === workspaceId) action.run();
             });
             button.dataset.noticeAction = action.id || '';
             button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${esc(action.label)}</span>`;
-            notice.append(button);
+            row.append(button);
         });
+        if (buttons.length) notice.append(row);
         const close = studioButton('cs-iconbtn is-small', hideNotice);
         close.innerHTML = csIcon('close', 14);
         close.title = tr('codeStudio.closeNotice', 'Close message');
@@ -97,14 +104,24 @@
         return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
     }
 
+    // The same for an answer that counts paths and names the first of them: { count, paths }.
+    function countedNames({ count, paths }, most = 3) {
+        const shown = Math.min(most, paths.length);
+        const names = paths.slice(0, shown).map(path => baseName(path)).join(', ');
+        return count > shown ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(count - shown) }) : names;
+    }
+
+    // Does the local history take what is thrown away now? It can be switched off. Without a quick answer nothing is promised.
+    function historyKeeps(path) {
+        return Promise.race([apiClient.historyEnabled(path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
+    }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
         if (comesBack === 'none') return never;
         const probe = items.find(item => window.CodeStudioUndoModel.canComeBack(item)) || items[0];
-        // The history can be switched off. Without a quick answer nothing is promised.
-        const enabled = await Promise.race([apiClient.historyEnabled(probe.path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
-        if (!enabled) return never;
+        if (!await historyKeeps(probe.path)) return never;
         if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
         if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
@@ -167,20 +184,21 @@
             if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
             return runWithInstance(target, request);
         };
-        const { restored, changed, failed, left = [] } = await entry.bringBack(ask, entry.items);
-        if (!isLiveInstance(target)) return;
+        const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
+        // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
+        // had replaced there (again).
+        // A copy is taken away (removed). A text that was only changed in its tab (open) is no news.
+        const back = restored.filter(item => item.was);
+        filesChangedOnDisk([...restored.filter(item => !item.open && !item.removed).map(item => item.path), ...back.map(item => item.was)], {
+            gone: [...back.filter(item => !item.again).map(item => item.was), ...restored.filter(item => item.removed).map(item => item.path)],
+            followed: back.map(item => item.path), workspaceId: entry.workspaceId
+        });
+        if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
-            if (paths.length && here()) {
-                lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
-                lookAgainEverywhere(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
-                codeTaskFilesChanged(entry.workspaceId, paths);
-                if (entry.restored) entry.restored(paths);
-                refreshGitWorkspaceView();
-                scheduleGitRefresh();
-            }
+            if (paths.length && here() && entry.restored) entry.restored(paths);
             if (!left.length) {
-                showUndoResult({ restored, changed, failed });
+                showUndoResult({ restored, changed, failed, changedText });
                 return;
             }
             const count = left.length + paths.length + changed.length + failed.length;
@@ -191,9 +209,10 @@
         });
     }
 
-    function showUndoResult({ restored, changed, failed }) {
+    // changedText(names): another sentence about those that were changed.
+    function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
-        if (changed.length) lines.push(tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names: fileNames(changed) }));
+        if (changed.length) lines.push(changedText(fileNames(changed)));
         if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
         const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })

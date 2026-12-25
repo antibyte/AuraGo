@@ -34,7 +34,6 @@
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
         }
-        if (report.files > report.buffers) scheduleGitRefresh();
         renderTabs();
         renderWindowMenus();
         renderStatus();

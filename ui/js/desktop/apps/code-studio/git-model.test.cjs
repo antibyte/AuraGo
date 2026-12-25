@@ -80,17 +80,11 @@ test('the repository of a file is the innermost one', () => {
     assert.equal(G.workspacePath('', 'b.go'), '/workspace/b.go');
 });
 
-test('a waiting operation is read from the files of Git', () => {
-    assert.equal(G.runningOperation(['HEAD', 'MERGE_HEAD']), 'merge');
-    assert.equal(G.runningOperation(['rebase-merge', 'CHERRY_PICK_HEAD']), 'rebase', 'a rebase picks commits');
-    assert.equal(G.runningOperation(['CHERRY_PICK_HEAD']), 'cherry-pick');
-    assert.equal(G.runningOperation(['HEAD', 'ORIG_HEAD']), '');
-    assert.equal(G.preparedMessage("Merge branch 'x'\n\n# Conflicts:\n#\ta.go\n"), "Merge branch 'x'");
-});
-
 test('Commit says what it will do', () => {
     const change = (index, worktree) => ({ path: 'a', index, worktree });
     const plan = (list, operation) => json(G.commitPlan(G.changeGroups(list), operation || ''));
+    same(plan([change('M', ' ')], 'am'), { what: 'terminal', count: 0 });
+    same(plan([change('M', ' ')], 'bisect'), { what: 'staged', count: 1 });
     same(plan([]), { what: 'nothing', count: 0 });
     same(plan([change('M', ' '), change(' ', 'M')]), { what: 'staged', count: 1 });
     same(plan([change(' ', 'M'), change('?', '?')]), { what: 'all', count: 2, untracked: 1 });

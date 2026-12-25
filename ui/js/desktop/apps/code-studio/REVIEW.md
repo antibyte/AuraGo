@@ -1,4 +1,4 @@
-# Code Studio: Aura's changes, fixes, reviews, commit messages and pull requests
+# Code Studio: Aura's changes, proposals, suggestions, fixes, reviews, commit messages and pull requests
 
 Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: `internal/server/AGENTS.md` (Code Studio).
 
@@ -13,6 +13,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `review-model.js`, `review-marks.js`, `review-view.js` - The findings of a review at their lines, their card, their list.
 - `git-ai.js` - Asking Aura about a repository (`askAboutGit`), the wait and the trouble in one row, the commit message, starting a review.
   `pull-request.js` - The draft of a pull request, its tab and its section in the Git view.
+- `inline-edit-model.js`, `inline-edit.js`, `-card.js`, `-seen.js`, `-closed.js` - Changing code in place: steps without DOM, the work,
+  the card, what was looked at before it is taken, the way back with a tab that was closed.
+- `ghost-model.js`, `editor-ghost.js`, `ghost-status.js` - Suggestions while typing: rules and pace without DOM, the grey text and its keys,
+  the status item and its popover. `floating-bar.js` is a bar in the code, `selection-bar.js` with its model what Aura does with a selection.
 
 ## Contracts
 
@@ -24,26 +28,53 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - "Try again" is a new reset, never the old answer: what was written between the two attempts is asked for.
 - The server goes on when the connection to the window breaks, and it stops at the first file it cannot reach. The card therefore looks
   again and shows what the disk has. Every code for a file is a sentence in its row (`changedFileReason`).
-- Nothing is reset while a task runs in this workspace. The answer belongs to the workspace in which the reset began.
-- Verify `TestCodeStudioChangeCardBrowser`, `TestCodeStudioReset{,KeepsOwnWork,Answers}Browser` and `checkpoint-model.test.cjs`. The
+- Nothing is reset while a turn runs in this workspace, whoever started it, and none starts meanwhile. The button waits with the reason
+  beside it and comes back by itself; `agent_working` and `checkpoint_running` of the server say the same when the page did not know.
+  The answer belongs to the workspace in which the reset began.
+- A row names the folder when the name alone is not enough: hidden folders, and names that occur twice. So do the questions.
+- Verify `TestCodeStudioChangeCard{,Folders}Browser`, `TestCodeStudioReset{,KeepsOwnWork,Answers,ApartFromAura}Browser` and `checkpoint-model.test.cjs`. The
   backend of these tests repeats the rules of `internal/server/code_studio_checkpoint_*.go` in `ui/code_studio_changes_lab_test.go`.
+
+### In the editor
+
+- A change in place belongs to its tab (`tab.inlineEdit`) and outlives splits and scrolling. `startInlineEdit(view, { from, to, instruction,
+  diagnostics, send })` begins one, `step()` in the model decides what follows. Typing in its range ends the attempt and keeps the
+  instruction. With `send` it returns `true` only when the task went off; `showInlineDiff()` says why it opened nothing. A closed tab
+  keeps an open proposal for the way back. Verify `TestCodeStudio{InlineEdit*,OpenProposal}Browser`.
+- What is taken has been seen: `pressInlineTake()` goes to lines that were not in view, to the comparison for lines that are not drawn, and
+  asks when there are signs that nobody sees. Every way to take a proposal goes through it. `Tab` first shows the lines of a suggestion that
+  were not in view. Removed and new lines have "−" and "+", not only a colour. Verify `TestCodeStudio{InlineEdit,Ghost}IsSeenBrowser`.
+- A suggestion is drawn and never part of the text. `quiet()` says when nothing is asked, `createPacer()` owns every pause, trouble shows in
+  the status item only. An answer with signs that nobody sees (`hasHidden()`, the one list) is no suggestion; a proposal shows them as
+  points. `Tab`, `Escape` and Ctrl+Right belong to it while it is there and do what they did when it is not. Verify
+  `TestCodeStudioGhost*Browser`.
+- Problems, findings and answers become proposals through `startInlineEdit()` and `showInlineDiff()`. The tests of the panel and of the
+  reviews have stand-ins for them; verify the real ones with `TestCodeStudioAura{Fixes,Answers}InEditorBrowser`.
+- `SELECTION_TASKS` is the one list for the bar, the menu on the text and the commands. The bar never covers the selection (`placeBar()`)
+  and never takes the keyboard. Verify `TestCodeStudioSelectionBar*Browser` and `TestCodeStudioFloatingBarsTouchBrowser`.
 
 ### Fixing
 
 - A fix goes to the place in the editor (`startInlineEdit`) when there is one, and as a task to the panel otherwise. A click on one
   problem outside of a file only fills the field. No part needs a language server for it.
-- A task has the end of an output without colour codes and never text that `holdsCredentials()`.
-- `fixRun({ command, cwd, exitCode, output })` and `fixTest({ name, path, line, message, output })` return whether Aura has taken it.
-- Verify `TestCodeStudioFixWithAuraBrowser` and `fix-model.test.cjs`.
+- The task is a sentence of ours. The message, the end of an output without colour codes and the words of a finding go along as data, never
+  text that `holdsCredentials()`. `fixRun(run)` and `fixTest(test)` return whether Aura has taken it.
+- A finding is mended where it stands now: the file opens first, then its place is looked for. One that is gone or lost starts nothing.
+- Verify `TestCodeStudio{FixWithAura,ForeignTextIsNoTask,FindingOfAClosedFile}Browser` and `fix-model.test.cjs`.
 
 ### Reviews and proposals
 
-- Titles, details, messages and texts of a model are text (`textContent`, `value`), and nothing in them starts anything. A finding whose
-  path leads out of the repository is dropped. Commit, push and opening a page need a click each; only http and https pages open.
+- Titles, details, messages and texts of a model are text (`textContent`, `value`), and nothing in them starts anything. Signs that nobody
+  sees are points in a finding; a field gets its text without them and a note (`aiProposal()`). A finding whose path leads out of the
+  repository is dropped. Commit, push and opening a page need a click each; only http and https pages open, in the moment of the click.
 - Findings are marks of the source `review` (`setEditorMarks`) and move with the text. A file that was closed is searched for the text of
   the line (`relocate`); two equal lines are none. A finding says when its line has changed, was deleted or is not found.
 - A proposal goes into an empty commit field only. Otherwise it waits below the field, also when somebody typed meanwhile. It ends
-  with the next commit. A draft of a pull request belongs to workspace, repository and branch and is written anew only after a question.
-- An answer for another workspace, repository or branch is kept where it belongs or dropped, never shown where it does not.
+  with the next commit, and says when other lines are staged than Aura has read. A draft of a pull request belongs to workspace,
+  repository and branch and is written anew only after a question.
+- An answer for another workspace, repository or branch is kept where it belongs or dropped, never shown where it does not. A branch may
+  have another name on the server (`upstreamBranch()`); only a real switch while Aura was reading makes an answer foreign.
+- "Choose less" is no advice where nothing is selected: `errorInfo()` names the list or the base for each kind of question.
 - What stands between the lines takes its width from `keepCodeRoom(view)`, which leaves out gutters and minimap.
-- Verify `TestCodeStudioReview{,StaysText}Browser`, `TestCodeStudio{CommitProposal,PullRequest}Browser` and `review-model.test.cjs`.
+- Verify `TestCodeStudioReview{,StaysText}Browser`, `TestCodeStudio{CommitProposal,PullRequest}Browser`, `code_studio_ai_answers_browser_test.go`
+  and `review-model.test.cjs`.

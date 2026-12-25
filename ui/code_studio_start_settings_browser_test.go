@@ -15,7 +15,7 @@ const codeStudioStartFixture = `()=>{
 		tab:()=>csState().openTabs[csState().activeTabIndex],
 		run:(name,...args)=>CodeStudioApp.command(name,args,csState().windowId),
 		settings:()=>JSON.parse(localStorage.getItem('aurago.codeStudio.settings.v1')||'{}'),
-		sessions:()=>JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')||'{}')
+		sessions:()=>csKept.sessions()
 	};
 	return '';
 }`
@@ -179,12 +179,12 @@ func TestCodeStudioSessionTabsBrowser(t *testing.T) {
 		await csWait(()=>CodeStudioApp.instances.size===2&&[...CodeStudioApp.instances.values()].every(target=>target.booted),20000);
 		const second=[...CodeStudioApp.instances.values()].find(target=>target!==first);
 		await CodeStudioApp.openFile('/workspace/README.md',true,second.windowId);
-		await csWait(()=>csStart.sessions()['local#2']?.openTabs.join()==='/workspace/README.md',5000);
+		for(const end=Date.now()+5000;(await csStart.sessions())['local#2']?.openTabs.join()!=='/workspace/README.md';)if(Date.now()>end)return 'the tabs of the second window are not stored';
 		const recent=first.recentFiles[0];
-		if(csStart.sessions().local.openTabs.length!==count||first.openTabs.length!==count)return 'the first window lost tabs';
+		if((await csStart.sessions()).local.openTabs.length!==count||first.openTabs.length!==count)return 'the first window lost tabs';
 		if(recent!=='/workspace/README.md')return 'the recent files are not shared: '+recent;
 		codeStudioTest.closeWindow(second.windowId);await csWait(()=>CodeStudioApp.instances.size===1,5000);
-		return csStart.sessions().local.openTabs.length===count?'':'closing the second window took the tabs of the first';
+		return (await csStart.sessions()).local.openTabs.length===count?'':'closing the second window took the tabs of the first';
 	}`, files)
 	open()
 	check("after a reload the tabs of the window that stayed are there", `count=>csState().openTabs.length===count&&csStart.tab().path==='/workspace/many/f07.go'?'':csState().openTabs.length+' tabs, '+csStart.tab()?.path`, files)

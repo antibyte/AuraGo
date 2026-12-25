@@ -9,7 +9,7 @@
     const AURA_CONTEXT = window.CodeStudioAuraContextModel;
     const AURA_KINDS = ['file', 'range', 'symbol', 'problem', 'diff', 'output'];
     const AURA_CHIPS = {
-        file: { icon: 'file' }, selection: { icon: 'snippet' }, range: { icon: 'snippet' }, symbol: { icon: 'symbol' }, problem: { icon: 'warning' }, problems: { icon: 'warning' }, diff: { icon: 'diff' }, output: { icon: 'terminal' }
+        file: { icon: 'file' }, selection: { icon: 'snippet' }, range: { icon: 'snippet' }, symbol: { icon: 'symbol' }, problem: { icon: 'warning' }, problems: { icon: 'warning' }, diff: { icon: 'diff' }, output: { icon: 'terminal' }, names: { icon: 'files' }
     };
     const AURA_CHIP_REST_MS = 400;
     const AURA_NEW_FILES = 20; // files that Git does not know yet, each needs a request
@@ -22,7 +22,8 @@
 
     /* ---- What comes along by itself ---- */
 
-    // leftOut: { file: path, selection: 'path:from:to', problems: path }, what the user has taken out. It holds for this very thing.
+    // leftOut: { file: path, selection: 'path:from:to', problems: path, names: 'all' }, what the user has taken out. It holds for this
+    // very thing, and for the names of the open files until they are put back.
     // covered: the selected lines are among the attachments already, as with the tasks of the bar at the selection.
     function auraOwnParts(attachments) {
         const tab = activeTab();
@@ -32,6 +33,16 @@
         const problems = leftOut.problems === tab.path ? [] : auraProblems(tab, selection);
         const covered = !!selection && attachments.some(({ kind, path, from, to, text }) => kind === 'range' && text && path === tab.path && from <= selection.line && to >= selection.last);
         return { tab, selection: covered || (selection && leftOut.selection === selection.key) ? null : selection, covered, problems };
+    }
+
+    // The other files that are open: Aura looks there first. Of one with login data not even the name goes.
+    function auraOpenNames() {
+        const active = activeTab();
+        return state.aura.leftOut.names ? [] : state.openTabs.filter(tab => tab !== active && isSourceTab(tab) && !SENSITIVE_MODEL.isSensitivePath(tab.path)).map(tab => tab.path);
+    }
+
+    function auraNamesText(names) {
+        return names.length === 1 ? tr('codeStudio.auraNamesOne', 'Name of one more open file') : tr('codeStudio.auraNames', 'Names of the open files ({{count}})', { count: formatNumber(names.length) });
     }
 
     function auraSelection(tab) {
@@ -88,12 +99,14 @@
         const only = !!selection || covered; // the lines, not the whole file
         const fileText = tab && !only && !secret ? AURA_CONTEXT.firstBytes(content, ROOM.file) : '';
         const selected = selection && !secret ? AURA_CONTEXT.firstBytes(selection.text, ROOM.selection) : '';
+        const names = auraOpenNames();
         const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
         const own = problems.length ? [{ kind: 'problem', path: tab.path, from: selection ? selection.line : 0, to: selection ? selection.last : 0, label: auraProblemCount(problems), text: AURA_CONTEXT.problemText(problems), chip: 'problems' }] : [];
         const list = AURA_CONTEXT.prepare([...own, ...attachments.map(auraLiveText)], holdsCredentials);
         const chips = [
             ...(tab ? [{ key: 'file', text: fileText, state: secret ? 'secret' : fileText.length < content.length && !only ? 'cut' : '' }] : []),
             ...(selection ? [{ key: 'selection', text: selected, state: secret ? 'secret' : selected.length < selection.text.length ? 'cut' : '' }] : []),
+            ...(names.length ? [{ key: 'names', text: names.join('\n'), state: '' }] : []),
             ...list.map(({ item, state: mark, sent }) => ({ key: item.chip || auraItemKey(item), text: sent && sent.text || '', state: mark, sent }))
         ];
         // What Aura has seen only a part of cannot be replaced by her answer.
@@ -107,7 +120,7 @@
                 source: 'code-studio', workspace_id: agentWorkspaceId(),
                 current_file: tab ? tab.path : '', current_language: tab ? tab.language : '', current_content: fileText,
                 cursor_line: cursor.line, cursor_column: cursor.column, selected_text: selected,
-                open_files: tab ? state.openTabs.filter(isSourceTab).map(item => item.path) : [],
+                open_files: [...(tab && !SENSITIVE_MODEL.isSensitivePath(tab.path) ? [tab.path] : []), ...names],
                 ...(list.some(item => item.sent) && { attachments: list.filter(item => item.sent).map(item => item.sent) })
             }
         };
@@ -125,6 +138,8 @@
         if (tab) items.push({ key: 'file', badge: tab.path, text: baseName(tab.path), title: tab.path, secret: SENSITIVE_MODEL.isSensitivePath(tab.path) });
         if (selection) items.push({ key: 'selection', text: selection.line ? auraLines(selection.line, selection.last) : tr('codeStudio.auraSelection', 'Selection'), title: tr('codeStudio.auraOnlySelection', 'Only the selected lines go along.') });
         if (problems.length) items.push({ key: 'problems', text: auraProblemCount(problems), tone: problems.some(problem => problem.severity === 'error') ? 'danger' : 'warning' });
+        const names = auraOpenNames();
+        if (names.length) items.push({ key: 'names', text: auraNamesText(names), title: names.map(searchResultLabel).join('\n') });
         attachments.forEach(item => items.push({
             key: auraItemKey(item), icon: AURA_CHIPS[item.kind].icon, badge: item.kind === 'file' ? item.path : '', text: auraItemName(item), title: item.path || item.label || '', item,
             secret: item.secret || (!!item.path && SENSITIVE_MODEL.isSensitivePath(item.path))
@@ -144,7 +159,7 @@
         const waits = state.aura.attachments.filter(item => item.loading).map(item => ({ key: 'loading' + item.loading, loading: true, text: auraItemName(item), title: tr('codeStudio.loading', 'Loading…'), item }));
         const items = [...auraChipItems(), ...waits];
         panel.chips.hidden = !items.length;
-        syncChildren(panel.chips, items, createAuraChip, updateAuraChip);
+        syncAuraParts(panel.chips, items, createAuraChip, updateAuraChip, ({ text }) => text);
         scheduleAuraMarks();
     }
 
@@ -172,13 +187,13 @@
             badge.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : sign.startsWith('path:') ? fileBadge(item.badge) : csIcon(sign, 13);
         }
         const words = auraChipMark(state);
-        setText(label, item.text);
+        setSignText(label, item.text);
         setText(mark, ['cut', 'name', 'out'].includes(state) ? words : '');
         setAttribute(chip, 'data-cs-tone', state === 'out' ? 'warning' : item.tone || null);
-        setAttribute(show, 'title', [item.title || item.text, words].filter(Boolean).join('\n'));
-        setAttribute(show, 'aria-label', [item.text, words].filter(Boolean).join(', '));
+        setAttribute(show, 'title', signText([item.title || item.text, words].filter(Boolean).join('\n')));
+        setAttribute(show, 'aria-label', signText([item.text, words].filter(Boolean).join(', ')));
         show.disabled = !!item.loading;
-        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: item.text });
+        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: signText(item.text) });
         setAttribute(out, 'title', take);
         setAttribute(out, 'aria-label', take);
     }
@@ -205,7 +220,7 @@
         const marks = new Map(collectAura({ attachments: auraFieldAttachments() }).chips.map(chip => [chip.key, chip.state]));
         Array.from(state.auraPanel.chips.children).forEach(chip => {
             const mark = marks.get(chip.dataset.key) || '';
-            if ((chip.dataset.sends || '') === mark) return;
+            if (chip.auraPlain !== undefined || (chip.dataset.sends || '') === mark) return;
             chip.dataset.sends = mark;
             updateAuraChip(chip, chip.auraItem);
         });
@@ -214,7 +229,7 @@
     // The very text, as it would go out now.
     function openAuraChip(chip) {
         const { key, text, item, badge } = chip.auraItem;
-        const { chips, context } = collectAura({ attachments: auraFieldAttachments() });
+        const { chips } = collectAura({ attachments: auraFieldAttachments() });
         const sent = chips.find(entry => entry.key === key);
         if (!sent) return;
         const notes = [];
@@ -225,26 +240,26 @@
         else if (key === 'file' && !sent.text && editorValue(activeTab())) notes.push(tr('codeStudio.auraNameSelection', 'Only the name goes along, because you have selected something in it.'));
         else if (!sent.text) notes.push(item && item.kind === 'file' ? tr('codeStudio.auraReadsHerself', 'The path goes along. Aura reads the file herself.') : tr('codeStudio.auraNoText', 'Only the name goes along.'));
         if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: item.left.map(auraLeftName).join(', ') }));
-        if (key === 'file' && context.open_files.length > 1) notes.push(tr('codeStudio.auraOpenFiles', 'Also the names of the open files: {{files}}', { files: context.open_files.map(baseName).join(', ') }));
+        if (key === 'names') notes.push(tr('codeStudio.auraNamesText', 'Only where they are, nothing of what is in them. Names of files with login data are not among them.'));
         openPopover(chip, body => {
             const head = document.createElement('div');
             head.className = 'cs-popover-head';
             head.innerHTML = `<span class="cs-chip-badge">${badge ? fileBadge(badge) : csIcon(AURA_CHIPS[item ? item.kind : key].icon, 15)}</span><span class="cs-row-label"></span>`;
-            head.lastElementChild.textContent = sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text;
+            setSignText(head.lastElementChild, sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text);
             body.append(head);
-            notes.forEach(note => body.append(Object.assign(document.createElement('p'), { className: 'cs-aura-chip-note', textContent: note })));
+            notes.forEach(note => body.append(Object.assign(document.createElement('p'), { className: 'cs-aura-chip-note', textContent: signText(note) })));
             if (sent.text) {
                 const pre = document.createElement('pre');
                 pre.className = 'cs-popover-scroll cs-aura-chip-text';
                 pre.tabIndex = 0;
                 pre.dataset.autofocus = '';
-                pre.textContent = sent.text;
+                setSignText(pre, sent.text);
                 const foot = document.createElement('div');
                 foot.className = 'cs-popover-foot';
                 foot.textContent = formatBytes(AURA_CONTEXT.byteLength(sent.text));
                 body.append(pre, foot);
             }
-        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: text }), title: text, className: 'cs-aura-chip-popover', sheet: true });
+        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: signText(text) }), title: signText(text), className: 'cs-aura-chip-popover', sheet: true });
     }
 
     function auraLeftName(path) {
@@ -260,7 +275,7 @@
         else {
             const tab = activeTab();
             const { selection } = auraOwnParts([]);
-            aura.leftOut = { ...aura.leftOut, [key]: key === 'selection' ? selection && selection.key : tab && tab.path };
+            aura.leftOut = { ...aura.leftOut, [key]: key === 'names' ? 'all' : key === 'selection' ? selection && selection.key : tab && tab.path };
         }
         renderAgentContext();
         if (next && next.isConnected) next.lastElementChild.focus({ preventScroll: true });
@@ -311,12 +326,19 @@
             own('file', tr('codeStudio.auraOpenFile', 'The open file'), source ? baseName(tab.path) : '', source && tab.path, source),
             own('selection', tr('codeStudio.auraSelection', 'Selection'), selection && selection.line ? auraLines(selection.line, selection.last) : '', selection && selection.key, !!selection),
             own('problems', tr('codeStudio.auraFileProblems', 'Problems of this file'), String(problems.length), source && tab.path, problems.length > 0),
+            {
+                type: 'checkbox', id: 'along-names', label: tr('codeStudio.auraNamesItem', 'Names of the open files'), checked: !leftOut.names, keepOpen: true, hidden: state.openTabs.filter(isSourceTab).length < 2,
+                run() {
+                    aura.leftOut = { ...aura.leftOut, names: aura.leftOut.names ? '' : 'all' };
+                    renderAgentContext();
+                }
+            },
             { id: 'add-file', label: tr('codeStudio.auraAddFile', 'File or symbol…'), icon: 'mention', shortcut: '@', run: startAuraMention },
             {
                 id: 'add-problems', label: tr('codeStudio.auraAddProblems', 'All problems'), icon: 'warning', detail: all.length ? formatNumber(all.length) : '', disabled: !all.length, reason: tr('codeStudio.problemsNone', 'No problems found'),
                 run: () => addAuraAttachment({ kind: 'problem', path: '', label: `${tr('codeStudio.auraAddProblems', 'All problems')} (${formatNumber(all.length)})`, text: AURA_CONTEXT.problemText(all) })
             },
-            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitNone', 'This folder has no repository yet'), run: addAuraDiff },
+            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: gitWhy(() => (state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitStillReading', 'Git is still being read')))(), run: addAuraDiff },
             { id: 'add-selected-output', label: tr('codeStudio.auraAddMarked', 'Selection in the terminal'), icon: 'snippet', hidden: !marked.trim(), run: () => addAuraOutput(session, marked, true) },
             {
                 id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),

@@ -1,8 +1,30 @@
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
-    // names the repository inside the workspace when it is not the workspace root itself.
+    // names the repository inside the workspace when it is not the workspace root itself. apiLines() reads an answer while
+    // it is still being made.
     // An error carries status, code and body of the answer, and with retryAfter the seconds that the server asks to wait.
 
-    async function api(path, options) {
+    const api = (path, options) => requestInWindow(path, options);
+
+    // An answer with one JSON object in each line. take(object) may return a promise: the next line waits for it, and so
+    // does the workspace. Resolves when the answer has ended; whether it was whole is for take() to see.
+    async function apiLines(path, take, options) {
+        const reader = (await requestInWindow(path, options, response => response.body)).getReader();
+        const decoder = new TextDecoder();
+        let rest = '';
+        try {
+            for (;;) {
+                const { done, value } = await reader.read();
+                const lines = (rest + (done ? decoder.decode() : decoder.decode(value, { stream: true }))).split('\n');
+                rest = done ? '' : lines.pop();
+                for (const line of lines) if (line.trim()) await take(JSON.parse(line));
+                if (done) return;
+            }
+        } finally {
+            reader.cancel().catch(() => {}); // Nobody reads the rest.
+        }
+    }
+
+    async function requestInWindow(path, options, read) {
         // Scoped requests name their workspace. The id is read when the request starts, so a request on its
         // way stays with the workspace it was started for (switching waits for pending saves).
         const instance = requestWindow(path);
@@ -10,7 +32,7 @@
         const workspaceId = instance && scoped ? instance.workspaceId : 'local';
         for (let turn = 1; ; turn += 1) {
             try {
-                return await sendRequest(path, options, workspaceId);
+                return await sendRequest(path, options, workspaceId, read);
             } catch (err) {
                 workspaceNoteRequestError(instance, workspaceId, err);
                 // Refused because the container does not run: it is started once for all who wait, then this is sent again.
@@ -21,7 +43,7 @@
     }
 
     // One request for the named workspace, without a window. Everybody but container-start.js uses api().
-    async function sendRequest(path, options, workspaceId) {
+    async function sendRequest(path, options, workspaceId, read = readAnswer) {
         // Two workspaces have the same address and another header. With its cache on, the browser would let the second request
         // wait for the first, so a slow computer would hold up the files of this one.
         const requestOptions = Object.assign({
@@ -50,8 +72,18 @@
             throw error;
         }
         noteServerTime(response.headers.get('Date'));
+        return read(response);
+    }
+
+    async function readAnswer(response) {
         if (response.status === 204) return {};
-        return response.json();
+        try {
+            return await response.json();
+        } catch (err) {
+            if (!(err instanceof SyntaxError)) throw err;
+            // Cut off, or the page of a proxy. What the parser says about it is of no use to anybody.
+            throw Object.assign(new Error('The answer is no JSON'), { status: response.status, code: 'answer_unreadable' });
+        }
     }
 
     // `state` names the window only until the first await. A request without it could only guess, and with two windows the
@@ -103,20 +135,10 @@
         return api(path + (search ? '?' + search : ''), body === undefined ? undefined : { method: 'POST', body: JSON.stringify(body) });
     }
 
-    // For what no route offers: ending a merge or a rebase, bringing in the other side of a branch. Runs in the active
-    // repository. The output of Git is the message of the error, in English on every computer: gitOperationStep() reads it.
-    async function gitCommand(args) {
-        const instance = state || currentInstance();
-        const result = await api('/api/code-studio/exec', {
-            method: 'POST',
-            body: JSON.stringify({ args: ['env', 'LC_ALL=C', 'GIT_TERMINAL_PROMPT=0', 'git', ...args], cwd: window.CodeStudioGitModel.workspacePath(instance.gitRepository, ''), timeout_seconds: 60 })
-        });
-        if (result.exit_code) throw new Error(String(result.output || '').trim() || 'git ' + args[0]);
-        return result;
-    }
-
     const apiClient = {
         files: path => api('/api/code-studio/files?path=' + encodeURIComponent(path || WORKSPACE_ROOT)),
+        // The names of all files, in pieces: take({ paths }) for each, take({ status, complete, reason, … }) at the end.
+        fileList: (take, signal) => apiLines('/api/code-studio/files/list', take, { signal }),
         file: path => api('/api/code-studio/file?path=' + encodeURIComponent(path)),
         // expectedSha: the sha of the answer the change is based on. The server refuses with file_changed when somebody else
         // has written the file since. undefined writes in any case.
@@ -129,6 +151,11 @@
         renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
             method: 'PATCH',
             body: JSON.stringify({ old_path: oldPath, new_path: newPath, replace: replace || undefined })
+        }),
+        // Takes as long as the copy does. Ended with the signal before that, there is no copy. Refused like renamePath().
+        copyPath: (path, newPath, replace, signal) => api('/api/code-studio/file/copy', {
+            method: 'POST', signal,
+            body: JSON.stringify({ path, new_path: newPath, replace: replace || undefined })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
         createDirectory: path => api('/api/code-studio/directory', {
@@ -161,9 +188,9 @@
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
-        // amend replaces the last commit, which has to be head.
-        gitCommit: (message, { addAll, amend, head } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }) }),
+        // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
+        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
         gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
@@ -174,7 +201,16 @@
             const changes = action === 'create' || action === 'switch' || action === 'delete';
             return gitApi('/api/code-studio/git/branch', null, changes ? { name, action } : undefined);
         },
+        // options: limit and skip, q, author, path, and scope or branch. The answer says whether the repository is a shallow copy.
         gitGraph: options => gitApi('/api/code-studio/git/graph', options),
+        gitFetch: options => gitApi('/api/code-studio/git/fetch', null, options),
+        // A merge, rebase, cherry-pick or revert that waits. ref: what one with this commit or branch would mean.
+        gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
+        // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
+        gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
+        // What the user says about the programs that a repository names, see git-programs.js.
+        gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
+        gitCheckout: hash => gitApi('/api/code-studio/git/checkout', null, { hash }),
         // The text of a file at "HEAD", ":0" to ":3" (stages of the index) or a commit. known: a blob whose text is already here.
         gitFile: (path, ref, known, repository) => gitApi('/api/code-studio/git/file', { path, ref, ...(known ? { known } : {}) }, undefined, repository),
         // The next text of the index. Refused when the index no longer has the blob it was made from.

@@ -99,14 +99,35 @@
         return lines.join('\n');
     }
 
+    const NAME_LINES = ['+++ ', '--- ', 'rename from ', 'rename to ', 'copy from ', 'copy to '];
+
+    // Without the signs at its end. A regular expression would look at a long run of them again from each of its places.
+    function withoutEnd(text, signs) {
+        let end = text.length;
+        while (end > 0 && signs.includes(text[end - 1])) end -= 1;
+        return text.slice(0, end);
+    }
+
+    // All names of files in the part of a patch.
+
+    function namesOf(part) {
+        const names = [];
+        part.split('\n').forEach(line => {
+            const before = NAME_LINES.find(name => line.startsWith(name));
+            const name = before ? withoutEnd(line.slice(before.length), '\t\r') : '';
+            if (name) names.push(name);
+        });
+        const first = withoutEnd(part.slice(0, part.search(/\n|$/)), '\t\r');
+        const at = first.startsWith('diff --git ') ? first.slice(12).search(/ "?b\//) : -1;
+        return [...names, ...(at < 0 ? [] : [first.slice(11, at + 12), first.slice(at + 13)])];
+    }
+
     // A patch without the files that hold credentials: { text, left }, left are their names. The server would throw all of it away
     // because of one of them.
     function cleanDiff(diff, hides) {
         const left = [];
         const text = String(diff || '').split(/^(?=diff --git )/m).filter(part => {
-            const names = [...part.matchAll(/^(?:\+\+\+|---|rename from|rename to|copy from|copy to) (.+?)[\t\r]*$/gm)].map(match => match[1])
-                .concat((/^diff --git (.+?) (?="?b\/)(.+)$/m.exec(part) || []).slice(1))
-                .map(name => name.replace(/^"|"$/g, '').replace(/^[ab]\//, '')).filter(name => name !== '/dev/null');
+            const names = namesOf(part).map(name => name.replace(/^"|"$/g, '').replace(/^[ab]\//, '')).filter(name => name !== '/dev/null');
             if (!names.some(name => hides(name, '')) && !patchHides(part, hides)) return true;
             left.push(names[names.length - 1] || '');
             return false;
@@ -173,7 +194,8 @@
             const missing = wanted.slice(given.length);
             for (let index = first; index < lines.length; index += 1) if (lines[index].trim()) lines[index] = missing + lines[index];
         }
-        return lines.join('\n').trimEnd() + /(?:\r?\n[ \t]*)*$/.exec(source)[0];
+        const end = source.slice(withoutEnd(source, ' \t\r\n').length);
+        return lines.join('\n').trimEnd() + (end.includes('\n') ? end.slice(end.search(/\r?\n/)) : '');
     }
 
     return {

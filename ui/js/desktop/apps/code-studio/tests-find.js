@@ -24,7 +24,7 @@
     const TEST_SLOW_MS = 4000;            // Reading took longer: it is done again only when somebody looks at the tests.
     const TEST_DRAW_MS = 100;
     const TEST_NAME = /test|spec|\.rs$/i; // Another file has no tests, so saving it asks for nothing.
-    // Without a list of the files, on a read-only desktop, the search says which ones have tests.
+    // Without a list of the files, because it could not be read, the search says which ones have tests.
     const TEST_FILES_LIKE = { go: [['go', 'a_test.go']], node: [['node', 'a.spec.js'], ['node', 'a_test.js']], python: [['pytest', 'test_a.py']], rust: [['rust', 'a.rs']] };
     const testBooks = new Map();          // The id of the workspace and its tests
 
@@ -32,7 +32,7 @@
         return {
             id, model: TEST_MODEL.createTestModel(), owners: [], files: new Map(), lines: new Map(),
             isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
-            drawnAt: 0, drawing: 0, drawTook: 0,
+            drawnAt: 0, drawing: 0, drawTook: 0, names: null,
             // What tests-run.js knows about the runs
             runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), problems: new Map(), reading: null, replays: []
         };
@@ -62,7 +62,23 @@
 
     /* ---- Reading everything ---- */
 
-    // What has to be searched for, one entry for each language: { runner, files }, files from the workspace on.
+    // The names that matter for tests, null without a list. There can be very many others.
+    async function namesForTests(instance, book) {
+        const all = runWithInstance(instance, projectFiles);
+        const count = all.length;
+        if (!count) return null;
+        if (book.names && book.names.all === all && book.names.count === count) return book.names.found;
+        const found = [];
+        const rest = workInPieces();
+        for (let at = 0; at < count; at += 1) {
+            if (TESTS.mattersForTests(all[at])) found.push(all[at]);
+            if (at % 500 === 499) await rest();
+        }
+        book.names = { all, count, found };
+        return found;
+    }
+
+    // What has to be searched for, one entry for each language: { runner, files }, files from the workspace on. paths: see namesForTests.
     function testSearches(projects, paths) {
         const searches = new Map();
         const put = (runner, files) => {
@@ -72,7 +88,7 @@
             known.files.push(...files);
             searches.set(search.query + search.include, known);
         };
-        if (paths.length) {
+        if (paths) {
             const byRunner = new Map();
             TESTS.testProjects(projects, paths).forEach(({ project, runners }) => runners.forEach(runner => {
                 const id = ['vitest', 'jest'].includes(runner.id) ? 'node' : runner.id;
@@ -169,10 +185,10 @@
             Object.assign(book, { isStale: false, again: 0 });
             book.waiting.clear();
             try {
-                if (canWrite(instance)) await refreshProjectIndex(instance);
+                await refreshProjectIndex(instance); // While it grows, the list lacks files.
                 if (!ask.here()) throw workspaceChangedError(false);
                 const projects = runWithInstance(instance, studioProjects);
-                const { lines, isCut } = await readTestLines(instance, ask, projects, runWithInstance(instance, projectFiles));
+                const { lines, isCut } = await readTestLines(instance, ask, projects, await namesForTests(instance, book));
                 if (!ask.here()) throw workspaceChangedError(false);
                 Object.assign(book, { lines, isCut });
                 await placeTests(instance, book);
@@ -209,15 +225,15 @@
 
     // Puts what was read into the model. changed: only these files, else everything.
     async function placeTests(instance, book, changed = null) {
-        const known = runWithInstance(instance, projectFiles);
-        const paths = known.length ? [...known] : [...book.lines.keys()];
+        // The window can turn to another workspace while the names are sorted out.
+        const projects = runWithInstance(instance, studioProjects);
+        const { names } = projectIndex(instance);
+        const known = await namesForTests(instance, book);
+        const paths = known ? [...known] : [...book.lines.keys()];
         // A new file is not in the list of files yet.
-        if (changed && known.length) {
-            const { names } = projectIndex(instance);
-            paths.push(...changed.filter(file => book.lines.has(file) && !names.has(file)));
-        }
+        if (changed && known) paths.push(...changed.filter(file => book.lines.has(file) && !names.has(file)));
         const python = [...book.lines].filter(([file]) => file.endsWith('.py')).flatMap(([file, lines]) => Array.from(lines, ([line, text]) => ({ file, line, text })));
-        const found = TESTS.testProjects(runWithInstance(instance, studioProjects), paths, { lines: python });
+        const found = TESTS.testProjects(projects, paths, { lines: python });
         book.owners = found.flatMap(({ project, runners }) => runners.map(runner => ({
             key: `${project.dir}|${runner.id}`, dir: project.dir, project, runner, whole: !runner.can.one && !runner.can.file && !runner.can.live,
             caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event),
@@ -234,14 +250,12 @@
             for (let at = 0; at < files.length; at += TEST_FILES_PER_STEP) list.push({ owner, files: files.slice(at, at + TEST_FILES_PER_STEP) });
             return list;
         });
-        await workInSlices(() => {
-            const step = steps.shift();
-            if (!step) return true;
-            const { owner, files } = step;
+        const rest = workInPieces();
+        for (const { owner, files, tests } of steps) {
             const lines = files.flatMap(file => Array.from(book.lines.get(joinNames(owner.dir, file)) || [], ([line, text]) => ({ file, line, text })));
-            model.discover(owner.key, step.tests || TEST_SCAN.testsInLines(owner.runner, lines), files);
-            return !steps.length;
-        });
+            model.discover(owner.key, tests || TEST_SCAN.testsInLines(owner.runner, lines), files);
+            await rest();
+        }
     }
 
     /* ---- Single files ---- */

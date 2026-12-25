@@ -15,7 +15,10 @@
 .cs-changes-file { position: relative; border-top: 1px solid var(--cs-line); }
 .cs-changes-file > .cs-row { height: max(28px, var(--cs-row)); padding: 0 10px; border-radius: 0; }
 .cs-changes-badge { display: inline-grid; flex: none; }
-.cs-changes-name { flex: 0 1 auto; min-width: 40px; overflow: hidden; color: var(--cs-text); line-height: 1.45; text-overflow: ellipsis; }
+.cs-changes-name { display: flex; flex: 0 1 auto; gap: 6px; min-width: 40px; overflow: hidden; color: var(--cs-text); line-height: 1.45; }
+.cs-changes-name > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-changes-name > small { flex: 0 2 auto; min-width: 24px; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); text-overflow: ellipsis; }
+.cs-changes-name > small:empty { display: none; }
 .cs-changes-state { flex: 0 3 auto; min-width: 0; overflow: hidden; font-size: var(--cs-ui-small); line-height: 1.45; text-overflow: ellipsis; }
 .cs-changes-file .cs-git-numbers { margin-left: auto; }
 .cs-changes-file[data-state="deleted"] .cs-changes-name { color: var(--cs-soft); text-decoration: line-through; }
@@ -38,7 +41,9 @@
 .cs-changes-notes > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-changes-notes > p > span { flex: 1 1 160px; min-width: 0; }
 .cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning); }
-.cs-changes-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
+.cs-changes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
+.cs-changes-why { flex: 1 1 100px; min-width: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-changes-why:empty { display: none; }
 .cs-changes-notes + .cs-changes-actions:not([hidden]) { margin-top: 0; }
 .cs-changes :is(.cs-changes-files, .cs-changes-more, .cs-changes-notes, .cs-changes-actions, .cs-btn, .cs-iconbtn, small, .cs-git-numbers)[hidden] { display: none; }
 

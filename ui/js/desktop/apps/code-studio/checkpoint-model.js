@@ -147,6 +147,16 @@
         return { checkpoint: { ...checkpoint, state: answer.state === 'restored' ? 'restored' : checkpoint.state, files }, failed: codes };
     }
 
+    // The folder of a file when its name does not say which one it is: a hidden folder, and a name that others have as well.
+    // paths: all that are shown with it, relative to the workspace like this one.
+    function folderFor(path, paths = []) {
+        const nameOf = value => value.slice(value.lastIndexOf('/') + 1);
+        const folder = path.slice(0, Math.max(0, path.lastIndexOf('/')));
+        const hidden = folder.split('/').some(part => part.startsWith('.'));
+        const twice = paths.some(other => other !== path && nameOf(other).toLowerCase() === nameOf(path).toLowerCase());
+        return hidden || twice ? folder : '';
+    }
+
     // Is the connection to blame, and not the files?
     function isLost(code) { return LOST.test(String(code || '')); }
 
@@ -159,6 +169,6 @@
     }
 
     return {
-        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, isLost, touchedBy
+        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, folderFor, isLost, touchedBy
     };
 });

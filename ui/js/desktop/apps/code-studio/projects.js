@@ -10,7 +10,7 @@
     //                                sha is null while there is no such file
     //   event 'projects'             after a change
     // The names of the files say where a project is (project-index.js). Its manifests are read once and then only after their
-    // size or time has changed. A read-only desktop has no list of files: there the root and its folders are looked at.
+    // size or time has changed. While the list of files cannot be read, the root and its folders are looked at instead.
 
     const PROJECTS = window.CodeStudioProjects;
     const RUN_CONFIG = window.CodeStudioRunConfig;
@@ -21,11 +21,13 @@
     const PROJECT_PAUSE_MS = 5000;       // Between two looks because of commands in a terminal.
     const PROJECT_RETRY_MS = 15000;      // After the server has not answered.
     const PROJECT_SIGNS = ['node_modules', '.venv', 'venv', '.code-studio'];
+    // Folders of tools, in which nobody looks for a project of his own.
+    const PROJECT_SKIPPED = new Set(['.git', '.hg', '.svn', 'node_modules', 'bower_components', '.venv', 'venv', '__pycache__', '.tox', 'site-packages', '.cache', '.next', '.nuxt']);
     const projectBooks = new Map();      // The id of the workspace and what is known about its projects
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0 });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -74,14 +76,28 @@
         return answer ? answer.files || [] : null;
     }
 
-    // All names, and the folders of the repositories.
-    async function readAllNames(instance, ask) {
-        if (canWrite(instance)) await refreshProjectIndex(instance);
+    // The names that say something about a project. There can be very many others, and most of the time the list is the same.
+    async function namesOfProjects(book, all) {
+        if (book.names && book.names.all === all && book.names.count === all.length) return book.names.found;
+        const count = all.length;
+        const found = [];
+        const rest = workInPieces();
+        for (let at = 0; at < count; at += 1) {
+            if (PROJECTS.isProjectFile(all[at])) found.push(all[at]);
+            if (at % 500 === 499) await rest();
+        }
+        book.names = { all, count, found };
+        return found;
+    }
+
+    // Their names, and the folders of the repositories.
+    async function readAllNames(instance, book, ask) {
+        await refreshProjectIndex(instance);
         if (!ask.here()) return null;
         const { files, repositories } = projectIndex(instance);
-        if (files) return { paths: files.paths, repositories };
+        if (files) return { paths: await namesOfProjects(book, files.paths), repositories };
         const names = await readNearNames(ask);
-        const folders = (names.get('') || []).filter(entry => entry.type === 'directory' && !names.has(entry.name)).map(entry => entry.name).filter(name => !INDEX_SKIPPED.has(name)).slice(0, PROJECT_FOLDERS_MAX);
+        const folders = (names.get('') || []).filter(entry => entry.type === 'directory' && !names.has(entry.name)).map(entry => entry.name).filter(name => !PROJECT_SKIPPED.has(name)).slice(0, PROJECT_FOLDERS_MAX);
         await treeInParallel(folders, ask.here, async folder => { names.set(folder, await readProjectFolder(ask, folder)); }, PROJECT_READS);
         return { paths: namesAsPaths(names), repositories: [] };
     }
@@ -150,7 +166,7 @@
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
-        const names = await readAllNames(instance, ask);
+        const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
         if (ask.here()) showProjects(instance.workspaceId, book, all);
@@ -178,6 +194,9 @@
         const book = projectBook();
         const id = instance.workspaceId;
         clearTimeout(book.timer);
+        // Everything is read now, so nobody has to look whether that is needed.
+        clearTimeout(book.look);
+        book.look = 0;
         if (!wait) {
             // Everybody who asks during the rest gets the same answer.
             if (!book.resting) {
@@ -218,19 +237,23 @@
 
     /* ---- When to look again ---- */
 
-    // Called when a folder of the tree was read. Only what decides about projects counts: another file does not matter.
+    // Called when folders of the tree were read. Only what decides about projects counts: another file does not matter. A folder
+    // that is unfolded for the first time is no change, unless it has a file that the list of files does not know.
     function projectFilesChanged() {
-        if (!state.booted) return;
-        const signature = projectSignature();
-        if (signature === state.projectSignature) return;
-        const known = state.projectSignature !== undefined;
-        state.projectSignature = signature;
-        if (known && projectsAreRead()) refreshProjects();
+        const before = state.projectSigns;
+        const now = state.projectSigns = projectSigns();
+        if (!before || !state.booted || !projectsAreRead()) return;
+        const { files, growing, names } = projectIndex();
+        const unknown = folder => state.treeCache[folder].some(entry => entry.type !== 'directory' && PROJECTS.isProjectFile(entry.path) && !names.has(codeStudioDesktopPath(entry.path)));
+        if (Array.from(before).some(([folder, signs]) => (now.get(folder) || '') !== signs)
+            || (files && !growing && Array.from(now.keys()).some(folder => now.get(folder) && !before.has(folder) && unknown(folder)))) refreshProjects();
     }
 
-    function projectSignature() {
-        return Object.values(state.treeCache).flatMap(entries => (entries || []).filter(entry => (entry.type === 'directory' ? PROJECT_SIGNS.includes(entry.name) : PROJECTS.isProjectFile(entry.path))))
-            .map(entry => (entry.type === 'directory' ? entry.path : `${entry.path}|${entry.modified}`)).sort().join('\n');
+    // For each folder that the tree has read.
+    function projectSigns() {
+        return new Map(Object.entries(state.treeCache).map(([folder, entries]) => [folder, (entries || [])
+            .filter(entry => (entry.type === 'directory' ? PROJECT_SIGNS.includes(entry.name) : PROJECTS.isProjectFile(entry.path)))
+            .map(entry => (entry.type === 'directory' ? entry.name : `${entry.name}|${entry.modified}`)).sort().join('\n')]));
     }
 
     function forgetUnusedProjects() {
@@ -250,13 +273,13 @@
             instance.projectsWatched = true;
             registerDisposer(() => setTimeout(forgetUnusedProjects));
         }
-        instance.projectSignature = projectSignature();
+        instance.projectSigns = projectSigns();
         refreshProjects({ wait: true });
     });
     on('file-save', ({ path }) => { if (PROJECTS.isProjectFile(path)) refreshProjects(); });
     // Folders come without what is in them, so everything that can be one counts.
     on('files-changed', ({ paths }) => {
-        if (!paths) lookAtProjectsSoon();
+        if (!paths) lookAtProjectsSoon({ treeReads: true });
         else if (paths.some(path => PROJECTS.isProjectFile(path) || !/\.[^/]*$/.test(path))) refreshProjects();
     });
     on('agent-turn', ({ phase }) => { if (phase === 'end') refreshProjects(); });
@@ -278,10 +301,12 @@
     });
 
     // Most programs have changed nothing about the projects. So two folders are looked at, and only a new folder or manifest in
-    // them means reading everything again.
-    function lookAtProjectsSoon() {
+    // them means reading everything again. treeReads: the tree reads what it shows after the same change, and that is enough.
+    function lookAtProjectsSoon({ treeReads = false } = {}) {
         const book = projectBook();
-        if (book.look || !book.projects) return;
+        if (!book.projects) return;
+        book.fromTree = treeReads && (book.fromTree || !book.look);
+        if (book.look) return;
         const pause = Math.max(PROJECT_REST_MS, book.lookedAt + PROJECT_PAUSE_MS - Date.now());
         book.look = setTimeout(bind(() => { lookAtProjectFolders(book); }), pause);
     }
@@ -292,9 +317,12 @@
         const active = activeProject();
         const folders = new Set(['', ...(active ? [active.dir] : [])]);
         book.lookedAt = Date.now();
+        const { fromTree } = book;
+        if (fromTree) await runAsyncStep(instance, treeIsRead);
+        const inTree = path => fromTree && (path === instance.currentPath || (instance.expandedDirs.has(path) && TREE_MODEL.isInside(path, instance.currentPath))) && instance.treeCache[path];
         let changed = false;
         await treeInParallel(Array.from(folders), ask.here, async dir => {
-            const entries = await readProjectFolder(ask, dir);
+            const entries = inTree(projectPath(dir)) || await readProjectFolder(ask, dir);
             const signature = entries && folderSignature(entries);
             if (signature && book.folders.has(dir) && book.folders.get(dir) !== signature) changed = true;
         }).catch(() => {});
@@ -302,9 +330,9 @@
         if (changed && ask.here()) runWithInstance(instance, () => { refreshProjects(); });
     }
 
-    // Folders count with their names, files only when they say something about a project.
+    // Folders count with their names, files only when they say something about a project. The tree does not know .git.
     function folderSignature(entries) {
-        return entries.filter(entry => entry.type === 'directory' || PROJECTS.isProjectFile(entry.path)).map(entry => (entry.type === 'directory' ? entry.name + '/' : `${entry.name}|${entry.size}|${entry.modified}`)).sort().join('\n');
+        return entries.filter(entry => (entry.type === 'directory' ? entry.name !== '.git' : PROJECTS.isProjectFile(entry.path))).map(entry => (entry.type === 'directory' ? entry.name + '/' : `${entry.name}|${entry.size}|${entry.modified}`)).sort().join('\n');
     }
 
     /* ---- The name of the whole ---- */

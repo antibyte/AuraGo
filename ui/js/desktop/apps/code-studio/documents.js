@@ -189,7 +189,6 @@
                 throw err;
             }
             follow();
-            if (here()) runWithInstance(target, scheduleGitRefresh);
             return here();
         } finally {
             tabs.forEach(tab => { tab.pathMutation = null; });

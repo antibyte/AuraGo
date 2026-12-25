@@ -12,14 +12,16 @@
             rows: [], list, tree: fileTree(), scroller, host,
             view: { open: new Map(), active: null, guide: null, fileStates: new Map(), folderStates: new Map(), menuKey: '', many: null, canDrag: false }
         };
-        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there.
+        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there. While the
+        // clicked file is still being read, the one before it stays highlighted and does not count.
         host.addEventListener('click', bind(event => {
             const item = treeItemAt(event.target);
             if (!item || event.target.closest('button, input')) return;
             const { treeView } = state;
             const { active } = treeView.view;
             const adds = event.ctrlKey || event.metaKey || event.shiftKey;
-            if (adds && active && treeView.clicked !== active.path) {
+            const leaving = treeView.opening && active && treeView.opening.from === active.path;
+            if (adds && active && !leaving && treeView.clicked !== active.path) {
                 const row = Array.from(host.children).find(child => child.dataset.filePath === active.path);
                 treeView.clicked = active.path;
                 list.clearSelection();
@@ -83,10 +85,11 @@
         }
         const common = { root: state.currentPath, listings: state.treeCache, failed: tree.failed };
         if (tree.query) {
-            tree.hits = TREE_MODEL.filterRows({ ...common, workspaceRoot: WORKSPACE_ROOT, names: projectFiles(), query: tree.query, toggled: tree.toggled });
+            tree.hits = TREE_MODEL.filterRows({ ...common, finder: treeFinder(), query: tree.query, toggled: tree.toggled });
+            findOnInTree();
             treeView.rows = tree.hits.rows;
         } else {
-            tree.hits = null;
+            tree.hits = tree.finder = null;
             treeView.rows = TREE_MODEL.buildRows({ ...common, expanded: state.expandedDirs, looking: tree.looking, draft: tree.edit && tree.edit.folder && !tree.edit.saved ? tree.edit : null });
         }
         drawTreeRows();
@@ -121,7 +124,7 @@
         const box = treeView.scroller.querySelector('[data-tree-message]');
         const { tree } = treeView;
         const listing = state.treeCache[currentPath];
-        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length ? '' : 'none') : treeView.rows.length ? '' : 'empty';
+        const kind = treeError ? 'error' : !listing ? 'loading' : tree.query ? (tree.hits.rows.length || !tree.finder.atEnd() ? '' : 'none') : treeView.rows.length ? '' : 'empty';
         const complete = kind === 'none' && filterIsComplete();
         const signature = [kind, treeError, !!listing, canWrite(), complete].join('\n');
         if (box.csDrawn === signature) return;
@@ -163,6 +166,13 @@
         const row = treeView && TREE_MODEL.rowOfPath(treeView.rows, path);
         if (row) treeView.list.focus(treeView.rows.indexOf(row));
         return !!row;
+    }
+
+    // Where the keyboard is after something arrived: on it, unless it is busy elsewhere.
+    function landOnTreeRow(path) {
+        const { treeView } = state;
+        const { activeElement } = document;
+        return treeView && (activeElement === document.body || treeView.host.contains(activeElement)) ? focusTreeRow(path) : showTreeRow(path);
     }
 
     // The element of a path. In a long tree it exists only after its row was brought into sight.
@@ -230,7 +240,11 @@
         }
         state.selectedDir = parentPath(item.path);
         if (event.type === 'keydown') openFile(item.path).then(bind(tab => { if (tab && activeTab() === tab) focusEditor(); }));
-        else openFilePreview(item.path);
+        else {
+            const { treeView } = state;
+            const opening = treeView.opening = { from: treeView.view.active ? treeView.view.active.path : '' };
+            openFilePreview(item.path).finally(() => { if (treeView.opening === opening) treeView.opening = null; });
+        }
     }
 
     function runTreeAction(button) {
@@ -252,12 +266,16 @@
         const { tree, rows, list, view } = state.treeView;
         const { key } = event;
         const command = event.ctrlKey || event.metaKey;
+        if (key === 'ArrowDown' && event.shiftKey && event.altKey && !command) { // As a line in the editor.
+            if (item.entry) duplicatePaths(treeTargets(item));
+            return true;
+        }
         if (event.shiftKey || view.many || command) queueMicrotask(bind(drawTreeRows)); // The list may choose other rows now.
         if (command) return !event.altKey && !event.shiftKey && treeCommandKey(key, item);
         if (event.altKey) return false;
         if (key === 'Escape') {
-            if (tree.cut.length) tree.cut = [];
-            else if (view.many) list.clearSelection();
+            if (giveUpCut()) return true;
+            if (view.many) list.clearSelection();
             else if (tree.query) setTreeFilter('');
             else return false;
             drawTreeRows();
@@ -297,37 +315,12 @@
 
     function treeCommandKey(key, item) {
         switch (key.toLowerCase()) {
-            case 'x': cutTreeItems(item); return true;
+            case 'x': if (item.entry) takeIntoClipboard(treeTargets(item), true); return true;
+            case 'c': if (item.entry) takeIntoClipboard(treeTargets(item), false); return true;
             case 'v': pasteTreeFiles(item.type === 'file' ? parentPath(item.path) : item.path); return true;
             case 'z': if (lastRemoval()) undoRemoval(); return true;
             case 'enter': if (item.type === 'file') openToSide(item.path); return true;
             case 'backspace': if (item.entry) deletePaths(treeTargets(item)); return true;
             default: return false;
         }
-    }
-
-    /* ---- Cutting and pasting: moving without a mouse ---- */
-
-    function cutTreeItems(item) {
-        const tree = fileTree();
-        if (!item.entry) return;
-        if (!canWrite()) {
-            flashStatus(unavailableReason('rename'), 5000);
-            return;
-        }
-        tree.cutEntries = treeTargets(item);
-        tree.cut = tree.cutEntries.map(entry => entry.path);
-        flashStatus(tr('codeStudio.cutReady', 'Go to a folder and paste: {{names}}', { names: fileNames(tree.cut) }), 6000);
-        drawTreeRows();
-    }
-
-    function pasteTreeFiles(folder) {
-        const tree = fileTree();
-        if (!tree.cut.length) {
-            flashStatus(tr('codeStudio.nothingCut', 'Cut files in the tree first.'), 4000);
-            return;
-        }
-        tree.cut = [];
-        drawTreeRows();
-        movePaths(tree.cutEntries, folder);
     }

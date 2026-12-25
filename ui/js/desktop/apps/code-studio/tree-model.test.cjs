@@ -51,14 +51,25 @@ test('the row for a new name stands where the new thing will stand, and ends a c
 });
 
 test('only folders that seem to hold one folder are worth a look', () => {
-    const rows = [dir(W + '/a'), dir(W + '/b'), dir(W + '/c')].map(entry => ({ path: entry.path, type: 'directory', expanded: false }));
-    assert.deepEqual(json(M.likelyChains(rows, ['a/x/1', 'a/x/2', 'b/x/1', 'b/2', 'c/1'], W, 10)), [W + '/a']);
-    assert.deepEqual(json(M.likelyChains(rows, ['a/x/1', 'b/x/1'], W, 1)), [W + '/a']);
+    const chains = (folders, names) => {
+        const finder = M.chainFinder(folders.map(name => W + '/' + name), W);
+        names.forEach(finder.add);
+        return json(finder.found());
+    };
+    assert.deepEqual(chains(['a', 'b', 'c'], ['a/x/1', 'a/x/2', 'b/x/1', 'b/2', 'c/1']), [W + '/a']);
+    assert.deepEqual(chains(['a', 'b/x', 'd'], ['a/x/1', 'b/x/y/z/1', 'b/x/y/2', 'd/1']), [W + '/a', W + '/b/x']);
+    assert.deepEqual(chains([], ['a/x/1']), []);
 });
+
+const finderOf = search => {
+    const finder = M.nameFinder(search);
+    finder.read();
+    return finder;
+};
 
 test('the filter finds files and folders that were never opened, with the way to them', () => {
     const names = ['cmd/orbit/main.go', 'internal/store/store.go', 'internal/store/store_test.go', 'web/src/deep/store.ts', 'gone.go'];
-    const find = (query, toggled = []) => M.filterRows({ root: W, workspaceRoot: W, listings: project, names, query, toggled: new Set(toggled.map(at => W + '/' + at)) });
+    const find = (query, toggled = [], root = W) => M.filterRows({ root, listings: project, finder: finderOf({ names, root, workspaceRoot: W, query }), query, toggled: new Set(toggled.map(at => W + '/' + at)) });
     const found = find('store');
     // "web" is not in the listing of the workspace, so the list of all files is out of date there.
     assert.deepEqual(lines(found.rows), ['internal +', '.store +', '..store.go', '..store_test.go']);
@@ -70,11 +81,69 @@ test('the filter finds files and folders that were never opened, with the way to
     assert.deepEqual(lines(find('store/sto').rows), ['internal +', '.store +', '..store.go', '..store_test.go']);
     assert.deepEqual(json(find('store/sto').rows[2].parts[0].hit), [0, 3]);
     assert.deepEqual(find('nothing').rows.length, 0);
+    // In a folder that is shown alone, only the way below it counts.
+    assert.deepEqual(lines(find('store', [], W + '/internal').rows), ['store +', '.store.go', '.store_test.go']);
+    assert.deepEqual(lines(find('store_', [], W + '/internal/store').rows), ['store_test.go']);
+    assert.deepEqual(find('store/sto', [], W + '/internal/store').rows.length, 0);
+    assert.deepEqual(find('nal/store', [], W + '/internal').rows.length, 0);
+});
+
+test('a finder reads a list that grows, no name twice, and stops when its time is over', () => {
+    const names = ['src/a.ts', 'src/deep/b.ts', 'docs/src.md'];
+    let read = 0;
+    const counted = new Proxy(names, { get: (list, key) => { if (/^\d+$/.test(String(key))) read += 1; return list[key]; } });
+    const search = { names: counted, root: W, workspaceRoot: W, query: 'SRC' };
+    const finder = M.nameFinder(search);
+    assert.ok(!finder.atEnd());
+    finder.read();
+    assert.ok(finder.atEnd());
+    assert.deepEqual(json(finder.items), [{ path: W + '/src', type: 'directory' }, { path: W + '/src/deep', type: 'directory' }, { path: W + '/docs/src.md', type: 'file', folder: W + '/docs' }]);
+    names.push('lib/src/c.ts');
+    assert.ok(!finder.atEnd());
+    finder.read(5);
+    assert.deepEqual(json(finder.items[3]), { path: W + '/lib/src', type: 'directory' });
+    assert.equal(read, 4);
+    assert.ok(finder.fits({ ...search }));
+    for (const other of [{ names: names.slice() }, { root: W + '/src' }, { query: 'sr' }]) assert.ok(!finder.fits({ ...search, ...other }));
+
+    const many = Array.from({ length: 50000 }, (_, index) => `x/file-${index}.ts`);
+    const slices = M.nameFinder({ names: many, root: W, workspaceRoot: W, query: 'nothing' });
+    slices.read(0);
+    assert.ok(!slices.atEnd());
+    slices.read();
+    assert.ok(slices.atEnd());
+    const enough = M.nameFinder({ names: many, root: W, workspaceRoot: W, query: 'file' });
+    enough.read(60000);
+    assert.ok(enough.items.length >= M.FILTER_LIMIT && enough.items.length < many.length, String(enough.items.length));
+});
+
+test('the filter finds the same as a plain look at every name', () => {
+    let seed = 7;
+    const any = list => list[(seed = (seed * 16807) % 2147483647) % list.length];
+    const words = ['a', 'ab', 'store', 'Store', 'st', 'x.go', 'ä', 'test'];
+    for (let round = 0; round < 60; round += 1) {
+        const names = Array.from(new Set(Array.from({ length: 40 }, () => Array.from({ length: 1 + (seed % 4) }, () => any(words)).join('/') + any(['', '.go', '.md'])))).sort();
+        const real = names.filter(name => !names.some(other => other.startsWith(name + '/')));
+        const query = any(['a', 'st', 'store', 'a/', 'b/st', 'e/a', 'tore/x', 'ä', 'x.go', '.go/']);
+        const found = M.filterRows({ root: W, listings: {}, finder: finderOf({ names: real, root: W, workspaceRoot: W, query }), query, toggled: new Set() });
+        const plain = real.filter(name => {
+            const start = name.lastIndexOf('/') + 1;
+            const at = name.toLowerCase().lastIndexOf(query);
+            return at >= 0 && at + query.length > start && (query.includes('/') || at >= start);
+        });
+        const folders = new Set(real.flatMap(name => name.split('/').slice(0, -1).map((part, index, parts) => parts.slice(0, index + 1).join('/'))));
+        const inFolder = Array.from(folders).filter(name => {
+            const start = name.lastIndexOf('/') + 1;
+            const at = name.toLowerCase().lastIndexOf(query);
+            return at >= 0 && at + query.length > start && (query.includes('/') || at >= start);
+        });
+        assert.deepEqual([found.files, found.folders], [plain.length, inFolder.length], JSON.stringify([query, real]));
+    }
 });
 
 test('the filter stops at its limit and says so', () => {
     const names = Array.from({ length: 30 }, (_, index) => `f${index}.txt`);
-    const found = M.filterRows({ root: W, workspaceRoot: W, listings: {}, names, query: 'f', toggled: new Set(), limit: 10 });
+    const found = M.filterRows({ root: W, listings: {}, finder: finderOf({ names, root: W, workspaceRoot: W, query: 'f' }), query: 'f', toggled: new Set(), limit: 10 });
     assert.equal(found.files, 10);
     assert.equal(found.more, true);
     assert.equal(found.rows.at(-1).note, 'more');

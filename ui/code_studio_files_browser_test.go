@@ -211,6 +211,17 @@ func TestCodeStudioFilesBrowser(t *testing.T) {
         return {ok:kept&&all&&open,kept,all,open};
     }`)
 
+	step("a choice begins with the file that was clicked, also while its text is on the way", `async()=>{
+        const before=csState().openTabs[csState().activeTabIndex]?.path,gate=lab.pause('GET','file');
+        lab.row('README.md').click();await lab.wait('the request',()=>gate.reached);
+        lab.row('go.mod').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));await csFrame();
+        const names=()=>lab.all('.is-chosen').map(item=>item.dataset.filePath.slice(11)).join();
+        const early=names(),still=csState().openTabs[csState().activeTabIndex]?.path===before;
+        gate.release();await lab.wait('the file',()=>csState().openTabs[csState().activeTabIndex]?.path==='/workspace/README.md');await csFrame();
+        const late=names();lab.key('go.mod','Escape');await csFrame();
+        return {ok:!!before&&still&&early==='go.mod,README.md'&&late===early&&!names(),before,still,early,late,after:names()};
+    }`)
+
 	step("several rows are chosen and deleted together", `async()=>{
         lab.row('README.md').click();await csFrame();
         lab.row('go.mod').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));

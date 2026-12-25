@@ -216,7 +216,7 @@
         if (!isLiveInstance(target)) return;
         addDisposer(target, () => workspaceClearRetry(target));
         const wanted = target.sessionWorkspace;
-        await workspaceLoadList(target);
+        await Promise.all([workspaceLoadList(target), sealedValuesKnown()]);
         if (!isLiveInstance(target)) return;
         const saved = wanted !== WS_MODEL.LOCAL_ID ? (target.workspaces || []).find(ws => ws.id === wanted) : null;
         runWithInstance(target, () => {
@@ -227,6 +227,7 @@
             } else if (wanted !== WS_MODEL.LOCAL_ID) {
                 rememberWorkspace(WS_MODEL.LOCAL_ID);
             }
+            takeProjectValues();
             applyWorkspaceSession(target.workspaceId);
             renderTabs();
             if (saved) coverEditor(tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(saved) }));
@@ -352,16 +353,14 @@
     // The files can be read again: everything that shows them asks once more.
     function workspaceCatchUp() {
         const instance = state;
-        refreshFiles(instance.currentPath);
+        filesChangedOnDisk(null, { only: instance });
         restoreFolders();
-        scheduleGitRefresh();
         if (instance.lsp) {
             Object.keys(instance.lsp.connections).forEach(language => {
                 const conn = instance.lsp.connections[language];
                 if (conn.state === 'error' || conn.state === 'disconnected') lspRestart(language);
             });
         }
-        instance.openTabs.forEach(tab => reloadCleanTabFromDisk(instance, tab));
     }
 
     // A remote shell that closes may mean the SSH connection broke: one connect call tells (and redials).

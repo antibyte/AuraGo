@@ -1,13 +1,8 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
+const { pureModel } = require('./commands.fixture.cjs');
 
-// package.json has "type": "module": run the UMD source in a vm with a fake module, like the other model tests.
-const mod = { exports: {} };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'aura-model.js'), 'utf8'), { module: mod, window: {}, URL });
-const M = mod.exports;
+const M = pureModel('aura-model.js', 'aura-text-model.js');
 const json = value => JSON.parse(JSON.stringify(value));
 
 const say = content => ({ event: 'llm_stream_delta', content });
@@ -98,75 +93,6 @@ test('the activity line speaks only when nothing else does', () => {
     assert.equal(M.turnActivity(M.endTurn(M.newTurn())), '');
 });
 
-test('finished blocks stay as they are while the end grows', () => {
-    const source = 'Eins\n\n- a\n\n- b\n\n```go\nx := 1\n\ny := 2\n```\n\nZwei\nweiter';
-    const { closed, tail } = M.splitMarkdown(source);
-    assert.deepEqual(json(closed), ['Eins', '- a\n\n- b', '```go\nx := 1\n\ny := 2\n```']);
-    assert.equal(tail, 'Zwei\nweiter');
-    for (let length = 1; length < source.length; length += 1) {
-        const part = M.splitMarkdown(source.slice(0, length));
-        part.closed.forEach((block, index) => assert.equal(block, closed[index], `block ${index} at ${length}`));
-    }
-    assert.match(M.splitMarkdown('```js\nconst a = 1;\n\nconst b').tail, /const b$/);
-    assert.equal(M.splitMarkdown('````md\n```js\n```\n\nx\n````\n\nende').closed.length, 1);
-});
-
-test('the growing end shows no half marks', () => {
-    const cases = [['Das ist **un', 'Das ist **un**'], ['Das ist **', 'Das ist '], ['Das ist **fett', 'Das ist **fett**'], ['Ein `Pu', 'Ein `Pu`'], ['Ein `', 'Ein '],
-        ['Siehe [store](inter', 'Siehe store'], ['Siehe [sto', 'Siehe sto'], ['Fertig **fett**', 'Fertig **fett**'], ['- a\n- **b', '- a\n- **b**'], ['Ein `**` Zeichen', 'Ein `**` Zeichen'],
-        ['```go\nx **', '```go\nx **'], ['*', '*']];
-    for (const [tail, healed] of cases) assert.equal(M.healTail(tail), healed, tail);
-});
-
-test('only whole code blocks count', () => {
-    assert.deepEqual(json(M.codeBlocks('a\n```go\nx\n```\nb')), ['x']);
-    assert.equal(M.codeBlocks('```\na\n```\n```\nb\n```').length, 2);
-    assert.equal(M.codeBlocks('```go\nx').length, 0);
-});
-
-test('a code block names its language or its file', () => {
-    const name = info => M.codeInfo(info).name;
-    assert.deepEqual(['go', 'python', 'c++', 'dockerfile', '', 'internal/store/store.go', 'go:cmd/main.go', 'ts title="src/a.ts"'].map(name),
-        ['x.go', 'x.py', 'x.cpp', 'Dockerfile', '', 'internal/store/store.go', 'cmd/main.go', 'src/a.ts']);
-    assert.equal(M.codeInfo('go:cmd/main.go').word, 'go');
-    assert.equal(M.codeInfo('constructor').name, 'x.constructor');
-});
-
-test('links lead to the web, to mail or into the workspace, never elsewhere', () => {
-    const target = href => json(M.linkTarget(href));
-    assert.deepEqual(target('https://go.dev/doc'), { kind: 'web', url: 'https://go.dev/doc' });
-    assert.deepEqual(target('mailto:a@b.de'), { kind: 'mail', url: 'mailto:a@b.de' });
-    assert.deepEqual(target('internal/store/store.go#L42'), { kind: 'file', path: 'internal/store/store.go', line: 42 });
-    assert.deepEqual(target('store.go:7'), { kind: 'file', path: 'store.go', line: 7 });
-    assert.deepEqual(target('/workspace/a%20b.md'), { kind: 'file', path: '/workspace/a b.md', line: 0 });
-    for (const href of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'java\nscript:alert(1)', 'data:text/html,x', 'vbscript:x', 'file:///etc/passwd', '//evil.example/x',
-        '/api/desktop/chat', '/etc/passwd', '../../secret', 'a/%2e%2e/%2e%2e/secret', '#top', '', null]) assert.equal(M.linkTarget(href), null, String(href));
-});
-
-test('a longer text goes on from what was split before, with the same result', () => {
-    const source = 'Eins **fett**\nzwei\n\n1. a\n\n   weiter\n2. b\n\n~~~js\nconst a = `x`;\n\n~~~\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n````md\n```go\n```\n````\nEnde\r\n\r\nSchluss';
-    for (const size of [1, 2, 3, 7, 40]) {
-        let known = null;
-        for (let length = size; length < source.length + size; length += size) {
-            const text = source.slice(0, length);
-            known = M.splitMarkdown(text, known);
-            const whole = M.splitMarkdown(text);
-            assert.deepEqual([json(known.closed), known.tail], [json(whole.closed), whole.tail], `${size} at ${length}`);
-        }
-    }
-    const other = M.splitMarkdown('Ganz anders\n\nund neu', M.splitMarkdown(source));
-    assert.deepEqual([json(other.closed), other.tail], [['Ganz anders'], 'und neu']);
-});
-
-test('code is code from its first line, without the marks that may close it', () => {
-    assert.deepEqual(json(M.growingCode('```go')), { info: 'go', code: '' });
-    assert.deepEqual(json(M.growingCode('```go cmd/main.go\nx := 1\n``')), { info: 'go cmd/main.go', code: 'x := 1' });
-    assert.deepEqual(json(M.growingCode('```\n`')), { info: '', code: '' });
-    assert.deepEqual(json(M.growingCode('```js\nconst a = `x`')), { info: 'js', code: 'const a = `x`' });
-    assert.equal(M.growingCode('Text ```'), null);
-    assert.equal(M.growingCode('``` mit `Zeichen`\nx'), null);
-});
-
 test('the end of the stream does not say again what stands above the steps', () => {
     const turn = run([say('Ich lese.'), act('a', 'execute_shell', 'succeeded'), say('Fertig.'), { event: 'final_response', detail: 'Ich lese.\n\nFertig.' }]);
     assert.deepEqual(json(turn.parts.filter(part => part.kind === 'text').map(part => part.text)), ['Ich lese.', 'Fertig.']);
@@ -207,39 +133,23 @@ test('a message that starts with a slash reaches the model, and reads as it was 
     const cases = { '/workspace/x.go erklären': '`/workspace/x.go` erklären', '  /restart': '`/restart`', 'Sieh /restart an': 'Sieh /restart an', '/a`b c': '"/a`b" c' };
     for (const [text, sent] of Object.entries(cases)) assert.equal(M.sentText(text), sent);
     assert.equal(M.shownText(M.sentText('/workspace/x.go erklären')), '/workspace/x.go erklären');
-    assert.equal(M.checkpointLabel('  /a \n b' + 'ü'.repeat(300)).length, 160);
 });
 
-const said = (...texts) => texts.flatMap(([question, answer]) => [{ role: 'user', content: question, timestamp: '2026-12-24T10:00:00Z' }, ...(answer === undefined ? [] : [{ role: 'assistant', content: answer }])]);
-
-test('a stored conversation is turns again, with the checkpoint of each', () => {
-    const states = [{ id: 'c3', label: 'Zwei', created_at: '2026-12-24T12:00:00Z' }, { id: 'c1', label: 'Eins', created_at: '2026-12-24T10:00:00Z' }, { id: 'c0', label: 'Weg', created_at: '2026-12-24T09:00:00Z' }];
-    const turns = M.storedTurns(said(['Eins', 'Ja.'], ['Nur gefragt', 'Nein.'], ['Zwei', '⏹ Stopped.'], ['Drei']), states);
-    assert.deepEqual(json(turns.map(turn => [turn.text, turn.status, turn.checkpointId])), [['Eins', 'done', 'c1'], ['Nur gefragt', 'done', ''], ['Zwei', 'stopped', 'c3'], ['Drei', 'interrupted', '']]);
-    assert.deepEqual(json(turns.map(turn => turn.parts.some(part => part.kind === 'steps'))), [false, false, false, false]);
-    const cut = M.storedTurns(said(['Eins', 'Ja.'], ['Zwei', '⏹ Stopped.']), [], [2]);
-    assert.deepEqual([cut[1].status, cut[1].closed], ['interrupted', true]);
-    const half = M.storedTurns(said(['Eins', 'Ich fange'], ['Zwei', 'Ja.']), [], [1, 9]);
-    assert.deepEqual([half[0].status, half[0].parts[0].text, half[1].status], ['interrupted', 'Ich fange', 'done']);
-    assert.deepEqual(json(M.storedTurns(null)), []);
+test('what a server says in a form that nobody expects breaks nothing', () => {
+    const odd = [null, 5, 'x', [], {}, { a: { b: [] } }];
+    for (const kind of ['llm_stream_delta', 'llm_stream_done', 'tool_call', 'agent_action', 'question_user', 'budget_warning', 'final_response', 'token_update', 'image']) {
+        for (const value of odd) {
+            const turn = run([{ event: kind, payload: value, detail: value, content: value }, { event: kind, payload: { id: value, tool_name: value, state: value, target: value, error: value, question: 'Ja?', options: [value, { label: value, value }] } }]);
+            M.stepLines(turn.parts.filter(part => part.kind === 'steps').flatMap(part => part.steps)).forEach(M.stepDetails);
+            M.turnText(M.endTurn(turn));
+        }
+    }
+    const many = run([{ event: 'question_user', payload: { question: 'Welche?', options: Array.from({ length: 60 }, (_, at) => ({ label: 'a' + at })) } }]).parts[0];
+    assert.deepEqual([many.options.length, many.more], [50, 10]);
 });
 
-test('what this page has seen stays, and what others have said comes along', () => {
-    const own = text => Object.assign(M.newTurn(), { heard: true, status: 'done', user: { text } });
-    const stored = texts => M.storedTurns(said(...texts.map(text => [text, 'Ja.'])));
-    const known = [own('Eins'), own('/zwei')];
-    const names = turns => json(turns.map(turn => (turn.user ? turn.user.text + ' (own)' : turn.text)));
-    assert.deepEqual(names(M.mergeTurns(known, stored(['Eins', '`/zwei`', 'Drei']))), ['Eins (own)', '/zwei (own)', 'Drei']);
-    assert.deepEqual(names(M.mergeTurns(known, stored(['Eins']))), ['Eins (own)', '/zwei (own)']);
-    assert.deepEqual(names(M.mergeTurns(known, stored(['Ganz', 'anders']))), ['Ganz', 'anders']);
-    const now = own('Neu');
-    assert.deepEqual(names(M.mergeTurns([], stored(['Eins', 'Neu']), [now])), ['Eins', 'Neu (own)']);
-    assert.deepEqual(names(M.mergeTurns([], stored(['Eins']), [now])), ['Eins', 'Neu (own)']);
-});
-
-test('conversations stand under their day', () => {
-    const at = (id, ...when) => ({ id, last_active_at: new Date(...when).toISOString() });
-    const list = [at('a', 2026, 11, 25, 0, 1), at('b', 2026, 11, 24, 23, 59), at('c', 2026, 11, 24, 0, 0), at('d', 2026, 11, 23, 23, 59), { id: 'e' }];
-    assert.deepEqual(json(M.conversationGroups(list, new Date(2026, 11, 25, 12)).map(group => [group.id, group.items.map(item => item.id).join('')])), [['today', 'a'], ['yesterday', 'bc'], ['older', 'de']]);
-    assert.deepEqual(json(M.conversationGroups([])), []);
+test('a turn whose end this page has not seen says so', () => {
+    const unseen = (events, end) => M.endTurn(run(events), end).unseen;
+    assert.deepEqual([unseen([say('x')]), unseen([say('x')], { complete: false }), unseen([say('x')], { stopped: true, complete: false })], [false, true, true]);
+    assert.equal(unseen([{ event: 'llm_stream_done', finish_reason: 'error', error: 'nope' }], { complete: false }), false);
 });

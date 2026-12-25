@@ -109,7 +109,7 @@
             const tree = cm.ensureSyntaxTree(view.state, head, 15);
             if (tree && tree.topNode.firstChild) return CodeStudioCrumbModel.symbolsAt(tree.resolveInner(head, -1), (from, to) => view.state.sliceDoc(from, to));
         }
-        return DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+        return DOC.symbolPath(shownSymbols(tab) || [], codeStudioCursor().line);
     }
 
     function scheduleBreadcrumbs() {

@@ -62,6 +62,7 @@
         const root = studioRoot();
         if (!root) return;
         updateFileActionPolicy(root);
+        renderGitNotes();
         updateGitControls();
         updateQuickActions();
         const message = root.querySelector('[data-git-commit-msg]');

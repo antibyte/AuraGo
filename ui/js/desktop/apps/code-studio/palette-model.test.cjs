@@ -3,6 +3,7 @@ const test = require('node:test');
 const { pureModel, loadCommands } = require('./commands.fixture.cjs');
 
 const MODEL = pureModel('palette-model.js');
+const QUERY = pureModel('palette-query-model.js');
 
 /* ---- What a developer types and what has to come first ---- */
 
@@ -104,6 +105,60 @@ test('files: every letter on the way keeps the list useful', () => {
     assert.equal(files('sto')[0], 'internal/store/store.go');
 });
 
+test('files: a list that comes in pieces answers as the whole one does, also while it grows', () => {
+    const many = Array.from({ length: 3000 }, (_, i) => `gen/pack${i % 40}/item${i}.ts`).concat(PROJECT);
+    const grown = MODEL.newFileIndex();
+    assert.equal(MODEL.findFiles(grown, 'store').total, 0);
+    let last = 0;
+    for (let at = 0; at < many.length; at += 700) {
+        MODEL.addFiles(grown, many.slice(at, at + 700));
+        const { total } = MODEL.findFiles(grown, 'item'); // The next search with one more letter begins with what this one found.
+        assert.ok(total > last || at + 700 >= many.length);
+        last = total;
+    }
+    const whole = MODEL.prepareFiles(many);
+    assert.equal(grown.count, many.length);
+    for (const text of ['store', 'items', 'int/store', 'item2999', 'stroe.go', 'main go']) assert.equal(JSON.stringify(MODEL.findFiles(grown, text)), JSON.stringify(MODEL.findFiles(whole, text)), text);
+});
+
+test('files: in steps the answer is the same, and a newer search on the list ends the older one', () => {
+    const many = Array.from({ length: 9000 }, (_, i) => `gen/pack${i % 40}/item${i}.ts`).concat(PROJECT);
+    const steps = (list, text, between = () => {}) => {
+        const search = MODEL.searchFiles(list, text, { limit: 30 });
+        let count = 0;
+        for (;;) {
+            const { done, value } = search.next();
+            if (done) return { count, value };
+            count += 1;
+            between(count);
+        }
+    };
+    const list = MODEL.prepareFiles(many);
+    for (const text of ['i', 'item', 'item89', 'stroe.go', 'main go', 'int/store', 'pack3 item']) {
+        const { count, value } = steps(list, text);
+        assert.ok(count >= 1, text);
+        assert.equal(JSON.stringify(value), JSON.stringify(MODEL.findFiles(MODEL.prepareFiles(many), text, { limit: 30 })), text);
+    }
+    const old = steps(list, 'item', count => { if (count === 2) MODEL.findFiles(list, 'store'); });
+    assert.equal(old.value, null);
+    assert.equal(MODEL.findFiles(list, 'store.go').rows[0].path, 'internal/store/store.go');
+
+    // Names that come in the middle count the next time, and nothing found before them is taken for everything.
+    const growing = MODEL.prepareFiles(many);
+    const first = steps(growing, 'item', count => { if (count === 3) MODEL.addFiles(growing, ['late/item.ts']); }).value;
+    assert.equal(first.total, 9000);
+    assert.equal(MODEL.findFiles(growing, 'item.ts').rows[0].path, 'late/item.ts');
+});
+
+test('files: of many equal ones the shorter come first, then the order of the names, however few are wanted', () => {
+    const many = Array.from({ length: 5000 }, (_, i) => `a/${'x'.repeat(1 + (i * 7) % 9)}/item${(i * 7919) % 5000}.ts`);
+    const rows = limit => Array.from(MODEL.findFiles(MODEL.prepareFiles(many), 'item', { limit }).rows, ({ path, score }) => ({ path, score }));
+    const all = rows(5000);
+    assert.equal(all.length, 5000);
+    assert.deepEqual(all, all.slice().sort((a, b) => b.score - a.score || a.path.length - b.path.length || (a.path < b.path ? -1 : 1)));
+    for (const limit of [1, 12, 200]) assert.deepEqual(rows(limit), all.slice(0, limit));
+});
+
 test('files: open and recent ones win among equals, but not against the exact name', () => {
     const recent = new Map([['internal/store/store_test.go', 0], ['cmd/migrate/main.go', 1]]);
     assert.equal(files('store', { recent })[0], 'internal/store/store.go');
@@ -113,18 +168,18 @@ test('files: open and recent ones win among equals, but not against the exact na
 });
 
 test('files: a place as compilers and logs write it', () => {
-    const query = text => { const { mode, text: rest, line, column } = MODEL.parseQuery(text); return [mode, rest, line, column]; };
+    const query = text => { const { mode, text: rest, line, column } = QUERY.parseQuery(text); return [mode, rest, line, column]; };
     assert.deepEqual(query('internal/store/store.go:44:21'), ['files', 'internal/store/store.go', 44, 21]);
     assert.deepEqual(query('./web/src/orbit.ts:7'), ['files', 'web/src/orbit.ts', 7, 0]);
     assert.deepEqual(query('/workspace/cmd/orbit/main.go:12:3: undefined: x'), ['files', 'cmd/orbit/main.go', 12, 3]);
     assert.deepEqual(query('src/app.ts(12,5): error TS2304'), ['files', 'src/app.ts', 12, 5]);
     assert.deepEqual(query('"web\\src\\main.ts"'), ['files', 'web/src/main.ts', 0, 0]);
     for (const text of ['store.go', 'store.go:', 'store.go(', 'store.go:4', 'store.go:44:']) assert.equal(query(text)[1], 'store.go', text);
-    assert.equal(files(MODEL.parseQuery('internal/store/store.go:44:21').text)[0], 'internal/store/store.go');
+    assert.equal(files(QUERY.parseQuery('internal/store/store.go:44:21').text)[0], 'internal/store/store.go');
 });
 
 test('the first character says what is searched', () => {
-    const query = text => { const { mode, prefix, text: rest, line, column } = MODEL.parseQuery(text); return [mode, prefix, rest, line, column]; };
+    const query = text => { const { mode, prefix, text: rest, line, column } = QUERY.parseQuery(text); return [mode, prefix, rest, line, column]; };
     assert.deepEqual(query(''), ['files', '', '', 0, 0]);
     assert.deepEqual(query('>'), ['commands', '>', '', 0, 0]);
     assert.deepEqual(query('> zen'), ['commands', '>', 'zen', 0, 0]);
@@ -228,8 +283,8 @@ test('words begin at signs, capitals and numbers', () => {
 });
 
 test('a sentence is a question for Aura, a name is not', () => {
-    for (const text of ['wie wird der Cache geleert', 'was macht put?', 'explain the store to me']) assert.ok(MODEL.isQuestion(text), text);
-    for (const text of ['put', 'store test', 'store?', 'neues term']) assert.ok(!MODEL.isQuestion(text), text);
+    for (const text of ['wie wird der Cache geleert', 'was macht put?', 'explain the store to me']) assert.ok(QUERY.isQuestion(text), text);
+    for (const text of ['put', 'store test', 'store?', 'neues term']) assert.ok(!QUERY.isQuestion(text), text);
 });
 
 /* ---- Late results ---- */
@@ -240,9 +295,9 @@ test('late groups never move the rows above the chosen one', () => {
     const shown = [group('files', ['a', 'b']), group('commands', ['c']), group('aura', ['ask'], { tail: true })];
     // The better place of the new group is at the top. It waits for the next letter.
     const fresh = [group('symbols', ['s1', 's2']), group('files', ['x', 'a', 'b', 'y']), group('commands', ['c', 'd']), group('aura', ['ask'], { tail: true })];
-    assert.deepEqual(shape(MODEL.mergeGroups(shown, fresh, 'a')), ['files:a,b,x,y', 'commands:c,d', 'symbols:s1,s2', 'aura:ask']);
-    assert.deepEqual(shape(MODEL.mergeGroups(shown, fresh, 'c')), ['files:a,b', 'commands:c,d', 'symbols:s1,s2', 'aura:ask']);
-    assert.deepEqual(shape(MODEL.mergeGroups(shown, fresh, '')), ['symbols:s1,s2', 'files:x,a,b,y', 'commands:c,d', 'aura:ask'], 'nothing is chosen yet');
-    assert.deepEqual(shape(MODEL.mergeGroups([group('files', [], { pending: true }), ...shown.slice(1)], fresh, 'ask')), ['commands:c', 'aura:ask'], 'Enter is on its way to Aura');
-    assert.deepEqual(shape(MODEL.mergeGroups([group('commands', ['c']), group('files', [], { pending: true })], [group('commands', ['c'])], 'c')), ['commands:c'], 'nothing came');
+    assert.deepEqual(shape(QUERY.mergeGroups(shown, fresh, 'a')), ['files:a,b,x,y', 'commands:c,d', 'symbols:s1,s2', 'aura:ask']);
+    assert.deepEqual(shape(QUERY.mergeGroups(shown, fresh, 'c')), ['files:a,b', 'commands:c,d', 'symbols:s1,s2', 'aura:ask']);
+    assert.deepEqual(shape(QUERY.mergeGroups(shown, fresh, '')), ['symbols:s1,s2', 'files:x,a,b,y', 'commands:c,d', 'aura:ask'], 'nothing is chosen yet');
+    assert.deepEqual(shape(QUERY.mergeGroups([group('files', [], { pending: true }), ...shown.slice(1)], fresh, 'ask')), ['commands:c', 'aura:ask'], 'Enter is on its way to Aura');
+    assert.deepEqual(shape(QUERY.mergeGroups([group('commands', ['c']), group('files', [], { pending: true })], [group('commands', ['c'])], 'c')), ['commands:c'], 'nothing came');
 });

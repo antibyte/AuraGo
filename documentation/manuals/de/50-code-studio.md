@@ -123,8 +123,12 @@ Frage an Aura. Ist ein Befehl gerade nicht möglich, steht der Grund daneben.
   eine Änderung hält den Tab offen.
 - **Neue Datei, neuer Ordner und Umbenennen** tippst du direkt im Baum. Mit `ordner/datei.go` entsteht der Ordner gleich mit.
 - **Verschieben:** Ziehe Dateien im Baum in einen anderen Ordner. Mit Strg oder Umschalt wählst du mehrere aus.
+- **Kopieren:** **Strg+C** und **Strg+V** kopieren Dateien und Ordner im Baum, **Strg+X** schneidet sie aus, **Umschalt+Alt+↓** dupliziert sie. Du
+  kannst auch mit gedrückter **Strg**-Taste ziehen. Alles steht auch im Kontextmenü. Einfügen geht in jedem Fenster mit demselben Arbeitsbereich.
+  Fehlt etwas in der Kopie, nennt eine Meldung die Dateien.
 - **Hochladen:** Ziehe Dateien von deinem Computer in den Baum oder nimm **Datei → Hochladen**. Gibt es den Namen schon, fragt Code
   Studio: ersetzen, beide behalten oder überspringen.
+- **Herunterladen:** Im Kontextmenü einer Datei oder eines Ordners. Ein Ordner kommt als ZIP, auf Wunsch mit seinem Git-Verlauf.
 - **Filtern:** Tippe im Baum einfach los oder nimm **Gehe zu → Dateien filtern**.
 - **Nur diesen Ordner zeigen** im Kontextmenü macht einen Ordner zur Wurzel des Baums. **In diesem Ordner suchen** grenzt die Suche ein.
 
@@ -198,14 +202,18 @@ Ein Punkt am Tab bedeutet: noch nicht gespeichert. Hat sich eine Datei auf der F
 
 ### Ungespeicherter Text
 
-Stürzt der Browser ab oder lädst du die Seite neu, ist dein Text wieder da: Der Browser hebt etwa eine Sekunde nach dem Tippen eine Kopie
-auf, auch von der Nachricht für einen Commit. Der Text kommt als ungespeichert zurück, und eine Meldung bietet **Verwerfen** an. Hat sich die
+Stürzt der Browser ab oder lädst du die Seite neu, ist dein Text wieder da: Der Browser hebt etwa eine Sekunde nach dem Tippen eine
+verschlüsselte Kopie auf, auch von der Nachricht für einen Commit. Der Text kommt als ungespeichert zurück, und eine Meldung bietet **Verwerfen** an. Hat sich die
 Datei inzwischen geändert, fragt dich Code Studio wie sonst auch.
 
 - Die Kopien liegen nur in diesem Browser. Sie verschwinden, sobald du speicherst oder verwirfst, spätestens nach 30 Tagen. Zusammen
   belegen sie höchstens 50 MB, dann gehen die ältesten zuerst.
-- Beim Abmelden bleiben sie erhalten. An einem fremden Computer löschst du sie vorher: **Einstellungen → Dateien → Alle Entwürfe löschen**.
-  Dort schaltest du sie auch ab.
+- Lesen lassen sie sich nur, solange du angemeldet bist: Den Schlüssel gibt AuraGo erst nach der Anmeldung heraus, und der Browser speichert
+  ihn nicht. Auch die Namen deiner offenen Dateien liegen verschlüsselt. Nach dem Abmelden bleiben die Kopien liegen und sind nach der
+  nächsten Anmeldung wieder da. Unter **Einstellungen → Dateien** löschst du sie alle oder schaltest sie ab.
+- Ohne Verschlüsselung hebt der Browser nichts auf. Das ist so, wenn du AuraGo in deinem Netzwerk über `http://` statt `https://` öffnest,
+  wenn AuraGo keinen Tresor hat und solange der Virtual Desktop schreibgeschützt ist. Dein Text und deine offenen Tabs bleiben dann nur, bis
+  du die Seite verlässt. Die Einstellungen nennen den Grund, und der Browser fragt vor dem Verlassen nach.
 - Dateien mit Geheimnissen, etwa `.env` oder private Schlüssel, bekommen **keine** Kopie. Speichere sie, bevor du die Seite verlässt.
 - In einem privaten Fenster hebt der Browser nichts auf. Die Einstellungen sagen es dir.
 
@@ -280,8 +288,12 @@ unter **Dateien** ein.
   darunter kopiert den Text und öffnet die Seite von GitHub, GitLab oder Gitea. Den Pull Request erstellst du dort selbst.
 - **Branches:** Ein Klick auf den Branch in der Statusleiste wechselt ihn oder legt einen neuen an.
 - **Stashes:** **Änderungen stashen** legt deine Änderungen beiseite. Die Liste unter den Dateien bringt sie zurück.
-- **Konflikte:** Nach einem Merge oder Rebase mit Konflikten zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen
-  oder Abbrechen. Ein Klick auf eine Datei öffnet sie im Editor. Beide Fassungen sind dort farbig und nach ihren Branches benannt. Über
+- **Merge und Rebase** stehen im Menü der Ansicht (**…**) und im Kontextmenü eines Commits. Vorher sagt dir Code Studio, welche Commits
+  dazukommen oder neu gemacht werden, und warnt dich, wenn ein Teil davon schon auf einem Server ist.
+- **Cherry-Pick und Revert:** Wähle im Verlauf einen oder mehrere Commits aus, mit **Strg** oder **Umschalt**. Das Kontextmenü übernimmt ihre
+  Änderungen in deinen Branch oder nimmt sie mit neuen Commits zurück.
+- **Konflikte:** Bleibt einer dieser Schritte an Konflikten hängen, zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen,
+  Auslassen oder Abbrechen. Ein Klick auf eine Datei öffnet sie im Editor. Beide Fassungen sind dort farbig und nach ihren Branches benannt. Über
   jedem Konflikt behältst du die eine, die andere oder beide, oder du vergleichst sie nebeneinander. Du kannst den Text auch von
   Hand ändern. Die Leiste über dem Editor zählt, was noch offen ist. Ist nichts mehr offen, drückst du **Als gelöst markieren**. Hat eine
   Seite die Datei gelöscht, wählst du dort, ob sie bleibt.
@@ -295,6 +307,13 @@ unter **Dateien** ein.
   Vorgemerkte Dateien kommen dazu. **Letzten Commit zurücknehmen** löst ihn auf, seine Dateien bleiben vorgemerkt. Beides geht nur, solange der Commit
   auf keinem Server ist.
 - **Tags und Remotes** verwaltest du im selben Menü.
+- **Programme eines Projekts:** Ein Repository kann Git eigene Programme starten lassen. Code Studio zeigt dir ihre Befehle und startet sie zum
+  Anzeigen von Änderungen erst, wenn du sie erlaubst. Erlaube nur, was du kennst. Bis dahin kann eine Datei geändert aussehen, obwohl sie es
+  nicht ist. Beim Vormerken, Wechseln und Committen startet Git sie wie im Terminal auch ohne diese Erlaubnis. Ändern sich die Befehle, fragt
+  Code Studio neu, aber nicht, wenn sich ein Skript ändert, das sie starten. Deine Antwort änderst du oben in der Quellcodeverwaltung.
+  Liest das Repository eine Datei mit weiteren Git-Einstellungen, steht sie auch in der Liste. Sie kann sich jederzeit ändern und neue
+  Programme nennen. Deshalb zeigt Code Studio dann bis zu deiner Zustimmung gar keine Änderungen. Eine Erlaubnis endet, wenn du den Ordner in
+  Code Studio löschst, verschiebst, ersetzt oder neu anlegst.
 - **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
   zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 
@@ -394,6 +413,8 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Umschalt+Alt+T` | Geschlossenen Tab wieder öffnen |
 | `Strg+Umschalt+E` | Tab wechseln |
 | `F2`, `Entf` | Im Baum: umbenennen, löschen |
+| `Strg+C`, `Strg+X`, `Strg+V` | Im Baum: kopieren, ausschneiden, einfügen |
+| `Umschalt+Alt+↓` | Im Baum: duplizieren |
 | **Bearbeiten** | |
 | `Strg+Z`, `Strg+Y` | Rückgängig, Wiederholen |
 | `Strg+F`, `Strg+H` | In der Datei suchen, ersetzen |
@@ -436,8 +457,8 @@ mit Strg und Umschalt oder Strg und Alt. Auf einem Mac nimmst du die Befehlstast
   Dateien. Ein Shell-Befehl, den Aura ausführt, kann sie trotzdem ausgeben. Was sie nie sehen darf, gehört nicht in den
   Arbeitsbereich.
 - **Zugangsdaten** für SSH liegen im Tresor von AuraGo, nicht im Browser.
-- **Ungespeicherter Text** liegt als Kopie in deinem Browser (siehe [Ungespeicherter Text](#ungespeicherter-text)). Wer deinen Browser
-  benutzt, kann ihn lesen.
+- **Ungespeicherter Text** liegt als verschlüsselte Kopie in deinem Browser (siehe [Ungespeicherter Text](#ungespeicherter-text)). Wer deinen
+  Browser benutzt, kann ihn nur lesen, wenn du noch angemeldet bist.
 - **Schreibgeschützt:** In einem schreibgeschützten Virtual Desktop kannst du lesen und suchen. Speichern, Terminal, Ausführen, Aura und
   alles, was Git ändert, sind gesperrt.
 

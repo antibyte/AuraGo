@@ -115,7 +115,8 @@
             clearTimeout(item.lensTimer);
             const { doc } = first.state;
             const providers = isHugeText(doc) ? [] : byExtensionOrder(lensProviderTable);
-            const symbols = !providers.length ? [] : Array.isArray(item.symbols) ? item.symbols : symbolsOfTab(item);
+            const symbols = !providers.length ? [] : Array.isArray(item.symbols) ? item.symbols : shownSymbols(item);
+            if (!symbols) return; // The rows stay as they are until "symbols" says that the file has been read.
             const rows = LENS_MODEL.mergeLenses(providers.map(({ id, provide }) => ({ id, rows: callExtension(`provide() of lens provider "${id}"`, provide, [], item, symbols) })), doc.lines);
             updateEditorStates(item, editorState => {
                 const value = editorState.field(parts.field, false);

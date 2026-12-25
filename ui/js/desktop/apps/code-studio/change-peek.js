@@ -177,22 +177,30 @@
         return room;
     }
 
-    function drawPeekLine({ text, spans, start, parts, more, indent }) {
+    function drawPeekLine(row) { return drawChangedRow(row, 'cs-peek', '\u2212 '); }
+
+    // A line that is no line of the editor: an old one here, a new one of a proposal. said: what a screen reader hears first.
+    function drawChangedRow({ text, spans, start, parts, more, indent }, name, said) {
         const row = document.createElement('div');
-        row.className = 'cs-peek-row';
+        row.className = name + '-row';
         if (more) {
             row.classList.add('is-more');
             row.textContent = more;
             return row;
         }
-        // renderStaticLine() makes one element for each piece, in the same order.
-        const pieces = peekPieces(text, spans, start, parts);
-        const code = renderStaticLine(text, pieces);
-        Array.from(code.children).forEach((element, index) => { if (pieces[index].part) element.classList.add('cs-peek-part'); });
+        // Signs that nobody sees are marked as the editor marks them. renderStaticLine() makes one element for each piece, in turn.
+        const { text: shown, hidden } = window.CodeStudioHiddenSigns.mark(text);
+        const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
+        const code = renderStaticLine(shown, pieces);
+        Array.from(code.children).forEach((element, index) => {
+            const { from, to, part } = pieces[index];
+            if (hidden.some(sign => sign[0] <= from && sign[1] >= to)) element.className = 'cm-specialChar';
+            else if (part) element.classList.add(name + '-part');
+        });
         if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
         const sign = document.createElement('span');
         sign.className = 'cs-sr';
-        sign.textContent = '\u2212 ';
+        sign.textContent = said;
         row.append(sign, code);
         return row;
     }

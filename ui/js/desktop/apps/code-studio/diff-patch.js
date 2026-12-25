@@ -125,7 +125,7 @@
         const view = new cm.EditorView({
             parent: host, doc: cm.Text.of(lines.map(line => line.text)), extensions: [
                 numbers('a'), numbers('b'), signs, paint, cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false), cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': baseName(tab.path) }),
-                cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), wrapIndentExtension(cm), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)), cm.keymap.of(cm.defaultKeymap)
+                specialCharMarks(cm), cm.drawSelection(), wrapIndentExtension(cm), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)), cm.keymap.of(cm.defaultKeymap)
             ]
         });
         Object.assign(view, { csSettings: settings, csScheme: scheme, csLight: usesLightEditorTheme() });

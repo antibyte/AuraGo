@@ -25,6 +25,25 @@ test('an instruction is about whole lines, and a selection that ends at the star
     cases.forEach(([from, to, [first, last]]) => assert.deepEqual(M.wholeLines(doc, from, to), { from: doc.line(first).from, to: doc.line(last).to, first, last }));
 });
 
+test('the lines of a proposal are found again while they are the same', () => {
+    const lines = ['a', 'x', 'b', '', 'c', 'x', 'd'];
+    const old = Text.of(lines);
+    const place = (first, last = first) => M.placeOf(old, old.line(first).from, old.line(last).to);
+    const line = (found, changed) => { const now = Text.of(changed); const from = M.findPlace(now, found); return from < 0 ? 0 : now.lineAt(from).number; };
+    assert.deepEqual(place(2, 3), { from: 2, text: 'x\nb', before: 'a', after: '' });
+    assert.equal(line(place(2), lines), 2);
+    assert.equal(line(place(6), ['new', ...lines]), 7, 'they have moved');
+    assert.equal(line(place(6), ['new', 'a', 'x', 'b', '', 'c', 'x', 'other']), 0, 'two equal lines, and the neighbours are others');
+    assert.equal(line(place(3), ['a', 'y', 'b', 'z']), 3, 'the only line like it');
+    assert.equal(line(place(3), ['a', 'x', 'bb', '', 'c']), 0, 'a part of a line is not the line');
+    assert.equal(line(place(4), ['new', ...lines]), 5, 'an empty line between the same neighbours');
+    assert.equal(line(place(4), ['', 'a', 'b2', '', 'c2']), 0);
+    assert.equal(line(place(1), ['0', ...lines]), 2);
+    assert.equal(line(place(1, 7), lines), 1);
+    assert.equal(line(M.placeOf(Text.of(['']), 0, 0), ['']), 1, 'an empty file');
+    assert.equal(line(M.placeOf(Text.of(['']), 0, 0), ['', 'x']), 0);
+});
+
 test('the innermost function around a line, never one whose end nobody knows', () => {
     const symbols = [
         { kind: 'type', name: 'Store', line: 1, endLine: 40 }, { kind: 'function', name: 'outer', line: 10, endLine: 30 },
