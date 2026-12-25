@@ -129,7 +129,7 @@
             frame.inert = false;
             frame.classList.add('is-shown');
             Object.assign(page, { frame, next: null, phase: 'ready', cover: null, gone: false, program: portProgramNow(page.port) || page.program });
-            if (page.mode === 'path') tellPortLimits(page);
+            tellPortLimits(page);
             if (focused) frame.focus();
             followPorts(state.workspaceId, true); // Who is it that answers?
         }

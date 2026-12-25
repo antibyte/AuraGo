@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -90,7 +91,12 @@ type codeStudioDockTest struct {
 // newCodeStudioDock opens the studio with the shell above.
 func newCodeStudioDock(t *testing.T) codeStudioDockTest {
 	t.Helper()
-	page, backend := newCodeStudioBrowser(t)
+	return newCodeStudioDockOver(t, func(next http.Handler) http.Handler { return next })
+}
+
+func newCodeStudioDockOver(t *testing.T, over func(http.Handler) http.Handler) codeStudioDockTest {
+	t.Helper()
+	page, backend := newCodeStudioBrowserOver(t, over)
 	backend.mu.Lock()
 	backend.files["/workspace/src/util/long.py"] = strings.Repeat("print('line')\n", 60)
 	backend.mu.Unlock()

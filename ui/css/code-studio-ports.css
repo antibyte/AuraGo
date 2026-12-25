@@ -134,6 +134,11 @@
 .cs-port-info-limits { display: flex; flex-direction: column; gap: 5px; margin: 0; padding-left: 16px; color: var(--cs-soft); list-style: disc; }
 .cs-port-info-limits > li::marker { color: var(--cs-faint); }
 
+/* On a phone the page gets the whole width. The dock has a button that closes it, so no strip beside it is needed for that. */
+@container code-studio (width < 640px) {
+    .cs-dock.is-overlay[data-dock="right"]:has(> .cs-dock-body > .cs-view:not([hidden])[data-source="port"], > .cs-dock-body > .cs-view:not([hidden]) > [data-source="port"]) { left: var(--cs-gap); width: auto; max-width: none; }
+}
+
 .desktop-body[data-animations="false"] .cs-port-cover { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {

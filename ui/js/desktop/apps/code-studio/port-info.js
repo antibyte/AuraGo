@@ -21,6 +21,10 @@
 
     // Most people need this sentence once, and a page that needs none of it should not begin with a warning every day.
     function tellPortLimits(page) {
+        if (page.mode !== 'path') {
+            if (page.line && page.line.kind === 'limits') page.line = null; // It was true for the address before.
+            return;
+        }
         if (page.line) return;
         try {
             if (localStorage.getItem(PORT_LIMITS_KEY)) return;

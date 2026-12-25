@@ -20,7 +20,9 @@ Each head comment names what the part offers to others. Models have no DOM and a
   the group in the deck. `run-screen.js` has the rows and screens. `run-dialog.js`, `run-notice.js` - Own entries; the end of a run.
 - `tools-model.js`, `tools.js`, `tools-view.js`, `missing-bar.js` - Which programs are there and what helps when one is not.
 - `test-*.js`, `tests-*.js` - Finding, starting and reading tests; view, results and signs in the editor.
-- `port-model.js`, `ports.js`, `ports-view.js`, `port-preview.js` - Ports of the programs and their pages in the preview.
+- `port-model.js`, `ports.js`, `ports-view.js`, `port-open.js`, `port-preview.js`, `port-info.js` - Every decision about ports without
+  DOM; the list, when it is asked for, and the offer; the view; opening in the dock or a tab and the ways on after an error; the page in
+  the preview; what it cannot do and why.
 - `project-dialog*.js`, `template-samples.js`, `clone-model.js`, `clone-form.js`, `project-next.js`, `publish-model.js`,
   `publish.js` - New projects, clones, publishing as an app.
 
@@ -55,6 +57,28 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - Verify `TestCodeStudio{Runs,RunFlood,Projects,PreviewSources}Browser` and `node --test` for
   `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
   what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
+
+### Ports and their pages
+
+- The page of a port is a foreign program. `showPortFrame()` is the only place that makes a frame for one, with the rights of
+  `PORTS.frameSandbox(mode, url, origin)`: `allow-same-origin` only for `localhost` and `gateway` with an origin that is not AuraGo's,
+  never top navigation, an escaping pop-up or an `allow` attribute. `null` means no frame, never a frame with less. Each load makes a new frame.
+- The address carries a key. It goes from the answer into `src` or into the tab and nowhere else: no message, title, clipboard,
+  storage, console or thrown text. "Copy address" copies `localhost:<port>`.
+- A message of a page counts only from the window and origin of its own frame and with a code of `codesOf('port')`. It leads to one of
+  our texts and a look at the list. Nothing from it is shown, and it reloads at most `PORT_RELOADS_MAX` times in a row.
+- The path field takes a path (`PORTS.pagePath`), never an address. A tab of its own is opened in the click, loses its `opener`
+  before it gets an address, and is closed when the request fails.
+- `GET /ports` is asked only while a run is active or something shows ports, and never by a hidden page. `run-screen.js` tells
+  `notePortsIn()` what a program prints, so that a named port is found at once.
+- A port is offered once for each entry in a tab of the browser, as one sentence in the status bar; its number stays there and at the run. Databases, ports of other programs and
+  high ports nobody has named are listed, not offered.
+- When its program ends, the page stays under a cover and loads by itself once another process answers; the same process loads
+  nothing. The end of the login and a read-only desktop remove the frame, because the server ends the access with them. Leaving the
+  workspace forgets the page.
+- The list belongs to the server. Add an error to `run-codes.js` and its way on to `portErrorInfo()`; the test of the model asks for both.
+- Verify `port-model.test.cjs` and `TestCodeStudio{Ports,PortLinks,PortErrors}Browser`, whose pages lie on a second origin
+  (`ui/code_studio_ports_fixture_test.go`).
 
 ### Shells
 
