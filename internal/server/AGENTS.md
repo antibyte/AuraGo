@@ -716,8 +716,10 @@ Server-owned HTTP and cross-component integration contracts.
   request ends, `Stream` ends the program in the workspace, too, and waits for it. `Long`
   is for what may take minutes on an SSH host; it uses places of its own. Bound every
   record with `codeStudioRecordLimit`. Scripts are files behind `code_studio_enter.sh`, which
-  goes to a folder without following a link out of the workspace; they need a POSIX shell
-  only and have to run with BusyBox. `code_studio_file_list.go` (`GET files/list`),
+  goes to a folder without following a link out of the workspace. From there on use `.` and
+  `step`, never the path again: the folder can be a link by then
+  (`TestCodeStudioFolderBecomesALink`). Scripts need a POSIX shell only and have to run with
+  BusyBox. `code_studio_file_list.go` (`GET files/list`),
   `code_studio_file_copy.go` (`POST file/copy`) and `code_studio_folder_pack.go`
   (`GET download` of a folder) are built on it. A list or an archive that is not complete
   has to say so: the list by its last line, the ZIP by breaking off or by its note file. A
@@ -819,7 +821,8 @@ Server-owned HTTP and cross-component integration contracts.
   would replace without a word, and before a reset `keepCodeStudioGitLosses` puts resolved
   conflicts into the local history. `git switch` always gets `--no-overwrite-ignore`. A
   name of a request becomes a full ref or a hash first (`findCodeStudioGitCommit`). Drop a
-  stash by its hash only. Verify `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`,
+  stash by its hash only, and let a drop that has begun come to its end. Verify
+  `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`, `TestCodeStudioGitPageLeaves`,
   `TestCodeStudioGitStashByHash`, `TestCodeStudioGitFetchUnshallow` and
   `TestCodeStudioGitGraphOfBranch` on Linux.
 - The Code Studio agent chat prepares its turn through
