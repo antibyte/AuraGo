@@ -304,7 +304,7 @@ func TestCodeStudioTerminalInputBrowser(t *testing.T) {
 		lab.shell().sent.length=0;
 		lab.paste('one\ntwo');
 		const box=await lab.wait('the question',lab.dialog),text=box.innerText,before=lab.shell().sent.length;
-		[...box.querySelectorAll('button')].at(-1).click();
+		[...box.querySelectorAll('button')].find(b=>b.innerText.trim()===csInner('tr')('desktop.cancel','Cancel')).click();
 		await lab.wait('its end',()=>!lab.dialog());
 		await lab.pause(50);
 		const refused=lab.shell().sent.length;
