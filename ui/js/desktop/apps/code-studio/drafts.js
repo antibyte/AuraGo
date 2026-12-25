@@ -256,7 +256,7 @@
     function draftsWanted() { return editorSettings().drafts; }
 
     function mayHaveDraft(tab) {
-        return isSourceTab(tab) && !tab.problem && !window.CodeStudioUndoModel.isSecretPath(tab.path);
+        return isSourceTab(tab) && !tab.problem && !window.CodeStudioSensitiveModel.isSensitivePath(tab.path);
     }
 
     // Called with every key, so it only sets a timer.

@@ -300,6 +300,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/dialog-layer.js',
       'ui/js/desktop/apps/code-studio/dialogs.js',
       'ui/js/desktop/apps/code-studio/error-text.js',
+      'ui/js/desktop/apps/code-studio/sensitive-model.js',
       'ui/js/desktop/apps/code-studio/undo-model.js',
       'ui/js/desktop/apps/code-studio/kept-text.js',
       'ui/js/desktop/apps/code-studio/undo-notice.js',
@@ -494,6 +495,8 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/lsp-places-model.js',
       'ui/js/desktop/apps/code-studio/lsp-targets.js',
       'ui/js/desktop/apps/code-studio/lsp-hierarchy.js',
+      // The AI in the editor: the models, what all of it shares, then suggestions, Ctrl+I, the bar at a selection, what a turn
+      // has changed, repairing, and the review
       // Preview, running, and what is built from the registries
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
