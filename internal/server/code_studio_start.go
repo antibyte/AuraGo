@@ -110,6 +110,9 @@ func (h codeStudioHandlers) startContainer(r *http.Request, replace bool) (*code
 		return nil, codeStudioContainerError(&desktop.CodeContainerUpdateError{Code: "container_inspect_failed", Err: errors.New(status.Error)})
 	}
 	op := desktopRead
+	if replace {
+		op = desktopWrite
+	}
 	switch status.StartNeeded {
 	case "", desktop.CodeContainerStopped:
 		if _, err := container.EnsureContainer(ctx); err != nil {
@@ -120,7 +123,6 @@ func (h codeStudioHandlers) startContainer(r *http.Request, replace bool) (*code
 		if !replace {
 			return nil, codeStudioStartNeeded(status.StartNeeded)
 		}
-		op = desktopWrite
 	}
 	return h.server.startContainerJob(codeStudioJobStart, desktop.CodeUpdateStarting, op, host, func(ctx context.Context, phase func(string)) (string, error) {
 		return container.Start(ctx, replace, phase)
