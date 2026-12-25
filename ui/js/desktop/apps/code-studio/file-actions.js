@@ -224,13 +224,13 @@
             }
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
                 // The answer that would have named all of them got lost.
                 answers.some(answer => answer && answer.partly) ? tr('codeStudio.deletePartly', 'Undo only knows the files that the tree had shown.') : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
-            else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
+            else if (detail) showNotice({ text: nothingDoneText(tr('codeStudio.nothingDeleted', 'Nothing was deleted'), failed), detail, tone: 'danger', stays: true });
         });
         await runAsyncStep(target, treeIsRead);
     }

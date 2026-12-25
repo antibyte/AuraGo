@@ -64,12 +64,13 @@ function load(disk, { does = true, dead = false } = {}) {
         const FILE_MOVES = { isWithin: (name, folder) => name === folder || name.startsWith(folder + '/') }, TREE_MODEL = { isInside: (name, folder) => name.startsWith(folder + '/') };
         const isLiveInstance = () => true, isVirtualTab = () => false, isSourceTab = () => true;
         const runWithInstance = (instance, fn) => { const before = state; state = instance; try { return fn(); } finally { state = before; } };
-        const parentPath = name => name.slice(0, name.lastIndexOf('/')), runsNow = () => NOW, tr = key => key;
+        const parentPath = name => name.slice(0, name.lastIndexOf('/')), runsNow = () => NOW, tr = (key, _text, vars) => (vars ? key + ' ' + vars.names : key);
+        const fileNames = list => list.map(item => item.path).join(), errorText = err => err.message;
         ${read('place.js')}
         ${read('file-lost.js')}
-        return { SURELY, requestsOf };
+        return { SURELY, requestsOf, failedFilesText, nothingDoneText };
     })()`, context);
-    return { surely: parts.SURELY, ask: parts.requestsOf(target), target, disk, versions };
+    return { ...parts, surely: parts.SURELY, ask: parts.requestsOf(target), target, disk, versions };
 }
 
 const plain = value => JSON.parse(JSON.stringify(value)); // Arrays of another realm are not strictly equal.
@@ -138,4 +139,18 @@ test('in another workspace nobody looks for the file', async () => {
         studio.target.workspaceId = 'ws-1';
         throw lost();
     }), { code: 'workspace_changed' });
+});
+
+test('of a file that nobody can look at now it is not said that nothing happened', async () => {
+    const failure = async (options, name) => {
+        const studio = load({ [name]: 'one' }, { does: false, ...options });
+        return { path: name, error: await studio.surely.remove(studio.ask, { path: name, type: 'file' }).catch(err => err) };
+    };
+    const { failedFilesText, nothingDoneText } = load({});
+    const seen = await failure({}, '/w/seen');
+    const unsure = await failure({ dead: true }, '/w/unsure');
+    assert.equal(nothingDoneText('Nothing was deleted', [seen]), 'Nothing was deleted');
+    assert.equal(failedFilesText([seen]), 'codeStudio.undoFailed /w/seen');
+    assert.equal(nothingDoneText('Nothing was deleted', [seen, unsure]), 'codeStudio.filesNobodyKnows');
+    assert.equal(failedFilesText([seen, unsure]), 'codeStudio.undoFailed /w/seen codeStudio.filesUnsure /w/unsure');
 });

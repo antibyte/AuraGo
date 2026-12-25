@@ -126,8 +126,8 @@
     // One sentence for all: the list below says which files it is.
     function lspActMovedNote(moved, canRepeat) {
         const text = moved.every(({ why }) => why === 'unsaved')
-            ? countedText('codeStudio.lspUnsavedNote', ['1 file has text that is not saved, and the language server does not know it. Nothing was written.', '', '{{count}} files have text that is not saved, and the language server does not know it. Nothing was written.'], moved.length)
-            : countedText('codeStudio.lspMovedNote', ['1 file has changed since this was worked out, so the places do not fit any more. Nothing was written.', '', '{{count}} files have changed since this was worked out, so the places do not fit any more. Nothing was written.'], moved.length);
+            ? countedText('codeStudio.lspUnsavedNote', ['1 file has text that is not saved, and the language server does not know it. Nothing was written.', '', '{{count}} files have text that is not saved, and the language server does not know it. Nothing was written.'], moved.length, 0)
+            : countedText('codeStudio.lspMovedNote', ['1 file has changed since this was worked out, so the places do not fit any more. Nothing was written.', '', '{{count}} files have changed since this was worked out, so the places do not fit any more. Nothing was written.'], moved.length, 0);
         return canRepeat ? text : `${text} ${tr('codeStudio.lspStartAgain', 'Start it once more.')}`;
     }
 

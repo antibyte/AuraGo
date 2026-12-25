@@ -90,6 +90,21 @@
         })
     };
 
+    // Those that did not work, as [{ path, error }]. Of a file that nobody can look at now it is not said that nothing happened.
+    const isUnsure = ({ error }) => !!error && error.code === 'answer_lost' && !error.looked;
+
+    function failedFilesText(failed) {
+        const unsure = failed.filter(isUnsure);
+        const refused = failed.filter(item => !isUnsure(item));
+        return [
+            refused.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(refused), error: refused[0].error ? errorText(refused[0].error) : '' }) : '',
+            unsure.length ? tr('codeStudio.filesUnsure', 'The answer about {{names}} got lost, and nobody answers now. Look at the folder before you try again.', { names: fileNames(unsure) }) : ''
+        ].filter(Boolean).join(' ');
+    }
+
+    // text: what is said when nothing was done, "Nothing was moved".
+    function nothingDoneText(text, failed) { return failed.some(isUnsure) ? tr('codeStudio.filesNobodyKnows', 'It is not known whether this was done') : text; }
+
     const fileIsMissing = err => ['gone', 'missing'].includes(DOC.readErrorKind(err));
 
     // The entry of a folder that is read now, null when there is none. Without its folder there is no file either.

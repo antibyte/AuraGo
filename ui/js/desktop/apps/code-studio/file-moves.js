@@ -42,7 +42,7 @@
         const { workspaceId } = target;
         const ask = requestsOf(target);
         const { words } = way;
-        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: words.nothing(), detail, tone: 'danger' })); };
+        const nothing = (detail, unsure = []) => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: nothingDoneText(words.nothing(), unsure), detail, tone: 'danger' })); };
         const job = startTreeJob((at, count) => (count === 1 ? words.doingOne(items[0].name) : words.doingMany(formatNumber(at), formatNumber(count))), items.length, { stops: way.stops || items.length > 1 });
         if (!job) return 0;
         const done = [];
@@ -78,12 +78,12 @@
         runWithInstance(target, () => {
             const left = items.length - skipped - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
                 way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
-                if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
+                if (failed.length) nothing(detail, failed); // Otherwise the user wanted none of it.
                 else if (job.stopped) flashStatus(words.nothing(), 4000);
                 return;
             }

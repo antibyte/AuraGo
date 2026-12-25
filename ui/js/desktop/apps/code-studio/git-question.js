@@ -47,7 +47,7 @@
         try {
             now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => sayNothingChanged(errorText(err), () => again(changes)));
             return false;
         }
         if (!gitOwnerLive(target, review)) return false;
