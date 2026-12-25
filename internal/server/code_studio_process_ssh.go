@@ -52,8 +52,9 @@ func (b *codeStudioSSHBackend) StartManaged(ctx context.Context, spec codeStudio
 		}
 	}
 	var process *codeStudioSSHManaged
-	opened := false
+	connected, opened := false, false
 	err = b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) error {
+		connected = true
 		release, err := c.acquireLong()
 		if err != nil {
 			return err
@@ -62,10 +63,13 @@ func (b *codeStudioSSHBackend) StartManaged(ctx context.Context, spec codeStudio
 		opened = !codeStudioSSHRetrySessionOpen(err)
 		return err
 	})
-	if err != nil && !opened && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return nil, errCodeStudioSSHSilent // nothing has started
-	}
-	if err != nil {
+	switch {
+	case err == nil:
+	case !opened && errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return nil, codeStudioSSHSessionOpenError{errCodeStudioSSHSilent}
+	case !connected:
+		return nil, codeStudioSSHSessionOpenError{codeStudioSSHStartError(ctx, err)}
+	default:
 		return nil, codeStudioSSHStartError(ctx, err)
 	}
 	codeStudioProcessSessions.remember(spec.Tag, process)

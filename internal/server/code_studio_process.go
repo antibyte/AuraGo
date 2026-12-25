@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"regexp"
 	"sync"
+	"time"
 )
 
 // Process seam of Code Studio: runs, debug adapters and port tunnels start their
@@ -98,6 +100,48 @@ type codeStudioProcessBackend interface {
 	// DialSocket is DialPort for a Unix socket. An SSH host that forwards none answers with
 	// codeStudioCodeNoSockets.
 	DialSocket(ctx context.Context, path string) (net.Conn, error)
+}
+
+// codeStudioMayRun reports whether a program can run although its start has failed with err.
+// The answer of the workspace can be missing, or the request had ended before it came. Such a
+// program has no owner any more, so whoever wanted to start it has to end it by its tag.
+func codeStudioMayRun(err error) bool {
+	var coded *codeStudioRemoteError
+	switch {
+	case err == nil || errors.As(err, new(codeStudioSSHSessionOpenError)):
+		return false
+	case !errors.As(err, &coded):
+		return true
+	}
+	switch coded.Code {
+	case codeStudioCodeStartRefused, codeStudioCodeStartTimeout, codeStudioCodeCanceled, codeStudioCodeConnectionLost, codeStudioCodeSilent:
+		return true
+	}
+	return false
+}
+
+// codeStudioStrayError is the failure of a program of which nobody knows whether it has ended.
+// It can also begin a moment after somebody has looked for it.
+type codeStudioStrayError struct{ error }
+
+func (e codeStudioStrayError) Unwrap() error { return e.error }
+
+// execCodeStudioOwned is b.Exec for a command that must not go on without its request. When
+// the answer is missing, the command is ended before this returns.
+func execCodeStudioOwned(ctx context.Context, b codeStudioBackend, argv []string, vcwd string, stdin []byte, timeout time.Duration) (codeStudioExecResult, error) {
+	processes, ok := b.(codeStudioProcessBackend)
+	if !ok || len(argv) == 0 {
+		return b.Exec(ctx, argv, vcwd, stdin, timeout)
+	}
+	tag, err := newCodeStudioProcessTag(codeStudioProcessDAP) // hidden in the list of ports
+	if err != nil {
+		return codeStudioExecResult{}, err
+	}
+	result, err := b.Exec(ctx, append([]string{"env", codeStudioSessionEnv + "=" + tag.String()}, argv...), vcwd, stdin, timeout)
+	if codeStudioMayRun(err) || err == nil && result.ExitCode < 0 {
+		endCodeStudioStream(processes, tag)
+	}
+	return result, err
 }
 
 type codeStudioProcessSpec struct {

@@ -21,6 +21,14 @@ type codeStudioLocalBackend struct {
 var _ codeStudioBackend = (*codeStudioLocalBackend)(nil)
 
 func (h *codeStudioHandlers) backendFor(r *http.Request) (codeStudioBackend, error) {
+	b, err := h.resolveBackend(r)
+	if err == nil {
+		h.clearCodeStudioCopies(r.Context(), b)
+	}
+	return b, err
+}
+
+func (h *codeStudioHandlers) resolveBackend(r *http.Request) (codeStudioBackend, error) {
 	id, err := codeStudioWorkspaceID(r)
 	if err != nil {
 		return nil, err

@@ -398,7 +398,7 @@ func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
 	if body.Stdin != nil {
 		stdin = append(make([]byte, 0, len(*body.Stdin)), *body.Stdin...) // non-nil even when empty
 	}
-	result, err := b.Exec(r.Context(), argv, vcwd, stdin, timeout)
+	result, err := execCodeStudioOwned(r.Context(), b, argv, vcwd, stdin, timeout)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return

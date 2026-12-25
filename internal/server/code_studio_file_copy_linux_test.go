@@ -8,14 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
-	"strings"
 	"syscall"
 	"testing"
-	"time"
 )
 
-// Special files are left out and named. What a dead copy has left goes with the next one.
+// Special files are left out and named.
 func TestCodeStudioFileCopyLeavesSpecialFilesOut(t *testing.T) {
 	onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
 		studioPut(t, b.root, "src/a", "src/deep/b")
@@ -32,13 +29,6 @@ func TestCodeStudioFileCopyLeavesSpecialFilesOut(t *testing.T) {
 		if os.Geteuid() == 0 && syscall.Mknod(filepath.Join(b.root, "src/null"), syscall.S_IFCHR|0o666, 1<<8|3) == nil {
 			want = append(want, "/workspace/src/null")
 		}
-		now := time.Now().Unix()
-		name := func(age int64) string { return ".aurago-copy-" + strconv.FormatInt(now-age, 10) + "-0123" }
-		studioPut(t, b.root, name(3*3600)+"/closed/x", name(60)+"/x", ".aurago-copy-x-1/x")
-		if err := os.Chmod(filepath.Join(b.root, name(3*3600), "closed"), 0o555); err != nil {
-			t.Fatal(err)
-		}
-
 		answer := b.copy("/workspace/src", "/workspace/copy", false, http.StatusOK, "")
 		slices.Sort(answer.Skipped.Paths)
 		slices.Sort(want)
@@ -47,26 +37,6 @@ func TestCodeStudioFileCopyLeavesSpecialFilesOut(t *testing.T) {
 		}
 		sameNames(t, studioNamesBelow(t, filepath.Join(b.root, "copy")), "a", "deep", "deep/b")
 		b.copy("/workspace/src/deep/pipe", "/workspace/pipe", false, http.StatusBadRequest, "not_a_file")
-		entries, err := os.ReadDir(b.root)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var left []string
-		for _, entry := range entries {
-			if strings.HasPrefix(entry.Name(), ".") {
-				left = append(left, entry.Name())
-			}
-		}
-		sameNames(t, left, name(60), ".aurago-copy-x-1")
+		b.noRest()
 	})
-}
-
-func studioNamesBelow(t *testing.T, root string) (names []string) {
-	t.Helper()
-	for name := range studioSnapshot(t, root) {
-		if name != "." {
-			names = append(names, name)
-		}
-	}
-	return names
 }

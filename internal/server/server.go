@@ -386,6 +386,7 @@ type Server struct {
 	codeStudioTools           codeStudioToolCache    // tools of the Code Studio workspaces, for five minutes
 	codeStudioDebug           codeStudioDAPSessions  // open debuggers of Code Studio
 	codeStudioContainerJobs   codeStudioContainerJobs
+	codeStudioCopies          codeStudioCopies // hidden folders of copies in the workspaces
 	storageRuns               desktopRunRegistry
 	retroNetOnce              sync.Once              // guards the lazy Retro-Net engine below
 	retroNetManager           *retronet.Manager      // lazy (see retroNet); tests pre-seed it

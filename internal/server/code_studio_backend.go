@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -137,7 +138,16 @@ type codeStudioRemoteError struct {
 	Code, Message              string
 	Reason                     string // narrows down a code, for example why a model did not answer
 	Host, KeyType, Fingerprint string
+	Fields                     map[string]any // more of the answer; never changed, see with
 	Err                        error
+}
+
+// with returns the error with one more field in its answer.
+func (e *codeStudioRemoteError) with(name string, value any) *codeStudioRemoteError {
+	more := *e
+	more.Fields = map[string]any{name: value}
+	maps.Copy(more.Fields, e.Fields)
+	return &more
 }
 
 func (e *codeStudioRemoteError) Error() string { return e.Message }
@@ -170,7 +180,8 @@ func codeStudioWorkspaceID(r *http.Request) (string, error) {
 }
 
 func writeCodeStudioRemoteError(w http.ResponseWriter, e *codeStudioRemoteError) {
-	payload := map[string]string{"error": e.Message, "code": e.Code}
+	payload := map[string]any{"error": e.Message, "code": e.Code}
+	maps.Copy(payload, e.Fields)
 	if e.Reason != "" {
 		payload["reason"] = e.Reason
 	}

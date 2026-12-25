@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -58,7 +57,9 @@ func TestCodeStudioExecPipesStdinAndRejectsOversizedInput(t *testing.T) {
 	if len(docker.stdins) != 1 || string(docker.stdins[0]) != "package  main\n" {
 		t.Fatalf("stdin = %q, want the request payload", docker.stdins)
 	}
-	if !reflect.DeepEqual(docker.commands, [][]string{{"gofmt"}}) {
+	// The mark lets the server find the command again when its answer is lost.
+	if len(docker.commands) != 1 || len(docker.commands[0]) != 3 || docker.commands[0][0] != "env" ||
+		!strings.HasPrefix(docker.commands[0][1], codeStudioSessionEnv+"=") || docker.commands[0][2] != "gofmt" {
 		t.Fatalf("commands = %#v", docker.commands)
 	}
 	if resp.Output != "package main\n" || resp.Truncated {
