@@ -1,13 +1,15 @@
     // The files of the workspace as one list, and the symbols that are defined in them. There is one list for each workspace,
     // shared by its windows. For the other parts:
     //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
-    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be
+    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be. isMissed: somebody looks for a file that is
+    //                           not in it, so it is read again at once unless that takes long
     //   followProjectIndex(fn)  the same, and calls fn() when there is more to see
     // The names come in pieces while the workspace still looks (GET /files/list). The first list can be searched while it
     // grows, a later one takes the place of the one before when it is whole.
 
     const INDEX_MODEL = window.CodeStudioProjectIndexModel;
     const INDEX_FRESH_MS = 10000;
+    const INDEX_QUICK_MS = 1500;
     const INDEX_DRAW_MS = 250;
     const SYMBOL_HITS = 400;
     const SYMBOL_SEARCH_MS = 2000;
@@ -87,11 +89,14 @@
 
     // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
     // what went wrong stands in error, and the last list stays.
-    function refreshProjectIndex(instance = state) {
+    function refreshProjectIndex(instance = state, { isMissed = false } = {}) {
+        if (!isLiveInstance(instance)) return Promise.resolve();
+        watchIndex(instance);
         const entry = projectIndex(instance);
         const age = Date.now() - entry.at;
         if (entry.loading) return entry.loading;
-        if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
+        const isFresh = !(isMissed && entry.took < INDEX_QUICK_MS) && age < Math.max(INDEX_FRESH_MS, entry.took * 20);
+        if (entry.files && !entry.changed && isFresh) return Promise.resolve();
         entry.changed = false;
         entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => {
             entry.error = runWithInstance(instance, () => errorText(err));
@@ -101,9 +106,9 @@
     }
 
     // Reads the list when it has to, and calls draw() while the first one grows and when it is there.
-    function followProjectIndex(draw) {
+    function followProjectIndex(draw, options) {
         const entry = projectIndex();
-        const loading = refreshProjectIndex();
+        const loading = refreshProjectIndex(state, options);
         let shown = entry.files ? entry.files.count : 0;
         const timer = setInterval(() => {
             if (!entry.growing || entry.files.count === shown) return;
@@ -126,15 +131,18 @@
         });
     }
 
+    // From the first question on, which can come before the window has started.
+    function watchIndex(instance) {
+        if (instance.indexWatched) return;
+        instance.indexWatched = true;
+        runWithInstance(instance, () => registerDisposer(() => setTimeout(forgetUnusedIndexes)));
+    }
+
     // The list is read ahead, so that the first Ctrl+P does not have to wait.
     on('workspace', () => {
         const instance = state;
         const id = instance.workspaceId;
         forgetUnusedIndexes();
-        if (!instance.indexWatched) {
-            instance.indexWatched = true;
-            registerDisposer(() => setTimeout(forgetUnusedIndexes));
-        }
         setTimeout(bindInstance(instance, () => { if (instance.workspaceId === id) refreshProjectIndex(); }), 1500);
     });
     on('git-status', () => { projectIndex().changed = true; });

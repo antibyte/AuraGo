@@ -206,9 +206,14 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 			index.cut=()=>{write('{"paths":["src/ha');index.lines.close();};
 			return Promise.resolve(new Response(body,{headers:{'Content-Type':'application/x-ndjson'}}));
 		};
+		// Until the list of the window has gone: another window that opens before that would keep it.
+		window.leave=async()=>{
+			codeStudioTest.closeWindow(csState().windowId);await csWait(()=>!CodeStudioApp.instances.size,5000);
+			const forgets=performance.now();await csWait(()=>performance.now()-forgets>50,5000);
+		};
 		window.reopen=async next=>{
 			index.next=next;index.asked=0;
-			codeStudioTest.closeWindow(csState().windowId);await csWait(()=>!CodeStudioApp.instances.size,5000);
+			await leave();
 			codeStudioTest.openApp('code-studio');await csWait(()=>csState()?.phase==='ready',20000);
 		};
 		window.note=()=>document.querySelector('[data-cp-note]');
@@ -231,6 +236,27 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		return '';
 	}`)
 	check("close", `()=>{csKey(cp.input(),{key:'Escape'});return '';}`)
+	check("a name that the list of before does not know waits for the new one, and so does Enter", `async()=>{
+		const names=['src/util/formats.py','src/old-format.py','docs/größe "neu".md','format','a/format.js'];
+		const ask=async text=>{
+			index.next=true;index.asked=0;
+			CodeStudioApp.command('refresh');CodeStudioApp.command('go-to-file');cp.type(text);await wait('question',()=>index.asked===1);
+			return cp.chosen();
+		};
+		let early=await ask('newcomer');
+		if(early)return 'chosen while the file can still come: '+early;
+		index.say([...names,'src/newcomer.js']);index.end();await wait('the new file',()=>cp.chosen()==='newcomer.js');
+		csKey(cp.input(),{key:'Escape'});
+		early=await ask('nowhere');index.say(names);index.end();await wait('a way on',()=>cp.chosen());
+		if(early)return 'chosen while the file can still come: '+early;
+		csKey(cp.input(),{key:'Escape'});
+		await ask('helpers');csKey(cp.input(),{key:'Enter'});
+		if(!cp.box())return 'Enter has run something before the list was there';
+		index.say([...names,'src/util/helpers.py']);index.end();await csWait(()=>!cp.box()&&cp.active().endsWith('/helpers.py'),5000);
+		CodeStudioApp.command('refresh');index.next=true;index.asked=0;CodeStudioApp.command('go-to-file');await wait('question',()=>index.asked===1);
+		index.say(names);index.end();await csWait(()=>!csInner('projectIndex')().loading,5000);csKey(cp.input(),{key:'Escape'});
+		return '';
+	}`)
 	check("a list that breaks off leaves the one before as it is", `async()=>{
 		index.next=true;index.asked=0;
 		CodeStudioApp.command('refresh');CodeStudioApp.command('go-to-file');cp.type('format');
@@ -270,6 +296,19 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		CodeStudioApp.command('go-to-file');cp.type('helpers');await wait('helpers.py',()=>cp.rows().includes('helpers.py'));
 		csKey(cp.input(),{key:'Escape'});return '';
 	}`)
+	check("nor for one that closes before it has started", `async()=>{
+		await leave();
+		const real=window.fetch;let open;const started=new Promise(done=>{open=done;});
+		window.fetch=async(url,options)=>{if(String(url).startsWith('/api/code-studio/files?'))await started;return real(url,options);};
+		index.next=true;index.asked=0;
+		codeStudioTest.openApp('code-studio');await csWait(()=>csState()?.phase==='ready',20000);
+		CodeStudioApp.command('go-to-file');cp.type('a.txt');await wait('question',()=>index.asked===1);
+		index.say(['a.txt']);await wait('a.txt',()=>cp.rows().includes('a.txt'));
+		const booted=csState().booted,signal=index.signal;
+		await leave();window.fetch=real;open();
+		if(booted||!signal.aborted)return booted?'the window has started already':'the list is still being read';
+		codeStudioTest.openApp('code-studio');await csWait(()=>csState()?.phase==='ready',20000);return '';
+	}`)
 	check("a read-only desktop has the list too, and runs no command for it", `async()=>{
 		const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
 		policy(true);
@@ -285,13 +324,13 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 			if(String(url)==='/api/code-studio/files/list'){refused=true;return broken();}
 			return refused&&String(url).startsWith('/api/code-studio/files')?broken():original(url,options);
 		};
-		codeStudioTest.closeWindow(csState().windowId);await csWait(()=>!CodeStudioApp.instances.size,5000);
+		await leave();
 		codeStudioTest.openApp('code-studio');await csWait(()=>csState()?.phase==='ready',20000);
 		CodeStudioApp.command('go-to-file');cp.type('qqzzy');
 		await csWait(()=>refused&&cp.rows().length===3,8000).catch(()=>{});
 		window.fetch=original;
 		const note=document.querySelector('[data-cp-note]'),sentence=document.querySelector('.cs-cp-empty');
-		if(cp.rows().length!==3||!sentence)return 'no way out: '+JSON.stringify(cp.rows());
+		if(cp.rows().length!==3||!sentence){const {files,loading,error,changed,growing}=csInner('projectIndex')();return 'no way out: '+JSON.stringify([cp.rows(),{files:files&&files.count,loading:!!loading,error,changed,growing,refused}]);}
 		if(!note.textContent||note.textContent.includes('container')||!note.title.includes('Container')||note.title.includes('running'))return 'the reason is missing, or it is the text of the server: '+note.outerHTML;
 		const claimed=sentence.textContent;await csWait(()=>document.querySelector('[data-cp-status]').textContent===claimed,3000);
 		document.querySelector('.cs-cp-item').click();

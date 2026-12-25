@@ -77834,12 +77834,14 @@ END
     // The files of the workspace as one list, and the symbols that are defined in them. There is one list for each workspace,
     // shared by its windows. For the other parts:
     //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
-    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be
+    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be. isMissed: somebody looks for a file that is
+    //                           not in it, so it is read again at once unless that takes long
     // The names come from a script in the workspace (project-index-model.js). On a read-only desktop no command may run, so
     // there the folders are read one after the other.
 
     const INDEX_MODEL = window.CodeStudioProjectIndexModel;
     const INDEX_FRESH_MS = 10000;
+    const INDEX_QUICK_MS = 1500;
     const INDEX_FOLDERS = 400;
     const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
     const SYMBOL_HITS = 400;
@@ -77928,11 +77930,12 @@ END
 
     // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
     // what went wrong stands in error, and the last list stays.
-    function refreshProjectIndex(instance = state) {
+    function refreshProjectIndex(instance = state, { isMissed = false } = {}) {
         const entry = projectIndex(instance);
         const age = Date.now() - entry.at;
         if (entry.loading) return entry.loading;
-        if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
+        const isFresh = !(isMissed && entry.took < INDEX_QUICK_MS) && age < Math.max(INDEX_FRESH_MS, entry.took * 20);
+        if (entry.files && !entry.changed && isFresh) return Promise.resolve();
         entry.changed = false;
         entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
             entry.at = Date.now();
@@ -78062,8 +78065,8 @@ END
     //   sign, label, marks, detail, detailMarks, end, shortcut, title, indent      what is drawn
     //   off             why it cannot run now
     //   line            the line to show in the editor while the row is chosen
-    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending, tail and empty: the
-    // sentence that is shown when it has no rows.
+    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending (isAgain: there was a list,
+    // but nothing in it fits, so it is read once more), tail and empty: the sentence that is shown when it has no rows.
 
     const PALETTE_MODEL = window.CodeStudioPaletteModel;
     const RECENT_COMMANDS_KEY = 'aurago.codeStudio.recentCommands';
@@ -78129,7 +78132,8 @@ END
         const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
         return {
             id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
-            best: rows.length ? rows[0].score : 0, pending: !!loading && !files && tr('codeStudio.indexLoading', 'Reading the list of files…')
+            best: rows.length ? rows[0].score : 0,
+            pending: !!loading && (!files || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files
         };
     }
 
@@ -78494,13 +78498,15 @@ END
 
     // What fits best is chosen, a sentence goes to Aura. Nothing is chosen while the best row can still be missing: as long as
     // the list of files is being read, and when only weak hits stand there and the symbols of the project are on their way. A
-    // list that takes long does not keep a name that fits exactly waiting.
+    // list that takes long does not keep a name that fits exactly waiting, and one that is read again only keeps those waiting
+    // who have found nothing else.
     function firstChoice(groups, query) {
         const rows = groups.flatMap(group => group.rows);
         const aura = rows.find(row => row.key === 'aura');
         if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
         const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
-        if (!certain && groups.some(group => group.pending && (group.id === 'files' || !group.rows.length))) return '';
+        const hasOther = groups.some(group => group.rows.length && !group.tail);
+        if (!certain && groups.some(group => group.pending && (group.isAgain ? !hasOther : group.id === 'files' || !group.rows.length))) return '';
         if (palette.symbolsPending && query.mode === 'files' && groups[0].best < 780) return '';
         if (query.mode === 'symbols' && !query.text) {
             const view = focusedEditorView(activeTab());
@@ -78525,7 +78531,14 @@ END
             wantProjectSymbols();
         }
         const { query } = palette;
-        const fresh = paletteGroups(query, palette);
+        let fresh = paletteGroups(query, palette);
+        const hasFiles = fresh.some(group => group.id === 'files' && group.rows.length);
+        if (typed && query.mode === 'files' && query.text && !hasFiles && !palette.lookedAgain) {
+            // A program may have made it a moment ago.
+            palette.lookedAgain = true;
+            readPaletteFiles({ isMissed: true });
+            fresh = paletteGroups(query, palette);
+        } else if (fresh.some(group => group.id === 'files' && group.pending)) readPaletteFiles();
         palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
         const waited = !palette.chosen;
         if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
@@ -78568,9 +78581,14 @@ END
     }
 
     // Reads the list of files in the background when it is missing or out of date.
-    function readPaletteFiles() {
+    function readPaletteFiles(options) {
         const session = palette;
-        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+        if (session.readsFiles) return;
+        session.readsFiles = true;
+        refreshProjectIndex(state, options).then(bind(() => {
+            session.readsFiles = false;
+            if (palette === session) updatePalette(false);
+        }));
     }
 
     // Changes the field, for example with the button of a prefix.
@@ -78651,7 +78669,7 @@ END
     function buildPalette(query, pick) {
         const session = {
             pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
-            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: '', readsFiles: false, lookedAgain: false
         };
         const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;
