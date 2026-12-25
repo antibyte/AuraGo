@@ -1,10 +1,13 @@
     // Following the runs of tests: their output becomes results in the book of the workspace, see tests-find.js. tests-start.js
     // starts them. For the other parts:
     //   lastTestRecords()    the last run of each tool, the newest first: what test-model.js calls a run, with
-    //                        { id, name, text, isTextCut, phase, hasGap, isSave, isReplay, ended }
+    //                        { id, name, text, dropped, phase, hasGap, isSave, isReplay, ended }, dropped: so many
+    //                        letters of the beginning are no longer in text
     //   testRunOf(record)    what the server says about it, or null
     //   testsAreRunning()    somebody has asked for tests, and they have not come to their end
     //   repeatTests(record)  the same tests again
+    //   testOutputIsRead(record)   resolves with true when everything the run has written is in the results
+    //   testRunNote(record)  why its results are not the whole truth: { text, tone }, or null
     // One window reads for all that show the workspace. When it goes, another one reads on from the same byte. After a reload the
     // last run of everything is read once more, and what ran after it: the server keeps the output for an hour.
 
@@ -18,7 +21,7 @@
     function newTestRecord(book, owner, scope, more = {}) {
         const { isReplay = false, order } = more;
         const record = book.model.begin(owner.key, scope, { isQuiet: isReplay, ...(order ? { order } : {}) });
-        return Object.assign(record, { id: '', name: '', text: '', isTextCut: false, phase: '', hasGap: false, isSave: false, isReplay: false, isSoft: !!more.isSave, ended: null, stream: null, reader: null, isResting: false, problems: [], done: null }, more);
+        return Object.assign(record, { id: '', name: '', text: '', dropped: 0, phase: '', hasGap: false, isUnread: false, isSave: false, isReplay: false, isSoft: !!more.isSave, ended: null, texts: null, stream: null, reader: null, isResting: false, problems: [], done: null }, more);
     }
 
     function lastTestRecords() { return [...testBook().last.values()].sort((a, b) => (a.order === b.order ? 0 : a.order < b.order ? 1 : -1)); }
@@ -67,7 +70,7 @@
             onExit: ended => { if (isMine(stream)) endTestRecord(record, ended); },
             onPhase: phase => {
                 record.phase = phase;
-                if (phase === 'gone' && isMine(stream)) endTestRecord(record, { ...run, ...findRun(run.id), state: 'lost' });
+                if (phase === 'gone' && isMine(stream)) endTestRecord(record, { ...run, ...findRun(run.id) }, true);
                 // Eight connections are all there are. Somebody has taken this one.
                 if (phase === 'parked' && !record.isResting) setTimeout(bindInstance(instance, () => { if (isMine(stream) && !record.isResting) stream.again(); }), TEST_STREAM_WAIT_MS);
                 showTests(book.id);
@@ -75,9 +78,11 @@
         });
     }
 
-    function endTestRecord(record, run) {
+    // isUnread: its output did not come to the end here, so nothing is known about the rest.
+    function endTestRecord(record, run, isUnread = false) {
         if (record.ended) return;
-        record.ended = run;
+        record.ended = isUnread ? { ...run, state: 'lost' } : run;
+        record.isUnread = isUnread;
         record.reader.push(record.decoder.decode());
         record.reader.end({ state: run.state, exit_code: run.exit_code });
     }
@@ -97,9 +102,10 @@
     function keepTestText(record, text) {
         record.text += text;
         if (record.text.length <= 2 * TEST_TEXT_MAX) return;
+        const whole = record.text.length;
         record.text = record.text.slice(-TEST_TEXT_MAX);
         record.text = record.text.slice(record.text.indexOf('\n') + 1);
-        record.isTextCut = true;
+        record.dropped += whole - record.text.length;
     }
 
     function finishTestRecord(book, record) {
@@ -132,7 +138,7 @@
             book.runs.delete(other.id);
             forgetRun(other.id).catch(() => { /* Then the server drops it when it needs the place. */ });
         });
-        ofOwner.forEach(other => { if (other !== newestWhole) other.text = ''; });
+        ofOwner.forEach(other => { if (other !== newestWhole) Object.assign(other, { text: '', texts: null }); });
     }
 
     /* ---- Runs that are there already ---- */
@@ -156,7 +162,7 @@
             if (record.isOver || record.ended) return;
             const run = findRun(record.id);
             if (record.stream.closed && run) openTestStream(book, record, run, record.stream.model.offset);    // Its window has gone.
-            else if (!run || !RUNS.isActive(run) && ['refused', 'gone'].includes(record.phase)) endTestRecord(record, { ...(run || { id: record.id }), state: 'lost' });
+            else if (!run || !RUNS.isActive(run) && ['refused', 'gone'].includes(record.phase)) endTestRecord(record, run || { id: record.id, state: 'lost' }, true);
         });
         const found = studioRuns().filter(run => run.kind === 'test' && !book.runs.has(run.id) && !book.seen.has(run.id)).map(run => ({ run, owner: testOwnerOfRun(book, run) })).filter(({ owner }) => owner);
         book.owners.forEach(owner => {
@@ -198,6 +204,55 @@
 
     function testsAreFound() { followTestRuns(); }
 
+    // The end of a run is known before its last words are read. A run that goes on is not waited for: what has ended in it has
+    // said everything. false: the output did not come, so nobody should build on it.
+    async function testOutputIsRead(record) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        if (RUNS.isActive(findRun(record.id))) return true;
+        const slow = setTimeout(bind(() => flashStatus(tr('codeStudio.runOutputReading', 'The output is still being read…'), 4000)), RUN_WAIT_SAID_MS);
+        for (let left = RUN_OUTPUT_WAIT_MS; left > 0 && here() && !record.isOver; left -= 40) await new Promise(resolve => setTimeout(resolve, 40));
+        clearTimeout(slow);
+        return here() && record.isOver && !record.isUnread;
+    }
+
+    /* ---- What has to be said about a run ---- */
+
+    // Incomplete first: nobody should take the results for all there is.
+    function testRunNote(record) {
+        const run = testRunOf(record);
+        const word = text => tr('codeStudio.testsIncomplete', 'Incomplete: {{reason}}', { reason: text });
+        if (!record.isOver) {
+            const { model } = record.stream || {};
+            const isAway = model && ['waiting', 'asking'].includes(model.phase) && model.attempt > 0;
+            if (isAway) return { text: tr('codeStudio.testsOffline', 'Waiting for the connection. The tests go on without it.'), tone: 'warning' };
+            const refused = model ? runStreamText(record.stream) : '';
+            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' } : null;
+        }
+        if (record.isComplete) return null;
+        if (record.hasGap) return { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' };
+        if (run && (run.state === 'stopped' || run.exit_code === 130) && !run.reason_code) return { text: word(tr('codeStudio.testsWereStopped', 'The run was stopped.')), tone: 'warning' };
+        if (run && run.reason_code) {
+            const { word: what, detail } = viewOfRun(run);
+            return { text: word([runText(what), runText(detail)].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ')), tone: 'warning' };
+        }
+        if (record.isUnread) return { text: word(tr('codeStudio.testsUnread', 'The output could not be read to its end.')), tone: 'warning' };
+        return { text: word(tr('codeStudio.testsBrokenOff', 'The run did not come to its end.')), tone: 'warning' };
+    }
+
+    // The tool could not run just what was asked for.
+    function testAskedText(record) {
+        switch (record.context && record.scope ? record.context.asked : '') {
+            case 'name': return tr('codeStudio.testsAskedName', 'Other tests of the same name ran as well.');
+            case 'around': return tr('codeStudio.testsAskedAround', 'The test around it ran as a whole.');
+            case 'file': return tr('codeStudio.testsAskedFile', 'The whole file ran.');
+            case 'files': return tr('codeStudio.testsAskedFiles', 'Files with a similar path ran as well.');
+            case 'package': return tr('codeStudio.testsAskedPackage', 'The whole package ran.');
+            case 'all': return tr('codeStudio.testsAskedAll', 'All tests ran.');
+            default: return '';
+        }
+    }
+
     /* ---- Again ---- */
 
     function repeatTests(record) {
@@ -220,7 +275,7 @@
             const record = book.last.get(owner.key);
             if (!record || record.isSave) return [];
             return [...record.problems, ...book.model.notices(owner.key).filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
-                .map(({ path, line, text }) => ({ file: desktopToCodeStudioPath(path), line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS }))];
+                .map(({ path, line, text }) => ({ file: projectPath('', path), line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS }))];
         });
         const signature = JSON.stringify(said);
         if ((state.testProblems || '[]') === signature) return;
@@ -228,6 +283,19 @@
         setProblems([...(state.problems || []).filter(problem => problem.source !== TEST_PROBLEMS), ...said]);
     }
 
+    // Their results have a view of their own, so they have no row among the programs.
+    setRunPlace('test', {
+        has: run => !!TESTS.testEntryKey(run.entry),
+        isQuiet: run => !!(testBook().runs.get(run.id) || {}).isSave,
+        show(run, options) {
+            const record = testBook().runs.get(run.id);
+            showTestResult(record ? testRunKey(record) : '', options);
+        }
+    });
+    setRunNotice('test', run => {
+        const record = testBook().runs.get(run.id);
+        return { title: runName(run), message: record && record.isOver ? testTallyText(record) : runEndText(run) };
+    });
     on('tests', showTestProblems);
     on('runs', followTestRuns);
     on('workspace', (_detail, instance) => {

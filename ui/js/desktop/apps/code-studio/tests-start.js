@@ -124,11 +124,13 @@
         const isWanted = () => ask.here() && book.wish === wish;
         // They wait from now on, so the click is seen at once.
         const records = wish.records = requests.map(({ owner, scope, name }) => newTestRecord(book, owner, scope, { name, isSave }));
-        book.chosen = '';
+        if (!isSave) book.turn += 1;    // What was chosen belongs to the results before.
         showTests(book.id);
         if (reveal) runWithInstance(instance, () => showView('test-results'));
         try {
-            if (!isSave && !await saveAllFiles() || !isWanted()) return;
+            if (!isSave && !await saveForRun(instance, saveAllFiles) || !isWanted()) return;
+            const texts = openTestTexts(book.id);
+            records.forEach(record => { record.texts = texts; });
             await runWithInstance(instance, testsAreRead);
             for (const [at, record] of records.entries()) {
                 if (!isWanted()) return;

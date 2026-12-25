@@ -33,7 +33,7 @@
             isKnown: false, isStale: false, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
             drawnAt: 0, drawing: 0, drawTook: 0,
             // What tests-run.js knows about the runs
-            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, chosen: '', saves: 0, savedFiles: new Set(), reading: null, replays: []
+            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
         };
     }
 
