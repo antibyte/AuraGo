@@ -827,7 +827,10 @@ Server-owned HTTP and cross-component integration contracts.
   remote names only. Check branch, HEAD and tracking target before pull or
   push. Pull requires a clean checkout and fast-forward; it fetches first and then moves
   the branch itself (`codeStudioGitForward`), because `git pull` replaces ignored files
-  without a word (`TestCodeStudioGitPullSparesWhatGitIgnores`). Push one branch,
+  without a word (`TestCodeStudioGitPullSparesWhatGitIgnores`). The fetched commit comes
+  from a ref that only this pull knows (`code_studio_git_pull.go`), never from `FETCH_HEAD`,
+  which a fetch in the terminal writes too; no such ref stays behind
+  (`TestCodeStudioGitPullTakesItsOwnCommit`). Push one branch,
   never force. Keep remote URLs and network command output out of responses.
   `code_studio_git_stash.go` lists and previews stashes by object ID. Saving
   includes untracked files. Run stash without path operands or the global
