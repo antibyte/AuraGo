@@ -51,7 +51,12 @@
             scripts: ['/js/chat/ocean-aquarium.js']
         },
         'sandstorm': {
-            scripts: ['/js/chat/sandstorm-particles.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/sandstorm-interface.js',
+                '/js/chat/sandstorm-world.js',
+                '/js/chat/sandstorm-scene.js'
+            ]
         },
         'galaxy': {
             scripts: [

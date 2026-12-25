@@ -1210,7 +1210,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   across server updates; each page that loads such a module must therefore
   declare a `type="importmap"` entry mapping the bare URL to its
   `?v={{.BuildVersion}}` form (desktop.html → droplets.js, login.html →
-  flame-wrap.js). Login uses Flame Wrap on the
+  flame-wrap.js). The server answers 409 to any other `?v=`, so stylesheets name
+  their files without a query (`TestStylesheetsNameExistingFilesWithoutVersion`)
+  and scripts append `BUILD_VERSION`. Login uses Flame Wrap on the
   auth card. The login shell stays viewport-locked and centered; Flame Wrap
   must paint outside the card without expanding document scroll or uncentering
   the form. Login controls remain ordinary HTML siblings of the decorative
@@ -1320,7 +1322,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
   `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
   stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
-  from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
+  from the running scene after visible changes. ThreeDee has no theme-optics recipe:
   a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
   (40 slots reserved for smoke/debris), six blink ghosts, at most six mines and six fuel slicks. The white robot
@@ -1436,43 +1438,22 @@ New app-scoped prefixes must contain no `ad` substring; verify
   engine. Contracts: `TestDarkSunEclipseBrowserSmoke`
   (`AURAGO_RUN_BROWSER_SMOKE=1`, `AURAGO_DARKSUN_BENCHMARK=1` for 120
   native-RAF frames at 1920x1080) and `TestChatFrontend_DarkSunSceneStaysPolished`.
-- Sandstorm is a layered desert scene. `body` paints sky, sun bloom and static
-  SVG dunes (the no-JS, reduced-motion and narrow-screen baseline). The engine
-  adds `#sandstorm-fog` (WebGL sky, sun, crepuscular rays, dust, the dust wall
-  of a storm and the lightning tint) and `#sandstorm-scene` (three cached dune
-  ridges with parallax, clouds, dust rolls, the lightning bolt and the 2D sky
-  fallback) behind the chat, and `#sandstorm-overlay` (grains, trails, ground
-  pile, sand resting on bubbles) above it. Dust, grains and ground lift share
-  a smooth wind/gust envelope; three moving counter-rotating eddies drive the
-  fog and particle velocity field; grains must visibly turn, rise and
-  recirculate, and wind changes direction gradually. Each 9 s storm sends a
-  dust wall across the scene from the windward side (`u_front`), dims the sun,
-  schedules one to three dry-lightning strikes (the first always shortly after
-  the attack) and sweeps the sand off bubbles. While live the engine publishes
-  `html[data-sandstorm="calm"|"storm"]` and sets `--sandstorm-flash` on
-  `.app-header`/`.app-footer` during strikes; `css/chat-themes.css` reacts to
-  both and `stop()` clears them. A `pointermove` gust pushes nearby grains
-  without extra loops or pointer capture. Keep the fixed particle pools and
-  the fog buffer at most 960x540 pixels; soft dust does not need device-pixel
-  resolution. Canvas bounds must not transition. Preserve the 2D fallback,
-  hidden-tab pause and reduced-motion and narrow-screen gates. Static
-  contract: `TestChatFrontend_SandstormSceneStaysPolished`.
-- Sandstorm desert life: `ui/js/chat/sandstorm-life.js` (exports
-  `window.AuraGoSandstormLife`) loads lazily (`loadDesertLife()`, again in
-  `start()`); a failed load removes its script element and the scene runs without it.
-  No timers or frames: the engine's RAF loop calls `update` and `draw`, the latter
-  between the dune layers. Draws: worm, heat shimmer, crest wisps, vultures,
-  tumbleweed, beetle, caravan. The worm, beetle and caravan pick spots against the
-  live bubble, avatar and mascot rectangles (`#chat-content .msg-row .bubble` and
-  `.avatar`, clipped to `#chat-box`) and `#chat-robot-mascot`, read once per spawn.
-  The vultures' thermal is picked against the sky-band rectangles, re-checked every
-  15 s; it drifts there at most 24 px/s. Nothing reads the chat per frame. A storm
-  fades every creature, sends the vultures off, dissolves the caravan and makes the
-  beetle burrow; a running worm finishes. Calm ahead needed: worm 9 s, beetle and
-  caravan 6 s. Fixed pools (`MAX_*` caps). Harness: `stats()`, `force*()`,
-  `debug.where()`. Tests: `TestSandstormDesertLifeCompanionStaysWired`,
-  `TestSandstormDesertLifeVulturesAvoidTheChat` and
-  `TestSandstormDesertLifeBrowserSmoke`.
+- Sandstorm is a painted, strictly flat voyage: dune layers glide past and the gopher steers a sand ship. Keep it 2D.
+  `js/chat/sandstorm-world.js` (`AuraSandWorld`) is the WebGL2 painter (sky, dunes, storm wall, ship, figures, dust, light
+  of the hour); `sandstorm-scene.js` (`AuraGoSandstorm`) owns start and stop, the ship, chat reactions, visitors, sound
+  events and the quality ladder; `sandstorm-interface.js` configures `rail-interface.js`. They load in this order from
+  `theme-effects.js`. Art: `img/sandstorm/`, built by `../assets/chat-sandstorm/`.
+- Sandstorm reactions: busy raises the storm wall and the speed, a sent message lets the falcon fly, every tool that
+  starts a sand dolphin, every tool that finished well one of the ship's lanterns, a failed tool distant lightning, an error
+  a strike beside the ship, the answer clears the sky. The storm at work only glows inside; a bolt and thunder always mean a
+  failure. Caravan, whale, tumbleweed, falcon, a far ship and shooting stars
+  pass only in quiet times. The colours follow the local hour through one table (`lightAt`); do not tint single layers.
+- The outline of the storm wall comes from one calm sample, only its inside streams; two moving outlines show ghost edges.
+  Use the gradient noise of the painter, value noise shows blocks in large soft areas.
+- Reduced motion paints one still picture without a frame loop and renews it with the hour. Without WebGL2, after a failed
+  load or while the graphics context is lost, `--sand-poster` shows `img/sandstorm/poster.webp`. The theme takes no shared
+  optics recipe. Keep styles scoped to `[data-theme="sandstorm"]`. Contracts: `TestChatFrontend_SandstormVoyageChrome`,
+  `TestSandstormPictures`.
 - Galaxy is a research ship at the event horizon of a black hole. `js/chat/galaxy-scene.js` owns start and stop, the
   slow camera, chat reactions, sound events and the quality levels; `galaxy-hole.js` the bent light, gas disk and sky;
   `galaxy-ship.js` ship, probe, plumes and lamps; `galaxy-post.js` bloom, waves, the darkened chat lane and the final
@@ -1490,7 +1471,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   level that failed is not tried again. Never judge by frame rate alone: remote displays run at 30 or 32 Hz.
 - Pause hidden tabs, release all GPU resources on exit, reject stale loads. Reduced motion, missing WebGL, failed loads
   and context loss show the still `img/galaxy/poster-{4k,2k,mobile}.webp`. Capture new stills through
-  `AuraGoGalaxy.debug()` after visible changes and bump `?v=galaxy-N` in the CSS. Galaxy has no theme-optics recipe.
+  `AuraGoGalaxy.debug()` after visible changes. Galaxy has no theme-optics recipe.
 - The ship (`3d/chat-galaxy/v1/`) is built by `../assets/chat-galaxy/`; node names are the contract. Sky pictures and
   their provenance: `img/galaxy/CREDITS.md`.
 - Galaxy chrome stays slim so that the world remains visible: a header without a frame, a 56px icon rail on the left
@@ -1501,8 +1482,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop, Cyberwar, Retro CRT and 8bit; `galaxy-interface.js`, `lollipop-interface.js`,
-  `cyberwar-interface.js`, `crt-interface.js` and `8bit-interface.js` only configure it and load after it. It builds class names from the theme prefix, shares the
+  shared with Lollipop, Cyberwar, Retro CRT, 8bit and Sandstorm; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js` and `sandstorm-interface.js` only configure it and load
+  after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
+  composer's Tools button does nothing on wide windows. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
   actionable controls or change other themes' inline desktop toolbar behavior.
@@ -1528,8 +1511,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Starting must not block typing: pictures are decoded with `createImageBitmap`, and `breath()` gives the page a turn
   between the steps of the build. Keep new work split the same way. Nothing is drawn before everything is ready.
 - The cream lane behind the chat is mixed after the conversion to sRGB; mixed in linear light it turns the dark chocolate
-  milky. Governor, pausing, disposal and still pictures (`img/lollipop/poster-*.webp`, `AuraGoLollipop.debug()`,
-  `?v=lollipop-N`) follow the Galaxy rules above. Models and layers: `../assets/chat-lollipop/`.
+  milky. Governor, pausing, disposal and still pictures (`img/lollipop/poster-*.webp`, `AuraGoLollipop.debug()`)
+  follow the Galaxy rules above. Models and layers: `../assets/chat-lollipop/`.
 - The Lollipop interface wears the same slim rail chrome in bright milk glass: plum
   text, raspberry actions, no frames, dots or candy pills. Its eight own texts are
   `chat.lollipop_*`; its mark is an inline SVG swirl that turns on hover only.
@@ -1720,14 +1703,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run ThreeDeeCombatBrowserSmoke`.
 - ThreeDee fight pacing and bundle: `npm run test:chat-threedee-director`,
   `node scripts/build-chat-threedee.js --check`.
-- Sandstorm WebGL/2D weather, resource bounds and lifecycle:
-  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormWeatherBrowserSmoke`.
-  With `AURAGO_BROWSER_ARTIFACT_DIR` and `AURAGO_SANDSTORM_RECORD=1`, capture
-  96 frames per renderer at 10 FPS for visual motion review.
-  `AURAGO_SANDSTORM_BENCHMARK=1` measures 120 native-RAF frames at 1920x1080
-  with synchronized WebGL completion for each renderer.
-- Sandstorm desert life (worm, storm response, critters, occluder-aware spots):
-  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormDesertLife`.
+- Sandstorm picker, painting, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormBrowserSmoke`.
+  Steps are advanced through `AuraGoSandstorm.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.

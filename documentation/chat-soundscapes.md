@@ -253,6 +253,20 @@ The shipped values, read from `manifest.json`:
 - Scene events of the world: `scene:bird` by day, `scene:cricket` at night, and `scene:fire` every 4.5 s while the campfire burns. The status line calls all scene sounds of this pack ambient sounds.
 - Size: the `files` entries add up to about 7.1 MB of the 9,500,000 byte budget.
 
+### Sandstorm pack
+
+The Sandstorm pack (`ui/img/soundscapes/sandstorm/`, registry key `sandstorm`) is the eighth shipped pack, for the voyage of the sand ship. It uses the same schema and file set. Its `LICENSE.txt` names three origins: effects made with the Codex sound tool, music generated locally with YuE2, and the desert wind and the whistles of the dolphins computed by `assets/chat-sandstorm/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 2.4 s, low pass 3600 Hz, wet 0.18.
+- Beds: `wind` at -12 dB, 2 dB louder while the chat is busy, `ship` (wood, ropes and canvas) at -12 dB, and `storm` at -14 dB only while the chat is busy.
+- Music: three instrumental pieces of 188, 155 and 171 s at -13 dB, shuffled, with a 6 s fade and 15 to 45 s of silence between tracks. Each piece keeps its own beginning and its own ending; only the middle is shortened.
+- Random: none. All sounds of the desert come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -11 to -15 dB.
+- Scene events: `scene:flap`, `scene:thunder`, `scene:lantern`, `scene:skip`, `scene:dolphin`, `scene:creak`, `scene:bells`, `scene:whale` and `scene:falcon`, levels -14 to -18 dB. The lantern has priority.
+- Size: the `files` entries add up to about 7.8 MB of the 9,500,000 byte budget.
+
 ### Size and hash rule
 
 Enforced by `TestChatSoundscapeManifestsAndRegistry`:

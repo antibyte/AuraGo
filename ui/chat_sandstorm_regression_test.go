@@ -1,148 +1,148 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
-	"regexp"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"image"
 	"strings"
 	"testing"
+
+	_ "golang.org/x/image/webp"
 )
 
-// TestChatFrontend_SandstormSceneStaysPolished pins the static contract of the
-// Sandstorm chat theme: the scene stack in css/chat-themes.css, the weather
-// state hooks shared between the engine and the stylesheet, and the resource
-// budgets and lifecycle gates of js/chat/sandstorm-particles.js.
-func TestChatFrontend_SandstormSceneStaysPolished(t *testing.T) {
+// TestChatFrontend_SandstormVoyageChrome pins the static contract of the sand ship: the shared
+// rail chrome, the script order, the chat reactions and the retirement of the former particle scene.
+func TestChatFrontend_SandstormVoyageChrome(t *testing.T) {
 	t.Parallel()
 
-	css := readChatThemeSectionCSS(t, "chat-sandstorm.css")
-	engineContent, err := os.ReadFile(filepath.Join("js", "chat", "sandstorm-particles.js"))
-	if err != nil {
-		t.Fatalf("read sandstorm-particles.js: %v", err)
+	for path, markers := range map[string][]string{
+		"js/chat/sandstorm-interface.js": {`window.AuraGoRailInterface({`, `prefix: 'sand',`, `textPrefix: 'chat.sand_',`},
+		"js/chat/sandstorm-world.js":     {`window.AuraSandWorld`, `#version 300 es`},
+		"js/chat/sandstorm-scene.js": {
+			`window.AuraGoSandstorm`, `aurago:chat-activity`, `'agent_action'`, `window.AuraSSE.off(`, `isCurrentSession(payload)`,
+			`prefers-reduced-motion: reduce`, `webglcontextlost`, `visibilitychange`, `poster.webp`,
+		},
+		// The tools menu stays with the composer; the inline desktop toolbar would leave its button dead.
+		"js/chat/main/i18n-ui-chrome.js": {`'8bit', 'sandstorm']`},
+	} {
+		source := readDesktopAssetText(t, path)
+		for _, marker := range markers {
+			if !strings.Contains(source, marker) {
+				t.Errorf("%s missing %q", path, marker)
+			}
+		}
 	}
-	engine := string(engineContent)
 
+	effects := readDesktopAssetText(t, "js/chat/theme-effects.js")
+	start := strings.Index(effects, "'sandstorm': {")
+	if start < 0 {
+		t.Fatal("theme effect loader lost the Sandstorm entry")
+	}
+	entry := effects[start : start+strings.Index(effects[start:], "]")]
+	last := -1
+	for _, script := range []string{"rail-interface.js", "sandstorm-interface.js", "sandstorm-world.js", "sandstorm-scene.js"} {
+		at := strings.Index(entry, script)
+		if at <= last {
+			t.Fatalf("Sandstorm scripts must load in order; %q is missing or out of place", script)
+		}
+		last = at
+	}
+	if strings.Contains(readDesktopAssetText(t, "js/chat/theme-optics-recipes.js"), "'sandstorm'") {
+		t.Fatal("Sandstorm paints its own scene and takes no shared optics recipe")
+	}
+	for _, retired := range []string{"js/chat/sandstorm-particles.js", "js/chat/sandstorm-life.js"} {
+		if _, err := Content.ReadFile(retired); err == nil {
+			t.Errorf("the retired %s must not be embedded", retired)
+		}
+	}
+
+	css := readChatThemeSectionCSS(t, "chat-sandstorm.css")
 	for _, marker := range []string{
-		// scene stack: the static backdrop, the three canvas layers and the chat lane
-		`[data-theme="sandstorm"] body::before {`,
-		`--sand-dune-near:`,
-		`--sand-dune-mid:`,
-		`--sand-dune-far:`,
-		`html[data-sandstorm][data-theme="sandstorm"] body::before {`,
-		`[data-theme="sandstorm"] #sandstorm-fog,`,
-		`[data-theme="sandstorm"] #sandstorm-scene {`,
-		`[data-theme="sandstorm"] #sandstorm-overlay {`,
-		`[data-theme="sandstorm"] #chat-box {`,
-		`background: transparent;`,
-		// weather reaction and dry lightning
-		`--sandstorm-flash: 0;`,
-		`html[data-sandstorm="storm"][data-theme="sandstorm"] #chat-box::before {`,
-		`html[data-sandstorm="storm"][data-theme="sandstorm"] .app-header::after {`,
-		`html[data-sandstorm="storm"][data-theme="sandstorm"] .app-footer {`,
-		`var(--sandstorm-flash, 0)`,
-		// polish layers
-		`[data-theme="sandstorm"] .greeting-text {`,
-		`font-family: var(--sand-font-journal);`,
-		`[data-theme="sandstorm"] .btn-send::before {`,
-		`[data-theme="sandstorm"] .status-pill {`,
-		`[data-theme="sandstorm"] .typing-dots span:nth-child(3) {`,
-		`[data-theme="sandstorm"] .message-stack::after {`,
-		`[data-theme="sandstorm"] .avatar::after {`,
-		`outline: 2px solid var(--sand-rim-strong);`,
-		`@media (max-width: 767px) {`,
+		`#sandstorm-scene`, `--sand-poster`, `.sand-nav`, `.sand-status`,
+		`@media (prefers-reduced-motion: reduce)`, `@media (forced-colors: active)`,
 	} {
 		if !strings.Contains(css, marker) {
-			t.Fatalf("chat-sandstorm.css section missing scene marker %q", marker)
+			t.Errorf("chat-sandstorm.css section missing %q", marker)
 		}
 	}
 
-	keyframes := []string{
-		"sandstormDuneHaze", "sandstormSunGlint", "sandstormSheen", "sandstormMaterialize",
-		"sandstormDustWipe", "sandstormDustSweep", "sandstormDrawerDust", "sandstormHaloBreath",
-		"sandstormMirage", "sandstormGrainBounce", "sandstormSunRays", "sandstormBeacon",
-	}
-	for _, name := range keyframes {
-		if !strings.Contains(css, "@keyframes "+name+" {") {
-			t.Fatalf("chat-sandstorm.css section missing keyframes %q", name)
-		}
-		if !regexp.MustCompile(`animation(?:-name)?:[^;]*\b` + name + `\b`).MatchString(css) {
-			t.Fatalf("keyframes %q are defined but never used", name)
-		}
-	}
-
-	reducedStart := strings.Index(css, "@media (prefers-reduced-motion: reduce) {")
-	if reducedStart < 0 {
-		t.Fatal("chat-sandstorm.css section must guard its animations for reduced motion")
-	}
-	reduced := css[reducedStart:]
-	if end := strings.Index(reduced, "\n}\n"); end >= 0 {
-		reduced = reduced[:end]
-	}
-	for _, selector := range []string{
-		".msg-row", ".message-stack::after", ".app-header::after", ".logo .logo-wordmark-accent",
-		".status-pill", ".typing-dots span", ".btn-send::before", ".avatar::after",
-		".greeting-icon::after", ".session-drawer.open", ".chat-theme-dropdown:not([hidden])",
-		".scroll-to-bottom-btn.has-new", "#chat-box::before",
+	for _, language := range []string{
+		"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh",
 	} {
-		if !strings.Contains(reduced, `[data-theme="sandstorm"] `+selector) {
-			t.Fatalf("reduced-motion guard must cover %q", selector)
+		var texts map[string]string
+		if err := json.Unmarshal([]byte(readDesktopAssetText(t, "lang/chat/"+language+".json")), &texts); err != nil {
+			t.Fatalf("lang/chat/%s.json: %v", language, err)
+		}
+		for _, key := range []string{"eyebrow", "title", "subtitle", "placeholder", "ideas", "write", "analyze", "other"} {
+			if strings.TrimSpace(texts["chat.sand_"+key]) == "" {
+				t.Errorf("lang/chat/%s.json misses chat.sand_%s", language, key)
+			}
 		}
 	}
-	if !strings.Contains(reduced, "animation: none !important;") {
-		t.Fatal("reduced-motion guard must disable the theme animations")
-	}
+}
 
-	for _, marker := range []string{
-		// fixed pools and the fog budget
-		"const MAX_FLYING = 320;",
-		"const MAX_GROUND = 2500;",
-		"const MAX_TRAILS = 35;",
-		"const MAX_CLOUDS = 5;",
-		"Math.min(0.65, 960 / fw, 540 / fh)",
-		"uniform vec4 u_eddies[3];",
-		// scene layers
-		"makeLayer('sandstorm-fog', 0)",
-		"makeLayer('sandstorm-scene', 0)",
-		"makeLayer('sandstorm-overlay', 2)",
-		"function buildDunes(width, height, dpr)",
-		"function drawDunes(width, height)",
-		"function drawSky2D(width, height)",
-		// sun, dust wall and lightning in the shader
-		"uniform vec2 u_sun;",
-		"uniform vec2 u_front;",
-		"uniform float u_flash;",
-		"uniform float u_glow;",
-		"float wallRim =",
-		// dry lightning, weather state and the CSS hooks
-		"function scheduleLightning(stormStart)",
-		"function makeBolt(width, height)",
-		"function drawLightning(width, height)",
-		"'--sandstorm-flash'",
-		"setWeatherState('storm')",
-		"setWeatherState('calm')",
-		"setWeatherState(null)",
-		"root.removeAttribute('data-sandstorm')",
-		// pointer gust and storm erosion of bubble sand
-		"chatBox.addEventListener('pointermove', onPointerMove, { passive: true })",
-		"const POINTER_RADIUS = 110;",
-		"function sweepBubbleSand(dt, height)",
-		// lifecycle gates
-		"!prefersReducedMotion() &&",
-		"window.innerWidth >= 640",
-		"document.addEventListener('visibilitychange'",
-		"window.AuraGoSandstorm = { start, stop, sync };",
-	} {
-		if !strings.Contains(engine, marker) {
-			t.Fatalf("js/chat/sandstorm-particles.js missing scene marker %q", marker)
+// TestSandstormPictures checks what sandstorm-world.js relies on: every picture it loads, sprites
+// that lie inside the atlas and a size that keeps the first view quick.
+func TestSandstormPictures(t *testing.T) {
+	t.Parallel()
+
+	const path = "img/sandstorm/"
+	var world struct {
+		Atlas   [2]int            `json:"atlas"`
+		Sprites map[string][4]int `json:"sprites"`
+		Ship    struct {
+			Size [2]int `json:"size"`
+		} `json:"ship"`
+		Layers map[string]json.RawMessage `json:"layers"`
+	}
+	data, err := Content.ReadFile(path + "world.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, &world); err != nil {
+		t.Fatal(err)
+	}
+	total, size := 0, map[string]image.Point{}
+	for _, name := range []string{"dune-far", "dune-mid", "dune-near", "dune-track", "dune-front", "sky", "storm", "ship", "atlas", "poster"} {
+		data, err := Content.ReadFile(path + name + ".webp")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if name != "poster" {
+			total += len(data)
+		}
+		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil {
+			t.Fatalf("%s.webp: %v", name, err)
+		}
+		size[name] = image.Pt(cfg.Width, cfg.Height)
+	}
+	if total > 2300<<10 {
+		t.Errorf("the pictures of the scene have %d bytes, the budget is 2300 KB", total)
+	}
+	if size["atlas"] != image.Pt(world.Atlas[0], world.Atlas[1]) || size["ship"] != image.Pt(world.Ship.Size[0], world.Ship.Size[1]) || size["poster"] != image.Pt(1920, 1080) {
+		t.Errorf("atlas, ship or poster changed their size: %v", size)
+	}
+	atlas := image.Rectangle{Max: size["atlas"]}
+	names := []string{"cloth", "glow", "line", "whale"}
+	for base, count := range map[string]int{"gopher": 8, "skipper": 6, "falcon": 8, "camel": 8, "dust": 8, "ruins": 6, "places": 6, "small": 12, "fleet": 4} {
+		for i := 0; i < count; i++ {
+			names = append(names, fmt.Sprintf("%s-%d", base, i))
 		}
 	}
-
-	if strings.Count(engine, "requestAnimationFrame(render)") != 2 {
-		t.Fatal("the engine must keep a single animation loop (start + render continuation)")
+	for _, name := range names {
+		box, ok := world.Sprites[name]
+		if !ok || box[2] < 1 || box[3] < 1 || !image.Rect(box[0], box[1], box[0]+box[2], box[1]+box[3]).In(atlas) {
+			t.Errorf("sprite %s is missing or lies outside the atlas: %v", name, box)
+		}
 	}
-
-	themeEffects := readDesktopAssetText(t, "js/chat/theme-effects.js")
-	if !strings.Contains(themeEffects, `/js/chat/sandstorm-particles.js`) {
-		t.Fatal("theme effect loader must lazy-load the sandstorm engine")
+	for _, name := range []string{"far", "mid", "near", "track", "front"} {
+		if len(world.Layers[name]) == 0 {
+			t.Errorf("world.json lost the %s dunes", name)
+		}
+	}
+	if data, err := Content.ReadFile(path + "CREDITS.md"); err != nil || !bytes.Contains(data, []byte("assets/chat-sandstorm/build_art.py")) {
+		t.Error("missing credits of the Sandstorm pictures")
 	}
 }

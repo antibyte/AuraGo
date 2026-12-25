@@ -124,7 +124,7 @@ var THEME_COLORS = {
     'lollipop': '#fff8fd',
     'dark-sun': '#140b09',
     'ocean': '#02101f',
-    'sandstorm': '#1d140d',
+    'sandstorm': '#3a1517',
     'papyrus': '#bca784',
     'threedee': '#070b14',
     'galaxy': '#05060d',
