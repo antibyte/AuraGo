@@ -2297,6 +2297,7 @@
         port.addEventListener('message', messageEvent => handleSDKMessage(client, messageEvent, port, generation));
         if (trustedLayerling) window.LayerlingApp?.connect(client.windowId, port, client.abortController.signal);
         port.start();
+        reportShellMenus(client);
     }
 
     function sendSDKResponse(client, port, generation, id, ok, value) {
@@ -2332,4 +2333,37 @@
             type: 'aurago.desktop.context-menu-action',
             actionId: String(actionId)
         }); } catch (_) {}
+    }
+
+    // Real input inside an app frame reaches the shell only as a report of that frame (desktop_sdk_channel.go).
+    // It closes what a click on the desktop would close.
+    function closeShellMenus() {
+        closeContextMenu();
+        closeWindowMenu();
+        closeStartMenu();
+        closeClockPopup();
+        closeNotificationCenter();
+        closeQuickSettingsPopup();
+        closeWindowLayoutPopup(false);
+        for (const id of ['radialMenu', 'radialBackdrop']) document.getElementById(id)?.classList.remove('open');
+    }
+
+    function shellMenuOpen() {
+        const start = $('vd-start-menu');
+        return !!(state.contextMenu || document.querySelector('.vd-window-menu.open:not(.closing)')
+            || (start && !start.hidden && start.dataset.motionState !== 'closing'));
+    }
+
+    let shellMenusReported = false;
+
+    // Every frame knows while a menu is open, so the Escape press that closes it is not handled by the app as well.
+    // Called wherever a menu opens or closes; a frame that connects meanwhile gets the state on its own.
+    function reportShellMenus(newClient) {
+        const open = shellMenuOpen();
+        if (!newClient && open === shellMenusReported) return;
+        if (!newClient) shellMenusReported = open;
+        for (const client of newClient ? [newClient] : sdkFrameClients.values()) {
+            if (!isCurrentSDKClient(client)) continue;
+            try { client.port.postMessage({ type: 'aurago.desktop.context-menu-state', open }); } catch (_) {}
+        }
     }

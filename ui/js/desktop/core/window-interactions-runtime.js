@@ -972,6 +972,7 @@ function wireWindow(win, id) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
+            reportShellMenus();
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();
             } else {

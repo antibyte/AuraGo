@@ -4210,7 +4210,7 @@
 
     function animationsEnabled() { return !(document.body && document.body.dataset.animations === 'false') && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function animateThen(element, className, fallbackMs, done) { if (!element || !className || !animationsEnabled()) { if (typeof done === 'function') done(); return; } let finished = false, timer = 0; const finish = () => { if (finished) return; finished = true; element.removeEventListener('animationend', onEnd); element.removeEventListener('transitionend', onEnd); element.classList.remove(className); if (timer) window.clearTimeout(timer); if (typeof done === 'function') done(); }; const onEnd = event => { if (event.target === element) finish(); }; element.classList.remove(className); void element.offsetWidth; element.classList.add(className); element.addEventListener('animationend', onEnd); element.addEventListener('transitionend', onEnd); timer = window.setTimeout(finish, Math.max(20, Number(fallbackMs) || 160)); }
-    function closeWindowMenu() { document.querySelectorAll('.vd-window-menu.open').forEach(menu => { const popover = menu.querySelector(':scope > .vd-window-menu-popover'); if (!animationsEnabled() || !popover) { menu.classList.remove('open', 'closing'); return; } menu.classList.add('closing'); animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => { menu.classList.remove('open', 'closing'); }); }); state.openWindowMenu = null; }
+    function closeWindowMenu() { document.querySelectorAll('.vd-window-menu.open').forEach(menu => { const popover = menu.querySelector(':scope > .vd-window-menu-popover'); if (!animationsEnabled() || !popover) { menu.classList.remove('open', 'closing'); return; } menu.classList.add('closing'); animateThen(popover, 'vd-window-menu-popover-closing', themeMotionMs('menuClose'), () => { menu.classList.remove('open', 'closing'); }); }); state.openWindowMenu = null; reportShellMenus(); }
 
     function applyDesktopSettings() {
         const body = document.body;
@@ -4869,6 +4869,7 @@
         state.startQuery = ''; const search = $('vd-start-search'); if (search) search.value = '';
         renderStartApps();
         menu.dataset.motionState = 'open'; menu.classList.remove('vd-start-menu-closing'); menu.hidden = false; menu.style.transform = '';
+        reportShellMenus();
         positionStartRailIndicator({ instant: true });
         runStartMenuMotion(menu, 'vd-start-menu-opening', themeMotionMs('startOpen'));
         menu.classList.add('vd-start-menu-just-opened');
@@ -4883,6 +4884,7 @@
     function closeStartMenu() {
         cancelStartSearch();
         const menu = $('vd-start-menu'); if (!menu || menu.hidden) return; menu.dataset.motionState = 'closing';
+        reportShellMenus();
         menu.style.transition = ''; menu.style.transform = '';
         const startButton = $('vd-start-button'); if (startButton) { startButton.dataset.active = 'false'; startButton.setAttribute('aria-expanded', 'false'); }
         window.clearTimeout(menu._justOpenedTimer);
@@ -7669,6 +7671,7 @@
         return global && global.dataset.ownerWindow === windowId ? global : null;
     }
     function syncDesktopMenuBar() {
+        reportShellMenus(); // a menu bar that was rebuilt or removed took its open menu with it
         const enabled = themeUsesGlobalMenu() && !isCompactViewport();
         let top = document.getElementById('vd-global-bar');
         const taskbar = document.querySelector('.vd-taskbar');
@@ -16112,6 +16115,7 @@ function wireWindow(win, id) {
         if (state.contextMenu) {
             const menu = state.contextMenu;
             state.contextMenu = null;
+            reportShellMenus();
             if (immediate || menu.classList.contains('vd-context-menu-closing')) {
                 menu.remove();
             } else {
@@ -30315,6 +30319,7 @@ function renderNetworkCamerasWidget(container, widget) {
             });
         });
         state.contextMenu = menu;
+        reportShellMenus();
         state.contextMenuKeydown = closeContextMenuOnEscape;
         document.addEventListener('keydown', closeContextMenuOnEscape);
     }
@@ -31387,6 +31392,7 @@ function renderNetworkCamerasWidget(container, widget) {
         menu.classList.add('open');
         fitWindowMenu(menu);
         state.openWindowMenu = { windowId, menuId };
+        reportShellMenus();
     }
 
     function runWindowMenuAction(windowId, actionKey) {
@@ -37586,6 +37592,7 @@ if (appId === 'pixel') {
         port.addEventListener('message', messageEvent => handleSDKMessage(client, messageEvent, port, generation));
         if (trustedLayerling) window.LayerlingApp?.connect(client.windowId, port, client.abortController.signal);
         port.start();
+        reportShellMenus(client);
     }
 
     function sendSDKResponse(client, port, generation, id, ok, value) {
@@ -37621,6 +37628,39 @@ if (appId === 'pixel') {
             type: 'aurago.desktop.context-menu-action',
             actionId: String(actionId)
         }); } catch (_) {}
+    }
+
+    // Real input inside an app frame reaches the shell only as a report of that frame (desktop_sdk_channel.go).
+    // It closes what a click on the desktop would close.
+    function closeShellMenus() {
+        closeContextMenu();
+        closeWindowMenu();
+        closeStartMenu();
+        closeClockPopup();
+        closeNotificationCenter();
+        closeQuickSettingsPopup();
+        closeWindowLayoutPopup(false);
+        for (const id of ['radialMenu', 'radialBackdrop']) document.getElementById(id)?.classList.remove('open');
+    }
+
+    function shellMenuOpen() {
+        const start = $('vd-start-menu');
+        return !!(state.contextMenu || document.querySelector('.vd-window-menu.open:not(.closing)')
+            || (start && !start.hidden && start.dataset.motionState !== 'closing'));
+    }
+
+    let shellMenusReported = false;
+
+    // Every frame knows while a menu is open, so the Escape press that closes it is not handled by the app as well.
+    // Called wherever a menu opens or closes; a frame that connects meanwhile gets the state on its own.
+    function reportShellMenus(newClient) {
+        const open = shellMenuOpen();
+        if (!newClient && open === shellMenusReported) return;
+        if (!newClient) shellMenusReported = open;
+        for (const client of newClient ? [newClient] : sdkFrameClients.values()) {
+            if (!isCurrentSDKClient(client)) continue;
+            try { client.port.postMessage({ type: 'aurago.desktop.context-menu-state', open }); } catch (_) {}
+        }
     }
 
 ;
@@ -37732,7 +37772,8 @@ if (appId === 'pixel') {
         const widgets = (state.bootstrap && state.bootstrap.widgets) || [];
         client.widget = widgets.find(item => item.id === client.widgetId) || null;
         const widgetAction = msg.action === 'desktop:widget:resize' || msg.action === 'desktop:widget:reload';
-        if (!client || (!client.app && !widgetAction)) return;
+        // Widgets may belong to no app; their input closes the shell's menus all the same.
+        if (!client || (!client.app && !widgetAction && msg.action !== 'desktop:context-menu:clear')) return;
         const assertCurrent = () => {
             if (!isCurrentSDKClient(client, port, generation)) throw new Error('Desktop SDK connection was revoked.');
         };
@@ -37802,7 +37843,9 @@ if (appId === 'pixel') {
                 return { status: 'ok' };
             case 'desktop:context-menu:clear':
                 guard();
-                closeContextMenu();
+                // Apps also clear their own context menu without any input, for example while they start.
+                if (payload.input === true) closeShellMenus();
+                else closeContextMenu();
                 return { status: 'ok' };
             case 'desktop:clipboard:read-text': {
                 if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') throw new Error(t('desktop.clipboard_read_unavailable'));
@@ -38509,7 +38552,24 @@ if (appId === 'pixel') {
 
     document.addEventListener('pointerdown', trackDesktopKeyboardScope, true);
 
+    // An Escape press that the shell used belongs to it as a whole: repeats and keyup do not go to the active app either.
+    let escapeUsedByShell = false;
+
+    // Closes what lies on top of the windows, one layer per press.
+    function closeTopShellLayer() {
+        if (document.getElementById('vd-shortcuts-help')) closeShortcutsHelp();
+        else if (isSpacesOverviewOpen()) closeSpacesOverview();
+        else if (document.getElementById('vd-spotlight-backdrop')) closeSpotlight();
+        else if (shellMenuOpen()) closeShellMenus();
+        else return false;
+        return true;
+    }
+
     function handleDesktopKeydown(event) {
+        if (event.key === 'Escape') {
+            if (event.repeat && escapeUsedByShell) return;
+            escapeUsedByShell = true;
+        }
         if (event.defaultPrevented || hasOtherDesktopModal()) return;
         if (handleWindowSwitcherKeydown(event)) return;
         if (window.AuraDesktopWindowOverview?.isOpen()) return;
@@ -38528,6 +38588,10 @@ if (appId === 'pixel') {
                 else history?.undo();
                 return;
             }
+        }
+        if (event.key === 'Escape') {
+            if (closeTopShellLayer()) return;
+            escapeUsedByShell = false;
         }
         if (relayGeneratedFrameKeyboardEvent(event)) return;
         if (event.ctrlKey && event.key.toLowerCase() === 'k') {
@@ -38562,16 +38626,6 @@ if (appId === 'pixel') {
         }
         if ((event.key === 'Enter' || event.key === 'Delete' || event.key === 'F2') && !desktopIconKeysAllowed(event)) return;
         switch (event.key) {
-        case 'Escape': {
-            const shortcuts = document.getElementById('vd-shortcuts-help');
-            if (shortcuts) { closeShortcutsHelp(); return; }
-            if (isSpacesOverviewOpen()) { closeSpacesOverview(); return; }
-            if (document.getElementById('vd-spotlight-backdrop')) { closeSpotlight(); return; }
-            closeContextMenu();
-            closeWindowMenu();
-            closeStartMenu();
-            return;
-        }
         case 'Enter': {
             const icon = selectedDesktopIcon();
             if (icon) activateDesktopItem(icon);
@@ -38598,6 +38652,7 @@ if (appId === 'pixel') {
 
     function handleDesktopKeyup(event) {
         if (handleWindowSwitcherKeyup(event)) return;
+        if (event.key === 'Escape' && escapeUsedByShell) { escapeUsedByShell = false; return; }
         relayGeneratedFrameKeyboardEvent(event);
     }
 

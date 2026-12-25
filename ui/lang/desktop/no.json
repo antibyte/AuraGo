@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Linje {{line}}, kol. {{column}}",
   "codeStudio.discard": "Forkast",
   "codeStudio.discardChanges": "Forkast endringer",
-  "codeStudio.dockerUnavailable": "Docker er ikke tilgjengelig. Code Studio krever Docker.",
   "codeStudio.download": "Last ned",
   "codeStudio.emptyFolder": "Tom mappe",
   "codeStudio.exitZen": "Avslutt Zen-modus",

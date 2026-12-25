@@ -14,6 +14,8 @@
     //     end()                           the last rows are drawn: time to load more
     //     drawn(from, to)                 the rows that exist now, for a list that is read in pieces
     //     sticky(item)                    true for the head of a group, which stays visible above its rows (position: sticky)
+    //     kind(item)                      rows of the same kind can be used again: update() then has to set everything that
+    //                                     depends on the item, also what create() has written
     //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
     //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
     //                                     it is scrolled and only their texts change: a new element is slow in the desktop
@@ -59,6 +61,7 @@
         const newRow = item => {
             const row = options.create(item);
             row.dataset.row = '';
+            if (options.kind) row.csKind = options.kind(item);
             return row;
         };
         const indexOf = key => source.indexOf(key);
@@ -109,7 +112,8 @@
             host.style.paddingTop = from * height + 'px';
             const active = activeIndex();
             if (host.contains(document.activeElement) && (active < from || active >= to)) rows.unshift(entry(active, 'focus'));
-            if (options.sticky && rows.length && !options.sticky(source.at(from))) {
+            // from is behind the last row for a moment when the list has become much shorter.
+            if (options.sticky && rows.length && from < source.length && !options.sticky(source.at(from))) {
                 let head = from - 1;
                 while (head >= 0 && !options.sticky(source.at(head))) head -= 1;
                 if (head === active && rows[0].outside) rows[0].outside = 'head';
@@ -118,9 +122,9 @@
             return rows;
         }
 
-        // Puts the items into the elements that are there, one after the other. The element with the focus keeps its item: it
+        // For options.reuse. Puts the items into the elements that are there, one after the other. The element with the focus keeps its item: it
         // stands outside the flow, and the row below it leaves its place free.
-        function reuseRows(rows, update) {
+        function refillRows(rows, update) {
             const elements = Array.from(host.children);
             const focused = elements.find(element => element.contains(document.activeElement));
             const held = focused && rows.find(row => row.key === focused.dataset.key);
@@ -137,6 +141,28 @@
             free.slice(flow.length).forEach(element => element.remove());
         }
 
+        // For options.kind. Making a row costs the browser many times what changing one does. Where the content changes under the window, as
+        // with every key in a filter, a row that leaves becomes the one that comes in its place. No row has to move for it,
+        // and the one with the focus is not touched.
+        function takeOverRows(rows) {
+            const wanted = new Set(rows.map(row => row.key));
+            const kept = new Map(Array.from(host.children).filter(row => wanted.has(row.dataset.key)).map(row => [row.dataset.key, row]));
+            const isFree = row => row && !wanted.has(row.dataset.key);
+            let next = host.firstElementChild;
+            rows.forEach(({ key, item }) => {
+                if (kept.has(key)) {
+                    next = kept.get(key).nextElementSibling;
+                    return;
+                }
+                const kind = options.kind(item);
+                let row = next;
+                while (isFree(row) && (row.csKind !== kind || row.contains(document.activeElement))) row = row.nextElementSibling;
+                if (!isFree(row)) return;
+                next = row.nextElementSibling;
+                row.dataset.key = key;
+            });
+        }
+
         function draw() {
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => {
@@ -151,8 +177,9 @@
                     if (options.select) setAttribute(row, 'aria-selected', selected.has(item.key) ? 'true' : 'false');
                     options.update(row, item, { index });
                 };
-                if (options.reuse && windowed && rowHeight) reuseRows(rows, update);
+                if (options.reuse && windowed && rowHeight) refillRows(rows, update);
                 else {
+                    if (options.kind) takeOverRows(rows);
                     // Rows that go leave first. Then no other row has to move, and moving would take the focus from it.
                     const wanted = new Set(rows.map(row => row.key));
                     Array.from(host.children).forEach(row => {

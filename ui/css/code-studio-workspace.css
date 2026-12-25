@@ -3,8 +3,9 @@
 .cs-ws-banner {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
     min-height: 34px;
     margin: 0 var(--cs-gap) var(--cs-gap);
     padding: 4px 6px 4px 12px;
@@ -12,14 +13,15 @@
     background: var(--cs-warning-soft);
 }
 
-.cs-ws-banner[data-ws-banner-state="error"] { background: var(--cs-danger-soft); }
-.cs-ws-banner[data-ws-banner-state="connecting"] { background: var(--cs-info-soft); }
-.cs-ws-banner-icon { display: grid; flex: none; color: var(--cs-warning); }
-.cs-ws-banner[data-ws-banner-state="error"] .cs-ws-banner-icon { color: var(--cs-danger); }
-.cs-ws-banner-text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.cs-ws-banner:is([data-ws-banner-state="error"], [data-ws-banner-state="danger"]) { background: var(--cs-danger-soft); }
+.cs-ws-banner:is([data-ws-banner-state="connecting"], [data-ws-banner-state="info"]) { background: var(--cs-info-soft); }
+.cs-ws-banner-icon { display: grid; flex: none; color: color-mix(in srgb, var(--cs-warning) 82%, var(--cs-text)); }
+.cs-ws-banner:is([data-ws-banner-state="error"], [data-ws-banner-state="danger"]) .cs-ws-banner-icon { color: color-mix(in srgb, var(--cs-danger) 82%, var(--cs-text)); }
+.cs-ws-banner:is([data-ws-banner-state="connecting"], [data-ws-banner-state="info"]) .cs-ws-banner-icon { color: color-mix(in srgb, var(--cs-info) 82%, var(--cs-text)); }
+.cs-ws-banner-text { display: flex; flex: 1 1 220px; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
 .cs-ws-banner-text strong { font-weight: 500; overflow-wrap: anywhere; }
 .cs-ws-banner-detail { color: var(--cs-soft); font-variant-numeric: tabular-nums; }
-.cs-ws-banner-actions { display: flex; flex: none; gap: 6px; }
+.cs-ws-banner-actions { display: flex; flex: none; gap: 6px; margin-left: auto; }
 
 .cs-ws-dialog-title { margin: 0; font: 600 15px/1.4 var(--cs-ui-font); }
 
@@ -183,3 +185,16 @@
 
 /* The address of a folder keeps its case whatever the theme does to window titles. */
 .desktop-body .vd-window .vd-window-subtitle[data-cs-subtitle] { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ---- The container of the local workspace --------------------------------------------------------------------------- */
+
+.cs-container-page .cs-empty-hint { max-width: 46ch; }
+.cs-container-page > .cs-loader { width: 24px; height: 24px; margin-bottom: 6px; }
+.cs-container-page[data-tone="danger"] > svg { color: var(--cs-danger); }
+.cs-container-page[data-tone="warning"] > svg { color: var(--cs-warning); }
+
+/* Rows that are not coming soon are no promise. */
+.code-studio[data-container-trouble] .cs-skeleton { visibility: hidden; }
+
+/* The settings and other tabs without a file can be used while the workspace is still on its way. */
+.cs-editor:has(> .cs-kind) ~ .cs-editor-cover[data-yields] { display: none; }

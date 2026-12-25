@@ -42,7 +42,7 @@ function sourceBetween(source, start, end, label) {
         sourceBetween(source, '    function runWithInstance(instance, fn) {', '    async function runAsyncStep(instance, fn) {', 'Code Studio runWithInstance'),
         sourceBetween(documents, '    async function saveAllFiles(options) {','    // The one way to give a file or folder another name', 'Code Studio saveAllFiles'),
         sourceBetween(files, '    function tabWork(tab) {', '    // The document of an open editor', 'Code Studio tabWork'),
-        sourceBetween(source, '    function canWrite(instance = state) {', '    async function prepareContainer(instance) {', 'Code Studio canWrite'),
+        sourceBetween(source, '    function canWrite(instance = state) {', '    async function loadEditorModule(instance) {', 'Code Studio canWrite'),
         sourceBetween(source, '    function editorValue(tab) {', '    function activeTab() {', 'Code Studio editorValue')
     ];
     const harness = `

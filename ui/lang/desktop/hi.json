@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "पंक्ति {{line}}, स्तंभ {{column}}",
   "codeStudio.discard": "छोड़ें",
   "codeStudio.discardChanges": "बदलाव छोड़ें",
-  "codeStudio.dockerUnavailable": "Docker उपलब्ध नहीं है। Code Studio को Docker चाहिए।",
   "codeStudio.download": "डाउनलोड",
   "codeStudio.emptyFolder": "खाली फ़ोल्डर",
   "codeStudio.exitZen": "ज़ेन मोड से बाहर निकलें",

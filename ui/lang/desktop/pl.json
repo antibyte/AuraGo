@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Wiersz {{line}}, kol. {{column}}",
   "codeStudio.discard": "Odrzuć",
   "codeStudio.discardChanges": "Odrzuć zmiany",
-  "codeStudio.dockerUnavailable": "Docker jest niedostępny. Code Studio wymaga Dockera.",
   "codeStudio.download": "Pobierz",
   "codeStudio.emptyFolder": "Pusty folder",
   "codeStudio.exitZen": "Opuść tryb Zen",

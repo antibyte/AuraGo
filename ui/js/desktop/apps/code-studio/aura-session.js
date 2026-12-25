@@ -126,6 +126,7 @@
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && (!changed || tab.path === changed));
             tabs.forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
             lspNotifyFilesChanged(changed ? [{ path: changed, type: 2 }] : tabs.map(tab => ({ path: tab.path, type: 2 })));
+            if (changed) codeTaskFilesChanged(state.workspaceId, [changed]);
             if (!changed) refreshFiles(state.currentPath);
         });
         sse.on('virtual_desktop_event', onEvent);

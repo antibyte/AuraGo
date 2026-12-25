@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Lig. {{line}}, col. {{column}}",
   "codeStudio.discard": "Abandonner",
   "codeStudio.discardChanges": "Ignorer les changements",
-  "codeStudio.dockerUnavailable": "Docker est indisponible. Code Studio nécessite Docker.",
   "codeStudio.download": "Télécharger",
   "codeStudio.emptyFolder": "Dossier vide",
   "codeStudio.exitZen": "Quitter le mode Zen",

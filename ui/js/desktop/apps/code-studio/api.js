@@ -3,22 +3,31 @@
     // An error carries status, code and body of the answer.
 
     async function api(path, options) {
+        // Scoped requests name their workspace. The id is read when the request starts, so a request on its
+        // way stays with the workspace it was started for (switching waits for pending saves).
+        const instance = requestWindow(path);
+        const scoped = WS_MODEL.isScopedPath(path);
+        const workspaceId = instance && scoped ? instance.workspaceId : 'local';
+        for (let turn = 1; ; turn += 1) {
+            try {
+                return await sendRequest(path, options, workspaceId);
+            } catch (err) {
+                workspaceNoteRequestError(instance, workspaceId, err);
+                // Refused because the container does not run: it is started once for all who wait, then this is sent again.
+                if (turn > 2 || !scoped || workspaceId !== 'local' || !CONTAINER_MODEL.needOfError(err)) throw err;
+                await containerForRequest(instance, err, options && options.signal);
+            }
+        }
+    }
+
+    // One request for the named workspace, without a window. Everybody but container-start.js uses api().
+    async function sendRequest(path, options, workspaceId) {
         const requestOptions = Object.assign({
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' }
         }, options || {});
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
-        // Scoped requests name their workspace. The id is read when the request starts, so a request on its
-        // way stays with the workspace it was started for (switching waits for pending saves).
-        const instance = requestWindow(path);
-        const workspaceId = instance && WS_MODEL.isScopedPath(path) ? instance.workspaceId : 'local';
-        let response;
-        try {
-            response = await fetch(path, WS_MODEL.withWorkspaceHeaders(requestOptions, workspaceId, path));
-        } catch (err) {
-            workspaceNoteRequestError(instance, workspaceId, err);
-            throw err;
-        }
+        const response = await fetch(path, WS_MODEL.withWorkspaceHeaders(requestOptions, workspaceId, path));
         if (!response.ok) {
             const text = await response.text().catch(() => '');
             let body = null;
@@ -34,7 +43,6 @@
             // What a hook of the commit has printed. Without a code only Git itself knows what is wrong.
             error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409)
                 && (!error.code || error.code === 'git_commit_failed');
-            workspaceNoteRequestError(instance, workspaceId, error);
             throw error;
         }
         if (response.status === 204) return {};
@@ -62,18 +70,19 @@
         const ask = async request => {
             if (!here()) throw workspaceChangedError(false);
             const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(true);
+            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
             if (answer.status === 'rejected') throw answer.reason;
             return answer.value;
         };
         return Object.assign(ask, { here });
     }
 
-    // sent: the server has the request. It is done, only this window no longer needs the answer.
-    function workspaceChangedError(sent) {
+    // sent: the server has done it, only this window no longer needs the answer.
+    function workspaceChangedError(sent, answer) {
         const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
         error.code = 'workspace_changed';
         error.sent = sent;
+        error.answer = answer;
         return error;
     }
 
@@ -102,7 +111,6 @@
     }
 
     const apiClient = {
-        status: () => api('/api/code-studio/status'),
         files: path => api('/api/code-studio/files?path=' + encodeURIComponent(path || WORKSPACE_ROOT)),
         file: path => api('/api/code-studio/file?path=' + encodeURIComponent(path)),
         // expectedSha: the sha of the answer the change is based on. The server refuses with file_changed when somebody else
@@ -111,9 +119,11 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
-        renamePath: (oldPath, newPath) => api('/api/code-studio/file', {
+        // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
+        // answer names the old one in "kept" or "not_kept".
+        renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
             method: 'PATCH',
-            body: JSON.stringify({ old_path: oldPath, new_path: newPath })
+            body: JSON.stringify({ old_path: oldPath, new_path: newPath, replace: replace || undefined })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
         createDirectory: path => api('/api/code-studio/directory', {

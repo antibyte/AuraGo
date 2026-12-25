@@ -42,6 +42,8 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 			if(/^\/api\/code-studio\/workspaces\/[^/]+\/connect$/.test(path))return stub.offline?json(502,{code:'ssh_unavailable',error:'connection refused'}):json(200,{workspace:stub.workspaces[0]});
 			if(stub.gone&&ws==='ws-1')return json(404,{code:'workspace_not_found',error:'workspace not found'});
 			if(stub.offline&&ws==='ws-1')return json(502,{code:'ssh_unavailable',error:'connection lost'});
+			// The remote folder has no name of its own, so the window shows the name of the folder.
+			if(ws==='ws-1'&&path==='/api/code-studio/file'&&/\/(package\.json|go\.mod|Cargo\.toml)$/.test(q.get('path')||''))return json(400,{code:'file_not_found',error:'no such file'});
 			return real(input,init);
 		};
 		csState().context.notify=p=>{stub.toasts.push(p);};

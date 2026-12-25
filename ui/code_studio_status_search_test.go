@@ -29,13 +29,13 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 		"codeStudio.networkOff",
 		"codeStudio.readOnly",
 		"codeStudio.idleUntil",
-		"function containerWaitMessage(",
+		"function containerStatus(",
 	} {
 		if !strings.Contains(status, marker) {
 			t.Errorf("status.js lacks %q", marker)
 		}
 	}
-	for _, marker := range []string{"containerWaitMessage(", "rememberContainerStatus"} {
+	for _, marker := range []string{"readContainerStatus", "workspaceOpen("} {
 		if !strings.Contains(core, marker) {
 			t.Errorf("core.js lacks %q", marker)
 		}
