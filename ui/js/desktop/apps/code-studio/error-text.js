@@ -135,6 +135,9 @@
         ai_file_unchecked: err => (err.body && err.body.reason === 'no_answer' ? tr('codeStudio.aiError_ai_file_unchecked_no_answer', 'Git does not answer whether it ignores this file, so nothing of it is sent.')
             : tr('codeStudio.aiError_ai_file_unchecked', 'Git has not said yet whether it ignores this file. Until then nothing of it is sent.')),
         ai_too_large: () => tr('codeStudio.aiError_ai_too_large', 'That is too much at once. Choose less.'),
+        ai_many_staged: () => tr('codeStudio.aiError_ai_many_staged', 'These are too many changes at once. Stage fewer of them.'),
+        ai_many_changes: () => tr('codeStudio.aiError_ai_many_changes', 'These are too many changes at once. Stage some of them, then Aura reviews only those.'),
+        ai_long_branch: () => tr('codeStudio.aiError_ai_long_branch', 'This branch changes too much at once. Compare it with a branch that is closer to it.'),
         ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
         ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
         ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
@@ -147,6 +150,7 @@
         turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
         turn_cut: () => tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'),
         network: () => tr('codeStudio.auraOffline', 'No connection to AuraGo.'),
+        answer_unreadable: () => tr('codeStudio.errorAnswerUnreadable', 'The answer of AuraGo arrived damaged or was replaced on its way, for example by a proxy.'),
         conversation_not_found: () => tr('codeStudio.conversationError_conversation_not_found', 'This conversation does not exist any more.'),
         conversation_running: () => tr('codeStudio.conversationError_conversation_running', 'Aura is still answering here. Stop her first.'),
         conversations_unavailable: () => tr('codeStudio.conversationError_conversations_unavailable', 'The conversations are not available at the moment.'),

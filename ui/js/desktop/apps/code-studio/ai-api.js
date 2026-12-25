@@ -145,6 +145,7 @@
             'reconnect': workspaceIsRemote() ? [tr('codeStudio.workspaceReconnect', 'Reconnect'), 'refresh', () => workspaceReconnect()]
                 : [tr('codeStudio.tryAgain', 'Try again'), 'refresh', runOf(ways.again)],
             'stage-all': [tr('codeStudio.aiStageAll', 'Stage everything'), 'plus'],
+            'show-changes': [tr('codeStudio.aiShowChanges', 'Show the changes'), 'git'],
             'choose-base': [tr('codeStudio.aiChooseBase', 'Choose a branch'), 'git'],
             'new-branch': [tr('codeStudio.gitCreateBranchShort', 'Create branch'), 'branch-new', () => runCommand('git-new-branch')],
             'open-file': [tr('codeStudio.gitOpenFile', 'Open file'), 'file']

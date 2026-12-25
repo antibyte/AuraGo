@@ -334,6 +334,7 @@
         } else {
             activateTab(index);
         }
+        closeDockOverlays(); // On a phone the list from which it was opened would cover it.
         return tab;
     }
 

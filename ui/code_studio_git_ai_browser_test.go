@@ -215,11 +215,16 @@ func TestCodeStudioPullRequestBrowser(t *testing.T) {
 	lab.answer("pull-request", pull(map[string]any{"title": "Of another branch", "head": "other"}))
 	lab.click(`kc.pull('again')`)
 	lab.arrived(gate)
+	lab.change(func() { lab.git.branch = "other" })
 	gate.letGo()
-	lab.until("the reason", `kc.one('.cs-pull .cs-ai-trouble')?.innerText.includes('feature/orbits')`)
+	lab.until("the reason", `kc.one('.cs-pull .cs-ai-trouble')?.innerText.includes('feature/orbits')&&kc.one('.cs-pull [data-ai-way="again"]').getAttribute('aria-disabled')==='true'`)
+	lab.shot("other-branch")
 	if now := lab.page.MustEval(`()=>kc.one('.cs-pull [name="title"]').value`).Str(); now != before {
 		lab.fatal("the text of another branch has landed in the draft: %q", now)
 	}
+	lab.change(func() { lab.git.branch = "feature/orbits" })
+	lab.do(`await ks.command(0,'git-refresh')`)
+	lab.until("the way on, back at the branch", `!kc.one('.cs-pull [data-ai-way="again"]').hasAttribute('aria-disabled')`)
 
 	// No base is known: the user chooses one.
 	again("ai_no_base")
