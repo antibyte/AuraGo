@@ -71,12 +71,13 @@
         const load = async () => {
             do {
                 book.again = false;
+                const asked = new Set(book.runs.map(run => run.id));
                 const ask = requestsOf(instance);
                 const answer = await ask(() => api(RUNS_PATH)).catch(err => err);
                 if (answer && answer.code === 'workspace_changed') break;
                 book.readAt = Date.now();
                 if (answer instanceof Error) runsAreUnknown(id, book, answer);
-                else takeRuns(id, book, Array.isArray(answer.runs) ? answer.runs : []);
+                else takeRuns(id, book, Array.isArray(answer.runs) ? answer.runs : [], asked);
             } while (book.again && isLiveInstance(instance) && instance.workspaceId === id);
             const missed = book.again || !book.read;
             book.loading = null;
@@ -99,16 +100,18 @@
         book.retry = setTimeout(() => { if (!document.hidden) lookForRuns(id); }, wait);
     }
 
-    function takeRuns(id, book, list) {
+    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost.
+    function takeRuns(id, book, list, asked) {
         const before = new Map(book.runs.map(run => [run.id, run]));
         const listed = new Set(list.map(run => run.id));
         // The list lives in the memory of AuraGo. When it knows none of the runs of before, AuraGo has started anew, and what
         // was running then has ended with it. What is on the screens here is all there is left of them.
-        const restarted = before.size > 0 && !list.some(run => before.has(run.id));
-        const lost = book.runs.filter(run => !listed.has(run.id) && (RUNS.isActive(run) || run.gone || restarted))
+        const restarted = asked.size > 0 && !list.some(run => before.has(run.id));
+        const fresh = book.runs.filter(run => !listed.has(run.id) && !asked.has(run.id));
+        const lost = book.runs.filter(run => !listed.has(run.id) && asked.has(run.id) && (RUNS.isActive(run) || run.gone || restarted))
             .map(run => (RUNS.isActive(run) ? { ...run, state: 'lost', reason_code: restarted ? 'server_shutdown' : 'exit_unknown', stopping: false, gone: true } : { ...run, gone: true }));
         // An answer that was on its way when a run ended is older than what its stream has said since.
-        const runs = list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)).concat(lost);
+        const runs = fresh.concat(list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)), lost);
         const first = !book.read;
         Object.assign(book, { read: true, trouble: null, tries: 0 });
         changeRuns(id, book, runs, first);
