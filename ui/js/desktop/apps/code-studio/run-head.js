@@ -106,7 +106,7 @@
         if (!head && RUNS.isActive(run) && !run.stopping && canStartAgain(run)) actions.push('restart');
         const ended = studioRuns().filter(other => !RUNS.isActive(other));
         return [
-            ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
+            ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
             { type: 'separator' },
             { label: tr('codeStudio.terminalFind', 'Find in Terminal'), icon: 'search', shortcut: shortcutText('Ctrl+F'), hidden: !head, run: () => openTerminalFind() },
             { label: tr('codeStudio.runOutputTab', 'Open the output in a tab'), icon: 'file', hidden: !screen.term, run: () => openRunOutput(run) },

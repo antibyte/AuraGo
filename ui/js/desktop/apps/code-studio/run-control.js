@@ -291,21 +291,48 @@
     // The field of the dialog that a refusal is about.
     const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env', invalid_entry: 'name', invalid_kind: 'name' };
 
-    // Actions that belong to another part and are not here are no buttons, see runActions(). "fix" waits for fixRun().
+    // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
         stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, tools: showWhatIsMissing,
+        fix: fixFailedRun,
         entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
     };
 
+    // A failed test is fixed by its name, in the view of the tests.
+    function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
+
     function runActions(run) {
-        const possible = { again: canStartAgain, retry: canStartAgain, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        const possible = { again: canStartAgain, retry: canStartAgain, fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 
+    // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
+    async function fixFailedRun(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const lock = `${instance.workspaceId}|fix|${run.id}`;
+        if (runsOnTheirWay.has(lock)) return false;
+        runsOnTheirWay.add(lock);
+        const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
+        if (!here()) return false;
+        return runWithInstance(instance, () => {
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
+            return false;
+        });
+    }
+
     // The bar takes the place of the sentence below the output. A program nobody knows is looked up in the list of all tools.
-    function showWhatIsMissing(run) {
-        const program = RUN_START.missingProgram(run, runOutput(run.id));
+    async function showWhatIsMissing(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const output = await wholeRunOutput(run);
+        if (here()) runWithInstance(instance, () => offerWhatIsMissing(run, output || ''));
+    }
+
+    function offerWhatIsMissing(run, output) {
+        const program = RUN_START.missingProgram(run, output);
         const tool = TOOLS_MODEL.toolOfProgram(program);
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
         const packages = TOOLS_MODEL.missingPackages(project);

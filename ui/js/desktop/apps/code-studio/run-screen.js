@@ -10,6 +10,7 @@
     //                                them, and go() is called when they are there or the user wants it anyway
     //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
+    //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
     //   showMissingInRun(run, what)  the same offer below the output of a run that has failed; what as for showMissing()
     // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
     // beginning. The screens of runs that were started here stay connected, the others while they are shown.
@@ -20,6 +21,7 @@
     const RUN_COLS = 120;                // the size of a program nobody looks at
     const RUN_ROWS = 30;
     const RUN_WAIT_SAID_MS = 500;
+    const RUN_OUTPUT_WAIT_MS = 15000;
     let runScreenIds = 0;
 
     // { id, run, spec, number, row, term, fitAddon, pane, stream, waits, usedAt, before, missing } of this window. run is null
@@ -196,7 +198,11 @@
             onExit: () => {
                 term.options.cursorBlink = false;
                 // Behind everything that still waits to be drawn: now the text on the screen is all there is.
-                term.write('\x1b[?25l', bind(() => { if (screen.term === term) runOutputIsComplete(screen.run.id); }));
+                term.write('\x1b[?25l', bind(() => {
+                    if (screen.term !== term) return;
+                    screen.complete = true;
+                    runOutputIsComplete(screen.run.id);
+                }));
                 drawRunNote(screen);
             }
         });
@@ -233,7 +239,7 @@
             screen.term.dispose();
             screen.pane.remove();
         }
-        Object.assign(screen, { stream: null, term: null, fitAddon: null, pane: null, waits: 0, rests: false });
+        Object.assign(screen, { stream: null, term: null, fitAddon: null, pane: null, waits: 0, rests: false, complete: false });
     }
 
     function fitRunScreen(screen) {
@@ -346,6 +352,20 @@
         return lines.join('\n').trimEnd();
     }
 
+    // The end of a run is known before its last words are drawn, and a row nobody has looked at has no text at all yet.
+    async function wholeRunOutput(run) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        const screen = runScreenOf(run.id);
+        if (!screen) return null;
+        if (!screen.complete) showRun(run.id); // Only what is looked at is sure to be connected.
+        const slow = setTimeout(bind(() => flashStatus(tr('codeStudio.runOutputReading', 'The output is still being read…'), 4000)), RUN_WAIT_SAID_MS);
+        const cut = () => !!screen.stream && ['signed-out', 'refused'].includes(screen.stream.model.phase);
+        for (let left = RUN_OUTPUT_WAIT_MS; left > 0 && here() && !screen.complete && !cut(); left -= 40) await new Promise(resolve => setTimeout(resolve, 40));
+        clearTimeout(slow);
+        return here() && screen.complete ? runWithInstance(instance, () => runOutput(run.id)) : null;
+    }
+
     /* ---- What is said below it ---- */
 
     // How it ended and what can be done, or why there is no output at the moment. Nothing while it runs.
@@ -387,7 +407,7 @@
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
         host.replaceChildren(icon, words, ...actions.map(action => {
-            const button = studioButton('cs-btn is-small', action.run);
+            const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
@@ -455,6 +475,7 @@
     }
 
     on('ports', syncRunRows);
+    on('ai', ({ kind }) => { if (kind === 'state') runScreens().forEach(drawRunNote); }); // "Fix with Aura" comes and goes with her
     on('runs', () => {
         const known = runBook().read;
         syncRunRows();

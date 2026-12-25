@@ -509,3 +509,67 @@ func TestCodeStudioRunNewsBrowser(t *testing.T) {
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
+
+// What other parts do for a run: Aura fixes it, the preview shows its page, the tools install its packages. They have their own
+// tests; here stand-ins take their place and say what they were asked for.
+func TestCodeStudioRunHelpBrowser(t *testing.T) {
+	d, _ := newCodeStudioRunControl(t, `{"id":"a","name":"Demo","command":"demo","preview":"open","env":{"TOKEN":"not-for-aura"}}`)
+	d.runs.program("demo", csProgram{Steps: []csStep{{Out: "main.go:3: broken\r\n"}, {End: true, Exit: 3}}})
+	d.step("Aura is offered a run that has failed", `async()=>{
+		window.help={asked:[],opened:[],ports:[],bars:[]};
+		csInner('(f=>{askAura=f;})')(a=>{help.asked.push(a);return true;});
+		csInner('(f=>{openPort=f;})')((...a)=>{help.opened.push(JSON.stringify(a));});
+		csInner('(f=>{portsOfRun=f;})')(()=>help.ports);
+		await lab.choose('demo');
+		lab.start().click();
+		(await lab.wait('the question',lab.ask)).querySelector('[data-run-agree]').click();
+		await lab.wait('its end',lab.below);
+		help.fix=()=>lab.run().screen.pane.querySelector('[data-run-action="fix"]');
+		// The last words are perhaps not drawn yet, and nobody asks twice.
+		help.fix().click();help.fix().click();
+		await lab.wait('the task',()=>help.asked.length);
+		const [task]=help.asked,said=JSON.stringify(task);
+		return {ok:help.asked.length===1&&task.mode==='agent'&&task.send&&task.attachments[0].text.includes('main.go:3: broken')&&/3/.test(said)&&!said.includes('not-for-aura'),task};
+	}`)
+	d.step("while she is there", `async()=>{
+		const info=csState().containerInfo,before=info.ai;
+		info.ai={agent_enabled:false};csInner('emit')('ai',{kind:'state'});
+		const off=!help.fix()&&!!lab.run().screen.pane.querySelector('[data-run-action="again"]');
+		info.ai=before;csInner('emit')('ai',{kind:'state'});
+		return {ok:off&&!!help.fix()};
+	}`)
+
+	d.runs.program("demo", csProgram{Steps: []csStep{{Out: "ready\r\n"}}})
+	d.step("the page of a program is opened once for each start", `async()=>{
+		const start=async()=>{
+			const before=csInner('activeRuns')()[0]?.id;
+			await lab.wait('the button',()=>!lab.start().disabled);
+			lab.start().click();
+			await lab.wait('the output',()=>lab.text()==='ready'&&csInner('activeRuns')().length===1&&csInner('activeRuns')()[0].id!==before);
+			const early=help.opened.length;
+			help.ports=[5173,9000];csInner('emit')('ports',{});csInner('emit')('ports',{});
+			const opened=help.opened.length-early;
+			help.ports=[];
+			return opened;
+		};
+		const first=await start(),second=await start();
+		return {ok:first===1&&second===1&&help.opened[0]==='[5173,{"target":"preview"}]',first,second,opened:help.opened};
+	}`)
+
+	d.step("missing packages are offered in the place of the run, which starts after that", `async()=>{
+		csInner('(f=>{canSetUpTools=()=>true;showMissing=f;})')((host,what)=>{help.bars.push(what);host.textContent='packages';return ()=>{host.textContent='';};});
+		CodeStudioToolsModel.missingPackages=()=>'node';
+		await csInner('stopAllRuns')();
+		await lab.wait('the button',()=>!lab.start().disabled&&!csInner('activeRuns')().length);
+		lab.start().click();
+		const {packages,then}=await lab.wait('the offer',()=>help.bars[0]);
+		const waiting=!csInner('activeRuns')().length&&!!lab.names()[0];
+		then();
+		await lab.wait('the output',()=>csInner('activeRuns')().length===1&&lab.text()==='ready');
+		return {ok:packages==='node'&&waiting&&help.bars.length===1,packages,waiting,bars:help.bars.length};
+	}`)
+	if got := len(d.runs.commands()); got != 4 {
+		t.Fatalf("started %d times: %q", got, d.runs.commands())
+	}
+	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
+}

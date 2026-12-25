@@ -45,10 +45,44 @@ test('a Rust panic is read in its old and its new form', () => {
     assert.deepEqual(crashesIn("thread 'main' panicked at 'boom', src/main.rs:4:5").crashes, [{ message: 'boom', places: [{ path: 'src/main.rs', line: 4, column: 5 }] }]);
 });
 
+test('the message of a Rust panic may have quotes, and its thread a number', () => {
+    const one = line => crashesIn(line).crashes;
+    assert.deepEqual(one("thread 'worker 2' (4711) panicked at src/a b.rs:4:5:\nboom"), [{ message: 'boom', places: [{ path: 'src/a b.rs', line: 4, column: 5 }] }]);
+    assert.deepEqual(one("thread '<unnamed>' panicked at 'expected 'a', got 'b', here', src/main.rs:12:34"), [{ message: "expected 'a', got 'b', here", places: [{ path: 'src/main.rs', line: 12, column: 34 }] }]);
+    assert.deepEqual(one("thread 'main' panicked at 'it panicked at 'x', y:1:2', src/main.rs:4:5"), [{ message: "it panicked at 'x', y:1:2", places: [{ path: 'src/main.rs', line: 4, column: 5 }] }]);
+    assert.deepEqual(one("thread 'main' panicked at '', src/main.rs:4:5"), [{ message: 'panic', places: [{ path: 'src/main.rs', line: 4, column: 5 }] }]);
+    for (const line of ["thread 'main' panicked at src/main.rs", "thread 'main' panicked at :4:5", "thread 'main panicked at src/main.rs:4:5", "thread 'main' (x) panicked at src/main.rs:4:5"]) assert.deepEqual(crashesIn(line), { crashes: [], rest: line });
+});
+
 test('what only looks like a crash stays in the text for the compilers', () => {
     const text = 'Error: something\nno calls here\npanic: said a user\nmain.go:3:4: undefined: x\n  File "a.py", line 1\nTraceback (most recent call last):\n';
     assert.deepEqual(crashesIn(text), { crashes: [], rest: text });
     assert.deepEqual(crashesIn(''), { crashes: [], rest: '' });
+});
+
+test('a line of megabytes is cut, and takes no longer than its length', () => {
+    const size = 2 << 20;
+    const hostile = [
+        "thread '" + "' panicked at '".repeat(size / 15) + 'x',
+        "thread 'a' panicked at '" + "', ".repeat(size / 3) + 'x',
+        "thread '" + "' panicked at '', a:1:1".repeat(size / 23) + 'x'
+    ];
+    for (const line of hostile) {
+        const started = performance.now();
+        const { crashes, rest } = crashesIn(`before\n${line}\nafter`);
+        assert.ok(performance.now() - started < 2000, `${line.slice(0, 40)}: ${performance.now() - started}`);
+        assert.deepEqual(crashes, []);
+        assert.ok(rest.startsWith('before\nthread ') && rest.endsWith('…\nafter') && rest.length < 5000);
+    }
+    // Cut in the middle of a place it names none.
+    assert.deepEqual(crashesIn("thread 'a' panicked at " + 'x'.repeat(3973) + ':1:12345').crashes, []);
+});
+
+test('a line just short enough to be read whole takes no time either', () => {
+    const line = make => make.repeat(Math.floor(3980 / make.length)) + 'x';
+    const started = performance.now();
+    for (let i = 0; i < 300; i += 1) for (const make of ["' panicked at '", "', ", "' panicked at '', a:1:1"]) crashesIn("thread '" + line(make));
+    assert.ok(performance.now() - started < 2000, String(performance.now() - started));
 });
 
 test('ten thousand lines are read at once', () => {

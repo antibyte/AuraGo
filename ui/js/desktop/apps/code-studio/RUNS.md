@@ -48,9 +48,9 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
 - Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
   `RUNS.shellQuote` for each word in a command. Reading a manifest never throws and never runs anything.
-- The run saves through the tab queue first and stops after a failed save. Text typed while that goes on is no failed save: what was there
-  at F5 is started (`saveForRun`). A restart waits for the end of the old run; a run that cannot
-  be stopped is not started twice. The new run takes the row of the last ended one of its entry.
+- The run saves through the tab queue first and stops after a failed save. Text typed while that goes on is no failed save: what was
+  there at F5 is started (`saveForRun`). A restart waits for the end of the old run; a run that cannot be stopped is not started twice.
+  The new run takes the row of the last ended one of its entry.
 - The row, the screen and the sign in the deck are there before the server answers, so that the program starts in the final
   size. The size is sent only by the window that has the focus. The deck lies in the title bar, outside of `studioRoot()`.
 - A stream continues at the byte where it was (`from`). After 4401 and 4403 nothing connects by itself, after 1012 once; a refused
@@ -72,9 +72,12 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   all. `setRunNotice(kind, fn)` words it for other kinds of runs. `previewWish(run)` is `ask`, `open` or `never`; "open" is
   carried out here, once for each start, with `openPort`.
 - Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away. Runs
-  of tests and clones make none.
+  of tests and clones make none. A line of output can have megabytes, because wrapped rows are joined: `run-crash-model.js` cuts it and
+  has no expression that tries a line in more than one way.
+- "Fix with Aura" hands `fixRun()` the command, the folder, the exit code and the output, and is not there while `aiState('agent')`
+  says no. Whoever needs the text of a run that has ended takes `wholeRunOutput(run)`: its end is known before it is drawn.
 - `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
-- Verify `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunNews,Projects,PreviewSources}Browser` and `node --test` for
+- Verify `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunNews,RunHelp,Projects,PreviewSources}Browser` and `node --test` for
   `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
   what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
 
