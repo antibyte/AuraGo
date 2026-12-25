@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	pathpkg "path"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -44,6 +45,19 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	if !complete {
 		h.reportNotKept(errors.New("git did not list all files of a discard"))
 	}
+	if gone, prefix := codeStudioGitGone(listed.Output); len(gone) > 0 {
+		// Something else can stand in the place of a file that comes back. What the request itself
+		// discards goes first.
+		found, _, err := codeStudioGitInTheWay(r.Context(), b, codeStudioGitWay{writes: []string{"names - -"}, names: gone})
+		found = slices.DeleteFunc(found, func(path string) bool { return slices.Contains(lost, strings.TrimPrefix(path, prefix)) })
+		if err == nil && len(found) > 0 {
+			err = errCodeStudioGitInTheWay(found)
+		}
+		if err != nil {
+			h.writeGitOperationError(w, r, err)
+			return
+		}
+	}
 	folder := strings.TrimSuffix(codeStudioGitVirtualPath(b, ""), "/")
 	removal := h.keepCodeStudioFiles(r.Context(), b, lost, folder, pathpkg.Dir(realCodeStudioPath(r.Context(), b, folder+"/.git")))
 	if !h.gitSteps(w, r, b, steps) {
@@ -55,6 +69,24 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	}
 	h.notifyWorkspaceChange(b.Info().ID, virtual...)
 	writeJSON(w, removal.answer(r.Context(), false).in(map[string]any{"status": "ok"}))
+}
+
+// codeStudioGitGone returns the files that Git misses, from the output of
+// codeStudioGitDiscardScript. They begin at the top of the repository, the workspace at prefix.
+func codeStudioGitGone(output string) (gone []string, prefix string) {
+	status, _, _ := cutCodeStudioRecords(output)
+	for i := 0; i < len(status); i++ {
+		prefix, _ = strings.CutPrefix(status[i], "prefix=")
+		count := map[byte]int{'1': 9, '2': 10}[status[i][0]]
+		fields := strings.SplitN(status[i], " ", max(count, 1))
+		if count > 0 && len(fields) == count && strings.HasSuffix(fields[1], "D") {
+			gone = append(gone, fields[count-1])
+		}
+		if count == 10 {
+			i++ // the name before the rename
+		}
+	}
+	return gone, prefix
 }
 
 // planCodeStudioGitDiscard reads the output of codeStudioGitDiscardScript. The server

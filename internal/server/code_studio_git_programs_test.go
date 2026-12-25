@@ -347,7 +347,7 @@ func (trap studioGitTrap) spring(t *testing.T, b *codeStudioKeepBench) {
 	for name, look := range map[string]func(){
 		"the check for changes":     func() { _ = codeStudioGitClean(t.Context(), workspace) },
 		"what an abort throws away": func() { _, _ = b.handlers.keepCodeStudioGitLosses(t.Context(), workspace, "", "HEAD", true) },
-		"files in the way":          func() { _ = checkCodeStudioGitWay(t.Context(), workspace, "HEAD~1", "HEAD", true) },
+		"files in the way":          func() { _, _ = checkCodeStudioGitWay(t.Context(), workspace, codeStudioGitWayOf("HEAD~1", "HEAD")) },
 		"changes for the AI": func() {
 			_, _ = readCodeStudioAIWorktree(t.Context(), workspace, codeStudioGitRepoState{Head: head}, 3, 1<<20)
 		},

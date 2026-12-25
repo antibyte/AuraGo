@@ -36,7 +36,9 @@ type codeStudioGitOperationState struct {
 	Kind        string // one of the four, "am" or "bisect" for what only the terminal can end, "" for nothing
 	Step, Steps int    // of a rebase
 	Rebasing    string // the full name of the branch that a rebase moves, "" for a detached HEAD
-	Original    string // the commit that it was on
+	Original    string // the commit that it was on, also before a sequence of cherry-picks or reverts
+	Onto        string // the commit that a rebase began with
+	Sequence    bool   // more commits can wait behind this one; only the terminal begins such a thing
 	Other       string // the commit that is merged, replayed, picked or reverted
 	Message     string // for the commit that ends it
 	Conflicts   codeStudioGitConflictList
@@ -79,7 +81,8 @@ func (s *codeStudioGitOperationState) parse(facts string) {
 	}
 	s.Step, _ = strconv.Atoi(found["step"])
 	s.Steps, _ = strconv.Atoi(found["steps"])
-	s.Original, s.Message = found["original"], found["message"]
+	s.Original, s.Onto, s.Message = found["original"], found["onto"], found["message"]
+	s.Sequence = found["sequencer"] != ""
 	s.Identity, s.Changed, s.Staged = found["identity"] != "", found["changed"] != "" && found["off"] == "", found["staged"] != ""
 	if name := found["rebasing"]; strings.HasPrefix(name, "refs/heads/") {
 		s.Rebasing = name

@@ -3777,7 +3777,9 @@ exist. Filenames retain whitespace, newlines and colons.
 `files/list` streams the names of all files below a folder as one JSON object per
 line. The last line has `status` and `complete`; without it the list broke off.
 `file/copy` copies a file or a folder (`{"path", "new_path", "replace"}`).
-`download` of a folder returns a ZIP archive; `git=1` includes `.git`.
+`download` of a folder returns a ZIP archive; `git=1` includes `.git`. Lists and
+downloads end within a second when the login or the token ends, and the ZIP of a
+folder after 12 hours at the latest. An archive that was cut off cannot be opened.
 
 The status object's additive `active_terminal_sessions` field counts connected
 terminal sessions. They suspend automatic idle shutdown; closing the last session
@@ -4002,6 +4004,7 @@ sanitized workspace `/workspace`.
 | `GET` | `/api/code-studio/lsp?lang=` | Desktop:write | WebSocket bridge to a language server (`go`, `typescript`, `python`, `cpp`) |
 | `GET` | `/api/code-studio/git/status` | Desktop:read | Git status of the workspace |
 | `GET` | `/api/code-studio/git/diff` | Desktop:read | Git diff |
+| `POST` | `/api/code-studio/git/programs` | Desktop:write | Allows or refuses the programs that the settings of a repository name (`{"programs_id", "allow"}`) |
 | `POST` | `/api/code-studio/git/commit` | Desktop:write | Creates a commit |
 | `GET` | `/api/code-studio/git/branch` | Desktop:read | Lists the branches |
 | `POST` | `/api/code-studio/git/branch` | Desktop:write | Creates, switches or deletes a branch |
@@ -4029,6 +4032,30 @@ sanitized workspace `/workspace`.
 | `POST` | `/api/code-studio/remote/devices` | Desktop:write | Creates an SSH device |
 | `POST` | `/api/code-studio/remote/trust` | Desktop:write | Trusts an SSH host key (`{"device_id", "fingerprint"}`) |
 | `GET` | `/api/code-studio/remote/browse` | Desktop:read | Browses an SSH device |
+
+**Programs of a repository.** The settings of a repository can name programs that Git
+starts to compare or convert files. Whoever made the project can have written them, so
+Code Studio does not run them just to show something. `git/status` lists them in
+`programs` (`{"name", "kind", "command"}`) with `programs_count`, `programs_id` and
+`programs_state`: `ask`, `allowed`, `refused` or empty. `POST git/programs` answers with
+the `programs_id` that you have seen; after a change of the list it is
+`409 git_programs_changed`. Programs from your own Git settings, git-lfs and git-crypt
+need no consent. Commands that you start, such as a commit or a checkout, run hooks and
+filters as Git does in the terminal.
+
+**Nothing is replaced without a word.** Before a checkout, a switch, a pull, a merge, a
+rebase, a cherry-pick, a revert, a stash or a discard writes files, Code Studio looks for
+files of yours that are in the way, also for those that Git ignores. The answer is then
+`409 git_would_overwrite` with `files` (`{"count", "paths"}`, at most 20 names), and nothing
+has changed. `skip` and `abort` put your changes since the start into the local history
+(`kept`). If the history cannot keep one, they are refused with the names of the files.
+
+**Conflicts.** `continue` and a commit that ends a merge are `409 git_conflict_markers` with
+`files` while a file still contains the marks of its conflict. `"as_is": true` takes the
+files as they are.
+
+**Shallow clones.** If an operation needs commits that were not downloaded, the answer is
+`409 git_history_incomplete`. `POST git/fetch` with `"unshallow": true` gets them.
 
 ### OpenSCAD API
 

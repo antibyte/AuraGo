@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -64,14 +65,25 @@ func TestCodeStudioGitBranchGetDoesNotMutate(t *testing.T) {
 	}
 }
 
+// studioGitWithoutLooks leaves out the scripts that only look for files in the way and for the
+// marks of conflicts.
+func studioGitWithoutLooks(commands [][]string) (left [][]string) {
+	for _, command := range commands {
+		if !slices.Contains(command, "aurago-way") && !slices.Contains(command, "aurago-marks") {
+			left = append(left, command)
+		}
+	}
+	return left
+}
+
 func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {}, {Output: "abc123\n"}}}
+	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {}, {}, {}, {}, {Output: "abc123\n"}}}
 	h := codeStudioHandlers{server: s, docker: docker}
 	rec := httptest.NewRecorder()
 	body := `{"message":"save work","add_all":false,"paths":["main.go","/workspace/sub/a.txt"]}`
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(body)))
-	if rec.Code != http.StatusOK {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"abc123"`) {
 		t.Fatalf("commit status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	want := [][]string{
@@ -80,7 +92,7 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 		codeStudioGitIn("/workspace", "commit", "-m", "save work"),
 		codeStudioGitCmd("rev-parse", "--short", "HEAD"),
 	}
-	if !reflect.DeepEqual(docker.commands, want) {
+	if !reflect.DeepEqual(studioGitWithoutLooks(docker.commands), want) {
 		t.Fatalf("commands=%#v", docker.commands)
 	}
 
@@ -88,7 +100,7 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 	h.docker = docker
 	rec = httptest.NewRecorder()
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(`{"message":"index only"}`)))
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands[0], codeStudioGitIn("/workspace", "commit", "-m", "index only")) {
+	if rec.Code != http.StatusOK || !reflect.DeepEqual(studioGitWithoutLooks(docker.commands)[0], codeStudioGitIn("/workspace", "commit", "-m", "index only")) {
 		t.Fatalf("index commit status=%d commands=%#v body=%s", rec.Code, docker.commands, rec.Body.String())
 	}
 
@@ -96,7 +108,7 @@ func TestCodeStudioGitCommitStagesOnlyGivenPaths(t *testing.T) {
 	h.docker = docker
 	rec = httptest.NewRecorder()
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(`{"message":"all","add_all":true,"paths":["main.go"]}`)))
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands[0], codeStudioGitIn("/workspace", "add", "-A")) {
+	if rec.Code != http.StatusOK || !reflect.DeepEqual(studioGitWithoutLooks(docker.commands)[0], codeStudioGitIn("/workspace", "add", "-A")) {
 		t.Fatalf("add all commands=%#v", docker.commands)
 	}
 	for _, cmd := range docker.commands {
@@ -165,7 +177,8 @@ func TestCodeStudioGitBranchSwitchUsesSwitchCommand(t *testing.T) {
 		t.Fatalf("switch status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	want := codeStudioGitIn("/workspace", "switch", "--no-overwrite-ignore", "notes.txt")
-	if len(docker.commands) == 0 || !reflect.DeepEqual(docker.commands[0], want) {
+	// The first of the others only asks which branches have this name.
+	if commands := studioGitWithoutLooks(docker.commands); len(commands) < 2 || !slices.Contains(commands[0], "for-each-ref") || !reflect.DeepEqual(commands[1], want) {
 		t.Fatalf("switch commands=%#v", docker.commands)
 	}
 }

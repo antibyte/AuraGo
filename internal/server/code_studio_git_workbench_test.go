@@ -333,11 +333,11 @@ func TestCodeStudioGitBlameHandler(t *testing.T) {
 
 func TestCodeStudioGitCommitStagedOnlyAndBranchDelete(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {Output: "abc1234\n"}}}
+	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {}, {Output: "abc1234\n"}}}
 	h := codeStudioHandlers{server: s, docker: docker}
 	rec := httptest.NewRecorder()
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(`{"message":"index only","staged_only":true,"paths":["main.go"]}`)))
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands, [][]string{
+	if rec.Code != http.StatusOK || !reflect.DeepEqual(studioGitWithoutLooks(docker.commands), [][]string{
 		codeStudioGitCmd("commit", "-m", "index only"),
 		codeStudioGitCmd("rev-parse", "--short", "HEAD"),
 	}) {

@@ -177,7 +177,7 @@ func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head
 	case compared.Ahead > 0:
 		return false, codeStudioGitSyncError("git_diverged")
 	}
-	if err := checkCodeStudioGitWay(ctx, b, head, hash, false); err != nil {
+	if _, err := checkCodeStudioGitWay(ctx, b, codeStudioGitWayTo(head, hash)); err != nil {
 		return false, err
 	}
 	result, err := codeStudioGitLong(ctx, b, codeStudioGitOperationTime, false, "-c", "merge.autoStash=false", "-c", "submodule.recurse=false",

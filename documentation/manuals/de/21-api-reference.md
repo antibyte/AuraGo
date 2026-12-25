@@ -3766,6 +3766,9 @@ Code-Studio-Pfade werden im Container-Workspace sanitisiert und unter `/workspac
 Zeile. Die letzte Zeile enthält `status` und `complete`; fehlt sie, ist die Liste
 abgebrochen. `file/copy` kopiert eine Datei oder einen Ordner (`{"path", "new_path",
 "replace"}`). `download` liefert einen Ordner als ZIP-Archiv; `git=1` nimmt `.git` mit.
+Listen und Downloads enden innerhalb einer Sekunde, wenn die Anmeldung oder das Token
+endet, das ZIP eines Ordners spätestens nach 12 Stunden. Ein abgebrochenes Archiv lässt
+sich nicht öffnen.
 
 ### Desktop-Dateien API
 
@@ -3983,6 +3986,7 @@ sanitisierten Workspace `/workspace`.
 | `GET` | `/api/code-studio/lsp?lang=` | Desktop:write | WebSocket-Brücke zu einem Sprachserver (`go`, `typescript`, `python`, `cpp`) |
 | `GET` | `/api/code-studio/git/status` | Desktop:read | Git-Status des Workspace |
 | `GET` | `/api/code-studio/git/diff` | Desktop:read | Git-Diff |
+| `POST` | `/api/code-studio/git/programs` | Desktop:write | Erlaubt die Programme aus den Einstellungen eines Repositorys oder lehnt sie ab (`{"programs_id", "allow"}`) |
 | `POST` | `/api/code-studio/git/commit` | Desktop:write | Legt einen Commit an |
 | `GET` | `/api/code-studio/git/branch` | Desktop:read | Listet die Branches |
 | `POST` | `/api/code-studio/git/branch` | Desktop:write | Erstellt, wechselt oder löscht einen Branch |
@@ -4010,6 +4014,31 @@ sanitisierten Workspace `/workspace`.
 | `POST` | `/api/code-studio/remote/devices` | Desktop:write | Legt ein SSH-Gerät an |
 | `POST` | `/api/code-studio/remote/trust` | Desktop:write | Vertraut einem SSH-Hostkey (`{"device_id", "fingerprint"}`) |
 | `GET` | `/api/code-studio/remote/browse` | Desktop:read | Browsert ein SSH-Gerät |
+
+**Programme eines Repositorys.** Die Einstellungen eines Repositorys können Programme
+nennen, die Git zum Vergleichen oder Umwandeln von Dateien startet. Geschrieben haben kann
+sie, wer das Projekt gemacht hat. Deshalb führt Code Studio sie nicht aus, nur um etwas
+anzuzeigen. `git/status` nennt sie in `programs` (`{"name", "kind", "command"}`) mit
+`programs_count`, `programs_id` und `programs_state`: `ask`, `allowed`, `refused` oder leer.
+`POST git/programs` beantwortest Du mit der `programs_id`, die Du gesehen hast; hat sich die
+Liste geändert, kommt `409 git_programs_changed`. Programme aus Deinen eigenen
+Git-Einstellungen, git-lfs und git-crypt brauchen keine Zustimmung. Befehle, die Du selbst
+startest, etwa ein Commit oder ein Checkout, führen Hooks und Filter aus wie Git im Terminal.
+
+**Nichts wird stillschweigend ersetzt.** Bevor ein Checkout, ein Wechsel, ein Pull, ein
+Merge, ein Rebase, ein Cherry-Pick, ein Revert, ein Stash oder ein Verwerfen Dateien
+schreibt, sucht Code Studio nach Dateien von Dir, die im Weg sind, auch nach solchen, die Git
+ignoriert. Die Antwort ist dann `409 git_would_overwrite` mit `files` (`{"count", "paths"}`,
+höchstens 20 Namen), und nichts ist verändert. `skip` und `abort` legen Deine Änderungen seit
+dem Start im lokalen Verlauf ab (`kept`). Kann der Verlauf eine davon nicht aufnehmen, werden
+sie mit den Namen der Dateien abgelehnt.
+
+**Konflikte.** `continue` und ein Commit, der einen Merge beendet, liefern
+`409 git_conflict_markers` mit `files`, solange eine Datei noch die Marken ihres Konflikts
+enthält. Mit `"as_is": true` nimmst Du die Dateien, wie sie sind.
+
+**Flache Klone.** Braucht eine Operation Commits, die nicht heruntergeladen wurden, ist die
+Antwort `409 git_history_incomplete`. `POST git/fetch` mit `"unshallow": true` holt sie.
 
 ### OpenSCAD API
 

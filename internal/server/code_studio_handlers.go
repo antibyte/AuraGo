@@ -690,6 +690,11 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		}
 		// -d (not -D) lets git refuse a branch whose commits are not merged.
 		args = []string{"branch", "-d", name}
+	default:
+		if err := checkCodeStudioGitSwitch(r.Context(), b, name); err != nil {
+			h.writeGitOperationError(w, r, err)
+			return
+		}
 	}
 	result, err := b.Git(r.Context(), 15*time.Second, args...)
 	if err != nil {

@@ -31,6 +31,7 @@ const (
 var (
 	errCodeStudioGitNoCommit = codeStudioGitError(http.StatusConflict, "git_no_commit", "The repository has no commit yet.")
 	errCodeStudioGitIdle     = codeStudioGitError(http.StatusConflict, "git_operation_missing", "This merge, rebase, cherry-pick or revert is not running anymore.")
+	errCodeStudioGitCutOff   = codeStudioGitError(http.StatusConflict, "git_history_incomplete", "The older commits of this repository were not downloaded, and this needs them. Get the complete history first (unshallow).")
 	errCodeStudioGitIdentity = codeStudioGitError(http.StatusConflict, "git_identity_required", "Set your name and email for Git first.")
 )
 
@@ -41,6 +42,7 @@ type codeStudioGitOperationRequest struct {
 	Ref    string `json:"ref"`    // start: a branch, a tag or a hash
 	Hash   string `json:"hash"`   // start, optional: the full hash that ref had
 	Parent int    `json:"parent"` // start: the side of a merge commit that stays, from 1
+	AsIs   bool   `json:"as_is"`  // continue: lines that look like the marks of a conflict belong into the files
 }
 
 func (req *codeStudioGitOperationRequest) parse() error {
@@ -56,6 +58,9 @@ func (req *codeStudioGitOperationRequest) parse() error {
 	req.Head, req.Hash = strings.ToLower(req.Head), strings.ToLower(req.Hash)
 	if !codeStudioGitObjectPattern.MatchString(req.Head) || req.Hash != "" && !codeStudioGitObjectPattern.MatchString(req.Hash) {
 		return errCodeStudioGitInvalidRef
+	}
+	if req.AsIs && req.Action != "continue" {
+		return codeStudioInvalidRequest("as_is belongs to continue.")
 	}
 	if req.Action != "start" {
 		if req.Ref != "" || req.Hash != "" || req.Parent != 0 {
@@ -74,11 +79,11 @@ func (req *codeStudioGitOperationRequest) parse() error {
 
 // codeStudioGitOperation is what one request does to a repository.
 type codeStudioGitOperation struct {
-	h       codeStudioHandlers
-	b       codeStudioBackend
-	req     codeStudioGitOperationRequest
-	before  codeStudioGitOperationState
-	removal *codeStudioRemoval
+	h      codeStudioHandlers
+	b      codeStudioBackend
+	req    codeStudioGitOperationRequest
+	before codeStudioGitOperationState
+	losses codeStudioGitLosses
 
 	after  codeStudioGitOperationState
 	result string
@@ -121,11 +126,11 @@ func (h codeStudioHandlers) runGitOperation(w http.ResponseWriter, r *http.Reque
 
 // writeGitOperationError adds to a refusal what the user needs to do something about it.
 func (h codeStudioHandlers) writeGitOperationError(w http.ResponseWriter, r *http.Request, err error) {
-	var overwrite *codeStudioGitOverwrite
+	var named *codeStudioGitFilesError
 	var side *codeStudioGitSideError
 	switch {
-	case errors.As(err, &overwrite):
-		writeCodeStudioCoded(w, overwrite.Status, map[string]any{"error": overwrite.Message, "code": overwrite.Code, "files": overwrite.files})
+	case errors.As(err, &named):
+		writeCodeStudioCoded(w, named.Status, map[string]any{"error": named.Message, "code": named.Code, "files": named.files})
 	case errors.As(err, &side):
 		writeCodeStudioCoded(w, side.Status, map[string]any{"error": side.Message, "code": side.Code, "parents": side.parents})
 	default:
@@ -148,7 +153,7 @@ func (o *codeStudioGitOperation) answer(ctx context.Context) map[string]any {
 		logCodeStudioError(reason)
 		answer["code"], answer["error"] = reason.Code, reason.Message
 	}
-	return o.removal.answer(ctx, false).in(answer)
+	return o.losses.removal.answer(ctx, false).in(answer)
 }
 
 func (o *codeStudioGitOperation) run(ctx context.Context) (err error) {
@@ -170,6 +175,7 @@ func (o *codeStudioGitOperation) run(ctx context.Context) (err error) {
 	case o.before.Head != o.req.Head:
 		return errCodeStudioGitHeadChanged
 	}
+	var settings []string
 	switch o.req.Action {
 	case "start":
 		return o.start(ctx)
@@ -183,27 +189,51 @@ func (o *codeStudioGitOperation) run(ctx context.Context) (err error) {
 		if o.before.Changed && running == codeStudioGitRebase {
 			return errCodeStudioGitUnstaged
 		}
+		if !o.req.AsIs {
+			if err := checkCodeStudioGitMarkers(ctx, o.b, "staged"); err != nil {
+				return err
+			}
+		}
+		settings, err = o.checkNext(ctx)
 	case "skip":
 		if !o.before.Identity {
 			return errCodeStudioGitIdentity
 		}
-		err = o.keep(ctx, "HEAD")
-	case "abort":
-		to := "HEAD"
-		if running == codeStudioGitRebase && o.before.Original != "" {
-			to = o.before.Original
+		if settings, err = o.checkNext(ctx); err == nil {
+			err = o.giveUp(ctx, "HEAD")
 		}
-		err = o.keep(ctx, to)
+	case "abort":
+		err = o.giveUp(ctx, firstNonEmpty(o.before.Original, "HEAD"))
 	}
 	if err != nil {
 		return err
 	}
-	return o.git(ctx, running, "--"+o.req.Action)
+	return o.git(ctx, settings, running, "--"+o.req.Action)
 }
 
-// keep stores what a skip or an abort throws away: resolved conflicts and other changes since
-// the operation has begun.
-func (o *codeStudioGitOperation) keep(ctx context.Context, to string) (err error) {
+// checkNext looks for what is in the way of the commits that still wait. It can be there only
+// since the operation has stopped.
+func (o *codeStudioGitOperation) checkNext(ctx context.Context) ([]string, error) {
+	var way codeStudioGitWay
+	switch state := o.before; {
+	case state.Kind == codeStudioGitRebase && state.Original != "" && state.Onto != "":
+		way = codeStudioGitWay{writes: []string{"todo rebase-merge/git-rebase-todo -r"},
+			sides: []string{"todo rebase-merge/git-rebase-todo -r", "fork " + state.Original + " " + state.Onto}}
+	case state.Sequence && state.Other != "":
+		file := "sequencer/todo -r"
+		if state.Kind == codeStudioGitRevert {
+			file = "sequencer/todo -R"
+		}
+		way = codeStudioGitWay{writes: []string{"todo " + file}, sides: []string{"todo " + file, "fork " + state.Other + " HEAD"}}
+	default:
+		return nil, nil
+	}
+	return checkCodeStudioGitWay(ctx, o.b, way)
+}
+
+// giveUp stores what a skip or an abort throws away: resolved conflicts and other changes
+// since the operation has begun. After that Git has no reason to refuse it.
+func (o *codeStudioGitOperation) giveUp(ctx context.Context, to string) (err error) {
 	other := o.before.Other
 	if o.before.Kind == codeStudioGitRevert && other != "" {
 		other += "^" // a revert brings the contents of the commit before
@@ -211,8 +241,11 @@ func (o *codeStudioGitOperation) keep(ctx context.Context, to string) (err error
 			other = ""
 		}
 	}
-	o.removal, err = o.h.keepCodeStudioGitLosses(ctx, o.b, other, to, o.before.Kind == codeStudioGitRebase)
-	return err
+	hard := o.before.Kind == codeStudioGitRebase
+	if o.losses, err = o.h.keepCodeStudioGitLosses(ctx, o.b, other, to, hard); err != nil {
+		return err
+	}
+	return o.losses.giveUp(ctx, o.b, hard)
 }
 
 func (o *codeStudioGitOperation) start(ctx context.Context) error {
@@ -223,7 +256,7 @@ func (o *codeStudioGitOperation) start(ctx context.Context) error {
 	if o.req.Hash != "" && o.req.Hash != target.Hash {
 		return errCodeStudioGitTargetChanged
 	}
-	args, from, to, err := o.plan(ctx, target)
+	args, way, err := o.plan(ctx, target)
 	if err != nil {
 		return err
 	}
@@ -231,54 +264,77 @@ func (o *codeStudioGitOperation) start(ctx context.Context) error {
 		o.after, o.result = o.before, codeStudioGitNothing
 		return nil
 	}
-	if err := checkCodeStudioGitWay(ctx, o.b, from, to, o.req.Kind == codeStudioGitRebase); err != nil {
+	settings, err := checkCodeStudioGitWay(ctx, o.b, way)
+	if err != nil {
 		return err
 	}
-	return o.git(ctx, args...)
+	return o.git(ctx, settings, args...)
 }
 
-// plan returns the command that begins the operation, nil if there is nothing to do, and the
-// two commits whose difference it brings into the working tree.
-func (o *codeStudioGitOperation) plan(ctx context.Context, target codeStudioGitNamed) (args []string, from, to string, err error) {
+// plan returns the command that begins the operation, nil if there is nothing to do, and what
+// it brings into the working tree.
+func (o *codeStudioGitOperation) plan(ctx context.Context, target codeStudioGitNamed) (args []string, way codeStudioGitWay, err error) {
 	if o.req.Kind == codeStudioGitPick || o.req.Kind == codeStudioGitRevert {
 		return o.planOne(target)
 	}
 	compared, err := compareCodeStudioGitTarget(ctx, o.b, o.before.Head, target.Hash)
 	if err != nil {
-		return nil, "", "", err
+		return nil, way, err
 	}
-	if o.req.Kind == codeStudioGitRebase {
-		if o.before.Changed || o.before.Staged {
-			return nil, "", "", errCodeStudioGitDirty
-		}
-		if compared.Ahead > 0 && !o.before.Identity {
-			return nil, "", "", errCodeStudioGitIdentity
-		}
-		if compared.Ahead == 0 && compared.Behind == 0 {
-			return nil, "", "", nil
-		}
-		return []string{codeStudioGitRebase, target.Hash}, "HEAD", target.Hash, nil
+	if o.req.Kind == codeStudioGitRebase && (o.before.Changed || o.before.Staged) {
+		return nil, way, errCodeStudioGitDirty
+	}
+	if compared.Ahead > 0 && (compared.Behind > 0 || o.req.Kind == codeStudioGitRebase) && !o.before.Identity {
+		return nil, way, errCodeStudioGitIdentity
 	}
 	if compared.Behind == 0 {
-		return nil, "", "", nil
+		if o.req.Kind == codeStudioGitMerge || compared.Ahead == 0 {
+			return nil, way, nil
+		}
+		// Such a rebase only makes a line of a branch that has merges.
+		merges, err := codeStudioGitRead(ctx, o.b, codeStudioGitTimeout, "rev-list", "--merges", "-n", "1", "HEAD", "^"+target.Hash, "--")
+		if err != nil || strings.TrimSpace(merges) == "" {
+			return nil, way, err
+		}
 	}
-	if compared.Ahead > 0 && !o.before.Identity {
-		return nil, "", "", errCodeStudioGitIdentity
-	}
-	base, err := codeStudioGitOutput(ctx, o.b, nil, codeStudioGitTimeout, "merge-base", "HEAD", target.Hash)
+	bases, err := o.bases(ctx, target.Hash)
 	if err != nil {
-		return nil, "", "", err
+		return nil, way, err
 	}
-	from = strings.TrimSpace(base.Output)
-	if base.ExitCode != 0 || !codeStudioGitObjectPattern.MatchString(from) {
-		return nil, "", "", codeStudioGitError(http.StatusConflict, "git_unrelated_histories", "These histories have no commit in common.")
+	if o.req.Kind == codeStudioGitRebase {
+		commits := "commits HEAD ^" + target.Hash
+		return []string{codeStudioGitRebase, target.Hash}, codeStudioGitWay{writes: []string{codeStudioGitDifference("HEAD", target.Hash), commits},
+			sides: []string{codeStudioGitDifference(bases[0], target.Hash), commits}}, nil
+	}
+	for _, base := range bases {
+		one := codeStudioGitWayOf(base, target.Hash)
+		way.writes, way.sides = append(way.writes, one.writes...), append(way.sides, one.sides...)
 	}
 	message := "Merge " + target.words()
 	if branch := cmp.Or(o.before.branch(), "HEAD"); branch != "main" && branch != "master" {
 		message += " into " + branch
 	}
 	// branch.<name>.mergeOptions can ask for a merge without a commit.
-	return []string{codeStudioGitMerge, "--commit", "--no-squash", "--no-edit", "-m", message, "--", o.operand(ctx, target)}, from, target.Hash, nil
+	return []string{codeStudioGitMerge, "--commit", "--no-squash", "--no-edit", "--no-overwrite-ignore", "-m", message, "--", o.operand(ctx, target)}, way, nil
+}
+
+// bases returns the last commits that HEAD has in common with another one. Without any a merge
+// takes every file for a new one, and a rebase makes the first commit anew with all its files.
+func (o *codeStudioGitOperation) bases(ctx context.Context, hash string) ([]string, error) {
+	result, err := codeStudioGitOutput(ctx, o.b, nil, codeStudioGitTimeout, "merge-base", "--all", "HEAD", hash)
+	if err != nil {
+		return nil, err
+	}
+	bases := strings.Fields(result.Output)
+	switch {
+	case result.ExitCode > 1:
+		return nil, codeStudioGitFailure(result)
+	case result.ExitCode == 0 && len(bases) > 0 && codeStudioGitObjectPattern.MatchString(bases[0]):
+		return bases, nil
+	case o.before.Shallow:
+		return nil, errCodeStudioGitCutOff
+	}
+	return nil, codeStudioGitError(http.StatusConflict, "git_unrelated_histories", "These histories have no commit in common.")
 }
 
 // operand is the name of the other side in the marks of a conflict, if Git takes it for this
@@ -296,7 +352,7 @@ func (o *codeStudioGitOperation) operand(ctx context.Context, target codeStudioG
 	return target.Hash
 }
 
-func (o *codeStudioGitOperation) planOne(target codeStudioGitNamed) (args []string, from, to string, err error) {
+func (o *codeStudioGitOperation) planOne(target codeStudioGitNamed) (args []string, way codeStudioGitWay, err error) {
 	args = []string{o.req.Kind}
 	if o.req.Kind == codeStudioGitRevert {
 		args = append(args, "--no-edit")
@@ -304,33 +360,35 @@ func (o *codeStudioGitOperation) planOne(target codeStudioGitNamed) (args []stri
 	side := 1
 	switch parents := len(target.Parents); {
 	case o.req.Parent > parents || o.req.Parent > 0 && parents == 1:
-		return nil, "", "", codeStudioInvalidRequest("This commit has no such parent.")
+		return nil, way, codeStudioInvalidRequest("This commit has no such parent.")
 	case parents > 1 && o.req.Parent == 0:
-		return nil, "", "", &codeStudioGitSideError{&codeStudioRemoteError{Status: http.StatusConflict, Code: "git_parent_required",
+		return nil, way, &codeStudioGitSideError{&codeStudioRemoteError{Status: http.StatusConflict, Code: "git_parent_required",
 			Message: "This is a merge commit. Say which of its parents stays."}, target.Parents}
 	case parents > 1:
 		side = o.req.Parent
 		args = append(args, "--mainline="+strconv.Itoa(side))
 	}
 	if !o.before.Identity {
-		return nil, "", "", errCodeStudioGitIdentity
+		return nil, way, errCodeStudioGitIdentity
 	}
 	if o.before.Staged {
-		return nil, "", "", errCodeStudioGitDirty
+		return nil, way, errCodeStudioGitDirty
 	}
-	to = target.Hash
+	from, to := "", target.Hash
 	if len(target.Parents) > 0 {
 		from = target.Parents[side-1]
+	} else if o.before.Shallow { // Git takes it for the first one, with every file as a new one
+		return nil, way, errCodeStudioGitCutOff
 	}
 	if o.req.Kind == codeStudioGitRevert {
 		from, to = to, from
 	}
-	return append(args, target.Hash), from, to, nil
+	return append(args, target.Hash), codeStudioGitWayOf(from, to), nil
 }
 
 // git runs one command and finds out what is true afterwards.
-func (o *codeStudioGitOperation) git(ctx context.Context, args ...string) error {
-	settings := []string{}
+func (o *codeStudioGitOperation) git(ctx context.Context, settings []string, args ...string) error {
+	settings = slices.Clone(settings)
 	for _, setting := range []string{"merge.autoStash=false", "rebase.autoStash=false", "rebase.autoSquash=false", "rebase.updateRefs=false",
 		"merge.stat=false", "rebase.stat=false", "submodule.recurse=false"} {
 		settings = append(settings, "-c", setting)

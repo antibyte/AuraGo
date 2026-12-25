@@ -63,12 +63,41 @@ func codeStudioGitDetach(ctx context.Context, b codeStudioBackend, name string) 
 	if err != nil {
 		return before, "", err
 	}
-	// Without the option Git replaces files that it ignores.
+	if _, err := checkCodeStudioGitWay(ctx, b, codeStudioGitWayTo("HEAD", hash)); err != nil {
+		return before, "", err
+	}
+	// Without the option Git replaces files that it ignores and that have come in between.
 	result, err := codeStudioGitLong(ctx, b, codeStudioGitOperationTime, false, "switch", "--detach", "--no-overwrite-ignore", hash)
 	if err == nil && result.ExitCode != 0 {
 		return before, "", codeStudioGitChangeFailure(result)
 	}
 	return before, hash, err
+}
+
+// checkCodeStudioGitSwitch refuses to go to a branch if something is in the way. name can also
+// be that of a remote branch, for which Git makes a local one. If there is no such branch, or
+// more than one, the switch itself says so.
+func checkCodeStudioGitSwitch(ctx context.Context, b codeStudioBackend, name string) error {
+	local, remote := "refs/heads/"+name, []string{}
+	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "for-each-ref", "--format=%(objectname) %(refname)", local, "refs/remotes/*/"+name)
+	if err != nil {
+		return err
+	}
+	for line := range strings.Lines(output) {
+		hash, ref, _ := strings.Cut(strings.TrimSpace(line), " ")
+		if ref == local {
+			remote = []string{hash}
+			break
+		}
+		if strings.HasPrefix(ref, "refs/remotes/") {
+			remote = append(remote, hash)
+		}
+	}
+	if len(remote) != 1 {
+		return nil
+	}
+	_, err = checkCodeStudioGitWay(ctx, b, codeStudioGitWayTo("HEAD", remote[0]))
+	return err
 }
 
 // handleGitFetch is POST /api/code-studio/git/fetch. With unshallow it gets the commits that

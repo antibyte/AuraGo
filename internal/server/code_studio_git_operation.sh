@@ -6,6 +6,7 @@ value() {
   if [ -f "$dir/$2" ]; then printf "%s=%s\000" "$1" "$(cat "$dir/$2")"; fi
 }
 
+value original sequencer/head
 for name in rebase-merge rebase-apply; do
   value onto "$name/onto"
   value original "$name/orig-head"

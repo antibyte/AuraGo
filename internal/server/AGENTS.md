@@ -849,12 +849,21 @@ Server-owned HTTP and cross-component integration contracts.
   (`code_studio_git_operation.go`), never a command of the page. The answer describes the
   repository as it is afterwards (`code_studio_git_operation_state.go`), not what Git has
   printed. The request may end, the operation does not; a start that a setting or the time
-  limit interrupts is taken back. Before a change of the whole working tree
-  `checkCodeStudioGitWay` (`code_studio_git_risk.go`) looks for files that Git ignores and
-  would replace without a word, and before a reset `keepCodeStudioGitLosses` puts resolved
-  conflicts into the local history. `git switch` always gets `--no-overwrite-ignore`. A
+  limit interrupts is taken back. One place knows what is in the way of files that Git is
+  about to write: `code_studio_git_way.go` with its script. Everything counts that exists
+  there and is not this same file in the index, ignored or not. Every command that writes
+  files asks it first (`checkCodeStudioGitWay`), with all commits that it replays and not
+  only with their sum, and gets `--no-overwrite-ignore` where Git has it. A new one belongs
+  into the table of `TestCodeStudioGitReplacesNothing`. `abort` and `skip` always lead on:
+  `keepCodeStudioGitLosses` (`code_studio_git_risk.go`) puts what they remove into the local
+  history, `giveUp` stages it so that Git has no reason to refuse, and only what the history
+  cannot keep is a refusal, with the names. `continue` and a commit that ends a merge look
+  for the marks of conflicts in what is staged (`code_studio_git_markers.go`). A commit
+  without parents in a shallow clone is `git_history_incomplete`, never the first one. A
   name of a request becomes a full ref or a hash first (`findCodeStudioGitCommit`). Drop a
   stash by its hash only, and let a drop that has begun come to its end. Verify
+  `TestCodeStudioGitReplacesNothing`, `TestCodeStudioGitWayOf*`, `TestCodeStudioGitGiveUp*`,
+  `TestCodeStudioGitNeverCommitsMarkers`,
   `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`, `TestCodeStudioGitPageLeaves`,
   `TestCodeStudioGitStashByHash`, `TestCodeStudioGitFetchUnshallow` and
   `TestCodeStudioGitGraphOfBranch` on Linux.

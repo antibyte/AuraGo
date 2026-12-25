@@ -51,7 +51,8 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		}
 	}
 	program, args := "git", append([]string{}, argv[1:]...)
-	if len(argv) > 5 && slices.Contains([]string{codeStudioGitRepoScript, codeStudioGitRepositoriesScript, codeStudioIgnoredScript, codeStudioGitPull}, argv[2]) {
+	if len(argv) > 5 && slices.Contains([]string{codeStudioGitRepoScript, codeStudioGitRepositoriesScript, codeStudioIgnoredScript, codeStudioGitPull}, argv[2]) ||
+		len(argv) > 8 && slices.Contains([]string{codeStudioGitWaySteps, codeStudioGitMarkers}, argv[6]) {
 		// These scripts look at the folder themselves. A Git command behind them names it too.
 		if at := slices.Index(argv, "git"); at > 0 && (argv[at+1] != "-C" || !slices.Contains(argv[4:6], argv[at+2])) {
 			return codeStudioExecResult{}, fmt.Errorf("unexpected folder in %q", argv)

@@ -70,6 +70,23 @@ func codeStudioGitStashEntry(ctx context.Context, b codeStudioBackend, action, h
 	return nil
 }
 
+// checkCodeStudioGitStash looks for what is in the way of a stash. It is a commit whose first
+// parent is the one it was made on; a third one has the files that Git did not know.
+func checkCodeStudioGitStash(ctx context.Context, b codeStudioBackend, hash string) (settings []string, err error) {
+	_, parents, err := codeStudioGitCommitOf(ctx, b, hash)
+	if err != nil {
+		return nil, err
+	}
+	if len(parents) < 2 {
+		return nil, errCodeStudioGitTargetChanged
+	}
+	way := codeStudioGitWayOf(parents[0], hash)
+	if len(parents) > 2 {
+		way.writes = append(way.writes, codeStudioGitDifference("", parents[2]))
+	}
+	return checkCodeStudioGitWay(ctx, b, way)
+}
+
 func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Action  string `json:"action"`
@@ -155,8 +172,13 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 			writeCodeStudioOpError(w, err)
 			return
 		}
+		settings, err := checkCodeStudioGitStash(r.Context(), b, body.Hash)
+		if err != nil {
+			h.writeGitOperationError(w, r, err)
+			return
+		}
 		// Apply, never pop: keep the original snapshot even on success.
-		args = []string{"stash", "apply", "--index", body.Hash}
+		args = append(settings, "stash", "apply", "--index", body.Hash)
 	} else if message := strings.TrimSpace(body.Message); message != "" {
 		args = append(args, "-m", message)
 	}

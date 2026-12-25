@@ -57,6 +57,8 @@ func TestCodeStudioGitCommandsComeFromOnePlace(t *testing.T) {
 	allowed := map[string][]string{
 		"code_studio_git_command.go": {`[]string{"git", "-C", root, "--literal-pathspecs"}`, `[]string{"git", "-C", root}`, "command git `"},
 		"code_studio_new_folder.sh":  {"exec git $settings "},
+		"code_studio_git_way.sh":     {"ours() { git $settings "},
+		"code_studio_git_markers.go": {"ours() { git $settings ", "git $settings --literal-pathspecs grep "},
 		"code_studio_folder_zip.go":  {"git    bool"},
 		"code_studio_tools.go":       {"`git --version`"},
 	}
@@ -99,8 +101,12 @@ func TestCodeStudioGitScriptsFitIntoAnSSHCommand(t *testing.T) {
 		"risk":      run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitLook+codeStudioProgram(codeStudioGitRiskScript)),
 		"operation": run(codeStudioGitOperationSteps),
 		"discard":   run(codeStudioGitDiscardScript),
-		"list":      {"sh", "-c", codeStudioFileList},
-		"folder":    {"sh", "-c", codeStudioNewFolderScript},
+		"way": run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitWaySteps, "aurago-way", root, "way",
+			"tree "+strings.Repeat("0", 40)+" "+strings.Repeat("1", 40), "commits HEAD ^"+strings.Repeat("0", 40), "+",
+			"tree "+strings.Repeat("0", 40)+" "+strings.Repeat("1", 40), "commits HEAD ^"+strings.Repeat("0", 40)),
+		"markers": run(codeStudioGitStdoutScript, "sh", "-c", codeStudioGitMarkers, "aurago-marks", root, "staged"),
+		"list":    {"sh", "-c", codeStudioFileList},
+		"folder":  {"sh", "-c", codeStudioNewFolderScript},
 	} {
 		if command := codeStudioSSHCommandLine("cd " + shellQuote(root) + " && exec " + codeStudioShellJoin(argv)); len(command) > 8900 {
 			t.Errorf("%s has %d bytes", name, len(command))

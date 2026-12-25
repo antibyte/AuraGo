@@ -16,7 +16,8 @@ type codeStudioGitCommitRequest struct {
 	StagedOnly bool     `json:"staged_only"`
 	Paths      []string `json:"paths"`
 	Amend      bool     `json:"amend"`
-	Head       string   `json:"head"` // with amend: the full hash of the commit to replace
+	Head       string   `json:"head"`  // with amend: the full hash of the commit to replace
+	AsIs       bool     `json:"as_is"` // lines that look like the marks of a conflict belong into the files
 }
 
 // parse checks the request before anything runs and returns the paths to stage.
@@ -76,8 +77,8 @@ func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Reque
 			return
 		}
 	}
-	if err := codeStudioGitStagePaths(ctx, b, body.AddAll, rels); err != nil {
-		h.writeGitError(w, r, err)
+	if err := body.stage(ctx, b, rels); err != nil {
+		h.writeGitOperationError(w, r, err)
 		return
 	}
 	args := []string{"commit", "-m", body.Message}
@@ -109,6 +110,20 @@ func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Reque
 		reply["hash"] = strings.TrimSpace(hashResult.Output)
 	}
 	writeJSON(w, reply)
+}
+
+// stage puts the files of the request into the index. This commit can be the one that ends a
+// merge. A conflict that is still open stays so if a file is refused: Git forgets it with add.
+func (req *codeStudioGitCommitRequest) stage(ctx context.Context, b codeStudioBackend, rels []string) error {
+	if !req.AsIs && (req.AddAll || len(rels) > 0) {
+		if err := checkCodeStudioGitMarkers(ctx, b, "files"); err != nil {
+			return err
+		}
+	}
+	if err := codeStudioGitStagePaths(ctx, b, req.AddAll, rels); err != nil || req.AsIs {
+		return err
+	}
+	return checkCodeStudioGitMarkers(ctx, b, "staged")
 }
 
 func codeStudioGitStagePaths(ctx context.Context, b codeStudioBackend, all bool, rels []string) error {
