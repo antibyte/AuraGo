@@ -156,12 +156,25 @@
     // A model can write in a few KB what needs a million elements: a table fills up every row to the width of its first one. What
     // is beyond a limit is shown as the text it is, see aura-markdown.js. line and block are signs, cells those of one table,
     // elements those of a whole answer.
-    const LIMITS = { line: 10000, block: 40000, code: 60000, cells: 4000, elements: 12000 };
+    const LIMITS = { line: 10000, block: 40000, code: 60000, cells: 4000, elements: 12000, runs: 1e7 };
 
     // Does this block stay text? A code block is one text for the parser, however long it is.
     function isTooMuch(block) {
         if (/^ {0,3}(`{3,}|~{3,})/.test(block)) return false;
-        return block.length > LIMITS.block || longestLine(block) > LIMITS.line || cellsOf(block) > LIMITS.cells;
+        return block.length > LIMITS.block || longestLine(block) > LIMITS.line || cellsOf(block) > LIMITS.cells || wrapsUntil(block) < block.length;
+    }
+
+    // How far the browser breaks the text into lines quickly. Its time grows with the square of every run without a place to break
+    // (10000 letters: 0.3 s), and other writings can break anywhere.
+    function wrapsUntil(text, from = 0, to = text.length) {
+        let [run, cost] = [0, 0];
+        for (let at = from; at < to; at++) {
+            const code = text.charCodeAt(at);
+            run = code <= 32 || code >= 0x2e80 ? 0 : run + 1;
+            cost += 2 * run;
+            if (cost > LIMITS.runs) return at;
+        }
+        return to;
     }
 
     function longestLine(text) {
@@ -188,7 +201,7 @@
     function pieces(text, size) {
         const found = [];
         for (let at = 0; at < text.length;) {
-            let to = Math.min(text.length, at + size);
+            let to = wrapsUntil(text, at, Math.min(text.length, at + size));
             if (to < text.length) {
                 const line = text.lastIndexOf('\n', to - 1) + 1;
                 if (line > at + size / 2) to = line;
@@ -260,5 +273,5 @@
         return { kind: 'file', path, line: Number(place[2] || place[3]) || 0 };
     }
 
-    return { LIMITS, longestLine, visibleText, withoutCall, splitMarkdown, growingCode, healTail, isTooMuch, pieces, codeBlocks, codeInfo, linkTarget };
+    return { LIMITS, longestLine, visibleText, withoutCall, splitMarkdown, growingCode, healTail, isTooMuch, wrapsUntil, pieces, codeBlocks, codeInfo, linkTarget };
 });

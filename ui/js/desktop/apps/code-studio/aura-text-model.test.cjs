@@ -107,6 +107,16 @@ test('pieces of a text are the text', () => {
 
 // Twice the text may take about twice the time. Four times the time for it means that something is read again and again; the
 // allowance is wide, because other programs run on the computer as well.
+test('a text is cut before the browser breaks its lines slowly', () => {
+    const word = 'x'.repeat(10000);
+    assert.equal(M.isTooMuch(word), true);
+    assert.ok(M.wrapsUntil(word) < 3500);
+    assert.deepEqual([M.isTooMuch('x'.repeat(2000)), M.isTooMuch('ein wort '.repeat(1000)), M.isTooMuch(String.fromCodePoint(0x4e2d).repeat(9000))], [false, false, false]);
+    const slices = json(M.pieces(word + '\n' + word, 20000));
+    assert.equal(slices.join(''), word + '\n' + word);
+    assert.deepEqual(slices.filter(slice => M.wrapsUntil(slice) < slice.length), []);
+});
+
 test('no text of a model holds up the page', () => {
     const fill = (text, size) => text.repeat(Math.ceil(size / text.length)).slice(0, size);
     const texts = ['<invoke ', '</tool_call ', '<think ', '<external_data ', '</external_data', '<think><', '<', '[', '![', '[a](', '[a', ' [', '](', '`', '*', '**a', '*a **b ', '\n', ' \n', '\n ', '```', '\n```\n', '|a', '|-', '- ', '> ', '1. ', '#',
@@ -114,7 +124,7 @@ test('no text of a model holds up the page', () => {
     const slow = [];
     for (const text of texts) {
         const all = fill(text, 400000);
-        for (const [name, work] of Object.entries({ visibleText: M.visibleText, withoutCall: M.withoutCall, healTail: M.healTail, splitMarkdown: M.splitMarkdown, isTooMuch: M.isTooMuch, codeBlocks: M.codeBlocks, codeInfo: M.codeInfo, linkTarget: M.linkTarget, growingCode: M.growingCode })) {
+        for (const [name, work] of Object.entries({ visibleText: M.visibleText, withoutCall: M.withoutCall, healTail: M.healTail, splitMarkdown: M.splitMarkdown, isTooMuch: M.isTooMuch, pieces: text => M.pieces(text, 20000), codeBlocks: M.codeBlocks, codeInfo: M.codeInfo, linkTarget: M.linkTarget, growingCode: M.growingCode })) {
             const began = process.cpuUsage();
             work(all);
             const { user } = process.cpuUsage(began);

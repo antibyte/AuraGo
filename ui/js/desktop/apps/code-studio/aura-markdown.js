@@ -6,6 +6,7 @@
         table: 'table', thead: 'thead', tbody: 'tbody', tr: 'tr', th: 'th', td: 'td'
     };
     const AURA_TASK_MS = 40; // Drawing gives the page back after that long; the rest of an answer follows.
+    const AURA_LAID_OUT = 300; // After so many new elements their layout is done at once, so it counts for the time.
 
     let auraMarkdownParser = null;
 
@@ -27,7 +28,7 @@
         const { closed, tail } = host.auraSplit;
         const blocks = tail ? [...closed, tail] : closed;
         const drawn = host.auraBlocks || (host.auraBlocks = []);
-        let [spent, count] = [0, 0];
+        let [spent, count, fresh] = [0, 0, 0];
         while (count < blocks.length) {
             const rest = spent > AURA_MODEL.LIMITS.elements; // From here on the answer is one text.
             const text = rest ? blocks.slice(count).join('\n\n') : blocks[count];
@@ -36,6 +37,11 @@
             if (!old || old.text !== text || old.growing !== growing || old.rest !== rest) {
                 if (performance.now() > until) return false;
                 drawn[count] = drawAuraBlock(host, old, { text, growing, rest, bare: spent > AURA_MODEL.LIMITS.elements / 2 });
+                fresh += drawn[count].weight + text.length / 20;
+                if (fresh > AURA_LAID_OUT && until < Infinity) {
+                    host.getBoundingClientRect();
+                    fresh = 0;
+                }
             }
             spent += drawn[count].weight;
             count += 1;

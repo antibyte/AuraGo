@@ -157,7 +157,7 @@
             plain.className = 'cs-md-plain';
             element.replaceChildren(plain);
         }
-        if (text.length > first) drawAuraLong(plain, text, first);
+        if (text.length > first || AURA_MODEL.wrapsUntil(text) < text.length) drawAuraLong(plain, text, first);
         else {
             plain.auraLong = null;
             setSignText(plain, text);
