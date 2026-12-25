@@ -31,7 +31,7 @@
         const key = RUN_ENTRY_MODEL.entryKey(entry);
         return onceOnTheWay(key, async () => {
             const typed = entry.kind === 'own' && runConfigIsTyped(entry.dir);
-            if (!await saveAllFiles() || !stillMayRun(instance, ask)) return null;
+            if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
             // What was just saved is what the user wants to start, not what the file said before.
             if (typed) await runWithInstance(instance, () => refreshProjects({ wait: true }));
             if (!stillMayRun(instance, ask)) return null;
@@ -64,6 +64,14 @@
         else showNotice({ text: tr('codeStudio.runEntryGone', '“{{name}}” is no longer in run.json, so nothing was started.', { name: runEntryLabel(entry) }), tone: 'warning' });
     }
 
+    // Whoever types on while the files are saved starts what was there when they asked for it: that is on disk. For the tab
+    // itself it is not saved then, and save() says no. What cannot be saved stops the start, and its tab says why.
+    async function saveForRun(instance, save, tabs = instance.openTabs.filter(tab => tab.modified)) {
+        const before = tabs.map(tab => ({ tab, path: tab.path, saved: tab.saved }));
+        if (await save()) return true;
+        return before.every(({ tab, path, saved }) => !tab.modified || (instance.openTabs.includes(tab) && tab.path === path && tab.saved !== saved && !tab.conflict && !tab.saveError));
+    }
+
     // The file is saved with its save actions, which may change the text that gets run.
     async function runCurrentFile({ fresh = false, reveal = true } = {}) {
         const instance = state;
@@ -76,10 +84,10 @@
         const ask = requestsOf(instance);
         const { path } = tab;
         return onceOnTheWay('file:' + path, async () => {
-            if ((tab.modified || tab.pendingSave) && !await saveTabWithActions(instance, tab)) return null;
+            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
             // Which folder the file is run in depends on its project.
             if (!runWithInstance(instance, projectsAreRead)) await runWithInstance(instance, () => refreshProjects({ wait: true }));
-            if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path || tab.modified) return null;
+            if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
             return runWithInstance(instance, () => {
                 const spec = currentFileRun(tab);
                 if (spec) return launchRun({ kind: 'run', ...spec }, { fresh, reveal });
@@ -97,8 +105,7 @@
         instance.runStarting = (instance.runStarting || 0) + 1;
         renderDeckState();
         try {
-            await runSignIsPainted();
-            return isLiveInstance(instance) ? await runWithInstance(instance, start) : null;
+            return await start();
         } finally {
             runsOnTheirWay.delete(lock);
             instance.runStarting -= 1;
@@ -125,6 +132,7 @@
         if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
         // Right after the page was opened nobody knows yet what runs already.
         if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
+        await runSignIsPainted();
         if (!stillMayRun(instance, ask)) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
         if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
@@ -269,7 +277,7 @@
         const ask = requestsOf(instance);
         const command = Array.isArray(run.argv) && run.argv.length ? { argv: run.argv } : { command: run.command };
         return onceOnTheWay(run.entry || run.id, async () => {
-            if (!await saveAllFiles() || !stillMayRun(instance, ask)) return null;
+            if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return null;
             return runWithInstance(instance, () => launchRun({ name: run.name, kind: run.kind, ...command, dir: codeStudioDesktopPath(run.cwd), entry: run.entry || undefined }, { fresh: beside, instead: run.entry || beside ? null : run }));
         });
     }

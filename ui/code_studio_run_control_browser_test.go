@@ -119,6 +119,8 @@ func (f *csRunFile) entries(t *testing.T) map[string]map[string]any {
 const codeStudioRunControlLab = `()=>{
 	const one=s=>document.querySelector(s);
 	Object.assign(lab,{
+		// The button with this text, as the page says it.
+		button:(where,key,english)=>[...document.querySelectorAll(where+' button')].find(b=>b.textContent.trim()===csInner('tr')(key,english)),
 		one,ask:()=>one('.cs-run-first'),form:()=>one('.cs-run-form'),menu:()=>one('.cs-run-menu'),
 		field:name=>lab.form().querySelector('[name="'+name+'"]'),wrong:name=>{const p=lab.form().querySelector('[data-run-field="'+name+'"] > [data-run-error]');return p.hidden?'':p.textContent;},
 		trouble:()=>{const p=lab.form().querySelector('[data-run-trouble]');return p.hidden?'':p.textContent;},
@@ -396,7 +398,7 @@ func TestCodeStudioRunEntryDialogBrowser(t *testing.T) {
 		lab.form().querySelector('[data-run-delete]').click();
 		await lab.closed();
 		const gone=!lab.own('a');
-		const undo=await lab.wait('the way back',()=>[...document.querySelectorAll('.cs-notice button')].find(b=>/Undo|ckg/.test(b.textContent)));
+		const undo=await lab.wait('the way back',()=>lab.button('.cs-notice','codeStudio.undo','Undo'));
 		undo.click();
 		await lab.wait('the entry',()=>lab.own('a'));
 		return {ok:gone&&lab.own('a').command==='demo last'};
@@ -441,7 +443,7 @@ func TestCodeStudioRunNewsBrowser(t *testing.T) {
 	d.step("what ended meanwhile is said, and the dot stays until somebody looks", `async()=>{
 		const notice=await lab.wait('the notice',()=>document.querySelector('.cs-notice'));
 		const got={text:notice.innerText,dot:lab.dot(),names:lab.names()};
-		[...notice.querySelectorAll('button')].find(b=>/Show|Ansehen/.test(b.textContent)).click();
+		lab.button('.cs-notice','codeStudio.runLook','Show').click();
 		await lab.wait('the output',()=>lab.text()==='ready'&&lab.below());
 		return {ok:/main\.go/.test(got.text)&&/3/.test(got.text)&&got.dot&&!lab.dot(),...got,after:lab.dot()};
 	}`)

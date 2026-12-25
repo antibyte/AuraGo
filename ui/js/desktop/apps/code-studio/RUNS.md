@@ -45,7 +45,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
 - Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
   `RUNS.shellQuote` for each word in a command. Reading a manifest never throws and never runs anything.
-- The run saves through the tab queue first and stops after a failed save. A restart waits for the end of the old run; a run that cannot
+- The run saves through the tab queue first and stops after a failed save. Text typed while that goes on is no failed save: what was there
+  at F5 is started (`saveForRun`). A restart waits for the end of the old run; a run that cannot
   be stopped is not started twice. The new run takes the row of the last ended one of its entry.
 - The row, the screen and the sign in the deck are there before the server answers, so that the program starts in the final
   size. The size is sent only by the window that has the focus. The deck lies in the title bar, outside of `studioRoot()`.
