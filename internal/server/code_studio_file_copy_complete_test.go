@@ -182,7 +182,12 @@ func TestCodeStudioFileCopyIsHiddenFromGit(t *testing.T) {
 		seen := filepath.Join(t.TempDir(), "seen")
 		t.Setenv("SEEN", seen)
 		t.Setenv("INNER", filepath.Join(b.root, "inner"))
-		standIn(t, "cp", `real "$@"; git -C "$INNER" status --porcelain --untracked-files=all >"$SEEN"; ls -A "$INNER" >>"$SEEN"`)
+		git, err := exec.LookPath("git")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("GIT", git)
+		standIn(t, "cp", `real "$@"; "$GIT" -C "$INNER" status --porcelain --untracked-files=all >"$SEEN"; ls -A "$INNER" >>"$SEEN"`)
 		b.copy("/workspace/src", "/workspace/inner/deep/copy", false, http.StatusOK, "")
 		lines := strings.Fields(studioContent(t, seen))
 		if len(lines) != 5 || lines[0] != "??" || lines[1] != "x" || !strings.HasPrefix(lines[2], codeStudioCopyFolder) {
