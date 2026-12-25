@@ -59,10 +59,11 @@ function load(disk, { does = true, dead = false } = {}) {
         }
     });
     const parts = vm.runInContext(`(() => {
-        let state = target;
+        let state = null; // Nobody may read it outside of its window.
         const DOC = window.CodeStudioDocumentModel;
         const FILE_MOVES = { isWithin: (name, folder) => name === folder || name.startsWith(folder + '/') }, TREE_MODEL = { isInside: (name, folder) => name.startsWith(folder + '/') };
-        const isLiveInstance = () => true, runWithInstance = (instance, fn) => fn(), isVirtualTab = () => false, isSourceTab = () => true;
+        const isLiveInstance = () => true, isVirtualTab = () => false, isSourceTab = () => true;
+        const runWithInstance = (instance, fn) => { const before = state; state = instance; try { return fn(); } finally { state = before; } };
         const parentPath = name => name.slice(0, name.lastIndexOf('/')), runsNow = () => NOW, tr = key => key;
         ${read('place.js')}
         ${read('file-lost.js')}

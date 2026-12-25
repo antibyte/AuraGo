@@ -3,8 +3,9 @@
     // use of it:
     //
     //   sameWorkspace(target)          => here(). For files: one window and the workspace it shows now.
-    //   requestsOf(target)             => ask(request), ask.here(). The same for whoever sends requests. Nothing is sent from
-    //                                  another workspace, and an answer that comes too late is dropped with workspace_changed.
+    //   requestsOf(target)             => ask(request), ask.here(), ask.window. The same for whoever sends requests. Nothing is
+    //                                  sent from another workspace, and an answer that comes too late is dropped with
+    //                                  workspace_changed.
     //   gitOwnerLive(target, review)   For the panel of a repository: review is the target.gitReview it began with.
     //   gitSteps()                     => ask(request), ask.here(). For an action of several Git requests: each goes only to
     //                                  the repository it began in. What was done there is reported all the same.
@@ -58,7 +59,7 @@
             if (!done) throw answer.reason;
             return answer.value;
         };
-        return Object.assign(ask, { here });
+        return Object.assign(ask, { here, window: target });
     }
 
     // sent: the server has done it, only this window no longer needs the answer.

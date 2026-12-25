@@ -38,10 +38,13 @@
         }
     }
 
+    // What the window of ask knows, whoever is the current one by now.
+    const knownTo = (ask, read, what) => runWithInstance(ask.window, () => read(what));
+
     const SURELY = {
         remove(ask, { path, type }) {
             const at = runsNow();
-            const { files, all } = knownFilesOf({ path, type });
+            const { files, all } = knownTo(ask, knownFilesOf, { path, type });
             return askSurely(ask, () => apiClient.deletePath(path), async () => {
                 if (await listedNow(ask, path)) return null;
                 return { ...await keptSince(ask, files, at), partly: !all };
@@ -49,7 +52,7 @@
         },
         move(ask, from, to, replaces) {
             const at = runsNow();
-            const old = knownFile(to);
+            const old = knownTo(ask, knownFile, to);
             return askSurely(ask, () => apiClient.renamePath(from, to, replaces), async () => {
                 const [before, after] = await Promise.all([listedNow(ask, from), listedNow(ask, to)]);
                 return before || !after ? null : replaces ? keptSince(ask, [old], at) : {};
@@ -57,7 +60,7 @@
         },
         copy(ask, from, to, replaces, signal) {
             const at = runsNow();
-            const old = knownFile(to);
+            const old = knownTo(ask, knownFile, to);
             return askSurely(ask, () => apiClient.copyPath(from, to, replaces, signal), async () => {
                 if (!await listedNow(ask, to)) return null;
                 if (!replaces) return {}; // The server shows a copy only when all of it is there.
@@ -72,8 +75,8 @@
         }),
         upload(ask, path, size, replaces, send) {
             const at = runsNow();
-            const old = knownFile(path);
-            const stamp = DOC.fileStamp((state.treeCache[parentPath(path)] || []).find(entry => entry.path === path));
+            const old = knownTo(ask, knownFile, path);
+            const stamp = DOC.fileStamp(knownTo(ask, knownEntry, path));
             return askSurely(ask, send, async () => {
                 const entry = await listedNow(ask, path);
                 if (!entry || entry.size !== size) return null;
@@ -108,10 +111,12 @@
         }
     }
 
+    function knownEntry(path) { return (state.treeCache[parentPath(path)] || []).find(entry => entry.path === path); }
+
     // A file as this window knows it.
     function knownFile(path) {
         const tab = state.openTabs.find(item => item.path === path && !isVirtualTab(item));
-        const entry = (state.treeCache[parentPath(path)] || []).find(item => item.path === path);
+        const entry = knownEntry(path);
         return { path, sha: tab && tab.sha || '', size: entry && entry.type !== 'directory' ? entry.size : undefined };
     }
 
