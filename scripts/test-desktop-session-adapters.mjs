@@ -35,11 +35,13 @@ function sourceBetween(source, start, end, label) {
 {
     const source = await readFile(new URL('../ui/js/desktop/apps/code-studio/core.js', import.meta.url), 'utf8');
     const documents = await readFile(new URL('../ui/js/desktop/apps/code-studio/documents.js', import.meta.url), 'utf8');
+    const files = await readFile(new URL('../ui/js/desktop/apps/code-studio/document-files.js', import.meta.url), 'utf8');
     const chunks = [
         sourceBetween(source, '    function isLiveInstance(instance) {', '    function sessionRevision(instance) {', 'Code Studio isLiveInstance'),
         sourceBetween(source, '    function sessionRevision(instance) {', '    function runWithInstance(instance, fn) {', 'Code Studio participant'),
         sourceBetween(source, '    function runWithInstance(instance, fn) {', '    async function runAsyncStep(instance, fn) {', 'Code Studio runWithInstance'),
-        sourceBetween(documents, '    async function saveAllFiles(options) {','    async function mutatePath(target, file, operation) {', 'Code Studio saveAllFiles'),
+        sourceBetween(documents, '    async function saveAllFiles(options) {','    // The one way to give a file or folder another name', 'Code Studio saveAllFiles'),
+        sourceBetween(files, '    function tabWork(tab) {', '    // The document of an open editor', 'Code Studio tabWork'),
         sourceBetween(source, '    function canWrite(instance = state) {', '    async function prepareContainer(instance) {', 'Code Studio canWrite'),
         sourceBetween(source, '    function editorValue(tab) {', '    function activeTab() {', 'Code Studio editorValue')
     ];

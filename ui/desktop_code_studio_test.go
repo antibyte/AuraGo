@@ -30,7 +30,7 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 		"destroyTabView(openTab)",
 		"function registerDisposer",
 		"state.disposers = state.disposers.filter(item => item !== disposeFn)",
-		"registerDisposer(() => close(cancelValue))",
+		"unregister = registerDisposer(cancel);",
 		"term.dispose()",
 		"closeTerminalSessionSockets(instance);",
 		"function closeTerminalSessionSockets(instance)",
