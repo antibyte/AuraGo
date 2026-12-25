@@ -122,6 +122,7 @@
     // One line for places without room for the notice.
     function saveFailureLine(tab) {
         const name = baseName(tab.path);
+        if (tabIsLeftOver(tab)) return tr('codeStudio.fileLeft', '{{name}} is no longer there', { name });
         if (tab.conflict) return tab.conflict.kind === 'deleted' ? tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }) : tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name });
         return tr('codeStudio.notSaved', '{{name}} is not saved', { name }) + '. ' + saveFailureReason(tab);
     }
@@ -130,6 +131,16 @@
         const name = baseName(tab.path);
         const locked = !canWrite();
         const reason = tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (tabIsLeftOver(tab)) {
+            return {
+                key: 'gone', icon: 'file', tone: 'quiet', title: tr('codeStudio.fileLeft', '{{name}} is no longer there', { name }),
+                text: tr('codeStudio.fileLeftText', 'It was deleted or renamed, or a branch without it is checked out. This is its last text.'),
+                actions: [
+                    { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), primary: true, run: () => closeTab(state.openTabs.indexOf(tab)) },
+                    { id: 'create', label: tr('codeStudio.createAgain', 'Create again'), disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
+                ]
+            };
+        }
         if (tab.conflict && tab.conflict.kind === 'deleted') {
             return {
                 key: 'deleted', icon: 'warning', title: tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }), text: tr('codeStudio.conflictDeletedText', 'Your text is only here in the tab now.'),

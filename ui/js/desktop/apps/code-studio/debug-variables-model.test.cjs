@@ -290,6 +290,21 @@ test('a login inside of a summary is covered, the rest of it is not', () => {
     assert.ok(performance.now() - began < 1000, `${performance.now() - began} ms`);
 });
 
+test('what a program has printed is covered line by line', () => {
+    const covers = (text, wanted, secrets) => assert.equal(MODEL.coverOutput(text, secrets), wanted.replaceAll('#', COVER));
+    covers("can't connect\n  DB_PASSWORD=sunflower-field\nthat's it", "can't connect\n  DB_PASSWORD=#\nthat's it");
+    covers('Enter the password:\nmain.go:4: undefined: x', 'Enter the password:\nmain.go:4: undefined: x');
+    const key = label => ['-----BEGIN', label, 'PRIVATE KEY-----'].join(' ');
+    covers(`a\n${key('RSA')}\nMIIE\nabcd\n-----END RSA PRIVATE KEY-----\nexit status 1`, `a\n${key('RSA')} #\nexit status 1`);
+    covers(`a\n${key('EC')}\nMIIE\nabcd`, `a\n${key('EC')} #`);
+    covers('TOKEN=ab"c d"e(f ./start', 'TOKEN=# ./start');
+    covers('$ TOKEN=sunflower-field PORT=80 ./start --password=violet-7 -v', '$ TOKEN=# PORT=80 ./start --password=# -v');
+    covers('host=db password=\'a b\' user=ada: refused, {"password": "a b", "port": 80}', 'host=db password=# user=ada: refused, {"password": #, "port": 80}');
+    covers('login as violet-7 failed (violet-7-meadow)', 'login as # failed (#)', ['violet-7-meadow', 'violet-7']);
+    const once = MODEL.coverOutput('token: abcdef, port: 80');
+    assert.equal(MODEL.coverOutput(once), once, 'a second cover changes nothing');
+});
+
 test('the eye opens one row, until the next stop', () => {
     const tree = MODEL.newTree();
     const stand = number => stop(tree, number, [variable('login', '{User: "ada", Password: "hunter2"}', { ref: 2 }), variable('credentials', '{…}', { ref: 3 })]);

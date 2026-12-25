@@ -8,7 +8,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const context = vm.createContext({ window: {}, URL });
-['run-codes.js', 'run-model.js', 'port-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
+['run-codes.js', 'hidden-signs.js', 'run-model.js', 'port-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
 const { CodeStudioPorts: PORTS, CodeStudioRunCodes: CODES } = context.window;
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -61,7 +61,7 @@ test('no way of writing the host of AuraGo gets an origin', () => {
 
 test('all names of this computer are one computer', () => {
     for (const home of ['http://localhost:8088', 'http://127.0.0.1:8088', 'http://[::1]:8088', 'http://0.0.0.0:8088', 'http://[::ffff:127.0.0.1]:8088', 'http://127.1:8088']) {
-        for (const host of ['localhost', '127.0.0.1', '127.1', '0x7f.1', '2130706433', '[::1]', '[::]', '[0:0:0:0:0:0:0:1]', '[::ffff:127.0.0.1]', '0.0.0.0', 'LOCALHOST']) assert.equal(rights('gateway', `http://${host}:8088/`, home), null, `${home} ${host}`);
+        for (const host of ['localhost', '127.0.0.1', '127.1', '0x7f.1', '2130706433', '[::1]', '[::]', '[0:0:0:0:0:0:0:1]', '[::ffff:127.0.0.1]', '[::127.0.0.1]', '[::ffff:0.0.0.0]', '0.0.0.0', 'LOCALHOST']) assert.equal(rights('gateway', `http://${host}:8088/`, home), null, `${home} ${host}`);
     }
 });
 
@@ -86,7 +86,7 @@ test('the field takes paths and no addresses', () => {
     for (const [typed, want] of Object.entries(good)) assert.equal(PORTS.pagePath(typed), want, typed);
     for (const typed of [
         '//evil', '///evil', '\\\\evil', '/\\evil', '\\evil', 'http:', 'http://evil', 'HTTPS://evil', 'javascript:alert(1)', 'data:,x', 'localhost:8080', '/a\nb', '/a\r\nHost: x', '\n/a', '/a\t', '/a\x00', '/a\x7f',
-        '..', '../x', '/..', '/a/../b', '/a/..', '/%2e%2e/x', '/.%2E/x', '/a%2f..%2fb', '/%zz', '/%'
+        '..', '../x', '/..', '/a/../b', '/a/..', '/%2e%2e/x', '/.%2E/x', '/a%2f..%2fb', '/%zz', '/%', '/..' + String.fromCharCode(0xd800)
     ]) assert.equal(PORTS.pagePath(typed), null, JSON.stringify(typed));
 });
 
@@ -137,7 +137,7 @@ test('addresses of the workspace itself', () => {
 
 test('what the server lists is read with care', () => {
     const list = PORTS.readPorts([{ port: 8080, pid: 12, process: 'node\u202e\n', run_id: 'r1', addresses: ['127.0.0.1'] }, { port: '80' }, { port: 0 }, { port: 70000 }, null, { port: 8080, process: 'twice' }, { port: 22 }]);
-    assert.deepEqual(plain(list), [{ port: 22, pid: 0, process: '', run_id: '', debug_session: '', addresses: [] }, { port: 8080, pid: 12, process: 'node', run_id: 'r1', debug_session: '', addresses: ['127.0.0.1'] }]);
+    assert.deepEqual(plain(list), [{ port: 22, pid: 0, process: '', run_id: '', debug_session: '', addresses: [] }, { port: 8080, pid: 12, process: 'node•', run_id: 'r1', debug_session: '', addresses: ['127.0.0.1'] }]);
     assert.equal(PORTS.readPorts([{ port: 80, debug_session: 'd1' }])[0].debug_session, 'd1');
     assert.equal(PORTS.readPorts([{ port: 80, debug_session: 1 }])[0].debug_session, '');
     for (const nothing of [null, undefined, {}, 'x']) assert.deepEqual(plain(PORTS.readPorts(nothing)), []);

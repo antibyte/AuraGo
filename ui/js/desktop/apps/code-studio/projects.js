@@ -27,7 +27,7 @@
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), written: new Map(), writes: 0, texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -158,18 +158,25 @@
 
     async function loadProjects(instance, book) {
         const ask = requestsOf(instance);
+        const begun = book.writes;
         if (!book.projects) {
             const near = await readNearNames(ask);
             const first = await readTheirManifests(ask, book, { paths: namesAsPaths(near), repositories: [] }, near);
             if (!ask.here()) return;
-            showProjects(instance.workspaceId, book, first);
+            showProjects(instance.workspaceId, book, keepWritten(book, begun, first));
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
         const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
-        if (ask.here()) showProjects(instance.workspaceId, book, all);
+        if (ask.here()) showProjects(instance.workspaceId, book, keepWritten(book, begun, all));
+    }
+
+    // A run.json that was written here while the files were read is newer than what has been read of it.
+    function keepWritten(book, begun, found) {
+        book.written.forEach((at, dir) => { if (at > begun) found.configs.set(dir, book.configs.get(dir)); });
+        return found;
     }
 
     // Every window of the workspace shows them. Nothing is drawn when nothing has changed.
@@ -340,7 +347,7 @@
     // The project in the root gives the workspace its name: in the deck, above the tree and on the start page.
     function rootProjectName() {
         const root = projectsAreRead() && studioProjects().find(project => project.dir === '');
-        return root ? RUNS.cleanLabel(root.name) : '';
+        return root ? shownName(root.name) : '';
     }
 
     function rememberProjectName() {

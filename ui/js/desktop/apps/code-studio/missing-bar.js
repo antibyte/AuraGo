@@ -1,6 +1,7 @@
     // The bar that says which tool or packages are missing and sets them up after a click.
     //   showMissing(host, { tool, packages, project, then, close })   tool: a name of GET /tools; packages: 'node' or 'python',
-    //       see missingPackages() in tools-model.js; then() goes on with what the user wanted once it is there; close: false is
+    //       see missingPackages() in tools-model.js; then({ without }) goes on with what the user wanted once it is there, or
+    //       without it, when the user wants it anyway; close: false is
     //       for a place that shows the bar as long as something is missing. host is emptied first. Returns the function that
     //       takes the bar away
     //   setUpTool(tool, project)   starts the installation toolRemedy() names, or finds the one that runs. Resolves with the run or null
@@ -29,7 +30,7 @@
             return running;
         }
         const projects = studioProjects();
-        const name = projects.length > 1 && project && remedy.dir ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
         return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
     }
 
@@ -83,7 +84,7 @@
 
     // Whether pytest is in the environment of a project says no list, only the installation itself.
     function isStillMissing(bar) {
-        if (bar.packages) return TOOLS_MODEL.missingPackages(projectOfMissing(bar)) === bar.packages;
+        if (bar.packages) return TOOLS_MODEL.lacksPackages(projectOfMissing(bar), bar.packages);
         return bar.tool === 'pytest' || hasTool(bar.tool) !== true;
     }
 
@@ -138,11 +139,11 @@
     }
 
     // The bar is gone before the wish goes on, because that may draw something else in its place.
-    function goOnWithWish(bar) {
+    function goOnWithWish(bar, without = false) {
         const { goOn } = bar;
         const open = missingIsOpen(bar);
         takeMissingAway(bar);
-        if (open && goOn) goOn();
+        if (open && goOn) goOn({ without });
     }
 
     // For what the user installs somewhere else.
@@ -168,7 +169,7 @@
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const output = bar.run && findRun(bar.run.id) ? [{ id: 'output', label: tr('codeStudio.missingOutput', 'Show output'), icon: 'terminal', run: () => showRun(bar.run.id) }] : [];
         // Without its packages a program may still do what the user wants to see. Without its tool it does not start at all.
-        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar), locked }] : [];
+        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar, true), locked }] : [];
         const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
         const command = remedy.action === 'install' ? { command: remedy.command, dir: remedy.dir } : {};
         switch (bar.phase) {

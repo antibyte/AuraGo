@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-rod/rod/lib/input"
@@ -29,7 +30,8 @@ const codeStudioDebugViewLab = `()=>{
 	return true;
 }`
 
-// madeCodeStudioDebug writes a made conversation and returns its name, as the player takes it.
+// madeCodeStudioDebug writes a made conversation and returns its name, as the player takes it: the whole path, because the
+// temporary folder can be on another drive.
 func madeCodeStudioDebug(t *testing.T, options string) string {
 	t.Helper()
 	return madeCodeStudioDebugBy(t, "debug-view.fixture.cjs", options)
@@ -45,15 +47,7 @@ func madeCodeStudioDebugBy(t *testing.T, script, options string) string {
 	if out, err := exec.Command(node, filepath.FromSlash("js/desktop/apps/code-studio/"+script), options, file).CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	folder, err := filepath.Abs(filepath.FromSlash("testdata/code-studio-debug"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	name, err := filepath.Rel(folder, file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return filepath.ToSlash(name[:len(name)-len(".jsonl")])
+	return filepath.ToSlash(strings.TrimSuffix(file, ".jsonl"))
 }
 
 func newCodeStudioDebugView(t *testing.T, made ...string) (codeStudioDockTest, *fakeCodeStudioDAP) {

@@ -159,10 +159,18 @@
             return false;
         }
         if (addAll && gitNeedsSave(null, () => commitGitAmend({ addAll }))) return false;
-        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head }), result => {
+        const under = target.gitLog[1] ? target.gitLog[1].hash : '';
+        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head, branch: target.gitBranch }), result => {
             leaveGitAmend(state.gitCommitMessage === draft ? '' : state.gitCommitMessage);
             state.gitIdentityPrompt = false;
             flashStatus(tr('codeStudio.gitAmended', 'Commit amended') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+        }, {
+            place: { ...gitPlace(['branch']), commit: amend.head },
+            // Another commit in the place of the old one.
+            landed: ({ branch }) => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== amend.head && state.gitBranch === branch && (below ? below.hash : '') === under ? { hash: last.hash } : null;
+            }
         });
     }
 
@@ -173,8 +181,10 @@
     async function undoGitCommit() {
         const reason = gitUndoReason();
         if (reason || gitBlockedReason() || !state.gitLog[0]) return false;
-        const { hash } = state.gitLog[0];
-        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash), result => {
+        const [{ hash }, below] = state.gitLog;
+        const place = gitPlace();
+        const target = state;
+        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash, place.branch), result => {
             const { amend } = state.gitReview;
             const box = (state.gitCommitMessage || '').trim();
             const message = String(result.message || '').trim();
@@ -184,5 +194,14 @@
                 tone: 'info', text: tr('codeStudio.gitUndone', 'Commit undone'),
                 detail: tr('codeStudio.gitUndoneHint', 'Its files are staged and its message is back in the box.')
             });
+        }, {
+            place,
+            // The commit is no longer on the branch, but Git still knows it, and with it the message.
+            async landed() {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (last !== (below ? below.hash : '') || state.gitBranch !== place.branch) return null;
+                const { subject = '', body = '' } = await requestsOf(target)(() => apiClient.gitShow(hash)).catch(() => ({}));
+                return { message: [subject, body].filter(Boolean).join('\n\n') };
+            }
         });
     }

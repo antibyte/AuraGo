@@ -17,6 +17,7 @@ CWD = os.getcwd()
 os.environ.pop('CS_TEST_HELPER', None)
 pipe = os.dup(1)
 numbers = {}
+counts = {'failed': 0}
 
 
 def cut(text, most):
@@ -25,6 +26,7 @@ def cut(text, most):
 
 def tell(**event):
     """One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way."""
+    counts['failed'] += event.get('type') == 'end' and event.get('state') == 'failed'
     for most in (16000, 8000, 4000, 1500, 500, 100):
         small = {name: cut(value, most) if name == 'text' else value for name, value in event.items()}
         if event.get('failure'):
@@ -220,7 +222,7 @@ code = int(pytest.main(sys.argv[1:], plugins=[plugin]))
 if code == 4:
     tell(type='notice', code='run_error', text='', file='', line=0)
 if code in (0, 1, 4, 5) or code == 2 and plugin.broken:
-    tell(type='finish')
+    tell(type='finish', **counts)
 sys.exit(code)
 `;
 
@@ -414,7 +416,7 @@ class Runner(unittest.TextTestRunner):
         result = super().run(test)
         if not result.testsRun and not result.errors and not result.failures:
             tell(type='notice', code='no_tests', text='')
-        tell(type='finish')
+        tell(type='finish', **counts)
         return result
 
 

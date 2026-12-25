@@ -2,6 +2,7 @@
     //   drawTestSign(element, state)   the sign of a state, with its name for those who do not see it
     //   testStateText(state)           "Passed", "No result"
     //   testTimeText(result)           "12 ms", "from the cache", '' when nobody knows
+    //   testRunsText(result)           "2 of 3 runs failed", '' for a test that ran once
     //   testCountParts(sums)           [{ text, tone }] of the numbers that are not 0: "12 passed", "1 failed"
     //   testNodeName(node)             its name as one line
     //   openTest(node, options)        the line that failed, else the test itself. { keep, side } as for files
@@ -45,6 +46,13 @@
         return tr('codeStudio.testMs', '{{count}} ms', { count: ms > 0 && ms < 1 ? '< 1' : formatNumber(Math.round(ms)) });
     }
 
+    // For a test that ran several times in one run: go test -count, or two of the same name that the tool does not tell apart.
+    function testRunsText(result) {
+        if (!result || !(result.count > 1)) return '';
+        const count = formatNumber(result.count);
+        return result.bad ? tr('codeStudio.testRunsFailed', '{{failed}} of {{count}} runs failed', { failed: formatNumber(result.bad), count }) : tr('codeStudio.testRunsPassed', 'ran {{count}} times', { count });
+    }
+
     function testCountParts({ passed = 0, failed = 0, errors = 0, skipped = 0, none = 0, unknown = 0 }, { all = true } = {}) {
         const part = (count, tone, key, one, many) => (count ? [{ tone, text: countedText(key, [one, many, many], count) }] : []);
         return [
@@ -64,7 +72,7 @@
 
     function testNodeName(node, max = 400) {
         if (node.kind === 'project') return testOwnerLabel(node.owner);
-        return RUNS.cleanLabel(node.name, max) || tr('codeStudio.testNoName', 'without a name');
+        return shownName(node.name, max) || tr('codeStudio.testNoName', 'without a name');
     }
 
     // "Store › TestPut › empty": the groups and the test, without the project and the file.
@@ -138,11 +146,12 @@
 
     function canFixTests() { return aiState('agent').available; }
 
-    function failureText({ failure }) {
+    function failureText(result) {
+        const { failure } = result;
         if (!failure) return '';
         const compared = failure.labels ? testComparedSides(failure).map(({ label, text }) => `${label}: ${text}`) : [];
         const also = (failure.also || []).map(({ message, file, line }) => [message, file && `${file}${line ? ':' + line : ''}`].filter(Boolean).join('\n'));
-        return [failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
+        return [testRunsText(result), failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
     }
 
     // Aura gets everything the test has written, never a part of it that happens to be here already.

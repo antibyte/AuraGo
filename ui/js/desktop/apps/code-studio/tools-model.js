@@ -4,10 +4,10 @@
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioCommandNeeds);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioToolsModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, NEEDS => {
     'use strict';
 
     // The names GET /tools has, and what people call them.
@@ -28,12 +28,24 @@
         return Object.hasOwn(TOOLS, name) ? name : '';
     }
 
-    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. project.trouble: see packagesTrouble().
-    function missingPackages(project) {
-        if (!project) return '';
-        if (project.packages === 'missing') return 'node';
-        if (project.kinds.includes('python') && !project.environment && project.dependencies.length > 0) return 'python';
-        return project.trouble ? project.trouble.packages : '';
+    // Whether the packages of this kind are missing: 'node' or 'python'. Unknown is no. project.trouble: see packagesTrouble().
+    function lacksPackages(project, kind) {
+        if (!project) return false;
+        const isMissing = kind === 'node' ? project.packages === 'missing' : project.kinds.includes('python') && !project.environment && project.pythonDependencies.length > 0;
+        return isMissing || !!project.trouble && project.trouble.packages === kind;
+    }
+
+    // Which packages this command waits for in the project, '' when it can do without. A project can be several things at once.
+    function missingPackages(project, command) {
+        const kind = NEEDS.packagesOfCommand(command);
+        return kind && lacksPackages(project, kind) ? kind : '';
+    }
+
+    // The same after a command has not found this program. What make or a script calls is often one of the packages.
+    function packagesOfMissing(project, command, program) {
+        const kind = missingPackages(project, command);
+        if (kind || !program || toolOfProgram(program) || /^(?:gcc|g\+\+|cc|c\+\+|clang|ld|pkg-config|cmake)$/.test(program)) return kind;
+        return /^(?:make|(?:ba|z|da)?sh|\.\/\S+)(?:\s|$)/.test(String(command).trim()) ? ['node', 'python'].find(one => lacksPackages(project, one)) || '' : '';
     }
 
     // What the runs tell about the packages of a project and its files do not. A folder can be there although its installation
@@ -90,7 +102,7 @@
 
     // An environment with pytest alone would look as if the packages of the project were there.
     function pytestCommand(project) {
-        const first = missingPackages(project) === 'python' ? pythonCommand(project) : environmentCommand(project);
+        const first = lacksPackages(project, 'python') ? pythonCommand(project) : environmentCommand(project);
         return `${first} && ${project && project.environment || '.venv'}/bin/python -m pip install pytest`;
     }
 
@@ -171,5 +183,5 @@ chmod +x "$file"
         return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
     }
 
-    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, packagesTrouble, remedyFor };
+    return { TOOLS, RUST_SETUP, toolOfProgram, lacksPackages, missingPackages, packagesOfMissing, packagesTrouble, remedyFor };
 });

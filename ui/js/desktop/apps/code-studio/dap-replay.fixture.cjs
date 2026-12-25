@@ -39,7 +39,7 @@ const recordings = () => fs.readdirSync(FOLDER).filter(name => name.endsWith('.j
 function readPrograms(recording) {
     const programs = [];
     const owner = new Map(); // socket -> program
-    const text = fs.readFileSync(path.join(FOLDER, recording + '.jsonl'), 'utf8');
+    const text = fs.readFileSync(path.resolve(FOLDER, recording + '.jsonl'), 'utf8');
     for (const line of text.split('\n').filter(Boolean).slice(1).map(row => JSON.parse(row))) {
         if (line.open && !line.open.parent) {
             programs.push({ recording, index: programs.length, adapter: line.open.adapter, cwd: line.open.cwd, session: line.open.session, root: line.socket, lines: [] });

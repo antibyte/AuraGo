@@ -11,14 +11,19 @@ Each head comment names what the part offers to others. Models have no DOM and a
   split and size, the list with names and rows of other parts, commands, copy, paste and menus, links, search, rules without DOM.
 - `project-model.js`, `projects.js` - What a project is, read from names and manifests; the list of each workspace, when it is
   read again, and the name of the whole.
+- `server-limits.js`, `fingerprint.js`, `command-needs.js` - How much the server takes, in bytes; SHA-256; whether a command needs the
+  packages of its project or compiles first.
 - `run-entries.js`, `run-config.js`, `run-choice.js` - What a project or an open file can be started with; own entries in
   `.code-studio/run.json`; the choice in the deck.
+  A project that was just made is a pending choice (`holdRunChoice`) until its entry is found: whoever starts what is chosen asks
+  `whyNotStart()` and `pendingRunChoice()` first, or the former project starts.
 - `run-codes.js`, `run-model.js`, `run-words.js` - Sentences for every code of the server; what a run is and what can be done
-  about it (`runView`), names and quoting; the same as text.
+  about it (`runView`), names and quoting; the same as text. `run-target-model.js` - Which run Stop, Restart and F5 mean.
 - `run-stream-model.js`, `run-stream.js` - Offsets, close codes and pauses without a socket; the connections.
-- `runs.js` - The list of runs and the only caller of `/api/code-studio/runs`. `run-control.js` starts, stops and restarts;
-  `run-ask.js` asks before a start. `run-deck.js`, `run-menu.js` - The group in the deck and its menu. `run-screen.js`, `run-head.js` -
-  Rows and screens; the line above the output, more actions, the output in a tab.
+- `runs.js`, `lost-answer.js` - The list of runs and the only caller of `/api/code-studio/runs`; what an answer that never came
+  means. `run-control.js` starts, stops and restarts; `run-ask.js` asks before a start. `run-deck.js`, `run-menu.js` - The group in
+  the deck and its menu. `run-screen.js`, `run-head.js` - Rows and screens; the line above the output, more actions, the output in a
+  tab.
 - `run-start-model.js` - What is asked before a start, and what the dialog checks and writes. `run-config-file.js` reads and writes
   `run.json`, `run-dialog.js` is the dialog.
 - `run-crash-model.js`, `run-problems.js` - Problems from the output of a failed run. `run-notice.js` - The end of a run nobody saw.
@@ -28,10 +33,11 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `test-runners.js`, `test-script.js`, `test-scan.js` - Which tool runs the tests of a project and with which command; the script
   "test" of a `package.json`; the tests in source lines. `test-events.js`, `test-parse-*.js` - What a run says, as the same
   events for every tool. `test-helpers.js`, `test-helpers-python.js` - The programs that report from inside the tools.
-- `test-model.js` - Tests and results without DOM. `tests-find.js` finds the tests and keeps one book for each workspace,
-  `tests-start.js` starts them, `tests-run.js` reads the runs, `tests-rows.js` is what a test looks like and offers everywhere,
-  `tests-view.js` the view on the left, `tests-results.js` and `tests-page.js` the results below, `test-compare.js` where two
-  values differ, `tests-editor.js` rows, signs and words in the text.
+- `test-model.js`, `test-notices.js` - Tests and results, and what went wrong outside of them, without DOM. `tests-find.js` finds
+  the tests and keeps one book for each workspace, `tests-start.js` starts them, `tests-run.js` reads the runs, `tests-status.js`
+  says what there is to say about all, `tests-rows.js` is what a test looks like and offers everywhere, `tests-view.js` the view on
+  the left, `tests-results.js` and `tests-page.js` the results below, `test-compare.js` where two values differ, `tests-editor.js`
+  rows, signs and words in the text.
 - `port-model.js`, `ports.js`, `ports-view.js`, `port-open.js`, `port-preview.js`, `port-keyboard.js`, `port-info.js` - Every
   decision about ports without DOM; the list, when it is asked for, and the offer; the view; opening in the dock or a tab and the ways
   on after an error; the page in the preview; who has the keyboard beside it; what it cannot do and why.
@@ -48,58 +54,68 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 
 ### Runs
 
-- Everything a run button, F5 or a task starts is a run of the server (`startRun`), never a text in a shell and never
-  `POST /api/code-studio/exec`. It belongs to the workspace: closing, reloading, signing out, another workspace or a read-only
-  desktop end nothing, and every window of the workspace shows the same list.
-- `studioRuns()` holds what the server said last. It is asked again after the desktop event `code_studio_run` (`aurago:code-studio-run`),
-  when a workspace opens, when the page comes back and after own actions; nothing polls. When the server does not answer,
-  `viewOfRun` says that nobody knows, not that it runs. A run missing from a list that knows none of the old ones has ended
-  with AuraGo.
+- Everything a run button, F5 or a task starts is a run of the server (`startRun`), never a text in a shell and never `POST /exec`. It
+  belongs to the workspace: nothing that happens to a page or a login ends it, and every window shows the same list.
+- `studioRuns()` holds what the server said last. It is asked again after the desktop event `code_studio_run`, when a workspace opens,
+  when the page comes back, before each start and after own actions; nothing polls. Without an answer `viewOfRun` says that nobody
+  knows. A run missing from a list that knows none of the old ones has ended with AuraGo.
 - An answer that was asked for before a start does not know the new run. `takeRuns` keeps it (`asked`), or its end would be told
   to every part. Verify `TestCodeStudioLateRunListBrowser`.
 - `runView` decides words, tone and actions for every state and code. A code nobody knows gets an honest general sentence.
   Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
-- Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
-  `RUNS.shellQuote` for each word in a command. Reading a manifest never throws and never runs anything.
+- Text of programs, projects and servers is untrusted: `shownName` for names (hidden signs become points by the one rule of
+  `hidden-signs.js`, and equal labels get a number), `textContent` for everything, and `RUNS.shellQuote` for each word in a command.
+  Reading a manifest never throws and never runs anything.
 - The run saves through the tab queue first and stops after a failed save. Text typed while that goes on is no failed save: what was
-  there at F5 is started (`saveForRun`). A restart waits for the end of the old run; a run that cannot be stopped is not started twice.
-  The new run takes the row of the last ended one of its entry.
-- The row, the screen and the sign in the deck are there before the server answers, so that the program starts in the final
-  size. The size is sent only by the window that has the focus. The deck lies in the title bar, outside of `studioRoot()`.
+  there at F5 is started (`saveForRun`). A restart waits for the old run and for what is left of it (`RUNS.mayGoOn`, `holdForRest`):
+  nothing starts beside a rest without a click. The new run takes the row of the last ended one of its entry.
+- What the deck names is what Stop, Restart and Shift+F5 mean: everybody asks `meantRunsNow()`. A run that is being stopped keeps its
+  place, so a second click never reaches the next program. Verify `TestCodeStudioRunMeaningBrowser` and `run-target-model.test.cjs`.
+- A lost answer is no failure (`LOST.isLost`): the page looks into the list before it says anything, and sends `request`, the name of
+  one start, with which a server gives the same run again. Verify `TestCodeStudioRun{LostAnswer,Rest}Browser`.
+- Whatever the server counts in bytes is counted with `server-limits.js`; its test reads the numbers from the source of the server.
+- A run without a word for ten seconds says on its empty screen what it is busy with (`quietRunWords`), the tests in the line above
+  their list. Nothing moves for it.
+- Row, screen and the sign in the deck are there before the server answers, so that the program starts in the final size. Only the
+  window with the focus sends the size. The deck lies in the title bar, outside of `studioRoot()`.
 - A stream continues at the byte where it was (`from`). After 4401 and 4403 nothing connects by itself, after 1012 once; a refused
   upgrade ends in a look at the list. At most 8 streams are open; more than 4 MB waiting for the screen let the stream rest. What the
   server no longer has is said in the output.
-- What a program has written is told once for all windows with `filesChangedOnDisk()` when it ends (`projects.js`): the folder of a clone,
-  otherwise "many files". Only a test run tells nothing: it may start with every save.
+- What a program has written is told once for all windows with `filesChangedOnDisk()` when it ends (`projects.js`): the folder of a
+  clone, otherwise "many files". Only a test run tells nothing: it may start with every save.
 - An entry somebody has written into a project (`own` in `launchRun`) shows its command, folder and the names of its variables before
-  the first start and after every change of them. The browser remembers a SHA-256 of the three for each entry (`agreeToStart`).
-  Every way to a start goes through `launchRun`, so nothing can start an own entry past the question. The values of variables appear
-  only in the dialog.
-- A start ends at most one run of its entry: the one on the screen, else the newest. One that runs for ten minutes without a port is
+  the first start and after every change of them; the browser remembers a SHA-256 of the three (`agreeToStart`). Every way to a start
+  goes through `launchRun`, so nothing passes the question. The values of variables appear only in the dialog. They stand in `run.json`
+  like any other text of the project: the local history keeps it, and Aura may read it. The dialog says that no password belongs there.
+- A start ends at most one run of its entry (`runToReplace`). One that runs for ten minutes without a port is
   only ended after a question. `again: "parallel"` starts beside the others; `runName` numbers equal names.
 - `run.json` keeps what it does not know. `changeRunConfig` makes one change in the file as it is at that moment, writes it with the
   `sha` it was read with, and not at all when it cannot be read. Two versions of one entry are a question to the user. What goes
-  without saying is not written.
-- `run-notice.js` keeps what this tab has started in the session storage until its end was seen or told: a notification only for
-  runs of at least ten seconds, only from the window that started them and only while nobody looks; after a reload one message for
-  all. `setRunNotice(kind, fn)` words it for other kinds of runs. A stop at the debugger is told the same way, without the ten seconds:
-  only while nobody looks, with file and line and never with a value or the text of an error. `previewWish(run)` is `ask`, `open` or `never`; "open" is
+  without saying is not written. What was typed into the dialog stays (`runDrafts`) until it is saved or dropped with its button.
+- `run-notice.js` keeps what this tab has started until its end was seen or told: a notification only for runs of at least ten
+  seconds, from the window that started them and while nobody looks; after a reload one message for all. `setRunNotice(kind, fn)`
+  words it for other kinds of runs. A stop at the debugger is told the same way, without the ten seconds: only while nobody looks,
+  with file and line and never with a value or the text of an error. `previewWish(run)` is `ask`, `open` or `never`; "open" is
   carried out here, once for each start, with `openPort`.
-- Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away. Runs
-  of tests and clones make none. A line of output can have megabytes, because wrapped rows are joined: `run-crash-model.js` cuts it and
-  has no expression that tries a line in more than one way.
+- Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away; tests
+  and clones make none. A line can have megabytes: `run-crash-model.js` cuts it and tries no line in more than one way.
 - "Fix with Aura" hands `fixRun()` the command, the folder, the exit code and the output, and is not there while `aiState('agent')`
-  says no. Whoever needs the text of a run that has ended takes `wholeRunOutput(run)`: its end is known before it is drawn.
+  says no. `fixRun`, `fixTest` and the problems cover what looks like a password before anything leaves the page; the values of the
+  entry's own secret variables go along as `secrets`. Whoever needs the text of a run that has ended takes `wholeRunOutput(run)`: its end is known before it is drawn.
 - `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
-- Verify `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunNews,RunHelp,Projects,PreviewSources}Browser` and `node --test` for
-  `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
-  what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
+- Verify
+  `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunFormKeeps,RunNames,RunStatus,RunWaits,RunNews,RunHelp,Projects,PreviewSources}Browser`
+  and `node --test` for `run-*`, `project-model`, `tools-model`. The fixture is
+  `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says what a command does, `fail()` refuses the next
+  request. Its answers have to stay those of the server.
 
 ### Tools, publishing and the newer image
 
-- `showMissing(host, { tool, packages, project, then, close })` is the one place where something is installed. The command is there to be
-  read before it runs, and it runs as a task that can be seen. `then()` is called once, only by the bar whose button was pressed and
-  only while it is open; a failure, a stop, the cross and another workspace take the wish back.
+- `showMissing(host, { tool, packages, project, then, close })` is the one place where something is installed. The command is there
+  to be read before it runs, and it runs as a task that can be seen. `then()` is called once, only by the bar whose button was
+  pressed and only while it is open; a failure, a stop, the cross and another workspace take the wish back. Missing packages are a
+  matter of the command: `packagesOfMissing(project, command, program)`. "Start anyway" holds until the command or the project file
+  changes.
 - `remedyFor` has every command. In the local workspace none needs `sudo`, and for an SSH server only the packages of a project are
   installed: its package manager is not guessed. Node always runs `install`, never `npm ci`, which deletes what is there first. A
   Python environment is only made anew (`--clear`) after it has failed to start in a run of this project (`packagesTrouble`).
@@ -109,18 +125,20 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   most, `checkTools()` waits for that.
 - The question before publishing and the request take their permissions from one value, `publishPlan`. The name in the manifest is
   text of a stranger: one short line in its own element, never in the title. After `app_permissions_new` the user is asked again, at
-  most twice. An answer that was lost is looked up (`wasPublished`) before anything is sent again.
+  most twice, and so after `app_manifest_changed` when there was a question: the request names the `revision` of the manifest that was shown. An answer that was lost is looked up (`wasPublished`) before anything is sent again. Why an app is refused is said by
+  `reason` of the answer (area `app` of `run-codes.js`); without it the words of the server stand there as its own.
 - The container is renewed only after the question of `askToRenewWorkspace()`, and without `update_available` there is no button.
   `container-start.js` hands the job of every status answer to `noteRenewal()`. The event `container` has `{ back: true }` when the
   container is there again, perhaps another one, and `{ back: false }` while a renewal goes on.
-- Verify `TestCodeStudio{Publish,PublishTrouble,Missing,MissingWindows,Tools}Browser` and `node --test` for `publish-model`,
-  `tools-model`, `tools-list-model`, `container-update-model`, `container-start`.
+- Verify `TestCodeStudio{Publish,PublishTrouble,Missing,MissingWindows,MissingCommand,Tools}Browser` and `node --test` for
+  `publish-model`, `tools-model`, `tools-list-model`, `container-update-model`, `container-start`.
 
 ### Ports and their pages
 
 - The page of a port is a foreign program. `showPortFrame()` is the only place that makes a frame for one, with the rights of
-  `PORTS.frameSandbox(mode, url, origin)`: `allow-same-origin` only for `localhost` and `gateway` with an origin that is not AuraGo's,
-  never top navigation, an escaping pop-up or an `allow` attribute. `null` means no frame, never a frame with less. Each load makes a new frame.
+  `PORTS.frameSandbox(mode, url, origin)`: `allow-same-origin` only for `localhost` and `gateway` with an origin that is not
+  AuraGo's, never top navigation, an escaping pop-up or an `allow` attribute. `null` means no frame, never a frame with less. Each
+  load makes a new frame.
 - The address carries a key. It goes from the answer into `src` or into the tab and nowhere else: no message, title, clipboard,
   storage, console or thrown text. "Copy address" copies `localhost:<port>`.
 - The frame may not open dialogs (`allow-modals`), in no mode: `alert()` and `print()` of a page would stand in front of the whole
@@ -129,9 +147,9 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   error page, lead to one of our texts. Any other known code, such as one about the login, leads to a look at the list, at most
   every ten seconds, and the answer of the server decides. Nothing from a message is shown, a note is drawn once for each load, and
   after `PORT_MESSAGES_MAX` in a second nobody listens for the rest of it.
-- There is one limit for loads nobody has asked for, whatever their reason: `PORT_RELOADS_MAX` in a row, then a card with a button.
-  A page that stands for `PORT_STEADY_MS` or a new run starts the count anew. Only when the list of the server shows another process
-  does the page still come back after that, at most every ten seconds and under a cover with "Reload now": a watcher restarts at every save.
+- One limit counts all loads nobody has asked for: `PORT_RELOADS_MAX` in a row, then a card with a button. A page that stands for
+  `PORT_STEADY_MS` or a new run starts the count anew. After that only another process in the list of the server brings the page
+  back, at most every ten seconds and under a cover with "Reload now": a watcher restarts at every save.
 - The keyboard belongs to the user (`port-keyboard.js`). It stays in the page after a click into it, after Tab and after our own
   `focus()`. What the page takes itself goes back at once, to the place and the selection; the second time within a minute the page
   is taken away until somebody clicks "Show again". Give the keyboard back only after the `blur` event: inside it the document
@@ -142,8 +160,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   does not learn the address of AuraGo. A blocked tab is opened by the button of the notice; never advise allowing pop-ups.
 - `GET /ports` is asked only while a run is active or something shows ports, and never by a hidden page. `run-screen.js` tells
   `notePortsIn()` what a program prints, so that a named port is found at once.
-- A port is offered once for each entry in a tab of the browser, as one sentence in the status bar; its number stays there and at the run. Databases, ports of other programs and
-  high ports nobody has named are listed, not offered.
+- A port is offered once for each entry in a tab of the browser, as one sentence in the status bar; its number stays there and at
+  the run. Databases, ports of other programs and high ports nobody has named are listed, not offered.
 - A debugged program counts like a run (`debug-ports.js`): the server names it in `debug_session`, `portRuns()` has both. While it
   stands still the preview keeps the page and says why it waits, with "Continue" beside it. A time limit that ran out meanwhile
   (`page.outlasted`) is no error: it loads again when the program goes on. That counts as a load nobody has asked for, because a
@@ -151,7 +169,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - When its program ends, the page stays under a cover and loads by itself once another process answers; the same process loads
   nothing. The end of the login and a read-only desktop remove the frame, because the server ends the access with them. Leaving the
   workspace forgets the page.
-- The list belongs to the server. Add an error to `run-codes.js` and its way on to `portErrorInfo()`; the test of the model asks for both.
+- The list belongs to the server. Add an error to `run-codes.js` and its way on to `portErrorInfo()`; the test of the model asks for
+  both.
 - Verify `port-model.test.cjs` and `TestCodeStudio{Ports,PortKeyboard,PortLinks,PortErrors}Browser`, whose pages lie on a second origin
   (`ui/code_studio_ports_fixture_test.go`). A mouse that is controlled from outside goes straight into a frame; `lab.mouse()` tells
   the desktop what a real one would have told it.
@@ -162,8 +181,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   for unittest; Go and Rust say enough by themselves. The program travels in `CS_TEST_HELPER` (at most 32 KiB). It writes nothing
   into the project, ends with the exit code of the tool and leaves the flags of the user's own script as they are.
 - A line counts only with the key of its run. Whatever a test prints stays output and changes no result.
-- Nothing is made up. A test without an end has no result, whatever the exit code is; a run that did not come to its end says
-  `incomplete`; a value that was read from a text says `from: 'text'`.
+- Nothing is made up. A test without an end has no result, whatever the exit code is, and `testRunNote` says why; a run that did not
+  come to its end says `incomplete`; a value that was read from a text says `from: 'text'`.
 - `testCommand` runs just what was asked for. When a tool cannot, `context.asked` says what runs instead, or there is no command.
   `can` of a runner is what its tool really reports: change it only with a recording.
 - `testId` is the same in the scan, in a run of everything and in a run of one test. The scan leaves out what it is not sure of.
@@ -175,17 +194,16 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   the editor. Verify `node --test` for `test-*.test.cjs`, on Windows and in the image, which has pytest.
 - The book belongs to the workspace: all its windows show the same results, and one of them reads the stream. After a reload the
   last runs are read once more from the server; nothing is stored in the browser.
-- Green is only what has been reported as passed. Whatever was asked for and says nothing ends as "no result", and
-  `testRunNote` says why. What does not compile goes to the problems until the next run, a failed assertion does not.
+- Green is only what has been reported as passed, never a run whose tool ended with a failure. What does not compile goes to the
+  problems until a run has looked at the same package or file again (`test-notices.js`); a failed assertion does not.
 - Every start goes through `runTests(scope, { reveal, reason })`: one at a time for each project, everything is saved first, and
   `reason: 'save'` saves nothing, opens nothing, says nothing and takes no focus.
 - The page hears `tests` at most ten times a second (`showTests`). Rows stay where they are when results come in: a new row above
   the window moves the scroll position, never the text under the eyes. The tree does not follow the running test.
-- A place in the text is one of the file as it ran (`openTestTexts`): it moves with the lines, turns grey as soon as the text is
-  another one, and gets its colour back when the change is undone. The words behind a line are a decoration, never part of the text.
-- What programs, projects and servers say is text (`textContent`, `RUNS.cleanLabel`). No button is made from output.
+- A place in the text is one of the file as it ran (`openTestTexts`): it moves with the lines and is grey while the text is another
+  one. The words behind a line are a decoration, never part of the text. No button is made from output.
 - Test runs have no row among the terminals: `setRunPlace('test', …)` (`run-screen.js`) sends whoever wants to see one to the results.
-- Verify `TestCodeStudioTest{Run,RunEnds,Tree}Browser`.
+- Verify `TestCodeStudioTest{Run,RunEnds,Tree}Browser` and `TestCodeStudioTestsTellTheTruthBrowser`.
 
 ### New projects and clones
 
@@ -202,7 +220,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   once. `createProgress` takes the percent and the size from Git's lines; an unknown line only becomes the last line. Its row shows
   `git clone <address> <folder>` (`nameCloneRun`), not the script of the server.
 - Commands for a login or a host key come into the terminal with `prepareInTerminal` and wait for Enter, with the way back beside
-  them. There is no quick way past a changed host key.
+  them. For a changed host key that is first the look at the new one, and only then the command that removes the old one.
 - Nothing of a project or a clone starts by itself. The card shows the command, for a clone also that it comes from the repository, and
   goes with the first start. What was made while nobody looked comes in front only after "Open files".
 - Verify `TestCodeStudio{NewProject,Clone,StartPage}Browser`, `TestCodeStudioTemplate*`, `TestCodeStudioProjectNames*` and
@@ -214,9 +232,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   frame, only for a new size and never for a hidden or tiny screen. Closing a shell or the window sends `{"type":"end"}` before
   `close()`. A server text frame `{"type":"line"}` marks a shell without a screen (`session.lineMode`): nothing can be stopped
   there.
-- Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and
-  hide panes, so the screen stays. Session disposal removes the pane, socket handlers, data subscription and window
-  disposer. Closing the last terminal leaves no session. Verify
+- Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and hide panes.
+  Disposal removes the pane, socket handlers, data subscription and window disposer. Verify
   `TestDesktopCodeStudioPersistentTerminalDOMAndCleanup` and `TestCodeStudioTerminalSessionsBrowser`.
 - No program tells the terminal that it runs. `terminal-model.js` knows it from Enter and from the prompt that
   returns; `terminalIsBusy(session)` is the one question for leaving a workspace (close guard `terminal`), which ends the shells. Stop

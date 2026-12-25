@@ -9,8 +9,8 @@ const path = require('node:path');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const CLONE = pureModel('clone-model.js');
-const RUNS = pureModel('run-model.js', 'run-codes.js');
+const CLONE = pureModel('clone-model.js', 'hidden-signs.js', 'server-limits.js');
+const RUNS = pureModel('run-model.js', 'run-codes.js', 'hidden-signs.js');
 const CODES = pureModel('run-codes.js');
 const recorded = name => fs.readFileSync(path.join(__dirname, '../../../../testdata/code-studio-clone', name + '.txt'), 'utf8');
 const say = label => (label ? label.text.replace(/\{\{(\w+)\}\}/g, (_, name) => String(label.vars[name])) : '');
@@ -29,6 +29,11 @@ const BAD = {
         `https://glpat-${SECRET}@gitlab.com/a/b`, `https://${SECRET}0123456789@example.org/a`],
     clone_http_public: ['http://example.org/a', 'http://8.8.8.8/a', 'http://134744072/a', 'http://0x8080808/a', 'http://169.254.169.254/latest', 'http://lan.example.org/a', 'http://10.0.0.300/a']
 };
+
+test('an address may have 2048 bytes', () => {
+    const long = (letter, count) => CLONE.readAddress('https://example.org/' + letter.repeat(count)).code;
+    assert.deepEqual([long('a', 2028), long('a', 2029), long(String.fromCodePoint(0x5024), 676), long(String.fromCodePoint(0x5024), 677)], ['', 'clone_url_invalid', '', 'clone_url_invalid']);
+});
 
 test('the addresses of the server', () => {
     for (const [address, name] of Object.entries(GOOD)) {
@@ -130,7 +135,7 @@ test('an empty repository, a warning and foreign text', () => {
     assert.ok(steps([recorded('empty')]).view.empty);
     const { view } = steps(['\x1b[31mremote: Receiving objects:  99% (1/2)\x1b[m\n', 'remote: Welcome' + String.fromCodePoint(0x202e) + '\x07\n', 'warning: redirecting\nhalf']);
     assert.equal(view.step, 'connect'); // a server cannot say how far Git is here
-    assert.deepEqual(Array.from(view.lines), ['remote: Receiving objects:  99% (1/2)', 'remote: Welcome', 'warning: redirecting', 'half']);
+    assert.deepEqual(Array.from(view.lines), ['remote: Receiving objects:  99% (1/2)', 'remote: Welcome••', 'warning: redirecting', 'half']);
     const long = steps(['x'.repeat(100000), '\n', ...Array(30).fill('a line\n')]).view;
     assert.equal(long.lines.length, 20);
     // After a gap the rest of a line is no line.
@@ -147,7 +152,7 @@ test('every code of the server has a sentence, a place and a step', () => {
     assert.deepEqual(at('clone_auth_required', 'https://example.org/a/b'), ['address', 'sign-in', true, false]);
     assert.deepEqual(at('clone_auth_required', 'git@github.com:a/b'), ['address', 'use:https', false, false]);
     assert.deepEqual(at('clone_host_key_unknown', 'git@example.org:a/b'), ['address', 'host-key', true, false]);
-    assert.deepEqual(at('clone_host_key_changed', 'git@example.org:a/b'), ['address', '', false, false]);
+    assert.deepEqual(at('clone_host_key_changed', 'git@example.org:a/b'), ['address', 'host-key forget-key', true, false]);
     assert.deepEqual(at('clone_ssh_missing', 'git@github.com:a/b'), ['address', 'use:https', false, false]);
     assert.deepEqual(at('clone_ssh_missing', 'git@example.org:a/b'), ['address', '', false, false]);
     assert.deepEqual(at('clone_certificate', 'https://git.lan/a'), ['address', '', true, false]);
@@ -189,4 +194,6 @@ test('commands for the terminal', () => {
         "git config --get credential.helper || git config --global credential.helper 'cache --timeout=36000'; git ls-remote 'https://example.org/it'\"'\"'s' HEAD");
     assert.equal(CLONE.hostKeyCommand('git@github.com:a/b', RUNS.shellQuote), "ssh -T 'git@github.com'");
     assert.equal(CLONE.hostKeyCommand('ssh://git@example.org:2222/a', RUNS.shellQuote), "ssh -T -p 2222 'git@example.org'");
+    assert.deepEqual(['git@github.com:a/b', 'ssh://git@example.org:2222/a', 'ssh://git@example.org:22/a'].map(address => CLONE.forgetKeyCommand(address, RUNS.shellQuote)),
+        ["ssh-keygen -R 'github.com'", "ssh-keygen -R '[example.org]:2222'", "ssh-keygen -R 'example.org'"]);
 });

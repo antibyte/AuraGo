@@ -130,6 +130,13 @@ test('more than was asked for is always said', () => {
     // Too many names for one command: whole files, then everything.
     const many = Array.from({ length: 4000 }, (_, at) => one('a.test.js', `a rather long name of a test with the number ${at}`));
     assert.deepEqual([command(files, { tests: many, known: many }).asked, command(files, { tests: many, known: many }).text], ['file', `${NODE} 'a.test.js'`]);
+    // The server counts bytes, and a character of another script has three of them.
+    const abroad = Array.from({ length: 900 }, (_, at) => one('a.test.js', String.fromCodePoint(0x5024, 0x6bb5, 0x304c, 0x6b63, 0x3057, 0x304f, 0x8a08, 0x7b97, 0x3055, 0x308c, 0x308b).repeat(4) + at));
+    const named = command(files, { tests: abroad.slice(0, 500), known: abroad });
+    assert.ok(named.asked !== 'file' && named.text.length > 10000 && Buffer.byteLength(named.text) < 100 << 10);
+    const all900 = `${named.text} ${command(files, { tests: abroad.slice(500), known: abroad }).text}`;
+    assert.ok(all900.length < 100 << 10 && Buffer.byteLength(all900) > 100 << 10, 'short in characters only');
+    assert.deepEqual([command(files, { tests: abroad, known: abroad }).asked, command(files, { tests: abroad, known: abroad }).text], ['file', `${NODE} 'a.test.js'`]);
     const wide = Array.from({ length: 5000 }, (_, at) => `tests/a_rather_long_name_of_a_file_${at}.test.js`);
     const all = command({ 'package.json': { scripts: { test: 'node --test' } }, ...Object.fromEntries(wide.map(file => [file, ''])) }, { tests: wide.map(file => one(file, 'adds')) });
     assert.deepEqual([all.asked, all.text], ['all', NODE]);
@@ -190,7 +197,7 @@ test('each run has a key of its own, and is found again by its entry', () => {
 // The most that any of them could do is to make an empty file with the name "made" in an empty folder.
 const HOSTILE = [
     "it's", '"quoted"', '$(touch made)', '`touch made`', '; touch made', "'; touch made; '", '"; touch made; "', '&& touch made', '| tee made', '> made', '$HOME', '${PATH}', '\\', 'a\\b', "\\'", '[x]', '(y)', 'a.b*c+?',
-    '-dash', '--help', '--', 'grüße', '\u{1f6f0}', 'a/b', '/', '100%s', '!!', '*', '~', '{a,b}', '^start$', 'a|b', '#', 'a #b', 'line\nbreak', 'line\n; touch made', 'tab\there', 'cr\rhere', ' a ', '$', '$1', '$&'
+    '-dash', '--help', '--', '@options', 'grüße', '\u{1f6f0}', 'a/b', '/', '100%s', '!!', '*', '~', '{a,b}', '^start$', 'a|b', '#', 'a #b', 'line\nbreak', 'line\n; touch made', 'tab\there', 'cr\rhere', ' a ', '$', '$1', '$&'
 ];
 
 // The command comes in a file: on the way to the sh of Git for Windows an argument loses signs. env: more variables.
@@ -229,7 +236,7 @@ test('a shell passes every name on as it is and runs nothing else', needsShell, 
         for (const [tool, option] of [['node', '--test-name-pattern='], ['vitest', '--testNamePattern='], ['jest', '--testNamePattern=']]) {
             const files = { 'package.json': { scripts: { test: tool === 'node' ? 'node --test' : tool } }, [file]: '', 'other.test.js': '' };
             check(command(files, { tests: [one(file, name)], known }), words => {
-                assert.equal(words.at(-1), file.startsWith('-') ? './' + file : file, `${tool}: the path`);
+                assert.equal(words.at(-1), /^[-@]/.test(file) ? './' + file : file, `${tool}: the path`);
                 const pattern = new RegExp(words.find(word => word.startsWith(option)).slice(option.length));
                 assert.deepEqual(HOSTILE.filter(other => pattern.test(other)), [name], `${tool}: ${name}`);
                 assert.ok(!pattern.test('x' + name) && !pattern.test(name + 'x'), `${tool}: ${name}`);

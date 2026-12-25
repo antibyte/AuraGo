@@ -5,15 +5,17 @@
     //   bar     right of the number, in front of the folding signs: changes
     //
     //   registerGutterSign('breakpoint', { lane: 'signs', order: 10,          a line shows the sign with the lowest order
-    //       sign: (mark, tab) => ({ tone, icon, title, kind }) or null,       without it a dot (or bar) in the tone of the mark
+    //       sign: (mark, tab) => ({ tone, icon, text, title, kind }) or null, without it a dot (or bar) in the tone of the mark
     //       press({ tab, view, line, mark, event }) { ... },                  a click; mark is null on a line without a sign
-    //       menu({ tab, view, line, mark, event }) { ... },                   the right button
+    //       menu({ tab, view, line, mark, event }) { ... },                   the right button, or a long press
     //       offer: tab => 'Set a breakpoint' });                              for empty lines: title of the pale sign at the pointer
     //
     // Everything a sign shows is in its mark: setEditorMarks() with a changed mark draws it again. Looks are in
     // code-studio-marks.css: .cs-gutter-sign[data-sign="breakpoint"][data-kind="log"], data-edited, data-edge="first last".
 
     const gutterSignTable = new Map();
+    const GUTTER_PRESS_MS = 600; // Android sends its own 'contextmenu' before that, other touch screens send none.
+    const GUTTER_PRESS_MOVE = 10;
 
     function registerGutterSign(source, definition) {
         return registerExtensionPoint(gutterSignTable, 'gutter sign', source, { lane: 'signs', order: 100, ...definition, source }, []);
@@ -32,7 +34,7 @@
         }
 
         toDOM() {
-            const { source, tone, icon, title, kind, edited, edge } = this.shown;
+            const { source, tone, icon, text, title, kind, edited, edge } = this.shown;
             const element = document.createElement('span');
             element.className = 'cs-gutter-sign';
             Object.assign(element.dataset, { sign: source, edge });
@@ -41,6 +43,7 @@
             if (edited) element.dataset.edited = '';
             if (title) element.title = title;
             if (icon) element.innerHTML = csIcon(icon, 14);
+            if (text) element.textContent = text;
             return element;
         }
     });
@@ -79,6 +82,12 @@
             delete element.dataset.offer;
             element.removeAttribute('title');
         };
+        const openSignMenu = answer('menu');
+        let press = null; // { x, y, timer, opened } of the finger that is down
+        const release = () => {
+            if (press) clearTimeout(press.timer);
+            press = null;
+        };
         return cm.gutter({
             class: `cs-gutter-lane cs-gutter-${lane}`,
             renderEmptyElements: entries.some(entry => entry.offer),
@@ -88,7 +97,7 @@
                 if (!found) return null;
                 const { entry, mark, look } = found;
                 const edge = [line === mark.line ? 'first' : '', line === mark.toLine ? 'last' : ''].filter(Boolean).join(' ');
-                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
+                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, text: look.text, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
             },
             lineMarkerChange: update => entries.some(({ source }) => editorMarks(update.startState, source) !== editorMarks(update.state, source)),
             domEventHandlers: {
@@ -97,7 +106,31 @@
                     return true;
                 },
                 click: answer('press'),
-                contextmenu: answer('menu'),
+                contextmenu: bind((view, block, event) => {
+                    if (press) Object.assign(press, { opened: true, timer: clearTimeout(press.timer) });
+                    return openSignMenu(view, block, event);
+                }),
+                touchstart(_view, _block, { touches, target }) {
+                    release();
+                    if (touches.length !== 1) return false;
+                    const { clientX, clientY } = touches[0];
+                    press = { x: clientX, y: clientY, opened: false };
+                    press.timer = setTimeout(() => target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })), GUTTER_PRESS_MS);
+                    return false;
+                },
+                touchmove(_view, _block, { touches }) {
+                    if (press && !press.opened && Math.hypot(touches[0].clientX - press.x, touches[0].clientY - press.y) > GUTTER_PRESS_MOVE) release();
+                    return false;
+                },
+                touchend() {
+                    const { opened } = press || {};
+                    release();
+                    return !!opened; // No click behind it.
+                },
+                touchcancel() {
+                    release();
+                    return false;
+                },
                 mouseover: bind((_view, _block, event) => {
                     const element = elementAt(event);
                     if (!element || element.classList.contains('has-sign') || element.dataset.offer) return false;

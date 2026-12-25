@@ -5,7 +5,8 @@
     //   the workspace comes back
     // A run that was stopped by hand is no news. A program that stops at the debugger is some as well: only file and line, never a
     // value or the text of an error. For the other parts:
-    //   setRunNotice(kind, fn)     fn(run) => { title, message } for the notification of runs of this kind, such as "12 passed"
+    //   setRunNotice(kind, fn)     fn(run) => { title, message, state } for the notification of runs of this kind, such as "12 passed",
+    //                              or a promise of it. state: 'done', 'failed' or 'ended' where the exit code does not say it all
     //   runIsNews(id)              it has failed and nobody has looked at it: the red dot in the deck
     //   lookedAtRun()              the run on the screen is seen now
     //   previewWish(run)           'ask', 'open' or 'never': what its entry says about the page of the program
@@ -75,9 +76,15 @@
         renderDeckState();
     });
 
-    function notifyRunEnd(run) {
-        const own = runNotices.has(run.kind) ? callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
-        const { state: how } = viewOfRun(run);
+    async function notifyRunEnd(run) {
+        const instance = state;
+        if (typeof instance.context.notify !== 'function') return;
+        const own = runNotices.has(run.kind) ? await callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
+        if (isLiveInstance(instance)) runWithInstance(instance, () => showRunEnd(run, own));
+    }
+
+    function showRunEnd(run, own) {
+        const how = own && own.state || viewOfRun(run).state;
         const name = runName(run);
         const title = own ? own.title : how === 'done' ? tr('codeStudio.runNoticeDone', '{{name}} is finished', { name })
             : how === 'failed' ? tr('codeStudio.runNoticeFailed', '{{name}} has failed', { name }) : tr('codeStudio.runNoticeEnded', '{{name}} is no longer running', { name });

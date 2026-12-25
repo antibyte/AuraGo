@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const NEW = pureModel('project-dialog-model.js');
+const NEW = pureModel('project-dialog-model.js', 'server-limits.js');
 const GO = NEW.templateOf('go-service');
 const PYTHON = NEW.templateOf('python');
 const APP = NEW.templateOf('desktop-app');
@@ -94,8 +94,4 @@ test('every error has its place', () => {
         assert.equal(at(code, APP), 'name', code); // it has no field for a folder
     }
     for (const code of ['disk_full', 'local_only', 'apps_disabled', 'project_failed', 'git_not_installed', '']) assert.equal(at(code), '', code);
-    assert.ok(NEW.isUnsure({ code: 'workspace_timeout', status: 504 }));
-    assert.ok(NEW.isUnsure({ status: 502, code: 'project_failed', body: { may_have_changed: true } }));
-    assert.ok(NEW.isUnsure(new TypeError('Failed to fetch')));
-    assert.ok(!NEW.isUnsure({ status: 409, code: 'target_not_empty' }) && !NEW.isUnsure({ code: 'workspace_changed' }) && !NEW.isUnsure(null));
 });

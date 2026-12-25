@@ -43,4 +43,5 @@ test('a start that was refused', () => {
     assert.equal(say(U.renewalRefused({ status: 403, code: 'desktop_readonly' })), 'updateState_failed updateError_desktop_readonly danger');
     assert.equal(say(U.renewalRefused({ status: 503, code: 'docker_disabled' })), 'updateState_failed updateError_docker_disabled danger');
     assert.equal(say(U.renewalRefused({ status: 500 })), 'updateState_failed danger');
+    assert.equal(say(U.renewalRefused({ code: 'renew_unknown' })), 'renewBegunUnknown renewUnknownWhy warning');
 });

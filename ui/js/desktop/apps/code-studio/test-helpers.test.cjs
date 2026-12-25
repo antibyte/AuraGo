@@ -45,6 +45,7 @@ function projectOf(t, files) {
         }
     };
 }
+const sums = ({ events }) => events.filter(({ type }) => type === 'sum').map(({ failed }) => failed);
 const nodeTest = more => ['--test', '--test-reporter=' + H.testHelper('node', KEY), '--test-reporter-destination=stdout', ...more];
 
 test('each program fits into the environment, and the key is the only thing that changes', () => {
@@ -72,6 +73,7 @@ test('node --test: results, output and the exit code of Node', t => {
     const { file, line, failure } = named(all, 'fails');
     assert.deepEqual([file, line, failure.line, failure.expected, failure.actual], ['test/a.test.js', 4, 6, '2', '1']);
     assert.deepEqual(named(all, 'inside').path, ['group']);
+    assert.deepEqual(sums(all), [1], 'so many failures the list has to show');
     assert.equal(project.run(process.execPath, nodeTest(['test/b.test.mjs']), 'node').status, 0);
     project.nothingLeft();
 });
@@ -134,6 +136,27 @@ test('the exit code is that of the tool, and a tool that dies is not finished', 
     project.nothingLeft();
 });
 
+// What jest tells its reporters about a test with jest.retryTimes(), and about one that fails to the end.
+const RETRIES = `const Reporter = require(process.argv.find(arg => arg.startsWith('--reporters=') && arg.endsWith('.cjs')).slice(12));
+const reporter = new Reporter({});
+const file = { path: process.cwd() + '/a.test.js' };
+const said = (title, status, invocations) => ({ ancestorTitles: [], title, status, invocations, duration: 1, failureMessages: status === 'failed' ? ['Error: no'] : [] });
+const all = [said('again', 'failed', 1), said('again', 'passed', 2), said('never', 'failed', 1), said('never', 'failed', 2)];
+all.forEach(one => reporter.onTestCaseResult(file, one));
+reporter.onTestFileResult(file, { testFilePath: file.path, testResults: [all[1], all[3]] });
+reporter.onRunComplete();
+process.exit(1);
+`;
+
+test('a test that jest tried again is one test, and its last try is the answer', t => {
+    const project = projectOf(t, { 'a.test.js': '', 'tools/jest.cjs': RETRIES });
+    const all = project.run(process.execPath, ['-e', H.testHelper('js', KEY), process.execPath, 'tools/jest.cjs'], 'js');
+    const ends = all.events.filter(({ type }) => type === 'end').map(({ name, state, again = false }) => [name, state, again]);
+    assert.deepEqual(ends, [['again', 'failed', false], ['again', 'passed', true], ['never', 'failed', false], ['never', 'failed', true]]);
+    assert.deepEqual([all.status, sums(all), all.notices], [1, [1], []]);
+    project.nothingLeft();
+});
+
 test('a tool that is not there says so', t => {
     const project = projectOf(t, { 'a.test.js': '' });
     const { status, notices, stderr } = project.run(process.execPath, ['-e', H.testHelper('js', KEY), 'no-such-tool', 'run'], 'js');
@@ -154,6 +177,7 @@ test('unittest: results, one test alone, and the exit code of Python', { skip: !
     assert.deepEqual([all.status, count(all.tests), all.notices], [1, { passed: 1, failed: 1, skipped: 1 }, []]);
     const { file, line, path: groups, failure } = named(all, 'test_fails');
     assert.deepEqual([file, line, groups, failure.line, failure.expected, failure.actual], ['tests/test_a.py', 8, ['Notes'], 10, '2', '1']);
+    assert.deepEqual(sums(all), [1]);
     const one = project.run(python, ['-c', helper, 'tests/test_a.py::Notes::test_adds'], 'unittest');
     assert.deepEqual([one.status, one.tests.map(({ name }) => name)], [0, ['test_adds']]);
     project.nothingLeft();

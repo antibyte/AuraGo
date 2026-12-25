@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: serveren sendte en ugyldig ændring",
   "codeStudio.lspFailStale": "{{path}}: ændret, mens sprogserveren arbejdede",
   "codeStudio.lspFailEdits": "{{path}}: serveren sendte overlappende ændringer eller ændringer uden for filen",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: ikke-gemte ændringer i en skjult fane; gem den, og prøv igen",
   "codeStudio.previewTitle": "Forhåndsvisning",
   "codeStudio.previewOpenTab": "Forhåndsvisning: Åbn i browserfane",
   "codeStudio.previewOpenMenu": "Åbn forhåndsvisning",

@@ -146,15 +146,17 @@
         }
 
         // The answer of a test. Something that a test has started can print the same lines: then "FAILED" is the one that counts.
-        function readResult(full, word, reason, tell) {
+        function readResult(full, word, reason, tell, isRight = false) {
             const before = program.results.get(full);
             if (before === word || before === 'FAILED') return;
             if (before) program.counts[before] -= 1;
             else tests += 1;
+            // Another program can have a test of the same name: that is not this one.
+            const again = !!before || isRight;
             program.results.set(full, word);
             program.counts[word] += 1;
             const state = { ok: 'passed', FAILED: 'failed', ignored: 'skipped' }[word];
-            tell({ type: 'end', ...identOf(full), state, ms: null, reason, failure: { message: '', from: 'text' } });
+            tell({ type: 'end', ...identOf(full), state, ms: null, reason, again, failure: { message: '', from: 'text' } });
         }
 
         // What a failed test has printed and why it failed.
@@ -168,7 +170,7 @@
             if (program.isDoc) Object.assign(failure, { file: '', line: 0 });
             else failure.file = fileFrom(failure.file, folder, dir);
             if (text.trim()) tell({ type: 'output', ...ident, text });
-            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure });
+            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure, again: true });
         }
 
         // The list of the failed tests at the end has the last word. Without it nobody could tell what a test has printed from
@@ -185,7 +187,7 @@
                 const right = names.has(full) ? 'FAILED' : word === 'ignored' ? word : 'ok';
                 if (word !== right) {
                     results.delete(full);
-                    readResult(full, right, undefined, tell);
+                    readResult(full, right, undefined, tell, word !== undefined);
                 }
                 if (right === 'FAILED' && reasons.has(full)) {
                     program.block = { full, text: reasons.get(full) };
@@ -214,6 +216,7 @@
             if (sum && sum.slice(1).reduce((all, number) => all + Number(number), 0) === program.wanted && (!block || [counts.ok, counts.FAILED, counts.ignored].join() === sum.slice(1, 4).join())) {
                 endBlock(tell);
                 settle(Number(sum[2]), tell);
+                if (Number(sum[2])) tell({ type: 'sum', failed: Number(sum[2]) });
                 end(tell);
                 return;
             }

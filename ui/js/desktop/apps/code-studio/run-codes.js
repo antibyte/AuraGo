@@ -55,7 +55,28 @@
             git_not_installed: 'Git is not installed in this workspace.',
             workspace_timeout: 'The workspace took too long. Look whether the folder is there before you try again.',
             workspace_unavailable: 'The workspace did not answer.',
-            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
+            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.',
+            app_manifest_changed: 'manifest.json has changed in the meantime. Try it again.'
+        },
+        // The reason that comes with app_invalid: what the author of a desktop app has to put right.
+        app: {
+            manifest_missing: 'The app needs a file manifest.json.',
+            manifest_unusual: 'manifest.json must be a normal file.',
+            manifest_large: 'manifest.json is larger than {{size}} KB.',
+            manifest_json: 'manifest.json is not valid JSON.',
+            id_invalid: 'The id in manifest.json needs 2 to 64 lowercase letters, digits, hyphens or underscores.',
+            id_differs: 'The id in manifest.json must be the name of the folder: {{name}}.',
+            name_missing: 'manifest.json has no name for the app.',
+            permission_unknown: 'manifest.json asks for a permission that does not exist: {{name}}.',
+            icon_unknown: 'The icon in manifest.json does not exist.',
+            runtime_unknown: 'The runtime in manifest.json must be {{name}}.',
+            entry_outside: 'The entry in manifest.json must be a file in the folder of the app.',
+            entry_missing: 'The start page {{name}} does not exist or is empty.',
+            folder_missing: 'There is no folder Apps/{{name}} on the desktop.',
+            folder_full: 'The folder of the app has more than {{count}} entries. Move what does not belong to the app to another place.',
+            app_large: 'The app has more than {{count}} files or {{size}} MB.',
+            file_large: '{{name}} is larger than {{size}} MB.',
+            app_changed: 'The app was changed while it was being read. Publish it again.'
         },
         clone: {
             clone_url_invalid: 'Use an https or ssh address, or user@host:path.',
@@ -120,5 +141,14 @@
         return found ? { key: `codeStudio.${found}Error_${name}`, text: TEXTS[found][name], vars } : null;
     }
 
-    return { AREAS, codeLabel, codesOf: area => Object.keys(TEXTS[area]) };
+    // The same for a reason that comes with facts: { reason, name, count, size }. null too when a fact is missing that the sentence
+    // needs.
+    function reasonLabel(body, area) {
+        const { reason, name = '', count = 0, size = 0 } = body || {};
+        const vars = { name: String(name), count: Number(count) || 0, size: Number(size) || 0 };
+        const found = codeLabel(reason, area, vars);
+        return found && Array.from(found.text.matchAll(/\{\{(\w+)\}\}/g)).every(([, needed]) => vars[needed]) ? found : null;
+    }
+
+    return { AREAS, codeLabel, reasonLabel, codesOf: area => Object.keys(TEXTS[area]) };
 });

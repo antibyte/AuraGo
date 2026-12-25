@@ -38,11 +38,15 @@
         const instance = state;
         const ask = requestsOf(instance);
         const until = Date.now() + PORT_PATIENCE_MS;
+        let lost = false;
         for (;;) {
             try {
                 return readPortPage(await ask(() => api(`${PORTS_PATH}/${port}/open`, { method: 'POST', body: JSON.stringify({ path }) })));
             } catch (err) {
-                if (err.code !== 'port_not_listening' || Date.now() > until || !wanted() || !runWithInstance(instance, portMayCome)) throw err;
+                // Asked once more nothing is opened twice: every answer is only an address, and one that nobody uses runs out.
+                const isLate = err.code === 'port_not_listening' && runWithInstance(instance, portMayCome);
+                if (LOST.isLost(err) && !lost) lost = true;
+                else if (!isLate || Date.now() > until || !wanted()) throw err;
             }
             waits();
             await new Promise(done => setTimeout(done, PORT_PATIENCE_STEP_MS));

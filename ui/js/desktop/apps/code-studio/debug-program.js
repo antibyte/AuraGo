@@ -8,7 +8,8 @@
     //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
     //                        start; also as a promise. For every restart, and for the first start when launch is not given
     //     stopAt             { path, line } or { name } of a function: stops there once
-    //     It is 'preparing' until the breakpoints are known: nothing runs past one because the browser was slow to read them.
+    //     It is 'preparing' until the breakpoints are known, and their lines in files that are not open: nothing runs past one
+    //     because the browser was slow to read them.
     //   debugEndText(end), debugNoticeText(code), debugActionText(id)     the words for debug-ends.js, '' when there are none
     //
     //   program   { id, label, adapter, cwd, entryKey, state, note, pausing, stepping, stopped, stops, sessions, focus, can, startedAt, endedAt, exitCode, end }
@@ -30,6 +31,7 @@
     //     completions(text, column, frame) setVariable(item, text) jump(path, line)
     //     source(frame)         { content, path }: a file outside of the workspace, or text that only the adapter has
     //     breakpoint(id)        { state, line, message } or null, see dap-breakpoints.js; also after the end
+    //     sendBreakpoints()     tells the debugger at once what is different. After a change of the store that happens by itself
     //     onOutput(fn) -> off   fn(item) for every output, see outputOf() in dap-items.js. Not on the bus: there are too many
     //
     //   emit('debug-state', { program, change })     state, stop, resume, focus, threads, breakpoints, values, end
@@ -100,8 +102,10 @@
         desk.entries = [...desk.entries.filter(other => !DAP.isOver(other.machine)), entry];
         desk.chosen = id;
         rememberDebugOpen(true);
-        if (debugStore().known) tellDebugEntry(desk, entry, { type: 'start' });
-        else debugStoreIsRead().then(() => beginLateDebug(desk, entry));
+        const wait = debugStore().known ? breakpointsAreReady(adapter)
+            : debugStoreIsRead().then(() => (desk.entries.includes(entry) ? runWithInstance(desk.instance, () => breakpointsAreReady(adapter)) : null));
+        if (wait) wait.then(() => beginLateDebug(desk, entry));
+        else tellDebugEntry(desk, entry, { type: 'start' });
         return entry.program;
     }
 
@@ -179,6 +183,7 @@
             } catch (err) {
                 if (!(err && err.name === 'AbortError') && isLiveInstance(desk.instance)) runWithInstance(desk.instance, () => showOperationError(err));
             }
+            if (plan && isLiveInstance(desk.instance)) await runWithInstance(desk.instance, () => breakpointsAreReady(entry.machine.adapter));
             if (!isLiveInstance(desk.instance)) return;
             const wanted = runWithInstance(desk.instance, () => adapterBreakpoints(entry.machine.adapter));
             tellDebugEntry(desk, entry, { type: 'respawned', turn, plan: plan ? { ...plan, wanted } : null });
@@ -221,7 +226,7 @@
         const now = debugNow();
         if (now >= desk.resend) {
             desk.resend = Infinity;
-            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter) }));
+            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter, entry.program) }));
         }
         desk.entries.forEach(entry => {
             if (now >= entry.oftenAt) flushDebugOften(entry);
@@ -254,10 +259,12 @@
         const program = {
             id, adapter,
             resume: () => does('resume'), pause: () => does('pause'), step: kind => does('step', { kind }), stop: () => does('stop'),
+            // Without another launch it starts again with what the disk has now. With one, `respawned` brings the breakpoints.
             restart() {
-                does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
+                if (!entry.respawn) does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
                 does('restart');
             },
+            sendBreakpoints: () => does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter, program)) }),
             select: wanted => does('select', wanted),
             threads: session => ask('threads', undefined, { session, level: 'stack', urgency: 4 }),
             stack: (thread, { start = 0, count = 20, session } = {}) => ask('stackTrace', { threadId: thread, startFrame: start, levels: count }, { session, level: 'stack', urgency: 1 }),

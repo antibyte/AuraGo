@@ -141,6 +141,7 @@
         const asked = result && result.run.isOver ? testAskedText(result.run) : '';
         drawResultBody(page, ['test', node.key, resultId(result), stands === 'none', output.text.length, asked].join('|'), () => [
             asked && resultLine(asked),
+            testRunsText(result) && resultLine(testRunsText(result) + '.', result.bad ? 'danger' : null),
             stands === 'none' && resultLine(result && result.state !== 'none' ? tr('codeStudio.testBelowNone', 'A test in it has no result.') : tr('codeStudio.testNoEnd', 'The test did not come to its end, so nobody knows how it would have ended.'), 'warning'),
             result && result.state === 'skipped' && result.reason && resultLine(tr('codeStudio.testSkipReason', 'Reason: {{reason}}', { reason: RUNS.cleanLabel(result.reason, 2000) })),
             hasFailed && !failure && resultLine(node.children.length ? tr('codeStudio.testBelowFailed', 'A test in it has failed.') : tr('codeStudio.testNoMessage', 'The tool gave no reason. The output can say more.')),
@@ -228,10 +229,10 @@
         const { run: record, path, line, text, code } = notice;
         const place = path ? { path: projectPath('', path), line: line || 1 } : null;
         const problem = place && code !== 'tool_missing' ? { file: place.path, line: place.line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS } : null;
-        const canFix = aiState(problem ? 'edit' : 'agent').available && code !== 'tool_missing';
+        const canFix = aiState(problem ? 'edit' : 'agent').available && !['tool_missing', 'output_missing'].includes(code);
         page.host.classList.toggle('is-old', testsAreRunning());
         drawResultHead(page, {
-            sign: record.isSoft ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
+            sign: TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
             actions: [
                 place && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTestPlace(place) },
                 testAgainAction(() => { repeatTests(record); }),
@@ -243,6 +244,7 @@
             if (code === 'tool_missing') page.cleanUp = showMissing(tool, { tool: notice.tool || '', project: ownerProjectOf(record), close: false, then: () => { repeatTests(record); } });
             return [
                 code === 'tool_missing' && tool,
+                testDoubtText(notice) && resultLine(testDoubtText(notice)),
                 text && resultPart('pre', 'cs-result-message', text),
                 (!text || !path) && record.text && titledOutput(shownOutput(record.text))
             ];
@@ -258,7 +260,7 @@
         if (!isLiveInstance(instance)) return false;
         return runWithInstance(instance, () => {
             const run = testRunOf(record);
-            if (isRead && run) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
+            if (isRead && run && !record.hasGap) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -274,7 +276,7 @@
         const isWhole = !!root && root.owner.whole;
         const view = run ? viewOfRun(run) : null;
         const ended = view && !RUNS.isActive(run);
-        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && notice.code === 'run_error');
+        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && ['run_error', 'sum_differs'].includes(notice.code));
         page.host.classList.remove('is-old');
         drawResultHead(page, {
             sign: testRunState(record), title: record.name, time: ended ? runText(RUNS.duration(RUNS.lasted(run, runsNow()))) : '',

@@ -54,11 +54,14 @@
         };
     }
 
-    // Stop is there while something runs, before the others, so that they keep their place. A run on the screen has its own.
+    // Stop is there while something runs in the shell on the screen, before the others, so that they keep their place. A run on
+    // the screen has its own, and one that is not there is stopped where its name stands.
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
+        const shell = activeTerminalItem() ? null : activeTerminalSession();
+        const busyShell = canWrite() && shell && terminalIsBusy(shell) ? shell : null;
         return [
-            somethingCanStop() && !RUNS.isActive(shownRun()) && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
+            busyShell && { id: 'stop', icon: 'stop', title: tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: terminalName(busyShell) }), run: () => stopTerminalRun(busyShell) },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
@@ -301,8 +304,7 @@
         syncTerminalRun();
     }
 
-    function stopTerminalRun() {
-        const session = state && state.runSession;
+    function stopTerminalRun(session = state && state.runSession) {
         if (!session) return;
         if (session.waiting.length) {
             session.waiting = [];
@@ -330,14 +332,22 @@
         syncTerminalRun();
         emit('run-start', { session, command: session.activity.command });
         clearTimeout(session.runTimer);
-        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) renderTerminal(); }), TERMINAL_SHOW_RUN_MS);
+        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) drawTerminalRun(); }), TERMINAL_SHOW_RUN_MS);
     }
 
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        renderTerminal();
+        drawTerminalRun();
     }
+
+    function drawTerminalRun() {
+        renderTerminal();
+        renderDeckState();
+    }
+
+    // Long enough to be worth a button in the deck.
+    function shellRunLasts(session) { return !!session && terminalIsBusy(session) && performance.now() - (session.startedAt || Infinity) >= TERMINAL_SHOW_RUN_MS; }
 
     // The screen draws later than the data comes in, so the prompt is looked for when it has drawn and nothing follows.
     function terminalOutput(session, data) {

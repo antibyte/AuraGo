@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: server poslal neplatnou změnu",
   "codeStudio.lspFailStale": "{{path}}: změněno, zatímco jazykový server pracoval",
   "codeStudio.lspFailEdits": "{{path}}: server poslal překrývající se změny nebo změny mimo rozsah",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: neuložené změny ve skryté kartě; uložte ji a zkuste to znovu",
   "codeStudio.previewTitle": "Náhled",
   "codeStudio.previewOpenTab": "Náhled: otevřít na kartě prohlížeče",
   "codeStudio.previewOpenMenu": "Otevřít náhled",

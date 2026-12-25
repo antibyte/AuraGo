@@ -1,14 +1,15 @@
     // Moving and copying files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules
     // in file-move-model.js, the way back of a copy in file-copies.js.
 
+    // Resolves with the number of those that were moved.
     async function movePaths(entries, folder) {
-        if (!mayChangeFiles()) return;
+        if (!mayChangeFiles()) return 0;
         const { entries: moving, reason } = FILE_MOVES.movable(entries, folder);
         if (!moving.length) {
             flashStatus(reason === 'inside' ? tr('codeStudio.moveInside', 'A folder cannot be moved into itself.') : tr('codeStudio.moveSame', 'It is in this folder already.'), 5000);
-            return;
+            return 0;
         }
-        await transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
+        return transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
     }
 
     // What is in the folder already gets a copy beside it.
@@ -35,14 +36,15 @@
     //   landed(done)   once the tree shows them
     //   bringBack      for undo
     //   detail         more to say, from the answers and the errors
+    // Resolves with the number of those that are done.
     async function transferEntries(items, way) {
         const target = state;
         const { workspaceId } = target;
         const ask = requestsOf(target);
         const { words } = way;
-        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: words.nothing(), detail, tone: 'danger' })); };
+        const nothing = (detail, unsure = []) => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: nothingDoneText(words.nothing(), unsure), detail, tone: 'danger' })); };
         const job = startTreeJob((at, count) => (count === 1 ? words.doingOne(items[0].name) : words.doingMany(formatNumber(at), formatNumber(count))), items.length, { stops: way.stops || items.length > 1 });
-        if (!job) return;
+        if (!job) return 0;
         const done = [];
         const answers = [];
         const failed = [];
@@ -60,28 +62,28 @@
         if (isLiveInstance(target) && ask.here()) done.map(record => parentPath(record.path)).filter(folder => folder !== target.currentPath).forEach(folder => target.expandedDirs.add(folder));
         const { paths, ...news } = way.news(done);
         filesChangedOnDisk(paths, { ...news, workspaceId });
-        if (!isLiveInstance(target)) return;
         const count = done.length;
+        if (!isLiveInstance(target)) return count;
         const undo = { count, items: done.slice().reverse(), answers, bringBack: way.bringBack };
         if (!ask.here()) {
             const wanted = items.length - skipped;
             if (!count) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
             else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === wanted ? words.done(done, items) : words.stopped(formatNumber(count), formatNumber(wanted)) }));
-            return;
+            return count;
         }
         // What was stopped in the middle is taken away again by the server. Whether it was in time shows the folder.
         if (job.stopped) await runAsyncStep(target, () => reloadTreeFolders(Array.from(new Set(items.map(item => item.folder)))));
         await runAsyncStep(target, treeIsRead);
-        if (!ask.here()) return;
+        if (!ask.here()) return count;
         runWithInstance(target, () => {
             const left = items.length - skipped - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
                 way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
-                if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
+                if (failed.length) nothing(detail, failed); // Otherwise the user wanted none of it.
                 else if (job.stopped) flashStatus(words.nothing(), 4000);
                 return;
             }
@@ -89,6 +91,7 @@
             landOnTreeRow(done[0].path);
             offerUndo({ ...undo, text: words.done(done, items), detail, tone: failed.length || (way.warns && way.warns(answers)) ? 'warning' : '' });
         });
+        return count;
     }
 
     const MOVING = {
@@ -109,7 +112,7 @@
             try {
                 await changePath(target, item, async () => {
                     try {
-                        answer = await ask(() => apiClient.renamePath(item.path, path, replaces));
+                        answer = await SURELY.move(ask, item.path, path, replaces);
                     } catch (err) {
                         answer = err.answer;
                         throw err;
@@ -135,13 +138,13 @@
             let isBack = false;
             try {
                 const entry = { path: item.path, name: item.name, type: item.type };
-                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.path, item.from)), { follow: () => {
+                await changePath(target, entry, () => SURELY.move(ask, item.path, item.from), { follow: () => {
                     pathHasMoved(workspaceId, entry, item.from);
                     result.restored.push({ path: item.from, was: item.path });
                     isBack = true;
                 } });
                 if (item.replaced) {
-                    await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
+                    await SURELY.restore(ask, { path: item.path, id: item.replaced, sha: '' });
                     result.restored.at(-1).again = true;
                 }
             } catch (error) {

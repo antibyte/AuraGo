@@ -223,9 +223,10 @@
         let tests = 0;
         let hasKinds = false;
         let searched = 0;
+        let hasGap = false;
 
         function packageOf(name) {
-            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false });
+            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false, isCut: hasGap });
             return packages.get(name);
         }
 
@@ -237,7 +238,7 @@
             let tries = 100;
             for (let at = full.lastIndexOf('/'); at > 0 && !above && tries > 0; at = full.lastIndexOf('/', at - 1), tries -= 1) above = pack.tests.get(full.slice(0, at)) || null;
             const path = above ? [...above.path, above.name] : [];
-            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], isOpen: true, hasFailedBelow: false };
+            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], open: 0, hasEnded: false, hasFailedBelow: false };
             pack.tests.set(full, test);
             return test;
         }
@@ -262,6 +263,7 @@
                 return;
             }
             const test = testOf(pack, data.Test);
+            if (!test.open && !test.hasEnded) test.open = 1;    // Its beginning is missing.
             const isMeta = isFrame(data, data.Test);
             test.records.push({ text, kind: isMeta ? 'frame' : hasKinds ? data.OutputType || '' : undefined });
             if (test.records.length > MAX_RECORDS) test.records.splice(MAX_RECORDS / 2, MAX_RECORDS / 4);
@@ -282,8 +284,10 @@
                 const said = test.records.filter(({ kind }) => kind !== 'frame').map(({ text }) => text).join('');
                 end.reason = said.replace(/^\s*[^\s:]+\.go:\d+: /, '').trim();
             }
-            test.isOpen = false;
-            test.records = [];
+            // Two tests of this name can run at the same time, one in the package and one in its _test. They write into one another.
+            test.open = Math.max(0, test.open - 1);
+            test.hasEnded = true;
+            if (!test.open) test.records = [];
             tests += 1;
             pack.ended.push(end);
             tell(end);
@@ -293,10 +297,11 @@
             pack.isOpen = false;
             for (const test of pack.tests.values()) {
                 // A panic for lack of time ends everything, and nobody says so about the test it happened in.
-                if (test.isOpen && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
+                if (test.open && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
             }
-            if (data.Action === 'fail' && !pack.hasFailed && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim() });
-            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true }));
+            // With a gap the test that failed can be in what is missing.
+            if (data.Action === 'fail' && !pack.hasFailed && !pack.isCut && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim(), place: pack.dir });
+            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true, again: true }));
             pack.ended = [];
         }
 
@@ -315,13 +320,16 @@
             if (typeof action !== 'string' || typeof name !== 'string') return false;
             if (action === 'start') {
                 packages.delete(name);
-                packageOf(name);
+                packageOf(name).isCut = false;
             } else if (action === 'output') {
                 output(data, tell, say);
             } else if (action === 'run') {
                 if (!full) return false;
                 const pack = packageOf(name);
-                tell({ type: 'start', ...identOf(pack, testOf(pack, full)) });
+                const test = testOf(pack, full);
+                if (!test.open) test.hasFailedBelow = false;
+                test.open += 1;
+                tell({ type: 'start', ...identOf(pack, test) });
             } else if (['pass', 'fail', 'skip'].includes(action)) {
                 const pack = packageOf(name);
                 if (!full) packageEnds(pack, data, tell);
@@ -365,7 +373,11 @@
             gap() {
                 searched = 0;
                 // Whether a test that is open now had already ended is not known.
-                packages.forEach(pack => pack.tests.forEach(test => { test.records = []; }));
+                hasGap = true;
+                packages.forEach(pack => {
+                    pack.isCut = true;
+                    pack.tests.forEach(test => { test.records = []; });
+                });
             },
             atEnd(tell, say, run) { if (!tests && !toldErrors.size && (!run || run.exit_code === 0)) tell({ type: 'notice', code: 'no_tests' }); },
             finished: run => ![...packages.values()].some(({ isOpen }) => isOpen) && (!run || Number.isInteger(run.exit_code) && run.exit_code < 128)

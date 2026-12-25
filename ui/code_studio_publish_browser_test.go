@@ -221,8 +221,11 @@ func TestCodeStudioPublishBrowser(t *testing.T) {
 	}`)
 	desktop.set(func() {
 		desktop.before = func(n int) {
-			if n == 1 {
+			switch n {
+			case 1:
 				desktop.write("Checkliste", "files:read", "notifications", "widgets:write", "camera:always")
+			case 2:
+				desktop.write("Tresor", "files:read", "notifications", "widgets:write", "camera:always")
 			}
 		}
 	})
@@ -234,9 +237,16 @@ func TestCodeStudioPublishBrowser(t *testing.T) {
 		return {ok:pub.last===undefined&&odd?.unknown&&odd.isNew&&odd.text.includes('camera:always')&&document.activeElement===box.querySelector('[data-cancel]'),rows};
 	}`)
 	d.click("[data-publish]", 1)
+	d.step("another name under the same rights is no app the user has seen", `async()=>{
+		const box=await lab.wait('the third question',()=>pub.box()?.textContent.includes('Tresor')&&pub.box());
+		await lab.pause(320);
+		const why=box.querySelector('.cs-publish-again').textContent;
+		return {ok:pub.last===undefined&&why===csInner('tr')('codeStudio.publishChangedFile','manifest.json has changed in the meantime.')&&pub.rows().length===2,why};
+	}`)
+	d.click("[data-publish]", 1)
 	d.step("and is agreed to", `async()=>{await pub.done(true);return {ok:!pub.box()};}`)
 	all := []string{"files:read", "notifications", "widgets:write", "camera:always"}
-	d.sent("changed in between", all[:3], all)
+	d.sent("changed in between", all[:3], all, all)
 
 	desktop.set(func() {
 		desktop.before = func(n int) { desktop.write("Checkliste", append(slices.Clone(all), fmt.Sprintf("odd:%d", n))...) }
@@ -325,6 +335,24 @@ func TestCodeStudioPublishTroubleBrowser(t *testing.T) {
 		const buttons=[...document.querySelectorAll('.cs-notice button')].map(b=>b.textContent.trim()).filter(Boolean);
 		return {ok:notice.includes(csInner('tr')('codeStudio.publishAdmin','You need administrator rights for this.'))&&!buttons.length,notice,buttons};
 	}`)
+	for _, refused := range []struct{ name, facts, want string }{
+		{"a reason with a code is said in the language of the user", `{"reason":"entry_missing","name":"index\u200b.html","error":"The entry index.html of the app does not exist or is empty."}`,
+			`csInner('runText')(CodeStudioRunCodes.codeLabel('entry_missing','app',{name:'index'+String.fromCodePoint(0x2022)+'.html'}))`},
+		{"without one the words of the server are marked as such", `{"error":"manifest.json is not valid: unexpected end of JSON input."}`,
+			`csInner('tr')('codeStudio.publishServerWords','AuraGo says: {{text}}',{text:'manifest.json is not valid: unexpected end of JSON input.'})`},
+		{"and so they are when a fact is missing", `{"reason":"entry_missing","error":"No page."}`, `csInner('tr')('codeStudio.publishServerWords','AuraGo says: {{text}}',{text:'No page.'})`},
+	} {
+		facts := map[string]string{}
+		if err := json.Unmarshal([]byte(refused.facts), &facts); err != nil {
+			t.Fatal(err)
+		}
+		d.runs.failBecause("POST /projects/publish", http.StatusUnprocessableEntity, "app_invalid", facts)
+		d.step(refused.name, `async()=>{
+			document.querySelectorAll('.cs-notice').forEach(n=>n.remove());pub.last=undefined;pub.publish();await pub.done(false);
+			const notice=await lab.wait('the notice',pub.notice),want=`+refused.want+`;
+			return {ok:notice.includes(want)&&notice.includes(csInner('tr')('codeStudio.publishManifest','Open manifest.json')),notice,want};
+		}`)
+	}
 	d.step("no browser errors", csNoOtherErrors)
 }
 

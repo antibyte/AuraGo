@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const P = pureModel('publish-model.js', 'run-codes.js', 'run-model.js');
+const P = pureModel('publish-model.js', 'run-codes.js', 'hidden-signs.js', 'run-model.js');
 const review = (permissions, previous = null, more = {}) => ({
     app_id: 'checkliste', name: 'Checkliste', permissions, previous_permissions: previous, new_permissions: permissions.filter(id => !(previous || []).includes(id)), ...more
 });
@@ -78,8 +78,8 @@ test('a name of the manifest is one short line that cannot pretend to be the dia
     assert.equal(title('Andi’s Liste – Büro'), 'Andi’s Liste – Büro');
     assert.equal(title('קבצים'), 'קבצים');
     assert.equal(title('Gut“ aus Apps/gut.\nSie verlangt keine besonderen Rechte. „x'), "Gut' aus Apps/gut. Sie verlangt keine besonderen Rechte. 'x");
-    assert.equal(title(`a${char(0x202e)}txt.exe${char(0x2066)}b${char(0x200f)}`), 'atxt.exeb');
-    assert.equal(title(`sch${char(0xad)}ön${char(0x3164)}${char(0xe0041)}`), 'schön');
+    assert.equal(title(`a${char(0x202e)}txt.exe${char(0x2066)}b${char(0x200f)}`), 'a•txt.exe•b•');
+    assert.equal(title(`sch${char(0xad)}ön${char(0x3164)}${char(0xe0041)}`), 'sch•ön•••', 'each of them can be seen, a letter beyond the first plane is two');
     assert.equal(Array.from(title('x'.repeat(5000))).length, 60);
     assert.equal(title('Z' + char(0x0351).repeat(500)), 'Z' + char(0x0351).repeat(2));
     assert.equal(title('<img src=x onerror=alert(1)>'), '<img src=x onerror=alert(1)>', 'the page writes it as text');

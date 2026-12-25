@@ -170,6 +170,66 @@ func TestCodeStudioNewProjectBrowser(t *testing.T) {
 	d.step("no errors in the browser", `()=>({ok:!fixtureErrors.length})`)
 }
 
+// A slow server takes seconds to find the start entry of a new project. F5 must not start the former one in the meantime.
+func TestCodeStudioNewProjectStartWaitsBrowser(t *testing.T) {
+	d := newCodeStudioProjects(t)
+	d.has(map[string]string{"/workspace/alt/package.json": `{"name":"alt","scripts":{"dev":"node server.js"}}`})
+	d.runs.program("go run", csProgram{Steps: []csStep{{Out: "listening\r\n"}}})
+	d.step("another project is chosen", `async()=>{
+		const former=window.fetch;
+		window.gate={shut:false,waiting:[]};
+		window.fetch=async(url,...rest)=>{if(gate.shut&&String(url?.url||url).includes('/files/list'))await new Promise(go=>gate.waiting.push(go));return former(url,...rest);};
+		gate.open=()=>{gate.shut=false;gate.waiting.splice(0).forEach(go=>go());};
+		lab.deck=()=>({name:said('.cs-run-label'),title:one('[data-action="run"]').title,off:one('[data-action="run"]').disabled,waits:!!one('.cs-run-badge .cs-loader')});
+		const one=s=>document.querySelector(s),said=s=>one(s).textContent;
+		await csInner('refreshProjects')({wait:true});
+		lab.old=()=>csInner('projectRunEntries')().find(e=>e.dir==='alt');
+		csInner('selectRunEntry')(lab.old());
+		return {ok:lab.deck().name.includes('dev'),...lab.deck()};
+	}`)
+	create := func(name string) {
+		t.Helper()
+		d.step("the new project is there, its start entry is not", `async()=>{
+			gate.shut=true;
+			await lab.open({template:'go-service'});
+			lab.type(lab.field('name'),'`+name+`');
+			lab.press('create');
+			await lab.gone();
+			await lab.wait('its name in the deck',()=>lab.deck().name==='`+name+`');
+			await lab.wait('its file',()=>lab.tabs().some(p=>p.startsWith('/workspace/`+name+`/')));
+			const got=lab.deck();
+			return {ok:got.waits&&!got.off&&got.title.includes('`+name+`'),...got};
+		}`)
+	}
+	create("neu")
+	d.key(input.F5)
+	d.key(input.F5)
+	d.step("F5 is remembered", `async()=>{
+		await lab.pause(300);
+		const got=lab.deck();
+		return {ok:got.name==='neu'&&got.waits&&got.off&&got.title.includes(lab.tr('codeStudio.runChoosing','Still looking for what starts {{name}}.',{name:'neu'})),...got};
+	}`)
+	d.started(t, "nothing starts before it is known what")
+	d.step("and starts the new project, once", `async()=>{
+		gate.open();
+		await lab.wait('its output',()=>csRunScreen()?.text==='listening');
+		const got=lab.deck();
+		return {ok:csInner('selectedRunEntry')().command==='go run ./cmd/neu'&&!csState().runChoosing,...got};
+	}`)
+	d.started(t, "one start", "go run ./cmd/neu")
+
+	create("zweites")
+	d.step("whoever chooses something else meanwhile has the last word", `async()=>{
+		csInner('selectRunEntry')(lab.old());
+		const got=lab.deck();
+		gate.open();
+		await lab.wait('the card',()=>lab.said(lab.card()).includes('go run ./cmd/zweites'));
+		return {ok:got.name.includes('dev')&&!got.waits&&csInner('selectedRunEntry')().dir==='alt',before:got,after:lab.deck()};
+	}`)
+	d.started(t, "a choice starts nothing", "go run ./cmd/neu")
+	d.step("no errors in the browser", `()=>({ok:!fixtureErrors.length,errors:fixtureErrors})`)
+}
+
 func TestCodeStudioCloneBrowser(t *testing.T) {
 	d := newCodeStudioProjects(t)
 	d.runs.program("git clone", csProgram{Steps: []csStep{{Out: "Cloning into 'orbit'...\r\nremote: Enumerating objects: 921, done.\r\nReceiving objects:  45% (415/921), 12.30 MiB | 2.10 MiB/s\r"}}})
@@ -242,6 +302,21 @@ func TestCodeStudioCloneEndBrowser(t *testing.T) {
 		const shell=lab.shell();
 		return {ok:say.includes(lab.error('clone','clone_auth_required'))&&focus&&shell.line.includes("'https://git.example.org/acme/orbit.git'")&&!shell.program&&!shell.sent.join('').includes('\r'),say,focus,line:shell.line,program:shell.program};
 	}`)
+	d.runs.program("git clone", csProgram{Steps: []csStep{{After: 50 * time.Millisecond, End: true, Exit: 128, Code: "clone_host_key_changed"}}})
+	d.step("a key that has changed says what to do next: look at it, and only then let go of the old one", `async()=>{
+		await lab.open({clone:true});
+		lab.paste('address','ssh://git@git.example.org:2222/acme/orbit.git');
+		lab.press('clone');
+		await lab.wait('the way out',()=>lab.one('[data-project-action="forget-key"]'));
+		const say=lab.at('address'),steps=[...document.querySelectorAll('[data-project-action]')].map(b=>b.dataset.projectAction).filter(id=>id.endsWith('-key')).join();
+		lab.act('forget-key');
+		await lab.gone();
+		await lab.wait('the command',()=>lab.shell().line.includes('ssh-keygen'));
+		await lab.pause(100);
+		const shell=lab.shell(),{at,text}={at:say,text:csInner('runText')(CodeStudioClone.nextStep('clone_host_key_changed','git@a.b:c').note)};
+		return {ok:at.includes(lab.error('clone','clone_host_key_changed'))&&at.includes(text)&&steps==='host-key,forget-key'&&shell.line.includes("ssh-keygen -R '[git.example.org]:2222'")&&!shell.sent.join('').includes('\r'),say,steps,line:shell.line};
+	}`)
+	d.step("the address of before again", `async()=>{await lab.open({clone:true});lab.paste('address','https://git.example.org/acme/orbit.git');document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await lab.gone();return {ok:true};}`)
 	d.runs.program("git clone", csProgram{Steps: []csStep{{Out: "Receiving objects:  80% (736/921)\r"}}})
 	d.step("the way back holds everything, and this time it goes on in the background", `async()=>{
 		const back=await lab.wait('the way back',()=>[...document.querySelectorAll('.cs-notice button')].find(b=>b.textContent.trim()===lab.tr('codeStudio.cloneGoOn','Back to cloning')));

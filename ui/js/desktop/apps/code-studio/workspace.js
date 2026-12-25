@@ -182,22 +182,31 @@
         return target.workspaces;
     }
 
-    async function workspaceRemove(id) {
+    // agreed: the drafts that the user has read about in the question. When there are more of them by then, it comes again.
+    async function workspaceRemove(id, agreed = null) {
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
         const drafts = await draftsOfWorkspace(id);
         if (!isLiveInstance(target)) return;
+        const named = drafts.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, named).fresh.length) return void await runAsyncStep(target, () => workspaceTakeOut(id));
         const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
             + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
         const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
-        if (!confirmed || !isLiveInstance(target)) return;
+        if (confirmed) await runAsyncStep(target, () => workspaceRemove(id, named));
+    }
+
+    async function workspaceTakeOut(id) {
+        const target = state;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
             await apiClient.deleteWorkspace(id);
         } catch (err) {
+            const lost = LOST.isLost(err);
+            if (lost) await workspaceLoadList(target);
             if (!isLiveInstance(target)) return;
-            if (err.status !== 404) {
+            if (err.status !== 404 && !(lost && !(target.workspaces || []).some(item => item.id === id))) {
                 runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
@@ -520,6 +529,7 @@
     // Tears the old workspace down (explorer, search, git, problems, terminals, LSP, tabs) and applies the new session.
     function workspaceActivate(next) {
         const instance = state;
+        const questions = cancelQuestions(instance); // They are about the old one.
         saveState(); // the leaving workspace's session
         leaveCommitDraft();
         closeOverlays(instance.windowId);
@@ -573,6 +583,10 @@
         applyWorkspaceSession(next.id);
         setProblems([]);
         hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
+        if (questions) showNotice({
+            tone: 'warning', stays: true, text: tr('codeStudio.questionGivenUp', 'The question was closed, and nothing was changed'),
+            detail: tr('codeStudio.questionGivenUpHint', 'It was about the workspace that was open before. Now it is {{workspace}}.', { workspace: workspaceDisplayLabel(next) })
+        });
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();

@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}：服务器发送了无效的更改",
   "codeStudio.lspFailStale": "{{path}}：在语言服务器处理期间已更改",
   "codeStudio.lspFailEdits": "{{path}}：服务器发送了重叠或超出范围的更改",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}：隐藏的标签页中有未保存的更改；请保存后重试",
   "codeStudio.previewTitle": "预览",
   "codeStudio.previewOpenTab": "预览：在浏览器标签页中打开",
   "codeStudio.previewOpenMenu": "打开预览",

@@ -128,6 +128,9 @@ test('all windows with this workspace hear of a change, the others do not', asyn
     assert.deepEqual([one.debugStore().watch.length, one.events.length], [1, 1]);
     await shell.rest();
     assert.deepEqual([one.events.length, other.events.length], [1, 0]);
+    // A file operation may end when its window shows another workspace.
+    assert.equal(other.changeDebugStore(store => { store.muted = true; }, 'local'), '');
+    assert.deepEqual([one.debugStore().muted, other.debugStore().muted, one.events.length, other.events.length], [true, false, 2, 0]);
 });
 
 test('the first reading takes its time: what is changed meanwhile stays, and everybody hears of it', async () => {

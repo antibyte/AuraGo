@@ -27,7 +27,7 @@ const codeStudioFoundationKit = `
 		cut:(line,editor)=>{const l=view().state.doc.line(line);fd.edit(l.from,l.to+1,'',editor);}
 	};
 	const provide=(text,more)=>(tab,symbols)=>symbols.filter(symbol=>symbol.kind==='function').map(({line,name})=>({line,items:[{text:text+' '+name,...more}]}));
-	E.registerGutterSign('breakpoint',{order:10,press:({line,mark})=>fd.pressed.push(line+(mark?' '+mark.id:' empty')),offer:()=>'Set a breakpoint'});
+	E.registerGutterSign('pin',{order:5,press:({line,mark})=>fd.pressed.push(line+(mark?' '+mark.id:' empty')),offer:()=>'Pin this line'});
 	E.registerGutterSign('probe',{order:20});
 	E.registerGutterSign('span',{lane:'bar'});
 	E.registerLensProvider('probe',{order:20,provide:provide('Run',{icon:'play',run:({line})=>fd.pressed.push('lens '+line)})});
@@ -55,7 +55,7 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 	`)
 	check("signs appear beside their lines and the text does not move", `
 		const file=current();
-		E.setEditorMarks(file,'breakpoint',[{line:6,id:'b6',tone:'danger'},{line:3,id:'b3',tone:'danger'}]);
+		E.setEditorMarks(file,'pin',[{line:6,id:'b6',tone:'danger'},{line:3,id:'b3',tone:'danger'}]);
 		E.setEditorMarks(file,'probe',[{line:6,tone:'warning'},{line:7,tone:'warning'}]);
 		E.setEditorMarks(file,'span',[{line:5,toLine:7,tone:'add'}]);
 		await csFrame();
@@ -65,21 +65,21 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 	check("typing above moves marks and rows, typing in a line says so", `
 		fd.edit(0,0,'// one\n// two\n');
 		await csFrame();
-		const moved=same('marks',[fd.lines('breakpoint'),fd.lines('span'),fd.signs('signs')],['5,8','7-9','5,8,9'])||same('rows',fd.rows(),'Uses of main Run main > func main() {');
+		const moved=same('marks',[fd.lines('pin'),fd.lines('span'),fd.signs('signs')],['5,8','7-9','5,8,9'])||same('rows',fd.rows(),'Uses of main Run main > func main() {');
 		fd.edit(view().state.doc.line(5).to,undefined,' // x');
-		return moved||same('edited',fd.lines('breakpoint'),'5e,8');
+		return moved||same('edited',fd.lines('pin'),'5e,8');
 	`)
 	check("a deleted line takes its mark and undo brings it back", `
 		fd.heard.length=0;
 		fd.cut(5);
 		await csFrame();
 		view().focus();
-		return same('marks',fd.lines('breakpoint'),'7')||same('told',fd.heard,['breakpoint lost b3','probe','span']);
+		return same('marks',fd.lines('pin'),'7')||same('told',fd.heard,['pin lost b3','probe','span']);
 	`)
 	page.KeyActions().Press(input.ControlLeft).Type(input.KeyZ).MustDo()
 	check("after Ctrl+Z", `
 		await csFrame();
-		return same('marks',[fd.lines('breakpoint'),fd.signs('signs')],['5e,8','5,8,9']);
+		return same('marks',[fd.lines('pin'),fd.signs('signs')],['5e,8','5,8,9']);
 	`)
 
 	click(`ed.el('.cs-gutter-signs .has-sign')`)
@@ -89,7 +89,7 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 		window.emptyPlace=[lane.left+lane.width/2+3,number.top+number.height/2];return true;}`)
 	at := page.MustEval(`()=>emptyPlace`).Arr()
 	page.Mouse.MustMoveTo(at[0].Num(), at[1].Num())
-	check("an empty line offers a sign at the pointer", `return same('offer',all('.cs-gutter-signs [data-offer]').map(e=>e.dataset.offer+': '+e.title),['breakpoint: Set a breakpoint']);`)
+	check("an empty line offers a sign at the pointer", `return same('offer',all('.cs-gutter-signs [data-offer]').map(e=>e.dataset.offer+': '+e.title),['pin: Pin this line']);`)
 	page.Mouse.MustClick(proto.InputMouseButtonLeft)
 	click(`ed.el('.cs-lens button')`)
 	check("a click names its line", `
@@ -99,7 +99,7 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 	check("both editors of a split file show and change the same marks", `
 		command('splitEditor','right');
 		await csFrame();
-		const second=()=>current().secondaryView, both=()=>[fd.lines('breakpoint'),fd.lines('breakpoint',second())];
+		const second=()=>current().secondaryView, both=()=>[fd.lines('pin'),fd.lines('pin',second())];
 		const shown=same('marks',both(),['5e,8','5e,8'])||same('signs',fd.signs('signs',second()),fd.signs('signs'))||same('rows',fd.rows(second()),fd.rows());
 		fd.cut(8,second());
 		const cut=same('after a cut in the second',both(),['5e','5e']);
@@ -107,14 +107,14 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 		const undone=same('after undo',both(),['5e,8','5e,8']);
 		command('splitEditor','right');
 		await csFrame();
-		return shown||cut||undone||same('one editor again',[!!second(),fd.lines('breakpoint'),fd.rows()],[false,'5e,8','Uses of main Run main > func main() {']);
+		return shown||cut||undone||same('one editor again',[!!second(),fd.lines('pin'),fd.rows()],[false,'5e,8','Uses of main Run main > func main() {']);
 	`)
 	check("another theme keeps everything", `
 		const settings=codeStudioTest.state.bootstrap.settings, color=()=>getComputedStyle(el('.cs-gutter-sign')).color, before=color();
-		const had=[fd.lines('breakpoint'),fd.signs('signs'),fd.signs('bar'),fd.rows()], left=fd.left();
+		const had=[fd.lines('pin'),fd.signs('signs'),fd.signs('bar'),fd.rows()], left=fd.left();
 		Object.assign(settings,{'appearance.theme':'fruity','appearance.fruity_mode':'light'});codeStudioTest.applyDesktopSettings();
 		await csFrame();await csFrame();
-		const light=same('light theme',[fd.lines('breakpoint'),fd.signs('signs'),fd.signs('bar'),fd.rows()],had)||(color()===before?'the sign kept the colour of the dark theme':'');
+		const light=same('light theme',[fd.lines('pin'),fd.signs('signs'),fd.signs('bar'),fd.rows()],had)||(color()===before?'the sign kept the colour of the dark theme':'');
 		settings['appearance.theme']='standard';codeStudioTest.applyDesktopSettings();
 		await csFrame();
 		return light||same('and back',color(),before);
@@ -125,17 +125,17 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 		const hidden=same('no editor',file.view,null);
 		fd.heard.length=0;
 		const did=[E.applyTabChanges(file,{from:0,insert:'// three\n'},'input.ai'),E.applyTabChanges(file,E.textChanges(file,E.tabDoc(file).toString()),'input.sync')];
-		const changed=same('changed',[did,file.modified,E.tabDoc(file).line(1).text],[[true,false],true,'// three'])||same('told',fd.heard,['breakpoint','probe','span']);
+		const changed=same('changed',[did,file.modified,E.tabDoc(file).line(1).text],[[true,false],true,'// three'])||same('told',fd.heard,['pin','probe','span']);
 		await open('main.go');
 		await csFrame();
-		const back=same('marks',[fd.lines('breakpoint'),fd.signs('signs'),fd.rows()],['6e,9','6,9,10','Uses of main Run main > func main() {']);
+		const back=same('marks',[fd.lines('pin'),fd.signs('signs'),fd.rows()],['6e,9','6,9,10','Uses of main Run main > func main() {']);
 		await open('README.md');
 		E.undoTab(file);
 		const undone=same('undone',[E.tabDoc(file).toString()===text,file.content===text],[true,true]);
 		E.redoTab(file);E.undoTab(file);
 		await open('main.go');
 		await csFrame();
-		return hidden||changed||back||undone||same('at the end',[fd.lines('breakpoint'),fd.rows()],['5e,8','Uses of main Run main > func main() {']);
+		return hidden||changed||back||undone||same('at the end',[fd.lines('pin'),fd.rows()],['5e,8','Uses of main Run main > func main() {']);
 	`)
 	check("sources to compare and code without an editor", `
 		await editorDisk.write('/workspace/crlf.txt','a\r\nb\r\n');
@@ -152,9 +152,9 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 		const read=()=>editorDisk.read('/workspace/crlf.txt');
 		await open('crlf.txt');
 		const file=current();
-		E.setEditorMarks(file,'breakpoint',[{line:2,id:'c'}]);
+		E.setEditorMarks(file,'pin',[{line:2,id:'c'}]);
 		fd.edit(0,0,'x\ny');
-		const typed=[await save(),await read(),fd.lines('breakpoint')];
+		const typed=[await save(),await read(),fd.lines('pin')];
 		await open('README.md');
 		E.applyTabChanges(file,E.textChanges(file,'one\ntwo\n'));
 		await open('crlf.txt');
@@ -167,7 +167,7 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 		const file=current(), editor=view(), some=(count,make)=>Array.from({length:count},(_,i)=>make(i));
 		editor.dispatch({selection:{anchor:editor.state.doc.line(10006).to},scrollIntoView:true});editor.focus();
 		await csFrame();
-		const sources={change:some(2000,i=>({line:i*10+1,toLine:i*10+3,tone:'mod'})),search:some(5000,i=>({line:i*4+1})),breakpoint:some(50,i=>({line:i*300+7,id:i,tone:'danger'}))};
+		const sources={change:some(2000,i=>({line:i*10+1,toLine:i*10+3,tone:'mod'})),search:some(5000,i=>({line:i*4+1})),pin:some(50,i=>({line:i*300+7,id:i,tone:'danger'}))};
 		const paint=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done)));
 		// The faster ones of many: whatever else the computer does only makes a key slower.
 		const usual=list=>list.sort((a,b)=>a-b)[list.length>>2];

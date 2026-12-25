@@ -1381,6 +1381,162 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/lost-answer.js */
+/* A request whose answer never came. The server may have carried it out all the same, so "it did not work" would be a guess: who
+   sent it looks first at what the server has now.
+     isLost(err)                 the one rule for this: nobody knows whether it was carried out. The connection broke off, something
+                                 on the way has given up waiting, the answer was cut off, or it says so itself (may_have_changed).
+                                 False for every refusal, and when the workspace was never reached
+     requestId(bytes)            the name of one start, from 16 random bytes. A server that knows it gives the same run for it
+                                 when the browser or the user sends the start again
+     ownStart(runs, sent)        the runs of the list that this start has made: { run, twins }, or null. sent: { request, known,
+                                 kind, entry, command, cwd, sentAt }, known: a Set of the ids that were there before, sentAt: the
+                                 time of the server. twins: started by the same request, because the browser has sent it twice
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioLostAnswer) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioLostAnswer = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const GAVE_UP = [408, 502, 503, 504];                 // a proxy, without a word of AuraGo
+    const UNKNOWN = ['workspace_timeout', 'timeout', 'git_timeout', 'ssh_connection_lost', 'connection_lost', 'answer_unreadable', 'bad_gateway', 'gateway_timeout'];
+    const CLOCK_MS = 3000;                                // so much can lie between the clocks of the page and the server
+
+    function isLost(err) {
+        const { status, code, name, body } = err || {};
+        if (body && body.may_have_changed) return true;
+        if (code === 'workspace_unavailable') return status !== 503; // With 503 it was never reached.
+        if (code) return UNKNOWN.includes(code);
+        return status ? GAVE_UP.includes(status) : name === 'TypeError'; // fetch() without an answer; AbortError: given up here.
+    }
+
+    function requestId(bytes) { return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''); }
+
+    const isActive = run => ['starting', 'running'].includes(run.state);
+
+    function ownStart(runs, { request, known, kind, entry = '', command = '', cwd = '', sentAt }) {
+        const sameStart = run => run.kind === kind && String(run.entry || '') === String(entry || '') && (!command || !run.command || run.command === command) && (!cwd || !run.cwd || run.cwd === cwd);
+        const mine = runs.filter(run => !known.has(run.id) && (run.request ? run.request === request : sameStart(run) && !(Date.parse(run.started_at) < sentAt - CLOCK_MS)));
+        if (!mine.length) return null;
+        // The first one that lives has taken the port. Any other could only fail because of it.
+        const [run, ...twins] = mine.sort((a, b) => isActive(b) - isActive(a) || Date.parse(a.started_at) - Date.parse(b.started_at));
+        return { run, twins };
+    }
+
+    return { isLost, requestId, ownStart };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/place-model.js */
+/* The place that something began at, without DOM access and without texts. A question and an undo belong to the place they were
+   asked about: the window, the workspace, the repository, the branch, the commit and the list of files.
+   Runs in the code-studio bundle (window.CodeStudioPlaceModel) and under node (place-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPlaceModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // From the outside in: in another workspace every repository is another one as well.
+    const PARTS = ['window', 'workspace', 'repository', 'branch', 'commit'];
+
+    // The first part that is another one now, '' while all is as it was. asked holds only the parts that count.
+    function movedOn(asked, now) {
+        return PARTS.find(part => Object.hasOwn(asked, part) && asked[part] !== now[part]) || '';
+    }
+
+    // What became of a list of names that somebody has agreed to: those that are still there, those that are gone, and those
+    // that have come since.
+    function listSince(asked, now) {
+        const [before, today] = [new Set(asked), new Set(now)];
+        return { still: [...before].filter(name => today.has(name)), gone: [...before].filter(name => !today.has(name)), fresh: [...today].filter(name => !before.has(name)) };
+    }
+
+    return { PARTS, movedOn, listSince };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/place.js */
+    // Whoever waits asks afterwards whether this is still the place it began at. A window can show another workspace by then,
+    // where the same path lies on another computer, or another repository. There is one core, stillAt(), and one name for each
+    // use of it:
+    //
+    //   sameWorkspace(target)          => here(). For files: one window and the workspace it shows now.
+    //   requestsOf(target)             => ask(request), ask.here(), ask.window. The same for whoever sends requests. Nothing is
+    //                                  sent from another workspace, and an answer that comes too late is dropped with
+    //                                  workspace_changed.
+    //   gitOwnerLive(target, review)   For the panel of a repository: review is the target.gitReview it began with.
+    //   gitSteps()                     => ask(request), ask.here(). For an action of several Git requests: each goes only to
+    //                                  the repository it began in. What was done there is reported all the same.
+    //   gitPlace(), askForGit()        Around a question about a repository, see git-question.js: branch and commit count too.
+    //
+    // Always taken before the question is asked, never after it: what is taken afterwards belongs to the wrong place already.
+
+    const PLACE = window.CodeStudioPlaceModel;
+    const LOST = window.CodeStudioLostAnswer;
+
+    function placeNow(target) {
+        const [last] = target.gitLog || [];
+        return {
+            window: isLiveInstance(target) ? target : null, workspace: target.workspaceId, repository: target.gitReview, branch: target.gitBranch || '', commit: last ? last.hash : ''
+        };
+    }
+
+    // parts: what counts besides the window and its workspace.
+    function placeOf(target, parts = []) {
+        const now = placeNow(target);
+        return { window: target, ...Object.fromEntries(['workspace', ...parts].map(part => [part, now[part]])) };
+    }
+
+    function stillAt(target, place) { return !PLACE.movedOn(place, placeNow(target)); }
+
+    function sameWorkspace(target = state) {
+        const place = placeOf(target);
+        return () => stillAt(target, place);
+    }
+
+    function gitOwnerLive(target, review) { return stillAt(target, { window: target, repository: review }); }
+
+    // Every request after an await goes through one of these two. It belongs to one window and to the place it has now:
+    //     const ask = requestsOf(target);          at the start of the function
+    //     await ask(() => apiClient.deletePath(path));
+    // ask.here() says whether the window is still where it was; a loop over many files stops when it is not.
+    function requestsOf(target = state) { return askingFrom(target, sameWorkspace(target), false); }
+
+    function gitSteps() {
+        const target = state;
+        const place = placeOf(target, ['repository']);
+        return askingFrom(target, () => stillAt(target, place), true);
+    }
+
+    // reports: an answer counts although the window has gone elsewhere meanwhile.
+    function askingFrom(target, here, reports) {
+        const ask = async request => {
+            if (!here()) throw workspaceChangedError(false);
+            const [answer] = await Promise.allSettled([runWithInstance(target, async () => request())]);
+            const done = answer.status === 'fulfilled';
+            if (!here() && !(done && reports)) throw workspaceChangedError(done, answer.value);
+            if (!done) throw answer.reason;
+            return answer.value;
+        };
+        return Object.assign(ask, { here, window: target });
+    }
+
+    // sent: the server has done it, only this window no longer needs the answer.
+    function workspaceChangedError(sent, answer) {
+        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
+        error.code = 'workspace_changed';
+        error.sent = sent;
+        error.answer = answer;
+        return error;
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/api.js */
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
     // names the repository inside the workspace when it is not the workspace root itself. apiLines() reads an answer while
@@ -1479,34 +1635,6 @@
         return currentInstance();
     }
 
-    // Every request after an await goes through this. It belongs to one window and to the workspace that window has now:
-    //     const ask = requestsOf(target);          at the start of the function
-    //     await ask(() => apiClient.deletePath(path));
-    // When the window is closed or shows another workspace, nothing more is sent. An answer that comes too late is dropped
-    // with the same error, code workspace_changed: what it says is not about the files the window shows now. ask.here() says
-    // whether the window is still where it was; a loop over many files stops when it is not.
-    function requestsOf(instance = state) {
-        const workspaceId = instance.workspaceId;
-        const here = () => isLiveInstance(instance) && instance.workspaceId === workspaceId;
-        const ask = async request => {
-            if (!here()) throw workspaceChangedError(false);
-            const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
-            if (answer.status === 'rejected') throw answer.reason;
-            return answer.value;
-        };
-        return Object.assign(ask, { here });
-    }
-
-    // sent: the server has done it, only this window no longer needs the answer.
-    function workspaceChangedError(sent, answer) {
-        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
-        error.code = 'workspace_changed';
-        error.sent = sent;
-        error.answer = answer;
-        return error;
-    }
-
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
     // without it the request means the workspace root. repository: a path below the root for a request that does not mean
     // the active one, such as the diff of a tab that stayed open.
@@ -1530,6 +1658,7 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
+        // These change files. Whoever says afterwards what has happened takes them through SURELY, see file-lost.js.
         // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
         // answer names the old one in "kept" or "not_kept".
         renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
@@ -1571,11 +1700,12 @@
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
-        // Commits the index as it is; addAll stages every change first, after the user confirmed it.
+        // Commits the index as it is. paths are staged before, addAll stages every change there is by then.
         // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
-        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
-        gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
+        // branch, here and below: the one the user sees, '' for none. Refused with git_branch_changed when it is another one.
+        gitCommit: (message, { paths = [], addAll, amend, head, branch, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll && !paths.length, paths, branch, ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
+        gitUndoCommit: (head, branch) => gitApi('/api/code-studio/git/undo-commit', null, { head, branch }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
         gitTags: () => gitApi('/api/code-studio/git/tag'),
@@ -1590,7 +1720,7 @@
         gitFetch: options => gitApi('/api/code-studio/git/fetch', null, options),
         // A merge, rebase, cherry-pick or revert that waits. ref: what one with this commit or branch would mean.
         gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
-        // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
+        // { kind, action, head } and, to start one, { branch, ref, hash, parent }. See git-operations.js.
         gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
         // What the user says about the programs that a repository names, see git-programs.js.
         gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
@@ -6786,8 +6916,13 @@
         } };
     }
 
-    function cancelQuestions(instance) {
-        [...(instance.questions || [])].reverse().forEach(cancel => cancel());
+    // Gives up the questions of a window, with about only those that were asked about it, see askForGit(). Returns how many
+    // still waited for an answer: a dialog that shows a result by now has answered false to asks().
+    function cancelQuestions(instance, about = null) {
+        const open = [...(instance.questions || [])].reverse().filter(cancel => !about || cancel.about === about);
+        const asked = open.filter(cancel => !cancel.asks || cancel.asks()).length;
+        open.forEach(cancel => cancel());
+        return asked;
     }
 
 ;
@@ -7083,6 +7218,7 @@
         history_unavailable: () => tr('codeStudio.errorHistory', 'The local history does not answer.'),
         // Git
         git_target_changed: () => tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.'),
+        git_branch_changed: () => tr('codeStudio.errorGitBranchMoved', 'Another branch is checked out now. Nothing was changed.'),
         git_head_changed: () => tr('codeStudio.errorGitHead', 'There are new commits in the meantime. Check the refreshed list.'),
         git_would_overwrite: () => tr('codeStudio.errorGitOverwrite', 'Your changes would be overwritten. Commit or stash them first.'),
         git_branch_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
@@ -7670,7 +7806,7 @@
         const { kept, lost } = model.readKept(...(answers || []));
         return {
             workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
-            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
+            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => SURELY.restore(ask, item)))
         };
     }
 
@@ -7715,11 +7851,9 @@
         }
         target.removals = target.removals.filter(item => item !== entry);
         // A window keeps its name while it changes to another workspace. The files belong to the workspace, not to the window.
-        const here = () => isLiveInstance(target) && target.workspaceId === entry.workspaceId;
-        const ask = async request => {
-            if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
-        };
+        // What came back is counted, whatever the window shows by then.
+        const here = sameWorkspace(target);
+        const ask = askingFrom(target, here, true);
         const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
         // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
@@ -7749,8 +7883,8 @@
     function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
         if (changed.length) lines.push(changedText(fileNames(changed)));
-        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
-        const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
+        if (failed.length) lines.push(failedFilesText(failed));
+        const text = !restored.length ? nothingDoneText(tr('codeStudio.undoNothing', 'Nothing was undone'), failed)
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
             : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
         showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
@@ -7971,7 +8105,8 @@
     //   eol       the line end on disk, mixed for a file with several,
     //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
     //             file of last time whose tab was not opened yet, see tab-restore.js,
-    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
+    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then. The file
+    //             of a tab can also be gone while nobody has typed in it: such a tab is not unsaved, see tabIsLeftOver(),
     //   saveError the kind of the last failed save,
     //   draft     the copy of the unsaved text in this browser, restored { at } when the text came from it, see drafts.js,
     //   preview   true for a tab that the next preview replaces.
@@ -8007,6 +8142,7 @@
         const was = tab.modified;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
+        if (was !== tab.modified && tab.conflict) renderTabNotice(tab); // It matters now whether there is a file.
         if (tab.restored) {
             tab.restored = null; // Whoever goes on typing has taken the text back.
             renderTabNotice(tab);
@@ -8043,12 +8179,6 @@
 
     function tabHasLocalState(tab) {
         return !tab || isVirtualTab(tab) || tab.modified || tabWork(tab).length > 0;
-    }
-
-    // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
-    function sameWorkspace(target) {
-        const workspaceId = target.workspaceId;
-        return () => isLiveInstance(target) && target.workspaceId === workspaceId;
     }
 
     /* ---- Reading ---- */
@@ -8226,8 +8356,9 @@
     function setTabConflict(tab, conflict) {
         tab.conflict = conflict;
         tab.saveError = tab.sent = null; // The answer is known: the disk has something else.
-        // Without a file on disk every text is unsaved, also the one that was never touched here.
-        if (conflict && conflict.kind === 'deleted') tab.saved = null;
+        // What somebody has typed is only here now. A text that nobody has touched stays the one that was on disk: it goes without
+        // a question and comes back to no disk by itself, or switching a branch would bring files of the other one along.
+        if (conflict && conflict.kind === 'deleted' && tab.modified) tab.saved = null;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
         renderTabs();
@@ -8235,6 +8366,9 @@
         renderStatus();
         emit('file-disk', { tab, path: tab.path, ends: false });
     }
+
+    // The file is gone and the tab holds nothing but its last text.
+    function tabIsLeftOver(tab) { return !!tab.conflict && tab.conflict.kind === 'deleted' && !tab.modified; }
 
     // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
     // listing per folder is enough, the text is only read when the file is another one.
@@ -8602,6 +8736,7 @@
     // One line for places without room for the notice.
     function saveFailureLine(tab) {
         const name = baseName(tab.path);
+        if (tabIsLeftOver(tab)) return tr('codeStudio.fileLeft', '{{name}} is no longer there', { name });
         if (tab.conflict) return tab.conflict.kind === 'deleted' ? tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }) : tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name });
         return tr('codeStudio.notSaved', '{{name}} is not saved', { name }) + '. ' + saveFailureReason(tab);
     }
@@ -8610,6 +8745,16 @@
         const name = baseName(tab.path);
         const locked = !canWrite();
         const reason = tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (tabIsLeftOver(tab)) {
+            return {
+                key: 'gone', icon: 'file', tone: 'quiet', title: tr('codeStudio.fileLeft', '{{name}} is no longer there', { name }),
+                text: tr('codeStudio.fileLeftText', 'It was deleted or renamed, or a branch without it is checked out. This is its last text.'),
+                actions: [
+                    { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), primary: true, run: () => closeTab(state.openTabs.indexOf(tab)) },
+                    { id: 'create', label: tr('codeStudio.createAgain', 'Create again'), disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
+                ]
+            };
+        }
         if (tab.conflict && tab.conflict.kind === 'deleted') {
             return {
                 key: 'deleted', icon: 'warning', title: tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }), text: tr('codeStudio.conflictDeletedText', 'Your text is only here in the tab now.'),
@@ -9470,10 +9615,12 @@
     /* ---- The message of a commit ---- */
 
     // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft. While the last
-    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction.
-    function hasCommitText(instance) { return !!(instance.gitCommitMessage || (instance.gitReview.amend && instance.gitReview.amend.draft)); }
+    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction, and while a merge waits
+    // (git-message.js) the one that waits for its end.
+    function hasCommitText({ gitCommitMessage, gitReview: { amend, laidMessage } }) { return !!(gitCommitMessage || laidMessage || (amend && amend.draft)); }
 
     function followCommitDraft() {
+        state.gitReview.typedFor = state.gitReview.operation;
         const owner = state.gitReview.messageDraft = state.gitReview.messageDraft || {};
         if (!hasCommitText(state)) dropDraft(owner);
         else if (draftsWanted()) scheduleDraft(owner, writeCommitDraft);
@@ -9483,8 +9630,8 @@
         const owner = state.gitReview.messageDraft;
         clearTimeout(owner.draftTimer);
         owner.draftSince = 0;
-        const { amend } = state.gitReview;
-        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', amend ? { amend: { ...amend } } : {});
+        const { amend, laidMessage: laid, typedFor } = state.gitReview;
+        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', { typedFor, laid, ...(amend && { amend: { ...amend } }) });
     }
 
     // Before the window shows another repository or workspace: the copy stays and waits there.
@@ -9499,11 +9646,13 @@
         const found = (await draftsFor(target, 'commit', [repository])).get(repository);
         if (!found || !here() || target.gitRepository !== repository) return;
         runWithInstance(target, () => {
+            const review = state.gitReview;
             // The message Git prepared for a merge is no text of the user.
-            if (state.gitCommitMessage && state.gitCommitMessage !== state.gitReview.prepared) return;
+            if (state.gitCommitMessage && state.gitCommitMessage !== review.prepared) return;
+            const { amend = null, typedFor = '', laid = '', key, id } = found.draft;
             state.gitCommitMessage = found.text;
-            state.gitReview.amend = found.draft.amend || null;
-            state.gitReview.messageDraft = { draft: { key: found.draft.key, id: found.draft.id } };
+            Object.assign(review, { amend, typedFor, laidMessage: laid, messageDraft: { draft: { key, id } } });
+            if (review.loaded) takeGitMessage(review.running); // Else the first look at the repository does it.
             renderGitCommit();
         });
     }
@@ -9632,8 +9781,10 @@
         return result && isLiveInstance(target);
     }
 
-    // A save the user asked for. A deleted file is written again, which auto save never does.
+    // A save the user asked for. A deleted file is written again with the text that somebody has typed, which auto save never
+    // does. For a text that nobody has touched there is a button in the notice.
     function saveForGood(target, tab) {
+        if (tabIsLeftOver(tab)) return Promise.resolve(false);
         if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
         return saveTabWithActions(target, tab);
     }
@@ -10764,7 +10915,7 @@
         const active = index === state.activeTabIndex;
         const label = studioTabLabel(tab);
         const note = tabStateText(tab);
-        const alert = !!(tab.conflict || tab.saveError);
+        const alert = !!(tab.conflict || tab.saveError) && !tabIsLeftOver(tab);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
             tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem', inlineTabText(tab) && 'has-inline'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
@@ -11928,7 +12079,8 @@
             marks[source] = moved.marks;
             if (moved.lost.length) lost[source] = moved.lost;
         });
-        const next = Object.keys(marks).length ? { marks: { ...value.marks, ...marks }, sets: value.sets, lost } : value;
+        const isSame = !Object.keys(marks).length;
+        const next = isSame && !Object.keys(value.lost).length ? value : { marks: isSame ? value.marks : { ...value.marks, ...marks }, sets: value.sets, lost };
         movedEditorMarks.set(transaction, next);
         return next;
     }
@@ -12055,7 +12207,8 @@
         const after = transaction.state.field(parts.field, false);
         if (!before || !after || before.marks === after.marks) return;
         Object.keys(after.marks).filter(source => after.marks[source] !== before.marks[source]).forEach(source => {
-            emit('editor-marks', { tab, source, marks: after.marks[source], lost: after.lost[source] || NO_MARKS });
+            const there = new Set(after.marks[source].map(mark => mark.key)); // Undo can bring one back that its own edit takes away.
+            emit('editor-marks', { tab, source, marks: after.marks[source], lost: (after.lost[source] || NO_MARKS).filter(mark => !there.has(mark.key)) });
         });
     }
 
@@ -12293,15 +12446,17 @@
     //   bar     right of the number, in front of the folding signs: changes
     //
     //   registerGutterSign('breakpoint', { lane: 'signs', order: 10,          a line shows the sign with the lowest order
-    //       sign: (mark, tab) => ({ tone, icon, title, kind }) or null,       without it a dot (or bar) in the tone of the mark
+    //       sign: (mark, tab) => ({ tone, icon, text, title, kind }) or null, without it a dot (or bar) in the tone of the mark
     //       press({ tab, view, line, mark, event }) { ... },                  a click; mark is null on a line without a sign
-    //       menu({ tab, view, line, mark, event }) { ... },                   the right button
+    //       menu({ tab, view, line, mark, event }) { ... },                   the right button, or a long press
     //       offer: tab => 'Set a breakpoint' });                              for empty lines: title of the pale sign at the pointer
     //
     // Everything a sign shows is in its mark: setEditorMarks() with a changed mark draws it again. Looks are in
     // code-studio-marks.css: .cs-gutter-sign[data-sign="breakpoint"][data-kind="log"], data-edited, data-edge="first last".
 
     const gutterSignTable = new Map();
+    const GUTTER_PRESS_MS = 600; // Android sends its own 'contextmenu' before that, other touch screens send none.
+    const GUTTER_PRESS_MOVE = 10;
 
     function registerGutterSign(source, definition) {
         return registerExtensionPoint(gutterSignTable, 'gutter sign', source, { lane: 'signs', order: 100, ...definition, source }, []);
@@ -12320,7 +12475,7 @@
         }
 
         toDOM() {
-            const { source, tone, icon, title, kind, edited, edge } = this.shown;
+            const { source, tone, icon, text, title, kind, edited, edge } = this.shown;
             const element = document.createElement('span');
             element.className = 'cs-gutter-sign';
             Object.assign(element.dataset, { sign: source, edge });
@@ -12329,6 +12484,7 @@
             if (edited) element.dataset.edited = '';
             if (title) element.title = title;
             if (icon) element.innerHTML = csIcon(icon, 14);
+            if (text) element.textContent = text;
             return element;
         }
     });
@@ -12367,6 +12523,12 @@
             delete element.dataset.offer;
             element.removeAttribute('title');
         };
+        const openSignMenu = answer('menu');
+        let press = null; // { x, y, timer, opened } of the finger that is down
+        const release = () => {
+            if (press) clearTimeout(press.timer);
+            press = null;
+        };
         return cm.gutter({
             class: `cs-gutter-lane cs-gutter-${lane}`,
             renderEmptyElements: entries.some(entry => entry.offer),
@@ -12376,7 +12538,7 @@
                 if (!found) return null;
                 const { entry, mark, look } = found;
                 const edge = [line === mark.line ? 'first' : '', line === mark.toLine ? 'last' : ''].filter(Boolean).join(' ');
-                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
+                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, text: look.text, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
             },
             lineMarkerChange: update => entries.some(({ source }) => editorMarks(update.startState, source) !== editorMarks(update.state, source)),
             domEventHandlers: {
@@ -12385,7 +12547,31 @@
                     return true;
                 },
                 click: answer('press'),
-                contextmenu: answer('menu'),
+                contextmenu: bind((view, block, event) => {
+                    if (press) Object.assign(press, { opened: true, timer: clearTimeout(press.timer) });
+                    return openSignMenu(view, block, event);
+                }),
+                touchstart(_view, _block, { touches, target }) {
+                    release();
+                    if (touches.length !== 1) return false;
+                    const { clientX, clientY } = touches[0];
+                    press = { x: clientX, y: clientY, opened: false };
+                    press.timer = setTimeout(() => target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })), GUTTER_PRESS_MS);
+                    return false;
+                },
+                touchmove(_view, _block, { touches }) {
+                    if (press && !press.opened && Math.hypot(touches[0].clientX - press.x, touches[0].clientY - press.y) > GUTTER_PRESS_MOVE) release();
+                    return false;
+                },
+                touchend() {
+                    const { opened } = press || {};
+                    release();
+                    return !!opened; // No click behind it.
+                },
+                touchcancel() {
+                    release();
+                    return false;
+                },
                 mouseover: bind((_view, _block, event) => {
                     const element = elementAt(event);
                     if (!element || element.classList.contains('has-sign') || element.dataset.offer) return false;
@@ -13068,7 +13254,9 @@
     }
 
     function editorPolicyExtensions(cm) {
-        return [cm.EditorState.readOnly.of(!canWrite()), cm.EditorView.editable.of(canWrite())];
+        // A text that cannot be edited takes no focus of its own, and without it no key reaches the editor.
+        const reading = canWrite() || !cm.EditorView.contentAttributes ? [] : cm.EditorView.contentAttributes.of({ tabindex: '0' });
+        return [cm.EditorState.readOnly.of(!canWrite()), cm.EditorView.editable.of(canWrite()), reading];
     }
 
     // The textarea fallback highlights with highlight.js, which knows JavaScript and
@@ -21159,7 +21347,7 @@
         const row = {
             id: 'draftsStored', label: tr('codeStudio.settingsDraftsStored', 'Kept texts'), hint: '\u2026', words: ['draft', 'drafts', 'delete', 'entwürfe', 'löschen', 'privacy', 'datenschutz'],
             control() {
-                button = studioButton('cs-btn is-small', askToDeleteDrafts);
+                button = studioButton('cs-btn is-small', () => askToDeleteDrafts());
                 button.dataset.setting = 'draftsStored';
                 button.innerHTML = `${csIcon('trash', 14)}<span>${esc(tr('codeStudio.draftsDeleteAll', 'Delete all drafts'))}</span>`;
                 return button;
@@ -21178,13 +21366,16 @@
         return row;
     }
 
-    // Text that is on screen stays there. What is nowhere else is named before it goes.
-    async function askToDeleteDrafts() {
+    // Text that is on screen stays there. What is nowhere else is named before it goes. When another window has left more of it
+    // since, the question comes again with all of them. agreed: the keys of those that the user has read.
+    async function askToDeleteDrafts(agreed = null) {
         const target = state;
         const drafts = await listDrafts();
         const shown = await shownDrafts(drafts.map(draft => draft.key));
         if (!isLiveInstance(target) || (!drafts.length && !draftStore.closed.length)) return;
         const only = drafts.filter(draft => !shown.has(draft.key));
+        const names = only.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, names).fresh.length) return void await deleteAllDrafts();
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.draftsDeleteTitle', 'Delete all drafts?'),
             message: !drafts.length ? tr('codeStudio.draftsDeleteClosed', 'Nobody can read these texts any more.') : only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
@@ -21192,7 +21383,7 @@
             details: only.map(draftLabel),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
-        if (answer === 'delete') await deleteAllDrafts();
+        if (answer === 'delete') await runAsyncStep(target, () => askToDeleteDrafts(names));
     }
 
     on('drafts', () => {
@@ -21905,18 +22096,20 @@
         return view.sections.flatMap(section => section.rows).filter(row => row.reset && !row.shared && !row.isStandard());
     }
 
-    async function resetAllSettings(view) {
+    // agreed: the settings that the user has read about in the question. Another window can have changed more since.
+    async function resetAllSettings(view, agreed = null) {
         const target = state;
         const rows = settingsToReset(view);
         if (!rows.length) return;
-        const names = rows.map(row => row.label).join(', ');
-        if (!await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' })) return;
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => {
-            const font = rows.some(row => row.id === 'fontSize');
+        const ids = rows.map(row => row.id);
+        if (agreed && !PLACE.listSince(agreed, ids).fresh.length) {
             updateEditorSettings(normalizeEditorSettings(null));
-            if (font) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
-        });
+            if (ids.includes('fontSize')) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
+            return;
+        }
+        const names = rows.map(row => row.label).join(', ');
+        const yes = await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' });
+        if (yes && isLiveInstance(target)) await runWithInstance(target, () => resetAllSettings(view, ids));
     }
 
     /* ---- Search and sections ---- */
@@ -22889,7 +23082,10 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
-            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
+            const git = (result.files || []).some(entry => entry.name === '.git');
+            // Once for each change: not every .git is a repository.
+            if (git !== tree.withGit.has(path) && gitIsNews(target, path, git)) lookForGitRepositories(target);
+            tree.withGit[git ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;
@@ -24075,18 +24271,23 @@
         return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
-    function pasteTreeFiles(folder) {
+    async function pasteTreeFiles(folder) {
         const reason = pasteReason();
         if (reason) {
             flashStatus(reason, 6000);
             return undefined;
         }
-        const { cut, entries } = treeClipboard;
+        const clipboard = treeClipboard;
+        const { cut, entries } = clipboard;
         flashStatus(''); // It still says that a folder has to be chosen.
         if (!cut) return copyPaths(entries, folder);
         if (!mayChangeFiles()) return undefined;
-        giveUpCut();
-        return movePaths(entries, folder);
+        // Without a move it stays cut: another job is still running, or the user did not want to replace what is there.
+        const moved = await movePaths(entries, folder);
+        if (!moved || treeClipboard !== clipboard) return undefined;
+        treeClipboard = null;
+        drawAllTrees();
+        return undefined;
     }
 
     // What was cut or copied got another path, or is gone.
@@ -24549,6 +24750,182 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/file-lost.js */
+    // Changes of files whose answer may get lost. A timeout or a broken connection says nothing about the file: the server can
+    // have done it all the same, or still be at it. So the folder is read before anything is said, and the answer is made up
+    // from what is there now. With it the tabs follow and the undo stays possible.
+    //
+    //   await SURELY.remove(ask, entry)                     each resolves like the request of apiClient, also when only the
+    //   await SURELY.move(ask, from, to, replaces)          folder says that it was done, and throws a sentence that is true
+    //   await SURELY.copy(ask, from, to, replaces, signal)  otherwise. ask: from requestsOf()
+    //   await SURELY.makeFolder(ask, path)
+    //   await SURELY.write(ask, path, content, options)     options: { createOnly, sha }, for a file that no tab shows
+    //   await SURELY.upload(ask, path, size, replaces, send)
+    //   await SURELY.restore(ask, item)                     item: { path, id, sha }, an entry of "kept"
+    //   await keptSince(ask, files, at)                     what a lost answer would have named in "kept", from the local
+    //                                                       history. files: from knownFile() before the request
+
+    const LOST_PAUSES = [0, 700, 1500, 3000]; // It can still be at work.
+    const KEPT_LOOKS = 4; // so many at a time
+
+    // landed: resolves with what the lost answer would have said, or with null when nothing of it has happened.
+    async function askSurely(ask, request, landed) {
+        try {
+            return await ask(request);
+        } catch (err) {
+            if (!LOST.isLost(err)) throw err;
+            let looked = false;
+            for (const pause of LOST_PAUSES) {
+                if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+                try {
+                    const answer = await landed();
+                    if (answer) return answer;
+                    looked = true;
+                } catch (trouble) {
+                    if (trouble.code === 'workspace_changed') throw trouble;
+                    looked = false;
+                }
+            }
+            throw Object.assign(new Error(looked ? tr('codeStudio.lostNothing', 'The answer got lost. Looking again shows that nothing has changed.')
+                : tr('codeStudio.lostUnknown', 'The answer got lost, and nobody answers now. So it is not known whether it was done.')), { code: 'answer_lost', looked });
+        }
+    }
+
+    // What the window of ask knows, whoever is the current one by now.
+    const knownTo = (ask, read, what) => runWithInstance(ask.window, () => read(what));
+
+    const SURELY = {
+        remove(ask, { path, type }) {
+            const at = runsNow();
+            const { files, all } = knownTo(ask, knownFilesOf, { path, type });
+            return askSurely(ask, () => apiClient.deletePath(path), async () => {
+                if (await listedNow(ask, path)) return null;
+                return { ...await keptSince(ask, files, at), partly: !all };
+            });
+        },
+        move(ask, from, to, replaces) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, to);
+            return askSurely(ask, () => apiClient.renamePath(from, to, replaces), async () => {
+                const [before, after] = await Promise.all([listedNow(ask, from), listedNow(ask, to)]);
+                return before || !after ? null : replaces ? keptSince(ask, [old], at) : {};
+            });
+        },
+        copy(ask, from, to, replaces, signal) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, to);
+            return askSurely(ask, () => apiClient.copyPath(from, to, replaces, signal), async () => {
+                if (!await listedNow(ask, to)) return null;
+                if (!replaces) return {}; // The server shows a copy only when all of it is there.
+                const [one, other] = await Promise.all([from, to].map(path => ask(() => apiClient.file(path))));
+                return one.sha === other.sha ? keptSince(ask, [old], at) : null;
+            });
+        },
+        makeFolder: (ask, path) => askSurely(ask, () => apiClient.createDirectory(path), async () => (await listedNow(ask, path) ? {} : null)),
+        write: (ask, path, content, { createOnly = false, sha } = {}) => askSurely(ask, () => apiClient.writeFile(path, content, createOnly, sha), async () => {
+            const now = await fileNow(ask, path);
+            return now && now.content === content ? { sha: now.sha } : null;
+        }),
+        upload(ask, path, size, replaces, send) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, path);
+            const stamp = DOC.fileStamp(knownTo(ask, knownEntry, path));
+            return askSurely(ask, send, async () => {
+                const entry = await listedNow(ask, path);
+                if (!entry || entry.size !== size) return null;
+                return !replaces ? {} : DOC.fileStamp(entry) === stamp ? null : keptSince(ask, [old], at);
+            });
+        },
+        restore: (ask, item) => askSurely(ask, () => apiClient.restoreVersion(item), async () => {
+            const [now, { versions = [] }] = await Promise.all([fileNow(ask, item.path), ask(() => apiClient.fileHistory(item.path))]);
+            const version = versions.find(({ id }) => id === item.id);
+            return now && version && version.sha === now.sha ? { sha: now.sha } : null;
+        })
+    };
+
+    // Those that did not work, as [{ path, error }]. Of a file that nobody can look at now it is not said that nothing happened.
+    const isUnsure = ({ error }) => !!error && error.code === 'answer_lost' && !error.looked;
+
+    function failedFilesText(failed) {
+        const unsure = failed.filter(isUnsure);
+        const refused = failed.filter(item => !isUnsure(item));
+        return [
+            refused.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(refused), error: refused[0].error ? errorText(refused[0].error) : '' }) : '',
+            unsure.length ? tr('codeStudio.filesUnsure', 'The answer about {{names}} got lost, and nobody answers now. Look at the folder before you try again.', { names: fileNames(unsure) }) : ''
+        ].filter(Boolean).join(' ');
+    }
+
+    // text: what is said when nothing was done, "Nothing was moved".
+    function nothingDoneText(text, failed) { return failed.some(isUnsure) ? tr('codeStudio.filesNobodyKnows', 'It is not known whether this was done') : text; }
+
+    const fileIsMissing = err => ['gone', 'missing'].includes(DOC.readErrorKind(err));
+
+    // The entry of a folder that is read now, null when there is none. Without its folder there is no file either.
+    async function listedNow(ask, path) {
+        try {
+            return ((await ask(() => apiClient.files(parentPath(path)))).files || []).find(entry => entry.path === path) || null;
+        } catch (err) {
+            if (fileIsMissing(err)) return null;
+            throw err;
+        }
+    }
+
+    async function fileNow(ask, path) {
+        try {
+            return await ask(() => apiClient.file(path));
+        } catch (err) {
+            if (fileIsMissing(err)) return null;
+            throw err;
+        }
+    }
+
+    function knownEntry(path) { return (state.treeCache[parentPath(path)] || []).find(entry => entry.path === path); }
+
+    // A file as this window knows it.
+    function knownFile(path) {
+        const tab = state.openTabs.find(item => item.path === path && !isVirtualTab(item));
+        const entry = knownEntry(path);
+        return { path, sha: tab && tab.sha || '', size: entry && entry.type !== 'directory' ? entry.size : undefined };
+    }
+
+    // all: false when there can be more in a folder than the tree has shown.
+    function knownFilesOf({ path, type }) {
+        if (type !== 'directory') return { files: [knownFile(path)], all: true };
+        const inside = [path, ...Object.keys(state.treeCache).filter(folder => TREE_MODEL.isInside(folder, path))];
+        const entries = inside.flatMap(folder => state.treeCache[folder] || []);
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && FILE_MOVES.isWithin(tab.path, path)).map(tab => tab.path);
+        const files = new Set([...entries.filter(entry => entry.type !== 'directory').map(entry => entry.path), ...tabs]);
+        return { files: Array.from(files, knownFile), all: !!state.treeCache[path] && entries.every(entry => entry.type !== 'directory' || !!state.treeCache[entry.path]) };
+    }
+
+    // at: when it began, in the time of the server. A version counts when it was made since, or when it is the known content.
+    // Everything else could be older than what was lost.
+    async function keptSince(ask, files, at) {
+        const kept = [];
+        const lost = [];
+        const waiting = files.slice(0, window.CodeStudioUndoModel.MAX_FILES);
+        const look = async () => {
+            for (let file = waiting.shift(); file; file = waiting.shift()) {
+                const { path, sha, size } = file;
+                try {
+                    const { versions = [], enabled } = await ask(() => apiClient.fileHistory(path));
+                    const [version] = versions;
+                    const isIt = enabled !== false && version && (Date.parse(version.created_at) >= at - 2000 || (sha ? version.sha === sha : size !== undefined && version.size === size));
+                    if (!isIt) throw new Error('not kept');
+                    const now = await fileNow(ask, path);
+                    kept.push({ path, id: version.id, sha: now ? now.sha || '' : '' });
+                } catch (err) {
+                    if (err.code === 'workspace_changed') throw err;
+                    lost.push(path);
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: KEPT_LOOKS }, look));
+        lost.push(...files.slice(window.CodeStudioUndoModel.MAX_FILES).map(file => file.path));
+        return { kept, not_kept: { count: lost.length, paths: lost, reasons: {} } };
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/file-actions.js */
     // Making, renaming, deleting and downloading files. The names are typed in the tree, see tree-edit.js. Moving files is in
     // file-moves.js, bringing files from the computer in file-uploads.js.
@@ -24607,7 +24984,7 @@
             async save(name, edit) {
                 const path = joinPath(directory, name);
                 try {
-                    await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
+                    await (type === 'directory' ? SURELY.makeFolder(ask, path) : SURELY.write(ask, path, '', { createOnly: true }));
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
                     throw nameError(err, path);
@@ -24639,7 +25016,7 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => {
+                    await changePath(target, entry, () => SURELY.move(ask, entry.path, to), { follow: () => {
                         pathHasMoved(workspaceId, entry, to);
                         filesChangedOnDisk([to], { gone: [entry.path], followed: [to], workspaceId });
                     } });
@@ -24661,6 +25038,7 @@
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
         codeTaskPathMoved(workspaceId, from, to);
+        breakpointPathMoved(workspaceId, from, to);
         clipboardPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
@@ -24743,7 +25121,14 @@
         for (const entry of entries) {
             if (job.stopped || !ask.here() || !canWrite(target)) break;
             try {
-                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })), { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
+                await changePath(target, entry, async () => {
+                    try {
+                        answers.push(await SURELY.remove(ask, entry));
+                    } catch (err) {
+                        if (err.sent && err.answer) answers.push(err.answer);
+                        throw err;
+                    }
+                }, { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
                 gone.push(entry);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
@@ -24769,11 +25154,13 @@
             }
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
-                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+                failedFilesText(failed),
+                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
+                // The answer that would have named all of them got lost.
+                answers.some(answer => answer && answer.partly) ? tr('codeStudio.deletePartly', 'Undo only knows the files that the tree had shown.') : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
-            else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
+            else if (detail) showNotice({ text: nothingDoneText(tr('codeStudio.nothingDeleted', 'Nothing was deleted'), failed), detail, tone: 'danger', stays: true });
         });
         await runAsyncStep(target, treeIsRead);
     }
@@ -24940,14 +25327,15 @@
     // Moving and copying files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules
     // in file-move-model.js, the way back of a copy in file-copies.js.
 
+    // Resolves with the number of those that were moved.
     async function movePaths(entries, folder) {
-        if (!mayChangeFiles()) return;
+        if (!mayChangeFiles()) return 0;
         const { entries: moving, reason } = FILE_MOVES.movable(entries, folder);
         if (!moving.length) {
             flashStatus(reason === 'inside' ? tr('codeStudio.moveInside', 'A folder cannot be moved into itself.') : tr('codeStudio.moveSame', 'It is in this folder already.'), 5000);
-            return;
+            return 0;
         }
-        await transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
+        return transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
     }
 
     // What is in the folder already gets a copy beside it.
@@ -24974,14 +25362,15 @@
     //   landed(done)   once the tree shows them
     //   bringBack      for undo
     //   detail         more to say, from the answers and the errors
+    // Resolves with the number of those that are done.
     async function transferEntries(items, way) {
         const target = state;
         const { workspaceId } = target;
         const ask = requestsOf(target);
         const { words } = way;
-        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: words.nothing(), detail, tone: 'danger' })); };
+        const nothing = (detail, unsure = []) => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: nothingDoneText(words.nothing(), unsure), detail, tone: 'danger' })); };
         const job = startTreeJob((at, count) => (count === 1 ? words.doingOne(items[0].name) : words.doingMany(formatNumber(at), formatNumber(count))), items.length, { stops: way.stops || items.length > 1 });
-        if (!job) return;
+        if (!job) return 0;
         const done = [];
         const answers = [];
         const failed = [];
@@ -24999,28 +25388,28 @@
         if (isLiveInstance(target) && ask.here()) done.map(record => parentPath(record.path)).filter(folder => folder !== target.currentPath).forEach(folder => target.expandedDirs.add(folder));
         const { paths, ...news } = way.news(done);
         filesChangedOnDisk(paths, { ...news, workspaceId });
-        if (!isLiveInstance(target)) return;
         const count = done.length;
+        if (!isLiveInstance(target)) return count;
         const undo = { count, items: done.slice().reverse(), answers, bringBack: way.bringBack };
         if (!ask.here()) {
             const wanted = items.length - skipped;
             if (!count) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
             else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === wanted ? words.done(done, items) : words.stopped(formatNumber(count), formatNumber(wanted)) }));
-            return;
+            return count;
         }
         // What was stopped in the middle is taken away again by the server. Whether it was in time shows the folder.
         if (job.stopped) await runAsyncStep(target, () => reloadTreeFolders(Array.from(new Set(items.map(item => item.folder)))));
         await runAsyncStep(target, treeIsRead);
-        if (!ask.here()) return;
+        if (!ask.here()) return count;
         runWithInstance(target, () => {
             const left = items.length - skipped - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
                 way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
-                if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
+                if (failed.length) nothing(detail, failed); // Otherwise the user wanted none of it.
                 else if (job.stopped) flashStatus(words.nothing(), 4000);
                 return;
             }
@@ -25028,6 +25417,7 @@
             landOnTreeRow(done[0].path);
             offerUndo({ ...undo, text: words.done(done, items), detail, tone: failed.length || (way.warns && way.warns(answers)) ? 'warning' : '' });
         });
+        return count;
     }
 
     const MOVING = {
@@ -25048,7 +25438,7 @@
             try {
                 await changePath(target, item, async () => {
                     try {
-                        answer = await ask(() => apiClient.renamePath(item.path, path, replaces));
+                        answer = await SURELY.move(ask, item.path, path, replaces);
                     } catch (err) {
                         answer = err.answer;
                         throw err;
@@ -25074,13 +25464,13 @@
             let isBack = false;
             try {
                 const entry = { path: item.path, name: item.name, type: item.type };
-                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.path, item.from)), { follow: () => {
+                await changePath(target, entry, () => SURELY.move(ask, item.path, item.from), { follow: () => {
                     pathHasMoved(workspaceId, entry, item.from);
                     result.restored.push({ path: item.from, was: item.path });
                     isBack = true;
                 } });
                 if (item.replaced) {
-                    await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
+                    await SURELY.restore(ask, { path: item.path, id: item.replaced, sha: '' });
                     result.restored.at(-1).again = true;
                 }
             } catch (error) {
@@ -25126,7 +25516,7 @@
                 done({ path, from: item.path, name: baseName(path), type: item.type, replaces, replaced, unsaved }, answer);
             };
             try {
-                made(await ask(() => apiClient.copyPath(item.path, path, replaces, job.signal)));
+                made(await SURELY.copy(ask, item.path, path, replaces, job.signal));
             } catch (err) {
                 if (err.code === 'workspace_changed' && err.sent) made(err.answer);
                 throw err;
@@ -25170,7 +25560,7 @@
             try {
                 if (item.replaces) {
                     if (!item.replaced) continue; // The history did not take it, and that was said.
-                    await ask(() => apiClient.restoreVersion(item.replaced));
+                    await SURELY.restore(ask, item.replaced);
                     result.restored.push({ path });
                     continue;
                 }
@@ -25179,7 +25569,7 @@
                     result.changed.push({ path });
                     continue;
                 }
-                await changePath(target, item, () => ask(() => apiClient.deletePath(path)), { follow: () => {
+                await changePath(target, item, () => SURELY.remove(ask, item), { follow: () => {
                     isBack = true;
                     filesHaveGone(workspaceId, [item], new Map(), target);
                     result.restored.push({ path, removed: true });
@@ -25291,6 +25681,7 @@
 
     // given: Map of tab to the text the user gave up when he was asked about the deletion.
     function filesHaveGone(workspaceId, entries, given, asked) {
+        entries.forEach(entry => breakpointPathMoved(workspaceId, entry.path));
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
             const kept = tabs.filter(tab => textWouldBeLost(tab, given));
@@ -25346,8 +25737,8 @@
         else runWithInstance(target, () => nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.')));
     }
 
-    function nothingUploaded(detail) {
-        showNotice({ text: tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), detail, tone: 'danger', stays: true });
+    function nothingUploaded(detail, failed = []) {
+        showNotice({ text: nothingDoneText(tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), failed), detail, tone: 'danger', stays: true });
     }
 
     function pickFilesOfComputer() {
@@ -25389,7 +25780,7 @@
                     if ((kept && kept.length) || (not_kept && not_kept.count)) result.answers.push({ kept, not_kept });
                 };
                 try {
-                    arrived(await ask(() => sendFile(item, to, !replaces, job.signal)));
+                    arrived(await SURELY.upload(ask, joinPath(item.folder, to), item.file.size, replaces, () => sendFile(item, to, !replaces, job.signal)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
                     throw err;
@@ -25406,7 +25797,7 @@
             // Empty folders. One that is there already is what was wanted.
             for (const path of found.folders) {
                 if (left || !ask.here() || !canWrite(target) || job.stopped) break;
-                await ask(() => apiClient.createDirectory(joinPath(directory, path)));
+                await SURELY.makeFolder(ask, joinPath(directory, path));
                 result.folders.push(path);
             }
         } catch (err) {
@@ -25443,7 +25834,7 @@
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 refused ? errorText(refused) : '',
                 stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) })
                     : left && count ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
@@ -25451,7 +25842,7 @@
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
             if (!count && !folders.length) {
-                if (detail) nothingUploaded(detail);
+                if (detail) nothingUploaded(detail, failed);
             } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers });
             else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
             else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);
@@ -26603,7 +26994,7 @@
             if (!['gone', 'missing'].includes(DOC.readErrorKind(err))) throw err;
         }
         // The server writes only while the file is still this one, or still not there.
-        const done = await ask(() => apiClient.restoreVersion({ id: version.id, sha: before }));
+        const done = await SURELY.restore(ask, { path, id: version.id, sha: before });
         const answer = before ? await ask(() => apiClient.fileHistory(path)).catch(() => null) : null;
         const old = answer && (answer.versions || []).find(item => item.sha === before);
         if (!ask.here()) return;
@@ -26621,6 +27012,7 @@
     // path: '' for all files of the workspace.
     async function deleteHistory(path = '') {
         const target = state;
+        const ask = requestsOf(target);
         const { versions } = fileTimeline();
         const count = path && versions.path === path && versions.list ? versions.list.length : 0;
         const name = baseName(path);
@@ -26631,10 +27023,13 @@
             message: path ? for1 : tr('codeStudio.historyDeleteAllText', 'All versions of this workspace are deleted, and with them the way back for files you have deleted. The files themselves and the commits stay. This cannot be undone.'),
             choices: [{ id: 'delete', label: tr('codeStudio.historyDelete', 'Delete history'), kind: 'danger', icon: 'trash' }]
         });
-        if (answer !== 'delete' || !isLiveInstance(target)) return;
-        const ask = requestsOf(target);
+        if (answer !== 'delete' || !ask.here()) return;
         try {
-            const { deleted = 0 } = await ask(() => apiClient.deleteHistory(path)) || {};
+            // Of all files nobody can look whether it was done. Asking for it once more does no harm.
+            const { deleted = 0 } = await (path ? askSurely(ask, () => apiClient.deleteHistory(path), async () => {
+                const { versions: left = [] } = await ask(() => apiClient.fileHistory(path));
+                return left.length ? null : { deleted: count };
+            }) : ask(() => apiClient.deleteHistory(path))) || {};
             runWithInstance(target, () => {
                 const { saves } = fileTimeline();
                 if (path) saves.delete(path);
@@ -28320,13 +28715,14 @@
         const groups = projectReplaceGroups(job);
         const totals = projectReplaceTotals(groups);
         if (!totals.count) return;
+        const ask = requestsOf(target);
         const confirmed = await confirmValue(
             countedText('codeStudio.replaceAllConfirm', ['Replace 1 occurrence in 1 file?', 'Replace {{count}} occurrences in 1 file?', 'Replace {{count}} occurrences in {{files}} files?'], totals.count, totals.files)
                 + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
             { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
-        if (!confirmed || !isLiveInstance(target)) return;
-        await runProjectReplace(target, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
+        if (!confirmed || !ask.here()) return;
+        await runProjectReplace(target, ask, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
     }
 
     async function projectReplaceFile(path) {
@@ -28335,7 +28731,7 @@
         if (!job) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         if (!group || !group.count) return;
-        await runProjectReplace(target, job, [projectReplaceJobFile(group)], [], 'file');
+        await runProjectReplace(target, requestsOf(target), job, [projectReplaceJobFile(group)], [], 'file');
     }
 
     // One match: the exact line and the occurrence index on that line, re-checked before anything changes.
@@ -28346,16 +28742,16 @@
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         const row = group && group.rows.find(item => item.line === line);
         if (!row || !Number.isInteger(occurrence) || occurrence < 0 || occurrence >= row.matches) return;
-        await runProjectReplace(target, job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
+        await runProjectReplace(target, requestsOf(target), job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
     }
 
     // Files one after the other; a failing file is reported and the loop goes on. It ends when the window shows another
-    // workspace: the same path may be another file there.
-    async function runProjectReplace(target, job, files, noMatchGroups, mode) {
+    // workspace: the same path may be another file there. ask: from before the user has agreed.
+    async function runProjectReplace(target, ask, job, files, noMatchGroups, mode) {
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
         const { workspaceId } = target;
-        const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
+        const { here } = ask;
         const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
         const written = [];
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
@@ -28368,7 +28764,7 @@
                 if (!here()) break;
                 let outcome;
                 try {
-                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
+                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, ask, file, job));
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err, target);
                 }
@@ -28402,19 +28798,19 @@
     }
 
     // Resolves with undefined when the window left the workspace before anything was written.
-    async function projectReplaceInFile(target, file, job, here) {
+    async function projectReplaceInFile(target, ask, file, job) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
         let sha;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await runWithInstance(target, () => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
             sha = result && result.sha;
         } catch (err) {
             return projectReplaceFailure(file, err, target);
         }
-        if (!here()) return undefined;
+        if (!ask.here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => projectReplaceTab(file.path));
         if (opened) return runWithInstance(target, () => projectReplaceInTab(opened, file, job));
@@ -28427,9 +28823,11 @@
         let saved;
         try {
             // The server refuses when somebody has written the file since it was read here.
-            saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
+            saved = await SURELY.write(ask, file.path, plan.content, { sha });
         } catch (err) {
-            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (err.code !== 'workspace_changed') return err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (!err.sent) return undefined;
+            saved = err.answer; // It was written before the window went.
         }
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
@@ -28470,8 +28868,7 @@
     // Takes a replace back: a closed file while nobody has written it since, an open one while its text is the same.
     function undoProjectReplace(ask, records) {
         const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
-        return window.CodeStudioUndoModel.bringBack(records, record => ask(() => {
-            if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
+        return window.CodeStudioUndoModel.bringBack(records, record => !record.tab ? SURELY.write(ask, record.path, record.content, { sha: record.sha }) : ask(() => {
             if (!state.openTabs.includes(record.tab) || editorValue(record.tab) !== record.after) throw changed();
             return applyTabChanges(record.tab, record.changes, 'input.replace');
         }));
@@ -29184,7 +29581,7 @@
     // The state of source control: which repository is shown, what Git says about it, and the one way to change something.
     //
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
-    // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
+    // afterwards (see place.js), so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
     //
     // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
@@ -29193,6 +29590,8 @@
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
+    const GIT_LIST_REST = 5000;          // after a look that has failed
+    const GIT_ACTED_STAYS = 14000;       // so long the view stays with what was done, as long as a notice with buttons
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
     const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
@@ -29201,27 +29600,14 @@
         return {
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
-            operation: '', running: null, course: null, prepared: '', // git-operations.js
+            operation: '', running: null, course: null, courses: [], prepared: '', // git-operations.js
             read: 0, missed: false, // somebody wanted a look while a change was running
             moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            questions: 0, acted: 0, aside: null, // what keeps the view here, see gitKeepsView()
+            typedFor: '', laidMessage: '', // git-message.js
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
-            history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
-        };
-    }
-
-    function gitOwnerLive(target, review) {
-        return isLiveInstance(target) && target.gitReview === review;
-    }
-
-    // For an action of several requests: const ask = gitSteps(); await ask(() => apiClient.gitStash(...)). Each of them only
-    // goes to the workspace and the repository the action began in; otherwise it ends with the error workspace_changed.
-    function gitSteps() {
-        const target = state;
-        const review = target.gitReview;
-        return async request => {
-            if (!gitOwnerLive(target, review)) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
+            history: newGitHistory(), found: found || { list: [], loaded: 0, known: false, error: null, tried: 0, followed: '', shots: new Map() }
         };
     }
 
@@ -29240,7 +29626,12 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? gitNoneText() : own ? own() : '');
+    }
+
+    // No repository is shown. That there is none is only true when the list of them could be read.
+    function gitNoneText() {
+        return state.gitReview.found.error ? tr('codeStudio.gitListFailed', 'The repositories could not be looked up') : tr('codeStudio.gitNone', 'This folder has no repository yet');
     }
 
     // Without the moment in which a change runs.
@@ -29289,7 +29680,7 @@
         let operation = null;
         if (available) {
             try {
-                if (!target.gitReview.found.loaded) await loadGitRepositories(target);
+                if (gitListIsDue(target.gitReview.found)) await loadGitRepositories(target);
                 if (!current()) return;
                 result = await runAsyncStep(target, () => apiClient.gitStatus(target.gitRepository));
                 if (current()) operation = await runAsyncStep(target, () => readGitOperation(target, result));
@@ -29299,6 +29690,7 @@
             if (current() && target.gitRepository && GIT_MODEL.errorCode(error) === 'git_not_repository') {
                 // Its folder is gone: the list is read again, and another one shown.
                 const before = target.gitRepository;
+                target.gitReview.found.known = false;
                 await runAsyncStep(target, () => loadGitRepositories(target)).catch(() => {});
                 if (current() && target.gitRepository !== before) {
                     runWithInstance(target, renderGitHistory);
@@ -29340,6 +29732,9 @@
             state.gitLog = result && Array.isArray(result.log) ? result.log : [];
             review.tracking = result && result.tracking || null;
             takeGitOperation(operation);
+            const { note } = review;
+            if (review.busy && note) note.branch = state.gitBranch; // The change itself has switched.
+            else if (note && note.branch !== state.gitBranch) review.note = null;
         }
         refreshGitMarkers();
         renderGitPanel();
@@ -29390,21 +29785,47 @@
 
     /* ---- Several repositories ---- */
 
+    // found.known: a list was read, and one of it was chosen. found.error: the last look has failed. What was known stays then,
+    // the root is tried without a list, and every refresh looks again.
     async function loadGitRepositories(target) {
         const { found } = target.gitReview;
+        found.tried = Date.now();
         try {
-            const list = GIT_MODEL.normalizeRepositories(await apiClient.gitRepositories());
+            const list = GIT_MODEL.normalizeRepositories(await runWithInstance(target, () => apiClient.gitRepositories()));
             if (!isLiveInstance(target) || target.gitReview.found !== found) return;
-            found.list = list;
+            Object.assign(found, { list, loaded: Date.now(), error: null });
         } catch (err) {
-            // Without the list the root is tried; its answer says what is wrong.
             if (GIT_MODEL.errorCode(err) === 'git_not_installed') throw err;
+            if (isLiveInstance(target) && target.gitReview.found === found) found.error = err;
+            return;
         }
-        found.loaded = Date.now();
         runWithInstance(target, () => {
-            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, gitActivePath());
-            if (chosen !== state.gitRepository) switchGitRepository(chosen);
+            // The file in front decides only once. Later the view stays where it is as long as there is something.
+            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
+            found.known = found.list.length > 0;
+            if (chosen === state.gitRepository) return;
+            switchGitRepository(chosen);
+            renderGitHistory();
         });
+    }
+
+    function gitListIsDue(found) { return !found.loaded && Date.now() - found.tried > GIT_LIST_REST; }
+
+    // Something can have made or removed a repository: a program that has ended, a new project, a listing that has another .git
+    // than before (tree-folders.js). Nobody looks for them otherwise, and "no repository yet" would stay on screen.
+    function lookForGitRepositories(instance = state) {
+        const { found } = instance.gitReview;
+        found.loaded = found.tried = 0;
+        runWithInstance(instance, scheduleGitRefresh);
+    }
+
+    // For a program in a terminal as well, as far as its end is known. Runs of the workspace come into each of its windows.
+    on('run-exit', () => lookForGitRepositories());
+
+    // path: a folder that was read, there: whether it has a .git. Without a list there is nothing to compare: it is read anyway.
+    function gitIsNews(instance, path, there) {
+        const { found } = instance.gitReview;
+        return found.loaded > 0 && there !== found.list.some(repository => GIT_MODEL.workspacePath(repository.path, '') === path);
     }
 
     function gitActivePath() {
@@ -29416,6 +29837,7 @@
     // the one before waits there.
     function switchGitRepository(path) {
         const { found } = state.gitReview;
+        cancelQuestions(state, state.gitReview);
         leaveCommitDraft();
         found.shots.set(state.gitRepository, {
             review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
@@ -29447,7 +29869,9 @@
 
     // For the button of a notice that is still there after another repository was chosen.
     function withGitRepository(path, fn) {
-        return state.gitRepository === path || selectGitRepository(path) ? fn() : undefined;
+        if (state.gitRepository === path || selectGitRepository(path)) return fn();
+        flashStatus(gitBlockedReason() || tr('codeStudio.placeRepository', 'Another repository is shown now.'), 5000);
+        return undefined;
     }
 
     // The repository of a file: the one that Git commands for this file mean.
@@ -29456,10 +29880,20 @@
         return own ? own.path : state.gitRepository;
     }
 
-    // The panel follows the active file. A file outside of all repositories changes nothing.
+    // The panel follows the file that the user opens or turns to, never the end of an action: what somebody has begun in a
+    // repository, what waits there and what was done there a moment ago stays in sight. A file outside of all repositories
+    // changes nothing, and neither does a click into the text that was in front already.
     function followGitRepository() {
         const path = gitActivePath();
-        if (path && state.gitReview.found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+        const { found } = state.gitReview;
+        if (!path || path === found.followed || gitKeepsView()) return;
+        found.followed = path;
+        if (found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+    }
+
+    function gitKeepsView() {
+        const { busy, syncing, moving, questions, aside, operation, course, amend, acted } = state.gitReview;
+        return !!(busy || syncing || moving || questions || aside || operation || amend || state.gitIdentityPrompt || (course && course.rest.length)) || Date.now() - acted < GIT_ACTED_STAYS;
     }
 
     on('file-open', followGitRepository);
@@ -29470,27 +29904,49 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
+    //   place: what the user has agreed to, from gitPlace(). The request names it too, and the server may refuse
+    //   landed: what became of it when its answer was lost, see git-lost.js
+    //   moved: its own words for that refusal, instead of tellGitMoved()
     //   again: the same action once more, for the message about what was in its way
     //   asIs: the same, but files with the marks of a conflict are taken as they are
     //   givesUp: it ends an operation that waits
     //   stashes: it puts the changes aside itself
-    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
+    async function gitMutation(label, execute, success, { files, step, place = null, landed = null, ...ways } = {}) {
         const target = state;
         const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
+        const before = placeOf(target, ['branch', 'commit']);
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
         dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
+        const live = () => gitOwnerLive(target, review);
+        let read = false; // the state after the change
+        let tell = null;  // what can only be said when that is known
         try {
-            const result = await execute();
-            if (!gitOwnerLive(target, review)) return false;
+            let result;
+            try {
+                result = await execute();
+            } catch (err) {
+                if (!live() || !LOST.isLost(err)) throw err;
+                const found = err.looked || await lookAfterLostAnswer(target, review, landed && (() => landed(before)));
+                if (!live()) throw workspaceChangedError(false);
+                read = true;
+                if (!found.answer) {
+                    runWithInstance(target, () => showGitLost(label, err, { ...found, again: ways.again }));
+                    return false;
+                }
+                result = found.answer;
+            }
+            if (!live()) return false;
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
+            const moved = ['git_branch_changed', 'git_head_changed'].includes(GIT_MODEL.errorCode(err));
+            if (live() && moved) tell = () => (ways.moved || tellGitMoved)(place || { ...before, root: state.gitRepository }, ways.again, err);
+            else if (live()) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
@@ -29499,18 +29955,19 @@
             else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
-            if (gitOwnerLive(target, review)) {
+            if (live()) {
                 try {
                     review.stashesOld = review.historyOld = true;
                     review.missed = false;
-                    await runAsyncStep(target, () => refreshGitStatus(review));
+                    if (!read) await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
-                    if (gitOwnerLive(target, review)) {
+                    if (live()) {
                         review.busy = '';
+                        review.acted = Date.now();
                         runWithInstance(target, () => {
                             updateGitControls();
-                            followGitRepository();
-                            if (review.missed && state.gitReview === review) refreshGitStatus();
+                            if (tell) tell();
+                            if (review.missed) refreshGitStatus();
                         });
                     }
                 }
@@ -29545,6 +30002,144 @@
             }]
         });
         return true;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-question.js */
+    // A question about a repository belongs to what it names: the branch that is checked out, its last commit, the repository and
+    // the workspace. When one of them is another one by the time of the answer, nothing happens and the user reads why.
+    //
+    //   const place = gitPlace();                          before anything is waited for. parts: what counts besides the
+    //                                                      repository, 'branch' and 'commit' without it
+    //   if (!await askForGit(place, () => confirmValue(…), { again })) return;
+    //       The answer, or false when it is a no or counts no longer. again() asks the same anew, about what is there now.
+    //       within: the question is a step of an action that has announced itself in review.syncing
+    //   gitMutation(…, { place, again })                   the server looks once more, at the moment it begins. When it refuses,
+    //                                                      the message is the same one: tellGitMoved()
+
+    const GIT_ONLY_REPOSITORY = [];
+
+    function gitPlace(parts = ['branch', 'commit']) {
+        return { ...placeOf(state, ['repository', ...parts]), root: state.gitRepository };
+    }
+
+    async function askForGit(place, ask, { again, within = false } = {}) {
+        const { window: target, repository: review } = place;
+        const here = () => {
+            if (stillAt(target, place)) return true;
+            if (isLiveInstance(target)) runWithInstance(target, () => tellGitMoved(place, again));
+            return false;
+        };
+        if (!here()) return false;
+        const others = new Set(target.questions);
+        review.questions += 1; // The view stays with it, see followGitRepository().
+        let answer;
+        try {
+            const asked = runWithInstance(target, ask);
+            target.questions.forEach(cancel => { if (!others.has(cancel)) cancel.about = review; });
+            answer = await asked;
+        } finally {
+            review.questions -= 1;
+        }
+        if (!answer || answer === 'cancel' || !here()) return false;
+        const reason = within ? '' : runWithInstance(target, gitBlockedReason);
+        if (reason) runWithInstance(target, () => sayNothingChanged(reason, again));
+        return reason ? false : answer;
+    }
+
+    // Files belong to the question as well. Reads the status once more and says whether each of them still has the change that
+    // was named, for what cannot simply be done again. When it has not, nothing happens and the user reads why.
+    async function gitChangesStay(place, changes, again) {
+        const { window: target, repository: review } = place;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => sayNothingChanged(errorText(err), () => again(changes)));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        const look = change => [change.path, change.index, change.worktree].join('\n');
+        const there = new Set((now.changes || []).map(change => look(GIT_MODEL.normalizeChange(change))));
+        const still = changes.filter(change => there.has(look(change)));
+        const moved = (now.branch || '') !== place.branch;
+        if (!moved && still.length === changes.length) return true;
+        runWithInstance(target, () => {
+            showGitStatus(now, null, review.running);
+            if (moved) tellGitMoved(place, null);
+            else sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), still.length ? () => again(still) : null);
+        });
+        return false;
+    }
+
+    // For a button that takes something back, or does it once more, and that may be pressed much later. place: where it was done.
+    function whileGitStays(place, run) {
+        return () => withGitRepository(place.root, () => (stillAt(state, place) ? run() : tellGitMoved(place, null)));
+    }
+
+    // What is checked out, by the name of the branch or the short number of the commit.
+    function gitPlaceName({ branch, commit }) { return branch || (commit || '').slice(0, 7); }
+
+    // err: how the server has refused it. The window has looked again since, but it can still show what it showed before.
+    function tellGitMoved(place, again, err = null, title = '') {
+        const now = placeNow(place.window);
+        const names = { branch: gitPlaceName(now), asked: gitPlaceName(place) };
+        const moved = PLACE.movedOn(place, now);
+        const text = {
+            window: '', workspace: tr('codeStudio.placeWorkspace', 'Another workspace is open now.'),
+            repository: tr('codeStudio.placeRepository', 'Another repository is shown now.'),
+            branch: names.branch ? tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', names) : tr('codeStudio.placeNoBranch', 'This was about {{asked}}, which is no longer checked out.', names),
+            commit: tr('codeStudio.placeCommit', 'There are other commits on {{branch}} now than at the time of the question.', names)
+        }[moved] || (err ? errorText(err) : '');
+        sayNothingChanged(text, again && moved !== 'workspace' ? () => withGitRepository(place.root, again) : null, title);
+    }
+
+    function sayNothingChanged(detail, again, title = '') {
+        showNotice({
+            tone: 'warning', stays: true, text: title || tr('codeStudio.nothingChanged', 'Nothing was changed'), detail,
+            actions: again ? [{ id: 'ask-again', icon: 'refresh', label: tr('codeStudio.askAgain', 'Ask again'), run: again }] : []
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-lost.js */
+    // After an answer that was lost. The request was sent, and Git may have done all of it: a merge even goes on to its end
+    // without anybody who waits. So the repository is read again before anything is said.
+    //
+    //   gitMutation(…, { landed })   landed(before) => what the lost answer would have said, as far as the repository shows it
+    //                                now, or null when nothing of it has happened. before: the place at the start. An action
+    //                                of several requests may look by itself; its error then has the result in "looked".
+    // What was kept of the files then says keptSince() in file-lost.js.
+
+    // Resolves with { answer } when it was done after all, else with { known, checked }: whether the repository has said
+    // anything, and whether somebody could look for the very thing, which is not there.
+    async function lookAfterLostAnswer(target, review, landed) {
+        let known = false;
+        for (const pause of LOST_PAUSES) {
+            if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+            if (!gitOwnerLive(target, review)) return { known: false };
+            await runAsyncStep(target, () => refreshGitStatus(review));
+            if (!gitOwnerLive(target, review)) return { known: false };
+            known = !review.error;
+            if (!known) continue;
+            if (!landed) return { known, checked: false };
+            const answer = await runWithInstance(target, landed);
+            if (answer) return { known, answer };
+        }
+        return { known, checked: true };
+    }
+
+    // What is known then.
+    function showGitLost(label, err, { known, checked, again }) {
+        const text = tr('codeStudio.gitLost', '{{action}}: the answer was lost', { action: label });
+        appendOutput(`${text}. ${errorReason(err)}`, 'git');
+        showGitNote({
+            tone: 'warning', text,
+            detail: !known ? tr('codeStudio.gitLostUnknown', 'Git does not answer, so nobody knows yet whether it was done.')
+                : checked ? tr('codeStudio.gitLostNothing', 'The list was read again: nothing has changed.')
+                : tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.'),
+            actions: known && checked && again ? [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }] : []
+        });
     }
 
 ;
@@ -29628,7 +30223,7 @@
     }
 
     function refreshGitView() {
-        state.gitReview.found.loaded = 0;
+        Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
         state.gitReview.stashesOld = true;
         return refreshGitStatus();
     }
@@ -29728,8 +30323,13 @@
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+        const { found } = review;
+        if (found.error) return {
+            icon: 'error', attribute: 'data-git-list-failed', title: gitNoneText(), alert: true, actions: [terminal, { ...retry, primary: true }],
+            hint: `${errorText(found.error)} ${tr('codeStudio.gitListFailedHint', 'So it is not known whether there is one in a folder below.')}`
+        };
         return {
-            icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
+            icon: 'git', title: gitNoneText(),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
@@ -29743,7 +30343,7 @@
 
     function initGitRepository() {
         return gitMutation(tr('codeStudio.gitCreate', 'Create repository'), () => apiClient.gitInit(), () => {
-            state.gitReview.found.loaded = 0;
+            Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
             flashStatus(tr('codeStudio.gitCreated', 'Repository created'), 4000);
         });
     }
@@ -29753,15 +30353,17 @@
     // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
     // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
     // view is out of sight the same words come as a notice, which leads to the files.
+    // branch: it was written for this one. When the terminal checks out another one, its buttons would mean that one.
     // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
-        state.gitReview.note = note;
+        state.gitReview.note = { ...note, branch: state.gitBranch };
         if (gitViewIsVisible() && state.gitIsRepo) {
             renderGitNotes();
             return;
         }
+        const place = gitPlace(['branch']);
         const files = note.files && { id: 'files', icon: 'files', label: tr('codeStudio.gitShowFiles', 'Show the files'), run: () => showView('git', { focus: true }) };
-        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || [])].filter(Boolean), stays: note.tone === 'danger' || !!files });
+        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || []).map(action => ({ ...action, run: whileGitStays(place, action.run) }))].filter(Boolean), stays: note.tone === 'danger' || !!files });
     }
 
     function hideGitNote() {
@@ -29778,6 +30380,11 @@
             review.error && {
                 id: 'old', tone: 'warning', text: tr('codeStudio.gitOld', 'This list may be out of date'), detail: review.error,
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
+            },
+            // Without the list the repository that is shown is fine, but nobody knows of the others.
+            !review.error && review.found.error && {
+                id: 'list', tone: 'warning', text: gitNoneText(), detail: errorText(review.found.error),
+                actions: [{ id: 'retry-list', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
             gitOperationNote(),
             review.note && { ...review.note, id: 'note', closes: true },
@@ -29999,6 +30606,7 @@
     // files when nothing is staged, or end a merge. After the last file it goes on with what is next: push, pull or both.
 
     const GIT_PREFERENCES = 'aurago.codeStudio.git.v1';
+    const GIT_PATHS_AT_ONCE = 50; // so many files go along with the request for the commit
 
     // { push: also push after every commit, all: commit all files without asking }
     function gitPreferences() {
@@ -30247,22 +30855,38 @@
             askGitMessage();
             return undefined;
         }
-        const addAll = plan.what === 'all';
-        if (addAll) {
-            if (gitNeedsSave(null, () => commitGitChanges({ push, asIs }))) return undefined;
-            if (!gitPreferences().all && !await confirmAllFiles(plan)) return undefined;
-            if (!gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return undefined;
+        const again = () => commitGitChanges({ push, asIs });
+        const place = gitPlace(['branch']);
+        const course = plan.what === 'finish' ? gitCourseHere() : null;
+        const { hash: head = '' } = target.gitLog[0] || {};
+        let files = null; // which ones go into it, when they are not staged yet
+        if (plan.what === 'all') {
+            if (gitNeedsSave(null, again)) return undefined;
+            files = await agreeOnGitFiles(plan, place, again);
+            if (!files || !gitOwnerLive(target, review)) return undefined;
+            if (target.gitCommitMessage !== draft) {
+                runWithInstance(target, () => sayNothingChanged(tr('codeStudio.gitMessageMoved', 'The message is another one now than at the time of the question.'), again));
+                return undefined;
+            }
         }
         // Only one accepted commit is pushed, never what was there before a failure.
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll, asIs }), result => {
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => sendGitCommit(draft.trim(), files, { branch: place.branch, asIs }), result => {
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+            if (files && files.fresh.length + files.gone.length) sayGitFilesLeft(files);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
             followCommitDraft();
             state.gitIdentityPrompt = false;
-        }, { again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }) }));
+        }, {
+            place, again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }),
+            // A new commit on top of the one from before.
+            landed: () => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== head && state.gitBranch === place.branch && (plan.what === 'finish' || (below ? below.hash : '') === head) ? { hash: last.hash } : null;
+            }
+        }));
         if (!gitOwnerLive(target, review)) return done;
-        if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
+        if (done && plan.what === 'finish') await runWithInstance(target, () => goOnAfterGitCommit(course));
         else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
         else if (!done && target.gitIdentityPrompt) {
             review.identityThen = null;
@@ -30273,6 +30897,68 @@
             });
         }
         return done;
+    }
+
+    // Nothing is staged, so all changed files are meant: those that the button has counted and the question names. Resolves with
+    // { paths, fresh, gone } after one more look, or with null. fresh came since and stays as it is, gone has no changes any more.
+    async function agreeOnGitFiles(plan, place, again) {
+        const { window: target, repository: review } = place;
+        const asked = gitCommitPaths(target.gitChanges);
+        if (!gitPreferences().all && !await askForGit(place, () => confirmAllFiles(plan), { again })) return null;
+        if (!gitOwnerLive(target, review)) return null;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, { again }));
+            return null;
+        }
+        if (!gitOwnerLive(target, review)) return null;
+        return runWithInstance(target, () => {
+            if ((now.branch || '') !== place.branch) {
+                showGitStatus(now, null, review.running);
+                tellGitMoved(place, again);
+                return null;
+            }
+            const { staged, conflicts } = GIT_MODEL.changeGroups(now.changes || []);
+            const { still: paths, fresh, gone } = PLACE.listSince(asked, gitCommitPaths(now.changes || []));
+            // Somebody has begun to stage meanwhile, or nothing is left: that is another commit than the one that was meant.
+            if (paths.length && !conflicts.length && !staged.some(change => !asked.includes(change.path))) return { paths, fresh, gone };
+            showGitStatus(now, null, review.running);
+            sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), paths.length ? again : null);
+            return null;
+        });
+    }
+
+    // A rename is only whole with both names.
+    function gitCommitPaths(changes) {
+        return changes.flatMap(change => {
+            const { path, original } = GIT_MODEL.normalizeChange(change);
+            return original ? [path, original] : [path];
+        });
+    }
+
+    // The server checks the branch before it stages a file. It stages them one by one, which takes long for many: those go into
+    // the index beforehand in one step, and out of it again when the commit is refused for its branch.
+    async function sendGitCommit(message, files, options) {
+        if (!files || files.paths.length <= GIT_PATHS_AT_ONCE) return apiClient.gitCommit(message, { ...options, paths: files ? files.paths : [] });
+        const ask = gitSteps();
+        await ask(() => gitPathRequests(files.paths, apiClient.gitStage));
+        try {
+            return await ask(() => apiClient.gitCommit(message, options));
+        } catch (err) {
+            if (err.code === 'git_branch_changed') await ask(() => gitPathRequests(files.paths, apiClient.gitUnstage));
+            throw err;
+        }
+    }
+
+    function sayGitFilesLeft({ fresh, gone }) {
+        showNotice({
+            tone: 'success', text: tr('codeStudio.committed', 'Committed'), detail: [
+                fresh.length && countedText('codeStudio.gitFilesFresh', ['1 file has changed since the question. It is not in the commit: {{names}}.', '', '{{count}} files have changed since the question. They are not in the commit: {{names}}.'], fresh.length, 0, { names: fileNames(fresh) }),
+                gone.length && countedText('codeStudio.gitFilesGone', ['1 file had no changes any more: {{names}}.', '', '{{count}} files had no changes any more: {{names}}.'], gone.length, 0, { names: fileNames(gone) })
+            ].filter(Boolean).join(' ')
+        });
     }
 
     function confirmAllFiles(plan) {
@@ -30475,10 +31161,18 @@
             return false;
         }
         if (addAll && gitNeedsSave(null, () => commitGitAmend({ addAll }))) return false;
-        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head }), result => {
+        const under = target.gitLog[1] ? target.gitLog[1].hash : '';
+        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head, branch: target.gitBranch }), result => {
             leaveGitAmend(state.gitCommitMessage === draft ? '' : state.gitCommitMessage);
             state.gitIdentityPrompt = false;
             flashStatus(tr('codeStudio.gitAmended', 'Commit amended') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+        }, {
+            place: { ...gitPlace(['branch']), commit: amend.head },
+            // Another commit in the place of the old one.
+            landed: ({ branch }) => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== amend.head && state.gitBranch === branch && (below ? below.hash : '') === under ? { hash: last.hash } : null;
+            }
         });
     }
 
@@ -30489,8 +31183,10 @@
     async function undoGitCommit() {
         const reason = gitUndoReason();
         if (reason || gitBlockedReason() || !state.gitLog[0]) return false;
-        const { hash } = state.gitLog[0];
-        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash), result => {
+        const [{ hash }, below] = state.gitLog;
+        const place = gitPlace();
+        const target = state;
+        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash, place.branch), result => {
             const { amend } = state.gitReview;
             const box = (state.gitCommitMessage || '').trim();
             const message = String(result.message || '').trim();
@@ -30500,6 +31196,15 @@
                 tone: 'info', text: tr('codeStudio.gitUndone', 'Commit undone'),
                 detail: tr('codeStudio.gitUndoneHint', 'Its files are staged and its message is back in the box.')
             });
+        }, {
+            place,
+            // The commit is no longer on the branch, but Git still knows it, and with it the message.
+            async landed() {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (last !== (below ? below.hash : '') || state.gitBranch !== place.branch) return null;
+                const { subject = '', body = '' } = await requestsOf(target)(() => apiClient.gitShow(hash)).catch(() => ({}));
+                return { message: [subject, body].filter(Boolean).join('\n\n') };
+            }
         });
     }
 
@@ -30941,7 +31646,7 @@
                 review.moves = [];
                 refreshGitStatus();
             }
-            followGitRepository();
+            review.acted = Date.now();
         });
         return done;
     }
@@ -30968,6 +31673,7 @@
         const review = target.gitReview;
         if (!changes.length || gitBlockedReason() || gitNeedsSave(changes.map(change => change.path), () => discardGitChanges(changes))) return false;
         const root = target.gitRepository;
+        const place = gitPlace();
         const fresh = changes.filter(GIT_MODEL.isUntracked).length;
         // Bringing back a deleted file takes nothing away.
         const taken = changes.filter(change => change.worktree !== 'D');
@@ -30975,28 +31681,44 @@
         const outlook = taken.length ? await runAsyncStep(target, () => removalOutlook(taken.map(change => ({ path: GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), folder: change.path.endsWith('/') })))) : '';
         if (!gitOwnerLive(target, review)) return false;
         const only = fresh === changes.length;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
+        const confirmed = await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
             ? { confirmLabel: only ? tr('desktop.delete', 'Delete') : tr('codeStudio.discard', 'Discard'), confirmIcon: only ? 'trash' : 'discard' }
             : { confirmLabel: tr('codeStudio.gitBringBack', 'Bring back'), confirmIcon: 'check' }));
-        if (!confirmed || !gitOwnerLive(target, review)) return false;
+        if (!confirmed || !await gitChangesStay(place, changes, discardGitChanges)) return false;
         const { workspaceId } = target;
         const names = fileNames(changes);
         const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
         const sent = { answers: [], count: 0 };
-        const discarded = some => {
-            const paths = some.map(change => [GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), GIT_MODEL.isUntracked(change)]);
+        const file = change => GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, ''));
+        const begun = runsNow();
+        const known = runWithInstance(target, () => new Map(taken.map(change => [change, knownFile(file(change))])));
+        const some = count => tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: count, count: changes.length });
+        const discarded = list => {
+            const paths = list.map(change => [file(change), GIT_MODEL.isUntracked(change)]);
             filesChangedOnDisk(paths.map(([path]) => path), { gone: paths.filter(([, fresh]) => fresh).map(([path]) => path), workspaceId });
         };
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
-            discarded(changes);
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), ({ gone = changes } = {}) => {
+            discarded(gone);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
-            else offerUndo({ text: finished, answers: sent.answers });
-        }, { again: () => discardGitChanges(changes.slice(sent.count)) }));
+            else offerUndo({ text: gone.length < changes.length ? some(gone.length) : finished, answers: sent.answers });
+        }, {
+            again: () => discardGitChanges(changes.slice(sent.count)),
+            // Those that are no longer in the list. What they had is in the local history.
+            async landed() {
+                const there = new Set(gitChangeGroups().changes.map(change => change.path));
+                const gone = changes.filter(change => !there.has(change.path));
+                if (gone.length <= sent.count) return null;
+                const kept = new Set(sent.answers.flatMap(answer => (answer.kept || []).map(item => item.path)));
+                const missing = gone.slice(sent.count).filter(change => known.has(change) && !change.path.endsWith('/') && !kept.has(file(change)));
+                sent.answers.push(await keptSince(requestsOf(target), missing.map(change => known.get(change)), begun));
+                return { gone };
+            }
+        }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
             discarded(changes.slice(0, sent.count));
             keepUndo(workspaceId, {
-                answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
+                answers: sent.answers, text: sent.count < changes.length ? some(sent.count) : finished
             });
         });
         return done;
@@ -31042,6 +31764,7 @@
         const target = state;
         const review = target.gitReview;
         const { path } = change;
+        const place = gitPlace();
         if (gitBlockedReason()) return false;
         if (action === 'mark') {
             // The server checks the saved file and refuses while it still holds conflict marks.
@@ -31053,10 +31776,13 @@
             if (!gitOwnerLive(target, review)) return false;
             const question = action === 'delete' ? tr('codeStudio.gitResolveDeleteAsk', 'Delete {{name}} and end the conflict?', { name: path })
                 : tr('codeStudio.gitResolveSideAsk', 'Replace all of {{name}} with one version? Changes that are only in the other one get lost.', { name: path });
-            const confirmed = await runWithInstance(target, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
-            if (!confirmed || !gitOwnerLive(target, review)) return false;
+            const confirmed = await askForGit(place, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
+            if (!confirmed || !await gitChangesStay(place, [change], () => resolveGitConflict(change, action))) return false;
         }
         const { workspaceId } = target;
+        const file = GIT_MODEL.workspacePath(target.gitRepository, path);
+        const begun = runsNow();
+        const known = runWithInstance(target, () => knownFile(file));
         const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) });
         let answer = null;
         const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitResolving', 'Resolving'), async () => { answer = await apiClient.gitResolve(path, action); }, () => {
@@ -31067,20 +31793,141 @@
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
-            const file = GIT_MODEL.workspacePath(state.gitRepository, path);
             filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
-        }, { again: () => resolveGitConflict(change, action) }));
+        }, {
+            again: () => resolveGitConflict(change, action),
+            async landed() {
+                if (gitChangeGroups().conflicts.some(item => item.path === path)) return null;
+                answer = action === 'mark' ? {} : await keptSince(requestsOf(target), [known], begun);
+                return answer;
+            }
+        }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
         return done;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-aside.js */
+    // Open changes that a pull has put aside for a moment. They have to come back whatever becomes of the window, so these steps
+    // belong to the page: each request names the workspace and the repository itself, and a window that is closed or shows
+    // something else by then only no longer hears of them. As long as changes are aside, the browser asks before the page goes.
+    //
+    //   const aside = await putChangesAside();   the changes of the shown repository, or null when Git had nothing to put aside
+    //   await bringChangesBack(aside);           throws when they could not come back; they are in the stash then
+    //   aside.back                               they are back where they were
+    //   tellAsideStays(aside)                    says where they are, on the desktop when the window is gone
+
+    const GIT_SYNC_STASH = 'Code Studio sync';
+    const GIT_ASIDE_PAUSES = [0, 700, 1500, 3000, 6000];
+    const GIT_ASIDE_NEWS_MS = 60000;
+
+    const gitAsides = new Set();
+
+    window.addEventListener('beforeunload', event => {
+        if (!gitAsides.size) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+
+    async function putChangesAside() {
+        const { workspaceId, gitRepository, context } = state;
+        const aside = {
+            workspaceId, context, stash: null, back: false, error: null, saved: false,
+            name: [workspaceDisplayLabel(), gitRepository && gitRepositoryName(gitRepository)].filter(Boolean).join(', '),
+            send(name, body) {
+                const path = `/api/code-studio/git/${name}${gitRepository ? '?' + new URLSearchParams({ repo: gitRepository }) : ''}`;
+                return sendRequest(path, body && { method: 'POST', body: JSON.stringify(body) }, workspaceId);
+            }
+        };
+        const newest = async () => ((await aside.send('stash')).stashes || [])[0] || null;
+        const before = await newest();
+        gitAsides.add(aside);
+        try {
+            await aside.send('stash', { action: 'save', message: GIT_SYNC_STASH });
+            aside.saved = true;
+        } catch (err) {
+            if (!LOST.isLost(err)) {
+                gitAsides.delete(aside);
+                throw err;
+            }
+            aside.error = err;
+        }
+        // The list tells which one it is, also when the answer was lost.
+        const after = await insist(newest).catch(err => { aside.error = err; });
+        if (after && (!before || after.hash !== before.hash)) {
+            Object.assign(aside, { stash: after, error: null });
+            return aside;
+        }
+        if (after === undefined) {
+            // They are away, and nobody can say under which number. Nothing else may happen to this repository now.
+            tellAsideStays(aside);
+            throw aside.error;
+        }
+        gitAsides.delete(aside);
+        if (!aside.saved) throw aside.error;
+        return null;
+    }
+
+    // Tries again while nobody answers.
+    async function insist(request) {
+        for (const [turn, pause] of GIT_ASIDE_PAUSES.entries()) {
+            if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+            try {
+                return await request();
+            } catch (err) {
+                if (turn === GIT_ASIDE_PAUSES.length - 1 || !(LOST.isLost(err) || err.code === 'git_locked')) throw err;
+            }
+        }
+        return undefined;
+    }
+
+    // The stash goes only after the changes are there.
+    async function bringChangesBack(aside) {
+        const { hash } = aside.stash;
+        try {
+            await insist(async () => {
+                try {
+                    await aside.send('stash', { action: 'apply', hash });
+                } catch (err) {
+                    if (!LOST.isLost(err)) throw err;
+                    // The folder was clean, so changes in it are the ones that came back.
+                    const { changes = [] } = await insist(() => aside.send('status'));
+                    if (!changes.length) throw err;
+                }
+            });
+        } catch (err) {
+            aside.error = err;
+            throw err;
+        }
+        aside.back = true;
+        gitAsides.delete(aside);
+        // Left in the list it does no harm.
+        await aside.send('stash', { action: 'drop', hash }).catch(() => {});
+    }
+
+    // After the window has gone or shows another repository.
+    async function bringChangesBackLater(aside, target) {
+        await bringChangesBack(aside).catch(() => {});
+        if (!aside.back) tellAsideStays(aside, target);
+    }
+
+    // target: a window that is still open, which then says it itself.
+    function tellAsideStays(aside, target = null) {
+        gitAsides.delete(aside); // From here on the user knows.
+        if (isLiveInstance(target)) return;
+        const { context, name, error } = aside;
+        if (!context || typeof context.notify !== 'function') return;
+        context.notify({
+            appId: 'code-studio', type: 'warning', duration: GIT_ASIDE_NEWS_MS, title: tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+            message: `${tr('codeStudio.gitAsideWaitsIn', 'The pull could not bring them back. Nothing is lost: they are in the stash "{{stash}}" of {{name}}.', { stash: GIT_SYNC_STASH, name })} ${error ? errorText(error) : ''}`.trim()
+        });
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-sync.js */
     // Fetch, pull, push and publish. Sync does all of it in one go: it fetches, takes in what is new and pushes what is ready.
     // It asks before the first push to a branch in this window, before publishing, and whenever both sides have moved on.
-
-    const GIT_SYNC_STASH = 'Code Studio sync';
 
     registerStudioCommands('git', [
         ['git-sync', () => tr('codeStudio.gitSyncCommand', 'Git: Sync'), { icon: 'sync', writes: true, why: gitWhy(gitPushReason), when: () => ['sync', 'publish'].includes(gitSyncPlan().kind), run: () => synchronizeGit() }],
@@ -31153,12 +32000,13 @@
     }
 
     // Which branch goes where was confirmed once in this window. Publishing creates something on a server and always asks.
-    async function confirmGitPush(plan) {
+    // within: it is asked in the middle of a sync.
+    async function confirmGitPush(plan, { within = false, again = null } = {}) {
         const target = state;
         if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
         const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
             : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
-        const answer = await confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' });
+        const answer = await askForGit(gitPlace(), () => confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
         if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
         return answer;
     }
@@ -31181,21 +32029,30 @@
         const pushes = only !== 'fetch' && only !== 'pull';
         // Where both sides have new commits, the question about the merge names the push as well.
         const asked = pushes && start.push && !start.behind;
-        if (asked && (!await confirmGitPush(start) || !live())) return false;
+        const again = () => synchronizeGit({ only });
+        const place = gitPlace(['branch']);
+        if (asked && (!await confirmGitPush(start, { again }) || !live())) return false;
         const before = { ahead: start.ahead, behind: 0 };
         let finished = false;
-        review.aside = '';
+        review.aside = null;
         // Every step is a change of its own: afterwards the status is fresh, and the next step goes by it.
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
-            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again: () => synchronizeGit({ only }) }));
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again }));
         };
+        // Between two steps the terminal can check out something else. What comes next was not meant for that.
+        const branchStays = () => {
+            if (stillAt(target, place)) return true;
+            if (live()) inside(() => tellGitMoved(place, again, null, tr('codeStudio.gitSyncStopped', 'Sync has stopped')));
+            return false;
+        };
+        const pushed = () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.push ? {} : null; };
         const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
             // A push alone needs no fetch: the server says when it has something newer.
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
-            if (!live()) return false;
+            if (!branchStays()) return false;
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
@@ -31205,23 +32062,25 @@
             if (plan.behind && only !== 'push') {
                 before.behind = plan.behind;
                 if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
-                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, pushes) : await pullGitCommits(target, plan, step, request('pull', plan));
-                if (!taken || !live()) return false;
+                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
+                if (!taken || !branchStays()) return false;
                 plan = inside(gitSyncPlan);
             }
             if (pushes && plan.push) {
                 before.ahead = plan.ahead;
-                if (!asked && (!await inside(() => confirmGitPush(plan)) || !live())) return false;
-                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan)) || !live()) return false;
+                if (!asked && (!await inside(() => confirmGitPush(plan, { within: true, again })) || !live())) return false;
+                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan), { landed: pushed }) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
             finished = true;
             return true;
         } finally {
             review.syncing = '';
+            const { aside } = review;
+            review.aside = null;
             if (isLiveInstance(target)) inside(() => {
-                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), review.aside
-                    ? tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: review.aside }) : '');
+                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), !aside ? '' : aside.back ? tr('codeStudio.gitAsideBack', 'Your open changes are back there.')
+                    : tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: GIT_SYNC_STASH }));
                 updateGitControls();
                 renderGitLists();
             });
@@ -31234,53 +32093,49 @@
         return parts.length ? `${plan.target}: ${parts.join(', ')}` : tr('codeStudio.gitUpToDate', 'Up to date with {{target}}', { target: plan.target });
     }
 
-    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards.
-    async function pullGitCommits(target, plan, step, pull) {
+    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards, whether
+    // pulling worked or not, and also when the window has gone meanwhile.
+    async function pullGitCommits(target, plan, step, pull, again) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const pulling = tr('codeStudio.gitPulling', 'Pulling');
-        if (!target.gitChanges.length) return step(pulling, pull, { files: true });
+        const pulls = { files: true, landed: () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.behind ? {} : null; } };
+        if (!target.gitChanges.length) return step(pulling, pull, pulls);
         if (gitChangeGroupsOf(target).conflicts.length) {
             inside(() => showGitNote({ tone: 'warning', text: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') }));
             return false;
         }
         const count = plan.behind === 1 ? tr('codeStudio.gitPullAsideOne', 'One new commit from {{target}}. Your open changes are put aside for a moment and come back after it.', { target: plan.target })
             : tr('codeStudio.gitPullAside', '{{count}} new commits from {{target}}. Your open changes are put aside for a moment and come back after them.', { count: plan.behind, target: plan.target });
-        const agreed = await inside(() => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
-        let stash = null;
-        const ask = inside(gitSteps);
-        if (!await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            review.aside = GIT_SYNC_STASH; // until they are back
-            stash = await putGitAside(GIT_SYNC_STASH);
-            if (stash === undefined) throw new Error(tr('codeStudio.gitStashFailed', 'The stashes could not be read.'));
-            if (!stash) review.aside = '';
-        }, { files: true })) return false;
-        const pulled = await step(pulling, pull, { files: true });
+        if (!await askForGit(inside(gitPlace), () => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }), { within: true, again })) return false;
+        let aside = null;
+        const put = await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => { aside = review.aside = await putChangesAside(); }, { files: true });
+        const pulled = put && await step(pulling, pull, pulls);
+        if (!aside) return pulled;
         const failure = review.note;
-        if (!stash || !gitOwnerLive(target, review)) return pulled;
-        // The changes come back whether pulling worked or not. The stash goes only after they are there.
-        const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
-            await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
-            review.aside = '';
-            await ask(() => apiClient.gitStash({ action: 'drop', hash: stash.hash }));
-        }, { files: true });
+        if (gitOwnerLive(target, review)) await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), () => bringChangesBack(aside), { files: true });
+        // The window has left before that, or it may not write any more.
+        if (!aside.back && !aside.error) {
+            await bringChangesBackLater(aside, target);
+            filesChangedOnDisk(null, { head: true, workspaceId: aside.workspaceId });
+        } else if (!aside.back) tellAsideStays(aside, target);
         if (!gitOwnerLive(target, review)) return false;
-        if (!back) {
+        if (!aside.back) {
+            const fits = ['git_stash_conflict', 'git_would_overwrite'].includes(aside.error.code);
             inside(() => {
                 setSectionOpen('git-stash', true);
                 renderGitLists();
                 showGitNote({
-                    tone: 'warning', text: tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits'),
-                    detail: tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_MODEL.stashName(stash.message) })
+                    tone: 'warning', text: fits ? tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits') : tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+                    detail: [!fits && errorText(aside.error), tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_SYNC_STASH })].filter(Boolean).join(' ')
                 });
             });
         } else if (!pulled && failure) inside(() => showGitNote(failure));
-        return pulled && back;
+        return pulled && aside.back;
     }
 
     // Both sides have commits of their own. A merge keeps all of them.
-    async function mergeGitUpstream(target, plan, step, pushes) {
+    async function mergeGitUpstream(target, plan, step, { pushes, again }) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const ask = inside(gitSteps);
@@ -31293,20 +32148,23 @@
             return false;
         }
         const values = { branch: plan.branch, target: plan.target, ahead: plan.ahead, behind: plan.behind };
-        const agreed = await inside(() => confirmValue(pushes
+        const place = inside(gitPlace);
+        const agreed = await askForGit(place, () => confirmValue(pushes
             ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
             : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
-        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
+        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
+        if (!agreed) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
-        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, head: plan.head });
+        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, branch: plan.branch, head: plan.head });
         const request = { action: 'start', ref: plan.upstream };
         let answer = null;
         const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => {
-            answer = await ask(() => apiClient.gitOperate({ kind: 'merge', head: plan.head, ...request }));
+            answer = await gitCourseStep(target, review, course, request, ask);
             OPERATION.noteStep(course, request, answer);
-            review.course = answer.operation ? course : null;
-        }, { files: true });
+            if (!answer.operation) return;
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }, { files: true, place });
         if (!merged || !answer.operation) return merged;
         if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
         return false;
@@ -31373,13 +32231,42 @@
 
     // What was begun in this window, until it has ended. A cherry-pick or a revert of several commits is one request for each.
     //   name    what is merged, or what the branch is moved to
+    //   branch  the one it was begun on. The commits still to come are for this one, whatever is checked out later
     //   start   the commit before all of it, '' when it was begun elsewhere
     //   head    the commit after the last step
     //   rest    the commits that are still to come: { hash, subject, parent }; the first one is the next
     //   made, empty, left   how many became a commit, had nothing to add and were left out
     //   alone   nobody else has made a commit in between, so everything after start belongs to it
-    function newCourse({ kind, name = '', head, rest = [], started = true }) {
-        return { kind, name, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true };
+    //   waits   one of its steps has stopped and waits
+    function newCourse({ kind, name = '', branch = '', head, rest = [], started = true }) {
+        return { kind, name, branch, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true, waits: false };
+    }
+
+    // Does what waits belong to this course? Somebody can have ended its step in the terminal and begun another one of the same
+    // kind. While a merge, a cherry-pick or a revert waits, the last commit is still the one from before it.
+    function isOf(course, running, branch) {
+        if (!course || !course.waits || !running || course.kind !== running.kind) return false;
+        return course.kind === 'rebase' || (running.head === course.head && branch === course.branch);
+    }
+
+    // Is what waits now still what somebody was asked about? Two merges can begin at the same commit.
+    function sameOperation(a, b) { return !!a && !!b && ['kind', 'message', 'head', 'branch', 'step', 'steps'].every(part => a[part] === b[part]); }
+
+    // The answer to a request got lost, and this is what the repository shows since: { running, branch, log }, before: the last
+    // commit and what waited at the time of the request. Resolves to an answer for noteStep(), or null when nothing has happened.
+    function answerAfterLoss(course, { action }, before, { running, branch, log }) {
+        const head = log[0] ? log[0].hash : '';
+        const moved = head !== before.head;
+        if (running && running.kind === course.kind) {
+            const goesOn = action === 'start' || (action !== 'abort' && !sameOperation(running, before.running));
+            return goesOn ? { result: 'conflicts', operation: running.kind, head: running.head || head, conflicts: running.conflicts } : null;
+        }
+        if (running || (course.kind !== 'rebase' && branch !== course.branch)) return null;
+        if (action === 'abort') return { result: 'done', operation: '', head };
+        // A commit that was made has the one from before right below it.
+        const isChain = course.kind === 'cherry-pick' || course.kind === 'revert';
+        if (moved) return isChain && !(log[1] && log[1].hash === before.head) ? null : { result: 'done', operation: '', head };
+        return action === 'start' ? null : { result: action === 'skip' ? 'done' : 'nothing', operation: '', head };
     }
 
     function nextStep({ rest }) {
@@ -31401,6 +32288,7 @@
         course.head = head;
         if (action === 'start') course.rest = course.rest.slice(1);
         if (action === 'abort') course.rest = [];
+        course.waits = !!operation;
         if (operation) return;
         if (result === 'nothing') course.empty += 1;
         else if (action === 'skip' && !moved) course.left += 1;
@@ -31416,8 +32304,60 @@
         return !!text && text !== String(prepared || '').trim();
     }
 
-    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, nextStep, atHead, noteStep, wayBack, ownMessage };
+    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, isOf, sameOperation, answerAfterLoss, nextStep, atHead, noteStep, wayBack, ownMessage };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/git-message.js */
+    // The message box while a merge, a cherry-pick or a revert waits. Git has prepared a message for the commit that ends it, and
+    // that one stands in the box. What was typed there before belongs to the next commit: it is laid aside and comes back when
+    // the operation is over, like the text behind an amended commit.
+    //
+    //   review.prepared      the message of Git while it is on offer, '' otherwise
+    //   review.typedFor      the operation that waited when the text in the box was typed, '' for an ordinary commit
+    //   review.laidMessage   the text that waits. The copy of the draft has it too, see drafts.js
+
+    function takeGitMessage(running) {
+        const review = state.gitReview;
+        const kind = running ? running.kind : '';
+        const prepared = running && kind !== 'rebase' ? running.message : '';
+        const box = (state.gitCommitMessage || '').trim();
+        if (prepared) {
+            const own = !!box && box !== review.prepared;
+            const older = own && review.typedFor !== kind;
+            if (older) layGitMessageAside();
+            if (older || !own) state.gitCommitMessage = prepared;
+        } else if (review.prepared && box === review.prepared) {
+            state.gitCommitMessage = '';
+            followCommitDraft();
+        }
+        review.prepared = prepared;
+        if (!kind) bringGitMessageBack();
+    }
+
+    function layGitMessageAside() {
+        const review = state.gitReview;
+        const { amend } = review;
+        // A correction of the last commit ends with it: its text stands in the box again and waits like any other.
+        if (amend) leaveGitAmend(state.gitCommitMessage === amend.message ? '' : state.gitCommitMessage);
+        review.laidMessage = [state.gitCommitMessage || '', review.laidMessage].filter(text => text.trim()).join('\n\n');
+        state.gitCommitMessage = '';
+        followCommitDraft();
+    }
+
+    function bringGitMessageBack() {
+        const review = state.gitReview;
+        review.typedFor = '';
+        if (!review.laidMessage) return;
+        state.gitCommitMessage = [state.gitCommitMessage || '', review.laidMessage].filter(text => text.trim()).join('\n\n');
+        review.laidMessage = '';
+        followCommitDraft();
+    }
+
+    // For the banner above the lists.
+    function gitMessageWaits() {
+        return state.gitReview.laidMessage ? tr('codeStudio.gitMessageWaits', 'The message you had typed before comes back after it.') : '';
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-operations.js */
@@ -31427,6 +32367,7 @@
     //   review.operation   its kind, '' when nothing waits. 'am' and 'bisect' can only be ended in the terminal
     //   review.running     what the server says about it: OPERATION.operationState()
     //   review.course      what was begun in this window, with the commits that are still to come: OPERATION.newCourse()
+    //   review.courses     others whose commits are still to come: for another branch, or behind something begun elsewhere
 
     const OPERATION = window.CodeStudioOperationModel;
 
@@ -31447,6 +32388,8 @@
     }
 
     function gitContinueReason() {
+        const { operation, course } = state.gitReview;
+        if (!operation && course && course.rest.length && course.branch !== state.gitBranch) return gitRestElsewhere(course);
         if (!gitOperationWaits()) return tr('codeStudio.gitNoOperation', 'No merge, rebase, cherry-pick or revert is waiting.');
         return gitChangeGroups().conflicts.length ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : '';
     }
@@ -31459,27 +32402,28 @@
         const review = target.gitReview;
         if (!result || result.is_repo === false || result.status_failed || result.programs_blocked) return null;
         if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
-        return apiClient.gitOperation().then(OPERATION.operationState, () => review.running);
+        return runWithInstance(target, () => apiClient.gitOperation()).then(OPERATION.operationState, () => review.running);
     }
 
     function takeGitOperation(running) {
         const review = state.gitReview;
-        const kind = running ? running.kind : '';
-        const typed = (state.gitCommitMessage || '').trim();
-        const prepared = running && kind !== 'rebase' ? running.message : '';
-        // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
-        if (prepared && (!typed || typed === review.prepared)) state.gitCommitMessage = review.prepared = prepared;
-        else if (!prepared && review.prepared && typed === review.prepared) {
-            state.gitCommitMessage = '';
-            followCommitDraft();
-        }
-        if (!prepared) review.prepared = '';
-        review.operation = kind;
-        review.running = kind ? running : null;
+        review.operation = running ? running.kind : '';
+        review.running = review.operation ? running : null;
+        takeGitMessage(review.running);
         review.loaded = true;
-        // The terminal has ended it, or has begun another one.
         const { course } = review;
-        if (course && !review.busy && (kind ? kind !== course.kind : !course.rest.length)) review.course = null;
+        if (review.busy) return;
+        // The terminal has ended it, or has begun another one. The commits that are still to come stay on offer.
+        if (course && !OPERATION.isOf(course, review.running, state.gitBranch)) course.waits = false;
+        chooseGitCourse();
+    }
+
+    // The course that the view speaks of: the one that waits, else the one for this branch.
+    function chooseGitCourse() {
+        const review = state.gitReview;
+        const open = [review.course, ...review.courses].filter(course => course && (course.waits || course.rest.length));
+        review.course = open.find(course => course.waits) || open.find(course => course.branch === state.gitBranch) || open[0] || null;
+        review.courses = open.filter(course => course !== review.course);
     }
 
     // The words for each kind of operation. The commands are those of Git.
@@ -31509,9 +32453,10 @@
     // The banner above the lists.
     function gitOperationNote() {
         const { operation: kind, running, course } = state.gitReview;
-        const after = course && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const giveUp = { id: 'abort', icon: 'close', write: true, run: () => abortGitOperation() };
-        if (!kind) return after ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        if (!kind) return course && course.rest.length ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        const own = OPERATION.isOf(course, running, state.gitBranch);
+        const after = own && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const texts = gitOperationTexts(kind);
         if (!OPERATION.endsHere(kind)) {
             return { id: 'operation', icon: 'merge', tone: 'info', text: texts.waits, detail: tr('codeStudio.gitEndInTerminal', 'It can only be ended in the terminal.'), actions: [gitTerminalAction()] };
@@ -31523,10 +32468,10 @@
             left === 1 ? tr('codeStudio.gitOneConflict', 'One file still has a conflict.') : left ? tr('codeStudio.gitManyConflicts', '{{count}} files still have conflicts.', { count: formatNumber(left) })
                 : tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
             running && running.steps > 1 && tr('codeStudio.gitStepOf', 'This is commit {{step}} of {{steps}}.', { step: formatNumber(running.step), steps: formatNumber(running.steps) }),
-            after
+            after, gitMessageWaits()
         ].filter(Boolean).join(' ');
         // Leaving out the only commit is the same as giving up.
-        const more = kind === 'rebase' || !course || !!after;
+        const more = kind === 'rebase' || !own || !!after;
         return {
             id: 'operation', icon: 'merge', tone: left ? 'warning' : 'info', text: texts.waits, detail,
             actions: [
@@ -31540,19 +32485,26 @@
     }
 
     // Git waits for nothing, but some of the chosen commits have not been done yet: one was refused, or the terminal has ended
-    // the one that waited.
+    // the one that waited. They go on where they were begun and nowhere else.
     function gitCourseNote(course, giveUp) {
         const count = course.rest.length;
+        const elsewhere = course.branch !== state.gitBranch;
         return {
             id: 'operation', icon: course.kind, tone: 'info',
             text: course.kind === 'revert' ? countedText('codeStudio.gitRevertRest', ['1 commit is not taken back yet', '', '{{count}} commits are not taken back yet'], count)
                 : countedText('codeStudio.gitPickRest', ['1 commit is not taken over yet', '', '{{count}} commits are not taken over yet'], count),
-            detail: tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) }),
+            detail: [elsewhere && gitRestElsewhere(course), tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) })].filter(Boolean).join(' '),
             actions: [
-                { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                !elsewhere && { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                elsewhere && course.branch && { id: 'switch', icon: 'branch', label: tr('codeStudio.gitSwitchTo', 'Switch to {{name}}', { name: course.branch }), write: true, primary: true, run: () => changeGitBranch(course.branch, 'switch') },
                 { ...giveUp, label: tr('codeStudio.gitRestLeave', 'Leave them out') }
-            ]
+            ].filter(Boolean)
         };
+    }
+
+    function gitRestElsewhere({ branch }) {
+        return branch ? tr('codeStudio.gitRestFor', 'The commits still to come are for {{branch}}.', { branch })
+            : tr('codeStudio.gitRestForNone', 'The commits still to come were begun without a branch.');
     }
 
     function gitDetachedNote() {
@@ -31578,37 +32530,46 @@
 
     // step: { action, … } of the next request; without it the next commit of the course. Goes on with the commits that follow
     // until Git stops or all of them are done. Resolves with true when nothing was refused.
-    async function runGitCourse(course, step) {
+    //   place, again   for a course that begins now: what the user has agreed to, and the question once more
+    async function runGitCourse(course, step, { place = null, again = null } = {}) {
         const target = state;
         const review = target.gitReview;
         if (gitBlockedReason()) return false;
         const ask = gitSteps();
         const known = review.running ? review.running.head : state.gitLog[0] && state.gitLog[0].hash;
-        if (known) OPERATION.atHead(course, known);
-        review.course = course;
+        // Whoever goes on means the commit that is shown now. What was just agreed to keeps the one that the question was about.
+        if (known && !place) OPERATION.atHead(course, known);
+        if (review.course !== course) {
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }
         let next = step || OPERATION.nextStep(course);
         const answers = [];
+        const begun = () => course.made + course.empty + course.left > 0;
         const done = await gitMutation(gitCourseLabel(course, next), async () => {
             while (next) {
                 if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitProgress(gitCourseLabel(course, next)));
-                const answer = await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...next }));
+                const answer = await gitCourseStep(target, review, course, next, ask);
                 answers.push(answer);
                 OPERATION.noteStep(course, next, answer);
                 next = answer.operation ? null : OPERATION.nextStep(course);
             }
         }, null, {
-            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action),
+            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action), place,
             // The last step can have been refused for what only the user could change, so his own way is taken once more.
-            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next)), asIs: () => continueGitOperation({ asIs: true })
+            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next, { place, again })), asIs: () => continueGitOperation({ asIs: true }),
+            // The banner has the way on for the commits that are still to come.
+            moved: (asked, _again, err) => (begun() ? tellGitMoved(asked, null, err, tr('codeStudio.gitCourseStopped', 'The remaining commits were not taken')) : tellGitMoved(asked, again, err))
         });
         if (!gitOwnerLive(target, review)) return done;
         if (!done) {
             // Nothing has begun yet, so nothing waits either.
-            if (!review.operation && !course.made && !course.empty && !course.left) review.course = null;
+            if (!review.operation && !begun()) review.course = null;
             runWithInstance(target, () => {
+                chooseGitCourse();
                 renderGitNotes();
                 if (!state.gitIdentityPrompt) return;
-                review.identityThen = () => runGitCourse(course, next);
+                review.identityThen = () => runGitCourse(course, next, { place, again });
                 renderGitCommit();
                 focusGitIdentity();
             });
@@ -31618,6 +32579,19 @@
         if (answers.length) runWithInstance(target, () => showGitKeptFiles(answers, action === 'abort' ? gitOperationTexts(course.kind).aborted : tr('codeStudio.gitSkipped', 'The commit was left out')));
         if (done) runWithInstance(target, () => showGitCourseEnd(course, answers.at(-1), action));
         return done;
+    }
+
+    // One request. Its answer can get lost while Git goes on to the end: then the repository tells what became of the step.
+    async function gitCourseStep(target, review, course, step, ask) {
+        const before = { head: course.head, running: review.running };
+        try {
+            return await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...step, ...(step.action === 'start' && { branch: course.branch }) }));
+        } catch (err) {
+            if (!LOST.isLost(err) || !gitOwnerLive(target, review)) throw err;
+            const looked = await lookAfterLostAnswer(target, review, () => OPERATION.answerAfterLoss(course, step, before, { running: state.gitReview.running, branch: state.gitBranch, log: state.gitLog }));
+            if (looked.answer) return looked.answer;
+            throw Object.assign(err, { looked });
+        }
     }
 
     // While several commits are done: which of them it is.
@@ -31632,14 +32606,13 @@
     }
 
     function showGitCourseEnd(course, answer, action) {
-        const review = state.gitReview;
         if (answer.operation) {
             // A rebase can also stop where it was told to; then the banner has it all.
             if (answer.result === 'stopped') showGitStopReason(answer);
             else leadToGitConflicts(gitOperationTexts(course.kind).conflicts);
             return;
         }
-        if (!course.rest.length) review.course = null;
+        chooseGitCourse();
         flashStatus(''); // It may still speak of the conflicts.
         renderGitNotes();
         tellGitCourse(course, action);
@@ -31666,7 +32639,8 @@
     // The course of what waits. One that was begun in the terminal has none yet.
     function gitCourseHere() {
         const { operation, course, running } = state.gitReview;
-        return course && (!operation || course.kind === operation) ? course : OPERATION.newCourse({ kind: operation, head: running ? running.head : '', started: false });
+        if (course && (!operation || OPERATION.isOf(course, running, state.gitBranch))) return course;
+        return OPERATION.newCourse({ kind: operation, branch: running ? running.branch : state.gitBranch, head: running ? running.head : '', started: false });
     }
 
     // asIs: also files that still have the marks of a conflict.
@@ -31685,10 +32659,13 @@
         return runGitCourse(gitCourseHere(), { action: 'continue', ...(asIs && { as_is: true }) });
     }
 
-    // After the commit box has ended what waited, with another message than the one of Git.
-    async function goOnAfterGitCommit() {
-        const { course } = state.gitReview;
-        if (!course || !state.gitLog[0]) return;
+    // After the commit box has ended what waited, with another message than the one of Git. course: whose step that was.
+    async function goOnAfterGitCommit(course) {
+        if (state.gitReview.course !== course || !state.gitLog[0]) {
+            chooseGitCourse();
+            renderGitNotes();
+            return;
+        }
         OPERATION.noteStep(course, { action: 'continue' }, { result: 'done', operation: '', head: state.gitLog[0].hash });
         if (course.rest.length) await runGitCourse(course);
         else showGitCourseEnd(course, { operation: '' }, 'continue');
@@ -31703,14 +32680,29 @@
             : tr('codeStudio.gitChangesLost', 'What you have changed in the files since then is lost.');
     }
 
-    async function askGitStep(question, options, still) {
+    // Resolves with true when the answer was yes and still counts. Another merge can begin at the same commit as the one before
+    // it, and only its message tells them apart, so there is one more look before anything is thrown away.
+    async function askGitStep(question, options) {
         const target = state;
         const review = target.gitReview;
-        const live = () => gitOwnerLive(target, review) && still();
-        const outlook = review.operation ? await gitLossOutlook() : '';
-        if (!live()) return false;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), options));
-        return confirmed && live();
+        const { running } = review;
+        const place = gitPlace();
+        const outlook = await gitLossOutlook();
+        if (!await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), options))) return false;
+        let now;
+        try {
+            now = OPERATION.operationState(await requestsOf(target)(() => apiClient.gitOperation()));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        if (OPERATION.sameOperation(running, now)) return true;
+        runWithInstance(target, () => {
+            refreshGitStatus();
+            sayNothingChanged(now.kind ? tr('codeStudio.gitOtherOperation', 'By now something else waits here than what you were asked about.') : errorText({ code: 'git_operation_missing' }));
+        });
+        return false;
     }
 
     async function skipGitCommit() {
@@ -31720,7 +32712,7 @@
         if (!OPERATION.canSkip(kind) || gitBlockedReason()) return false;
         const question = kind === 'rebase' ? tr('codeStudio.gitSkipRebaseAsk', 'Leave this commit out? Its changes are not in the branch afterwards, and the rebase goes on with the next one.')
             : tr('codeStudio.gitSkipAsk', 'Leave this commit out? The files go back to where they were before it.');
-        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' }, () => review.operation === kind)) return false;
+        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'skip' }));
     }
 
@@ -31728,18 +32720,19 @@
         const target = state;
         const review = target.gitReview;
         const kind = review.operation;
-        const course = review.course;
+        const { course } = review;
         if (!gitOperationWaits() || gitBlockedReason()) return false;
         if (!kind) {
             // Nothing runs. The commits that were still to come are left out, nothing else changes.
-            review.course = null;
-            renderGitNotes();
             tellGitCourse(course, 'rest');
+            course.rest = [];
+            chooseGitCourse();
+            renderGitNotes();
             return true;
         }
         const texts = gitOperationTexts(kind);
-        const made = course && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
-        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' }, () => review.operation === kind)) return false;
+        const made = OPERATION.isOf(course, review.running, state.gitBranch) && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
+        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'abort' }));
     }
 
@@ -31771,7 +32764,8 @@
     function gitStartReason() {
         const { operation, course } = state.gitReview;
         if (operation) return gitOperationTexts(operation).waits;
-        if (course && course.rest.length) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
+        // Those for another branch wait there.
+        if (course && course.rest.length && course.branch === state.gitBranch) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
         return state.gitLog.length ? gitLastingReason() : tr('codeStudio.gitNoCommits', 'No commits yet');
     }
 
@@ -31835,7 +32829,8 @@
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
         const ask = requestsOf(target);
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace(); // What is compared here is what the question is about.
+        const head = place.commit;
         flashStatus(tr('codeStudio.gitComparing', 'Comparing with {{name}}…', { name }), 8000);
         let found = null;
         let page = null;
@@ -31870,12 +32865,12 @@
             countedText('codeStudio.gitRebaseMakes', ['1 commit of {{branch}} is made anew on top of {{name}}.', '', '{{count}} commits of {{branch}} are made anew on top of {{name}}.'], ahead, 0, values),
             forced && tr('codeStudio.gitRebasePublished', 'Some of this is already on the server. There it stays as it was, so the next push is refused unless it is forced, and others get these commits twice.')
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
-        const agreed = await runWithInstance(target, () => askGitCommits({
+        const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
             text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
-        }));
+        }), { again });
         if (!agreed || !live()) return false;
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, head }), { action: 'start', ref, hash }));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));
     }
 
     // Resolves with true, or with false when the answer was no.
@@ -31904,11 +32899,11 @@
         }
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace();
         const one = commits.length === 1;
         const rest = [];
         for (const commit of OPERATION.chainOrder(kind, commits)) {
-            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit)) : 0;
+            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit, place, again)) : 0;
             if (parent === null || !live()) return false;
             rest.push({ hash: commit.hash, subject: commit.subject, parent });
         }
@@ -31917,31 +32912,31 @@
             const count = commits.length;
             const values = { branch: runWithInstance(target, gitHereName) };
             const pick = kind === 'cherry-pick';
-            const agreed = await runWithInstance(target, () => askGitCommits({
+            const agreed = await askForGit(place, () => askGitCommits({
                 title: pick ? countedText('codeStudio.gitPickTitle', ['Cherry-pick this commit?', '', 'Cherry-pick {{count}} commits?'], count) : countedText('codeStudio.gitRevertTitle', ['Revert this commit?', '', 'Revert {{count}} commits?'], count),
                 text: [pick ? countedText('codeStudio.gitPickMakes', ['Its change is made once more, as a new commit on {{branch}}.', '', 'Their changes are made once more, as new commits on {{branch}}, in this order.'], count, 0, values)
                     : countedText('codeStudio.gitRevertMakes', ['A new commit on {{branch}} takes its change back. The commit itself stays in the history.', '', 'New commits on {{branch}} take their changes back, in this order. The commits themselves stay in the history.'], count, 0, values)],
                 commits: rest, choice: { kind: 'primary', icon: kind, label: pick ? tr('codeStudio.gitPick', 'Cherry-pick') : tr('codeStudio.gitRevert', 'Revert') }
-            }));
+            }), { again });
             if (!agreed || !live()) return false;
         }
         // They are on their way: a second click on the button for the chosen ones must not mean them again.
         if (!one && target.gitHistoryList) target.gitHistoryList.clearSelection();
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, head, rest })));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, branch: place.branch, head: place.commit, rest }), null, { place, again }));
     }
 
     // A merge commit differs from each of its parents. Which of these differences is meant: the number of the parent that stays
     // as it is, or null when the question was given up.
-    async function askGitSide(kind, commit) {
+    async function askGitSide(kind, commit, place, again) {
         const target = state;
         const review = target.gitReview;
         const pick = kind === 'cherry-pick';
         const subjects = await Promise.all(commit.parents.map(hash => gitSubjectOf(target, hash)));
         if (!gitOwnerLive(target, review)) return null;
-        return runWithInstance(target, async () => {
+        const answer = await askForGit(place, () => {
             const names = commit.parents.map((hash, index) => gitCommitName({ hash, subject: subjects[index] }));
             const [here, ...brought] = names;
-            const answer = await askChoice({
+            return askChoice({
                 title: pick ? tr('codeStudio.gitPickMergeTitle', 'Cherry-pick a merge?') : tr('codeStudio.gitRevertMergeTitle', 'Revert a merge?'),
                 message: pick ? tr('codeStudio.gitPickSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take over?', { name: gitCommitName(commit), branch: gitHereName() })
                     : tr('codeStudio.gitRevertSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take back?', { name: gitCommitName(commit), branch: gitHereName() }),
@@ -31952,8 +32947,8 @@
                     ...brought.map((name, index) => ({ id: String(index + 2), label: brought.length === 1 ? tr('codeStudio.gitSideTakeHere', 'What was there before') : tr('codeStudio.gitSideWithout', 'All but {{name}}', { name: name.slice(0, 7) }) }))
                 ]
             });
-            return answer === 'cancel' ? null : Number(answer);
-        });
+        }, { again });
+        return answer ? Number(answer) : null;
     }
 
     // '' when nobody knows it: then the hash has to do.
@@ -31997,14 +32992,19 @@
             action === 'abort' && made && `${picked()}.`, empty && countedText('codeStudio.gitCommitsEmpty', ['1 commit had nothing new.', '', '{{count}} commits had nothing new.'], empty), made && left && `${omitted}.`
         ].filter(Boolean).join(' ');
         const start = OPERATION.wayBack(course);
-        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => prepareGitReset(start, course.head) } : null;
+        const root = state.gitRepository;
+        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => withGitRepository(root, () => prepareGitReset(start, course)) } : null;
         const notice = showNotice({ tone: 'success', text, detail, actions: back ? [back] : [] });
-        if (back) state.gitBackNotice = { notice, head: course.head };
+        if (back) state.gitBackNotice = { notice, head: course.head, branch: course.branch };
     }
 
     // The server has no route for a branch that goes back over several commits or a merge. The command stands in the terminal, and
     // Enter runs it. --keep refuses to touch files with changes of their own.
-    async function prepareGitReset(start, head) {
+    async function prepareGitReset(start, { head, branch }) {
+        if (state.gitBranch !== branch) {
+            sayNothingChanged(tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', { branch: gitHereName(), asked: branch || head.slice(0, 7) }));
+            return;
+        }
         if (!state.gitLog[0] || state.gitLog[0].hash !== head) {
             showNotice({ tone: 'warning', text: tr('codeStudio.gitBackTooLate', 'There are newer commits now, so this can no longer be undone in one step.') });
             return;
@@ -32018,7 +33018,7 @@
     // With the next commit the way back would lead too far.
     on('git-status', () => {
         const { gitBackNotice: back } = state;
-        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head)) return;
+        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head && state.gitBranch === back.branch)) return;
         state.gitBackNotice = null;
         if (back.notice && back.notice.isConnected) hideNotice();
     });
@@ -32408,16 +33408,23 @@
             flashStatus(action === 'delete' ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
                 : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name }), 4000);
             if (action !== 'delete') state.gitReview.remote = '';
-        }, { files: action !== 'delete', again: () => changeGitBranch(name, action) });
+        }, {
+            files: action !== 'delete', again: () => changeGitBranch(name, action),
+            async landed() {
+                if (action !== 'delete') return state.gitBranch === name ? { current: name } : null;
+                return gitBranchNames(await apiClient.gitBranch()).local.includes(name) ? null : {};
+            }
+        });
     }
 
     // startPoint is for the history: a branch at an older commit.
     async function createGitBranch(startPoint) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason()) return;
-        const name = String(await promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), '') || '').trim().replace(/\s+/g, '-');
-        if (!name || !gitOwnerLive(target, review)) return;
+        // Without a commit of its own it begins at what is checked out now.
+        const answer = await askForGit(gitPlace(startPoint ? GIT_ONLY_REPOSITORY : undefined), () => promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), ''), { again: () => createGitBranch(startPoint) });
+        const name = String(answer || '').trim().replace(/\s+/g, '-');
+        if (!name) return;
         await runWithInstance(target, () => (startPoint && target.gitLog[0] && startPoint !== target.gitLog[0].hash ? branchFromGitCommit(name, startPoint) : changeGitBranch(name, 'create')));
     }
 
@@ -32446,10 +33453,9 @@
 
     async function deleteGitBranch(name) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason() || !name || name === target.gitBranch) return;
-        const confirmed = await confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name }));
-        if (!confirmed || !gitOwnerLive(target, review)) return;
+        const confirmed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name })));
+        if (!confirmed) return;
         await runWithInstance(target, () => changeGitBranch(name, 'delete'));
     }
 
@@ -32570,9 +33576,8 @@
 
     async function nameGitStash() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitStashName', 'Name of the stash'), '') || '').trim();
-        if (name && gitOwnerLive(target, review)) await runWithInstance(target, () => saveGitStash(name));
+        const name = String(await askForGit(gitPlace(['branch']), () => promptValue(tr('codeStudio.gitStashName', 'Name of the stash'), ''), { again: nameGitStash }) || '').trim();
+        if (name) await runWithInstance(target, () => saveGitStash(name));
     }
 
     async function newestGitStash() {
@@ -32582,10 +33587,10 @@
 
     // Puts the open changes aside. Resolves with their stash, with null when Git had nothing to put aside, as with changes
     // inside a submodule: the newest stash is then an older one that nobody may apply or drop. undefined: put aside, but the
-    // list could not be read.
-    async function putGitAside(message) {
+    // list could not be read. known: gets the stash that was the newest one before.
+    async function putGitAside(message, known = {}) {
         const ask = gitSteps();
-        const before = await ask(newestGitStash);
+        const before = known.before = await ask(newestGitStash);
         await ask(() => apiClient.gitStash({ action: 'save', message }));
         const stash = await ask(newestGitStash).catch(err => {
             if (err && err.code === 'workspace_changed') throw err;
@@ -32600,11 +33605,18 @@
         const review = target.gitReview;
         if (gitBlockedReason() || !gitCanStash() || gitNeedsSave(null, () => saveGitStash(name))) return false;
         const files = state.gitChanges.length;
-        const root = state.gitRepository;
+        const known = { before: undefined };
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            saved = await putGitAside(name);
-        }, null, { files: true, again: () => saveGitStash(name), stashes: true });
+            saved = await putGitAside(name, known);
+        }, null, {
+            files: true, again: () => saveGitStash(name), stashes: true,
+            async landed() {
+                const newest = known.before === undefined ? null : await requestsOf(target)(newestGitStash).catch(() => null);
+                if (!newest || (known.before && newest.hash === known.before.hash)) return null;
+                return { saved: saved = newest };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         if (saved === null) {
             runWithInstance(target, () => showNotice({
@@ -32612,9 +33624,10 @@
             }));
             return false;
         }
+        const place = runWithInstance(target, () => gitPlace(['branch']));
         runWithInstance(target, () => showNotice({
             tone: 'success', text: files === 1 ? tr('codeStudio.gitStashedOne', 'Put aside: the changes of one file') : tr('codeStudio.gitStashed', 'Put aside: the changes of {{count}} files', { count: files }),
-            actions: saved ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => applyGitStash(saved, true)) }] : []
+            actions: saved ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: whileGitStays(place, () => applyGitStash(saved, true)) }] : []
         }));
         return done;
     }
@@ -32630,14 +33643,21 @@
             return false;
         }
         const ask = gitSteps();
+        let dropped = false;
         const done = await gitMutation(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: entry.hash }));
-            if (drop) await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
-        }, null, { files: true, again: () => applyGitStash(entry, drop) });
+            if (!drop) return;
+            await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+            dropped = true;
+        }, null, {
+            files: true, again: () => applyGitStash(entry, drop),
+            // Nothing was open before, so changes are the ones that came back. The stash is only gone when that was said.
+            landed: () => (state.gitChanges.length ? {} : null)
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
-            tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: drop ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
-            actions: drop ? [] : [{ id: 'drop', icon: 'trash', label: tr('codeStudio.gitStashDrop', 'Delete stash'), run: () => withGitRepository(root, () => deleteGitStash(entry)) }]
+            tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: dropped ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
+            actions: dropped ? [] : [{ id: 'drop', icon: 'trash', label: tr('codeStudio.gitStashDrop', 'Delete stash'), run: () => withGitRepository(root, () => deleteGitStash(entry)) }]
         }));
         return done;
     }
@@ -32647,7 +33667,12 @@
         const review = target.gitReview;
         const root = target.gitRepository;
         if (gitBlockedReason()) return false;
-        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }), null, {
+            async landed() {
+                const { stashes = [] } = await requestsOf(target)(() => apiClient.gitStashes());
+                return stashes.some(stash => stash.hash === entry.hash) ? null : {};
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         // Git keeps the commit of a deleted stash for a while, so it can be put on the list again.
         runWithInstance(target, () => showNotice({
@@ -32723,7 +33748,12 @@
                     await runWithInstance(target, () => gitMutation(label, () => execute().then(result => { answer = result || {}; }, err => { failure = err; })));
                     view.busy = false;
                     box.removeAttribute('aria-busy');
-                    if (failure && box.isConnected) view.say(runWithInstance(target, () => errorText(failure)));
+                    if (failure && box.isConnected) {
+                        // Without an answer nobody knows what became of it, but the list does.
+                        const lost = LOST.isLost(failure);
+                        if (lost) await view.load();
+                        view.say(runWithInstance(target, () => (lost ? tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.') : errorText(failure))));
+                    }
                     return failure ? null : answer;
                 };
                 runWithInstance(target, () => {
@@ -33009,9 +34039,8 @@
 
     async function deleteGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const text = tr('codeStudio.gitTagDeleteAsk', 'Delete the tag {{name}} here? On the server it stays, if it was pushed.', { name });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagDeleting', 'Deleting the tag'), { action: 'delete', name }, view));
         if (done) runWithInstance(target, () => flashStatus(tr('codeStudio.gitTagDeleted', 'Tag {{name}} deleted', { name }), 4000));
         return done;
@@ -33020,7 +34049,6 @@
     // To the remote the other commands mean as well.
     async function pushGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const plan = gitSyncPlan();
         const remote = plan.remote || gitRemoteNames()[0];
         const reason = !remote ? tr('codeStudio.gitNoRemote', 'This repository has no remote.') : plan.blocked ? gitPushReason() : '';
@@ -33030,7 +34058,7 @@
             return false;
         }
         const text = tr('codeStudio.gitTagPushAsk', 'Push the tag {{name}} to {{remote}}?', { name, remote });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagPushing', 'Pushing the tag'), { action: 'push', name, remote }, view));
         if (!done) return false;
         const said = tr('codeStudio.gitTagPushed', 'Tag {{name}} is on {{remote}} now', { name, remote });
@@ -33746,8 +34774,10 @@
             }
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+            const { error } = state.gitReview.found;
+            if (error) return { kind: 'page', failed: true, title: gitNoneText(), text: errorText(error), action: { ...again, run: refreshGitView } };
             return {
-                kind: 'page', title: tr('codeStudio.gitNone', 'This folder has no repository yet'), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
+                kind: 'page', title: gitNoneText(), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }
             };
         }
@@ -34122,14 +35152,21 @@
         if (gitBlockedReason() || gitNeedsSave(null, again)) return false;
         const target = state;
         const review = target.gitReview;
+        const { root, branch: from, commit: head } = gitPlace();
         let before = null;
-        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, { files: true, again });
+        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, {
+            files: true, again, landed: () => {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (state.gitBranch || last === head && !from || !last.startsWith(commit.hash)) return null;
+                return before = { previous: head, previous_branch: from };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         const { previous, previous_branch: branch } = before;
         const back = { label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: branch || String(previous || '').slice(0, 7) }), icon: 'branch-switch' };
         runWithInstance(target, () => showNotice({
             tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: commit.hash.slice(0, 7) }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
-            actions: branch ? [{ id: 'back', ...back, run: () => changeGitBranch(branch, 'switch') }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => checkoutGitCommit({ hash: previous }) }] : []
+            actions: branch ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => changeGitBranch(branch, 'switch')) }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => checkoutGitCommit({ hash: previous })) }] : []
         }));
         return true;
     }
@@ -34363,9 +35400,10 @@
 
     async function askGitHistoryAuthor() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), review.history.filter.author) || '').trim().slice(0, 200);
-        if (name && gitOwnerLive(target, review)) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
+        const { author } = target.gitReview.history.filter;
+        const typed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), author), { within: true });
+        const name = String(typed || '').trim().slice(0, 200);
+        if (name) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
     }
 
     // Counts the authors of the commits that arrive, each page once.
@@ -41944,6 +42982,96 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/server-limits.js */
+/* What the server takes at most, and how it counts: UTF-8, where a letter can have four bytes. The forms say with these numbers what
+   would be refused.
+     LIMITS         command, env, input, address, folder, part (one folder of a path) in bytes; variables, entry in pieces and signs
+     bytesOf(text)  how long a text is for the server
+     envBytes(env)  the same for all variables of a program: { NAME: value }
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioLimits) and under node (server-limits.test.cjs,
+   which compares the numbers with the source of the server). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioLimits = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const LIMITS = Object.freeze({ command: 100 << 10, env: 32 << 10, variables: 50, entry: 200, input: 64 << 10, address: 2048, folder: 1024, part: 255 });
+
+    function bytesOf(text) {
+        let bytes = 0;
+        for (const sign of String(text)) {
+            const code = sign.codePointAt(0);
+            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        }
+        return bytes;
+    }
+
+    // Each variable is NAME=value with a sign at its end.
+    function envBytes(env) { return Object.entries(env || {}).reduce((sum, [name, value]) => sum + bytesOf(name) + bytesOf(value) + 2, 0); }
+
+    return { LIMITS, bytesOf, envBytes };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/fingerprint.js */
+/* SHA-256 of a text, for what must not be mistaken for something else: a command a user has agreed to, the key of an entry.
+   crypto.subtle is missing on a page without https, and a short checksum would let a project prepare two texts with the same
+   one. Runs in the code-studio bundle (window.CodeStudioFingerprint) and under node (run-start-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioFingerprint = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const ROUND = [];
+    const START = [];
+    for (let number = 2; ROUND.length < 64; number += 1) {
+        let prime = true;
+        for (let divisor = 2; divisor * divisor <= number; divisor += 1) if (number % divisor === 0) prime = false;
+        if (!prime) continue;
+        const part = root => { const value = number ** (1 / root); return ((value - Math.floor(value)) * 0x100000000) | 0; };
+        if (START.length < 8) START.push(part(2));
+        ROUND.push(part(3));
+    }
+
+    function sha256(text) {
+        const bytes = new TextEncoder().encode(text);
+        const size = ((bytes.length + 72) >> 6) << 6;
+        const data = new Uint8Array(size);
+        data.set(bytes);
+        data[bytes.length] = 0x80;
+        const view = new DataView(data.buffer);
+        view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000));
+        view.setUint32(size - 4, (bytes.length << 3) >>> 0);
+        const turn = (value, by) => (value >>> by) | (value << (32 - by));
+        const hash = START.slice();
+        const words = new Int32Array(64);
+        for (let at = 0; at < size; at += 64) {
+            for (let i = 0; i < 16; i += 1) words[i] = view.getInt32(at + i * 4);
+            for (let i = 16; i < 64; i += 1) {
+                const [a, b] = [words[i - 15], words[i - 2]];
+                words[i] = (words[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + words[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10))) | 0;
+            }
+            let [a, b, c, d, e, f, g, h] = hash;
+            for (let i = 0; i < 64; i += 1) {
+                const first = (h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + words[i]) | 0;
+                const second = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+                [h, g, f, e, d, c, b, a] = [g, f, e, (d + first) | 0, c, b, a, (first + second) | 0];
+            }
+            [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
+        }
+        return hash.map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    return { sha256 };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/hidden-signs-view.js */
     // Signs that nobody sees, on the page: a point in the place of each, and the point says what it is. The rule for what they are
     // is in hidden-signs.js. For every text of a model, a project or a server that is shown for what it says.
@@ -47321,11 +48449,14 @@
         };
     }
 
-    // Stop is there while something runs, before the others, so that they keep their place. A run on the screen has its own.
+    // Stop is there while something runs in the shell on the screen, before the others, so that they keep their place. A run on
+    // the screen has its own, and one that is not there is stopped where its name stands.
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
+        const shell = activeTerminalItem() ? null : activeTerminalSession();
+        const busyShell = canWrite() && shell && terminalIsBusy(shell) ? shell : null;
         return [
-            somethingCanStop() && !RUNS.isActive(shownRun()) && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
+            busyShell && { id: 'stop', icon: 'stop', title: tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: terminalName(busyShell) }), run: () => stopTerminalRun(busyShell) },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
@@ -47568,8 +48699,7 @@
         syncTerminalRun();
     }
 
-    function stopTerminalRun() {
-        const session = state && state.runSession;
+    function stopTerminalRun(session = state && state.runSession) {
         if (!session) return;
         if (session.waiting.length) {
             session.waiting = [];
@@ -47597,14 +48727,22 @@
         syncTerminalRun();
         emit('run-start', { session, command: session.activity.command });
         clearTimeout(session.runTimer);
-        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) renderTerminal(); }), TERMINAL_SHOW_RUN_MS);
+        session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) drawTerminalRun(); }), TERMINAL_SHOW_RUN_MS);
     }
 
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        renderTerminal();
+        drawTerminalRun();
     }
+
+    function drawTerminalRun() {
+        renderTerminal();
+        renderDeckState();
+    }
+
+    // Long enough to be worth a button in the deck.
+    function shellRunLasts(session) { return !!session && terminalIsBusy(session) && performance.now() - (session.startedAt || Infinity) >= TERMINAL_SHOW_RUN_MS; }
 
     // The screen draws later than the data comes in, so the prompt is looked for when it has drawn and nothing follows.
     function terminalOutput(session, data) {
@@ -48603,7 +49741,7 @@
     // the user is asked before.
     async function pasteIntoTerminal(session, raw) {
         const instance = state;
-        const { term } = session;
+        const { term, ws } = session;
         const { text, lines } = TERMINAL_MODEL.cleanPaste(raw);
         if (!text || !canWrite() || session.status !== 'open') return;
         if (lines > 1 && !term.modes.bracketedPasteMode) {
@@ -48614,7 +49752,15 @@
                 details: lines > shown.length ? [...shown, '…'] : shown,
                 choices: [{ id: 'paste', kind: 'primary', label: tr('codeStudio.paste', 'Paste') }]
             });
-            if (answer !== 'paste' || !isLiveInstance(instance) || !canWrite(instance)) return;
+            if (answer !== 'paste' || !isLiveInstance(instance)) return;
+            // The lines were meant for the shell that was there: a new one can stand in another folder.
+            if (session.ws !== ws || session.status !== 'open' || !canWrite(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    tone: 'warning', text: tr('codeStudio.pasteNothing', 'Nothing was pasted'),
+                    detail: canWrite() ? tr('codeStudio.pasteEnded', 'This terminal has ended since.') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
+                }));
+                return;
+            }
         }
         term.scrollToBottom();
         term.paste(text);
@@ -50508,22 +51654,31 @@
         return target.workspaces;
     }
 
-    async function workspaceRemove(id) {
+    // agreed: the drafts that the user has read about in the question. When there are more of them by then, it comes again.
+    async function workspaceRemove(id, agreed = null) {
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
         const drafts = await draftsOfWorkspace(id);
         if (!isLiveInstance(target)) return;
+        const named = drafts.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, named).fresh.length) return void await runAsyncStep(target, () => workspaceTakeOut(id));
         const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
             + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
         const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
-        if (!confirmed || !isLiveInstance(target)) return;
+        if (confirmed) await runAsyncStep(target, () => workspaceRemove(id, named));
+    }
+
+    async function workspaceTakeOut(id) {
+        const target = state;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
             await apiClient.deleteWorkspace(id);
         } catch (err) {
+            const lost = LOST.isLost(err);
+            if (lost) await workspaceLoadList(target);
             if (!isLiveInstance(target)) return;
-            if (err.status !== 404) {
+            if (err.status !== 404 && !(lost && !(target.workspaces || []).some(item => item.id === id))) {
                 runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
@@ -50846,6 +52001,7 @@
     // Tears the old workspace down (explorer, search, git, problems, terminals, LSP, tabs) and applies the new session.
     function workspaceActivate(next) {
         const instance = state;
+        const questions = cancelQuestions(instance); // They are about the old one.
         saveState(); // the leaving workspace's session
         leaveCommitDraft();
         closeOverlays(instance.windowId);
@@ -50899,6 +52055,10 @@
         applyWorkspaceSession(next.id);
         setProblems([]);
         hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
+        if (questions) showNotice({
+            tone: 'warning', stays: true, text: tr('codeStudio.questionGivenUp', 'The question was closed, and nothing was changed'),
+            detail: tr('codeStudio.questionGivenUpHint', 'It was about the workspace that was open before. Now it is {{workspace}}.', { workspace: workspaceDisplayLabel(next) })
+        });
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();
@@ -51226,6 +52386,7 @@
             return false;
         }
         noteContainerPhase('asking');
+        const here = sameWorkspace(target);
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
             details: [
@@ -51236,7 +52397,7 @@
             // It comes unasked, maybe while somebody types: Enter must not end any programs.
             focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
         }));
-        if (answer !== 'replace' && isLiveInstance(target)) box.keptFor = need;
+        if (answer !== 'replace' && here()) box.keptFor = need; // Otherwise nobody has said no.
         return answer === 'replace';
     }
 
@@ -54317,12 +55478,6 @@
         return String(tab.content || '');
     }
 
-    function lspActSameDoc(before, now) {
-        if (before === now) return true;
-        if (before == null || now == null) return false;
-        return (typeof before === 'string' || typeof now === 'string') && String(before) === String(now);
-    }
-
     // What every open file looked like when a request went out; an edit for a buffer that changed since is stale.
     function lspActCaptureDocs() {
         return new Map(state.openTabs.filter(isSourceTab).map(tab => [tab, lspActDocKey(tab)]));
@@ -54557,15 +55712,108 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/lsp-versions.js */
+    // A language server works out a change for the files as they are at that moment, and names lines and columns. Applied to
+    // another version of a file, they hit something else. So every file keeps the version it was worked out for, and before the
+    // first one is written all of them are compared once more:
+    //
+    //   await lspActKeepVersions(target, files, settings, here)   when the change arrives; sets file.base
+    //   await lspActCompareVersions(target, files, here)          before anything is written
+    //       Both resolve with { moved, now }. moved: [{ file, why }], those that are something else now. Nothing is written then,
+    //       or half of a rename would be. now: Map(path -> version), what the changes are applied to
+    //
+    // A version is { text, tab } for an open file, { text, sha, eol } for one on disk, or { problem }, a sentence.
+
+    const LSP_ACT_READS = 6; // so many at a time
+
+    async function lspActKeepVersions(target, files, settings, here) {
+        const now = await lspActVersions(target, files, here);
+        files.forEach(file => {
+            const version = now.get(file.path);
+            // What was typed while the server was still thinking is not in its answer.
+            const before = version.tab && settings.docsBefore ? settings.docsBefore.get(version.tab) : undefined;
+            file.base = before === undefined ? version : { ...version, text: before };
+        });
+        return { moved: lspActMoved(files.filter(({ base }) => !base.problem), now), now };
+    }
+
+    async function lspActCompareVersions(target, files, here) {
+        const now = await lspActVersions(target, files, here);
+        return { moved: lspActMoved(files, now), now };
+    }
+
+    function lspActMoved(files, now) { return files.map(file => ({ file, why: lspActWhyMoved(file, now.get(file.path)) })).filter(({ why }) => why); }
+
+    // '' while the change still fits. 'unsaved': the server only knows the saved text of a tab that is not in front.
+    function lspActWhyMoved({ base }, version) {
+        if (version.problem || !DOC.sameText(base.text, version.text)) return 'changed';
+        const { tab } = version;
+        if (!tab) return '';
+        return tab.pathMutation ? 'changed' : tab.modified && !lspActLiveView(tab) ? 'unsaved' : '';
+    }
+
+    async function lspActVersions(target, files, here) {
+        const versions = new Map();
+        const waiting = files.slice();
+        const read = async () => {
+            for (let file = waiting.shift(); file && here(); file = waiting.shift()) versions.set(file.path, await lspActVersion(target, file.path));
+        };
+        await Promise.all(Array.from({ length: LSP_ACT_READS }, read));
+        if (!here()) throw workspaceChangedError(false);
+        return versions;
+    }
+
+    async function lspActVersion(target, path) {
+        const inTab = () => runWithInstance(target, () => {
+            const tab = lspActOpenTab(path);
+            return tab && { tab, text: lspActDocKey(tab) };
+        });
+        const label = searchResultLabel(path);
+        const open = inTab();
+        if (open) return open;
+        let file;
+        try {
+            file = await runAsyncStep(target, () => apiClient.file(path));
+        } catch (err) {
+            return { problem: lspActFailure(label, err) };
+        }
+        // It can have been opened meanwhile, or the window has gone.
+        const opened = file && inTab();
+        if (opened || !file) return opened || { problem: lspActMovedText(label) };
+        const { text, eol } = DOC.splitDiskText(file.content);
+        // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
+        if (file.binary === true || text.includes(LSP_ACT_INVALID_TEXT)) return { problem: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
+        return { text, eol, sha: typeof file.sha === 'string' ? file.sha : undefined };
+    }
+
+    // The same action for the files as they are now. Unsaved text is saved first; without that the server does not know it.
+    async function lspActAgain(target, moved, again) {
+        const tabs = moved.filter(({ why }) => why === 'unsaved').map(({ file }) => runWithInstance(target, () => lspActOpenTab(file.path))).filter(Boolean);
+        const here = sameWorkspace(target);
+        const saved = await Promise.all(tabs.map(tab => saveForGood(target, tab)));
+        if (!here()) return;
+        runWithInstance(target, () => {
+            if (!saved.every(Boolean)) {
+                showUnsavedTabs(tabs.filter((tab, index) => !saved[index]));
+                return;
+            }
+            lspNotifyFilesChanged(moved.map(({ file }) => ({ path: file.path, type: 2 })));
+            again();
+        });
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/lsp-apply.js */
     // Changes that a language server sends, for a rename or a quick fix: first a dialog that lists the files, then one applier.
     // Open tabs change in their editor as one step that can be undone and stay unsaved; closed files are read and written
-    // through the file API. The pure helpers are in lsp-edits.js.
+    // through the file API. All of them, or none when one is not the version any more that the change was worked out for, see
+    // lsp-versions.js. The pure helpers are in lsp-edits.js.
 
-    // Lists the files of an edit with their change counts before anything is applied, and after Apply the files that
-    // failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
-    // options: { title, files, skipped } for the preview, or { title, result: { summary, note, failures } }.
-    // Returns { decision, showResult, close }; decision resolves to true on Apply.
+    // Lists the files of an edit with their change counts before anything is applied, those that have changed since, and after
+    // Apply the files that failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
+    // options: { title, files, skipped, moved, again } for the preview, or { title, result: { summary, note, failures } }.
+    // Returns { decision, showMoved, showResult, close, isClosed }; decision resolves to true on Apply, to 'again' when the user wants
+    // the change worked out anew. showMoved(moved) shows the preview once more and returns the next decision.
     function lspActDialog(target, options) {
         const settings = options || {};
         const title = settings.title
@@ -54579,7 +55827,8 @@
         let closed = false;
         let unregister = () => {};
         let resolveDecision = () => {};
-        const decision = new Promise(resolve => { resolveDecision = resolve; });
+        const nextDecision = () => new Promise(resolve => { resolveDecision = resolve; });
+        const decision = nextDecision();
         const onKey = event => {
             if (event.key !== 'Escape' || mode === 'busy') return;
             event.preventDefault();
@@ -54591,6 +55840,7 @@
             closed = true;
             resolveDecision(false);
             unregister();
+            target.questions.delete(close);
             overlay.removeEventListener('keydown', onKey);
             layer.release();
         }
@@ -54605,34 +55855,52 @@
             ${body}
             <div class="cs-modal-actions">${actions}</div>
         </div>`;
-        function showPreview() {
+        // moved: files that are something else now. Then there is nothing to apply, only to begin again.
+        function showPreview(moved) {
             const files = settings.files || [];
+            const unfit = new Map(moved.map(({ file, why }) => [file.path, why]));
             const skipped = settings.skipped || [];
             const total = files.reduce((sum, file) => sum + file.count, 0);
-            const rows = files.slice(0, LSP_ACT_MAX_DIALOG_FILES).map(file => {
+            const rows = files.slice().sort((a, b) => unfit.has(b.path) - unfit.has(a.path)).slice(0, LSP_ACT_MAX_DIALOG_FILES).map(file => {
                 const open = runWithInstance(target, () => !!lspActOpenTab(file.path));
-                const where = open
-                    ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
+                const where = unfit.has(file.path) ? (unfit.get(file.path) === 'unsaved' ? tr('codeStudio.lspMovedUnsaved', 'not saved yet') : tr('codeStudio.lspMovedFile', 'changed since'))
+                    : open ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
                     : tr('codeStudio.lspPreviewDisk', 'written to disk');
-                return `<li><span class="cs-lsp-dialog-path" title="${esc(file.path)}">${esc(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
+                return `<li${unfit.has(file.path) ? ' class="is-moved"' : ''}><span class="cs-lsp-dialog-path" title="${esc(file.path)}">${esc(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
             }).join('') + (files.length > LSP_ACT_MAX_DIALOG_FILES
                 ? `<li class="cs-lsp-dialog-more">${esc(lspActMoreText(files.length - LSP_ACT_MAX_DIALOG_FILES))}</li>`
                 : '');
             const skippedPart = skipped.length
                 ? `<p class="cs-lsp-dialog-note">${esc(tr('codeStudio.lspPreviewSkipped', 'These parts are not applied:'))}</p>${list(skipped, 'cs-lsp-dialog-skipped', LSP_ACT_MAX_DIALOG_SKIPPED)}`
                 : '';
+            const movedPart = moved.length ? `<p class="cs-lsp-dialog-note is-moved" role="alert">${csIcon('warning', 14)}<span>${esc(lspActMovedNote(moved, !!settings.again))}</span></p>` : '';
+            const saves = moved.some(({ why }) => why === 'unsaved');
+            const go = !moved.length ? `<button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                : !settings.again ? ''
+                : `<button type="button" class="cs-btn is-primary" data-lsp-again>${csIcon('refresh', 14)}<span>${esc(saves ? tr('codeStudio.lspAgainSave', 'Save and work out again') : tr('codeStudio.lspAgain', 'Work out again'))}</span></button>`;
             overlay.innerHTML = frame(
-                `<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
-                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button><button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                `${movedPart}<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
+                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>${go}`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
-            const apply = overlay.querySelector('[data-lsp-apply]');
-            apply.addEventListener('click', () => {
-                mode = 'busy';
-                overlay.querySelectorAll('button').forEach(button => { button.disabled = true; });
-                resolveDecision(true);
-            });
+            const agree = (hook, answer) => {
+                const button = overlay.querySelector(hook);
+                if (button) button.addEventListener('click', () => {
+                    mode = 'busy';
+                    overlay.querySelectorAll('button').forEach(item => { item.disabled = true; });
+                    resolveDecision(answer);
+                });
+            };
+            agree('[data-lsp-apply]', true);
+            agree('[data-lsp-again]', 'again');
             layer.focus();
+        }
+        function showMoved(moved) {
+            if (closed) return Promise.resolve(false);
+            mode = 'preview';
+            const next = nextDecision();
+            showPreview(moved);
+            return next;
         }
         function showResult(result) {
             if (closed) return;
@@ -54649,21 +55917,33 @@
             layer.focus();
         }
         runWithInstance(target, () => { unregister = registerDisposer(close); });
+        close.asks = () => mode === 'preview';
+        target.questions = target.questions || new Set();
+        target.questions.add(close); // It goes with the workspace, see cancelQuestions().
         overlay.addEventListener('keydown', onKey);
         overlay.addEventListener('mousedown', event => {
             if (event.target === overlay && mode !== 'busy') close();
         });
         if (settings.result) showResult(settings.result);
-        else showPreview();
-        return { decision, showResult, close };
+        else showPreview(settings.moved || []);
+        return { decision, showMoved, showResult, close, isClosed: () => closed };
+    }
+
+    // One sentence for all: the list below says which files it is.
+    function lspActMovedNote(moved, canRepeat) {
+        const text = moved.every(({ why }) => why === 'unsaved')
+            ? countedText('codeStudio.lspUnsavedNote', ['1 file has text that is not saved, and the language server does not know it. Nothing was written.', '', '{{count}} files have text that is not saved, and the language server does not know it. Nothing was written.'], moved.length, 0)
+            : countedText('codeStudio.lspMovedNote', ['1 file has changed since this was worked out, so the places do not fit any more. Nothing was written.', '', '{{count}} files have changed since this was worked out, so the places do not fit any more. Nothing was written.'], moved.length, 0);
+        return canRepeat ? text : `${text} ${tr('codeStudio.lspStartAgain', 'Start it once more.')}`;
     }
 
     // --- WorkspaceEdit applier ---
 
-    // Applies a WorkspaceEdit. options: { mode: 'rename' | 'fix' | 'server', title, originPath, docsBefore, focusView }.
+    // Applies a WorkspaceEdit. options: { mode: 'rename' | 'fix' | 'server', title, originPath, docsBefore, focusView, again }.
     // A rename always shows the preview. Other edits show it when they touch another file than originPath (the file
-    // the user is in) or carry parts that cannot be applied. A server edit applies directly only with allowDirect
-    // (a command the user started is in flight). Resolves to { applied, cancelled, reason }.
+    // the user is in), carry parts that cannot be applied, or do not fit any more. A server edit applies directly only with
+    // allowDirect (a command the user started is in flight). again() starts the same anew for the files as they are then.
+    // Resolves to { applied, cancelled, reason }.
     async function lspActApplyWorkspaceEdit(target, edit, options) {
         const settings = options || {};
         if (!canWrite(target)) {
@@ -54675,7 +55955,8 @@
             return { applied: false, reason: 'Another edit is being applied.' };
         }
         const { workspaceId } = target;
-        const here = sameWorkspace(target);
+        const ask = requestsOf(target);
+        const { here } = ask;
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
         if (!plan.files.length) {
@@ -54689,22 +55970,41 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoChanges', 'Nothing to change.')));
             return { applied: true };
         }
-        const direct = settings.mode !== 'rename' && (settings.mode !== 'server' || settings.allowDirect === true) && !skipped.length && plan.files.length === 1
-            && !!settings.originPath && plan.files[0].path === settings.originPath;
         target.lspActBusy = true;
         let dialog = null;
         let report;
         try {
-            if (!direct) {
-                dialog = runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', files: plan.files, skipped }));
-                const confirmed = await dialog.decision;
-                if (!confirmed || !canWrite(target)) {
+            let { moved, now } = await lspActKeepVersions(target, plan.files, settings, here);
+            // What cannot be read or written at all stands in the preview, not in the message after half of it.
+            const files = plan.files.filter(({ base }) => !base.problem);
+            skipped.push(...plan.files.filter(({ base }) => base.problem).map(({ base }) => base.problem));
+            const direct = settings.mode !== 'rename' && (settings.mode !== 'server' || settings.allowDirect === true) && !skipped.length && files.length === 1
+                && !!settings.originPath && files[0].path === settings.originPath;
+            if (!files.length) {
+                runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result: { summary: tr('codeStudio.lspResultNone', 'Nothing was changed.'), failures: skipped } }));
+                return { applied: false, reason: skipped.join('\n') };
+            }
+            if (!direct || moved.length) {
+                dialog = runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', files, skipped, moved, again: settings.again }));
+                let decision = await dialog.decision;
+                // While the user reads, somebody else can write. Nothing goes to the disk before all files were looked at.
+                while (decision === true && canWrite(target)) {
+                    ({ moved, now } = await lspActCompareVersions(target, files, here));
+                    if (!moved.length) break;
+                    decision = await dialog.showMoved(moved);
+                }
+                if (decision !== true || !canWrite(target)) {
                     dialog.close();
-                    if (confirmed && isLiveInstance(target)) runWithInstance(target, () => flashStatus(lspActReadOnlyText()));
-                    return { applied: false, cancelled: true, reason: 'The user cancelled the edit.' };
+                    if (decision === 'again') setTimeout(() => lspActAgain(target, moved, settings.again), 0); // After this one has ended.
+                    else if (decision && isLiveInstance(target)) runWithInstance(target, () => flashStatus(lspActReadOnlyText()));
+                    return { applied: false, cancelled: true, reason: moved.length ? 'The files have changed since the edit was computed.' : 'The user cancelled the edit.' };
                 }
             }
-            report = await lspActApplyFiles(target, plan.files, settings, here);
+            report = await lspActApplyFiles(target, ask, files, now);
+        } catch (err) {
+            if (dialog) dialog.close();
+            if (err.code !== 'workspace_changed') throw err;
+            return { applied: false, reason: 'Another workspace is open now.' };
         } finally {
             target.lspActBusy = false;
         }
@@ -54717,18 +56017,18 @@
     }
 
     // Files one after the other: one file's failure never stops the others, and what was applied stays applied. Only a change
-    // of the workspace stops the rest.
-    async function lspActApplyFiles(target, files, settings, here) {
+    // of the workspace stops the rest. now: the versions that were just compared.
+    async function lspActApplyFiles(target, ask, files, now) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
         for (const file of files) {
             const label = searchResultLabel(file.path);
-            if (!here()) {
+            if (!ask.here()) {
                 report.failures.push(lspActMovedText(label));
                 continue;
             }
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings, here);
+                outcome = await lspActApplyFile(target, ask, file, label, now.get(file.path));
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -54748,53 +56048,35 @@
         return label + ': ' + tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.');
     }
 
-    // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
-    // write when something else changed the file in between.
-    async function lspActApplyFile(target, file, label, settings, here) {
+    // An open tab takes the change in its buffer, also one that was opened a moment ago. A closed file is written back; the
+    // server refuses that when something else has changed it since it was compared.
+    async function lspActApplyFile(target, ask, file, label, version) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
-        if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
-        let read;
-        try {
-            read = await runAsyncStep(target, () => apiClient.file(file.path));
-        } catch (err) {
-            return { ok: false, message: lspActFailure(label, err) };
-        }
-        if (!here()) return { ok: false, message: lspActMovedText(label) };
-        // A tab opened while the file was read takes the change in its buffer instead.
-        const opened = runWithInstance(target, () => lspActOpenTab(file.path));
-        if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
-        // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
-        const disk = DOC.splitDiskText(read && read.content);
-        if (!read || read.binary === true || disk.text.includes(LSP_ACT_INVALID_TEXT)) {
-            return { ok: false, message: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
-        }
+        if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label));
+        const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
+        if (version.tab) return stale; // It was closed just now.
         let next;
         try {
-            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(disk.text, file.batches).text, disk.eol);
+            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(version.text, file.batches).text, version.eol);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await runAsyncStep(target, () => putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined));
+            await SURELY.write(ask, file.path, next, { sha: version.sha });
         } catch (err) {
-            if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
-            return { ok: false, message: lspActFailure(label, err) };
+            if (err.code === 'workspace_changed') return err.sent ? { ok: true, buffer: false } : { ok: false, message: lspActMovedText(label) };
+            return DOC.saveErrorKind(err) === 'file_changed' ? stale : { ok: false, message: lspActFailure(label, err) };
         }
         return { ok: true, buffer: false };
     }
 
-    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save. A tab that is not
-    // on screen is refused while it has unsaved changes: the server may have computed the edit on the saved file.
-    function lspActApplyToTab(tab, file, label, settings) {
+    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save.
+    function lspActApplyToTab(tab, file, label) {
         if (!canWrite()) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
-        const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
-        if (tab.pathMutation) return stale;
-        if (settings.docsBefore && settings.docsBefore.has(tab) && !lspActSameDoc(settings.docsBefore.get(tab), lspActDocKey(tab))) return stale;
+        const text = lspActDocKey(tab);
+        if (lspActWhyMoved(file, { tab, text })) return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
         try {
-            if (tab.modified && !lspActLiveView(tab)) {
-                return { ok: false, message: tr('codeStudio.lspFailHiddenUnsaved', '{{path}}: unsaved changes in a hidden tab; save it and try again', { path: label }) };
-            }
             const plan = CodeStudioLSPEdits.planTextEdits(editorValue(tab), file.batches);
             if (plan.steps.length) applyTabChanges(tab, lspActChanges(tab, plan), 'input.lsp');
             return { ok: true, buffer: true };
@@ -54823,7 +56105,7 @@
             : '';
         if (report.failures.length) {
             const result = { summary, note, failures: report.failures };
-            if (dialog) dialog.showResult(result);
+            if (dialog && !dialog.isClosed()) dialog.showResult(result);
             else lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result });
             return;
         }
@@ -55089,9 +56371,12 @@
     // Rename a symbol (F2 in the editor; F2 in the file tree still renames files): a small box at the symbol, then the preview
     // of lsp-apply.js.
 
-    async function lspActRename(view) {
+    // again: { from, to } when a file has changed since the last answer. The cursor has moved along with the text, so the symbol
+    // is still there; the new name is known.
+    async function lspActRename(view, again = null) {
         const target = state;
         const ctx = lspActContext(view);
+        if (again && (!ctx || !view.dom.isConnected)) lspActSymbolMoved(again.from);
         if (!ctx) return;
         if (!canWrite(target)) {
             flashStatus(lspActReadOnlyText());
@@ -55135,7 +56420,11 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.')));
             return;
         }
-        const newName = await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
+        if (again && current !== again.from) {
+            runWithInstance(target, () => lspActSymbolMoved(again.from));
+            return;
+        }
+        const newName = again ? again.to : await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
         if (!newName || newName === current || !isLiveInstance(target) || !view.dom.isConnected || view.state.doc !== doc) return;
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
         runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
@@ -55157,8 +56446,13 @@
             title: tr('codeStudio.lspPreviewRename', 'Rename {{from}} to {{to}}', { from: current, to: newName }),
             originPath: ctx.path,
             docsBefore,
-            focusView: view
+            focusView: view,
+            again: () => lspActStart(view, () => lspActRename(view, { from: current, to: newName })) || lspActSymbolMoved(current)
         }));
+    }
+
+    function lspActSymbolMoved(name) {
+        showNotice({ tone: 'warning', text: tr('codeStudio.lspSymbolMoved', '{{name}} is no longer at the cursor', { name }), detail: tr('codeStudio.lspSymbolMovedHint', 'Nothing was changed. Go to the name and rename it there.') });
     }
 
     // The new name goes into a small box at the symbol: Enter renames, Escape or a click elsewhere cancels.
@@ -55286,7 +56580,8 @@
             return;
         }
         if (!view.dom.isConnected) return;
-        const run = Object.assign({}, ctx, { client, view, docsBefore });
+        const again = () => lspActStart(view, () => lspActQuickFixes(view, wholeLine ? pos : view.state.selection.main.head, wholeLine));
+        const run = Object.assign({}, ctx, { client, view, docsBefore, again });
         runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, line.number, action => {
             let pending;
             try {
@@ -55345,7 +56640,8 @@
                 title: item.title,
                 originPath: ctx.path,
                 docsBefore: ctx.docsBefore,
-                focusView: ctx.view
+                focusView: ctx.view,
+                again: ctx.again
             }));
             if (!outcome.applied) return;
         }
@@ -57413,6 +58709,15 @@
         return { checkpoint: { ...checkpoint, state: answer.state === 'restored' ? 'restored' : checkpoint.state, files }, failed: codes };
     }
 
+    // The answer of a reset that got lost, made up from the checkpoint as it is now: null when nothing of it has happened. rows:
+    // the files that were meant, which were all open before.
+    function answerFromLook(rows, now) {
+        const back = new Set(now.files.filter(file => file.restored).map(file => file.path));
+        const restored = rows.filter(file => back.has(file.path)).map(file => file.path);
+        if (!restored.length && now.state !== 'restored') return null;
+        return { state: now.state, restored, failed: rows.filter(file => file.restorable && !back.has(file.path)).map(({ path }) => ({ path, code: 'timeout' })) };
+    }
+
     // The folder of a file when its name does not say which one it is: a hidden folder, and a name that others have as well.
     // paths: all that are shown with it, relative to the workspace like this one.
     function folderFor(path, paths = []) {
@@ -57435,7 +58740,7 @@
     }
 
     return {
-        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, folderFor, isLost, touchedBy
+        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, answerFromLook, folderFor, isLost, touchedBy
     };
 });
 
@@ -57512,9 +58817,9 @@
         for (let used = 0; from < lines.length && (used += lines[from].length + 1) <= OUTPUT_FIRST;) from += 1;
         let to = lines.length;
         for (let used = 0; to > from && (used += lines[to - 1].length + 1) <= OUTPUT_LAST;) to -= 1;
-        // A line that does not fit at all is cut in itself.
+        // A line that does not fit at all is cut in itself. Its end begins with a whole word: half a password looks like none.
         const head = from ? lines.slice(0, from).join('\n') : startOf(lines[0], OUTPUT_FIRST);
-        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST);
+        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST).replace(/^[^\s,;&]{1,500}[\s,;&]/, '');
         return [head, say(to - from), tail].join('\n');
     }
 
@@ -60908,6 +62213,8 @@
         const ask = requestsOf(target);
         const { workspaceId } = target;
         const body = { ...(all ? {} : { paths: rows.map(file => file.path) }), ...(force ? { force: true } : {}) };
+        const at = runsNow();
+        const replaced = force ? rows.filter(file => file.stale).map(file => knownFile(file.path)) : [];
         beginCheckpointWork(entry, 'reset');
         const end = beginReset(workspaceId); // From here on no turn begins, so one that is not there now does not come either.
         let answer = null;
@@ -60915,7 +62222,13 @@
         let working = null;
         try {
             working = await findAuraAtWork(workspaceId);
-            if (!working) answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
+            if (!working) {
+                answer = await askSurely(ask, () => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) }), async () => {
+                    const now = CHECKPOINT_MODEL.readCheckpoint(await ask(() => api(checkpointURL(entry.id))));
+                    const landed = now && CHECKPOINT_MODEL.answerFromLook(rows, now);
+                    return landed && { ...landed, ...await keptSince(ask, replaced.filter(({ path }) => landed.restored.includes(path)), at) };
+                }) || {};
+            }
         } catch (err) {
             failure = err;
             if (AURA_IN_THE_WAY.includes(err.code)) await findAuraAtWork(workspaceId); // Whoever it is can be stopped.
@@ -61540,7 +62853,7 @@
         const add = (key, text, more) => lines.push({ key, text, ...more });
         const again = trouble && trouble.again && { label: tr('codeStudio.tryAgain', 'Try again'), run: trouble.again };
         if (trouble && trouble.error) {
-            const lost = CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status;
+            const lost = trouble.error.code !== 'answer_lost' && (CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status);
             const why = errorText(trouble.error);
             const says = why.includes(hostOrContainerText()); // "No connection to dev@host" needs nothing in front of it.
             add('trouble', [lost && !says ? tr('codeStudio.changesLost', 'The connection is lost.') : '', why].filter(Boolean).join(' '), { tone: 'warning', action: again });
@@ -61595,8 +62908,9 @@
     const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
     const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
 
-    // As the user has seen it: without colours, and long ones shortened.
-    const outputExcerpt = output => FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut);
+    // As the user has seen it: without colours, long ones shortened, and with a cover over what looks like a password.
+    const outputExcerpt = output => DEBUG_VALUES.coverOutput(FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut));
+    const problemForAura = problem => FIX_MODEL.problemAttachment({ ...problem, message: DEBUG_VALUES.coverOutput(problem.message) }, WORKSPACE_ROOT);
 
     // Says why Aura cannot do it, with the way out of that. false: she can.
     function auraIsMissing(feature) {
@@ -61636,7 +62950,7 @@
             const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
             if (view && view.state && startFix(view, found)) return true;
             // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
-            return giveAuraTask(problemsTask(found), found.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false });
+            return giveAuraTask(problemsTask(found), found.map(problemForAura), { send: false });
         });
     }
 
@@ -61664,16 +62978,18 @@
     // All problems of a file, whatever the filter of the list hides.
     function fixFile(file) {
         const { problems, left } = FIX_MODEL.chooseProblems(problemsForFile(file));
-        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)));
+        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problemForAura));
     }
 
-    // A command that has failed: { command, cwd, exitCode, output }, output with its last lines. false: nothing was started.
-    function fixRun({ command = '', cwd = '', exitCode, output = '' } = {}) {
-        const name = FIX_MODEL.shorten(command.split('\n').find(line => line.trim()), 160);
+    // A command that has failed: { command, cwd, exitCode, output, secrets }, output with its last lines. secrets: values that are
+    // covered wherever they stand, because nothing in front of them says what they are. false: nothing was started.
+    function fixRun({ command = '', cwd = '', exitCode, output = '', secrets = [] } = {}) {
+        const cover = text => DEBUG_VALUES.coverOutput(text, secrets);
+        const name = FIX_MODEL.shorten(cover(command).split('\n').find(line => line.trim()), 160);
         if (!name) return false;
         const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
         const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
-        const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
+        const text = ['$ ' + FIX_MODEL.shorten(cover(command), 4000), place, end, '', cover(outputExcerpt(output)) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
         return giveAuraTask(tr('codeStudio.fixRunAttached', 'The attached command has failed. Find the reason, fix it, and run it again.'), [{ kind: 'output', label: name, text }]);
     }
 
@@ -61685,7 +63001,7 @@
         const printed = outputExcerpt(output);
         const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
         return giveAuraTask(tr('codeStudio.fixTestAttached', 'The attached test fails. Find the reason and fix it. Leave the test as it is, unless the test itself is wrong.'), [
-            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
+            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(DEBUG_VALUES.coverOutput(message), 4000) || label },
             ...(printed ? [{ kind: 'output', label, text: printed }] : [])
         ]);
     }
@@ -62411,9 +63727,9 @@
             if (open) closeFindingCard();
             else showFindingCard(tab, view, line);
         },
-        menu: ({ mark, event }) => {
+        menu: ({ tab, line, mark, event }) => {
             const finding = shownFindings().find(({ id }) => id === mark.id);
-            if (finding) openMenu(event, () => findingItems(finding));
+            if (finding) openMenu(event, () => [...findingItems(finding), ...breakpointLineItems(tab, line)]);
         }
     });
 
@@ -63023,8 +64339,12 @@
             return;
         }
         const before = draft.text;
+        const place = placeOf(target, state.gitRepository === draft.repository ? ['repository', 'branch'] : []);
         if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
-        if (!isLiveInstance(target) || draft.job) return;
+        // In another repository the draft keeps its own, and the answer names the branch that was read.
+        const moved = PLACE.movedOn(place, placeNow(target));
+        if (moved === 'branch') runWithInstance(target, () => showNotice({ text: pullOtherBranch(draft), tone: 'warning' }));
+        if ((moved && moved !== 'repository') || draft.job) return;
         const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
         // The answer names the branch as the server of the project does. That is no sign that Aura has read another one, but
         // somebody who has switched meanwhile is.
@@ -63076,6 +64396,11 @@
         showNotice({
             text: tr('codeStudio.pullReplaced', 'Aura has written title and text anew'), actions: [{
                 id: 'pull-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    if (draft.job || pullIsOwn(draft)) {
+                        const why = draft.job ? tr('codeStudio.pullWritesAgain', 'Aura is writing title and text once more.') : tr('codeStudio.pullTypedSince', 'You have changed the new text since.');
+                        showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: why, tone: 'warning' });
+                        return;
+                    }
                     draft.text = before;
                     pullChanged(draft);
                 }
@@ -64417,7 +65742,28 @@
             git_not_installed: 'Git is not installed in this workspace.',
             workspace_timeout: 'The workspace took too long. Look whether the folder is there before you try again.',
             workspace_unavailable: 'The workspace did not answer.',
-            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
+            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.',
+            app_manifest_changed: 'manifest.json has changed in the meantime. Try it again.'
+        },
+        // The reason that comes with app_invalid: what the author of a desktop app has to put right.
+        app: {
+            manifest_missing: 'The app needs a file manifest.json.',
+            manifest_unusual: 'manifest.json must be a normal file.',
+            manifest_large: 'manifest.json is larger than {{size}} KB.',
+            manifest_json: 'manifest.json is not valid JSON.',
+            id_invalid: 'The id in manifest.json needs 2 to 64 lowercase letters, digits, hyphens or underscores.',
+            id_differs: 'The id in manifest.json must be the name of the folder: {{name}}.',
+            name_missing: 'manifest.json has no name for the app.',
+            permission_unknown: 'manifest.json asks for a permission that does not exist: {{name}}.',
+            icon_unknown: 'The icon in manifest.json does not exist.',
+            runtime_unknown: 'The runtime in manifest.json must be {{name}}.',
+            entry_outside: 'The entry in manifest.json must be a file in the folder of the app.',
+            entry_missing: 'The start page {{name}} does not exist or is empty.',
+            folder_missing: 'There is no folder Apps/{{name}} on the desktop.',
+            folder_full: 'The folder of the app has more than {{count}} entries. Move what does not belong to the app to another place.',
+            app_large: 'The app has more than {{count}} files or {{size}} MB.',
+            file_large: '{{name}} is larger than {{size}} MB.',
+            app_changed: 'The app was changed while it was being read. Publish it again.'
         },
         clone: {
             clone_url_invalid: 'Use an https or ssh address, or user@host:path.',
@@ -64482,21 +65828,30 @@
         return found ? { key: `codeStudio.${found}Error_${name}`, text: TEXTS[found][name], vars } : null;
     }
 
-    return { AREAS, codeLabel, codesOf: area => Object.keys(TEXTS[area]) };
+    // The same for a reason that comes with facts: { reason, name, count, size }. null too when a fact is missing that the sentence
+    // needs.
+    function reasonLabel(body, area) {
+        const { reason, name = '', count = 0, size = 0 } = body || {};
+        const vars = { name: String(name), count: Number(count) || 0, size: Number(size) || 0 };
+        const found = codeLabel(reason, area, vars);
+        return found && Array.from(found.text.matchAll(/\{\{(\w+)\}\}/g)).every(([, needed]) => vars[needed]) ? found : null;
+    }
+
+    return { AREAS, codeLabel, reasonLabel, codesOf: area => Object.keys(TEXTS[area]) };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/run-model.js */
 /* What there is to say about a run: whether it lasts, how it ended and what can be done about it. Texts are labels
    { key, text, vars } for tr(); vars can hold labels and numbers, runText() of run-words.js makes one sentence of it. Pure
-   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js) and under node
+   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js and hidden-signs.js) and under node
    (run-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRunCodes);
+    const api = factory(root && root.CodeStudioRunCodes, root && root.CodeStudioHiddenSigns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRuns = api;
-})(typeof window !== 'undefined' ? window : null, CODES => {
+})(typeof window !== 'undefined' ? window : null, (CODES, SIGNS) => {
     'use strict';
 
     const SECOND = 1000;
@@ -64509,19 +65864,30 @@
     // One word that a shell reads as it stands, whatever is in it.
     function shellQuote(text) { return "'" + String(text == null ? '' : text).replaceAll("'", "'\"'\"'") + "'"; }
 
-    // A name from a manifest, a program or a server as one short line. Characters that nobody sees could turn it around or
-    // hide a part of it.
+    // A name from a manifest, a program or a server as one short line. Signs that nobody sees could turn it around or hide a part
+    // of it, so each of them is a point there (hidden-signs.js).
     function cleanLabel(text, max = 60) {
-        const line = String(text == null ? '' : text).slice(0, 4096).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
-            .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+        const all = String(text == null ? '' : text).slice(0, 4096).replace(/[\t\n\v\f\r\x85\u2028\u2029]+/g, ' ');
+        const line = (/^[ -~]*$/.test(all) ? all : SIGNS.mark(all).text).replace(/\s+/g, ' ').trim();
         const signs = Array.from(line);
         return signs.length > max ? signs.slice(0, max - 1).join('').trimEnd() + '…' : signs.join('');
     }
+
+    // A name that is there and that nobody can see.
+    function isNameless(text) { return !!text && !SIGNS.without(text).trim(); }
 
     function isActive(run) { return !!run && run.state === 'running'; }
 
     // Processes that outlived the run, or could not be looked for.
     function isIncomplete(run) { return !!run && (run.reason_code === 'stop_incomplete' || !!(run.left && run.left.count > 0)); }
+
+    // It has ended as far as the server knows, but something of it may go on, with its port and its files.
+    const SURELY_ENDED = ['exit_unknown', 'server_shutdown', 'container_stopped', 'container_not_running', 'container_changed'];
+    function mayGoOn(run) {
+        if (!run || isActive(run)) return false;
+        const code = String(run.reason_code || '');
+        return isIncomplete(run) || /connection_lost$/.test(code) || (run.state === 'lost' && !SURELY_ENDED.includes(code));
+    }
 
     // The run belongs to this entry. key: entryKey() of run-entries.js.
     function sameEntry(run, key) { return !!run && !!key && run.kind !== 'clone' && run.entry === key; }
@@ -64575,8 +65941,7 @@
         return /^[\w./@+-]+$/.test(program) ? program : '';
     }
 
-    // Why something is left, and what happens with it. Only a run that still counts as running can be stopped again: the
-    // server looks after the rest of an ended one when the next program starts.
+    // Why something is left. A run that still counts as running can be stopped again, an ended one when the server says so.
     function leftDetail(run) {
         const count = run.left && Number(run.left.count) || 0;
         if (!count) return label('runLeftUnknown', 'Whether everything has ended could not be checked.');
@@ -64627,7 +65992,7 @@
     // What to do about a code beside starting again. A code that is not here gets that.
     const CODE_ACTIONS = {
         access_revoked: [], connection_lost: ['reconnect', 'again'], ssh_connection_lost: ['reconnect', 'again'], cwd_not_found: ['entry', 'again'], command_not_found: ['tools', 'again'],
-        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: ['entry'], invalid_kind: ['entry']
+        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: [], invalid_kind: []
     };
     const NO_FAILURE = ['access_revoked', 'server_shutdown', 'container_stopped', 'container_not_running', 'time_limit', 'clone_stopped'];
 
@@ -64647,6 +66012,14 @@
     //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
     function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
         if (isActive(run)) return { detail: null, ...runningView(run, now) };
+        const view = endedView(run, now, { memoryMB, say });
+        if (!mayGoOn(run)) return view;
+        // It could only be started beside what is left, and that is for the user to say.
+        if (run.stopping) return { ...view, tone: '', icon: 'loading', word: label('runEndingRest', 'What is left is being ended…'), detail: null, actions: [] };
+        return { ...view, actions: [...(run.left && run.left.can_end ? ['end-rest'] : []), ...view.actions.map(id => (['again', 'retry'].includes(id) ? 'anyway' : id))] };
+    }
+
+    function endedView(run, now, { memoryMB, say }) {
         const took = lasted(run, now);
         const code = String(run.reason_code || '');
         const known = codeWord(run, code);
@@ -64673,7 +66046,54 @@
         return { state: run.state === 'stopped' ? 'stopped' : 'lost', tone: 'warning', icon: 'warning', word: label('runEndedSomehow', 'The program is no longer running'), detail: detail || label('runReasonLog', 'The log of AuraGo names the reason.'), actions: ['again'] };
     }
 
-    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isActive, isIncomplete, programOf };
+    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isNameless, isActive, isIncomplete, mayGoOn, programOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-target-model.js */
+/* Which run is meant by "Stop", "Restart" and F5, and which one the name in the deck stands for. Every one of them asks here, so
+   that nothing ends but what the deck names.
+     ownRun(runs, key, seen)   the run of an entry: of those that go on the one on the screen, else the newest; else the last one
+     meantRuns({ runs, key, seen }) => { deck, stop, restart, isNamed }
+       runs     the runs of the workspace, the newest first, without those nobody has asked for
+       key      of the chosen entry, see entryKey() in run-entries.js
+       seen     the id of the run that is really on the screen: with a closed dock there is none
+       deck     the run the name in the deck stands for, or null
+       stop     what Stop ends, or null
+       restart  what "Restart" means, or null
+       isNamed  the name of the chosen entry says already which one Stop ends. Otherwise the button has to say it
+   The chosen entry comes first. Only while it does not run, the run on the screen is meant, and then the newest. A run that is
+   being stopped keeps its place until it has ended: a second click must not go to the next one.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRunTarget, behind run-model.js) and under
+   node (run-target-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioRuns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunTarget = api;
+})(typeof window !== 'undefined' ? window : null, RUNS => {
+    'use strict';
+
+    const { isActive, sameEntry } = RUNS;
+
+    // Of several the one somebody looks at.
+    function among(runs, seen) { return runs.find(run => run.id === seen) || runs[0] || null; }
+
+    function ownRun(runs, key, seen) {
+        const own = runs.filter(run => sameEntry(run, key));
+        return among(own.filter(isActive), seen) || own[0] || null;
+    }
+
+    function meantRuns({ runs, key = '', seen = '' }) {
+        const active = runs.filter(isActive);
+        const deck = ownRun(runs, key, seen);
+        const meant = isActive(deck) ? deck : among(active, seen);
+        const stop = meant && !meant.stopping ? meant : null;
+        const isNamed = !stop || (stop === deck && active.filter(run => sameEntry(run, key)).length < 2);
+        return { deck, stop, restart: meant ? stop : runs.find(run => run.id === seen) || deck, isNamed };
+    }
+
+    return { ownRun, meantRuns };
 });
 
 ;
@@ -64681,6 +66101,7 @@
     // The words for runs: labels of the models run-model.js and run-codes.js as sentences in the language of the user.
     //   runText(label)          a label { key, text, vars }; its vars can be labels and numbers. '' for null
     //   runActionText(id)       what a button says for an action of runView()
+    //   shownName(text, max)    the name of a run, an entry, a project or a test: RUNS.cleanLabel(), and words for one nobody can see
     //   codeText(area, err)     what went wrong with a project, a clone, a port or a run: err is an error of api() or a code.
     //                           The words of the area win over the ones errorText() has for everything else.
 
@@ -64694,12 +66115,26 @@
         return label.key ? tr(label.key, label.text, vars) : label.text;
     }
 
+    function shownName(text, max) { return RUNS.isNameless(text) ? tr('codeStudio.nameInvisible', 'No visible name') : RUNS.cleanLabel(text, max); }
+
+    const RUN_QUIET_MS = 10000;
+
+    // What to say of a program from which nothing has come for a while: { text, title }, else null. The clock beside it goes on.
+    function quietRunWords(run) {
+        if (!RUNS.isActive(run) || run.stopping || !(RUNS.lasted(run, runsNow()) >= RUN_QUIET_MS)) return null;
+        const tool = window.CodeStudioCommandNeeds.compilerOf(runCommandText(run));
+        const text = tool ? tr('codeStudio.runQuietCompiles', 'No output yet, {{tool}} compiles first', { tool }) : tr('codeStudio.runQuiet', 'No output yet');
+        return { text, title: tool ? tr('codeStudio.runQuietWhy', 'No output yet. {{tool}} compiles the program before it starts it. The first time this can take a minute or longer.', { tool }) : text + '.' };
+    }
+
     function runActionText(id) {
         switch (id) {
             case 'stop': return tr('codeStudio.stop', 'Stop');
             case 'stop-again': return tr('codeStudio.runStopAgain', 'Stop again');
             case 'restart': return tr('codeStudio.runRestart', 'Restart');
             case 'again': return tr('codeStudio.runAgain', 'Start again');
+            case 'anyway': return tr('codeStudio.missingAnyway', 'Start anyway');
+            case 'end-rest': return tr('codeStudio.runEndRest', 'End the rest');
             case 'retry': return tr('codeStudio.tryAgain', 'Try again');
             case 'reconnect': return tr('codeStudio.workspaceReconnect', 'Reconnect');
             case 'fix': return tr('codeStudio.runFix', 'Fix with Aura');
@@ -65016,7 +66451,7 @@
     //   name          of the module, the package or the app, else of the folder. '' only for a nameless root
     //   manager       'npm', 'pnpm', 'yarn' or 'bun'; '' without package.json
     //   scripts       of package.json: [{ name, command }]
-    //   dependencies  the names from package.json, pyproject.toml and requirements.txt
+    //   dependencies  the names from package.json, pyproject.toml and requirements.txt; pythonDependencies: without the first
     //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject(); module: the whole name in go.mod
     //   packages      of Node: 'none' needed, 'installed', 'missing' or '' when nobody knows
     //   environment   of Python: '.venv', 'venv' or ''
@@ -65039,6 +66474,7 @@
         const make = manifestsToRead(found).find(name => MANIFESTS.get(name) === 'make');
         const has = name => !!folders && folders.includes(name);
         const last = name => String(name || '').split('/').pop();
+        const pythonDependencies = Array.from(new Set([...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))]));
         const wantsPackages = !!node && (node.dependencies.length > 0 || node.workspaces);
         const repo = foldersAbove(found.dir + '/').find(folder => repositories.includes(folder));
         return {
@@ -65046,7 +66482,8 @@
             name: [parseGoModule(read('go.mod')), node && last(node.name), cargo && cargo.name, python && python.name, app && typeof app.name === 'string' && app.name, last(found.dir)].find(Boolean) || '',
             manager: found.kinds.includes('node') ? packageManager(pkg, found.locks) : '',
             scripts: node ? node.scripts : [],
-            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))])),
+            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...pythonDependencies])),
+            pythonDependencies,
             targets: make ? makeTargets(read(make)) : [],
             cargo, python, module: goModulePath(read('go.mod')),
             packages: !node ? '' : !wantsPackages ? 'none' : has('node_modules') || above ? 'installed' : folders ? 'missing' : '',
@@ -65080,13 +66517,13 @@
    under node (run-entries.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioFingerprint);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunEntries = api;
-})(typeof window !== 'undefined' ? window : null, RUNS => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, FINGERPRINT) => {
     'use strict';
 
-    const { shellQuote, cleanLabel } = RUNS;
+    const { shellQuote, cleanLabel, isNameless } = RUNS;
 
     // npm runs these by itself; starting them by hand is never what the user wants from a run menu.
     const LIFECYCLE = ['install', 'preinstall', 'postinstall', 'prepare', 'preprepare', 'postprepare', 'prepublish', 'prepublishOnly',
@@ -65103,19 +66540,19 @@
         return /^[A-Za-z0-9_.][A-Za-z0-9_.:/@+-]*$/.test(name) ? name : shellQuote(name);
     }
 
-    // The same for a file, seen from the folder the command runs in.
-    function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
+    // The same for a file, seen from the folder the command runs in. Compilers read "@name" as a file with options.
+    function fileWord(name) { return word(/^[-@]/.test(name) ? './' + name : name); }
 
-    function entry(kind, name, command, label) { return { id: kind + ':' + name, kind, label: cleanLabel(label === undefined ? name : label), command }; }
+    // isNameless: the name is there and nobody can see it.
+    function entry(kind, name, command, label = name) { return { id: kind + ':' + name, kind, label: cleanLabel(label), command, ...(isNameless(label) ? { isNameless: true } : {}) }; }
 
-    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters.
+    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters without
+    // control characters. For any other key its fingerprint stands, with the kind of the entry and no name behind it, so it is
+    // never the key of another one.
     function entryKey(item) {
         if (!item) return '';
         const key = `${item.dir || ''}|${item.id}`;
-        if (key.length <= MAX_KEY) return key;
-        let hash = 0;
-        for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) | 0;
-        return `${key.slice(0, MAX_KEY - 12)}~${(hash >>> 0).toString(36)}`;
+        return key.length <= MAX_KEY && !/[\u0000-\u001f\u007f-\u009f]/.test(key) ? key : `~${FINGERPRINT.sha256(key)}|${String(item.id).split(':')[0]}:`;
     }
 
     // Earlier versions knew only the root and stored "npm:dev" for "|npm:dev".
@@ -65182,9 +66619,10 @@
         ].flatMap(entries => entries.slice(0, MAX_PER_SOURCE)).filter(item => !seen.has(item.id) && seen.add(item.id)).map(item => ({ dir: project.dir, ...item }));
     }
 
-    // own: what the user has written down comes first and takes the place of a found entry that does the same.
+    // own: what the user has written down comes first and takes the place of a found entry that does the same. With variables of
+    // its own it does something else, and both are there.
     function mergeEntries(detected, own) {
-        const taken = new Set((own || []).map(item => `${item.cwd || ''}|${item.command}`));
+        const taken = new Set((own || []).filter(item => !Object.keys(item.env || {}).length).map(item => `${item.cwd || ''}|${item.command}`));
         return [...(own || []), ...(detected || []).filter(item => item.kind === 'app' || !taken.has(`${item.dir}|${item.command}`))];
     }
 
@@ -65347,7 +66785,7 @@
         return entries.map(item => {
             const whole = /^\/workspace(?:\/|$)/.test(item.cwd);
             const folder = (whole ? item.cwd.slice(10) : item.cwd).replace(/^(?:\.?\/)+|\/+$/g, '');
-            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
+            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), isNameless: RUNS.isNameless(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
         });
     }
 
@@ -65360,6 +66798,7 @@
 /* ui/js/desktop/apps/code-studio/run-start-model.js */
 /* The rules before a program starts, and what the dialog for an own entry checks and writes:
      startPrint()                      the fingerprint a user has agreed to: command, folder and environment
+     withoutPrint()                    the same with what the project says about its packages
      looksLikeWork()                   whether starting again would throw a long calculation away
      missingProgram()                  which program a run did not find
      draftOf(), checkDraft(), itemOfDraft(), changeConfig()   the dialog and the file .code-studio/run.json
@@ -65367,73 +66806,35 @@
    (window.CodeStudioRunStart, behind run-config.js) and under node (run-start-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig, root && root.CodeStudioLimits, root && root.CodeStudioFingerprint);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunStart = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG, SERVER, FINGERPRINT) => {
     'use strict';
 
     const LONG_MS = 10 * 60 * 1000;
-    // The limits of the server, so that the field can say it before the start fails.
-    const MAX_COMMAND = 100 * 1024;
-    const MAX_ENV = 50;
-    const MAX_ENV_BYTES = 32 * 1024;
+    const { LIMITS, bytesOf, envBytes } = SERVER;
+    const { sha256 } = FINGERPRINT;
     const MAX_ENTRIES = 200;
     const NUL = String.fromCharCode(0);
     const ROOT = '/workspace';
 
     /* ---- What the user has agreed to ---- */
 
-    // SHA-256. crypto.subtle is missing on a page without https, and a short checksum would let a project prepare two
-    // commands with the same one.
-    const ROUND = [];
-    const START = [];
-    for (let number = 2; ROUND.length < 64; number += 1) {
-        let prime = true;
-        for (let divisor = 2; divisor * divisor <= number; divisor += 1) if (number % divisor === 0) prime = false;
-        if (!prime) continue;
-        const part = root => { const value = number ** (1 / root); return ((value - Math.floor(value)) * 0x100000000) | 0; };
-        if (START.length < 8) START.push(part(2));
-        ROUND.push(part(3));
-    }
-
-    function sha256(text) {
-        const bytes = new TextEncoder().encode(text);
-        const size = ((bytes.length + 72) >> 6) << 6;
-        const data = new Uint8Array(size);
-        data.set(bytes);
-        data[bytes.length] = 0x80;
-        const view = new DataView(data.buffer);
-        view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000));
-        view.setUint32(size - 4, (bytes.length << 3) >>> 0);
-        const turn = (value, by) => (value >>> by) | (value << (32 - by));
-        const hash = START.slice();
-        const words = new Int32Array(64);
-        for (let at = 0; at < size; at += 64) {
-            for (let i = 0; i < 16; i += 1) words[i] = view.getInt32(at + i * 4);
-            for (let i = 16; i < 64; i += 1) {
-                const [a, b] = [words[i - 15], words[i - 2]];
-                words[i] = (words[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + words[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10))) | 0;
-            }
-            let [a, b, c, d, e, f, g, h] = hash;
-            for (let i = 0; i < 64; i += 1) {
-                const first = (h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + words[i]) | 0;
-                const second = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-                [h, g, f, e, d, c, b, a] = [g, f, e, (d + first) | 0, c, b, a, (first + second) | 0];
-            }
-            [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
-        }
-        return hash.map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
-    }
-
     // spec: { command, dir, env } as startRun() takes it. What the entry is called and what happens afterwards changes nothing.
     function startPrint({ command, dir, env }) {
         return sha256(JSON.stringify([String(command), String(dir || ''), Object.keys(env || {}).sort().map(name => [name, String(env[name])])]));
     }
 
+    // What an entry was started as without its packages. Another command or other files of the project may need them.
+    function withoutPrint(spec, project) {
+        const { manager = '', locks = [], scripts = [], dependencies = [], trouble = null } = project || {};
+        return sha256(JSON.stringify([startPrint(spec), manager, locks, scripts.map(({ name, command }) => [name, command]), dependencies, trouble && trouble.why]));
+    }
+
     // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
-    // this page has made itself. entryKey() cuts a long key, and what was cut off could have been the sign of an own one.
-    function isOwnKey(key) { return /\|own:/.test(String(key || '')) || String(key || '').length >= 188; }
+    // this page has made itself. entryKey() keeps the kind, also of a long key.
+    function isOwnKey(key) { return /\|own:/.test(String(key || '')); }
 
     /* ---- What runs already, and what is missing ---- */
 
@@ -65490,14 +66891,13 @@
     // => { name, command, dir, env, rows }, codes or '': rows has one for each variable, env is about all of them.
     function checkDraft(draft, { others = [], folder = '' } = {}) {
         const same = text => RUNS.cleanLabel(text, 200).toLocaleLowerCase();
-        const bytes = text => new TextEncoder().encode(text).length;
         const used = draft.env.filter(row => row.name.trim() || row.value);
         const names = used.map(row => row.name.trim());
         return {
             name: same(draft.name) && others.some(other => same(other) === same(draft.name)) ? 'taken' : '',
-            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytes(draft.command) > MAX_COMMAND ? 'long' : '',
+            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytesOf(draft.command) > LIMITS.command ? 'long' : '',
             dir: folder === null ? 'outside' : folder.includes(NUL) ? 'missing' : '',
-            env: used.length > MAX_ENV ? 'many' : used.reduce((sum, row) => sum + bytes(row.name.trim()) + bytes(row.value) + 1, 0) > MAX_ENV_BYTES ? 'long' : '',
+            env: used.length > LIMITS.variables ? 'many' : used.reduce((sum, row) => sum + envBytes({ [row.name.trim()]: row.value }), 0) > LIMITS.env ? 'long' : '',
             rows: draft.env.map(row => {
                 const name = row.name.trim();
                 if (!name) return row.value ? 'nameless' : '';
@@ -65586,7 +66986,7 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, startPrint, withoutPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });
 
 ;
@@ -65821,6 +67221,129 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/command-needs.js */
+/* What a command line needs or does before its program says a word. A project can be several things at once, and a Go program beside
+   a package.json needs none of the packages.
+     packagesOfCommand(line)   'node', 'python' or ''. '' too for everything nobody can tell from here: make, a shell script, another
+                               folder, a program that brings its packages along
+     compilerOf(line)          'Go' or 'Cargo' when these compile the program first, which can take a minute without a word. Else ''
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioCommandNeeds) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioCommandNeeds = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const BEFORE = ['env', 'exec', 'time', 'nohup', 'cross-env'];    // They start what stands behind them.
+    const NPM_RUNS = ['run', 'run-script', 'rum', 'urn', 'start', 'restart', 'stop', 'test', 'tst', 't', 'exec', 'x', 'dlx'];
+    // Words of pnpm, yarn and bun that are no script. Everything else there is the name of one.
+    const MANAGER_WORDS = ['install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'upgrade', 'init', 'create', 'config', 'cache', 'store', 'link', 'unlink', 'why', 'list', 'ls', 'outdated', 'audit', 'info', 'pm', 'set', 'help', 'login', 'publish', 'pack', 'import', 'dlx', 'env'];
+    const NODE_VALUES = ['-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions', '--env-file', '--title'];
+    const PYTHON_VALUES = ['-W', '-X', '--check-hash-based-pycs'];
+    const PYTHON_OWN = ['venv', 'pip', 'ensurepip', 'http.server', 'json.tool', 'compileall', 'py_compile', 'zipfile', 'tarfile', 'calendar', 'site', 'sysconfig', 'platform'];
+    const PYTHON_PROGRAMS = ['pytest', 'uvicorn', 'gunicorn', 'hypercorn', 'flask', 'fastapi', 'streamlit', 'celery', 'django-admin', 'jupyter', 'tox', 'nox'];
+
+    // The commands of a line, each as its words: [[word, ...], ...]. null when more than that stands in it.
+    function commandsOf(line) {
+        const commands = [[]];
+        let word = null;
+        let quote = '';
+        const end = () => {
+            if (word !== null) commands[commands.length - 1].push(word);
+            word = null;
+        };
+        for (let at = 0; at < line.length; at += 1) {
+            const sign = line[at];
+            if (quote) {
+                if (sign === quote) quote = '';
+                else word += sign === '\\' && quote === '"' && at + 1 < line.length ? line[at += 1] : sign;
+            } else if (sign === "'" || sign === '"') {
+                quote = sign;
+                word = word || '';
+            } else if (sign === '\\' && at + 1 < line.length) word = (word || '') + line[at += 1];
+            else if (/[();`{}]/.test(sign) && sign !== ';' && !(sign === '{' && line[at - 1] === '$') && word === null) return null;
+            else if (/[;&|\n]/.test(sign)) {
+                end();
+                if (commands[commands.length - 1].length) commands.push([]);
+            } else if (/\s/.test(sign)) end();
+            else word = (word || '') + sign;
+        }
+        end();
+        return commands.filter(words => words.length);
+    }
+
+    const isOutside = path => /^(?:\/|~|\.\.(?:\/|$))/.test(path);
+
+    // The first word that is no option. values: the options whose value is the next word.
+    function firstPlain(words, values) {
+        for (let at = 0; at < words.length; at += 1) {
+            if (values.includes(words[at])) at += 1;
+            else if (!words[at].startsWith('-')) return words[at];
+        }
+        return '';
+    }
+
+    function needOfNode(words) {
+        if (words.some(word => /^(?:-[epvhc]|-pe|--eval|--print|--version|--help|--check)$/.test(word))) return '';
+        if (words.some(word => /^--test\b/.test(word))) return 'node';
+        const file = firstPlain(words, NODE_VALUES);
+        return file && !isOutside(file) ? 'node' : '';
+    }
+
+    function needOfManager(program, words) {
+        // Another folder has other packages.
+        if (words.some(word => /^(?:-C|--prefix|--cwd|--dir|-w|--workspace|--workspaces|-F|--filter|-r|--recursive|-g|--global|-v|--version|-h|--help)(?:=|$)/.test(word))) return '';
+        const [first = ''] = words.filter(word => !word.startsWith('-'));
+        if (program === 'npm') return NPM_RUNS.includes(first) ? 'node' : '';
+        return first && !MANAGER_WORDS.includes(first) && !isOutside(first) ? 'node' : '';
+    }
+
+    function needOfPython(words) {
+        if (words.some(word => /^(?:-[cVh]+|--version|--help)$/.test(word))) return '';
+        const at = words.indexOf('-m');
+        const file = firstPlain(words, PYTHON_VALUES);
+        if (at >= 0 && !words.slice(0, at).some(word => !word.startsWith('-'))) return words[at + 1] && !PYTHON_OWN.includes(words[at + 1].split(' ')[0]) ? 'python' : '';
+        return file && !isOutside(file) ? 'python' : '';
+    }
+
+    // The words of a command from its program on.
+    function fromProgram(words) {
+        const at = words.findIndex(word => !/^[A-Za-z_]\w*=/.test(word) && !BEFORE.includes(word));
+        return at < 0 ? [] : words.slice(at);
+    }
+
+    function compilerOf(line) {
+        const found = (commandsOf(String(line || '')) || []).map(fromProgram).find(([program, first]) => (program === 'go' ? /^(?:run|test|build|install|vet)$/ : program === 'cargo' ? /^(?:run|r|test|t|build|b|check|bench)$/ : /^$/).test(first || '-'));
+        return found ? { go: 'Go', cargo: 'Cargo' }[found[0]] : '';
+    }
+
+    function packagesOfCommand(line) {
+        for (const words of (commandsOf(String(line || '')) || []).map(fromProgram)) {
+            const [program = '', ...rest] = words;
+            const name = program.split('/').pop();
+            if (program === 'cd' || program === 'pushd') return '';
+            const need = program.startsWith('node_modules/.bin/') || program.startsWith('./node_modules/.bin/') ? 'node'
+                : name === 'node' ? needOfNode(rest)
+                    : ['npm', 'pnpm', 'yarn', 'bun'].includes(name) ? needOfManager(name, rest)
+                        : ['npx', 'bunx', 'pnpx'].includes(name) ? (rest.length && !rest.some(word => /^(?:-y|--yes|-p|--package)(?:=|$)/.test(word)) ? 'node' : '')
+                            : /^python[\d.]*$/.test(name) ? needOfPython(rest)
+                                : /^(?:\.\/)?\.?venv\/bin\//.test(program) && !/^pip/.test(name) ? 'python'
+                                    : name === 'poetry' || name === 'pipenv' ? (rest[0] === 'run' ? 'python' : '')
+                                        : PYTHON_PROGRAMS.includes(program) ? 'python' : '';
+            if (need) return need;
+            // What comes after an installation finds its packages.
+            if (/^(?:npm|pnpm|yarn|bun|pip3?|uv|poetry|pipenv)$/.test(name) && (!rest.length || /^(?:install|i|ci|sync|add)$/.test(rest[0]))) return '';
+            if (/^python/.test(name) && rest.includes('pip') && rest.includes('install')) return '';
+        }
+        return '';
+    }
+
+    return { packagesOfCommand, compilerOf };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/tools-model.js */
 /* What to do when a tool or the packages of a project are missing. A remedy only names what really works in this kind of
    workspace, with the exact command; it runs after a click and as a run everybody sees. Texts are labels { key, text, vars }
@@ -65828,10 +67351,10 @@
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioCommandNeeds);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioToolsModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, NEEDS => {
     'use strict';
 
     // The names GET /tools has, and what people call them.
@@ -65852,12 +67375,24 @@
         return Object.hasOwn(TOOLS, name) ? name : '';
     }
 
-    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. project.trouble: see packagesTrouble().
-    function missingPackages(project) {
-        if (!project) return '';
-        if (project.packages === 'missing') return 'node';
-        if (project.kinds.includes('python') && !project.environment && project.dependencies.length > 0) return 'python';
-        return project.trouble ? project.trouble.packages : '';
+    // Whether the packages of this kind are missing: 'node' or 'python'. Unknown is no. project.trouble: see packagesTrouble().
+    function lacksPackages(project, kind) {
+        if (!project) return false;
+        const isMissing = kind === 'node' ? project.packages === 'missing' : project.kinds.includes('python') && !project.environment && project.pythonDependencies.length > 0;
+        return isMissing || !!project.trouble && project.trouble.packages === kind;
+    }
+
+    // Which packages this command waits for in the project, '' when it can do without. A project can be several things at once.
+    function missingPackages(project, command) {
+        const kind = NEEDS.packagesOfCommand(command);
+        return kind && lacksPackages(project, kind) ? kind : '';
+    }
+
+    // The same after a command has not found this program. What make or a script calls is often one of the packages.
+    function packagesOfMissing(project, command, program) {
+        const kind = missingPackages(project, command);
+        if (kind || !program || toolOfProgram(program) || /^(?:gcc|g\+\+|cc|c\+\+|clang|ld|pkg-config|cmake)$/.test(program)) return kind;
+        return /^(?:make|(?:ba|z|da)?sh|\.\/\S+)(?:\s|$)/.test(String(command).trim()) ? ['node', 'python'].find(one => lacksPackages(project, one)) || '' : '';
     }
 
     // What the runs tell about the packages of a project and its files do not. A folder can be there although its installation
@@ -65914,7 +67449,7 @@
 
     // An environment with pytest alone would look as if the packages of the project were there.
     function pytestCommand(project) {
-        const first = missingPackages(project) === 'python' ? pythonCommand(project) : environmentCommand(project);
+        const first = lacksPackages(project, 'python') ? pythonCommand(project) : environmentCommand(project);
         return `${first} && ${project && project.environment || '.venv'}/bin/python -m pip install pytest`;
     }
 
@@ -65995,7 +67530,7 @@ chmod +x "$file"
         return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
     }
 
-    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, packagesTrouble, remedyFor };
+    return { TOOLS, RUST_SETUP, toolOfProgram, lacksPackages, missingPackages, packagesOfMissing, packagesTrouble, remedyFor };
 });
 
 ;
@@ -66029,7 +67564,7 @@ chmod +x "$file"
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), written: new Map(), writes: 0, texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -66160,18 +67695,25 @@ chmod +x "$file"
 
     async function loadProjects(instance, book) {
         const ask = requestsOf(instance);
+        const begun = book.writes;
         if (!book.projects) {
             const near = await readNearNames(ask);
             const first = await readTheirManifests(ask, book, { paths: namesAsPaths(near), repositories: [] }, near);
             if (!ask.here()) return;
-            showProjects(instance.workspaceId, book, first);
+            showProjects(instance.workspaceId, book, keepWritten(book, begun, first));
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
         const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
-        if (ask.here()) showProjects(instance.workspaceId, book, all);
+        if (ask.here()) showProjects(instance.workspaceId, book, keepWritten(book, begun, all));
+    }
+
+    // A run.json that was written here while the files were read is newer than what has been read of it.
+    function keepWritten(book, begun, found) {
+        book.written.forEach((at, dir) => { if (at > begun) found.configs.set(dir, book.configs.get(dir)); });
+        return found;
     }
 
     // Every window of the workspace shows them. Nothing is drawn when nothing has changed.
@@ -66342,7 +67884,7 @@ chmod +x "$file"
     // The project in the root gives the workspace its name: in the deck, above the tree and on the start page.
     function rootProjectName() {
         const root = projectsAreRead() && studioProjects().find(project => project.dir === '');
-        return root ? RUNS.cleanLabel(root.name) : '';
+        return root ? shownName(root.name) : '';
     }
 
     function rememberProjectName() {
@@ -66471,7 +68013,7 @@ chmod +x "$file"
     const RUN_STREAM = window.CodeStudioRunStreamModel;
     const RUN_STREAMS_MAX = 8;
     const RUN_STREAM_TURN_MS = 5000;     // A server that does not answer holds up the others no longer than that.
-    const RUN_INPUT_BYTES = 32 * 1024;   // The server takes 64 KB in one frame.
+    const RUN_INPUT_BYTES = window.CodeStudioLimits.LIMITS.input / 2;
     const runStreams = [];               // of all windows, the one used last at the end
     const runStreamQueue = [];
     let runStreamTurn = null;
@@ -66562,6 +68104,7 @@ chmod +x "$file"
             };
             ws.onclose = event => {
                 stream.ws = null;
+                stream.sentSize = ''; // Whether the last one has arrived is not known.
                 endRunStreamTurn(stream);
                 follow(RUN_STREAM.onClose(model, event.code, event.reason));
             };
@@ -66698,7 +68241,9 @@ chmod +x "$file"
     //   findRun(id), activeRuns()
     //   startRun(spec, { first })   { name, kind, command | argv, dir, env, entry, cols, rows } => the run. dir: from the
     //                           workspace on, '' for the root. A refusal is an error with a code for codeText('run', err).
-    //                           first(run) is called before anybody else hears of the run
+    //                           first(run) is called before anybody else hears of the run. When the answer got lost, the list of
+    //                           the server says whether it runs: twins(runs) gets those the browser has started a second time,
+    //                           and the error has the code run_unknown while nobody can say
     //   stopRun(id)             asks for the end and resolves at once, with run.stopping
     //   runEnded(id)            resolves with the run once it is over, or once it could not be stopped (RUNS.isActive(run))
     //   forgetRun(id)           takes an ended run off the list, in every window
@@ -66715,13 +68260,14 @@ chmod +x "$file"
     const RUNS_PATH = '/api/code-studio/runs';
     const RUNS_RETRY_MS = [5000, 15000, 30000];  // while the server does not answer and something may be running
     const RUNS_STOP_LOOK_MS = 3000;              // a stop whose end nobody has told
+    const RUNS_LOST_LOOKS_MS = [150, 900, 2500];  // after a start or a stop whose answer never came
     const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
     const RUNS_OURS_MAX = 64;
     const runBooks = new Map();                  // The id of the workspace and its runs
     let runClock = 0;                            // How far the clock of the server is ahead
 
     function runBook(id = state.workspaceId) {
-        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], readAt: 0 });
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], readAt: 0 });
         return runBooks.get(id);
     }
 
@@ -66807,7 +68353,10 @@ chmod +x "$file"
         const runs = fresh.concat(list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)), lost);
         const first = !book.read;
         Object.assign(book, { read: true, trouble: null, tries: 0 });
+        const starts = book.lostStarts.splice(0).map(start => ({ ...start, found: LOST.ownStart(list, start.sent) }));
+        starts.forEach(({ found }) => { if (found) rememberOurRun(found.run.id); });
         changeRuns(id, book, runs, first);
+        starts.forEach(({ found, tell }) => tell(found && found.run));
         runStreamsReturn(id);
     }
 
@@ -66845,30 +68394,79 @@ chmod +x "$file"
 
     /* ---- Starting and ending ---- */
 
-    async function startRun({ dir = '', ...spec }, { first } = {}) {
+    // request: with it the server can tell a start that was sent twice from a second one.
+    async function startRun({ dir = '', ...spec }, { first, twins } = {}) {
         const instance = state;
         const id = instance.workspaceId;
         const ask = requestsOf(instance);
-        const body = JSON.stringify({ ...spec, cwd: projectPath(dir) });
-        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body })).catch(err => {
+        const request = LOST.requestId(crypto.getRandomValues(new Uint8Array(16)));
+        const sent = { ...spec, cwd: projectPath(dir), request };
+        const known = new Set(studioRuns().map(run => run.id));
+        const sentAt = runsNow();
+        let others = [];
+        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body: JSON.stringify(sent) })).catch(async err => {
             // It runs, although the window has turned to another workspace meanwhile.
             if (err.sent && err.answer && err.answer.id) takeRun(id, err.answer);
-            throw err;
+            if (!LOST.isLost(err)) throw err;
+            const found = await findLostStart(ask, { ...sent, known, sentAt });
+            if (!found) throw err;
+            others = found.twins;
+            return found.run;
         });
         rememberOurRun(run.id);
         if (first) runWithInstance(instance, () => first(run));
-        takeRun(id, run);
+        [...others, run].forEach(one => takeRun(id, one));
+        if (others.length && twins) runWithInstance(instance, () => twins(run, others));
         return run;
+    }
+
+    // null: AuraGo has answered, and it does not run. A request can still be on its way when the connection breaks, so the list
+    // is asked more than once.
+    async function findLostStart(ask, sent) {
+        let answered = false;
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            const answer = await ask(() => api(RUNS_PATH)).catch(err => {
+                if (err.code === 'workspace_changed') throw err;
+                return null;
+            });
+            answered = !!answer;
+            const found = answer && LOST.ownStart(answer.runs || [], sent);
+            if (found) return found;
+        }
+        if (answered) return null;
+        throw Object.assign(new Error('Nobody knows whether it runs'), { code: 'run_unknown', sent });
+    }
+
+    // For a start that ended with run_unknown: tell(run) once the list has been read again, with null when it does not run.
+    function awaitLostStart(err, tell) {
+        runBook().lostStarts.push({ sent: err.sent, tell: bind(tell) });
+        lookForRuns(state.workspaceId);
+    }
+
+    // done(run): whether the list says that it has been carried out. Then the lost answer is of no interest any more.
+    async function lookAfterLost(ask, instance, runId, done) {
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            await ask(refreshRuns);
+            if (runWithInstance(instance, runsTrouble)) continue;
+            return done(runWithInstance(instance, () => findRun(runId)));
+        }
+        return false;
     }
 
     async function stopRun(runId) {
         const instance = state;
         const id = instance.workspaceId;
-        const run = await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' })).catch(err => {
+        const ask = requestsOf(instance);
+        const send = () => ask(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' }));
+        const run = await send().catch(async err => {
             if (err.status === 404) lookForRuns(id); // It is off the list, so there is nothing left to stop.
-            throw err;
+            if (!LOST.isLost(err)) throw err;
+            if (await lookAfterLost(ask, instance, runId, found => !found || found.stopping || !RUNS.isActive(found))) return runWithInstance(instance, () => findRun(runId));
+            return send(); // It does no harm to ask for an end twice.
         });
-        takeRun(id, run);
+        if (run) takeRun(id, run);
         return run;
     }
 
@@ -66900,8 +68498,11 @@ chmod +x "$file"
         const run = findRun(runId);
         if (!run) return;
         if (!run.gone) {
-            await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => {
-                if (err.status !== 404) throw err;
+            const ask = requestsOf(instance);
+            const send = () => ask(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => { if (err.status !== 404) throw err; });
+            await send().catch(async err => {
+                if (!LOST.isLost(err)) throw err;
+                if (!await lookAfterLost(ask, instance, runId, found => !found || found.gone)) await send();
             });
         }
         const book = runBook(id);
@@ -66966,10 +68567,13 @@ chmod +x "$file"
     //   runEntries()              CURRENT_FILE_ENTRY, then the entries of the projects as run-entries.js finds them
     //   selectedRunEntry()        the chosen one, CURRENT_FILE_ENTRY without a choice
     //   selectRunEntry(entry)     chooses it, in every window of the workspace
+    //   holdRunChoice(name, { waits })   a new project whose start entry is still being looked for, see below. pendingRunChoice()
+    //                             is that project or null
+    //   startChosenEntry()        what F5 does; whyNotStart() why it cannot, '' when it can
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
-    //   newestRunOf(entry)        the last run of it that the server still knows, or null; the open file has a run for each file
+    //   runKeyOf(entry)           what its runs carry as entry, '' without one; the open file has a run for each file
     //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
 
     const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
@@ -66984,8 +68588,19 @@ chmod +x "$file"
         if (entries && entries.projects === projects && entries.configs === configs && entries.docker === docker) return entries.list;
         const own = Array.from(configs, ([dir, config]) => RUN_CONFIG.ownEntries(config.entries, dir)).flat();
         const found = (projects || []).flatMap(project => RUN_ENTRY_MODEL.detectRunEntries(project, { docker, local: !workspaceIsRemote() }));
-        book.entries = { projects, configs, docker, list: RUN_ENTRY_MODEL.mergeEntries(found, own) };
+        book.entries = { projects, configs, docker, list: nameRunEntries(RUN_ENTRY_MODEL.mergeEntries(found, own)) };
         return book.entries.list;
+    }
+
+    // Two entries of a project that would look the same get a number.
+    function nameRunEntries(entries) {
+        const times = new Map();
+        return entries.map(entry => {
+            const label = entry.isNameless ? tr('codeStudio.nameInvisible', 'No visible name') : entry.label;
+            const key = `${entry.dir}|${label}`;
+            times.set(key, (times.get(key) || 0) + 1);
+            return { ...entry, label: times.get(key) > 1 ? `${label} (${formatNumber(times.get(key))})` : label };
+        });
     }
 
     function runEntries() { return [CURRENT_FILE_ENTRY, ...projectRunEntries()]; }
@@ -66998,6 +68613,7 @@ chmod +x "$file"
     function selectRunEntry(entry) {
         const id = state.workspaceId;
         workspaceWindows(id).forEach(instance => runWithInstance(instance, () => {
+            state.runChoosing = null; // Whoever chooses something has the last word.
             if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[id];
             else state.runEntries[id] = RUN_ENTRY_MODEL.entryKey(entry);
             renderDeckState();
@@ -67006,12 +68622,50 @@ chmod +x "$file"
         saveState();
     }
 
+    // The start entry of a project that was just made is known only when the projects are read, and that can take seconds. Until
+    // then its name stands in the deck, and F5 does not start what was chosen before.
+    //   waits    F5 is remembered and starts the project later. Not for a clone: nobody has seen its command yet
+    //   returns  a function to be called with the entry, or with null when there is none. Its answer: whether F5 was asked for
+    function holdRunChoice(name, { waits = false } = {}) {
+        const instance = state;
+        const held = { name, waits, asked: false, workspaceId: instance.workspaceId };
+        instance.runChoosing = held;
+        renderDeckState();
+        return entry => {
+            if (instance.runChoosing !== held) return false;
+            instance.runChoosing = null;
+            if (!isLiveInstance(instance) || instance.workspaceId !== held.workspaceId) return false;
+            runWithInstance(instance, () => (entry ? selectRunEntry(entry) : renderDeckState()));
+            return held.asked;
+        };
+    }
+
+    function pendingRunChoice() {
+        const { runChoosing: held } = state;
+        return held && held.workspaceId === state.workspaceId ? held : null;
+    }
+
+    function whyNotStart() {
+        const held = pendingRunChoice();
+        if (!held || !canWrite()) return runEntryReason(selectedRunEntry());
+        return held.waits && !held.asked ? '' : tr('codeStudio.runChoosing', 'Still looking for what starts {{name}}.', { name: held.name });
+    }
+
+    function startChosenEntry() {
+        const held = pendingRunChoice();
+        if (!held) return runEntry(selectedRunEntry());
+        held.asked = true;
+        renderDeckState();
+        flashStatus(tr('codeStudio.runChoosingStarts', '{{name}} starts as soon as the project has been read.', { name: held.name }), 6000);
+        return null;
+    }
+
     function runEntryLabel(entry) {
         if (entry === CURRENT_FILE_ENTRY) return tr('codeStudio.currentFile', 'Current file');
         const label = entry.kind === 'app' ? tr('codeStudio.runPublishApp', 'Publish and open') : entry.label;
         const projects = studioProjects();
         const project = projects.find(other => other.dir === entry.dir);
-        return projects.length > 1 && project ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
+        return projects.length > 1 && project ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
     }
 
     function runEntrySign(entry) { return RUN_ENTRY_FILES[entry.kind] || ''; }
@@ -67028,16 +68682,11 @@ chmod +x "$file"
         return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
     }
 
-    function newestRunOf(entry) {
-        const key = runKeyOf(entry);
-        return studioRuns().find(run => RUNS.sameEntry(run, key)) || null;
-    }
-
     function currentFileRun(tab = activeTab()) {
         if (!isSourceTab(tab)) return null;
         const path = codeStudioDesktopPath(tab.path);
         const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path));
-        return found && { ...found, name: RUNS.cleanLabel(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
+        return found && { ...found, name: shownName(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
     }
 
     // Docker is worth a question only where a compose file could use it. The local workspace has none.
@@ -67056,32 +68705,43 @@ chmod +x "$file"
     //   agreeToStart(spec)      the user has just written it here, so there is nothing to ask
     //   askAboutLongRun(run)    resolves with 'again', 'beside' or 'cancel'
     //   askForRun(open)         opens a dialog that goes when the window turns to another workspace
+    //   rememberWithoutPackages(spec, project), goesWithoutPackages(spec, project)
+    //                           the user has started this entry although its packages are missing, and nothing has changed since
     // What the user has agreed to is kept in this browser: for each workspace the fingerprint of the last form of an entry
     // (startPrint() in run-start-model.js), never its text. The names of the entries are locked (sealed-values.js).
 
     const RUN_START = window.CodeStudioRunStart;
     const RUN_AGREED_KEY = 'aurago.codeStudio.runAgreed';
+    const RUN_WITHOUT_KEY = 'aurago.codeStudio.runWithoutPackages';
     const RUN_AGREED_MAX = 200;
     const runsAgreed = sealedValue('browser', RUN_AGREED_KEY);
+    const runsWithout = sealedValue('browser', RUN_WITHOUT_KEY);
 
-    function runAgreements() { return runsAgreed.get() || {}; }
-
-    function runAgreement(key) {
-        const mine = runAgreements()[state.workspaceId];
+    // The fingerprint of an entry in one of the two, '' without one.
+    function runPrint(store, key) {
+        const mine = (store.get() || {})[state.workspaceId];
         return mine && Object.hasOwn(mine, key) ? mine[key] : '';
     }
 
-    function agreeToStart(spec) {
-        const all = runAgreements();
-        const mine = Object.entries(all[state.workspaceId] || {}).filter(([key]) => key !== spec.entry);
-        runsAgreed.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) });
+    function keepRunPrint(store, key, print) {
+        const all = store.get() || {};
+        const mine = Object.entries(all[state.workspaceId] || {}).filter(([other]) => other !== key);
+        store.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [key, print]].slice(-RUN_AGREED_MAX)) });
     }
+
+    function agreeToStart(spec) { keepRunPrint(runsAgreed, spec.entry, RUN_START.startPrint(spec)); }
+
+    function commandOf({ command, argv }) { return command === undefined ? (argv || []).map(RUNS.shellQuote).join(' ') : command; }
+
+    function goesWithoutPackages(spec, project) { return !!spec.entry && runPrint(runsWithout, spec.entry) === RUN_START.withoutPrint({ ...spec, command: commandOf(spec) }, project); }
+
+    function rememberWithoutPackages(spec, project) { if (spec.entry) keepRunPrint(runsWithout, spec.entry, RUN_START.withoutPrint({ ...spec, command: commandOf(spec) }, project)); }
 
     async function mayStart(wanted) {
         const own = wanted.own === undefined ? RUN_START.isOwnKey(wanted.entry) : wanted.own;
         if (!own) return true;
-        const spec = { ...wanted, command: wanted.command === undefined ? (wanted.argv || []).map(RUNS.shellQuote).join(' ') : wanted.command };
-        const known = runAgreement(spec.entry);
+        const spec = { ...wanted, command: commandOf(wanted) };
+        const known = runPrint(runsAgreed, spec.entry);
         if (known === RUN_START.startPrint(spec)) return true;
         const instance = state;
         const ask = requestsOf(instance);
@@ -67123,7 +68783,7 @@ chmod +x "$file"
     function askAboutLongRun(run) {
         const lost = tr('codeStudio.runLongLost', 'Starting it again ends it, and what it has not saved yet is lost.');
         return askForRun(() => askChoice({
-            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: RUNS.cleanLabel(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
+            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: shownName(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
             message: studioPorts().length ? `${tr('codeStudio.runLongNoPort', 'It has not opened a port, so it is probably calculating something.')} ${lost}` : lost,
             choices: [
                 { id: 'again', kind: 'danger', icon: 'restart', label: tr('codeStudio.runRestart', 'Restart') },
@@ -67155,13 +68815,17 @@ chmod +x "$file"
     //   launchRun(spec, { fresh, reveal, instead })   the same for something that is no entry, such as an installation; spec as
     //                                        for startRun() in runs.js. Nothing is saved. instead: the run whose place it takes
     //   stopStudioRun(run)                   asks for the end and says when that fails
-    //   runToStop()                          the run "Stop" means, or null
+    //   meantRunsNow()                       { deck, stop, restart, isNamed }: the runs that the name in the deck, "Stop" and
+    //                                        "Restart" mean at this moment, see run-target-model.js. Nobody decides that elsewhere
     //   doRunAction(id, run)                 carries out an action of runView(), see run-model.js
     // Nothing here writes into a shell: a run belongs to the server and lives on without this window.
     //
     // Every start takes the same way, whoever asks for it: save, ask about an entry that came with the project and about a
     // long calculation (run-ask.js), set up missing packages (missing-bar.js), end the old one, start the new one.
 
+    const RUN_TARGET = window.CodeStudioRunTarget;
+    const RUN_STOP_REST_MS = 600;       // a second click that was meant for the first run
+    const RUNS_ASK_FIRST_MS = 600;      // for the list before a start
     const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
 
     async function runEntry(entry, { fresh = false, reveal = true, instead = null } = {}) {
@@ -67279,10 +68943,13 @@ chmod +x "$file"
         const ask = requestsOf(instance);
         let beside = fresh;
         if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
-        // Right after the page was opened nobody knows yet what runs already.
-        if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
-        await runSignIsPainted();
+        // Another window of the browser may have started the entry a moment ago. Nothing starts before the list was read once;
+        // later a slow answer holds nobody up.
+        const { read } = runWithInstance(instance, runBook);
+        const list = runWithInstance(instance, refreshRuns);
+        await Promise.all([runSignIsPainted(), read ? Promise.race([list, new Promise(resolve => setTimeout(resolve, RUNS_ASK_FIRST_MS))]) : list]);
         if (!stillMayRun(instance, ask)) return null;
+        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal }))) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
         if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
             const answer = await runWithInstance(instance, () => askAboutLongRun(old));
@@ -67290,6 +68957,8 @@ chmod +x "$file"
             if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
         return runWithInstance(instance, async () => {
+            instance.runHeld = '';
+            instance.runStopped = null; // Whoever starts something has seen what stopped.
             const screen = reveal ? prepareRunScreen(spec) : null;
             // What installs the packages is no program that waits for them.
             if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead: old || instead, packages: false }))) return null;
@@ -67303,11 +68972,11 @@ chmod +x "$file"
                     if (!run.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
                     // A second one beside what is left would only find its port taken.
-                    if (ended && RUNS.isActive(ended)) {
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) {
                         if (screen) screen.discard();
                         runWithInstance(instance, () => {
                             takeRunBack(ended.id, 'replaced');
-                            if (reveal) showRun(ended.id);
+                            holdForRest(ended, { reveal });
                         });
                         return null;
                     }
@@ -67316,7 +68985,8 @@ chmod +x "$file"
                     first: started => {
                         if (screen) screen.take(started);
                         if (started.state !== 'failed') forgetRunsBefore(started, { beside, instead });
-                    }
+                    },
+                    twins: sayStartedTwice
                 }));
             } catch (err) {
                 if (screen) screen.discard();
@@ -67329,22 +68999,67 @@ chmod +x "$file"
         });
     }
 
-    // The one a new start ends: of several of one entry the one that is looked at, else the newest. The others were started
-    // beside it on purpose.
+    // What is left of the last run of the entry, or of the one whose place is to be taken, unless the user has said that it may
+    // stay. An own program that runs already is stopped first, and its end says then what is left.
+    function restOf(key, instead) {
+        const runs = instead ? [findRun(instead.id)] : studioRuns().filter(run => RUNS.sameEntry(run, key));
+        return runs.some(RUNS.isActive) ? null : runs.find(run => RUNS.mayGoOn(run) && !runRestsSeen().has(run.id)) || null;
+    }
+
+    function runRestsSeen() { return state.runRestsSeen || (state.runRestsSeen = new Set()); }
+
+    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on.
+    function holdForRest(run, { reveal }) {
+        if (!run) return false;
+        state.runHeld = run.id;
+        if (reveal) showRun(run.id);
+        const screen = runScreenOf(run.id);
+        if (screen) drawRunNote(screen);
+        flashStatus(tr('codeStudio.runHeldWhy', '{{name}} was not started again. {{reason}}', { name: shownName(run.name), reason: runText(viewOfRun(run).word) }), 6000);
+        return true;
+    }
+
+    function startBesideRest(run) {
+        runRestsSeen().add(run.id);
+        state.runHeld = '';
+        return startAgain(run);
+    }
+
+    // The connection broke off, and the browser has sent the start once more by itself.
+    function sayStartedTwice(run, others) {
+        const going = others.filter(RUNS.isActive);
+        if (!going.length) return;
+        showNotice({
+            text: tr('codeStudio.runTimes', '{{name}} was started {{count}} times', { name: shownName(run.name), count: formatNumber(others.length + 1) }), detail: tr('codeStudio.runTwiceWhy', 'The connection broke off at the start, so the browser sent it again.'), tone: 'warning', stays: true,
+            actions: [{ id: 'stop-twin', icon: 'stop', label: tr('codeStudio.runKeepOne', 'Keep only one'), run: () => { going.forEach(stopStudioRun); } }]
+        });
+    }
+
+    // Nobody can say at the moment whether it runs. Once the list can be read again, this is said.
+    function sayRunUnknown(spec, err) {
+        const name = spec.name;
+        const asked = showNotice({
+            text: tr('codeStudio.runStartUnknown', 'Whether {{name}} was started is not known', { name }), detail: tr('codeStudio.runStartUnknownWhy', 'AuraGo does not answer. As soon as it does, this is looked up.'), tone: 'warning', stays: true
+        });
+        awaitLostStart(err, run => {
+            if (asked && asked.isConnected) hideNotice();
+            if (run) showRun(run.id);
+            else showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name }), detail: tr('codeStudio.runStartLost', 'The connection to AuraGo broke off before that.'), tone: 'danger' });
+        });
+    }
+
+    // The one a new start ends: of several of one entry the one the deck names. The others were started beside it on purpose.
     function runToReplace(key, { beside, instead }) {
-        const active = activeRuns();
-        if (instead) return active.find(run => run.id === instead.id) || null;
-        const same = beside || !key ? [] : active.filter(run => RUNS.sameEntry(run, key));
-        const shown = shownRun();
-        return same.find(run => shown && run.id === shown.id) || same[0] || null;
+        const run = instead ? findRun(instead.id) : beside ? null : RUN_TARGET.ownRun(studioRuns(), key, (shownRun() || {}).id);
+        return RUNS.isActive(run) ? run : null;
     }
 
     // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
     // Those that run beside each other keep their rows, except for the one that was started again. A run of which something
-    // is left stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
+    // may go on stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
     function forgetRunsBefore(run, { beside, instead }) {
         const instance = state;
-        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.isIncomplete(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
+        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.mayGoOn(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
             runsAside().set(old.id, 'forgotten'); // drawn with the new one, which the list does not know yet
             forgetRun(old.id).catch(() => {}).finally(() => { if (isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'forgotten')); });
         });
@@ -67352,6 +69067,10 @@ chmod +x "$file"
 
     // What the server refuses because of the entry is put right in its dialog.
     function sayRunRefused(spec, err) {
+        if (err.code === 'run_unknown') {
+            sayRunUnknown(spec, err);
+            return;
+        }
         const entry = spec.entry ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === spec.entry) : null;
         const field = RUN_ENTRY_FIELDS[err.code];
         const known = RUN_CODES.codeLabel(err.code, 'run', { name: field === 'dir' ? RUNS.cleanLabel(spec.dir, 200) || tr('codeStudio.workspaceRoot', 'Workspace') : RUNS.programOf(spec) });
@@ -67360,17 +69079,17 @@ chmod +x "$file"
             openRunEntryDialog(entry, { field, reason: why });
             return;
         }
-        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger' });
+        // What no field shows, such as its id, stands in the file.
+        const file = err.code === 'invalid_entry' && entry && entry.kind === 'own' ? [{ id: 'run-config', label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => openRunConfig(entry.dir) }] : [];
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger', actions: file });
         if (err.code === 'run_limit') openRunMenu();
     }
 
     /* ---- Stopping ---- */
 
-    // The run on the screen, else one of the chosen entry, else the newest.
-    function runToStop() {
-        const active = activeRuns().filter(run => !run.stopping);
-        const shown = shownRun();
-        return active.find(run => shown && run.id === shown.id) || active.find(run => RUNS.sameEntry(run, runKeyOf(selectedRunEntry()))) || active[0] || null;
+    // Tests that run with every save were not asked for, so nobody means them.
+    function meantRunsNow() {
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: pendingRunChoice() ? '' : runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {
@@ -67378,38 +69097,80 @@ chmod +x "$file"
         try {
             return await stopRun(run.id);
         } catch (err) {
-            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            const name = shownName(run.name);
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    text: LOST.isLost(err) ? tr('codeStudio.runStopUnknown', 'Whether {{name}} was stopped is not known', { name }) : tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name }), detail: codeText('run', err), tone: 'danger'
+                }));
+            }
             return null;
         }
     }
 
-    // A run first, then a program somebody has started in a shell.
-    function stopWhatRuns() {
-        const run = runToStop();
-        if (run) return stopStudioRun(run);
-        stopTerminalRun();
-        return null;
+    // A run first, then a program somebody has started in a shell: { run } or { session }, null when there is nothing to stop.
+    function whatStopMeans() {
+        const { stop } = meantRunsNow();
+        if (stop) return { run: stop };
+        return canWrite() && state.runSession && !activeRuns().some(run => run.stopping && !runIsQuiet(run)) ? { session: state.runSession } : null;
     }
 
-    function somethingCanStop() { return !!runToStop() || (canWrite() && !!state.runSession); }
+    // Whoever clicks twice has ended one program with the first click, and the button means another one now.
+    function stopWhatRuns() {
+        const target = whatStopMeans();
+        if (!target) return null;
+        const { run, session } = target;
+        const last = state.runStopped;
+        if (last && (!run || run.id !== last.id) && performance.now() - last.at < RUN_STOP_REST_MS) {
+            state.runStopped = null;
+            flashStatus(tr('codeStudio.stopNext', '{{name}} goes on. Stop once more to end it as well.', { name: stopName(target) }), 5000);
+            return null;
+        }
+        if (!run) {
+            stopTerminalRun(session);
+            return null;
+        }
+        state.runStopped = { id: run.id, at: performance.now() }; // counts from its end, see below
+        return stopStudioRun(run);
+    }
+
+    function somethingCanStop() { return !!whatStopMeans(); }
+
+    // With its number only while another program of that name goes on: next to an ended one it says nothing.
+    function goingRunName(run) {
+        const name = shownName(run.name);
+        return activeRuns().some(other => other.id !== run.id && shownName(other.name) === name) ? runName(run) : name;
+    }
+
+    function stopName({ run, session }) { return run ? goingRunName(run) : terminalName(session); }
 
     function stopLabel() {
-        const run = runToStop();
-        if (run) return tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) });
-        return state.runSession ? tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)') : tr('codeStudio.stop', 'Stop');
+        const target = whatStopMeans();
+        if (!target) return tr('codeStudio.stop', 'Stop');
+        return target.run ? tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: stopName(target) }) : tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: stopName(target) });
     }
+
+    function whyNotStop() {
+        const stops = activeRuns().find(run => run.stopping && !runIsQuiet(run));
+        return stops ? tr('codeStudio.stopGoesOn', '{{name}} is being stopped…', { name: runName(stops) }) : tr('codeStudio.nothingRuns', 'Nothing is running');
+    }
+
+    on('run-exit', ({ run }) => { if (run && state.runStopped && state.runStopped.id === run.id) state.runStopped.at = performance.now(); });
 
     async function stopAllRuns() { await Promise.all(activeRuns().filter(run => !run.stopping).map(stopStudioRun)); }
 
-    // The run "Restart" means: what is on the screen, over or not, else what "Stop" means.
     function runToRestart() {
-        const run = shownRun() || runToStop();
-        return run && !run.stopping && canStartAgain(run) ? run : null;
+        const { restart } = meantRunsNow();
+        return restart && canStartAgain(restart) ? restart : null;
+    }
+
+    function restartLabel() {
+        const run = runToRestart();
+        return run ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: RUNS.isActive(run) ? goingRunName(run) : runName(run) }) : tr('codeStudio.runRestart', 'Restart');
     }
 
     registerStudioCommands('run', [
         ['run-pick', () => tr('codeStudio.runPick', 'Choose what to run…'), { icon: 'run', run: () => openRunMenu() }],
-        ['run-restart', () => tr('codeStudio.runRestart', 'Restart'), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
+        ['run-restart', () => restartLabel(), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
         ['run-stop-all', () => tr('codeStudio.runStopAll', 'Stop all'), { icon: 'stop', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => activeRuns().some(run => !run.stopping), run: () => stopAllRuns() }]
     ]);
 
@@ -67438,11 +69199,11 @@ chmod +x "$file"
     }
 
     // The field of the dialog that a refusal is about.
-    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env', invalid_entry: 'name', invalid_kind: 'name' };
+    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env' };
 
     // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
-        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, tools: showWhatIsMissing,
+        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, anyway: startBesideRest, 'end-rest': stopStudioRun, tools: showWhatIsMissing,
         fix: fixFailedRun,
         entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
@@ -67452,8 +69213,14 @@ chmod +x "$file"
     function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
 
     function runActions(run) {
-        const possible = { again: canStartAgain, retry: canStartAgain, fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
+    }
+
+    // The values of variables whose name says that they are secret. DB_PASS and SENTRY_DSN are too short for the rule of all texts.
+    function secretsOfEntry(entry) {
+        return Object.entries(entry && entry.env || {}).filter(([name, value]) => String(value).length >= 4 && (DEBUG_VALUES.isSecretName(name) || /(?:^|_)(?:PASS|PW|PIN|KEY|AUTH|DSN|SALT|CREDS?)$/i.test(name)))
+            .map(([, value]) => String(value)).sort((a, b) => b.length - a.length);
     }
 
     // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
@@ -67466,7 +69233,7 @@ chmod +x "$file"
         const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
         if (!here()) return false;
         return runWithInstance(instance, () => {
-            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output, secrets: secretsOfEntry(entryOfRun(run)) });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -67484,7 +69251,7 @@ chmod +x "$file"
         const program = RUN_START.missingProgram(run, output);
         const tool = TOOLS_MODEL.toolOfProgram(program);
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
-        const packages = TOOLS_MODEL.missingPackages(project);
+        const packages = TOOLS_MODEL.packagesOfMissing(project, runCommandText(run), program);
         if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
         else if (packages) showMissingInRun(run, { packages, project });
         else showTools();
@@ -67501,7 +69268,7 @@ chmod +x "$file"
         return `<div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
                 <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="dialog"><span class="cs-run-badge"></span><span class="cs-run-label"></span><span class="cs-run-count" hidden></span>${csIcon('chevron-down', 12)}</button>
                 <button type="button" class="cs-run-start" data-action="run"></button>
-                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}</button>
+                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}<span class="cs-run-stop-name"></span></button>
             </div>`;
     }
 
@@ -67512,7 +69279,7 @@ chmod +x "$file"
             button.addEventListener('click', bind(() => fn(button)));
         };
         click('[data-action="run"]', () => runCommand('run-entry'));
-        click('[data-action="stop"]', () => runCommand('stop-run'));
+        click('[data-action="stop"]', () => (stopNeedsNames() ? openRunMenu() : runCommand('stop-run')));
         click('[data-run-entry]', openRunMenu);
         // The tooltip says how long it has been running. Nobody needs that written anew every second.
         ['pointerenter', 'focusin'].forEach(name => group.addEventListener(name, bind(renderDeckState)));
@@ -67523,16 +69290,39 @@ chmod +x "$file"
         unknown: () => csIcon('warning', 14), file: () => csIcon('run-file', 14)
     };
 
+    // The narrowest deck has no room for the name of what is chosen. While several programs run, Stop shows them all there.
+    function stopNeedsNames() { return state.deck.level >= DECK_LEVELS && askedRuns().length > 1; }
+
+    // Tests with every save must not move the buttons.
+    function askedRuns() { return activeRuns().filter(run => !runIsQuiet(run)); }
+
+    // F5 on an entry that runs means its run, unless another one starts beside it.
+    function runThatStartsAgain() {
+        const { deck } = meantRunsNow();
+        return RUNS.isActive(deck) && selectedRunEntry().again !== 'parallel' ? deck : null;
+    }
+
+    function runEntryTitle() {
+        const held = pendingRunChoice();
+        if (held) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: held.name });
+        const run = runThatStartsAgain();
+        const label = runEntryLabel(selectedRunEntry());
+        if (!run) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: label });
+        const isOneOf = askedRuns().filter(other => RUNS.sameEntry(other, run.entry)).length > 1;
+        return tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: isOneOf ? runName(run) : label });
+    }
+
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
-        const run = newestRunOf(entry);
-        const active = activeRuns().filter(other => !runIsQuiet(other)); // Tests with every save must not move the buttons.
+        const held = pendingRunChoice();
+        const label = held ? shownName(held.name, 30) : runEntryLabel(entry);
+        const { deck: run, isNamed } = meantRunsNow();
+        const active = askedRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
+        const sign = held || state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
             badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
@@ -67547,17 +69337,26 @@ chmod +x "$file"
         setAttribute(button, 'title', choose);
         setAttribute(button, 'aria-label', choose);
         const start = group.querySelector('[data-action="run"]');
-        const again = running && entry.again !== 'parallel';
+        const again = !!runThatStartsAgain();
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
         setIcon(start, again ? 'restart' : 'run', 14);
-        const title = again ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: label }) : commandLabel('run-entry');
-        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        const title = commandLabel('run-entry');
+        setAttribute(start, 'title', [`${title} (${shortcutText('F5')})`, knownReason('run-entry')].filter(Boolean).join('\n'));
         setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
-        stop.hidden = !active.length;
-        stop.disabled = !runToStop();
-        setAttribute(stop, 'title', commandTitle('stop-run'));
-        setAttribute(stop, 'aria-label', commandLabel('stop-run'));
+        const target = whatStopMeans();
+        const session = target && target.session;
+        // The names come from the menu then, see stopNeedsNames().
+        const names = active.length > 1 ? tr('codeStudio.stopWhich', 'Choose what to stop…') : '';
+        stop.hidden = !active.length && !shellRunLasts(session);
+        stop.disabled = !target && !names;
+        setText(stop.lastChild, target ? stopName(target) : '');
+        setAttribute(stop, 'data-named', String(!session && isNamed));
+        setAttribute(stop, 'data-several', String(!!names));
+        const isMenu = !!names && stopNeedsNames();
+        setAttribute(stop, 'aria-haspopup', isMenu ? 'dialog' : null);
+        setAttribute(stop, 'title', isMenu ? names : target ? commandTitle('stop-run') : whyNotStop());
+        setAttribute(stop, 'aria-label', isMenu ? names : target ? commandLabel('stop-run') : whyNotStop());
     }
 
     // What decides about the width of the group, for fitDeck().
@@ -67631,13 +69430,13 @@ chmod +x "$file"
         const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
         const wanted = (...texts) => terms.every(term => texts.join(' ').toLowerCase().includes(term));
         const projects = studioProjects();
-        const selected = selectedRunEntry();
+        const selected = pendingRunChoice() ? null : selectedRunEntry();
         const active = activeRuns().filter(run => wanted(run.name, run.command));
         const current = wanted(runEntryLabel(CURRENT_FILE_ENTRY)) ? [runMenuEntry(CURRENT_FILE_ENTRY, selected)] : [];
         const groups = new Map();
         projectRunEntries().forEach(entry => {
             const project = projects.find(other => other.dir === entry.dir);
-            const name = projects.length > 1 && project ? RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) : '';
+            const name = projects.length > 1 && project ? shownName(PROJECTS.projectLabel(project, projects)) : '';
             if (!wanted(name, entry.label, entry.command)) return;
             if (!groups.has(name)) groups.set(name, []);
             groups.get(name).push(runMenuEntry(entry, selected, name));
@@ -67765,6 +69564,7 @@ chmod +x "$file"
             setAttribute(button, 'aria-label', action.label);
             setAttribute(button, 'aria-disabled', action.disabled ? 'true' : null);
         });
+        setAttribute(row, 'data-buttons', (item.side || []).length || null);
         return undefined;
     }
 
@@ -67814,13 +69614,13 @@ chmod +x "$file"
     // The screens of the runs. Each run is a row in the list of the terminal view, above the shells, with the output below it.
     // For the other parts:
     //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
-    //   shownRun()                   the run on the screen, or null while a shell is there
+    //   shownRun()                   the run that is really on the screen: null for a shell, a closed dock or another view
     //   runName(run)                 its name, with a number while several of that name are in the list
     //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
     //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
     //                                the list of runs knows it. waitForEnd() says that the one before is still ending.
-    //                                waitForPackages() is true when packages are missing: then the screen offers to install
-    //                                them, and go() is called when they are there or the user wants it anyway
+    //                                waitForPackages() is true when the command needs packages that are missing: then the
+    //                                screen offers to install them, and go() is called when they are there or not wanted
     //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
@@ -67846,7 +69646,7 @@ chmod +x "$file"
     function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
 
     function shownRun() {
-        const screen = runScreens().find(other => other.id === state.activeTerminalItem);
+        const screen = viewIsVisible('terminal') ? runScreens().find(other => other.id === state.activeTerminalItem) : null;
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
@@ -67883,16 +69683,16 @@ chmod +x "$file"
     }
 
     function runName(run) {
-        const name = RUNS.cleanLabel(run.name);
+        const name = shownName(run.name);
         const screen = runScreenOf(run.id);
-        return screen && runScreens().some(other => other !== screen && other.run && RUNS.cleanLabel(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
+        return screen && runScreens().some(other => other !== screen && other.run && shownName(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
     }
 
     // Each keeps its number for as long as there are several of the name, so that nobody has to look which one it was.
     function numberRunScreens() {
         const taken = new Map();
         runScreens().filter(screen => screen.run).sort((a, b) => a.serial - b.serial).forEach(screen => {
-            const name = RUNS.cleanLabel(screen.run.name);
+            const name = shownName(screen.run.name);
             if (!taken.has(name)) taken.set(name, []);
             taken.get(name).push(screen);
         });
@@ -67912,7 +69712,7 @@ chmod +x "$file"
         const screen = { id: `run:${serial}`, serial, run, spec, number: 0, waits: 0, rests: false, usedAt: 0, before: '', missing: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
         runScreens().push(screen);
         screen.row = addTerminalItem({
-            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? RUNS.cleanLabel(run.name) : spec.name,
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? shownName(run.name) : spec.name,
             mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
             fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
             menu: () => runMenuItems(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
@@ -67973,10 +69773,12 @@ chmod +x "$file"
         fitRunScreen(screen);
         lookedAtRun();
         renderWindowMenus();
+        renderDeckState(); // Which run is on the screen decides about Stop.
     }
 
     function runScreenHidden(screen) {
         clearTimeout(state.runHeadTimer);
+        renderDeckState();
         if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
     }
 
@@ -67984,7 +69786,7 @@ chmod +x "$file"
         if (!window.Terminal) return;
         const pane = screen.pane = document.createElement('div');
         pane.className = 'cs-terminal-pane cs-run-screen';
-        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div><p class="cs-run-wait" data-run-wait role="status"></p>';
         screen.host.replaceChildren(pane);
         const term = screen.term = new window.Terminal(terminalOptions());
         if (window.FitAddon && window.FitAddon.FitAddon) {
@@ -67997,7 +69799,12 @@ chmod +x "$file"
         term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
         wireTerminalInput(screen);
         term.registerLinkProvider(terminalLinkProvider(screen));
-        const send = data => { if (screen.stream) screen.stream.send(data); };
+        const send = data => {
+            const { stream, run } = screen;
+            if (!stream || stream.send(data) || run.pty === false || !RUNS.isActive(findRun(run.id))) return;
+            // Nothing is kept for later: a program that waits for "y" would get it at another question.
+            flashStatus(tr('codeStudio.runInputLost', 'There is no connection to {{name}} at the moment. What you type does not arrive.', { name: runName(run) }), 4000);
+        };
         term.onData(bind(send));
         term.onBinary(bind(data => send(Uint8Array.from(data, char => char.charCodeAt(0)))));
         term.onResize(({ cols, rows }) => { if (screen.stream) screen.stream.resize(cols, rows); });
@@ -68052,6 +69859,7 @@ chmod +x "$file"
     function writeRunBytes(screen, bytes) {
         const { term, stream } = screen;
         notePortsIn(screen.run, bytes);
+        if (screen.isWaiting) drawRunHead(screen);
         screen.waits += bytes.length;
         if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
             screen.rests = true;
@@ -68105,8 +69913,10 @@ chmod +x "$file"
             },
             take(run) {
                 clearTimeout(slow);
+                const early = runScreenOf(run.id); // The news of it was faster than the answer.
+                if (early && early !== screen) early.row.remove();
                 const started = size();
-                const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
+                const before = studioRuns().find(old => RUNS.mayGoOn(old) && !runRestsSeen().has(old.id) && RUNS.sameEntry(old, run.entry));
                 Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
@@ -68117,11 +69927,12 @@ chmod +x "$file"
             },
             waitForPackages(go) {
                 const project = projectOfPath(projectPath(spec.dir, 'x'));
-                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
-                if (!packages) return false;
+                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project, commandOf(spec)) : '';
+                if (!packages || goesWithoutPackages(spec, project)) return false;
                 screen.row.update({ sign: 'warning', tone: 'warning', closeLabel: tr('codeStudio.runRemove', 'Remove') });
-                offerInRunScreen(screen, { packages, project }, () => {
+                offerInRunScreen(screen, { packages, project }, ({ without }) => {
                     screen.row.remove();
+                    if (without) rememberWithoutPackages(spec, project);
                     go();
                 });
                 return true;
@@ -68162,10 +69973,10 @@ chmod +x "$file"
             away();
             slot.remove();
         };
-        away = showMissing(slot, { ...what, then: bindInstance(instance, () => {
+        away = showMissing(slot, { ...what, then: bindInstance(instance, how => {
             if (!screen.missing) return;
             closeRunOffer(screen);
-            go();
+            go(how);
         }) });
         watcher.observe(slot, { childList: true });
         fitRunScreen(screen);
@@ -68212,8 +70023,9 @@ chmod +x "$file"
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
         const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
         const before = quiet && !trouble && screen.before ? findRun(screen.before) : null;
-        const rest = before && RUNS.isIncomplete(before) ? before : null;
-        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [runText(view.word), runText(view.detail), trouble];
+        const rest = RUNS.mayGoOn(before) ? before : null;
+        const held = state.runHeld === run.id ? tr('codeStudio.runHeld', 'Not started again') : '';
+        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [held, runText(view.word), runText(view.detail), trouble];
         const text = said.filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [
@@ -68234,6 +70046,7 @@ chmod +x "$file"
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !text;
+        host.toggleAttribute('data-is-long', text.length > 60);
         const icon = document.createElement('span');
         icon.className = 'cs-terminal-note-icon';
         icon.dataset.csTone = tone || 'muted';
@@ -68241,12 +70054,16 @@ chmod +x "$file"
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
-        host.replaceChildren(icon, words, ...actions.map(action => {
+        // The buttons stay together when they get a row of their own.
+        const acts = document.createElement('span');
+        acts.className = 'cs-terminal-note-acts';
+        acts.append(...actions.map(action => {
             const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
         }));
+        host.replaceChildren(icon, words, ...(actions.length ? [acts] : []));
         if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }
@@ -68273,12 +70090,12 @@ chmod +x "$file"
                 if (now && RUNS.isActive(now)) {
                     if (!now.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
-                    if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) return; // Its row says what is left.
                 }
             }
             await ask(() => forgetRun(run.id));
         } catch (err) {
-            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: shownName(run.name) }), detail: codeText('run', err), tone: 'danger' }));
         }
     }
 
@@ -68380,6 +70197,7 @@ chmod +x "$file"
         const took = active ? RUNS.lasted(run, runsNow()) : NaN;
         // Below the output stands how long it took, so the time is here only while it goes on.
         setText(head.querySelector('[data-run-time]'), active && !run.stopping && !runsTrouble() && !Number.isNaN(took) ? runText(RUNS.duration(took - took % 1000, {})) : '');
+        drawRunWait(screen, run);
         const port = part('port');
         const number = active ? portsOfRun(run.id)[0] : 0;
         port.hidden = !number;
@@ -68399,6 +70217,15 @@ chmod +x "$file"
         nameRunButton(more, tr('codeStudio.runMore', 'More for this program'));
         if (head.contains(document.activeElement) && document.activeElement.hidden) more.focus();
         keepOneTabStop(head, '[data-run-head]:not(:disabled)', '[tabindex="0"]');
+    }
+
+    // On the empty screen, so nothing moves for it and the first output takes its place. A broken connection has its own sentence.
+    function drawRunWait(screen, run) {
+        const { model } = screen.stream || {};
+        const isSilent = run && model && model.phase === 'live' && !model.offset && !runsTrouble() && !portsOfRun(run.id).length;
+        const words = isSilent ? quietRunWords(run) : null;
+        screen.isWaiting = !!words;
+        setText(screen.pane.querySelector('[data-run-wait]'), words ? words.title : '');
     }
 
     function nameRunButton(button, name) {
@@ -68427,7 +70254,7 @@ chmod +x "$file"
         const entry = entryOfRun(run);
         const actions = head ? [] : runActions(run).filter(id => id !== 'entry');
         if (!head && RUNS.isActive(run) && !run.stopping && canStartAgain(run)) actions.push('restart');
-        const ended = studioRuns().filter(other => !RUNS.isActive(other));
+        const ended = endedRuns();
         return [
             ...actions.map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : id === 'tools' ? 'info' : id === 'fix' ? 'ai-fix' : id === 'reconnect' ? 'refresh' : 'restart', run: () => again(id === 'restart' ? 'again' : id) })),
             { type: 'separator' },
@@ -68442,8 +70269,11 @@ chmod +x "$file"
         ];
     }
 
+    // Not those that may still go on: their rows say what is left.
+    function endedRuns() { return studioRuns().filter(run => !RUNS.isActive(run) && !RUNS.mayGoOn(run)); }
+
     async function removeEndedRuns() {
-        await Promise.all(studioRuns().filter(run => !RUNS.isActive(run)).map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
+        await Promise.all(endedRuns().map(run => forgetRun(run.id).catch(() => { /* Then its row stays. */ })));
     }
 
     /* ---- The output in the editor ---- */
@@ -68549,6 +70379,7 @@ chmod +x "$file"
     function takeRunConfig(dir, text, sha) {
         const book = projectBook();
         const path = projectPath(dir, RUN_CONFIG.CONFIG_NAME);
+        book.written.set(dir, book.writes += 1);
         if (book.projects) showProjects(state.workspaceId, book, { projects: book.projects, configs: new Map(book.configs).set(dir, { path, ...RUN_CONFIG.parseRunConfig(text), sha }) });
         filesChangedOnDisk([path]);
     }
@@ -68597,6 +70428,8 @@ chmod +x "$file"
     //   openRunEntryDialog(entry, { field, reason })   an entry of runEntries(), or null for a new one. field: 'name', 'command',
     //                                   'dir' or 'env' gets the keyboard, and reason stands below it: why the last start failed
     //   canEditEntry(entry)             the open file and "Publish and open" are no entries of a file
+    // What was typed and not saved is there again the next time, until it is saved or thrown away by hand. Only this page knows it,
+    // because the values of variables can be secrets.
     // It writes through changeRunConfig() of run-config-file.js: only this one entry, into the file as it is at that moment.
 
     const RUN_FORM_FIELDS = ['name', 'command', 'dir', 'env'];
@@ -68620,11 +70453,12 @@ chmod +x "$file"
             showNotice({ text: trouble.text, detail: tr('codeStudio.runConfigFirst', 'Entries can be changed here again once the file is in order.'), tone: 'danger', actions: [trouble.action] });
             return;
         }
-        const kept = instance.runFormKept && instance.runFormKept.key === (entry ? RUN_ENTRY_MODEL.entryKey(entry) : '') ? instance.runFormKept.draft : null;
-        instance.runFormKept = null;
+        const drafts = instance.runDrafts || (instance.runDrafts = new Map());
+        const key = `${instance.workspaceId}|${entry ? RUN_ENTRY_MODEL.entryKey(entry) : ''}`;
+        const kept = drafts.get(key) || null;
         const found = RUN_START.draftOf(entry, home);
-        found.name = RUNS.cleanLabel(found.name, 200);
-        const form = { instance, entry, own, home, before: own ? entry.entry : null, draft: kept || found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
+        found.name = RUNS.cleanLabel(window.CodeStudioHiddenSigns.without(found.name), 200); // What the form saves has no hidden signs.
+        const form = { instance, entry, own, home, before: kept ? kept.before : own ? entry.entry : null, id: kept ? kept.id : '', kept, forget: () => drafts.delete(key), draft: kept ? kept.draft : found, first: JSON.stringify(found), busy: false, closed: false, rows: 0, next: null };
         const answer = askForRun(() => openStudioDialog({
             tag: 'form', className: 'cs-run-form', cancelValue: null, markup: runFormMarkup(form),
             wire(box, close) {
@@ -68637,17 +70471,21 @@ chmod +x "$file"
         if (form.box.contains(activeElement) && activeElement.value) activeElement.setSelectionRange(activeElement.value.length, activeElement.value.length);
         const saved = await answer;
         form.closed = true;
+        const typed = readRunForm(form);
+        if (saved || form.dropped || JSON.stringify(typed) === form.first) form.forget();
+        else drafts.set(key, { draft: typed, before: form.before, id: form.id });
         if (saved && isLiveInstance(instance)) runWithInstance(instance, () => { if (saved.done) saved.done(); });
     }
 
     /* ---- What it looks like ---- */
 
-    function runFormMarkup({ entry, own, draft }) {
+    function runFormMarkup({ entry, own, draft, kept }) {
         const field = (name, label, control, more = '') => `<div class="cs-run-field" data-run-field="${name}"><label for="cs-run-f-${name}">${esc(label)}</label>${control(`id="cs-run-f-${name}" name="${name}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cs-run-e-${name}"`)}
                 <p class="cs-run-error" id="cs-run-e-${name}" data-run-error hidden></p>${more}</div>`;
         const choice = (name, label, options) => `<div class="cs-run-field is-choice"><span class="cs-run-name" id="cs-run-l-${name}">${esc(label)}</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-run-l-${name}" data-run-choice="${name}">${options.map(([id, text]) => `<button type="button" role="radio" data-value="${id}" aria-checked="${draft[name] === id}" tabindex="${draft[name] === id ? 0 : -1}">${esc(text)}</button>`).join('')}</div></div>`;
         const folders = tr('codeStudio.runFolders', 'Folders of the projects');
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(!entry ? tr('codeStudio.runFormNew', 'New launch entry') : own ? tr('codeStudio.runFormEdit', 'Edit launch entry') : tr('codeStudio.runFormAdapt', 'Adapt launch entry'))}</h2>
+            ${kept ? `<div class="cs-run-kept"><p class="cs-run-hint">${esc(tr('codeStudio.runFormKept', 'This is what you typed last time. It is not saved yet.'))}</p><button type="button" class="cs-btn is-small" data-run-drop>${esc(tr('codeStudio.discard', 'Discard'))}</button></div>` : ''}
             <div class="cs-run-fields cs-scroll">
                 ${entry && !own ? `<p class="cs-run-hint">${esc(tr('codeStudio.runFormCopy', '“{{name}}” was found in the project. Your version is saved beside it, and the project stays as it is.', { name: runEntryLabel(entry) }))}</p>` : ''}
                 ${field('name', tr('codeStudio.runFormName', 'Name'), attrs => `<input class="cs-field" ${attrs} maxlength="200" value="${esc(draft.name)}">`)}
@@ -68718,6 +70556,7 @@ chmod +x "$file"
             const button = event.target.closest('button');
             if (!button || form.busy) return;
             if (button.matches('[data-cancel]')) form.close(null);
+            else if (button.matches('[data-run-drop]')) dropRunForm(form);
             else if (button.matches('[data-run-delete]')) deleteRunForm(form);
             else if (button.matches('[data-run-add]')) {
                 addRunFormRow(form).querySelector('input').focus();
@@ -68754,6 +70593,13 @@ chmod +x "$file"
         if (wanted && reason) setRunFormError(part(`[data-run-field="${wanted}"]`), reason);
         if (wanted === 'env') return part('[data-env-value]') || part('[data-run-add]');
         return wanted ? part(`[name="${wanted}"]`) : form.entry ? command : part('[name="name"]');
+    }
+
+    // The form as it is without the draft: empty, or the entry of the file.
+    function dropRunForm(form) {
+        form.dropped = true;
+        form.close(null);
+        requestAnimationFrame(bindInstance(form.instance, () => openRunEntryDialog(form.entry)));
     }
 
     function chooseInRunForm(form, button) {
@@ -68924,8 +70770,10 @@ chmod +x "$file"
                 if (next && !form.closed) next();
                 if (!done) return;
                 // Given up while the server was writing: it is saved all the same, and the list shows it.
-                if (form.closed) done();
-                else form.close({ done });
+                if (form.closed) {
+                    form.forget();
+                    done();
+                } else form.close({ done });
             });
         } catch (err) {
             if (err.code === 'workspace_changed') return;
@@ -68989,11 +70837,9 @@ chmod +x "$file"
 
     // Nothing was written. The reason stands in the dialog, or somebody has to decide.
     function refuseRunForm(form, result, home) {
-        const { instance, entry } = form;
+        const { instance } = form;
         const openFileInstead = line => ({
             label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => {
-                // What was typed is there again when the dialog is opened the next time.
-                instance.runFormKept = { key: entry ? RUN_ENTRY_MODEL.entryKey(entry) : '', draft: readRunForm(form) };
                 form.close(null);
                 openRunConfig(home, line);
             }
@@ -69029,6 +70875,7 @@ chmod +x "$file"
                 saveRunForm(form, { force: true });
                 return;
             }
+            form.dropped = true;
             form.close(null);
             refreshProjects({ wait: true }).then(() => runWithInstance(instance, () => {
                 const key = RUN_ENTRY_MODEL.entryKey(form.entry);
@@ -69157,7 +71004,8 @@ chmod +x "$file"
     //   after a reload, or when    one message in the window for everything that has ended meanwhile
     //   the workspace comes back
     // A run that was stopped by hand is no news. For the other parts:
-    //   setRunNotice(kind, fn)     fn(run) => { title, message } for the notification of runs of this kind, such as "12 passed"
+    //   setRunNotice(kind, fn)     fn(run) => { title, message, state } for the notification of runs of this kind, such as "12 passed",
+    //                              or a promise of it. state: 'done', 'failed' or 'ended' where the exit code does not say it all
     //   runIsNews(id)              it has failed and nobody has looked at it: the red dot in the deck
     //   lookedAtRun()              the run on the screen is seen now
     //   previewWish(run)           'ask', 'open' or 'never': what its entry says about the page of the program
@@ -69227,11 +71075,16 @@ chmod +x "$file"
         renderDeckState();
     });
 
-    function notifyRunEnd(run) {
+    async function notifyRunEnd(run) {
+        const instance = state;
+        if (typeof instance.context.notify !== 'function') return;
+        const own = runNotices.has(run.kind) ? await callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
+        if (isLiveInstance(instance)) runWithInstance(instance, () => showRunEnd(run, own));
+    }
+
+    function showRunEnd(run, own) {
         const { context } = state;
-        if (typeof context.notify !== 'function') return;
-        const own = runNotices.has(run.kind) ? callExtension(`notice of "${run.kind}" runs`, runNotices.get(run.kind), null, run) : null;
-        const { state: how } = viewOfRun(run);
+        const how = own && own.state || viewOfRun(run).state;
         const name = runName(run);
         const title = own ? own.title : how === 'done' ? tr('codeStudio.runNoticeDone', '{{name}} is finished', { name })
             : how === 'failed' ? tr('codeStudio.runNoticeFailed', '{{name}} has failed', { name }) : tr('codeStudio.runNoticeEnded', '{{name}} is no longer running', { name });
@@ -69365,7 +71218,8 @@ chmod +x "$file"
        { type: 'end', id, name, path, file, line, state: 'passed' | 'failed' | 'skipped', ms, cached, reason, failure }
        { type: 'output', id, text }
        { type: 'notice', code: 'build_failed' | 'collection_error' | 'run_error' | 'tool_missing' | 'no_tests' | 'incomplete',
-         text, file, line, tool }
+         text, file, line, tool, place }
+       { type: 'sum', failed }   so many failures the tool counts itself. Each command of a run can say it, and all of them count
      failure: { message, file, line, expected, actual, labels, from: 'runner' | 'text', stack, also }; file is as the tool names
      it, and workspaceFile(file, context) finds it. ms is null when the tool does not say. A test that has begun and has no end
      when the run is over has no result, whatever the exit code is.
@@ -69374,8 +71228,9 @@ chmod +x "$file"
        n       2, 3 ... for another test of the same name in the same place
        groups  how many names at the beginning of path are groups; the others are tests around this one. Missing: all
        group   true: a group that failed by itself, for example in a hook. It is no test
-     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
-     the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
+     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. A test that ends twice has run
+     twice, and test-model.js keeps the failure: go test -count=3 does so, and the tests of package a and a_test share their
+     names. A parser that only knows more about the same end, or knows better, says so with again: true. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
      nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
      when it has none. fitsParts(parts, name) says whether a name can be made from them
@@ -69480,7 +71335,8 @@ chmod +x "$file"
         const { type, name, path, n } = found;
         const file = textOf(found.file);
         const line = numberOf(found.line);
-        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(typeof found.place === 'string' ? { place: found.place } : {}), ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (type === 'sum') return { type, failed: numberOf(found.failed) };
         if (typeof name !== 'string' || !Array.isArray(path) || !path.every(one => typeof one === 'string')) return null;
         const place = typeof found.place === 'string' ? found.place : file;
         const id = testId(place, path, name, n);
@@ -69493,7 +71349,7 @@ chmod +x "$file"
         if (found.group) test.group = true;
         return {
             ...test, state: found.state, ms: Number.isFinite(found.ms) ? found.ms : null, cached: !!found.cached,
-            ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
+            ...(found.again ? { again: true } : {}), ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
         };
     }
 
@@ -69615,6 +71471,7 @@ chmod +x "$file"
                 }
                 if (data.type === 'finish') {
                     finished += 1;
+                    if (data.failed) tell({ type: 'sum', failed: data.failed });
                     return true;
                 }
                 if (data.code === 'tool_missing') finished += 1;
@@ -69980,9 +71837,10 @@ chmod +x "$file"
         let tests = 0;
         let hasKinds = false;
         let searched = 0;
+        let hasGap = false;
 
         function packageOf(name) {
-            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false });
+            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false, isCut: hasGap });
             return packages.get(name);
         }
 
@@ -69994,7 +71852,7 @@ chmod +x "$file"
             let tries = 100;
             for (let at = full.lastIndexOf('/'); at > 0 && !above && tries > 0; at = full.lastIndexOf('/', at - 1), tries -= 1) above = pack.tests.get(full.slice(0, at)) || null;
             const path = above ? [...above.path, above.name] : [];
-            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], isOpen: true, hasFailedBelow: false };
+            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], open: 0, hasEnded: false, hasFailedBelow: false };
             pack.tests.set(full, test);
             return test;
         }
@@ -70019,6 +71877,7 @@ chmod +x "$file"
                 return;
             }
             const test = testOf(pack, data.Test);
+            if (!test.open && !test.hasEnded) test.open = 1;    // Its beginning is missing.
             const isMeta = isFrame(data, data.Test);
             test.records.push({ text, kind: isMeta ? 'frame' : hasKinds ? data.OutputType || '' : undefined });
             if (test.records.length > MAX_RECORDS) test.records.splice(MAX_RECORDS / 2, MAX_RECORDS / 4);
@@ -70039,8 +71898,10 @@ chmod +x "$file"
                 const said = test.records.filter(({ kind }) => kind !== 'frame').map(({ text }) => text).join('');
                 end.reason = said.replace(/^\s*[^\s:]+\.go:\d+: /, '').trim();
             }
-            test.isOpen = false;
-            test.records = [];
+            // Two tests of this name can run at the same time, one in the package and one in its _test. They write into one another.
+            test.open = Math.max(0, test.open - 1);
+            test.hasEnded = true;
+            if (!test.open) test.records = [];
             tests += 1;
             pack.ended.push(end);
             tell(end);
@@ -70050,10 +71911,11 @@ chmod +x "$file"
             pack.isOpen = false;
             for (const test of pack.tests.values()) {
                 // A panic for lack of time ends everything, and nobody says so about the test it happened in.
-                if (test.isOpen && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
+                if (test.open && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
             }
-            if (data.Action === 'fail' && !pack.hasFailed && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim() });
-            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true }));
+            // With a gap the test that failed can be in what is missing.
+            if (data.Action === 'fail' && !pack.hasFailed && !pack.isCut && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim(), place: pack.dir });
+            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true, again: true }));
             pack.ended = [];
         }
 
@@ -70072,13 +71934,16 @@ chmod +x "$file"
             if (typeof action !== 'string' || typeof name !== 'string') return false;
             if (action === 'start') {
                 packages.delete(name);
-                packageOf(name);
+                packageOf(name).isCut = false;
             } else if (action === 'output') {
                 output(data, tell, say);
             } else if (action === 'run') {
                 if (!full) return false;
                 const pack = packageOf(name);
-                tell({ type: 'start', ...identOf(pack, testOf(pack, full)) });
+                const test = testOf(pack, full);
+                if (!test.open) test.hasFailedBelow = false;
+                test.open += 1;
+                tell({ type: 'start', ...identOf(pack, test) });
             } else if (['pass', 'fail', 'skip'].includes(action)) {
                 const pack = packageOf(name);
                 if (!full) packageEnds(pack, data, tell);
@@ -70122,7 +71987,11 @@ chmod +x "$file"
             gap() {
                 searched = 0;
                 // Whether a test that is open now had already ended is not known.
-                packages.forEach(pack => pack.tests.forEach(test => { test.records = []; }));
+                hasGap = true;
+                packages.forEach(pack => {
+                    pack.isCut = true;
+                    pack.tests.forEach(test => { test.records = []; });
+                });
             },
             atEnd(tell, say, run) { if (!tests && !toldErrors.size && (!run || run.exit_code === 0)) tell({ type: 'notice', code: 'no_tests' }); },
             finished: run => ![...packages.values()].some(({ isOpen }) => isOpen) && (!run || Number.isInteger(run.exit_code) && run.exit_code < 128)
@@ -70376,15 +72245,17 @@ chmod +x "$file"
         }
 
         // The answer of a test. Something that a test has started can print the same lines: then "FAILED" is the one that counts.
-        function readResult(full, word, reason, tell) {
+        function readResult(full, word, reason, tell, isRight = false) {
             const before = program.results.get(full);
             if (before === word || before === 'FAILED') return;
             if (before) program.counts[before] -= 1;
             else tests += 1;
+            // Another program can have a test of the same name: that is not this one.
+            const again = !!before || isRight;
             program.results.set(full, word);
             program.counts[word] += 1;
             const state = { ok: 'passed', FAILED: 'failed', ignored: 'skipped' }[word];
-            tell({ type: 'end', ...identOf(full), state, ms: null, reason, failure: { message: '', from: 'text' } });
+            tell({ type: 'end', ...identOf(full), state, ms: null, reason, again, failure: { message: '', from: 'text' } });
         }
 
         // What a failed test has printed and why it failed.
@@ -70398,7 +72269,7 @@ chmod +x "$file"
             if (program.isDoc) Object.assign(failure, { file: '', line: 0 });
             else failure.file = fileFrom(failure.file, folder, dir);
             if (text.trim()) tell({ type: 'output', ...ident, text });
-            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure });
+            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure, again: true });
         }
 
         // The list of the failed tests at the end has the last word. Without it nobody could tell what a test has printed from
@@ -70415,7 +72286,7 @@ chmod +x "$file"
                 const right = names.has(full) ? 'FAILED' : word === 'ignored' ? word : 'ok';
                 if (word !== right) {
                     results.delete(full);
-                    readResult(full, right, undefined, tell);
+                    readResult(full, right, undefined, tell, word !== undefined);
                 }
                 if (right === 'FAILED' && reasons.has(full)) {
                     program.block = { full, text: reasons.get(full) };
@@ -70444,6 +72315,7 @@ chmod +x "$file"
             if (sum && sum.slice(1).reduce((all, number) => all + Number(number), 0) === program.wanted && (!block || [counts.ok, counts.FAILED, counts.ignored].join() === sum.slice(1, 4).join())) {
                 endBlock(tell);
                 settle(Number(sum[2]), tell);
+                if (Number(sum[2])) tell({ type: 'sum', failed: Number(sum[2]) });
                 end(tell);
                 return;
             }
@@ -70559,6 +72431,7 @@ CWD = os.getcwd()
 os.environ.pop('CS_TEST_HELPER', None)
 pipe = os.dup(1)
 numbers = {}
+counts = {'failed': 0}
 
 
 def cut(text, most):
@@ -70567,6 +72440,7 @@ def cut(text, most):
 
 def tell(**event):
     """One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way."""
+    counts['failed'] += event.get('type') == 'end' and event.get('state') == 'failed'
     for most in (16000, 8000, 4000, 1500, 500, 100):
         small = {name: cut(value, most) if name == 'text' else value for name, value in event.items()}
         if event.get('failure'):
@@ -70762,7 +72636,7 @@ code = int(pytest.main(sys.argv[1:], plugins=[plugin]))
 if code == 4:
     tell(type='notice', code='run_error', text='', file='', line=0)
 if code in (0, 1, 4, 5) or code == 2 and plugin.broken:
-    tell(type='finish')
+    tell(type='finish', **counts)
 sys.exit(code)
 `;
 
@@ -70956,7 +72830,7 @@ class Runner(unittest.TextTestRunner):
         result = super().run(test)
         if not result.testsRun and not result.errors and not result.failures:
             tell(type='notice', code='no_tests', text='')
-        tell(type='finish')
+        tell(type='finish', **counts)
         return result
 
 
@@ -70992,6 +72866,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function nodeTools(key, util, path, url) {
         const cwd = process.cwd();
+        const counts = { failed: 0 };
         const plain = text => String(text).replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
         const slashes = name => (path.sep === '/' ? name : name.split(path.sep).join('/'));
 
@@ -71006,6 +72881,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         // One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way.
         function line(event) {
+            if (event.type === 'end' && event.state === 'failed') counts.failed += 1;
             for (let most = 16000; ; most = Math.floor(most / 2)) {
                 const cut = text => (typeof text === 'string' && text.length > most ? text.slice(0, most) + '…' : text);
                 const failure = event.failure && Object.fromEntries(Object.entries(event.failure).map(([name, value]) => [name, cut(value)]));
@@ -71064,14 +72940,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             };
         }
 
-        return { cwd, plain, fileOf, line, lineIn, failureOf, counter };
+        return { cwd, plain, fileOf, line, lineIn, failureOf, counter, counts };
     }
 
     /* ---- node --test ---- */
 
     // Results are told at once, with test:complete. That event does not name the group of a test: it is the open test one
     // level above. When several are open, the result waits for test:pass or test:fail, which come in the order of the file.
-    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter }) {
+    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter, counts }) {
         const files = new Map();
         let tests = 0;
         let broken = 0;
@@ -71186,7 +73062,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (text) yield text;
             }
             if (!tests && !broken) yield line({ type: 'notice', code: 'no_tests', text: '' });
-            yield line({ type: 'finish' });
+            yield line({ type: 'finish', ...counts });
         };
     }
 
@@ -71305,7 +73181,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
-    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter }, put, done, pattern) {
+    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter, counts }, put, done, pattern) {
         const states = { passed: 'passed', failed: 'failed', pending: 'skipped', skipped: 'skipped', todo: 'skipped', disabled: 'skipped' };
         const files = new Map();
         let isWanted = pattern(null);
@@ -71313,7 +73189,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         let broken = 0;
 
         function listOf(file) {
-            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1 });
+            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1, state: '' });
             return files.get(file);
         }
         const identOf = (one, file) => ({ name: one.title, path: one.ancestorTitles, file, line: one.location ? one.location.line : 0 });
@@ -71327,11 +73203,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return failureOf({ message: (from < 0 ? stack : stack.slice(0, from)).replace(/^Error: /, ''), stack, ...(pass === false ? { expected, actual } : {}) }, file);
         }
 
-        function result(ident, one, n) {
+        // again: the same test after a try that failed. What it says now is what counts.
+        function result(ident, one, n, again) {
             const state = states[one.status];
             if (!state || state === 'skipped' && !isWanted([...ident.path, ident.name])) return;
+            const list = listOf(ident.file);
             tests += 1;
-            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
+            if (again && list.state === 'failed') counts.failed -= 1;
+            list.state = state;
+            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), ...(again ? { again } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
         }
 
         return class {
@@ -71347,10 +73227,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             onTestCaseResult(test, one) {
                 const ident = identOf(one, fileOf(test.path));
                 const list = listOf(ident.file);
-                // One more try of a test that failed is no second test.
-                if (!(one.invocations > 1)) list.last = list.ends(ident);
+                const again = one.invocations > 1;
+                if (!again) list.last = list.ends(ident);
                 list.told.add(keyOf(ident, list.last));
-                result(ident, one, list.last);
+                result(ident, one, list.last, again);
             }
 
             onTestFileResult(test, all) {
@@ -71413,7 +73293,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             fs.writeFileSync(reporter, [
                 ...names.map(name => (isJest ? `const ${name} = require('node:${name}');` : `import * as ${name} from 'node:${name}';`)),
                 `const tools = (${parts.nodeTools})(${JSON.stringify(key)}, util, path, url);`,
-                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, ''), ${parts.namePattern});`,
+                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, String(tools.counts.failed)), ${parts.namePattern});`,
                 isJest ? 'module.exports = reporter;' : 'export default reporter;'
             ].join('\n'));
         }
@@ -71438,12 +73318,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return env;
         }
 
-        // Whether the tool came to its end. A test that ends the process may take the tool with it.
+        // How many tests have failed, null when the tool did not come to its end. A test that ends the process may take the tool
+        // with it.
         function tellReport() {
-            if (fs.existsSync(done)) return true;
+            if (fs.existsSync(done)) return Number(fs.readFileSync(done, 'utf8'));
             let found = null;
-            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return false; }
+            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return null; }
+            let failed = 0;
             for (const { name, status, message, assertionResults = [] } of found.testResults || []) {
+                failed += assertionResults.filter(one => one.status === 'failed').length;
                 for (let at = 0; at === 0 || at < assertionResults.length; at += 20) {
                     const some = assertionResults.slice(at, at + 20).map(one => ({
                         ancestorTitles: one.ancestorTitles, title: one.title, status: one.status, duration: one.duration, location: one.location,
@@ -71452,7 +73335,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                     put(tools.line({ type: 'report', name, status, message: tools.plain(message || '').slice(0, 4000), assertionResults: some }));
                 }
             }
-            return true;
+            return failed;
         }
 
         writeReporter();
@@ -71468,14 +73351,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             process.exitCode = missing ? 127 : 126;
         });
         tool.on('exit', (code, signal) => {
-            const finished = tellReport();
+            const failed = tellReport();
             remove();
             if (signal) {
                 signals.forEach(name => process.removeAllListeners(name));
                 process.kill(process.pid, signal);
                 return;
             }
-            if (finished) put(tools.line({ type: 'finish' }));
+            if (failed !== null) put(tools.line({ type: 'finish', failed }));
             process.exitCode = code;
         });
     }
@@ -71665,19 +73548,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
          'package'  the whole Go package, 'all' everything
      testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
      testEntryKey(entry) -> what the entries of all runs of a runner have in common
+     testUnit(id, file, place) -> what the runner loads or compiles as one piece: the package of Go, else the file. '' for all of it
    Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestRunners = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS, SERVER) => {
     'use strict';
 
     const { shellQuote } = RUNS;
     const { readTestScript, argumentsOf } = SCRIPTS;
 
-    const MAX_COMMAND = 96 * 1024;   // The server takes 100 KB.
     const ALL = { live: true, times: true, lines: true, compare: true, output: true, file: true, one: true };
     const NOTHING = { live: false, times: false, lines: false, compare: false, output: false, file: false, one: false };
     const RUNNERS = {
@@ -71829,7 +73712,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Words of a command ---- */
 
-    const pathWord = path => shellQuote(path.startsWith('-') ? './' + path : path);
+    // "-name" would be an option, and "@name" a file with options.
+    const pathWord = path => shellQuote(/^[-@]/.test(path) ? './' + path : path);
     const escapeJS = text => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'));
     const escapeGo = text => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
     // The name of test.each stands for those of its cases: "adds %i to $name".
@@ -72079,11 +73963,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const chosen = tests ? chosenTests(tests, failed) : null;
         if (chosen && !chosen.length || !chosen && !files.length) return null;
         const plan = make(runner, project, { files, tests: chosen, known });
-        if (!plan || joined(plan.before || [], plan.commands).length <= MAX_COMMAND) return plan;
-        // Too many names for one command.
+        const fits = one => SERVER.bytesOf(joined(one.before || [], one.commands)) <= SERVER.LIMITS.command;
+        if (!plan || fits(plan)) return plan;
+        // Too many names for one command. A name can have more bytes than letters.
         const whole = [...new Set((chosen || []).map(test => test.file).filter(Boolean))];
         const wide = whole.length ? make(runner, project, { files: whole, known: [] }) : null;
-        if (wide && joined(wide.before || [], wide.commands).length <= MAX_COMMAND) return { ...wide, asked: worst(['file', wide.asked]) };
+        if (wide && fits(wide)) return { ...wide, asked: worst(['file', wide.asked]) };
         return { ...make(runner, project, {}), asked: 'all' };
     }
 
@@ -72099,6 +73984,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
+    function testUnit(id, file, place) {
+        if (id === 'go') return typeof place === 'string' ? place : (file || '').split('/').slice(0, -1).join('/');
+        return id === 'rust' ? '' : file || place || '';
+    }
+
     function testContextOf(run, project) {
         const [, id, asked, runs, key] = /^test:(\w+):(\w+):(\d+):(\w+)$/.exec((run && run.entry) || '') || [];
         return id && RUNNERS[id] && ASKED.includes(asked) ? contextOf(id, project || {}, key, Number(runs), asked) : null;
@@ -72109,7 +73999,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey, testUnit };
 });
 
 ;
@@ -72619,43 +74509,158 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/test-notices.js */
+/* What went wrong outside of the tests: a file that does not compile, a tool that ended with a failure no test tells about.
+     createTestNotices({ each(node, visit), settle(node), pathOf(root, run, file) }) -> for test-model.js, whose roots and runs
+     these are:
+       begin(root, run)            the run looks at its part again: what was said about it goes, everything else stays
+       add(root, run, event)       a notice of the run. true when it is a new one
+       doubt(root, run, exitCode)  a notice when the end of the tool does not fit to the list
+       finish(root, run)           what the run has not looked at after all is there again
+     TROUBLE       the codes that make a run a failed one
+     isSoft(notice)  nothing special: it does not compile while somebody types
+   A notice is { code, text, file, line, tool, more, place, run, path, key, wasThere }. It stays until a run has looked at the
+   same package or file again: another one that passes says nothing about it. Those of the last run stand first.
+   more: { counted, listed } of 'sum_differs'.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioTestNotices) and under node. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestNotices = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const TROUBLE = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'output_missing', 'sum_differs'];
+    const MAX_NOTICES = 200;
+    const toolFailed = code => code > 0 && code < 126;    // above that a shell or a signal has ended it
+
+    const isSoft = ({ run, code, wasThere }) => run.isSoft && !wasThere && ['build_failed', 'collection_error'].includes(code);
+    const hasPlace = ({ file, place }) => !!file || typeof place === 'string';
+
+    function createTestNotices({ each, settle, pathOf }) {
+        const unitOf = (root, one) => (root.owner.unitOf ? root.owner.unitOf(one) : one.file || one.place || '');
+
+        // The packages or files a run was asked for, null for all of them.
+        function askedUnits(root, { scope, context }) {
+            if (!scope || context && context.asked === 'all') return null;
+            return new Set([...(scope.files || []).map(file => ({ file })), ...(scope.tests || [])].map(one => unitOf(root, one)));
+        }
+
+        // Those with a result of this run.
+        function reportedUnits(root, run) {
+            const units = new Set();
+            each(root, node => { if (node.test && node.result && node.result.run === run && node.result.state !== 'none') units.add(unitOf(root, node.test)); });
+            return units;
+        }
+
+        // Whether a run answers the notice. One with a place is answered by a look at that place. One without speaks of the run that
+        // said it, and goes with its results: when all it covered was asked for again.
+        function isAnswered(root, notice, run, units) {
+            if (notice.code === 'tool_missing') return true;
+            if (hasPlace(notice) && (!units || units.has(unitOf(root, notice)))) return true;
+            const asked = hasPlace(notice) ? units : askedUnits(root, run);
+            const covered = notice.run.units;
+            return !asked || !!covered && [...covered].every(unit => asked.has(unit));
+        }
+
+        function show(root, run, units) {
+            run.others = run.before.notices.filter(one => TROUBLE.includes(one.code) && !isAnswered(root, one, run, units));
+            root.notices = [...run.notices, ...run.others];
+        }
+
+        function begin(root, run) {
+            run.units = askedUnits(root, run);
+            show(root, run, run.units);
+        }
+
+        function add(root, run, event) {
+            if (event.code === 'incomplete') run.isIncomplete = true;
+            const { code, text = '', file = '', line = 0, tool = '', more = null, place } = event;
+            const isSame = one => one.code === code && one.text === text && one.file === file && one.line === line;
+            if (run.notices.some(isSame) || run.notices.length >= MAX_NOTICES) return false;
+            const old = run.before ? run.before.notices : [];
+            const same = old.find(isSame);
+            const taken = new Set([...old, ...run.notices].map(({ key }) => key));
+            const keyOf = number => `${root.key}\nnotice:${number}`;
+            let number = run.notices.length;
+            while (taken.has(keyOf(number))) number += 1;
+            run.notices.push({
+                code, text, file, line, tool, more, place, run, path: pathOf(root, run, file), key: same ? same.key : keyOf(number),
+                wasThere: old.some(one => !isSoft(one) && one.code === code && one.file === file)
+            });
+            if (root.run === run) {
+                root.notices = [...run.notices, ...(run.others || [])];
+                settle(root);
+            }
+            return true;
+        }
+
+        function doubt(root, run, exitCode) {
+            if (root.owner.whole || run.hasGone) return;
+            if (run.counted > run.failures && !run.isIncomplete) add(root, run, { code: 'sum_differs', more: { counted: run.counted, listed: run.failures } });
+            else if (toolFailed(exitCode) && !run.failures && !run.notices.some(({ code }) => TROUBLE.includes(code))) add(root, run, { code: run.hasGap ? 'output_missing' : 'run_error' });
+        }
+
+        // A run that was stopped, or whose tool is missing, has only looked at what it has said something about.
+        function finish(root, run) {
+            if (root.run !== run || !run.before) return;
+            const isThrough = run.isComplete && !run.notices.some(({ code }) => code === 'tool_missing');
+            const asked = isThrough ? askedUnits(root, run) : new Set();
+            run.units = asked && new Set([...asked, ...reportedUnits(root, run)]);
+            show(root, run, run.units && new Set([...run.units, ...run.notices.filter(hasPlace).map(one => unitOf(root, one))]));
+            run.others = null;
+        }
+
+        return { begin, add, doubt, finish };
+    }
+
+    return { createTestNotices, TROUBLE, isSoft };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/test-model.js */
 /* What is known about the tests of a workspace: found in the source, waiting, running, passed, failed, skipped, no result.
      createTestModel() ->
-       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), ... }], one for each project and tool.
-                               whole: the tool names no single tests. Who is no longer in the list goes with its tests
+       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), unitOf({ file, place }), ... }], one for each
+                               project and tool. whole: the tool names no single tests. unitOf: what is compiled or loaded in
+                               one piece. Who is no longer in the list goes with its tests
        discover(key, tests, files)   the tests of its source, as test-scan.js gives them; files: only these were read again
        begin(key, scope, { isQuiet })   a run was asked for. Gives the run, which the caller keeps for the calls below. scope:
                                null for all, { files } or { tests }. What it covers waits now; isQuiet: the run is an old one
                                that is only read again, and nothing waits. Set run.order to the time of the start and
-                               run.context to the one of testCommand() when they are known. With run.isSoft its notices do not
-                               count: while somebody types, a file that does not compile is nothing special
+                               run.context to the one of testCommand() when they are known. With run.isSoft a file that does not
+                               compile counts for nothing: that is nothing special while somebody types
        apply(run, event)       an event of test-events.js. true when the views have to be drawn again
-       finish(run, { isComplete, hasPassed })   what did not get to its end has no result. hasPassed: for a tool with whole
+       finish(run, { isComplete, exitCode })   what did not get to its end has no result. A tool that ended with a failure is
+                               never green: when no test in the list tells why, or fewer than the tool has counted, a notice
+                               says so. exitCode null: nobody knows how it ended
        cancel(run)             it was never started: everything is as before
        rows({ filter, failed, isOpen(node), always })   the tree as a list of { key, kind, depth, node, open, notice }
        counts(key) stateOf(node) failed(key) notices(key) tally(run) node(key) test(key, id) known(key, files) outputOf(node)
    A node is { key, kind: 'project' | 'file' | 'group' | 'test', name, parent, children, owner, test, file, line, result, sums }.
-     result  { state, ms, cached, reason, failure, run }, the last one, also while the test waits again
+     result  { state, ms, cached, reason, failure, run, count, bad }, the last one, also while the test waits again. When it
+             ran several times in one run: count times, bad of them failed, and then it has failed, with the first failure
      sums    how many tests in it are passed, failed, skipped, running, waiting, none and unknown; bad: how many had failed
              when they ran last; errors: what went wrong outside of the tests
+   What went wrong outside of the tests is kept by test-notices.js.
    A test that has others in it is not counted itself, unless it failed by itself: the tests in it are. A run changes only the
    tests it covers or reports, and green is only what has said so. A result never makes way for the one of an older run. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioTestEvents);
+    const api = factory(root && root.CodeStudioTestEvents, root && root.CodeStudioTestNotices);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestModel = api;
-})(typeof window !== 'undefined' ? window : null, EVENTS => {
+})(typeof window !== 'undefined' ? window : null, (EVENTS, NOTICES) => {
     'use strict';
 
     const { testId, workspaceFile } = EVENTS;
+    const { TROUBLE, isSoft } = NOTICES;
     const STATES = ['passed', 'failed', 'skipped', 'running', 'waiting', 'none', 'unknown'];
-    const TROUBLE = ['build_failed', 'collection_error', 'run_error', 'tool_missing'];
+    const OUTCOMES = ['skipped', 'passed', 'failed'];
     const OUTPUT_HEAD = 16 * 1024;
     const OUTPUT_TAIL = 48 * 1024;
     const OUTPUT_ALL = 12 * 1024 * 1024;   // of all tests of a run together
-    const MAX_NOTICES = 200;
 
     const noSums = () => ({ passed: 0, failed: 0, skipped: 0, running: 0, waiting: 0, none: 0, unknown: 0, bad: 0, errors: 0 });
     const isBefore = (one, other) => one !== other && one.order < other.order;
@@ -72700,7 +74705,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (kind === 'group') {
                 next.errors = result && result.state === 'failed' ? 1 : 0;
             } else if (kind === 'project') {
-                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !notice.run.isSoft).length + (result && result.state === 'failed' ? 1 : 0);
+                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !isSoft(notice)).length + (result && result.state === 'failed' ? 1 : 0);
             } else if (kind === 'test' && !node.children.length) {
                 next.state = leafState(node);
                 next.bad = result && result.state === 'failed' ? 1 : 0;
@@ -72784,6 +74789,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             node.isSorted = true;
             return node.children;
         }
+
+        const notices = NOTICES.createTestNotices({ each, settle, pathOf: (...one) => pathOf(...one) });
 
         /* ---- Who has tests ---- */
 
@@ -72906,7 +74913,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
         function begin(key, scope = null, { isQuiet = false, order = Infinity } = {}) {
             const root = roots.get(key);
-            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, kept: 0, before: null };
+            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, hasGone: false, failures: 0, counted: 0, kept: 0, before: null };
             if (!root) return run;
             covered(root, scope).forEach(node => {
                 if (node.asked && isBefore(run, node.asked) || node.live && isBefore(run, node.live.run) || node.result && isBefore(run, node.result.run)) return;
@@ -72916,8 +74923,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             });
             if (root.run && isBefore(run, root.run)) return run;
             run.before = { run: root.run, notices: root.notices };
-            // What went wrong around the tests was said about the run before.
-            Object.assign(root, { run, notices: [], live: { state: 'running', run } });
+            notices.begin(root, run);
+            Object.assign(root, { run, live: { state: 'running', run } });
             settle(root);
             return run;
         }
@@ -72938,19 +74945,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
             Object.assign(root, run.before, { live: null });
             settle(root);
-        }
-
-        function addNotice(root, run, event) {
-            if (event.code === 'incomplete') run.isIncomplete = true;
-            const isKnown = run.notices.some(one => one.code === event.code && one.text === event.text && one.file === event.file && one.line === event.line);
-            if (isKnown || run.notices.length >= MAX_NOTICES) return false;
-            const { code, text, file, line, tool = '' } = event;
-            run.notices.push({ code, text, file, line, tool, run, path: pathOf(root, run, file), key: `${root.key}\nnotice:${run.notices.length}` });
-            if (root.run === run) {
-                root.notices = run.notices;
-                settle(root);
-            }
-            return true;
         }
 
         const pathOf = (root, run, file) => workspaceFile(file, run.context || { dir: root.owner.dir });
@@ -72974,11 +74968,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         function apply(run, event) {
             const root = roots.get(run.key);
             if (!root) return false;
+            if (event.type === 'sum') {
+                run.counted += event.failed;
+                return false;
+            }
             // A tool that names no tests ends with a code of its own when one of them fails. That is its result.
-            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && addNotice(root, run, event);
+            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && notices.add(root, run, event);
             const node = event.type === 'output' ? nodeOf(root, event.id) : nodeOfEvent(root, event);
             if (!node) return false;
-            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) return false;
+            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) {
+                run.hasGone = true;
+                return false;
+            }
             if (node.outputRun !== run) Object.assign(node, { output: null, outputRun: run });
             if (event.type === 'output') {
                 keepOutput(node, run, event.text);
@@ -72992,12 +74993,25 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (event.type === 'start') {
                 node.live = { state: 'running', run };
             } else {
-                const { state, ms, cached, reason = '', failure } = event;
-                node.result = { state, ms, cached, reason, failure: failure && placed(root, run, failure), run, hasBegun: true };
+                const old = node.result && node.result.run === run ? node.result : null;
+                node.result = joined(event.again ? old && old.before : old, event, event.failure && placed(root, run, event.failure), run);
+                run.failures += node.result.bad - (old ? old.bad : 0);
                 node.live = null;
             }
             settle(node);
             return !run.isQuiet || event.type === 'end';
+        }
+
+        // One more end of a test in the same run. The failure stays the answer, whoever comes after it.
+        function joined(before, { state, ms, cached, reason = '' }, failure, run) {
+            const now = { state, ms, cached, reason, failure, run, hasBegun: true, count: 1, bad: state === 'failed' ? 1 : 0, before: null };
+            if (!before) return now;
+            const isWorse = OUTCOMES.indexOf(state) > OUTCOMES.indexOf(before.state) || state === 'failed' && !before.failure;
+            const times = [before.ms, ms].filter(Number.isFinite);
+            return {
+                ...(isWorse ? now : before), cached, ms: times.length ? times.reduce((sum, one) => sum + one) : null,
+                count: before.count + 1, bad: before.bad + now.bad, before: { ...before, before: null }
+            };
         }
 
         function placed(root, run, failure) {
@@ -73005,9 +75019,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return { ...failure, path: pathOf(root, run, failure.file), ...(also ? { also } : {}) };
         }
 
-        function finish(run, { isComplete = false, hasPassed = false } = {}) {
+        function finish(run, { isComplete = false, exitCode = null } = {}) {
             const root = roots.get(run.key);
-            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, before: null });
+            if (root) notices.doubt(root, run, exitCode);
+            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, exitCode });
+            if (root) notices.finish(root, run);
+            run.before = null;
             if (!root) return;
             const gone = new Set();
             each(root, node => {
@@ -73022,14 +75039,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                     node.live = null;
                     // A case that a whole run does not name any more is no longer in the table.
                     if (run.isComplete && !hasBegun && !node.isFound) gone.add(node);
-                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun };
+                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun, count: 0, bad: 0, before: null };
                 }
                 settle(node);
             });
             const hasOthers = node => node.children.some(child => !gone.has(child) || hasOthers(child));
             gone.forEach(node => { if (nodes.get(node.key) === node && !hasOthers(node)) removeNode(node); });
             if (root.live && root.live.run === run) root.live = null;
-            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : hasPassed ? 'passed' : 'failed', run };
+            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : exitCode === 0 ? 'passed' : 'failed', run };
             settle(root);
         }
 
@@ -73145,7 +75162,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         };
     }
 
-    return { createTestModel, TROUBLE };
+    return { createTestModel };
 });
 
 ;
@@ -73256,6 +75273,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const TEST_SCAN = window.CodeStudioTestScan;
     const TEST_EVENTS = window.CodeStudioTestEvents;
     const TEST_MODEL = window.CodeStudioTestModel;
+    const TEST_NOTICES = window.CodeStudioTestNotices;
     const TEST_LANES = 4;                 // requests at a time
     const TEST_SEARCHES_MAX = 300;
     const TEST_READS_MAX = 400;           // files that are read as a whole
@@ -73276,7 +75294,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
             drawnAt: 0, drawing: 0, drawTook: 0, names: null,
             // What tests-run.js knows about the runs
-            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
+            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), problems: new Map(), reading: null, replays: []
         };
     }
 
@@ -73478,7 +75496,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const found = TESTS.testProjects(projects, paths, { lines: python });
         book.owners = found.flatMap(({ project, runners }) => runners.map(runner => ({
             key: `${project.dir}|${runner.id}`, dir: project.dir, project, runner, whole: !runner.can.one && !runner.can.file && !runner.can.live,
-            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event)
+            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event),
+            unitOf: ({ file, place }) => TESTS.testUnit(runner.id, file, place)
         })));
         book.files = new Map(book.owners.flatMap(owner => owner.runner.files.map(file => [joinNames(owner.dir, file), owner])));
         const { model } = book;
@@ -73651,6 +75670,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const last = book.last.get(record.key);
         if (!last || last.order <= record.order) book.last.set(record.key, record);
         openTestStream(book, record, run, 0);
+        // The first results can be far away. Then the line above the list says what is going on.
+        if (RUNS.isActive(run)) setTimeout(() => { if (!record.isOver) showTests(book.id); }, Math.max(0, RUN_QUIET_MS + 100 - (RUNS.lasted(run, runsNow()) || 0)));
         return record;
     }
 
@@ -73719,8 +75740,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isWhole = !!owner && owner.whole;
         // A signal has ended a tool that names no tests: that says nothing about them.
         const isComplete = ended.state === 'exited' && !(isWhole && ended.exit_code >= 126);
-        if (isWhole && !record.isSave) record.problems = parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file);
-        book.model.finish(record, { isComplete, hasPassed: ended.exit_code === 0 });
+        if (isWhole && !record.isSave) book.problems.set(record.key, parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file));
+        else if (isWhole && ended.exit_code === 0) book.problems.delete(record.key);
+        book.model.finish(record, { isComplete, exitCode: Number.isInteger(ended.exit_code) && ended.state !== 'stopped' ? ended.exit_code : null });
         record.stream.close();
         Object.assign(record, { reader: null, decoder: null });
         record.done();
@@ -73788,7 +75810,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isWhole = isWholeTestRun(owner, run);
         const read = () => {
             const isReplay = !RUNS.isActive(run);
-            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: RUNS.cleanLabel(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
+            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: shownName(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
             followTestRun(book, record, run, TESTS.testContextOf(run, owner.project));
             return record.end;
         };
@@ -73838,10 +75860,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (isAway) return { text: tr('codeStudio.testsOffline', 'Waiting for the connection. The tests go on without it.'), tone: 'warning' };
             if (run && run.reason_code && !run.stopping) return { text: why(), tone: 'warning' };    // It could not be stopped.
             const refused = model ? runStreamText(record.stream) : '';
-            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' } : null;
+            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsPartMissing', 'A part of the output is missing.')), tone: 'warning' } : null;
         }
         if (record.isComplete) return null;
-        if (record.hasGap) return { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' };
+        if (record.hasGap) return { text: word(tr('codeStudio.testsPartMissing', 'A part of the output is missing.')), tone: 'warning' };
         if (run && (run.state === 'stopped' || run.exit_code === 130) && !run.reason_code) return { text: word(tr('codeStudio.testsWereStopped', 'The run was stopped.')), tone: 'warning' };
         if (run && run.reason_code) return { text: word(why()), tone: 'warning' };
         if (record.isUnread) return { text: word(tr('codeStudio.testsUnread', 'The output could not be read to its end.')), tone: 'warning' };
@@ -73876,13 +75898,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What does not compile ---- */
 
-    // It goes to the other problems until the next run. A test that fails is no problem of the source.
+    // It goes to the other problems until a run has looked at the same place again. A test that fails is no problem of the source.
+    // What does not compile while somebody types is no news, but it does not take away either what was said before.
     function showTestProblems() {
         const book = testBook();
         const said = book.owners.flatMap(owner => {
-            const record = book.last.get(owner.key);
-            if (!record || record.isSave) return [];
-            return [...record.problems, ...book.model.notices(owner.key).filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
+            const notices = book.model.notices(owner.key).filter(notice => !TEST_NOTICES.isSoft(notice));
+            return [...(book.problems.get(owner.key) || []), ...notices.filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
                 .map(({ path, line, text }) => ({ file: projectPath('', path), line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS }))];
         });
         const signature = JSON.stringify(said);
@@ -73900,9 +75922,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             showTestResult(record ? testRunKey(record) : '', options);
         }
     });
-    setRunNotice('test', run => {
+    const TEST_NOTICE_WAIT_MS = 5000;    // for the last words of the output, which come after the end
+    setRunNotice('test', async run => {
+        const instance = state;
         const record = testBook().runs.get(run.id);
-        return { title: runName(run), message: record && record.isOver ? testTallyText(record) : runEndText(run) };
+        if (record && !record.isOver) await Promise.race([record.end, new Promise(resolve => setTimeout(resolve, TEST_NOTICE_WAIT_MS))]);
+        return runWithInstance(instance, () => {
+            if (!record || !record.isOver) return { title: runName(run), message: runEndText(run) };
+            const how = { failed: 'failed', passed: 'done', skipped: 'done' }[testRunState(record)] || 'ended';
+            return { title: runName(run), message: testTallyText(record), state: how };
+        });
     });
     on('tests', showTestProblems);
     on('runs', followTestRuns);
@@ -73958,13 +75987,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         else if (scope && scope.files) name = scope.files.length === 1 ? baseName(scope.files[0]) : tr('codeStudio.testsFilesName', 'Tests in {{count}} files', { count: formatNumber(scope.files.length) });
         else if (scope) name = scope.tests.length === 1 ? scope.tests[0].name : tr('codeStudio.testsSomeName', '{{count}} tests', { count: formatNumber(scope.tests.length) });
         const label = testBook().owners.length > 1 ? testOwnerLabel(owner) : '';
-        return { ...request, name: [RUNS.cleanLabel(name, 90), label].filter(Boolean).join(' · ') };
+        return { ...request, name: [shownName(name, 90), label].filter(Boolean).join(' · ') };
     }
 
     // The project, and the tool when the project has several.
     function testOwnerLabel(owner) {
         const { owners } = testBook();
-        const project = PROJECTS.projectLabel(owner.project, studioProjects());
+        const project = shownName(PROJECTS.projectLabel(owner.project, studioProjects()));
         const others = owners.filter(other => other.dir === owner.dir);
         return RUNS.cleanLabel(others.length > 1 || owner.whole ? `${project} (${owner.runner.label})` : project, 60);
     }
@@ -74041,6 +76070,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (!scope || !scope.failed) book.lastScope = scope || null;
             requests.forEach(({ owner, scope: some, name }) => { if (!some || !some.failed) book.scopes.set(owner.key, { scope: some, name }); });
         }
+        return wishForTests(book, requests, { key, reveal, isSave });
+    }
+
+    function wishForTests(book, requests, { key, reveal, isSave }) {
         const wish = book.wish = { key, isSave, hasStarted: false, records: [] };
         wish.started = new Promise(done => { carryOutTestWish(book, wish, requests, { reveal, isSave }, done).then(() => done(null)); });
         return wish.started;
@@ -74065,7 +76098,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             for (const [at, record] of records.entries()) {
                 if (!isWanted()) return;
                 const { owner, scope } = requests[at];
-                if (!await runWithInstance(instance, () => endTestsOf(owner, ask)) || !isWanted()) return;
+                if (!await runWithInstance(instance, () => endTestsOf(owner, ask, { isSave, again: () => wishForTests(book, requests, { key: wish.key, reveal, isSave: false }) })) || !isWanted()) return;
                 const run = await runWithInstance(instance, () => startTestRun(book, record, owner, scope, ask));
                 if (!run) return;
                 wish.hasStarted = true;
@@ -74087,10 +76120,21 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // Two runs of a project would write into the same files and take each other's ports.
-    async function endTestsOf(owner, ask) {
+    async function endTestsOf(owner, ask, { isSave, again }) {
         const instance = state;
-        const old = activeRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
-        for (const run of old) {
+        const mine = studioRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
+        // See holdForRest() in run-control.js.
+        const holds = run => {
+            if (!RUNS.isActive(run) && (!RUNS.mayGoOn(run) || runRestsSeen().has(run.id))) return false;
+            if (isSave) return true;
+            const { word, detail } = viewOfRun(run);
+            const anyway = { id: 'tests-anyway', icon: 'run', label: runActionText('anyway'), run: () => { runRestsSeen().add(run.id); again(); } };
+            sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' '), RUNS.isActive(run) ? [] : [anyway]);
+            return true;
+        };
+        const rest = mine.find(run => !RUNS.isActive(run) && RUNS.mayGoOn(run) && !runRestsSeen().has(run.id));
+        if (rest && holds(rest)) return false;
+        for (const run of mine.filter(RUNS.isActive)) {
             try {
                 if (!run.stopping) await ask(() => stopRun(run.id));
             } catch (err) {
@@ -74101,11 +76145,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 }
             }
             const ended = await ask(() => runEnded(run.id));
-            if (ended && RUNS.isActive(ended)) {
-                const { word, detail } = runWithInstance(instance, () => viewOfRun(ended));
-                runWithInstance(instance, () => sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' ')));
-                return false;
-            }
+            if (ended && runWithInstance(instance, () => holds(ended))) return false;
         }
         return true;
     }
@@ -74125,13 +76165,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 first: run => followTestRun(book, record, run, command.context)
             }));
         } catch (err) {
-            if (err.code !== 'workspace_changed' && !record.isSave) runWithInstance(instance, () => sayTestsNotStarted(codeText('run', err)));
+            if (err.code !== 'workspace_changed' && !record.isSave) {
+                runWithInstance(instance, () => (err.code === 'run_unknown' ? sayRunUnknown({ name: record.name }, err) : sayTestsNotStarted(codeText('run', err))));
+            }
             return null;
         }
     }
 
-    function sayTestsNotStarted(detail) {
-        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger' });
+    function sayTestsNotStarted(detail, actions = []) {
+        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger', actions, stays: actions.length > 0 });
     }
 
     // What waits for its turn does not start any more.
@@ -74214,6 +76256,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   drawTestSign(element, state)   the sign of a state, with its name for those who do not see it
     //   testStateText(state)           "Passed", "No result"
     //   testTimeText(result)           "12 ms", "from the cache", '' when nobody knows
+    //   testRunsText(result)           "2 of 3 runs failed", '' for a test that ran once
     //   testCountParts(sums)           [{ text, tone }] of the numbers that are not 0: "12 passed", "1 failed"
     //   testNodeName(node)             its name as one line
     //   openTest(node, options)        the line that failed, else the test itself. { keep, side } as for files
@@ -74257,6 +76300,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return tr('codeStudio.testMs', '{{count}} ms', { count: ms > 0 && ms < 1 ? '< 1' : formatNumber(Math.round(ms)) });
     }
 
+    // For a test that ran several times in one run: go test -count, or two of the same name that the tool does not tell apart.
+    function testRunsText(result) {
+        if (!result || !(result.count > 1)) return '';
+        const count = formatNumber(result.count);
+        return result.bad ? tr('codeStudio.testRunsFailed', '{{failed}} of {{count}} runs failed', { failed: formatNumber(result.bad), count }) : tr('codeStudio.testRunsPassed', 'ran {{count}} times', { count });
+    }
+
     function testCountParts({ passed = 0, failed = 0, errors = 0, skipped = 0, none = 0, unknown = 0 }, { all = true } = {}) {
         const part = (count, tone, key, one, many) => (count ? [{ tone, text: countedText(key, [one, many, many], count) }] : []);
         return [
@@ -74276,7 +76326,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function testNodeName(node, max = 400) {
         if (node.kind === 'project') return testOwnerLabel(node.owner);
-        return RUNS.cleanLabel(node.name, max) || tr('codeStudio.testNoName', 'without a name');
+        return shownName(node.name, max) || tr('codeStudio.testNoName', 'without a name');
     }
 
     // "Store › TestPut › empty": the groups and the test, without the project and the file.
@@ -74350,11 +76400,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function canFixTests() { return aiState('agent').available; }
 
-    function failureText({ failure }) {
+    function failureText(result) {
+        const { failure } = result;
         if (!failure) return '';
         const compared = failure.labels ? testComparedSides(failure).map(({ label, text }) => `${label}: ${text}`) : [];
         const also = (failure.also || []).map(({ message, file, line }) => [message, file && `${file}${line ? ':' + line : ''}`].filter(Boolean).join('\n'));
-        return [failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
+        return [testRunsText(result), failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
     }
 
     // Aura gets everything the test has written, never a part of it that happens to be here already.
@@ -74408,12 +76459,157 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/tests-status.js */
+    // What there is to say about the tests of the workspace, in the status bar, on the start page and above the tree:
+    //   testSummary()        { passed, failed, skipped, running, total, at } of the last results, or null
+    //   testStartRow()       the row "All tests" of the start page, as drawStartList() takes it, or null without tests
+    //   testStatus()         what the status bar says, or null while there is nothing to say
+    //   testSumParts()       the line below the buttons, testHints() what the user has to know about the list
+    //   testTroubleText()    what went wrong beside the tests of the last runs: "3 passed, not everything compiled"
+    // Green is only what every tool has said so about.
+
+    function testSummary() {
+        const { model } = testBook();
+        const { passed, failed, skipped, running, waiting, errors, total } = model.counts();
+        if (!total && !errors) return null;
+        const ends = lastTestRecords().map(record => Date.parse((testRunOf(record) || {}).ended_at || '')).filter(Number.isFinite);
+        return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
+    }
+
+    // How it stands where no tool names single tests: a state, else ''.
+    function wholeTestState() {
+        const { model, owners } = testBook();
+        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
+        const states = model.roots().map(model.stateOf);
+        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
+    }
+
+    // The numbers of what runs now, of all tools together.
+    function runningTally() {
+        const { model, runs, wish } = testBook();
+        const records = new Set([...runs.values()].filter(record => !record.isOver && !record.isQuiet));
+        if (wish) wish.records.forEach(record => records.add(record));
+        const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
+        records.forEach(record => Object.entries(model.tally(record)).forEach(([name, count]) => { all[name] += count; }));
+        return all;
+    }
+
+    function allTestTroubles() { return testBook().owners.flatMap(owner => testBook().model.notices(owner.key)).filter(({ code }) => TEST_NOTICES.TROUBLE.includes(code)); }
+
+    // Of several the one that says most about what is missing. "Did not run" is only said when no test has.
+    function testTroubleText() {
+        const { passed, failed, skipped } = testBook().model.counts();
+        const codes = new Set(allTestTroubles().map(({ code }) => code));
+        const has = code => codes.has(code);
+        if (codes.size && !(passed + failed + skipped)) return tr('codeStudio.testsBroken', 'Tests did not run');
+        const trouble = has('build_failed') ? tr('codeStudio.testsRestNotBuilt', 'not everything compiled') : has('collection_error') ? tr('codeStudio.testsRestNotLoaded', 'not everything was loaded')
+            : has('output_missing') ? tr('codeStudio.testsRestNotRead', 'output is missing') : has('sum_differs') ? tr('codeStudio.testsRestNotListed', 'failures are missing') : tr('codeStudio.testsRunFailed', 'the run failed');
+        return [...testCountParts({ passed, failed, skipped }).map(({ text }) => text), trouble].join(', ');
+    }
+
+    function testStatus() {
+        const book = testBook();
+        const counts = book.model.counts();
+        const show = () => showTestResult('', { focus: true });
+        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        if (testsAreRunning()) {
+            const { done, total, failed } = runningTally();
+            const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
+            return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
+        }
+        const whole = wholeTestState();
+        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
+        if (whole === 'failed' && !allTestTroubles().length) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
+        const bad = counts.failed + counts.errors;
+        const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
+        if (!counts.total && !bad && !isIncomplete) return null;
+        const title = testCountParts(counts).map(({ text }) => text).join(' · ');
+        if (counts.failed) {
+            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
+            return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
+        }
+        if (bad) return { icon: 'error', tone: 'danger', text: testTroubleText(), short: '', title, run: show };
+        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
+        // What does not compile while somebody types is no failure, but no reason for green either.
+        if (allTestTroubles().length) return { icon: 'warning', tone: 'warning', text: testTroubleText(), short: '', title, run: show };
+        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
+        if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
+        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
+        return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
+    }
+
+    function testStartRow() {
+        const book = testBook();
+        if (!book.owners.length) return null;
+        const summary = testSummary();
+        const counts = book.model.counts();
+        const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
+        const status = testStatus();
+        const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
+            : status && status.tone && status.tone !== 'success' ? status.text
+                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
+        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        const whole = wholeTestState();
+        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
+        return {
+            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
+            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
+            title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
+        };
+    }
+
+    // Before the first result: what the tool has written last, or why it says nothing yet. null as long as that takes no time.
+    function waitingTestWords() {
+        for (const record of testBook().runs.values()) {
+            const words = record.isOver || record.isQuiet ? null : quietRunWords(testRunOf(record));
+            const last = words ? RUNS.cleanLabel(record.text.slice(-2000).trimEnd().split('\n').pop(), 200) : '';
+            if (words) return last ? { text: last, title: last } : words;
+        }
+        return null;
+    }
+
+    // [{ text, tone, title, isCut }] of the line below the buttons. isCut: it stays one line, whatever it says. The time only when the last run was one of everything.
+    function testSumParts() {
+        const { model } = testBook();
+        if (testsAreRunning()) {
+            const { done, total, failed } = runningTally();
+            const wait = done ? null : waitingTestWords();
+            return [
+                wait ? { ...wait, isCut: true } : { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
+                ...testCountParts({ failed })
+            ];
+        }
+        const whole = wholeTestState();
+        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
+        const records = lastTestRecords();
+        const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
+        return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
+    }
+
+    // What the user has to know about the list, the most important first.
+    function testHints() {
+        const { model, owners, isCut, error, isKnown, reading, replays } = testBook();
+        const several = owners.length > 1;
+        const lines = lastTestRecords().filter(record => !record.isSoft).flatMap(record => {
+            const note = testRunNote(record);
+            const owner = owners.find(one => one.key === record.key);
+            return note ? [{ ...note, text: several && owner ? `${testOwnerLabel(owner)}: ${note.text}` : note.text }] : [];
+        });
+        lastTestRecords().filter(record => record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests')).forEach(() => {
+            lines.push({ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' });
+        });
+        if (error && isKnown) lines.push({ text: tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }), tone: 'danger' });
+        if (isCut) lines.push({ text: tr('codeStudio.testsCut', 'There were too many places to read all of them. Some tests can be missing.'), tone: 'muted' });
+        if (reading || replays.length) lines.push({ text: tr('codeStudio.testsReplaying', 'The last results are being read…'), tone: 'muted' });
+        return lines;
+    }
+
+    registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
+
+;
 /* ui/js/desktop/apps/code-studio/tests-view.js */
     // The view "tests" in the left dock: what can be started, how it stands, and the tests by project and file. The rows are
-    // drawn by tests-rows.js. For the rest of the window:
-    //   testSummary()    { passed, failed, skipped, running, total, at } of the last results of the workspace, or null
-    //   testStartRow()   the row "All tests" of the start page, as drawStartList() takes it, or null without tests
-    //   testStatus()     what the status bar says, or null while there is nothing to say
+    // drawn by tests-rows.js, the sentences about all of them come from tests-status.js.
     // The flask in the rail is always there. A sign that comes and goes with the project would move the others under the pointer,
     // and an empty view can say how tests are found.
 
@@ -74462,118 +76658,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 for (let at = node.parent; at; at = at.parent) if (!choice.byHand.has(at.key)) choice.open.set(at.key, true);
             });
         });
-    }
-
-    /* ---- What there is to say ---- */
-
-    function testSummary() {
-        const { model } = testBook();
-        const { passed, failed, skipped, running, waiting, errors, total } = model.counts();
-        if (!total && !errors) return null;
-        const ends = lastTestRecords().map(record => Date.parse((testRunOf(record) || {}).ended_at || '')).filter(Number.isFinite);
-        return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
-    }
-
-    // How it stands where no tool names single tests: a state, else ''.
-    function wholeTestState() {
-        const { model, owners } = testBook();
-        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
-        const states = model.roots().map(model.stateOf);
-        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
-    }
-
-    // The numbers of what runs now, of all tools together.
-    function runningTally() {
-        const { model, runs, wish } = testBook();
-        const records = new Set([...runs.values()].filter(record => !record.isOver && !record.isQuiet));
-        if (wish) wish.records.forEach(record => records.add(record));
-        const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
-        records.forEach(record => Object.entries(model.tally(record)).forEach(([name, count]) => { all[name] += count; }));
-        return all;
-    }
-
-    function testStatus() {
-        const book = testBook();
-        const counts = book.model.counts();
-        const show = () => showTestResult('', { focus: true });
-        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
-        if (testsAreRunning()) {
-            const { done, total, failed } = runningTally();
-            const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
-            return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
-        }
-        const whole = wholeTestState();
-        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
-        if (whole === 'failed' && !lastTestRecords().some(record => testTroubles(record).length)) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
-        const bad = counts.failed + counts.errors;
-        const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
-        if (!counts.total && !bad && !isIncomplete) return null;
-        const title = testCountParts(counts).map(({ text }) => text).join(' · ');
-        if (counts.failed) {
-            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
-            return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
-        }
-        if (bad) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsBroken', 'Tests did not run'), short: '', title, run: show };
-        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
-        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
-        if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
-        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
-        return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
-    }
-
-    function testStartRow() {
-        const book = testBook();
-        if (!book.owners.length) return null;
-        const summary = testSummary();
-        const counts = book.model.counts();
-        const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
-        const status = testStatus();
-        const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
-            : status && status.tone && status.tone !== 'success' ? status.text
-                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
-        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
-        const whole = wholeTestState();
-        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
-        return {
-            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
-            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
-            title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
-        };
-    }
-
-    // [{ text, tone }] of the line below the buttons. The time only when the last run was one of everything.
-    function testSumParts() {
-        const { model } = testBook();
-        if (testsAreRunning()) {
-            const { done, total, failed } = runningTally();
-            return [
-                { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
-                ...testCountParts({ failed })
-            ];
-        }
-        const whole = wholeTestState();
-        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
-        const records = lastTestRecords();
-        const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
-        return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
-    }
-
-    // What the user has to know about the list, the most important first.
-    function testHints() {
-        const { model, owners, isCut, error, isKnown, reading, replays } = testBook();
-        const several = owners.length > 1;
-        const lines = lastTestRecords().filter(record => !record.isSoft).flatMap(record => {
-            const note = testRunNote(record);
-            const owner = owners.find(one => one.key === record.key);
-            return note ? [{ ...note, text: several && owner ? `${testOwnerLabel(owner)}: ${note.text}` : note.text }] : [];
-        });
-        lastTestRecords().filter(record => record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests')).forEach(() => {
-            lines.push({ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' });
-        });
-        if (error && isKnown) lines.push({ text: tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }), tone: 'danger' });
-        if (isCut) lines.push({ text: tr('codeStudio.testsCut', 'There were too many places to read all of them. Some tests can be missing.'), tone: 'muted' });
-        if (reading || replays.length) lines.push({ text: tr('codeStudio.testsReplaying', 'The last results are being read…'), tone: 'muted' });
-        return lines;
     }
 
     /* ---- The view ---- */
@@ -74748,7 +76832,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         fold.style.visibility = open === null ? 'hidden' : '';
         row.title = '';    // It is written when the pointer comes.
         if (kind === 'notice') {
-            drawTestSign(sign, notice.run.isSoft ? 'soft' : 'failed');
+            drawTestSign(sign, TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed');
             drawTaskPieces(name, [['#text', testNoticeText(notice)]]);
             setText(detail, testNoticePlace(notice));
             setText(end, '');
@@ -74781,7 +76865,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!item || event.target.closest('button')) return;
         const { node, notice } = item;
         if (notice) {
-            setAttribute(row, 'title', [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000));
+            setAttribute(row, 'title', [testNoticePlace(notice), notice.text || testDoubtText(notice)].filter(Boolean).join('\n').slice(0, 2000));
             return;
         }
         const { result } = node;
@@ -74790,7 +76874,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isLeaf = node.kind === 'test' && !node.children.length;
         const lines = [
             node.kind === 'file' ? testNodeFile(node).slice(WORKSPACE_ROOT.length + 1) : testNodeWay(node),
-            isLeaf ? [testStateText(testBook().model.stateOf(node)), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
+            isLeaf ? [testStateText(testBook().model.stateOf(node)), testRunsText(result), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
             result && result.reason, failure && failure.message
         ];
         setAttribute(row, 'title', lines.filter(Boolean).join('\n').slice(0, 2000));
@@ -74931,8 +77015,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // "12 passed · 1 failed", each part with its colour.
     function drawTestParts(element, parts) {
-        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone }) => {
+        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone, title, isCut }) => {
             setText(span, text);
+            span.classList.toggle('is-cut', !!isCut);
+            setAttribute(span, 'title', title || null);
             setAttribute(span, 'data-cs-tone', tone || 'muted');
         });
     }
@@ -74986,7 +77072,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             icon: 'test', words: ['test explorer', 'unit tests', 'testliste', 'tests anzeigen'], checked: () => viewIsVisible('tests'), run: () => toggleView('tests')
         }]
     ]);
-    registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
     on('tests', () => {
         renderTests();
         renderStatus();
@@ -75027,14 +77112,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // What went wrong in this run outside of the tests.
-    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code)); }
+    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_NOTICES.TROUBLE.includes(notice.code)); }
 
     function testResultItems() {
         const { model } = testBook();
         const { result } = testChoice();
         const items = shownTestRecords().flatMap(record => [
             { key: testRunKey(record), kind: 'run', record },
-            ...model.notices(record.key).filter(notice => TEST_MODEL.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
+            ...model.notices(record.key).filter(notice => TEST_NOTICES.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
             ...model.failed(record.key).map(node => ({ key: node.key, kind: 'test', node }))
         ]);
         // A test that was chosen stays, also when it has not failed.
@@ -75047,7 +77132,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { turn } = testBook();
         if (choice.turn !== turn) Object.assign(choice, { turn, result: choice.keeps || '', page: choice.keeps ? 'page' : 'list', keeps: '' });
         const running = items.find(item => item.kind === 'run' && !item.record.isOver && !item.record.isQuiet && !item.record.isSave);
-        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.record && item.record.isSoft)) || items[0] || null;
+        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice))) || items[0] || null;
     }
 
     registerView({
@@ -75145,7 +77230,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (root && root.owner.whole) return root.result && root.result.run === record ? root.result.state : 'none';
         const { failed, passed, none } = model.tally(record);
         const hasTrouble = testTroubles(record).length > 0;
-        if (hasTrouble && record.isSoft && !failed) return 'soft';
+        if (hasTrouble && !failed && testTroubles(record).every(TEST_NOTICES.isSoft)) return 'soft';
         return failed || hasTrouble ? 'failed' : !record.isComplete || none ? 'none' : passed ? 'passed' : 'skipped';
     }
 
@@ -75165,14 +77250,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             setText(detail, '');
             setText(end, Number.isFinite(took) ? runText(RUNS.duration(took)) : '');
         } else if (kind === 'notice') {
-            drawTestSign(sign, record && record.isSoft ? 'soft' : 'failed');
+            drawTestSign(sign, TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed');
             setText(name, testNoticeText(notice));
             setText(detail, testNoticePlace(notice));
             setText(end, '');
         } else {
             drawTestSign(sign, model.stateOf(node));
             setText(name, testNodeName(node));
-            setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
+            // Two tests of this name can stand in two files. Then the file of the failure is the one to look at.
+            const { failure, count } = node.result || {};
+            if (count > 1 && failure && failure.path) setText(detail, baseName(failure.path));
+            else setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
             setText(end, testTimeText(node.result));
         }
         setAttribute(row, 'title', kind === 'test' ? testNodeWay(node) : kind === 'notice' ? [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000) : record.name);
@@ -75190,12 +77278,25 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- What went wrong outside of the tests ---- */
 
-    function testNoticeTitle({ code, tool }) {
+    function testNoticeTitle({ code, tool, text }) {
         switch (code) {
+            case 'output_missing': return tr('codeStudio.testOutputMissing', 'Failed, and a part of the output is missing');
+            case 'sum_differs': return tr('codeStudio.testSumDiffers', 'Failures are missing from the list');
             case 'build_failed': return tr('codeStudio.testBuildFailed', 'The tests could not be compiled');
             case 'collection_error': return tr('codeStudio.testFileFailed', 'The file could not be loaded');
             case 'tool_missing': return tool ? tr('codeStudio.testToolMissing', '{{tool}} is not there', { tool: Object.hasOwn(TOOLS_MODEL.TOOLS, tool) ? TOOLS_MODEL.TOOLS[tool] : RUNS.cleanLabel(tool, 40) }) : tr('codeStudio.testNoTool', 'The tool for the tests is not there');
-            default: return tr('codeStudio.testRunError', 'An error outside of the tests');
+            default: return text ? tr('codeStudio.testRunError', 'An error outside of the tests') : tr('codeStudio.testRunRed', 'The run failed, but no test did');
+        }
+    }
+
+    // What does not fit between the end of the tool and the list, '' when the tool has told itself what is wrong.
+    function testDoubtText({ code, text, more, run }) {
+        const said = tr('codeStudio.testEndedWith', 'The tool ended with code {{code}}.', { code: run.exitCode });
+        switch (code) {
+            case 'output_missing': return [said, tr('codeStudio.testOutputMissingText', 'What failed is in the part of the output that is no longer there. Run the tests again to see it.')].join(' ');
+            case 'sum_differs': return tr('codeStudio.testSumDiffersText', 'The tool counts {{counted}} failures, the list shows {{listed}}. The output says more.', { counted: formatNumber(more.counted), listed: formatNumber(more.listed) });
+            case 'run_error': return text ? '' : [said, tr('codeStudio.testRunRedText', 'No test in the list has failed. The output says more.')].join(' ');
+            default: return '';
         }
     }
 
@@ -75392,6 +77493,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const asked = result && result.run.isOver ? testAskedText(result.run) : '';
         drawResultBody(page, ['test', node.key, resultId(result), stands === 'none', output.text.length, asked].join('|'), () => [
             asked && resultLine(asked),
+            testRunsText(result) && resultLine(testRunsText(result) + '.', result.bad ? 'danger' : null),
             stands === 'none' && resultLine(result && result.state !== 'none' ? tr('codeStudio.testBelowNone', 'A test in it has no result.') : tr('codeStudio.testNoEnd', 'The test did not come to its end, so nobody knows how it would have ended.'), 'warning'),
             result && result.state === 'skipped' && result.reason && resultLine(tr('codeStudio.testSkipReason', 'Reason: {{reason}}', { reason: RUNS.cleanLabel(result.reason, 2000) })),
             hasFailed && !failure && resultLine(node.children.length ? tr('codeStudio.testBelowFailed', 'A test in it has failed.') : tr('codeStudio.testNoMessage', 'The tool gave no reason. The output can say more.')),
@@ -75479,10 +77581,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { run: record, path, line, text, code } = notice;
         const place = path ? { path: projectPath('', path), line: line || 1 } : null;
         const problem = place && code !== 'tool_missing' ? { file: place.path, line: place.line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS } : null;
-        const canFix = aiState(problem ? 'edit' : 'agent').available && code !== 'tool_missing';
+        const canFix = aiState(problem ? 'edit' : 'agent').available && !['tool_missing', 'output_missing'].includes(code);
         page.host.classList.toggle('is-old', testsAreRunning());
         drawResultHead(page, {
-            sign: record.isSoft ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
+            sign: TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
             actions: [
                 place && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTestPlace(place) },
                 testAgainAction(() => { repeatTests(record); }),
@@ -75494,6 +77596,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (code === 'tool_missing') page.cleanUp = showMissing(tool, { tool: notice.tool || '', project: ownerProjectOf(record), close: false, then: () => { repeatTests(record); } });
             return [
                 code === 'tool_missing' && tool,
+                testDoubtText(notice) && resultLine(testDoubtText(notice)),
                 text && resultPart('pre', 'cs-result-message', text),
                 (!text || !path) && record.text && titledOutput(shownOutput(record.text))
             ];
@@ -75509,7 +77612,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!isLiveInstance(instance)) return false;
         return runWithInstance(instance, () => {
             const run = testRunOf(record);
-            if (isRead && run) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
+            if (isRead && run && !record.hasGap) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -75525,7 +77628,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isWhole = !!root && root.owner.whole;
         const view = run ? viewOfRun(run) : null;
         const ended = view && !RUNS.isActive(run);
-        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && notice.code === 'run_error');
+        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && ['run_error', 'sum_differs'].includes(notice.code));
         page.host.classList.remove('is-old');
         drawResultHead(page, {
             sign: testRunState(record), title: record.name, time: ended ? runText(RUNS.duration(RUNS.lasted(run, runsNow()))) : '',
@@ -75694,7 +77797,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const isOld = !!tab && results.some(result => !isTextOfRun(result.run, tab)) && !['running', 'waiting'].includes(stands);
         const why = testsReason();
         const failed = nodes.map(node => node && node.result && node.result.failure).find(Boolean);
-        const said = stands === 'unknown' ? '' : [testStateText(stands), nodes.length === 1 ? testTimeText(results[0]) : ''].filter(Boolean).join(', ');
+        const said = stands === 'unknown' ? '' : [testStateText(stands), ...(nodes.length === 1 ? [testRunsText(results[0]), testTimeText(results[0])] : [])].filter(Boolean).join(', ');
         const title = [
             why || (tests.length === 1 && !tests[0].group ? tr('codeStudio.testLensRun', 'Run this test') : tr('codeStudio.testLensRunAll', 'Run these tests')),
             said, isOld ? testOldText() : '', failed && stands === 'failed' ? testFailureLine(failed, 200) : ''
@@ -75875,9 +77978,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return { icon: 'error', tone: isOld ? 'muted' : 'danger', title: [mark.text, more, isOld ? testOldText() : ''].filter(Boolean).join('\n') };
         },
         press: ({ mark }) => { if (mark) showTestResult(mark.node); },
-        menu: ({ mark, event }) => {
+        menu: ({ tab, line, mark, event }) => {
             const node = mark && testBook().model.node(mark.node);
-            if (node) openMenu(event, () => testNodeMenu(node));
+            if (node) openMenu(event, () => [...testNodeMenu(node), ...breakpointLineItems(tab, line)]);
         }
     });
 
@@ -75967,8 +78070,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Addresses ---- */
 
-    // The names of the computer itself, as URL() writes them.
-    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{0,2}:[0-9a-f]{1,4}\])$/;
+    // The names of the computer itself, as URL() writes them. 127.0.0.1 and 0.0.0.0 can also stand in an IPv6 address.
+    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::(?:ffff:(?:7f[0-9a-f]{2}|0)|7f[0-9a-f]{2}):[0-9a-f]{1,4}\])$/;
 
     function parsed(text, base) {
         try { return new URL(text, base); } catch (_) { return null; } // its message can hold the address
@@ -75991,10 +78094,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // The path of a page as the server takes it (codeStudioPortStart), or null for what is no path: an address, a way out of the
-    // page, a line break. A missing first slash is added, so "admin" is "/admin".
+    // page, a line break, half a character. A missing first slash is added, so "admin" is "/admin".
     function pagePath(text) {
         const typed = String(text == null ? '' : text);
-        if (/[\x00-\x1f\x7f]/.test(typed)) return null;
+        if (/[\x00-\x1f\x7f\p{Cs}]/u.test(typed)) return null;
         const path = typed.trim();
         if (!path) return '/';
         if (path.includes('\\') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
@@ -76274,7 +78377,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // The program behind a port as people know it.
     function portProgram(entry) {
         const run = runOfPort(entry);
-        return run ? RUNS.cleanLabel(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
+        return run ? shownName(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
     }
 
     function namedPorts(run) { return portBook().output.has(run.id) ? portBook().output.get(run.id).named : new Set(); }
@@ -76309,6 +78412,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             // What nobody follows is soon wrong. A hidden page comes back, and its ports are most likely the same.
             if (!document.hidden && book.known) {
                 Object.assign(book, { ports: [], known: false });
+                offerNewPort(id, book); // What was said of a port ends with it.
                 tellPorts(id);
             }
             return;
@@ -76423,7 +78527,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const ports = book.ports.filter(entry => entry.run_id !== run.id);
         book.turn += 1;
         book.output.delete(run.id);
-        if (ports.length === book.ports.length) return;
+        if (ports.length === book.ports.length && !book.offer) return;
         Object.assign(book, { ports, askedAt: performance.now() });
         offerNewPort(state.workspaceId, book);
         tellPorts(state.workspaceId);
@@ -76531,11 +78635,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const { offer } = portBook();
             const ports = offeredPorts();
             if (!ports.length) return null;
+            // Where there is no room for the whole sentence, this one is left.
+            const brief = port => (canWrite() ? tr('codeStudio.portOpenBrief', 'Open :{{port}}', { port }) : ':' + port);
             const first = offer && portEntry(offer.port) || ports[0];
             const many = !offer && ports.length > 1;
             const open = canWrite() ? tr('codeStudio.portShow', 'Show it in the preview') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
             return {
-                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: ':' + first.port, menu: many,
+                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: offer ? brief(first.port) : ':' + first.port, menu: many,
                 title: many ? tr('codeStudio.portChoose', 'Choose a port') : offer ? open : `${portOfferText(first)}\n${open}`, className: 'cs-status-ports', dataset: { statusPorts: ports.map(entry => entry.port).join(' ') },
                 run: many ? element => openMenu(element, portMenu, { label: tr('codeStudio.portsShow', 'Ports') }) : canWrite() ? () => openPort(first.port) : null
             };
@@ -76655,7 +78761,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             ...(run ? [
                 { type: 'separator' },
                 { icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(run.id, { focus: true }) },
-                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
+                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: shownName(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
             ] : [])
         ];
     }
@@ -76962,7 +79068,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         book.set(key, times);
         if (!PORTS.takenTooOften(times)) return;
         book.delete(key);
-        holdPortPage(page);
+        holdPortPage(page, 'port_keyboard');
     }
 
 ;
@@ -76987,6 +79093,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const PORT_RELOADS_MAX = 5;          // in a row, until a page has stayed for PORT_STEADY_MS
     const PORT_STEADY_MS = 10000;
     const PORT_MESSAGES_MAX = 20;        // of a page in a second. What comes after them is not looked at
+    const PORT_FLOOD = 5000;             // of a page in a second: the desktop does nothing else any more
     const PORT_LOOK_MS = 10000;          // between two looks at the list because of a message
     const PORT_SHOW_MS = 600;            // a page that has not finished by then is shown as far as it is,
     const PORT_SWAP_MS = 1500;           // or takes the place of the one before
@@ -77205,6 +79312,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         // The count belongs to the frame: the next one may have something real to say at once.
         if (!frame.csHeard || now - frame.csHeard.since >= 1000) frame.csHeard = { since: now, count: 0 };
         frame.csHeard.count += 1;
+        if (frame.csHeard.count > PORT_FLOOD) { holdPortPage(page, 'port_flood'); return; }
         if (frame.csHeard.count > PORT_MESSAGES_MAX) return;
         const code = PORTS.messageCode(event.data);
         if (PORTS.isPageCode(code)) {
@@ -77217,19 +79325,22 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
     }
 
-    // The page has taken the keyboard twice. Without a frame it can do nothing any more, and only the user brings it back.
-    function holdPortPage(page) {
+    // The page has taken the keyboard twice, or sends more messages than the desktop can hear. Without a frame it can do nothing
+    // any more, and only the user brings it back.
+    function holdPortPage(page, code) {
         page.turn += 1;
         stopPortWait(page);
         dropPortFrame(page, 'next');
         dropPortFrame(page, 'frame');
-        const title = tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
-        const text = tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
-        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code: 'port_keyboard', title, text, at: performance.now() } });
+        const isFlood = code === 'port_flood';
+        const title = isFlood ? tr('codeStudio.portFloodTitle', 'The page held up the desktop') : tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
+        const text = isFlood ? tr('codeStudio.portFloodText', 'It sent AuraGo thousands of messages in a second. In a tab of its own it disturbs nobody.')
+            : tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
+        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code, title, text, at: performance.now() } });
         drawPortPage();
     }
 
-    function portPageIsHeld(page) { return page.phase === 'error' && page.trouble.code === 'port_keyboard'; }
+    function portPageIsHeld(page) { return page.phase === 'error' && ['port_keyboard', 'port_flood'].includes(page.trouble.code); }
 
     /* ---- The program behind it ---- */
 
@@ -77547,11 +79658,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const ask = requestsOf(instance);
         const until = Date.now() + PORT_PATIENCE_MS;
+        let lost = false;
         for (;;) {
             try {
                 return readPortPage(await ask(() => api(`${PORTS_PATH}/${port}/open`, { method: 'POST', body: JSON.stringify({ path }) })));
             } catch (err) {
-                if (err.code !== 'port_not_listening' || Date.now() > until || !wanted() || !runWithInstance(instance, portMayCome)) throw err;
+                // Asked once more nothing is opened twice: every answer is only an address, and one that nobody uses runs out.
+                const isLate = err.code === 'port_not_listening' && runWithInstance(instance, portMayCome);
+                if (LOST.isLost(err) && !lost) lost = true;
+                else if (!isLate || Date.now() > until || !wanted()) throw err;
             }
             waits();
             await new Promise(done => setTimeout(done, PORT_PATIENCE_STEP_MS));
@@ -77814,15 +79929,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, SERVER => {
     'use strict';
 
     const NAME_MAX = 49;
-    const FOLDER_MAX = 1024;       // bytes, of the whole path and
-    const PART_MAX = 255;          // of one folder in it
     const STAGE = '.aurago-new';   // The server prepares a new folder in it.
     const APPS = 'Apps';
 
@@ -77910,25 +80023,15 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Folders ---- */
 
-    // UTF-8, which is what the server and the disk count.
-    function bytesOf(text) {
-        let bytes = 0;
-        for (const sign of text) {
-            const code = sign.codePointAt(0);
-            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-        }
-        return bytes;
-    }
-
     // The folder below the workspace as the server reads it, or null when it refuses it.
     function folderOf(raw) {
         const text = String(raw || '').trim().replaceAll('\\', '/');
-        if (!text || bytesOf(text) > FOLDER_MAX || /\p{Cc}/u.test(text)) return null;
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.folder || /\p{Cc}/u.test(text)) return null;
         const parts = text.split('/');
         if (parts.includes('..')) return null;
         const folders = parts.filter(part => part && part !== '.');
         if (text.startsWith('/') && folders.shift() !== 'workspace') return null;
-        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || bytesOf(part) > PART_MAX)) return null;
+        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || SERVER.bytesOf(part) > SERVER.LIMITS.part)) return null;
         return folders.join('/');
     }
 
@@ -77965,12 +80068,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return template && template.app ? 'name' : 'folder';
     }
 
-    // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
-    function isUnsure(err) {
-        return !!err && (err.code === 'workspace_timeout' || !!(err.body && err.body.may_have_changed) || (!err.status && !err.code));
-    }
-
-    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError };
 });
 
 ;
@@ -78008,7 +80106,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             "print": "b9e062d9848f59b9"
         },
         "python": {
-            "print": "9e5a64e7549520f4",
+            "print": "e7c08c4563bf0676",
             "sample": [
                 {
                     "command": "python3 app/main.py"
@@ -78056,17 +80154,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
    and under node (clone-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioHiddenSigns, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioClone = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (SIGNS, SERVER) => {
     'use strict';
 
     const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
 
     /* ---- Addresses ---- */
 
-    const ADDRESS_MAX = 2048;
     const HOST = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
     const USER = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
     const SHORT = /^([^@:/]+)@([^@:/[\]]+|\[[0-9A-Fa-f:.]+\]):([^:-].*)$/;      // git@host:path
@@ -78101,7 +80198,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function readAddress(raw) {
         const text = String(raw || '').trim();
         const refused = code => ({ code, scheme: '', user: '', host: '', port: '', path: '', name: '', isPrivate: false });
-        if (!text || text.length > ADDRESS_MAX || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.address || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
         if (!text.includes('://')) {
             const short = SHORT.exec(text);
             if (/^[^/@]*:[^/@]*@/.test(text)) return refused('clone_credentials_in_url');
@@ -78212,10 +80309,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function bytes(count, unit) { return count ? Math.round(Number(count) * (UNITS[unit[0]] || 1)) : 0; }
 
-    // One line of a program as a line of text: without colours and without signs nobody sees.
+    // One line of a program as a line of text: without colours, and with a point for each sign nobody sees.
     function plainLine(text) {
-        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trimEnd();
-        return line.length > LINE_MAX ? line.slice(0, LINE_MAX - 1) + '…' : line;
+        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ');
+        const shown = SIGNS.mark(line).text.trimEnd();
+        return shown.length > LINE_MAX ? shown.slice(0, LINE_MAX - 1) + '…' : shown;
     }
 
     function readProgress(line) {
@@ -78292,6 +80390,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   use        takes the address in value. way: 'ssh', 'https' or 'clean', which is the one without the password
     //   sign-in    types a command into the terminal, see signInCommand()
     //   host-key   the same with hostKeyCommand()
+    //   forget-key the same with forgetKeyCommand()
     //   default    clones the default branch
     //   settings   the settings of Code Studio
     //   retry      the same once more
@@ -78317,6 +80416,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 step.steps = address.code ? [] : [{ id: 'host-key' }];
                 step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Only then answer yes.');
                 break;
+            case 'clone_host_key_changed':
+                step.steps = address.code ? [] : [{ id: 'host-key' }, { id: 'forget-key' }];
+                step.note = label('cloneHostKeyChangedNote', 'The terminal shows the new fingerprint. Only when the host has published the same one, remove the old key and clone again.');
+                break;
             case 'clone_certificate':
                 if (address.isPrivate) step.note = label('cloneCertificateNote', 'The workspace may lack the certificate of your own server.');
                 break;
@@ -78339,13 +80442,19 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return ['ssh', '-T', ...(port ? ['-p', port] : []), quote((user ? user + '@' : '') + host)].join(' ');
     }
 
+    // Takes the key out of known_hosts. The next connection asks for the new one again.
+    function forgetKeyCommand(raw, quote) {
+        const { host, port } = readAddress(raw);
+        return 'ssh-keygen -R ' + quote(port && port !== '22' ? `[${host}]:${port}` : host);
+    }
+
     // The server could not remove what a stopped clone had written.
     function hasLeftover(run) { return !!run && / A part of it can still be in /.test(String(run.reason || '')); }
 
     // Fetches submodules with the rule the clone follows: only https and ssh, whatever the repository says.
     const SUBMODULES = 'git -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always submodule update --init --recursive';
 
-    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, hasLeftover, SUBMODULES };
+    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, forgetKeyCommand, hasLeftover, SUBMODULES };
 });
 
 ;
@@ -78889,7 +80998,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (err.sent && err.answer) showNotice({ text: tr('codeStudio.projectElsewhere', '{{name}} was created in the other workspace.', { name: project.name }), tone: 'success' });
                 return;
             }
-            if (PROJECT_DIALOG.isUnsure(err) && await lookForProject(err, project)) return;
+            if (LOST.isLost(err) && await lookForProject(err, project)) return;
             if (isLiveInstance(instance)) runWithInstance(instance, () => sayRefused(err, project));
         }
 
@@ -79059,6 +81168,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             'use-clean': () => tr('codeStudio.cloneUseClean', 'Use it without the password'),
             'sign-in': () => tr('codeStudio.cloneSignIn', 'Sign in in the terminal'),
             'host-key': () => tr('codeStudio.cloneCheckKey', 'Check in the terminal'),
+            'forget-key': () => tr('codeStudio.cloneForgetKey', 'Remove the old key in the terminal'),
             default: () => tr('codeStudio.cloneTakeDefault', 'Take the default branch'),
             settings: () => tr('codeStudio.aiDesktopSettings', 'Open the settings'),
             retry: () => tr('codeStudio.tryAgain', 'Try again')
@@ -79083,7 +81193,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 go();
             } else if (step === 'retry') go();
             else if (step === 'settings') openConfigPage('virtual_desktop');
-            else prepareCloneCommand(step === 'sign-in' ? CLONE.signInCommand(addressNow(), RUNS.shellQuote) : CLONE.hostKeyCommand(addressNow(), RUNS.shellQuote));
+            else prepareCloneCommand({ 'sign-in': CLONE.signInCommand, 'host-key': CLONE.hostKeyCommand, 'forget-key': CLONE.forgetKeyCommand }[step](addressNow(), RUNS.shellQuote));
         }
 
         // The command stands in the terminal and waits for Enter. The way back is offered beside it.
@@ -79343,6 +81453,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const { workspaceId } = instance;
         const ask = requestsOf(instance);
+        const known = new Set(studioRuns().map(run => run.id));
         const take = run => {
             rememberOurRun(run.id);
             cloneStarters.set(run.id, instance.windowId);
@@ -79355,13 +81466,23 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         } catch (err) {
             // It goes on in the workspace the window has left, and is found there when somebody comes back.
             if (err.sent && err.answer && err.answer.id) take(err.answer);
-            if (!projectIsOffline(err) || !ask.here()) throw err;
-            // The answer got lost on its way. The list knows whether the clone runs.
-            await runWithInstance(instance, refreshRuns);
-            const run = ask.here() ? runWithInstance(instance, () => cloneInto(dir)) : null;
+            if (!LOST.isLost(err) || !ask.here()) throw err;
+            // The answer got lost on its way. The list knows whether the clone runs, or has ended meanwhile.
+            const isMine = one => one.kind === 'clone' && !known.has(one.id) && codeStudioDesktopPath(one.dir || '') === dir;
+            const run = await lookForLostClone(ask, instance, isMine);
             if (!run) throw err;
             return take(run);
         }
+    }
+
+    async function lookForLostClone(ask, instance, isMine) {
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            await ask(refreshRuns);
+            const run = runWithInstance(instance, () => studioRuns().find(isMine));
+            if (run) return run;
+        }
+        return null;
     }
 
     function cloneWatches() { return state.cloneWatches || (state.cloneWatches = new Map()); }
@@ -79372,7 +81493,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // password never gets there.
     function cloneAddress(run) { return Array.isArray(run.argv) && run.argv.length === 6 ? String(run.argv[4]) : ''; }
 
-    function cloneName(run) { return RUNS.cleanLabel(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
+    function cloneName(run) { return shownName(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
 
     // For every run that comes into the window, see changeRuns() in runs.js. The server calls a clone "Clone orbit", and what it
     // starts is a script around Git. The list shows what somebody would type.
@@ -79552,39 +81673,53 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(dir);
-        filesChangedOnDisk([projectPath(folder)]);
-        const files = open.length ? open : await projectReadme(folder);
-        if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
-        if (!here()) return;
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entries = entriesOfProject(folder);
-            const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
-        });
+        const choose = quiet ? () => false : holdRunChoice(name, { waits: true });
+        try {
+            filesChangedOnDisk([projectPath(folder)]);
+            windowsOnWorkspace(instance.workspaceId).forEach(lookForGitRepositories);
+            const files = open.length ? open : await projectReadme(folder);
+            if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
+            if (!here()) return;
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entries = entriesOfProject(folder);
+                const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
+                const isAsked = choose(entry);
+                showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
+                if (!isAsked) return;
+                if (entry || run) startOnCard();
+                else flashStatus(tr('codeStudio.nextNoEntry', 'Nothing was found that could be started.'), 6000);
+            });
+        } finally {
+            choose(null);
+        }
     }
 
     async function openClonedProject(run, { quiet = false, address = '' } = {}) {
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(run.dir || '');
-        const names = await projectFolderNames(folder);
-        const files = await projectReadme(folder, names);
-        if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
-        if (!here()) return;
-        // The end of the run has asked for them already, this waits for the answer.
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entry = entriesOfProject(folder)[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({
-                dir: folder, name: baseName(folder), entry, files, waiting: quiet,
-                clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+        const choose = quiet ? () => false : holdRunChoice(baseName(folder));
+        try {
+            const names = await projectFolderNames(folder);
+            const files = await projectReadme(folder, names);
+            if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
+            if (!here()) return;
+            // The end of the run has asked for them already, this waits for the answer.
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entry = entriesOfProject(folder)[0];
+                choose(entry);
+                showProjectNext({
+                    dir: folder, name: baseName(folder), entry, files, waiting: quiet,
+                    clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+                });
             });
-        });
+        } finally {
+            choose(null);
+        }
     }
 
     // What the project can be started with, the one in its own folder first. A repository can hold several projects.
@@ -79765,6 +81900,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             next.busy = '';
             if (isLiveInstance(instance) && instance.projectNext === next) runWithInstance(instance, () => drawProjectNext(next));
         }
+    }
+
+    // F5 was pressed while the card was on its way.
+    function startOnCard() {
+        const { projectNext: next } = state;
+        if (next) workOnCard(next, { id: 'start', run: () => startFromCard(next) });
     }
 
     async function startFromCard(next) {
@@ -79964,8 +82105,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         { ids: ['apps:open'], icon: 'external', name: 'apps_open', text: 'Open other apps' },
         { ids: ['notifications'], icon: 'info', name: 'notifications', text: 'Show notifications' }
     ];
-    // What nobody sees, and all kinds of quotation marks. One of them is the apostrophe of a name.
-    const UNSEEN = /[\p{Cf}\p{Cs}\p{DI}]/gu;
+    // All kinds of quotation marks. One of them is the apostrophe of a name.
     const QUOTES = /["\p{Pi}\p{Pf}„‚「」『』〝〞〟｢｣＂]/gu;
     const APOSTROPHE = String.fromCharCode(0x2019);
     const CLOCK_MS = 2500; // How far the clock of the page may be wrong, see noteServerTime() in runs.js.
@@ -79995,10 +82135,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return { ask: added.length > 0 || (isFirst && !asked), isFirst, rows: all.filter(isOpen), known: all.filter(row => !isOpen(row)), agreed };
     }
 
-    // Beside what cleanLabel() takes out: what nobody sees, more than two marks on one letter, which would grow over the lines
-    // around it, and quotation marks, which would seem to end the name where a sentence of the dialog goes on.
+    // Beside what cleanLabel() does: more than two marks on one letter, which would grow over the lines around it, and quotation
+    // marks, which would seem to end the name where a sentence of the dialog goes on. '' for a name nobody can see.
     function plainLine(text) {
-        const line = RUNS.cleanLabel(text, 2000).replace(UNSEEN, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
+        if (RUNS.isNameless(text)) return '';
+        const line = RUNS.cleanLabel(text, 2000).replace(/(\p{M}{2})\p{M}+/gu, '$1')
             .replace(QUOTES, mark => (mark === APOSTROPHE ? mark : "'"));
         return RUNS.cleanLabel(line);
     }
@@ -80026,11 +82167,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
     //                                      says what went wrong and resolves with true or false
     // The rows of the question and the permissions in the request come from one value, the plan of publish-model.js. The server
-    // compares once more. When the manifest asks for something else by then, the user is asked again.
+    // compares once more: when the manifest is another one by then, it publishes nothing, and whoever has seen a question is asked again.
 
     const PUBLISH = window.CodeStudioPublish;
     const PUBLISH_PATH = '/api/code-studio/projects/publish';
     const PUBLISH_REPEATS = 2;                          // how often a manifest may change while the user looks at the question
+    const PUBLISH_OTHER = ['app_permissions_new', 'app_manifest_changed'];
     const PUBLISH_LOOKS_MS = [1000, 2000, 4000, 8000];  // for a request whose answer was lost
     const PUBLISH_SAID_MS = 300;
     const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
@@ -80063,13 +82205,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Resolves with what the server knew before, or with null when the user did not agree or has read why it stopped.
     async function publishAgreed(instance, ask, dir, open) {
         let asked = null;
+        let wasAsked = false;
         let failed = null;
         for (let turn = 0; turn <= PUBLISH_REPEATS; turn += 1) {
             const review = await publishStep(instance, () => ask(() => readAppReview(dir)));
             const plan = PUBLISH.publishPlan(review, asked);
             if (!plan) throw codedError('app_failed');
-            if (plan.ask) {
-                const answer = await ask(() => askToPublish(dir, review, plan, { again: !!asked, open }));
+            if (plan.ask || (wasAsked && failed.code === 'app_manifest_changed')) {
+                const again = !failed ? '' : failed.code === 'app_manifest_changed' ? tr('codeStudio.publishChangedFile', 'manifest.json has changed in the meantime.')
+                    : tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.');
+                const answer = await ask(() => askToPublish(dir, review, plan, { again, open }));
+                wasAsked = true;
                 if (answer === 'manifest') await ask(() => openAppManifest(dir));
                 if (answer !== 'publish') return null;
             }
@@ -80077,18 +82223,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             asked = plan.agreed;
             const sentAt = runsNow();
             try {
-                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed }) })));
+                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed, revision: review.revision }) })));
                 return review;
             } catch (err) {
                 failed = err;
-                if (err.code === 'app_permissions_new') continue;
-                if (!publishAnswerIsLost(err)) throw err;
+                if (PUBLISH_OTHER.includes(err.code)) continue;
+                if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
             }
         }
-        if (failed.code !== 'app_permissions_new') throw failed;
+        if (!PUBLISH_OTHER.includes(failed.code)) throw failed;
         runWithInstance(instance, () => showNotice({ text: tr('codeStudio.publishMoving', 'manifest.json is changing right now. Try again in a moment.'), tone: 'warning', actions: [publishAgain(dir, open), manifestAction(dir)] }));
         return null;
     }
@@ -80108,19 +82254,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- An answer that was lost ---- */
 
-    // The server or a proxy before it was too slow, or the connection broke off. Nobody knows then what has happened.
-    function publishAnswerIsLost(err) {
-        if (err.code === 'workspace_changed') return false;
-        return !err.status || err.code === 'workspace_timeout' || (!err.code && [408, 502, 504].includes(err.status));
-    }
-
     // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
     async function lookWhetherPublished(ask, dir, before, sentAt) {
         const seenAt = publishSeen.get(before.app_id);
         for (const wait of PUBLISH_LOOKS_MS) {
             await new Promise(resolve => setTimeout(resolve, wait));
             const after = await ask(() => readAppReview(dir)).catch(err => {
-                if (publishAnswerIsLost(err)) return null;
+                if (LOST.isLost(err)) return null;
                 throw err;
             });
             if (!after) continue;
@@ -80160,7 +82300,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (err.code === 'publish_unknown') {
             say(tr('codeStudio.publishUnknown', 'It is not known whether the app was published.'), tr('codeStudio.publishUnknownWhy', 'The connection to AuraGo broke off. Publishing once more does no harm.'), [publishAgain(dir, open)]);
         } else if (err.code === 'app_invalid') {
-            say(codeText('project', err), RUNS.cleanLabel(err.message, 300), [manifestAction(dir)]);
+            const { reason, name, count, size } = err.body || {};
+            const why = RUN_CODES.reasonLabel({ reason, name: RUNS.cleanLabel(name, 80), count, size }, 'app');
+            // Without a reason that is known here, the words of the server stand below our own, and nobody takes them for ours.
+            const words = RUNS.cleanLabel(err.message, 300);
+            say(codeText('project', err), why ? runText(why) : words && tr('codeStudio.publishServerWords', 'AuraGo says: {{text}}', { text: words }), [...(reason === 'app_changed' ? [publishAgain(dir, open)] : []), manifestAction(dir)]);
         } else {
             const denied = err.status === 403 && (!err.code || err.code === 'desktop_scope_required');
             say(tr('codeStudio.publishFailed', 'The app was not published.'), denied ? tr('codeStudio.publishAdmin', 'You need administrator rights for this.') : codeText('project', err),
@@ -80225,7 +82369,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
             <div class="cs-publish-body" data-dialog-text>
                 <p class="cs-publish-what">${what}</p>
-                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.'))}</span></p>` : ''}
+                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(again)}</span></p>` : ''}
                 <p>${esc(lead)}</p>
                 ${plan.rows.length ? publishRights(plan.rows) : ''}
             </div>
@@ -80255,7 +82399,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* ui/js/desktop/apps/code-studio/missing-bar.js */
     // The bar that says which tool or packages are missing and sets them up after a click.
     //   showMissing(host, { tool, packages, project, then, close })   tool: a name of GET /tools; packages: 'node' or 'python',
-    //       see missingPackages() in tools-model.js; then() goes on with what the user wanted once it is there; close: false is
+    //       see missingPackages() in tools-model.js; then({ without }) goes on with what the user wanted once it is there, or
+    //       without it, when the user wants it anyway; close: false is
     //       for a place that shows the bar as long as something is missing. host is emptied first. Returns the function that
     //       takes the bar away
     //   setUpTool(tool, project)   starts the installation toolRemedy() names, or finds the one that runs. Resolves with the run or null
@@ -80284,7 +82429,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return running;
         }
         const projects = studioProjects();
-        const name = projects.length > 1 && project && remedy.dir ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
         return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
     }
 
@@ -80338,7 +82483,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Whether pytest is in the environment of a project says no list, only the installation itself.
     function isStillMissing(bar) {
-        if (bar.packages) return TOOLS_MODEL.missingPackages(projectOfMissing(bar)) === bar.packages;
+        if (bar.packages) return TOOLS_MODEL.lacksPackages(projectOfMissing(bar), bar.packages);
         return bar.tool === 'pytest' || hasTool(bar.tool) !== true;
     }
 
@@ -80393,11 +82538,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     // The bar is gone before the wish goes on, because that may draw something else in its place.
-    function goOnWithWish(bar) {
+    function goOnWithWish(bar, without = false) {
         const { goOn } = bar;
         const open = missingIsOpen(bar);
         takeMissingAway(bar);
-        if (open && goOn) goOn();
+        if (open && goOn) goOn({ without });
     }
 
     // For what the user installs somewhere else.
@@ -80423,7 +82568,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const output = bar.run && findRun(bar.run.id) ? [{ id: 'output', label: tr('codeStudio.missingOutput', 'Show output'), icon: 'terminal', run: () => showRun(bar.run.id) }] : [];
         // Without its packages a program may still do what the user wants to see. Without its tool it does not start at all.
-        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar), locked }] : [];
+        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar, true), locked }] : [];
         const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
         const command = remedy.action === 'install' ? { command: remedy.command, dir: remedy.dir } : {};
         switch (bar.phase) {
@@ -80526,7 +82671,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
      renewalStep(before, now)   before: the job that is followed, now: "update" of GET /status
                                 => 'runs', 'ended' or 'gone' (AuraGo has started anew and knows nothing about it any more)
      renewalWords(job)          { text, detail, tone } for a job that runs or has ended
-     renewalRefused(err)        the same for a start the server has refused
+     renewalRefused(err)        the same for a start the server has refused, or that nobody has answered (renew_unknown)
      endedSomething(job)        whether programs and terminals were ended by it
    A code nobody knows gets the general sentence. Pure functions without DOM access. Runs in the code-studio bundle
    (window.CodeStudioContainerUpdate, behind container-start-model.js) and under node (container-update-model.test.cjs). */
@@ -80587,6 +82732,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Without a code the server has said only that this user may not.
     function renewalRefused(err) {
         const code = String(err && (err.code || err.body && err.body.code) || '');
+        if (code === 'renew_unknown') return { text: label('renewBegunUnknown', 'Whether the workspace is being renewed is not known.'), detail: [label('renewUnknownWhy', 'AuraGo does not answer. As soon as it does, you see it here.')], tone: 'warning' };
         const detail = Number(err && err.status) === 403 && (!code || code === 'desktop_scope_required') ? label('containerAskAdmin', 'Only an administrator of AuraGo may do that.') : said(ERRORS, 'updateError', code);
         return { text: failed(), detail: detail ? [detail] : [], tone: 'danger' };
     }
@@ -80703,6 +82849,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return `${count === 1 ? tr('codeStudio.renewEndsOne', '1 running program is ended.') : tr('codeStudio.renewEnds', '{{count}} running programs are ended.', { count: formatNumber(count) })} ${terminals}`;
     }
 
+    // A request can still be on its way when the connection breaks, so one look is not enough.
+    async function renewalHasBegun() {
+        let answered = false;
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            answered = await readContainerStatus().then(() => true, () => false);
+            if (answered && workspaceRenewal()) return true;
+            await new Promise(resolve => setTimeout(resolve, wait));
+        }
+        if (answered) return false;
+        throw codedError('renew_unknown');
+    }
+
     // It is about the computer AuraGo runs on, whatever the window shows by the time the user answers.
     async function startRenewal() {
         try {
@@ -80710,9 +82868,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             noteRenewal(answer.update);
         } catch (err) {
             // Another page was faster, or the answer was lost: then the status knows more.
-            if (err.status && err.code !== 'container_busy') throw err;
-            await readContainerStatus();
-            if (!workspaceRenewal()) throw err;
+            if (!LOST.isLost(err) && err.code !== 'container_busy') throw err;
+            if (!await renewalHasBegun()) throw err;
         }
     }
 
@@ -80807,7 +82964,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function packagesOf(project) {
         if (project.kinds.includes('node') && project.packages && project.packages !== 'none') return { packages: 'node', there: project.packages === 'installed' };
-        if (project.kinds.includes('python') && project.dependencies.length) return { packages: 'python', there: TOOLS_MODEL.missingPackages(project) !== 'python' };
+        if (project.kinds.includes('python') && project.pythonDependencies.length) return { packages: 'python', there: !TOOLS_MODEL.lacksPackages(project, 'python') };
         return null;
     }
 
@@ -81023,10 +83180,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const [title, choice] = section.firstChild.children;
         const many = projects.length > 1;
-        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) }));
+        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: shownName(PROJECTS.projectLabel(project, projects)) }));
         choice.hidden = !many;
         setAttribute(choice, 'aria-label', tr('codeStudio.toolsProject', 'Project'));
-        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, RUNS.cleanLabel(PROJECTS.projectLabel(other, projects))));
+        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, shownName(PROJECTS.projectLabel(other, projects))));
         choice.value = project.dir;
         const none = section.lastChild;
         none.hidden = needs.length > 0;
@@ -83004,7 +85161,27 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoint-model.js */
-/* How breakpoints move with the text and are found again. Package D2. Pure functions without DOM access. */
+/* Breakpoints and the lines of code they belong to. A breakpoint is { id, line, text, enabled, condition, hit, log, once }, see
+   debug-store-model.js. A text is { lines, textOf(line) }, lines from 1. Labels are { key, text, vars } for runText().
+     lineText(raw)                       what is remembered of a line: without its indentation, at most 120 characters
+     reanchor(items, text, taken) -> Map     { line, found } by id, for a text that nobody has watched changing. The same place,
+                                         else the nearest line with the same text within 50 lines, else the number stays.
+                                         Several that were moved by the same number of lines stay together. taken: lines that
+                                         others have already
+     claimLines(wanted, { ranges, textOf, taken }) -> Map     line by id. wanted: [{ id, text, was }] that a change has parted
+                                         from their text. Who finds it in the lines that the same change has written goes there
+     freeLine(line, lines, taken)        this line or the nearest one that nobody has
+     isSameLine(before, after)           is this the same line, only edited?
+     followed(items, about) -> items     as the marks of an editor say it; the same array when nothing is different
+     moveFiles(files, moved) -> files    moved(path) says the new path
+     takeFiles(files, isGone) -> { files, taken }
+     listed(files) -> [{ path, name, folder, item }]          as a list shows them. folder only where two files have one name
+     formOf(item)                        'log', 'condition', 'count' or 'plain': the form of the sign
+     standingOf(item, about) -> { look, reason, detail, line }     what is true of it now
+     countProblem(text), logProblem(text, adapter) -> label or null     said before it is sent: debugpy takes everything, and
+                                         then never stops
+     exceptionWords(choices, chosen)     labels for the row "Stop at errors"
+   Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -83013,7 +85190,232 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const LINE_TEXT = 120;
+    const NEAR = 50;
+
+    const label = (name, text, vars) => ({ key: 'codeStudio.' + name, text, vars });
+    const lineText = raw => String(raw).trim().slice(0, LINE_TEXT);
+
+    /* ---- Finding the line again ---- */
+
+    // 0, 1, -1, 2, -2 …
+    const STEPS = Array.from({ length: 2 * NEAR + 1 }, (_, i) => (i % 2 ? (i + 1) / 2 : -i / 2 || 0));
+
+    function reanchor(items, { lines, textOf }, others = []) {
+        const seen = new Map();
+        const textAt = line => {
+            if (line < 1 || line > lines) return null;
+            if (!seen.has(line)) seen.set(line, lineText(textOf(line)));
+            return seen.get(line);
+        };
+        const places = new Map();
+        const taken = new Set(others);
+        const put = (item, line, found) => { places.set(item.id, { line, found }); taken.add(line); };
+        const fits = (item, step) => !taken.has(item.line + step) && textAt(item.line + step) === item.text;
+        // An empty line says nothing about where it was.
+        let left = items.filter(item => !!item.text);
+        while (left.length) {
+            const best = STEPS.reduce((most, step) => {
+                const count = left.filter(item => fits(item, step)).length;
+                return count > most.count ? { step, count } : most;
+            }, { step: 0, count: 0 });
+            if (!best.count) break;
+            left = left.filter(item => {
+                if (!fits(item, best.step)) return true;
+                put(item, item.line + best.step, true);
+                return false;
+            });
+        }
+        items.filter(item => !places.has(item.id)).forEach(item => put(item, freeLine(item.line, lines, taken), !item.text));
+        return places;
+    }
+
+    // Two on one line would be one, so the second takes the next free one. A number behind the end of the text stays as it is.
+    function freeLine(line, lines, taken) {
+        for (let step = 0; step <= lines + line; step += 1) {
+            if (!taken.has(line + step) && (line + step <= lines || line > lines)) return line + step;
+            if (line - step >= 1 && !taken.has(line - step)) return line - step;
+        }
+        return lines + taken.size + line;
+    }
+
+    // More than half of the longer one is left at the two ends.
+    function isSameLine(before, after) {
+        const most = Math.min(before.length, after.length);
+        let head = 0, tail = 0;
+        while (head < most && before[head] === after[head]) head += 1;
+        while (tail < most - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
+        return before === after || 2 * (head + tail) > Math.max(before.length, after.length);
+    }
+
+    // ranges: [first, last] of what the change has written, in lines of the text after it. was: where the line would be there.
+    function claimLines(wanted, { ranges, textOf, taken }) {
+        const places = new Map();
+        const free = new Map(wanted.filter(({ text }) => text).map(({ text }) => [text, new Set()]));
+        if (!free.size) return places;
+        ranges.forEach(([first, last]) => {
+            for (let line = first; line <= last; line += 1) {
+                const text = lineText(textOf(line));
+                if (free.has(text) && !taken.has(line)) free.get(text).add(line);
+            }
+        });
+        wanted.filter(({ text }) => text && free.get(text).size).forEach(({ id, text, was }) => {
+            const line = [...free.get(text)].reduce((best, other) => (Math.abs(other - was) < Math.abs(best - was) ? other : best));
+            free.get(text).delete(line);
+            places.set(id, line);
+        });
+        return places;
+    }
+
+    // about: { marks, gone, astray, known, textOf }. marks: [{ id, line }] of the editor. gone: ids whose line was deleted.
+    // astray: id -> the text of the line it stands on for want of its own; until that line is edited it keeps the text it is
+    // looking for. known(id): one that an undo has brought back.
+    function followed(items, { marks, gone, astray, known, textOf }) {
+        const places = new Map(marks.map(mark => [mark.id, mark.line]));
+        const at = item => {
+            const line = places.get(item.id);
+            const now = lineText(textOf(line));
+            const text = astray.get(item.id) === now ? item.text : now;
+            return line === item.line && text === item.text ? item : { ...item, line, text };
+        };
+        const own = new Set(items.map(item => item.id));
+        const kept = items.filter(item => places.has(item.id) || !gone.has(item.id)).map(item => (places.has(item.id) ? at(item) : item));
+        const back = marks.filter(mark => !own.has(mark.id)).map(mark => known(mark.id)).filter(Boolean).map(at);
+        // Where two lines have become one, the first breakpoint counts. The mark of the other one waits for an undo.
+        const lines = new Set();
+        const next = [...kept, ...back].filter(item => !lines.has(item.line) && !!lines.add(item.line));
+        if (next.length === items.length && next.every((item, i) => item === items[i])) return items;
+        return next.sort((a, b) => a.line - b.line);
+    }
+
+    /* ---- Files ---- */
+
+    // Where a file has taken the place of another one, its own breakpoints count.
+    function moveFiles(files, moved) {
+        const all = Object.entries(files).map(([path, items]) => ({ path, to: moved(path), items }));
+        const taken = new Set(all.filter(({ path, to }) => to !== path).map(({ to }) => to));
+        return Object.fromEntries(all.filter(({ path, to }) => to !== path || !taken.has(path)).map(({ to, items }) => [to, items]));
+    }
+
+    function takeFiles(files, isGone) {
+        const part = gone => Object.fromEntries(Object.entries(files).filter(([path]) => isGone(path) === gone));
+        return { files: part(false), taken: part(true) };
+    }
+
+    function listed(files) {
+        const own = Object.keys(files).map(path => { const at = path.lastIndexOf('/'); return { path, folder: path.slice(0, at), name: path.slice(at + 1) }; });
+        const count = new Map();
+        own.forEach(({ name }) => count.set(name, (count.get(name) || 0) + 1));
+        return own.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path))
+            .flatMap(({ path, name, folder }) => files[path].map(item => ({ path, name, folder: count.get(name) > 1 ? folder : '', item })));
+    }
+
+    /* ---- What it is and how it stands ---- */
+
+    function formOf({ condition, hit, log }) { return log ? 'log' : condition ? 'condition' : hit ? 'count' : 'plain'; }
+
+    const REASONS = {
+        off: label('breakpointIsOff', 'Switched off.'),
+        muted: label('breakpointsAreOff', 'All breakpoints are switched off.'),
+        missing: label('breakpointFileMissing', 'The file is missing.'),
+        beyond: label('breakpointLineMissing', 'The file has fewer lines now.'),
+        language: label('breakpointOtherLanguage', 'It does not belong to the program that is running.'),
+        changed: label('breakpointChanged', 'Changed since the start. Active after a restart.'),
+        loading: label('breakpointNotLoaded', 'Not active yet: the file has not been loaded.'),
+        noCode: label('breakpointNoCode', 'There is no code here that can be run.'),
+        noFile: label('breakpointNotBuilt', 'The program that is running does not use this file.'),
+        refused: label('breakpointRefused', 'The debugger does not stop here.'),
+        badCondition: label('breakpointBadCondition', 'The debugger does not understand the condition.'),
+        badCount: label('breakpointBadCount', 'The debugger does not understand the count.'),
+        badLog: label('breakpointBadLog', 'The debugger does not understand the log text.'),
+        noConditions: label('breakpointNoConditions', 'This debugger cannot check conditions, so it does not stop here.'),
+        noCounts: label('breakpointNoCounts', 'This debugger cannot count, so it does not stop here.'),
+        noLogs: label('breakpointNoLogs', 'This debugger cannot write log texts, so it leaves this one out.'),
+        noFunctions: label('breakpointNoFunctions', 'This debugger cannot stop at the name of a function.')
+    };
+
+    // No recording has a breakpoint on a line without code: "could not find statement" and "could not find file" are the words
+    // in the source of Delve. js-debug has one sentence for everything, "Unbound breakpoint", also for a condition that is no
+    // code.
+    function reasonOf(item, message) {
+        if (/could not find (?:statement|line)/i.test(message)) return 'noCode';
+        if (/could not find file/i.test(message)) return 'noFile';
+        if (/hit condition/i.test(message)) return 'badCount';
+        if (/log ?(?:point|message)/i.test(message)) return 'badLog';
+        return item.condition && message ? 'badCondition' : 'refused';
+    }
+
+    function unableReason(item, can) {
+        if (item.name && !can.functions) return 'noFunctions';
+        if (item.condition && !can.conditions) return 'noConditions';
+        return item.hit && !can.counts ? 'noCounts' : 'noLogs';
+    }
+
+    const RANK = ['active', 'waiting', 'not-loaded', 'inactive', 'unable'];
+
+    // about: { muted, missing, beyond, programs }. programs are those that run now, each { fits, sent, mark, can }: does the
+    // language fit, the line it was told (0 when that did not exist at its start), what markOf() in dap-breakpoints.js knows,
+    // and canDo() of dap-adapters.js.
+    // look: 'on', 'waiting' (nobody has answered yet), 'off', 'muted', 'missing', or 'idle': not active in the program that
+    // runs. detail: the words of the debugger. line: where the debugger has put it, 0 for its own line.
+    function standingOf(item, { muted = false, missing = false, beyond = false, programs = [] }) {
+        const is = (look, reason = '', detail = '', line = 0) => ({ look, reason: reason ? REASONS[reason] : null, detail, line });
+        if (missing || beyond) return is(item.enabled ? 'missing' : 'off', missing ? 'missing' : 'beyond');
+        if (!item.enabled) return is('off', 'off');
+        if (muted) return is('muted', 'muted');
+        if (!programs.length) return is('on');
+        const own = programs.filter(({ fits }) => fits).map(({ sent, mark, can }) => ({ sent, can, mark: mark || { state: sent ? 'waiting' : 'changed', line: 0, message: '' } }));
+        if (!own.length) return is('idle', 'language');
+        // One that stops in any of the programs is active.
+        const rank = ({ mark }) => (RANK.indexOf(mark.state) + RANK.length + 1) % (RANK.length + 1);
+        const { sent, mark, can } = own.reduce((best, other) => (rank(other) < rank(best) ? other : best));
+        switch (mark.state) {
+            case 'active': return is('on', '', '', mark.line && mark.line !== sent ? mark.line : 0);
+            case 'waiting': return is('waiting');
+            case 'changed': return is('idle', 'changed');
+            case 'not-loaded': return is('idle', 'loading', mark.message);
+            case 'unable': return is('idle', unableReason(item, can));
+            default: return is('idle', reasonOf(item, mark.message), mark.message);
+        }
+    }
+
+    /* ---- What is typed ---- */
+
+    // The forms that all three debuggers understand, see the recordings *-breakpoints.
+    function countProblem(text) {
+        const found = /^(>=|<=|==|>|<|%)?\s*(\d{1,9})$/.exec(text.trim());
+        if (!found) return label('breakpointCountForm', 'That is not a count. Write 5, >8 or %4.');
+        const least = { '>': 0, '>=': 0, '<': 2 }[found[1]] ?? 1;
+        return Number(found[2]) < least ? label('breakpointCountNever', 'With this count it would never stop.') : null;
+    }
+
+    // js-debug writes a brace without a partner as it is, the other two do not understand it.
+    function logProblem(text, adapter) {
+        if (adapter === 'node') return null;
+        let open = 0;
+        for (const sign of text) {
+            open += sign === '{' ? 1 : sign === '}' ? -1 : 0;
+            if (open < 0) break;
+        }
+        if (open) return label('breakpointLogBraces', 'A curly bracket has no partner.');
+        return /\{\s*\}/.test(text) ? label('breakpointLogEmpty', 'There is nothing between the curly brackets.') : null;
+    }
+
+    /* ---- Errors ---- */
+
+    const EVERY = label('exceptionsEvery', 'All');
+    const EXCEPTIONS = { raised: EVERY, all: EVERY, uncaught: label('exceptionsUnhandled', 'Unhandled'), userUnhandled: label('exceptionsLeaving', 'Those that leave your code') };
+
+    // choices as in exceptionChoices() of dap-adapters.js, chosen as in the store. What stops at every error stops at the rest.
+    function exceptionWords(choices, chosen) {
+        const free = choices.filter(choice => !choice.fixed);
+        const on = free.filter(({ filter, on: usual }) => (Array.isArray(chosen) ? chosen.includes(filter) : usual));
+        if (free.length && !on.length) return [label('exceptionsNever', 'Never')];
+        const every = on.filter(({ filter }) => EXCEPTIONS[filter] === EVERY).slice(0, 1);
+        return (every.length ? every : on).map(({ filter, label: words }) => EXCEPTIONS[filter] || words);
+    }
+
+    return { REASONS, lineText, reanchor, freeLine, isSameLine, claimLines, followed, moveFiles, takeFiles, listed, formOf, standingOf, countProblem, logProblem, exceptionWords };
 });
 
 ;
@@ -83024,6 +85426,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
        isSecretName(name)           password, apiKey, "X-Auth-Token" …, also when one of these stands in an expression
        coverText(text)              the text with a cover over what stands behind such a name in it, over logins in addresses and keys
        coverValue(name, value)      the same for a value with a name; the whole of it when the name says so
+       coverOutput(text, secrets)   the same for the many lines a program has printed
        COVER                        what is shown instead
      toneOf(value)                  'string', 'number', 'keyword' or '', for the colours of the code
 
@@ -83097,6 +85500,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
     const PRIVATE_KEY = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*|AGE-SECRET-KEY-[\s\S]*/;
 
+    const KEY_LINES = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
+
     function coverInside(text) {
         return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
             .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
@@ -83137,7 +85542,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return at;
     }
 
-    function coverText(value) {
+    // Behind a value as a shell reads it: up to the next space that stands in no quotation marks.
+    function afterWord(text, from) {
+        const word = /^(?![`{[(])(?:"(?:\\.|[^"\\])*"?|'[^']*'?|[^\s"'])+/.exec(text.slice(from, from + LONG));
+        return word ? from + word[0].length : afterValue(text, from);
+    }
+
+    // words: in a command and in most messages "TOKEN=x ./start" goes on behind the word.
+    function coverText(value, { words = false } = {}) {
         const text = String(value === undefined || value === null ? '' : value);
         // Most values are short and have no name in them.
         if (!/[:=_-]|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
@@ -83157,7 +85569,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const between = name.length < 200 && BETWEEN.exec(text);
             if (between && isSecretWord(name)) {
                 const from = end + between[0].length;
-                const to = afterValue(text, from);
+                const to = words && between[0] === '=' ? afterWord(text, from) : afterValue(text, from);
                 const own = text.slice(from, to);
                 covered += text.slice(at, from) + (hidesNothing(name, own) ? own : COVER);
                 at = to;
@@ -83167,6 +85579,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
         }
         return coverInside(covered);
+    }
+
+    // The same for what a program has printed. Every line for itself: an apostrophe or "token:" at the end of a line says nothing about
+    // the next one. Only a key goes over many lines, and what stands behind it is wanted. secrets: values to cover wherever they stand.
+    function coverOutput(value, secrets = []) {
+        const text = secrets.reduce((rest, secret) => rest.replaceAll(secret, COVER), String(value === undefined || value === null ? '' : value));
+        return text.replace(KEY_LINES, `$1 ${COVER}`).split('\n').map(line => coverText(line, { words: true })).join('\n');
     }
 
     function coverValue(name, value) {
@@ -83457,7 +85876,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     return {
-        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
         uncover, shownOf, rowsOf
     };
 });
@@ -83755,8 +86174,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //                                    with (sealing.js): then it holds until the page is closed
     //                            open    this tab of the browser was debugging when its page was left. The program has ended
     //                                    with it; `last` says which one it was
-    //   changeDebugStore(fn)     fn(store) changes a copy or returns another one. Returns '' when it is kept, 'storage' when it
-    //                            only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
+    //   changeDebugStore(fn, id)  fn(store) changes a copy or returns another one. id: another workspace than that of the
+    //                            window. Returns '' when it is kept, 'storage' when it only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
     //                            nothing was changed
     //   debugStoreIsRead()       a promise, for whoever has to know the breakpoints. startDebugProgram() waits by itself
     //   forgetDebugStore(id)     goes with the workspace
@@ -83884,9 +86303,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return shelf.shown;
     }
 
-    function changeDebugStore(fn) {
+    function changeDebugStore(fn, workspaceId = state.workspaceId) {
         debugStoreIsRead();
-        const { workspaceId } = state;
         const { data } = debugShelfOf(workspaceId);
         const copy = JSON.parse(JSON.stringify(data));
         const { store, problem } = DEBUG_STORE.checkStore(fn(copy) || copy);
@@ -83933,7 +86351,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
     //                        start; also as a promise. For every restart, and for the first start when launch is not given
     //     stopAt             { path, line } or { name } of a function: stops there once
-    //     It is 'preparing' until the breakpoints are known: nothing runs past one because the browser was slow to read them.
+    //     It is 'preparing' until the breakpoints are known, and their lines in files that are not open: nothing runs past one
+    //     because the browser was slow to read them.
     //   debugEndText(end), debugNoticeText(code), debugActionText(id)     the words for debug-ends.js, '' when there are none
     //
     //   program   { id, label, adapter, cwd, entryKey, state, note, pausing, stepping, stopped, stops, sessions, focus, can, startedAt, endedAt, exitCode, end }
@@ -83955,6 +86374,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //     completions(text, column, frame) setVariable(item, text) jump(path, line)
     //     source(frame)         { content, path }: a file outside of the workspace, or text that only the adapter has
     //     breakpoint(id)        { state, line, message } or null, see dap-breakpoints.js; also after the end
+    //     sendBreakpoints()     tells the debugger at once what is different. After a change of the store that happens by itself
     //     onOutput(fn) -> off   fn(item) for every output, see outputOf() in dap-items.js. Not on the bus: there are too many
     //
     //   emit('debug-state', { program, change })     state, stop, resume, focus, threads, breakpoints, values, end
@@ -84025,8 +86445,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         desk.entries = [...desk.entries.filter(other => !DAP.isOver(other.machine)), entry];
         desk.chosen = id;
         rememberDebugOpen(true);
-        if (debugStore().known) tellDebugEntry(desk, entry, { type: 'start' });
-        else debugStoreIsRead().then(() => beginLateDebug(desk, entry));
+        const wait = debugStore().known ? breakpointsAreReady(adapter)
+            : debugStoreIsRead().then(() => (desk.entries.includes(entry) ? runWithInstance(desk.instance, () => breakpointsAreReady(adapter)) : null));
+        if (wait) wait.then(() => beginLateDebug(desk, entry));
+        else tellDebugEntry(desk, entry, { type: 'start' });
         return entry.program;
     }
 
@@ -84104,6 +86526,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             } catch (err) {
                 if (!(err && err.name === 'AbortError') && isLiveInstance(desk.instance)) runWithInstance(desk.instance, () => showOperationError(err));
             }
+            if (plan && isLiveInstance(desk.instance)) await runWithInstance(desk.instance, () => breakpointsAreReady(entry.machine.adapter));
             if (!isLiveInstance(desk.instance)) return;
             const wanted = runWithInstance(desk.instance, () => adapterBreakpoints(entry.machine.adapter));
             tellDebugEntry(desk, entry, { type: 'respawned', turn, plan: plan ? { ...plan, wanted } : null });
@@ -84146,7 +86569,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const now = debugNow();
         if (now >= desk.resend) {
             desk.resend = Infinity;
-            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter) }));
+            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter, entry.program) }));
         }
         desk.entries.forEach(entry => {
             if (now >= entry.oftenAt) flushDebugOften(entry);
@@ -84179,10 +86602,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const program = {
             id, adapter,
             resume: () => does('resume'), pause: () => does('pause'), step: kind => does('step', { kind }), stop: () => does('stop'),
+            // Without another launch it starts again with what the disk has now. With one, `respawned` brings the breakpoints.
             restart() {
-                does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
+                if (!entry.respawn) does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
                 does('restart');
             },
+            sendBreakpoints: () => does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter, program)) }),
             select: wanted => does('select', wanted),
             threads: session => ask('threads', undefined, { session, level: 'stack', urgency: 4 }),
             stack: (thread, { start = 0, count = 20, session } = {}) => ask('stackTrace', { threadId: thread, startFrame: start, levels: count }, { session, level: 'stack', urgency: 1 }),
@@ -84545,76 +86970,1770 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoints.js */
-    // Breakpoints in the text and what the debugger gets of them. Package D2. So far only what is in the store reaches the
-    // debugger, on the lines that are stored; nothing sets a breakpoint yet.
-    //   breakpointsOf(path) -> [breakpoint]      see debug-store-model.js
+    // Breakpoints: what the store has, at the lines of the text on the screen, and what a debugger gets of it. A breakpoint
+    // belongs to a line of code and not to a number. In an open file it is a mark (editor-marks.js), which follows every edit;
+    // 200 ms after the last one the store gets the new lines. In a file that nobody watches it is looked for by its text, see
+    // breakpoint-files.js. breakpoint-model.js has the rules.
+    //   breakpointsOf(path) -> [breakpoint]      see debug-store-model.js; as they are on the screen at this moment
+    //   setBreakpoint(path, line, more)          sets one, or gives the one on this line other values. Returns '' or why not
     //   toggleBreakpoint(path, line)             sets one or takes it away
-    //   runToLine(path, line)                    goes on and stops there once
-    //   adapterBreakpoints(adapter) -> { files: [{ path, breakpoints }], functions, exceptions }     for debug-program.js: all
-    //                                            that are on and fit the language, in the form of dap-breakpoints.js
-    //   debugLineOnScreen(path, line) -> line    where a line of the program that is debugged stands in the text of the screen,
-    //                                            and
-    //   debugLineAtStart(path, line) -> line     the way back. 0 when nobody can know it. So far both are the same line
+    //   removeBreakpoints(places, text)          [{ path, id }]; text says it in the status bar, beside "Undo"
+    //   breakpointItems(path, line, id)          the menu of a line. id: the breakpoint it is about, '' for none
+    //   breakpointStanding(path, item) -> { look, reason, detail, line }     what is true of it now, see standingOf() in
+    //                                            breakpoint-model.js; line is one of the screen
+    //   breakpointSign(item, look) -> { kind, text }      for an element .cs-gutter-sign[data-sign="breakpoint"]
+    //   breakpointTitle(item, reason, detail)    in words, one line each; breakpointWords(item, reason) for a screen reader
+    //   adapterOfBreakpoint(path) -> 'go' | 'python' | 'node' | ''     '' where no breakpoint can be set
+    //   tabTakesBreakpoints(tab)                 a file of the workspace, or a tab with a text from somewhere else whose view has
+    //                                            the marks and the lane for signs: { path, view, takesBreakpoints: true }. Once it
+    //                                            is there, drawBreakpointsSoon() shows them
+    //   breakpointAbilities(adapter)             canDo() of dap-adapters.js as the debugger has last said it itself
+    //   adapterBreakpoints(adapter, program) -> { files: [{ path, breakpoints }], functions, exceptions }     only for
+    //                                            debug-program.js: all that are on and fit the language, in the form of
+    //                                            dap-breakpoints.js, in lines of the text that the program has. Without a
+    //                                            program in those of the disk: for a start
+    // The marks have the sources 'breakpoint' (where it belongs) and 'breakpoint-moved' (where the debugger has put it while
+    // the program runs). Their fields are only what the sign shows.
 
+    const BREAKPOINTS = window.CodeStudioBreakpointModel;
     const BREAKPOINT_FILES = { go: /\.go$/i, python: /\.pyw?$/i, node: /\.(?:[cm]?[jt]s|[jt]sx|vue|svelte|astro)$/i };
+    const BREAKPOINT_WRITE_MS = 200;
+    const BREAKPOINT_CUT_MS = 120000;      // a line that was cut and is pasted again keeps its breakpoint
+    const BREAKPOINT_UNDO_MS = 8000;
 
-    function breakpointsOf(path) { return debugStore().files[path] || []; }
+    // known: what an edit has taken away, by id: undo brings it back. waiting: tabs whose marks the store does not have yet.
+    const breakpointDesks = new WeakMap();
 
-    function toggleBreakpoint() { sayNotAvailable(); }
+    function breakpointDesk() {
+        let desk = breakpointDesks.get(state);
+        if (!desk) {
+            desk = { workspaceId: state.workspaceId, known: new Map(), tabs: new WeakMap(), waiting: new Set(), timer: 0, strips: 0, drawing: false, undo: null, once: null, unkept: false };
+            breakpointDesks.set(state, desk);
+            const instance = state;
+            registerDisposer(() => clearBreakpointDesk(instance));
+        }
+        return desk;
+    }
 
-    function runToLine() { sayNotAvailable(); }
+    function clearBreakpointDesk(instance) {
+        const desk = breakpointDesks.get(instance);
+        if (desk) [desk.timer, desk.strips, desk.undo && desk.undo.timer].forEach(clearTimeout);
+        breakpointDesks.delete(instance);
+    }
 
-    function debugLineOnScreen(_path, line) { return line; }
+    on('workspace', () => {
+        if (breakpointDesk().workspaceId !== state.workspaceId) clearBreakpointDesk(state);
+        drawBreakpointsSoon();
+    });
 
-    function debugLineAtStart(_path, line) { return line; }
+    function adapterOfBreakpoint(path) { return Object.keys(BREAKPOINT_FILES).find(adapter => BREAKPOINT_FILES[adapter].test(path)) || ''; }
 
-    function adapterBreakpoints(adapter) {
+    function tabTakesBreakpoints(tab) { return !!tab && (isSourceTab(tab) || !!tab.takesBreakpoints) && !!adapterOfBreakpoint(tab.path); }
+
+    // Another window can have another text of the same file. What counts here is the line that this window shows.
+    function breakpointsOf(path) {
+        writeBreakpoints();
+        const items = debugStore().files[path] || [];
+        if (!items.length) return items;
+        const tab = breakpointTabOf(path);
+        const lines = tab ? new Map(editorMarks(breakpointEditor(tab), 'breakpoint').map(({ id, line }) => [id, line])) : breakpointLinesOnDisk(path, items);
+        return items.map(item => ((lines.get(item.id) || item.line) === item.line ? item : { ...item, line: lines.get(item.id) }));
+    }
+
+    /* ---- The marks of one tab ---- */
+
+    // A tab behind the others has the state of its editor. null without one: the text field has no marks.
+    function breakpointEditor(tab) {
+        const [view] = editorViewsOf(tab);
+        const rest = !view && tab.editorSnapshot;
+        return view ? view.state : rest && rest.state && rest.state.doc ? rest.state : null;
+    }
+
+    // doc: the text the marks stand in. gone: ids that an edit has taken away and the store still has. astray: id -> text of the
+    // line it stands on instead of its own. cut: those that were taken away, for a paste. ranges: what was written in this
+    // moment, as places in the text.
+    function breakpointTab(tab) {
+        const { tabs } = breakpointDesk();
+        if (!tabs.has(tab)) tabs.set(tab, { doc: null, lines: 0, gone: new Set(), astray: new Map(), cut: [], ranges: [], disk: false, settling: false });
+        return tabs.get(tab);
+    }
+
+    const breakpointLineAt = (doc, place) => doc.lineAt(Math.min(place, doc.length)).number;
+
+    // Brings the marks of a tab in line with the store. One that has a mark keeps its line: that is where its code is in this
+    // text, also when another window has another text of the file.
+    function placeBreakpoints(tab) {
+        const editorState = breakpointEditor(tab);
+        if (!editorState || !tabTakesBreakpoints(tab)) return;
+        const items = debugStore().files[tab.path] || [];
+        const marks = editorMarks(editorState, 'breakpoint');
+        if (!items.length && !marks.length) return;
+        const { doc } = editorState;
+        const { known } = breakpointDesk();
+        const record = breakpointTab(tab);
+        const byId = new Map(items.map(item => [item.id, item]));
+        const lines = new Map(marks.filter(mark => byId.has(mark.id) || known.has(mark.id)).map(mark => [mark.id, mark.line]));
+        const fresh = items.filter(item => !lines.has(item.id) && !record.gone.has(item.id));
+        record.doc = doc;
+        BREAKPOINTS.reanchor(fresh, { lines: doc.lines, textOf: line => doc.line(line).text }, new Set(lines.values())).forEach(({ line, found }, id) => {
+            const { line: before, text } = byId.get(id);
+            if (line > doc.lines) return; // It waits in the store for the text to grow again.
+            const now = BREAKPOINTS.lineText(doc.line(line).text);
+            lines.set(id, line);
+            if (!found) record.astray.set(id, now);
+            if (line !== before || (found && text !== now)) writeBreakpointsSoon(tab);
+        });
+        showBreakpointMarks(tab, lines, marks);
+    }
+
+    // lines: id -> line. The marks that are there stay the same objects as far as nothing about them is different.
+    function showBreakpointMarks(tab, lines, marks) {
+        const items = new Map((debugStore().files[tab.path] || []).map(item => [item.id, item]));
+        const edited = new Map(marks.map(mark => [mark.id, !!mark.edited]));
+        const moved = [];
+        const shown = [...lines].map(([id, line]) => {
+            const item = items.get(id) || breakpointDesk().known.get(id);
+            const { look, reason, detail, line: other } = breakpointStanding(tab.path, { ...item, line });
+            const sign = { id, ...breakpointSign(item, look), tone: ['on', 'waiting'].includes(look) ? 'danger' : undefined, title: breakpointTitle(item, reason, detail) };
+            if (other) moved.push({ ...sign, line: other });
+            return { ...sign, line, tone: other ? undefined : sign.tone, elsewhere: !!other, edited: edited.get(id) };
+        });
+        setEditorMarks(tab, 'breakpoint', shown);
+        setEditorMarks(tab, 'breakpoint-moved', moved);
+    }
+
+    // The store, a program and the settings change several times in one moment.
+    function drawBreakpointsSoon() {
+        const desk = breakpointDesk();
+        if (desk.drawing) return;
+        desk.drawing = true;
+        Promise.resolve().then(bind(() => {
+            if (breakpointDesk() !== desk) return;
+            desk.drawing = false;
+            state.openTabs.filter(tabTakesBreakpoints).forEach(placeBreakpoints);
+        }));
+    }
+
+    on('editor-mount', ({ tab }) => {
+        if (!adapterOfBreakpoint(tab.path)) return;
+        const record = breakpointTab(tab);
+        const { doc } = breakpointEditor(tab);
+        if (record.doc && !record.doc.eq(doc)) Object.assign(record, { gone: new Set(), astray: new Map(), cut: [], ranges: [] }); // Another text has taken its place.
+        placeBreakpoints(tab);
+    });
+    on('debug-state', ({ change }) => { if (['store', 'breakpoints', 'state', 'end'].includes(change)) drawBreakpointsSoon(); });
+
+    /* ---- Following the text ---- */
+
+    on('file-change', ({ tab, changes }) => {
+        const { tabs } = breakpointDesk();
+        if (!tabs.has(tab) && !(debugStore().files[tab.path] || []).length) return;
+        const record = breakpointTab(tab);
+        const editorState = breakpointEditor(tab);
+        if (!editorState || !changes) { // A text field, or a text that has replaced the one before.
+            writeBreakpointsSoon(tab);
+            return;
+        }
+        record.before = record.doc;
+        record.changes = changes;
+        record.doc = editorState.doc;
+        if (record.ranges.length) record.ranges = record.ranges.map(range => range.map(place => changes.mapPos(place)));
+        record.cut.forEach(entry => { entry.place = changes.mapPos(entry.place); });
+        // Typing in one line writes no line anew.
+        const written = [];
+        let whole = 0;
+        changes.iterChanges((_from, _to, from, to, text) => {
+            written.push([from, to]);
+            whole += text.lines > 1 ? 2 : 1;
+        }, true);
+        if (whole > 1) {
+            record.ranges.push(...written);
+            settleBreakpointsSoon(tab);
+        }
+        writeBreakpointsSoon(tab);
+    });
+
+    // Comes right behind the change, for each of its transactions.
+    on('editor-marks', ({ tab, source, marks, lost }) => {
+        if (source !== 'breakpoint') return;
+        const record = breakpointTab(tab);
+        const { known } = breakpointDesk();
+        const items = new Map((debugStore().files[tab.path] || []).map(item => [item.id, item]));
+        marks.forEach(({ id }) => { if (record.gone.delete(id) && items.has(id)) known.delete(id); }); // An undo was faster than the store.
+        if (marks.some(({ id }) => !items.has(id) && !known.has(id))) drawBreakpointsSoon(); // Removed since then, so undo brings nothing back.
+        if (!lost.length) return;
+        const { before, changes } = record;
+        lost.forEach(({ id, line }) => {
+            const item = items.get(id) || known.get(id);
+            if (!item || !before) return;
+            const own = before.line(Math.min(line, before.lines));
+            const words = BREAKPOINTS.lineText(own.text);
+            const text = record.astray.get(id) === words ? item.text : words;
+            known.set(id, { ...item, line, text });
+            record.gone.add(id);
+            record.cut = [...record.cut.filter(entry => entry.id !== id), { id, place: changes.mapPos(own.from), time: performance.now() }];
+        });
+        settleBreakpointsSoon(tab);
+    });
+
+    on('file-disk', ({ tab }) => { if (breakpointDesk().tabs.has(tab)) breakpointTab(tab).disk = breakpointTab(tab).settling; });
+
+    // An editor cannot get other marks while it is changing.
+    function settleBreakpointsSoon(tab) {
+        const record = breakpointTab(tab);
+        if (record.settling) return;
+        record.settling = true;
+        Promise.resolve().then(bind(() => {
+            const { disk } = record;
+            Object.assign(record, { settling: false, disk: false });
+            if (state.openTabs.includes(tab) && breakpointEditor(tab)) settleBreakpoints(tab, record, disk);
+            record.ranges = [];
+        }));
+    }
+
+    // A line that was taken out and written again in the same moment takes its breakpoint along: the neighbour of a line that is
+    // moved with Alt+Up, lines that are sorted, a text that Aura, a formatter or the disk has written. disk: what is not found
+    // stays at its number and keeps looking for its text: the next branch may have it again.
+    function settleBreakpoints(tab, record, disk) {
+        const { doc } = breakpointEditor(tab);
+        const { known } = breakpointDesk();
+        const marks = editorMarks(breakpointEditor(tab), 'breakpoint');
+        const items = new Map((debugStore().files[tab.path] || []).map(item => [item.id, item]));
+        const textAt = line => BREAKPOINTS.lineText(doc.line(line).text);
+        const textOf = id => (known.get(id) || items.get(id) || { text: '' }).text;
+        const ranges = record.ranges.map(range => range.map(place => breakpointLineAt(doc, place)));
+        const lines = new Map(marks.map(mark => [mark.id, mark.line]));
+        const now = performance.now();
+        record.cut = record.cut.filter(({ id, time }) => !lines.has(id) && known.has(id) && now - time < BREAKPOINT_CUT_MS);
+        const strange = marks.filter(({ id, line }) => textOf(id) && textAt(line) !== textOf(id) && (record.astray.has(id) || ranges.some(([first, last]) => line >= first && line <= last)));
+        const parted = [...record.cut.map(({ id, place }) => ({ id, text: textOf(id), was: breakpointLineAt(doc, place) })), ...strange.map(({ id, line }) => ({ id, text: textOf(id), was: line }))];
+        const waiting = new Set(strange.map(({ id }) => id));
+        const taken = new Set(marks.filter(({ id }) => !waiting.has(id)).map(({ line }) => line));
+        const claimed = BREAKPOINTS.claimLines(parted, { ranges, textOf: line => doc.line(line).text, taken });
+        claimed.forEach((line, id) => {
+            lines.set(id, line);
+            record.astray.delete(id);
+        });
+        if (disk) parted.filter(({ id }) => !claimed.has(id)).forEach(({ id, text, was }) => {
+            const others = new Set([...lines].filter(([other]) => other !== id).map(([, line]) => line));
+            const line = lines.has(id) ? was : BREAKPOINTS.freeLine(was, doc.lines, others);
+            if (line > doc.lines) return;
+            lines.set(id, line);
+            if (!BREAKPOINTS.isSameLine(text, textAt(line))) record.astray.set(id, textAt(line));
+        });
+        lines.forEach((_line, id) => record.gone.delete(id));
+        if (claimed.size || lines.size > marks.length) showBreakpointMarks(tab, lines, marks);
+        writeBreakpointsSoon(tab);
+    }
+
+    function writeBreakpointsSoon(tab) {
+        const desk = breakpointDesk();
+        desk.waiting.add(tab);
+        clearTimeout(desk.timer);
+        desk.timer = setTimeout(bind(writeBreakpoints), BREAKPOINT_WRITE_MS);
+    }
+
+    // The lines of the marks go into the store. Whoever asks for breakpoints does not have to wait for the pause.
+    function writeBreakpoints() {
+        const desk = breakpointDesks.get(state);
+        if (!desk || !desk.waiting.size) return;
+        const tabs = [...desk.waiting].filter(tab => state.openTabs.includes(tab));
+        clearTimeout(desk.timer);
+        desk.waiting.clear();
+        const changed = new Map();
+        tabs.forEach(tab => {
+            const items = debugStore().files[tab.path] || [];
+            const next = breakpointEditor(tab) ? followBreakpointMarks(tab, items) : findBreakpointLines(tab, items);
+            if (next !== items) changed.set(tab.path, next);
+        });
+        if (!changed.size) return;
+        changeDebugStore(store => { changed.forEach((items, path) => { store.files[path] = items; }); });
+        const stored = debugStore().files;
+        changed.forEach((_items, path) => (stored[path] || []).forEach(({ id }) => desk.known.delete(id)));
+    }
+
+    function followBreakpointMarks(tab, items) {
+        const { known } = breakpointDesk();
+        const record = breakpointTab(tab);
+        const editorState = breakpointEditor(tab);
+        const { doc } = editorState;
+        const next = BREAKPOINTS.followed(items, {
+            marks: editorMarks(editorState, 'breakpoint'), gone: record.gone, astray: record.astray, known: id => known.get(id) || null, textOf: line => doc.line(line).text
+        });
+        // One whose line was joined with that of another one: its mark is still there.
+        const kept = new Set(next.map(({ id }) => id));
+        items.filter(({ id }) => !kept.has(id) && !known.has(id)).forEach(item => known.set(item.id, item));
+        record.gone.clear();
+        return next;
+    }
+
+    // The text field that stands in for the editor has no marks. As long as no line comes or goes, a line is the same one.
+    function findBreakpointLines(tab, items) {
+        const record = breakpointTab(tab);
+        const rows = String(tab.content).split('\n');
+        const isSame = record.lines === rows.length;
+        record.lines = rows.length;
+        const places = isSame ? new Map() : BREAKPOINTS.reanchor(items, { lines: rows.length, textOf: line => rows[line - 1] });
+        const next = items.map(item => {
+            const { line, found } = places.get(item.id) || { line: item.line, found: true };
+            const text = found && line <= rows.length ? BREAKPOINTS.lineText(rows[line - 1]) : item.text;
+            return line === item.line && text === item.text ? item : { ...item, line, text };
+        });
+        return next.every((item, i) => item === items[i]) ? items : next.sort((a, b) => a.line - b.line);
+    }
+
+    /* ---- What is true of it now ---- */
+
+    const breakpointCans = new Map(); // adapter -> what the last program could do
+
+    function breakpointAbilities(adapter) { return breakpointCans.get(adapter) || DAP_ADAPTERS.canDo(adapter); }
+
+    on('debug-state', ({ program, change }) => { if (program && change === 'state' && ['running', 'paused'].includes(program.state)) breakpointCans.set(program.adapter, program.can); });
+
+    function breakpointStanding(path, item) {
+        const { muted } = debugStore();
+        const programs = activeDebugPrograms().map(program => {
+            const fits = !path || BREAKPOINT_FILES[program.adapter].test(path);
+            return { fits, sent: !path ? 1 : fits ? debugLineAtStart(path, item.line, program) : 0, mark: program.breakpoint(item.id), can: program.can, program };
+        });
+        const standing = BREAKPOINTS.standingOf(item, { muted, programs, ...(path ? breakpointFileState(path, item) : null) });
+        if (!standing.line || !path) return { ...standing, line: 0 };
+        // The debugger speaks of the text that it has.
+        const { program } = programs.find(({ fits, mark }) => fits && mark && mark.line === standing.line);
+        const line = debugLineOnScreen(path, standing.line, program);
+        return { ...standing, line: line === item.line ? 0 : line };
+    }
+
+    // text: the count itself where it fits into the sign.
+    function breakpointSign(item, look) {
+        const form = BREAKPOINTS.formOf(item);
+        const count = form === 'count' ? /\d+/.exec(item.hit) : null;
+        return { kind: [form, { on: '', waiting: '' }[look] ?? look].filter(Boolean).join(' '), text: count ? (count[0].length < 3 ? count[0] : '#') : undefined };
+    }
+
+    // The parts of what it does, each with its name.
+    function breakpointFacts({ condition, hit, log }) {
+        return [
+            condition && tr('codeStudio.breakpointIf', 'Condition: {{text}}', { text: condition }), hit && tr('codeStudio.breakpointHits', 'Count: {{text}}', { text: hit }),
+            log && tr('codeStudio.breakpointLogs', 'Log text: {{text}}', { text: log })
+        ].filter(Boolean);
+    }
+
+    const breakpointKind = item => (item.log ? tr('codeStudio.logpoint', 'Log point') : tr('codeStudio.breakpoint', 'Breakpoint'));
+
+    // For the pointer: the number stands beside it.
+    function breakpointTitle(item, reason, detail) { return [breakpointKind(item), ...breakpointFacts(item), reason && runText(reason), detail].filter(Boolean).join('\n'); }
+
+    function breakpointWords(item, reason) {
+        const place = item.name ? tr('codeStudio.breakpointOfFunction', 'function {{name}}', { name: item.name }) : tr('codeStudio.breakpointLine', 'line {{line}}', { line: item.line });
+        return [breakpointKind(item), place, ...breakpointFacts(item), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
+    }
+
+    /* ---- What the debugger gets ---- */
+
+    function adapterBreakpoints(adapter, program = null) {
+        writeBreakpoints(); // Somebody may have typed a moment ago.
         const { files, functions, exceptions, muted } = debugStore();
         const wanted = items => (muted ? [] : items.filter(item => item.enabled));
-        const lines = Object.entries(files).filter(([path]) => BREAKPOINT_FILES[adapter].test(path)).map(([path, items]) => ({
-            path, breakpoints: wanted(items).map(({ id, line, condition, hit, log }) => ({ id, line, condition, hitCondition: hit, logMessage: log }))
-        }));
+        const once = breakpointOnce(program);
+        const paths = Object.keys(files).filter(path => BREAKPOINT_FILES[adapter].test(path));
+        if (once && !paths.includes(once.path)) paths.push(once.path);
+        const lines = paths.map(path => {
+            const items = wanted(breakpointsOf(path));
+            const own = once && once.path === path ? [...items.filter(item => item.line !== once.line), { id: once.id, line: once.line, condition: '', hit: '', log: '' }] : items;
+            return { path, breakpoints: breakpointsAtStart(path, own, program).map(({ id, line, condition, hit, log }) => ({ id, line, condition, hitCondition: hit, logMessage: log })) };
+        });
         return {
             files: lines, functions: wanted(functions).map(({ id, name, condition, hit }) => ({ id, name, condition, hitCondition: hit })), exceptions: exceptions[adapter] || null
         };
     }
 
-    const inCodeEditor = place => place.editor && !place.typing && isSourceTab(activeTab());
+    // Lines that the program does not have are left out: on the same number stands something else there.
+    function breakpointsAtStart(path, items, program) {
+        const taken = new Set();
+        return items.map(item => ({ ...item, line: program ? debugLineAtStart(path, item.line, program) : breakpointLineOnDisk(path, item.line) })).filter(({ line }) => line > 0 && !taken.has(line) && !!taken.add(line)).sort((a, b) => a.line - b.line);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-texts.js */
+    // While a program is debugged there are two texts: the one that it has started with, and the one on the screen. The debugger
+    // only knows lines of the first. Everybody who shows one of its lines, or tells it one, asks here and nowhere else:
+    //   debugLineOnScreen(path, line, program) -> line    where a line of the program stands in the text on the screen
+    //   debugLineAtStart(path, line, program) -> line     the way back
+    //                         Both answer 0 when the other text does not have the line: it was deleted, or it is new. Then
+    //                         nothing is drawn, and nothing is told. Without a program they mean the one with the controls
+    //   debugTextState(path, program)     'same' as it was at the start; 'changed', then the lines are known all the same; or
+    //                         'unknown': nobody has seen the text of the start, because the file was opened later and something
+    //                         has written it before. Then both give back the line they get, and it may be another one
+    //   breakpointLineOnDisk(path, line)  a line on the screen in the text that is saved, for a program that starts now
+    // A program gets a new text at every start. It is that of the disk: a tab may have more that is not saved. The edits since then
+    // are kept as ChangeSets, so a line is followed and not guessed.
+
+    const DEBUG_STRIP_MS = 300;
+
+    // program -> { files: path -> { base, now, tab, changes, queue, map }, written: [path] or null for any }
+    // base: the text of the start. changes, and then queue, lead from there to now, the text of tab. now is null when nobody has
+    // seen what led there: then the two texts are compared. map has what follows for the lines.
+    const debugTexts = new WeakMap();
+
+    on('debug-state', ({ program, change }) => {
+        if (program && change === 'state' && program.state === 'preparing') debugTexts.delete(program); // It starts again.
+        if (program && change === 'state' && program.state === 'connecting') {
+            const files = state.openTabs.filter(tab => isSourceTab(tab) && !tab.problem).map(tab => [tab.path, debugTextOfTab(tab)]).filter(([, file]) => file);
+            debugTexts.set(program, { files: new Map([...breakpointDiskDocs().map(([path, doc]) => [path, debugTextFrom(doc)]), ...files]), written: [] });
+        }
+        if (['state', 'end'].includes(change)) drawDebugStripsSoon();
+    });
+
+    const debugTextFrom = (base, more) => ({ base, now: base, tab: null, changes: state.cmModule.ChangeSet.empty(base.length), queue: [], map: null, ...more });
+
+    // null when there is no text that a debugger could have.
+    function debugTextOfTab(tab) {
+        const base = debugSavedDoc(tab);
+        return base && debugTextFrom(base, { tab, now: tab.modified ? null : base });
+    }
+
+    function debugSavedDoc(tab) {
+        const cm = state.cmModule;
+        if (!cm || !tab.modified) return tabDoc(tab);
+        return typeof tab.saved === 'string' ? cm.Text.of(tab.saved.split('\n')) : tab.saved;
+    }
+
+    /* ---- Following ---- */
+
+    const debugTextsNow = () => debugPrograms().map(program => debugTexts.get(program)).filter(Boolean);
+
+    on('file-change', ({ tab, changes }) => {
+        const texts = debugTextsNow();
+        if (!texts.length) return;
+        texts.forEach(({ files }) => {
+            const file = files.get(tab.path);
+            if (!file) return;
+            const isNext = changes && file.tab === tab && !!file.now;
+            if (isNext) file.queue.push(changes);
+            Object.assign(file, { now: isNext ? tabDoc(tab) : null, tab });
+            if (file.queue.length > 200) joinDebugChanges(file);
+        });
+        drawDebugStripsSoon();
+    });
+
+    // A file that is opened while the program runs has the text of the start, unless something has written it since then.
+    on('editor-mount', ({ tab }) => {
+        debugTextsNow().forEach(({ files, written }) => {
+            if (files.has(tab.path) || !written || written.some(path => FILE_MOVES.isWithin(tab.path, path))) return;
+            const file = debugTextOfTab(tab);
+            if (file) files.set(tab.path, file);
+        });
+        drawDebugStripsSoon();
+    });
+
+    on('files-changed', ({ paths }) => debugTextsNow().forEach(texts => { texts.written = paths && texts.written ? [...texts.written, ...paths] : null; }));
+
+    function joinDebugChanges(file) {
+        file.changes = file.queue.reduce((all, changes) => all.compose(changes), file.changes);
+        file.queue = [];
+        file.map = null;
+    }
+
+    // What has happened to the lines since the start, null when nobody knows.
+    function debugLinesOf(path, program) {
+        const texts = program && debugTexts.get(program);
+        const file = texts && texts.files.get(path);
+        if (!file) return null;
+        const tab = state.openTabs.find(other => isSourceTab(other) && !other.problem && other.path === path);
+        const doc = (tab ? tabDoc(tab) : breakpointDiskDoc(path)) || file.now || file.base;
+        const { ChangeSet } = state.cmModule;
+        if (!file.now || (file.now !== doc && !file.now.eq(doc))) {
+            Object.assign(file, { changes: ChangeSet.of(file.base === doc ? [] : docChanges(file.base, doc), file.base.length), queue: [], map: null });
+        } else if (file.queue.length) joinDebugChanges(file);
+        Object.assign(file, { now: doc, tab: tab || null });
+        if (!file.map) {
+            // Taking everything back makes it the same text again, whatever the edits were.
+            const isSame = file.base === doc || file.base.eq(doc);
+            if (isSame) file.changes = ChangeSet.empty(doc.length);
+            file.map = { isSame, base: file.base, doc, there: isSame ? [] : MARKS.lineSteps(file.changes, file.base), back: isSame ? [] : MARKS.lineSteps(file.changes.invert(file.base), doc) };
+        }
+        return file.map;
+    }
+
+    // 0 for a line that is not there any more. One that was taken out where another one was written looks like an edited line:
+    // the text decides.
+    function debugLineAfter(steps, line, from, to) {
+        const [mark] = MARKS.moveMarks([{ line, toLine: line }], steps).marks;
+        if (!mark || line > from.lines) return 0;
+        const textOf = (doc, number) => BREAKPOINTS.lineText(doc.line(number).text);
+        return !mark.edited || BREAKPOINTS.isSameLine(textOf(from, line), textOf(to, mark.line)) ? mark.line : 0;
+    }
+
+    /* ---- Asking ---- */
+
+    function debugLineOnScreen(path, line, program = debugProgram()) {
+        const lines = debugLinesOf(path, program);
+        return lines && !lines.isSame ? debugLineAfter(lines.there, line, lines.base, lines.doc) : line;
+    }
+
+    function debugLineAtStart(path, line, program = debugProgram()) {
+        if (program && !debugTexts.has(program)) return breakpointLineOnDisk(path, line); // It is only being prepared.
+        const lines = debugLinesOf(path, program);
+        return lines && !lines.isSame ? debugLineAfter(lines.back, line, lines.doc, lines.base) : line;
+    }
+
+    function debugTextState(path, program = debugProgram()) {
+        const lines = debugLinesOf(path, program);
+        if (lines) return lines.isSame ? 'same' : 'changed';
+        const texts = program && debugTexts.get(program);
+        const isOpen = state.openTabs.some(tab => isSourceTab(tab) && !tab.problem && tab.path === path);
+        return texts && (isOpen || !texts.written || texts.written.some(other => FILE_MOVES.isWithin(path, other))) ? 'unknown' : 'same';
+    }
+
+    function breakpointLineOnDisk(path, line) {
+        const tab = state.openTabs.find(other => isSourceTab(other) && !other.problem && other.path === path);
+        const doc = tab && tab.modified ? tabDoc(tab) : null;
+        const saved = doc && debugSavedDoc(tab);
+        if (!saved) return line;
+        const known = tab.savedLines;
+        if (!known || known.doc !== doc || known.saved !== tab.saved) {
+            tab.savedLines = { doc, saved: tab.saved, steps: MARKS.lineSteps(state.cmModule.ChangeSet.of(docChanges(doc, saved), doc.length), doc) };
+        }
+        return debugLineAfter(tab.savedLines.steps, line, doc, saved);
+    }
+
+    /* ---- The strip above a text that is not the one of the program ---- */
+
+    function drawDebugStripsSoon() {
+        const desk = breakpointDesk();
+        clearTimeout(desk.strips);
+        desk.strips = setTimeout(bind(drawDebugStrips), DEBUG_STRIP_MS);
+    }
+
+    // Which program has another text of this file. The one with the controls comes first.
+    function debugStripOf(tab) {
+        const first = debugProgram();
+        const programs = activeDebugPrograms().filter(program => BREAKPOINT_FILES[program.adapter].test(tab.path) && debugTexts.has(program));
+        const program = [first, ...programs].find(own => programs.includes(own) && debugTextState(tab.path, own) !== 'same');
+        return program ? { program, state: debugTextState(tab.path, program) } : null;
+    }
+
+    function drawDebugStrips() {
+        state.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab)).forEach(tab => {
+            const views = editorViewsOf(tab);
+            const strip = views.length ? debugStripOf(tab) : null;
+            views.forEach(view => drawDebugStrip(view, strip));
+        });
+    }
+
+    function drawDebugStrip(view, strip) {
+        const host = view.dom.parentElement;
+        if (!host) return;
+        const old = host.querySelector(':scope > .cs-debug-strip');
+        if (!strip) {
+            if (old) keepDebugTextInPlace(view, () => old.remove());
+            return;
+        }
+        const { program, state: now } = strip;
+        const look = `${program.id} ${now} ${program.can.restart} ${canWrite()}`;
+        if (old && old.dataset.look === look) return;
+        const text = now === 'changed' ? tr('codeStudio.debugTextChanged', 'Changed since the start. The debugger runs with the old version.')
+            : tr('codeStudio.debugTextUnknown', 'This file was changed since the start. The lines may have moved.');
+        const element = document.createElement('div');
+        element.className = 'cs-debug-strip';
+        element.dataset.look = look;
+        element.dataset.state = now;
+        element.innerHTML = `<span role="status">${csIcon('info', 14)}<span></span></span>`;
+        element.querySelector('[role="status"] > span').textContent = text;
+        const button = studioButton('cs-btn is-small', () => restartWithNewText(program, button));
+        button.innerHTML = `${csIcon('restart', 14)}<span></span>`;
+        button.lastChild.textContent = tr('codeStudio.debugTextRestart', 'Restart');
+        button.disabled = !program.can.restart || !canWrite();
+        element.append(button);
+        const focused = old && old.contains(document.activeElement);
+        if (old) old.replaceWith(element);
+        else keepDebugTextInPlace(view, () => host.insertBefore(element, view.dom));
+        if (focused) button.focus({ preventScroll: true });
+    }
+
+    // Whoever presses this wants to debug what is on the screen, so every text that has such a strip is saved before. What cannot
+    // be saved says why in its tab, and the program goes on with the old text.
+    async function restartWithNewText(program, button) {
+        const instance = state;
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && !tab.problem && BREAKPOINT_FILES[program.adapter].test(tab.path) && debugTextState(tab.path, program) !== 'same');
+        button.disabled = true;
+        for (const tab of tabs) {
+            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) {
+                button.disabled = false;
+                return;
+            }
+        }
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            if (!activeDebugPrograms().includes(program)) return; // It has ended by itself.
+            chooseDebugProgram(program.id);
+            runCommand('debug-start');
+        });
+    }
+
+    // The strip takes room above the text. What somebody is reading stays where it is, unless it is the very top.
+    function keepDebugTextInPlace(view, change) {
+        const { scrollDOM } = view;
+        const { scrollTop } = scrollDOM;
+        const before = view.dom.getBoundingClientRect().top;
+        change();
+        if (scrollTop > 0) scrollDOM.scrollTop = scrollTop + view.dom.getBoundingClientRect().top - before;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-files.js */
+    // Breakpoints in files that no editor shows. Nobody follows their lines, so they are looked for again by their text. A file
+    // is only read when it matters: a program starts, or the list of the breakpoints is on the screen.
+    //   breakpointsAreReady(adapter) -> null | promise     for debug-program.js, before a start: null when nothing has to be
+    //                                                      read. It always resolves, after three seconds at the latest
+    //   lookForBreakpointFiles()                           for the list
+    //   breakpointText(path) -> { lines, textOf } | null   the text of a file as far as the page has it
+    //   breakpointDiskDoc(path), breakpointDiskDocs()      the documents of those that were read here and are not open
+    //   breakpointFileState(path, item) -> { missing, beyond }
+    //   breakpointPathMoved(workspaceId, from, to)         a file or folder has another path; '' when the user has deleted it
+    // A file that is gone for another reason keeps its breakpoints: another branch may have it again.
+
+    const BREAKPOINT_READS = 4;            // at the same time
+    const BREAKPOINT_READ_MS = 3000;
+
+    // workspace -> { files: path -> { doc, fresh, missing }, reading: path -> promise, taken: { path: [breakpoint] } }. All windows
+    // on the workspace share it. taken: what went with a deleted file, for when the deletion is taken back.
+    const breakpointBooks = new Map();
+
+    function breakpointBook(id = state.workspaceId) {
+        if (!breakpointBooks.has(id)) breakpointBooks.set(id, { files: new Map(), reading: new Map(), taken: {} });
+        return breakpointBooks.get(id);
+    }
+
+    const breakpointFileIsHere = path => path.startsWith(WORKSPACE_ROOT + '/');
+    const breakpointTabOf = path => state.openTabs.find(tab => tab.path === path && tabTakesBreakpoints(tab)) || null;
+
+    function breakpointTabDoc(tab) {
+        if (tab.problem) return null;
+        return isSourceTab(tab) ? tabDoc(tab) : (breakpointEditor(tab) || {}).doc || null;
+    }
+
+    function breakpointText(path) {
+        const tab = breakpointTabOf(path);
+        const doc = tab ? breakpointTabDoc(tab) : breakpointDiskDoc(path);
+        if (doc) return { lines: doc.lines, textOf: line => doc.line(line).text };
+        if (!tab || tab.problem || !isSourceTab(tab)) return null;
+        const rows = String(tab.content).split('\n');
+        return { lines: rows.length, textOf: line => rows[line - 1] };
+    }
+
+    function breakpointDiskDoc(path) {
+        const file = breakpointBook().files.get(path);
+        return file && file.fresh && file.doc || null;
+    }
+
+    // id -> line in the file as it was read, as far as the store has another one from an editor with a text of its own.
+    function breakpointLinesOnDisk(path, items) {
+        const doc = breakpointDiskDoc(path);
+        const textOf = line => doc.line(line).text;
+        if (!doc || items.every(({ line, text }) => line > doc.lines || !text || BREAKPOINTS.lineText(textOf(line)) === text)) return new Map();
+        return new Map([...BREAKPOINTS.reanchor(items, { lines: doc.lines, textOf })].map(([id, { line }]) => [id, line]));
+    }
+
+    function breakpointDiskDocs() { return [...breakpointBook().files].filter(([path, { fresh, doc }]) => fresh && doc && !breakpointTabOf(path)).map(([path, { doc }]) => [path, doc]); }
+
+    function breakpointFileState(path, item) {
+        const tab = breakpointTabOf(path);
+        const file = breakpointBook().files.get(path);
+        const missing = tab ? (!!tab.conflict && tab.conflict.kind === 'deleted') || (!!tab.problem && tab.problem.kind === 'gone') : !!file && file.missing;
+        const doc = tab ? breakpointTabDoc(tab) : breakpointDiskDoc(path);
+        return { missing, beyond: !missing && !!doc && item.line > doc.lines };
+    }
+
+    /* ---- Reading ---- */
+
+    function breakpointsAreReady(adapter) {
+        const { files, muted } = debugStore();
+        const paths = muted ? [] : unreadBreakpointFiles(Object.keys(files).filter(path => BREAKPOINT_FILES[adapter].test(path) && files[path].some(({ enabled }) => enabled)));
+        if (!paths.length) return null;
+        let timer = 0;
+        const late = new Promise(resolve => { timer = setTimeout(resolve, BREAKPOINT_READ_MS); });
+        return Promise.race([readBreakpointFiles(paths), late]).finally(() => clearTimeout(timer));
+    }
+
+    function lookForBreakpointFiles() {
+        const paths = unreadBreakpointFiles(Object.keys(debugStore().files));
+        if (paths.length) readBreakpointFiles(paths);
+    }
+
+    // The text of a library does not change, and one that is open is followed.
+    function unreadBreakpointFiles(paths) {
+        const { files } = breakpointBook();
+        return paths.filter(path => breakpointFileIsHere(path) && !breakpointTabOf(path) && !(files.has(path) && files.get(path).fresh));
+    }
+
+    async function readBreakpointFiles(paths) {
+        const target = state;
+        const { reading } = breakpointBook();
+        const here = sameWorkspace(target);
+        const waiting = [...paths];
+        const next = async () => {
+            while (waiting.length && here()) {
+                const path = waiting.shift();
+                if (!reading.has(path)) reading.set(path, runWithInstance(target, () => readBreakpointFile(target, path)).finally(() => reading.delete(path)));
+                await reading.get(path);
+            }
+        };
+        await Promise.all(Array.from({ length: BREAKPOINT_READS }, next));
+    }
+
+    async function readBreakpointFile(target, path) {
+        const { workspaceId } = target;
+        const file = { doc: null, fresh: true, missing: false };
+        const { files } = breakpointBook(workspaceId);
+        const here = sameWorkspace(target);
+        files.set(path, file); // What changes on the disk from now on makes it old again.
+        const read = await readTabFile(target, path, true);
+        if (!here() || !read || files.get(path) !== file) return;
+        runWithInstance(target, () => {
+            const cm = state.cmModule;
+            file.missing = !!read.gone;
+            if (read.file && typeof read.file.content === 'string' && cm) file.doc = cm.Text.of(DOC.splitDiskText(read.file.content).text.split('\n'));
+            const before = JSON.stringify(debugStore().files[path]);
+            if (file.doc && !breakpointTabOf(path)) findBreakpointsAgain(path, file.doc);
+            if (file.missing && JSON.stringify(debugStore().files[path]) === before) tellDebugStore(id => id === workspaceId);
+        });
+    }
+
+    function findBreakpointsAgain(path, doc) {
+        changeDebugStore(store => {
+            const places = BREAKPOINTS.reanchor(store.files[path] || [], { lines: doc.lines, textOf: line => doc.line(line).text });
+            (store.files[path] || []).forEach(item => {
+                const { line, found } = places.get(item.id);
+                item.line = line;
+                if (found && line <= doc.lines) item.text = BREAKPOINTS.lineText(doc.line(line).text);
+            });
+        });
+    }
+
+    /* ---- What happens to files ---- */
+
+    on('editor-mount', ({ tab }) => { breakpointBook().files.delete(tab.path); });
+
+    // An event for every window on the workspace, and all of them say the same.
+    on('files-changed', ({ paths, gone }) => {
+        const { workspaceId } = state;
+        const book = breakpointBook();
+        const inside = (path, folders) => folders.some(folder => FILE_MOVES.isWithin(path, folder));
+        let isNews = false;
+        book.files.forEach((file, path) => { if (!paths || inside(path, paths)) file.fresh = false; });
+        if (!paths) return;
+        Object.keys(debugStore().files).filter(path => inside(path, paths) && !breakpointTabOf(path)).forEach(path => {
+            const missing = inside(path, gone);
+            const file = book.files.get(path);
+            if (!file && !missing) return;
+            isNews = isNews || missing !== (!!file && file.missing);
+            book.files.set(path, { doc: null, fresh: missing, missing });
+        });
+        const back = Object.keys(book.taken).filter(path => inside(path, paths) && !inside(path, gone));
+        if (back.length) {
+            const items = back.map(path => [path, book.taken[path]]);
+            back.forEach(path => { delete book.taken[path]; });
+            changeDebugStore(store => items.forEach(([path, own]) => { store.files[path] = store.files[path] || own; }));
+        } else if (isNews) tellDebugStore(id => id === workspaceId);
+    });
+
+    function breakpointPathMoved(workspaceId, from, to = '') {
+        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, writeBreakpoints));
+        const book = breakpointBook(workspaceId);
+        const isInside = path => FILE_MOVES.isWithin(path, from);
+        changeDebugStore(store => {
+            if (to) {
+                store.files = BREAKPOINTS.moveFiles(store.files, path => (isInside(path) ? FILE_MOVES.movedPath(path, from, to) : path));
+                return;
+            }
+            const { files, taken } = BREAKPOINTS.takeFiles(store.files, isInside);
+            store.files = files;
+            Object.assign(book.taken, taken);
+        }, workspaceId);
+        [...book.files.keys()].filter(isInside).forEach(path => book.files.delete(path));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-actions.js */
+    // What the user does with a breakpoint, beside the line and with the keys. It works in a read-only desktop too: nothing of
+    // it is in the project.
+    //   breakpointAt(path, line) -> breakpoint | null     the one whose sign stands on this line now
+    //   setBreakpoint(path, line, more) -> bool           sets one, or gives the one on this line other values
+    //   changeBreakpoint(path, id, more) -> bool
+    //   toggleBreakpoint(path, line) -> 'set' | 'removed' | ''
+    //   removeBreakpoints([{ path, id }], text)           path '' for one of a function. One with a condition, a count or a log
+    //                                                     text can be brought back in the status bar for eight seconds; text
+    //                                                     null leaves that to the caller: restoreBreakpoints(what it returned)
+    //   breakpointMenu(path, line, id)                    the items for a line. id: the one it is about, '' for none
+    //   breakpointLineItems(tab, line)                    the same behind the items of another sign
+    //   runToLine(path, line)                             goes on and stops there once
+    //   breakpointOnce(program) -> { id, path, line } | null     the line it is running to
+
+    function breakpointAt(path, line) {
+        const items = breakpointsOf(path);
+        const own = items.find(item => item.line === line);
+        if (own) return own;
+        const tab = state.openTabs.find(other => other.path === path && tabTakesBreakpoints(other));
+        const moved = tab ? MARKS.marksAt(editorMarks(breakpointEditor(tab), 'breakpoint-moved'), line)[0] : null;
+        return moved ? items.find(item => item.id === moved.id) || null : null;
+    }
+
+    // Says why it did not work, and once in a window that nothing is kept.
+    function sayBreakpointProblem(problem) {
+        const desk = breakpointDesk();
+        if (problem === 'breakpoints') showNotice({ text: tr('codeStudio.breakpointTooMany', 'There are 500 breakpoints already'), detail: tr('codeStudio.breakpointTooManyWhy', 'Remove some that you do not need any more.'), tone: 'warning' });
+        else if (problem === 'text') showNotice({ text: tr('codeStudio.breakpointTooLong', 'That is too long. A condition or a log text can have 2,048 characters.'), tone: 'warning' });
+        else if (problem === 'storage' && !desk.unkept) {
+            desk.unkept = true;
+            showNotice({ text: tr('codeStudio.breakpointNotKept', 'Your browser cannot store the breakpoints'), detail: tr('codeStudio.breakpointNotKeptWhy', 'They work until you close this page.'), tone: 'warning' });
+        }
+        return !problem || problem === 'storage';
+    }
+
+    function setBreakpoint(path, line, more = {}) {
+        const own = breakpointAt(path, line);
+        if (own) return changeBreakpoint(path, own.id, more);
+        const text = breakpointText(path);
+        const fresh = { id: newDebugId(), line, text: text && line <= text.lines ? BREAKPOINTS.lineText(text.textOf(line)) : '', enabled: true, condition: '', hit: '', log: '', once: false, ...more };
+        return sayBreakpointProblem(changeDebugStore(store => { store.files[path] = [...(store.files[path] || []), fresh]; }));
+    }
+
+    function changeBreakpoint(path, id, more) {
+        writeBreakpoints();
+        return sayBreakpointProblem(changeDebugStore(store => { Object.assign((path ? store.files[path] || [] : store.functions).find(item => item.id === id) || {}, more); }));
+    }
+
+    function toggleBreakpoint(path, line) {
+        const own = breakpointAt(path, line);
+        if (own) removeBreakpoints([{ path, id: own.id }]);
+        return own ? 'removed' : setBreakpoint(path, line) ? 'set' : '';
+    }
+
+    /* ---- Taking away, and back ---- */
+
+    function removeBreakpoints(places, text = '') {
+        writeBreakpoints();
+        const { known } = breakpointDesk();
+        const { files, functions } = debugStore();
+        const removed = places.map(({ path, id }) => ({ path, item: (path ? files[path] || [] : functions).find(item => item.id === id) })).filter(({ item }) => item);
+        // With it goes one whose line was joined with this one: nobody can see that it is there.
+        state.openTabs.filter(tabTakesBreakpoints).forEach(tab => {
+            const lines = new Set(removed.filter(({ path }) => path === tab.path).map(({ item }) => item.line));
+            if (lines.size) editorMarks(breakpointEditor(tab), 'breakpoint').filter(({ line }) => lines.has(line)).forEach(({ id }) => known.delete(id));
+        });
+        const ids = new Set(removed.map(({ item }) => item.id));
+        const left = items => items.filter(({ id }) => !ids.has(id));
+        sayBreakpointProblem(changeDebugStore(store => {
+            removed.filter(({ path }) => path).forEach(({ path }) => { store.files[path] = left(store.files[path] || []); });
+            store.functions = left(store.functions);
+        }));
+        const [special] = removed.filter(({ item }) => item.condition || item.hit || item.log);
+        if (special && text !== null) offerBreakpointUndo(text || breakpointRemovedText(special.item), removed);
+        return removed;
+    }
+
+    function breakpointRemovedText(item) {
+        switch (BREAKPOINTS.formOf(item)) {
+            case 'log': return tr('codeStudio.logpointRemoved', 'Log point removed');
+            case 'condition': return tr('codeStudio.breakpointConditionRemoved', 'Breakpoint with a condition removed');
+            default: return tr('codeStudio.breakpointCountRemoved', 'Breakpoint with a count removed');
+        }
+    }
+
+    // saved: [{ path, item }] as they were. Lines may have moved since then.
+    function restoreBreakpoints(saved) {
+        writeBreakpoints();
+        const paths = [...new Set(saved.map(({ path }) => path).filter(Boolean))];
+        const lines = new Map(paths.flatMap(path => {
+            const text = breakpointText(path);
+            return text ? [...BREAKPOINTS.reanchor(saved.filter(entry => entry.path === path).map(({ item }) => item), text)] : [];
+        }));
+        sayBreakpointProblem(changeDebugStore(store => {
+            saved.forEach(({ path, item }) => {
+                const line = (lines.get(item.id) || item).line;
+                const others = (path ? store.files[path] || [] : store.functions).filter(other => other.id !== item.id && (!path || other.line !== line));
+                const own = path ? { ...item, line } : item;
+                if (path) store.files[path] = [...others, own];
+                else store.functions = [...others, own];
+            });
+        }));
+    }
+
+    function offerBreakpointUndo(text, saved) {
+        const desk = breakpointDesk();
+        const end = () => {
+            clearTimeout(desk.undo && desk.undo.timer);
+            desk.undo = null;
+            renderStatus();
+        };
+        if (desk.undo) end();
+        desk.undo = { text, timer: setTimeout(bind(end), BREAKPOINT_UNDO_MS), run: () => { end(); restoreBreakpoints(saved); } };
+        renderStatus();
+        sayInStudio(text);
+    }
+
+    registerStatusItem({
+        id: 'breakpoint-removed', side: 'left', order: 37,
+        render: () => (breakpointDesk().undo ? { icon: 'breakpoints-clear', text: breakpointDesk().undo.text, title: breakpointDesk().undo.text } : null)
+    });
+    registerStatusItem({
+        id: 'breakpoint-undo', side: 'left', order: 38,
+        render: () => (breakpointDesk().undo ? { icon: 'undo', text: tr('codeStudio.undo', 'Undo'), title: breakpointDesk().undo.text, className: 'cs-status-undo', run: () => breakpointDesk().undo.run() } : null)
+    });
+
+    /* ---- Beside the line ---- */
+
+    function breakpointMenu(path, line, id = '') {
+        const item = id ? breakpointsOf(path).find(other => other.id === id) : null;
+        const wait = debugWaitText();
+        const cursor = { label: tr('codeStudio.debugToHere', 'Run to here'), icon: 'run-to-cursor', disabled: !!wait, reason: wait, run: () => runToLine(path, line) };
+        if (!item) return [
+            { label: tr('codeStudio.breakpoint', 'Breakpoint'), icon: 'breakpoint', shortcut: shortcutText('F9'), run: () => { setBreakpoint(path, line); } },
+            { label: tr('codeStudio.breakpointWith', 'With a condition…'), icon: 'breakpoint-condition', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, line, 'condition') },
+            { label: tr('codeStudio.logpointNew', 'Log point…'), icon: 'logpoint', run: () => editBreakpoint(path, line, 'log') },
+            { type: 'separator' }, cursor
+        ];
+        const { look, reason } = breakpointStanding(path, item);
+        return [
+            ...(look === 'idle' && reason ? [{ header: runText(reason) }] : []),
+            { label: tr('codeStudio.breakpointChange', 'Edit…'), icon: 'edit', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, item.line, '') },
+            breakpointSwitchItem(path, item),
+            { label: tr('codeStudio.breakpointRemove', 'Remove'), icon: 'trash', shortcut: shortcutText('F9'), run: () => { removeBreakpoints([{ path, id }]); } },
+            { type: 'separator' }, cursor
+        ];
+    }
+
+    function breakpointSwitchItem(path, { id, enabled }) {
+        return { label: enabled ? tr('codeStudio.breakpointOff', 'Switch off') : tr('codeStudio.breakpointOn', 'Switch on'), icon: enabled ? 'breakpoint-off' : 'breakpoint', run: () => { changeBreakpoint(path, id, { enabled: !enabled }); } };
+    }
+
+    function breakpointLineItems(tab, line) {
+        if (!tabTakesBreakpoints(tab)) return [];
+        const [first] = breakpointMenu(tab.path, line);
+        return [{ type: 'separator' }, first];
+    }
+
+    const breakpointSignParts = ({ elsewhere, kind, text, title }) => (elsewhere ? null : { tone: 'breakpoint', kind, text, title });
+    const pressBreakpointSign = ({ tab, line, mark }) => { if (mark) removeBreakpoints([{ path: tab.path, id: mark.id }]); else toggleBreakpoint(tab.path, line); };
+    const breakpointSignMenu = ({ tab, line, mark, event }) => openMenu(event, () => breakpointMenu(tab.path, line, mark ? mark.id : ''));
+
+    registerGutterSign('breakpoint', {
+        lane: 'signs', order: 10, sign: breakpointSignParts, press: pressBreakpointSign, menu: breakpointSignMenu,
+        offer: tab => (tabTakesBreakpoints(tab) ? tr('codeStudio.breakpointSet', 'Set a breakpoint') : '')
+    });
+    registerGutterSign('breakpoint-moved', { lane: 'signs', order: 11, sign: breakpointSignParts, press: pressBreakpointSign, menu: breakpointSignMenu });
+
+    // The sign of a breakpoint covers the dot of a problem in the same line: the number gets its colour instead.
+    const breakpointProblems = new WeakMap(); // marks of the problems -> line -> the worst tone
+
+    function breakpointProblemLines(editorState) {
+        const problems = editorMarks(editorState, 'problem');
+        const lines = ['breakpoint', 'breakpoint-moved'].flatMap(source => editorMarks(editorState, source)).filter(({ elsewhere }) => !elsewhere).map(({ line }) => line);
+        if (!problems.length || !lines.length) return [];
+        if (!breakpointProblems.has(problems)) {
+            const tones = new Map();
+            problems.forEach(({ line, tone }) => { if (tones.get(line) !== 'danger' && (tone === 'danger' || tones.get(line) !== 'warning')) tones.set(line, tone); });
+            breakpointProblems.set(problems, tones);
+        }
+        const tones = breakpointProblems.get(problems);
+        return [...new Set(lines)].filter(line => tones.has(line)).sort((a, b) => a - b).map(line => [line, tones.get(line)]);
+    }
+
+    registerEditorExtension('breakpoint-problems', {
+        order: 90,
+        create: (tab, cm) => {
+            if (!tabTakesBreakpoints(tab)) return [];
+            const beside = tone => new class extends cm.GutterMarker { elementClass = 'cs-line-' + tone; }();
+            const looks = Object.fromEntries(['danger', 'warning', 'info'].map(tone => [tone, beside(tone)]));
+            return cm.gutterLineClass.compute(['doc', editorMarkParts(cm).field], editorState => {
+                const lines = breakpointProblemLines(editorState).filter(([, tone]) => looks[tone]);
+                return lines.length ? cm.RangeSet.of(lines.map(([line, tone]) => looks[tone].range(editorState.doc.line(line).from))) : cm.RangeSet.empty;
+            });
+        }
+    });
+
+    /* ---- Running to a line ---- */
+
+    function breakpointOnce(program) {
+        const { once } = breakpointDesk();
+        return once && once.program === program ? once : null;
+    }
+
+    function runToLine(path, line) {
+        const program = debugProgram();
+        const wait = debugWaitText();
+        const sent = wait || !program ? 0 : debugLineAtStart(path, line, program);
+        const refuse = reason => flashStatus(tr('codeStudio.debugToHereNot', 'It cannot run to this line: {{reason}}', { reason }), 6000);
+        if (wait) return refuse(wait);
+        if (!BREAKPOINT_FILES[program.adapter].test(path)) return refuse(runText(BREAKPOINTS.REASONS.language));
+        if (!sent) return refuse(runText(BREAKPOINTS.REASONS.changed));
+        const own = breakpointsOf(path).find(item => item.line === line);
+        if (own && BREAKPOINTS.formOf(own) === 'plain' && breakpointStanding(path, own).look === 'on') return program.resume();
+        breakpointDesk().once = { program, id: newDebugId(), path, line };
+        program.sendBreakpoints();
+    }
+
+    // First the debugger has to say that it will stop there: otherwise the program would run on to its end.
+    on('debug-state', ({ program, change }) => {
+        const desk = breakpointDesk();
+        const once = program && breakpointOnce(program);
+        if (!once) return;
+        if (change === 'stop' || change === 'end') {
+            desk.once = null;
+            if (change === 'stop') program.sendBreakpoints();
+            return;
+        }
+        const mark = program.breakpoint(once.id);
+        if (change !== 'breakpoints' || once.runs || !mark || mark.state === 'waiting') return;
+        if (['active', 'not-loaded'].includes(mark.state)) {
+            once.runs = true;
+            program.resume();
+            return;
+        }
+        desk.once = null;
+        program.sendBreakpoints();
+        const { reason } = BREAKPOINTS.standingOf({ ...once, enabled: true }, { programs: [{ fits: true, sent: once.line, mark, can: program.can }] });
+        flashStatus(tr('codeStudio.debugToHereNot', 'It cannot run to this line: {{reason}}', { reason: runText(reason) }), 6000);
+    });
+
+    /* ---- Commands ---- */
+
+    // The keys belong to the code, also in the text field that stands in for the editor.
+    function breakpointKeyIsHere({ editor, typing }) {
+        const inCode = editor || (state.editorType === 'textarea' && !!document.activeElement.closest('[data-editor] textarea'));
+        return inCode && !typing && (isSourceTab(activeTab()) || !!(activeTab() || {}).takesBreakpoints);
+    }
+
+    // Why no breakpoint can be set in the file in front, or ''.
+    function breakpointTrouble() {
+        const tab = activeTab();
+        const hasCode = !!tab && (isSourceTab(tab) || !!tab.takesBreakpoints) && !tab.problem;
+        return !hasCode ? tr('codeStudio.noFileOpen', 'No file open') : tabTakesBreakpoints(tab) ? '' : tr('codeStudio.debugNoDebugger', 'There is no debugger for this file');
+    }
+
+    const breakpointIsPossible = () => !breakpointTrouble();
+    const breakpointAtCursor = run => run(activeTab().path, codeStudioCursor().line);
 
     registerStudioCommands('debug', [
         ['breakpoint-toggle', () => tr('codeStudio.breakpointToggle', 'Set or remove a breakpoint'), {
-            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => inCodeEditor(place), why: notAvailable, when: () => false, run: () => toggleBreakpoint(activeTab().path, codeStudioCursor().line)
+            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => breakpointKeyIsHere(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
+            run: () => breakpointAtCursor((path, line) => {
+                const did = toggleBreakpoint(path, line);
+                if (did && !breakpointDesk().undo) sayInStudio(did === 'set' ? tr('codeStudio.breakpointSetAt', 'Breakpoint set in line {{line}}', { line }) : tr('codeStudio.breakpointRemovedAt', 'Breakpoint in line {{line}} removed', { line }));
+            })
         }],
         ['breakpoint-edit', () => tr('codeStudio.breakpointEdit', 'Edit the breakpoint…'), {
-            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => inCodeEditor(place), why: notAvailable, when: () => false,
-            run: () => editBreakpoint(activeTab().path, codeStudioCursor().line, 'condition')
+            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => breakpointKeyIsHere(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
+            words: ['conditional breakpoint', 'hit count', 'bedingter haltepunkt', 'bedingung', 'anzahl'], run: () => breakpointAtCursor((path, line) => editBreakpoint(path, line, ''))
+        }],
+        ['breakpoint-log', () => tr('codeStudio.logpointHere', 'Log point in this line…'), {
+            icon: 'logpoint', needsFile: true, words: ['logpoint', 'tracepoint', 'print', 'logpunkt', 'ausgabe'], why: () => breakpointTrouble(), when: () => breakpointIsPossible(), run: () => breakpointAtCursor((path, line) => editBreakpoint(path, line, 'log'))
         }],
         ['debug-cursor', () => tr('codeStudio.debugToCursor', 'Run to the cursor'), {
-            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugHasKeys(), why: () => debugWaitText() || notAvailable(), when: () => false, run: () => runToLine(activeTab().path, codeStudioCursor().line)
+            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugHasKeys(), why: () => debugWaitText() || breakpointTrouble(), when: () => !debugWaitText() && breakpointIsPossible(),
+            run: () => breakpointAtCursor((path, line) => { runToLine(path, line); })
         }]
     ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoint-edit.js */
-    // The row below a line where a condition, a count or a log text is written. Package D2.
-    //   editBreakpoint(path, line, 'condition' | 'count' | 'log')
+    // The row below a line where the condition, the count and the log text of a breakpoint are written.
+    //   editBreakpoint(path, line, kind = '')     kind: 'condition' | 'count' | 'log', '' for what it has. Opens the file when it
+    //                                             has to. A line without a breakpoint gets one when the row is saved, not before
+    //   editBreakpointFunction(id, anchor)        the same for one of a function, beside an element
+    //   placeBreakpointRow(tab)                   after another editor has taken over the tab
+    // The row is no part of the text and belongs to its tab. It keeps what is typed in it while the debugger stops, while the
+    // file is read again and while other tabs are in front: there is one element, and the editor shows it wherever its line
+    // is. The text field that stands in for the editor has no rows, there it opens beside the caret.
 
-    function editBreakpoint() { sayNotAvailable(); }
+    const BREAKPOINT_FIELDS = { condition: 'condition', count: 'hit', log: 'log' };
+    const BREAKPOINT_TEXT = 2048; // as in debug-store-model.js
+    const BREAKPOINT_EXAMPLES = { go: 'sat.ID == "hubble"', python: 'sat.id == "hubble"', node: 'sat.id === "hubble"' };
+
+    function breakpointKindWords(kind) {
+        switch (kind) {
+            case 'condition': return {
+                name: tr('codeStudio.breakpointKindCondition', 'Condition'), hint: tr('codeStudio.breakpointHintCondition', 'Stops only when this is true.'),
+                cannot: tr('codeStudio.breakpointCannotCondition', 'This debugger cannot check conditions.')
+            };
+            case 'count': return {
+                name: tr('codeStudio.breakpointKindCount', 'Count'), example: tr('codeStudio.breakpointExampleCount', 'Which time? For example 5'),
+                hint: tr('codeStudio.breakpointHintCount', '5: only the 5th time. >8: from the 9th time on. %4: every 4th time.'),
+                cannot: tr('codeStudio.breakpointCannotCount', 'This debugger cannot count.')
+            };
+            default: return {
+                name: tr('codeStudio.breakpointKindLog', 'Log text'), example: tr('codeStudio.breakpointExampleLog', 'Text, values in {curly} brackets'),
+                hint: tr('codeStudio.breakpointHintLog', 'Writes the text to the debug console and does not stop.'),
+                cannot: tr('codeStudio.breakpointCannotLog', 'This debugger cannot write log texts.')
+            };
+        }
+    }
+
+    /* ---- Opening ---- */
+
+    async function editBreakpoint(path, line, kind = '') {
+        const target = state;
+        const here = sameWorkspace(target);
+        if (!activeTab() || activeTab().path !== path) await openSearchResult(path, line);
+        if (here()) runWithInstance(target, () => openBreakpointRow(activeTab(), line, kind));
+    }
+
+    function openBreakpointRow(tab, line, kind) {
+        if (!tab || !tabTakesBreakpoints(tab)) return;
+        const record = breakpointTab(tab);
+        const item = breakpointAt(tab.path, line);
+        const old = record.row;
+        if (old && item && old.id === item.id) {
+            chooseBreakpointKind(old, kind || old.kind);
+            focusBreakpointRow(old);
+            return;
+        }
+        const row = newBreakpointRow({ path: tab.path, tab, item, line, kind });
+        row.close = focus => closeBreakpointRow(tab, focus);
+        const view = editorViewsOf(tab).includes(focusedEditorView(tab)) ? focusedEditorView(tab) : editorViewsOf(tab)[0];
+        if (!view) {
+            openBreakpointPopover(row, breakpointCaret);
+            return;
+        }
+        if (old) closeBreakpointRow(tab, false);
+        record.row = row;
+        showBreakpointRow(view, row, item ? item.line : line);
+        focusBreakpointRow(row);
+    }
+
+    function editBreakpointFunction(id, anchor) {
+        const item = debugStore().functions.find(other => other.id === id);
+        if (item) openBreakpointPopover(newBreakpointRow({ path: '', tab: null, item, line: 0, kind: '' }), anchor);
+    }
+
+    // Where the caret of the text field is nobody can say, so it opens above the text.
+    function breakpointCaret() { return shellPart('[data-breadcrumbs]') || shellPart('[data-editor]'); }
+
+    function openBreakpointPopover(row, anchor) {
+        const popover = openPopover(anchor, row.element, { label: row.element.getAttribute('aria-label'), className: 'cs-breakpoint-popover', sheet: true, toggle: false, focus: 'input' });
+        row.close = () => { if (popover) popover.close(); };
+    }
+
+    // item: null for a line without a breakpoint. drafts: what is in the three fields.
+    function newBreakpointRow({ path, tab, item, line, kind }) {
+        const drafts = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([name, field]) => [name, item ? item[field] || '' : '']));
+        const form = item ? BREAKPOINTS.formOf(item) : 'plain';
+        const row = { path, tab, id: item ? item.id : '', line, drafts, kind: kind || (form === 'plain' ? 'condition' : form), problem: '', hasFocus: false, element: null, close: null };
+        buildBreakpointRow(row);
+        return row;
+    }
+
+    /* ---- The elements ---- */
+
+    function buildBreakpointRow(row) {
+        const element = row.element = document.createElement('div');
+        element.className = 'cs-breakpoint-row';
+        element.setAttribute('role', 'group');
+        nameBreakpointRow(row);
+        const kinds = document.createElement('div');
+        kinds.className = 'cs-seg';
+        kinds.setAttribute('role', 'radiogroup');
+        kinds.setAttribute('aria-label', tr('codeStudio.breakpointKinds', 'What it does'));
+        Object.keys(BREAKPOINT_FIELDS).filter(kind => row.path || kind !== 'log').forEach(kind => {
+            const button = studioButton('', () => { chooseBreakpointKind(row, kind); focusBreakpointRow(row); });
+            button.dataset.kind = kind;
+            button.setAttribute('role', 'radio');
+            button.textContent = breakpointKindWords(kind).name;
+            kinds.append(button);
+        });
+        const field = document.createElement('div');
+        field.className = 'cs-field';
+        field.innerHTML = '<input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
+        const [input] = field.children;
+        const save = studioButton('cs-btn is-small is-primary', () => saveBreakpointRow(row));
+        save.dataset.save = '';
+        save.textContent = tr('codeStudio.save', 'Save');
+        const cancel = studioButton('cs-iconbtn is-small', () => leaveBreakpointRow(row));
+        cancel.innerHTML = csIcon('close', 14);
+        cancel.title = tr('codeStudio.breakpointDiscard', 'Discard (Esc)');
+        cancel.setAttribute('aria-label', cancel.title);
+        const hint = document.createElement('div');
+        hint.className = 'cs-breakpoint-hint';
+        hint.id = 'cs-breakpoint-hint-' + newDebugId();
+        hint.setAttribute('role', 'status');
+        input.setAttribute('aria-describedby', hint.id);
+        const cannot = document.createElement('div');
+        cannot.className = 'cs-breakpoint-cannot';
+        element.append(kinds, field, save, cancel, hint, cannot);
+        row.parts = { kinds, field, input, hint, cannot };
+
+        input.addEventListener('input', bind(() => {
+            row.drafts[row.kind] = input.value;
+            if (row.problem) row.problem = breakpointRowProblem(row, row.kind);
+            drawBreakpointRow(row);
+        }));
+        element.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') leaveBreakpointRow(row);
+            else if (event.key === 'Enter' && event.target === input) saveBreakpointRow(row);
+            else {
+                if (kinds.contains(event.target)) moveInToolbar(event, kinds, 'button', button => button.click());
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+        // The caret of the text stays where it is.
+        element.addEventListener('mousedown', event => event.stopPropagation());
+        element.addEventListener('focusin', () => { row.hasFocus = true; });
+        element.addEventListener('focusout', event => { if (event.relatedTarget && !element.contains(event.relatedTarget)) row.hasFocus = false; });
+        chooseBreakpointKind(row, row.kind);
+    }
+
+    function nameBreakpointRow({ element, path, line }) {
+        setAttribute(element, 'aria-label', path ? tr('codeStudio.breakpointRow', 'Breakpoint in line {{line}}', { line }) : tr('codeStudio.breakpointRowFunction', 'Breakpoint of a function'));
+    }
+
+    function drawBreakpointRow(row) {
+        const { kinds, field, input, hint, cannot } = row.parts;
+        const adapter = adapterOfBreakpoint(row.path);
+        const can = row.path ? breakpointAbilities(adapter) : { conditions: true, counts: true, logs: true };
+        const able = { condition: can.conditions, count: can.counts, log: can.logs };
+        const words = breakpointKindWords(row.kind);
+        kinds.querySelectorAll('button').forEach(button => {
+            const { kind } = button.dataset;
+            const { cannot: reason } = breakpointKindWords(kind);
+            button.disabled = !able[kind] && !row.drafts[kind]; // What is there can still be taken out.
+            setAttribute(button, 'aria-checked', kind === row.kind);
+            setAttribute(button, 'title', able[kind] ? null : reason);
+            setAttribute(button, 'data-has-text', row.drafts[kind].trim() ? '' : null);
+        });
+        keepOneTabStop(kinds, 'button', '[aria-checked="true"]');
+        if (input.value !== row.drafts[row.kind]) input.value = row.drafts[row.kind];
+        input.placeholder = words.example || BREAKPOINT_EXAMPLES[adapter] || BREAKPOINT_EXAMPLES.go;
+        setAttribute(input, 'aria-label', words.name);
+        setAttribute(input, 'aria-invalid', row.problem ? 'true' : null);
+        setAttribute(field, 'data-invalid', row.problem ? '' : null);
+        setAttribute(hint, 'data-problem', row.problem ? '' : null);
+        setText(hint, row.problem || words.hint);
+        const reasons = Object.keys(able).filter(kind => !able[kind]).map(kind => breakpointKindWords(kind).cannot);
+        cannot.hidden = !reasons.length;
+        setText(cannot, reasons.join(' '));
+    }
+
+    function chooseBreakpointKind(row, kind) {
+        if (kind !== row.kind) row.problem = '';
+        row.kind = kind;
+        drawBreakpointRow(row);
+    }
+
+    function focusBreakpointRow(row) {
+        const { input } = row.parts;
+        row.hasFocus = true;
+        if (!input.isConnected) return; // The editor draws it in a moment, see breakpointRowIsBack().
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(input.value.length, input.value.length);
+    }
+
+    /* ---- Saving ---- */
+
+    function breakpointRowProblem(row, kind) {
+        const text = row.drafts[kind].trim();
+        if (text.length > BREAKPOINT_TEXT) return tr('codeStudio.breakpointTextTooLong', 'That is too long. {{count}} characters fit.', { count: formatNumber(BREAKPOINT_TEXT) });
+        const problem = !text ? null : kind === 'count' ? BREAKPOINTS.countProblem(text) : kind === 'log' ? BREAKPOINTS.logProblem(text, adapterOfBreakpoint(row.path)) : null;
+        return problem ? runText(problem) : '';
+    }
+
+    function saveBreakpointRow(row) {
+        const wrong = [row.kind, ...Object.keys(BREAKPOINT_FIELDS)].find(kind => breakpointRowProblem(row, kind));
+        if (wrong) {
+            row.kind = wrong;
+            row.problem = breakpointRowProblem(row, wrong);
+            drawBreakpointRow(row);
+            focusBreakpointRow(row);
+            return;
+        }
+        const more = Object.fromEntries(Object.entries(BREAKPOINT_FIELDS).map(([kind, field]) => [field, row.drafts[kind].trim()]));
+        const old = (row.path ? breakpointsOf(row.path) : debugStore().functions).find(item => item.id === row.id);
+        if (!old && !row.path) return row.close(true);
+        const done = old ? changeBreakpoint(row.path, row.id, more) : setBreakpoint(row.path, breakpointRowLine(row), more);
+        if (!done) return undefined;
+        const lost = old && Object.values(BREAKPOINT_FIELDS).find(field => old[field] && !more[field]);
+        if (lost) offerBreakpointUndo(breakpointClearedText(lost), [{ path: row.path, item: old }]);
+        return leaveBreakpointRow(row);
+    }
+
+    function breakpointClearedText(field) {
+        switch (field) {
+            case 'condition': return tr('codeStudio.breakpointConditionCleared', 'Condition removed');
+            case 'hit': return tr('codeStudio.breakpointCountCleared', 'Count removed');
+            default: return tr('codeStudio.breakpointLogCleared', 'Log text removed');
+        }
+    }
+
+    function leaveBreakpointRow(row) { row.close(true); }
+
+    /* ---- Between the lines ---- */
+
+    // The field has { row, place }: a place in its line, which follows the text.
+    const breakpointRowParts = onceForEditor(cm => {
+        const { Decoration, EditorView, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define();
+        class BreakpointRow extends WidgetType {
+            constructor(row) {
+                super();
+                this.row = row;
+            }
+
+            eq(other) {
+                return other.row === this.row;
+            }
+
+            get estimatedHeight() {
+                return this.row.height || 64;
+            }
+
+            toDOM(view) {
+                breakpointRowIsBack(this.row, view);
+                return this.row.room;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const none = { row: null, place: -1, drawn: Decoration.none };
+        const draw = (row, place, doc) => {
+            const { at, side } = rowBelow(doc.lineAt(Math.min(place, doc.length)), doc);
+            return { row, place, drawn: Decoration.set([Decoration.widget({ widget: new BreakpointRow(row), block: true, side }).range(at)]) };
+        };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value.row) next = draw(value.row, transaction.changes.mapPos(value.place, 1), transaction.newDoc);
+                transaction.effects.forEach(effect => { if (effect.is(set)) next = effect.value ? draw(effect.value.row, effect.value.place, transaction.newDoc) : none; });
+                return next;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, field };
+    });
+
+    registerEditorExtension('breakpoint-row', { order: 7, create: (tab, cm) => (tabTakesBreakpoints(tab) ? breakpointRowParts(cm).field : []) });
+
+    function breakpointRowIn(view) {
+        const parts = breakpointRowParts();
+        const value = parts && view.state.field(parts.field, false);
+        return value && value.row ? value : null;
+    }
+
+    function showBreakpointRow(view, row, line) {
+        const parts = breakpointRowParts();
+        const { doc } = view.state;
+        if (!parts || !view.state.field(parts.field, false)) return;
+        if (!row.room) {
+            row.room = document.createElement('div');
+            row.room.className = 'cs-breakpoint-room';
+            row.room.append(row.element);
+        }
+        row.line = Math.min(line, doc.lines);
+        nameBreakpointRow(row);
+        keepCodeRoom(view);
+        view.dispatch({ effects: parts.set.of({ row, place: doc.line(row.line).from }) });
+        scrollToBreakpointRow(view, row);
+        // How high it is depends on the width, which the page knows only now.
+        requestAnimationFrame(bind(() => { if ((breakpointRowIn(view) || {}).row === row) scrollToBreakpointRow(view, row); }));
+    }
+
+    function scrollToBreakpointRow(view, row) {
+        view.requestMeasure({
+            key: 'breakpoint-row',
+            read: () => {
+                const { from, to } = view.state.doc.line(row.line);
+                const height = row.room.offsetHeight;
+                row.height = height || row.height;
+                // The row stands in the block of the next line.
+                return { top: view.lineBlockAt(from).top, bottom: view.lineBlockAt(to).bottom + height, now: view.scrollDOM.scrollTop, room: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: ({ top, bottom, now, room, pad }) => {
+                const down = bottom + pad + 12 - room;
+                const up = top + pad - 8 - stickyHeight(view);
+                const next = Math.min(Math.max(now, down), up);
+                if (next !== now) view.scrollDOM.scrollTop = next;
+            }
+        });
+    }
+
+    // The line it is about by now.
+    function breakpointRowLine(row) {
+        const view = editorViewsOf(row.tab).find(other => (breakpointRowIn(other) || {}).row === row);
+        return view ? view.state.doc.lineAt(breakpointRowIn(view).place).number : row.line;
+    }
+
+    // It was out of sight, or its tab was behind another one. The keys go on where they went, unless somebody has turned to
+    // something else in the meantime.
+    function breakpointRowIsBack(row, view) {
+        const { input } = row.parts;
+        if (!row.hasFocus || input.isConnected) return;
+        const { selectionStart, selectionEnd } = input;
+        view.requestMeasure({
+            key: 'breakpoint-row-focus',
+            read: () => input.isConnected && (document.activeElement === document.body || view.dom.contains(document.activeElement)),
+            write: isFree => {
+                if (!isFree) return;
+                input.focus({ preventScroll: true });
+                input.setSelectionRange(selectionStart, selectionEnd);
+            }
+        });
+    }
+
+    function closeBreakpointRow(tab, focus) {
+        const record = breakpointTab(tab);
+        const { row } = record;
+        const parts = breakpointRowParts();
+        if (!row) return;
+        row.line = breakpointRowLine(row);
+        record.row = null;
+        editorViewsOf(tab).filter(breakpointRowIn).forEach(view => {
+            view.dispatch({ effects: parts.set.of(null) });
+            if (focus) view.focus();
+        });
+    }
+
+    // Another editor, or another text in it. A breakpoint that is gone takes its row along, a line that was moved too.
+    function placeBreakpointRow(tab) {
+        const { row } = breakpointTab(tab);
+        const [first] = editorViewsOf(tab);
+        if (!row || !first) return;
+        const item = row.id ? breakpointsOf(tab.path).find(({ id }) => id === row.id) : null;
+        if (row.id && !item) {
+            closeBreakpointRow(tab, row.element.contains(document.activeElement));
+            return;
+        }
+        const own = editorViewsOf(tab).find(view => (breakpointRowIn(view) || {}).row === row);
+        const line = item ? item.line : breakpointRowLine(row);
+        if (own && line === breakpointRowLine(row)) return;
+        showBreakpointRow(own || first, row, line);
+    }
+
+    on('editor-mount', ({ tab }) => { if (tabTakesBreakpoints(tab) && breakpointTab(tab).row) Promise.resolve().then(bind(() => placeBreakpointRow(tab))); });
+    on('debug-state', ({ program, change }) => {
+        state.openTabs.forEach(tab => {
+            const { row } = breakpointDesk().tabs.get(tab) || {};
+            if (!row) return;
+            if (change === 'store') Promise.resolve().then(bind(() => placeBreakpointRow(tab)));
+            else if (program && change === 'state') drawBreakpointRow(row); // It may be able to do less than was thought.
+        });
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/breakpoints-list.js */
-    // The section "Breakpoints" of the Debug view. Package D2.
-    //   mountBreakpointList(host) -> { update, focus }     for debug-view.js
+    // The section "Breakpoints" of the Debug view: all of the workspace, and below them at which errors a program stops.
+    //   mountBreakpointList(host) -> { update, focus, dispose }     for debug-view.js. focus() answers false when nothing is there
+    //                                                               to take the keyboard. A switch for all of them goes into
+    //                                                               the head of the section, .cs-debug-section-head, if it is there
+    //   breakpointAdapters() -> [adapter]                           the debuggers that matter now, the most important one first
+    // One click on the sign switches a breakpoint off and on, one on the row goes to its line.
+
+    const BREAKPOINT_LANGUAGES = { go: 'Go', python: 'Python', node: 'JavaScript, TypeScript' };
 
     function mountBreakpointList(host) {
-        host.textContent = notAvailable();
-        return { update() {}, focus() {} };
+        host.classList.add('cs-breakpoints');
+        host.innerHTML = `<div class="cs-breakpoint-list" role="grid" aria-label="${esc(tr('codeStudio.breakpoints', 'Breakpoints'))}"></div>`;
+        const view = {
+            host, switcher: addBreakpointSwitcher(host), list: createRowList(host.firstChild, {
+                scroller: host,
+                kind: item => item.kind,
+                create: createBreakpointRow,
+                update: updateBreakpointRow,
+                activate: (item, event) => (item.kind !== 'errors' ? openBreakpoint(item) : item.isFree ? openDebugExceptions(event) : null),
+                menu: (event, item) => (item.kind === 'errors' ? item.isFree && openDebugExceptions(event) : openMenu(event, () => breakpointRowMenu(item.key))),
+                key: onBreakpointKey
+            })
+        };
+        state.breakpointView = view;
+        const update = () => drawBreakpointList(view);
+        update();
+        lookForBreakpointFiles();
+        return {
+            update() {
+                lookForBreakpointFiles();
+                update();
+            },
+            focus: () => view.list.focus(view.list.active),
+            dispose() {
+                view.list.dispose();
+                if (view.switcher) view.switcher.remove();
+                if (state.breakpointView === view) state.breakpointView = null;
+            }
+        };
     }
 
+    // Beside the name of the section, so that it can be seen when the section is folded.
+    function addBreakpointSwitcher(host) {
+        const head = host.parentElement && host.parentElement.querySelector('.cs-debug-section-head');
+        if (!head) return null;
+        const button = studioButton('cs-iconbtn is-small cs-breakpoint-all', () => runCommand('debug-mute'));
+        button.innerHTML = csIcon('breakpoints-mute', 14) + '<span></span>';
+        head.append(button);
+        return button;
+    }
+
+    on('debug-state', ({ change }) => { if (['store', 'breakpoints', 'state', 'end', 'focus'].includes(change)) drawBreakpointListSoon(); });
+    on('files-changed', drawBreakpointListSoon);
+    on('editor-mount', drawBreakpointListSoon);
+
+    function drawBreakpointListSoon() {
+        const view = state.breakpointView;
+        if (!view || view.waits) return;
+        view.waits = true;
+        Promise.resolve().then(bind(() => {
+            view.waits = false;
+            if (state.breakpointView === view) drawBreakpointList(view);
+        }));
+    }
+
+    function drawBreakpointList(view) {
+        const { files, functions, muted } = debugStore();
+        const items = [
+            ...functions.map(item => ({ key: item.id, kind: 'breakpoint', path: '', name: item.name, folder: '', item })),
+            ...BREAKPOINTS.listed(Object.fromEntries(Object.keys(files).map(path => [path, breakpointsOf(path)]))).map(entry => ({ ...entry, key: entry.item.id, kind: 'breakpoint' })),
+            { key: 'errors', kind: 'errors', words: breakpointExceptionWords(), isFree: debugExceptionsCanChange() }
+        ];
+        view.list.set(items);
+        view.host.classList.toggle('is-muted', muted);
+        if (!view.switcher) return;
+        const title = muted ? tr('codeStudio.breakpointsAreOffOn', 'All breakpoints are switched off. Switch them on') : tr('codeStudio.debugMute', 'Switch off all breakpoints');
+        view.switcher.hidden = items.length < 2 && !muted;
+        setAttribute(view.switcher, 'aria-pressed', String(muted));
+        setAttribute(view.switcher, 'aria-label', title);
+        setAttribute(view.switcher, 'title', title);
+        view.switcher.classList.toggle('is-active', muted);
+        setText(view.switcher.lastChild, muted ? tr('codeStudio.breakpointsAllOff', 'All switched off') : '');
+    }
+
+    /* ---- Rows ---- */
+
+    function createBreakpointRow(item) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        if (item.kind === 'errors') {
+            row.className = 'cs-row cs-breakpoint-errors';
+            row.innerHTML = `<span role="gridcell" class="cs-row-label"></span><span class="cs-row-end">${csIcon('chevron-down', 12)}</span>`;
+            return row;
+        }
+        row.className = 'cs-row cs-breakpoint';
+        row.innerHTML = '<span role="gridcell"></span><span role="gridcell" class="cs-breakpoint-place"><b></b><span></span><i></i></span><span role="gridcell" class="cs-breakpoint-facts"></span><span role="gridcell" class="cs-breakpoint-buttons"></span>';
+        const [first, , , last] = row.children;
+        const button = (name, icon, run) => {
+            const element = studioButton('cs-iconbtn is-small', event => { const own = breakpointEntry(row.dataset.key); if (own) run(own, event); });
+            element.dataset.do = name;
+            element.tabIndex = -1; // The keys of the row do the same: Space, Enter, Delete, and its menu.
+            if (icon) element.innerHTML = csIcon(icon, 14);
+            return element;
+        };
+        const sign = button('switch', '', ({ path, item: own }) => changeBreakpoint(path, own.id, { enabled: !own.enabled }));
+        sign.className = 'cs-breakpoint-switch';
+        sign.setAttribute('role', 'switch');
+        sign.innerHTML = '<span class="cs-gutter-sign" data-sign="breakpoint"></span>';
+        first.append(sign);
+        last.append(button('edit', 'edit', editBreakpointEntry), button('remove', 'close', ({ path, item: own }) => removeBreakpointEntries([{ path, id: own.id }])));
+        return row;
+    }
+
+    function updateBreakpointRow(row, entry) {
+        if (entry.kind === 'errors') {
+            setText(row.firstChild, entry.words);
+            setAttribute(row, 'title', entry.words);
+            setAttribute(row, 'aria-haspopup', entry.isFree ? 'menu' : null);
+            return;
+        }
+        const { path, name, folder, item } = entry;
+        const { look, reason, detail } = breakpointStanding(path, item);
+        const [first, place, facts, last] = row.children;
+        const sign = first.firstChild;
+        const { kind, text } = breakpointSign(item, look);
+        setAttribute(sign.firstChild, 'data-kind', kind);
+        setText(sign.firstChild, text || '');
+        const turn = item.enabled ? tr('codeStudio.breakpointOff', 'Switch off') : tr('codeStudio.breakpointOn', 'Switch on');
+        setAttribute(sign, 'aria-checked', String(item.enabled));
+        setAttribute(sign, 'aria-label', turn);
+        setAttribute(sign, 'title', turn);
+        row.dataset.look = look;
+        setText(place.firstChild, path ? name : `${name}()`);
+        setText(place.children[1], path ? `:${item.line}` : ''); // Never cut off, however long the name is.
+        setText(place.lastChild, searchResultLabel(folder));
+        // The sentence stands in the row when there is room for it.
+        const says = [item.condition, item.hit, item.log].filter(Boolean).join('  ');
+        setText(facts, says || (reason && ['idle', 'missing'].includes(look) ? runText(reason) : ''));
+        facts.classList.toggle('is-code', !!says);
+        const [edit, remove] = last.children;
+        [[edit, tr('codeStudio.breakpointChange', 'Edit…')], [remove, tr('codeStudio.breakpointRemove', 'Remove')]].forEach(([button, label]) => {
+            setAttribute(button, 'aria-label', label);
+            setAttribute(button, 'title', label);
+        });
+        setAttribute(row, 'title', [path ? `${searchResultLabel(path)}:${item.line}` : `${name}()`, breakpointTitle(item, reason, detail)].join('\n'));
+        setAttribute(row, 'aria-label', `${path ? name : `${name}()`}, ${breakpointWords(item, reason)}`);
+    }
+
+    // The entry as it is now: the store may have changed since the row was drawn.
+    function breakpointEntry(id) {
+        const { files, functions } = debugStore();
+        const item = functions.find(other => other.id === id);
+        if (item) return { path: '', item };
+        const path = Object.keys(files).find(name => files[name].some(other => other.id === id));
+        return path ? { path, item: breakpointsOf(path).find(other => other.id === id) } : null;
+    }
+
+    function breakpointRowMenu(id) {
+        const entry = breakpointEntry(id);
+        if (!entry) return [];
+        const { path, item } = entry;
+        const { reason } = breakpointStanding(path, item);
+        return [
+            ...(reason && item.enabled ? [{ header: runText(reason) }] : []),
+            ...(path ? [{ label: tr('codeStudio.breakpointShow', 'Go to the line'), icon: 'goto-line', run: () => openBreakpoint(entry) }] : []),
+            { label: tr('codeStudio.breakpointChange', 'Edit…'), icon: 'edit', run: () => editBreakpointEntry(entry) },
+            breakpointSwitchItem(path, item),
+            { type: 'separator' },
+            { label: tr('codeStudio.breakpointRemove', 'Remove'), icon: 'trash', shortcut: shortcutText('Delete'), run: () => { removeBreakpointEntries([{ path, id }]); } }
+        ];
+    }
+
+    function onBreakpointKey(event, { key, kind }, index) {
+        if (kind === 'errors' || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+        const entry = breakpointEntry(key);
+        if (!entry) return false;
+        if (event.key === ' ') changeBreakpoint(entry.path, key, { enabled: !entry.item.enabled });
+        else if (event.key === 'Delete' || event.key === 'Backspace') removeBreakpointEntries([{ path: entry.path, id: key }], index);
+        else return false;
+        return true;
+    }
+
+    // The keyboard goes on with the row that takes the place of the removed one.
+    function removeBreakpointEntries(places, index = -1) {
+        const view = state.breakpointView;
+        const inside = view && view.host.contains(document.activeElement);
+        const at = index < 0 && inside ? view.list.active : index;
+        removeBreakpoints(places);
+        if (!inside) return;
+        drawBreakpointList(view);
+        view.list.focus(Math.max(0, Math.min(at, view.list.items.length - 1)));
+    }
+
+    // A file of a library opens where the callers open theirs.
+    function openBreakpoint({ path, name, item }) {
+        if (!path) flashStatus(tr('codeStudio.breakpointFunctionPlace', 'The program stops when it calls {{name}}.', { name: name || item.name }), 6000);
+        else if (breakpointFileIsHere(path)) openSearchResult(path, item.line);
+        else revealFrame({ path, line: item.line, column: 1 }, { focus: true });
+    }
+
+    function editBreakpointEntry({ path, item }) {
+        const { breakpointView: view } = state;
+        const row = view && Array.from(view.host.querySelectorAll('[data-row]')).find(other => other.dataset.key === item.id);
+        if (path) editBreakpoint(path, item.line);
+        else editBreakpointFunction(item.id, row || shellPart('[data-editor]'));
+    }
+
+    /* ---- At which errors a program stops ---- */
+
+    // That of the program that runs, that of the file in front, then those of the files with breakpoints.
+    function breakpointAdapters() {
+        const { files } = debugStore();
+        const tab = activeTab();
+        const programs = [debugProgram(), ...activeDebugPrograms()].filter(Boolean).map(({ adapter }) => adapter);
+        return [...new Set([...programs, tab ? adapterOfBreakpoint(tab.path || '') : '', ...Object.keys(files).map(adapterOfBreakpoint)].filter(Boolean))];
+    }
+
+    // Go has nothing to choose.
+    function debugExceptionsCanChange() {
+        const adapters = breakpointAdapters();
+        return !adapters.length || adapters.some(adapter => DAP_ADAPTERS.exceptionChoices(adapter).some(({ fixed }) => !fixed));
+    }
+
+    function breakpointExceptionWords() {
+        const [adapter] = breakpointAdapters();
+        if (!adapter) return tr('codeStudio.debugExceptions', 'Stop at errors…');
+        if (DAP_ADAPTERS.exceptionChoices(adapter).every(({ fixed }) => fixed)) return tr('codeStudio.exceptionsGo', 'Go always stops at a crash (panic).');
+        const text = BREAKPOINTS.exceptionWords(DAP_ADAPTERS.exceptionChoices(adapter), debugStore().exceptions[adapter]).map(runText).join(', ');
+        return tr('codeStudio.exceptionsNow', 'Stop at errors: {{text}}', { text });
+    }
+
+    function openDebugExceptions(anchor) {
+        const { breakpointView: view } = state;
+        const row = view && view.host.querySelector('.cs-breakpoint-errors');
+        const isPoint = !!anchor && anchor.type === 'contextmenu';
+        openMenu(isPoint || !row ? anchor : row, debugExceptionMenu, { label: tr('codeStudio.debugExceptions', 'Stop at errors…'), title: tr('codeStudio.debugExceptions', 'Stop at errors…') });
+    }
+
+    // At every error means at the unhandled ones too, so that one cannot be taken away on its own then.
+    function debugExceptionMenu() {
+        const known = breakpointAdapters();
+        const adapters = known.length ? known : Object.keys(BREAKPOINT_LANGUAGES);
+        return adapters.flatMap((adapter, index) => {
+            const choices = DAP_ADAPTERS.exceptionChoices(adapter);
+            const chosen = debugStore().exceptions[adapter] || null;
+            const isOn = choice => choice.fixed || (chosen ? chosen.includes(choice.filter) : choice.on);
+            return [
+                ...(index ? [{ type: 'separator' }] : []),
+                ...(adapters.length > 1 ? [{ header: BREAKPOINT_LANGUAGES[adapter] }] : []),
+                ...choices.map(choice => ({
+                    label: runText(choice.label), checked: isOn(choice), keepOpen: true, disabled: choice.fixed, reason: choice.fixed ? tr('codeStudio.exceptionsGo', 'Go always stops at a crash (panic).') : '',
+                    run: () => {
+                        const next = choices.filter(other => !other.fixed && (other === choice ? !isOn(choice) : isOn(other))).map(({ filter }) => filter);
+                        sayBreakpointProblem(changeDebugStore(store => { store.exceptions[adapter] = next; }));
+                    }
+                }))
+            ];
+        });
+    }
+
+    /* ---- All of them, and those of functions ---- */
+
+    function breakpointCount() {
+        const { files, functions } = debugStore();
+        return functions.length + Object.values(files).reduce((sum, items) => sum + items.length, 0);
+    }
+
+    function clearBreakpoints() {
+        const { files, functions } = debugStore();
+        const places = [...functions.map(({ id }) => ({ path: '', id })), ...Object.keys(files).flatMap(path => files[path].map(({ id }) => ({ path, id })))];
+        const removed = removeBreakpoints(places, null);
+        breakpointDesk().known.clear(); // Undo in a text brings none of them back.
+        showNotice({
+            text: countedText('codeStudio.breakpointsCleared', ['1 breakpoint removed', '1 breakpoint removed', '{{count}} breakpoints removed'], removed.length),
+            actions: [{ label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run: () => restoreBreakpoints(removed) }]
+        });
+    }
+
+    const breakpointFunctionAdapter = () => breakpointAdapters().find(adapter => breakpointAbilities(adapter).functions) || '';
+
+    async function addBreakpointFunction() {
+        const target = state;
+        const here = sameWorkspace(target);
+        const example = breakpointFunctionAdapter() === 'python' ? 'receive' : 'main.receive';
+        const name = String(await promptValue(tr('codeStudio.breakpointFunctionName', 'Stop when this function is called, for example {{example}}', { example }), '') || '').trim().replace(/\(\)$/, '');
+        if (!name || !here()) return;
+        runWithInstance(target, () => sayBreakpointProblem(changeDebugStore(store => {
+            const own = store.functions.find(item => item.name === name);
+            if (own) own.enabled = true;
+            else store.functions.push({ id: newDebugId(), name, enabled: true, condition: '', hit: '' });
+        })));
+    }
+
+
     registerStudioCommands('debug', [
-        ['debug-exceptions', () => tr('codeStudio.debugExceptions', 'Stop at errors…'), { icon: 'error', why: notAvailable, when: () => false, run: () => sayNotAvailable() }],
-        ['debug-mute', () => tr('codeStudio.debugMute', 'Switch off all breakpoints'), { icon: 'breakpoints-mute', why: notAvailable, when: () => false, checked: () => debugStore().muted, run: () => sayNotAvailable() }],
-        ['debug-clear', () => tr('codeStudio.debugClear', 'Remove all breakpoints'), { icon: 'breakpoints-clear', why: notAvailable, when: () => false, run: () => sayNotAvailable() }]
+        ['breakpoint-function', () => tr('codeStudio.breakpointFunction', 'Breakpoint on a function…'), {
+            icon: 'breakpoint', words: ['function breakpoint', 'funktion', 'aufruf'], why: () => runText(BREAKPOINTS.REASONS.noFunctions), when: () => !!breakpointFunctionAdapter(), run: () => addBreakpointFunction()
+        }],
+        ['debug-exceptions', () => tr('codeStudio.debugExceptions', 'Stop at errors…'), {
+            icon: 'error', words: ['exceptions', 'uncaught', 'panic', 'ausnahmen', 'bei fehlern anhalten'], run: () => openDebugExceptions(shellPart('[data-editor]'))
+        }],
+        ['debug-mute', () => tr('codeStudio.debugMute', 'Switch off all breakpoints'), {
+            icon: 'breakpoints-mute', words: ['mute breakpoints', 'deactivate', 'haltepunkte ausschalten', 'stumm'], why: () => tr('codeStudio.breakpointNone', 'There is no breakpoint'), when: () => breakpointCount() > 0 || debugStore().muted, checked: () => debugStore().muted,
+            run: () => { sayBreakpointProblem(changeDebugStore(store => { store.muted = !store.muted; })); }
+        }],
+        ['debug-clear', () => tr('codeStudio.debugClear', 'Remove all breakpoints'), {
+            icon: 'breakpoints-clear', words: ['clear breakpoints', 'delete all breakpoints', 'alle haltepunkte entfernen', 'löschen'], why: () => tr('codeStudio.breakpointNone', 'There is no breakpoint'), when: () => breakpointCount() > 0, run: () => clearBreakpoints()
+        }]
     ]);
 
 ;
@@ -87123,10 +91242,45 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     });
 
 ;
+/* ui/js/desktop/apps/code-studio/status-fit.js */
+    // The status bar when it has less room than its words. Nothing in it is cut in the middle: first the right side says what it has in
+    // its short form (short of registerStatusItem()), then the left side does, the longest first, and at last the name of the
+    // branch gives way.
+    //   fitStatus(bar)   after each drawing, and by itself when the bar gets another width. It measures only when a text has
+    //                    another length, because the caret moves with every key
+
+    function fitStatus(bar) {
+        if (!bar.csFit) {
+            bar.csFit = { drawn: '', width: 0 };
+            const observer = new ResizeObserver(() => requestAnimationFrame(() => fitStatus(bar))); // Within the callback a new size would be reported at once.
+            observer.observe(bar);
+            registerDisposer(() => observer.disconnect());
+        }
+        const width = bar.clientWidth;
+        const drawn = Array.from(bar.querySelectorAll('.cs-status-item'), item => `${item.dataset.statusItem} ${item.lastChild.textContent.length} ${(item.dataset.short || '').length}`).join('|');
+        if (!width || (bar.csFit.drawn === drawn && bar.csFit.width === width)) return;
+        Object.assign(bar.csFit, { drawn, width });
+        const left = bar.firstChild;
+        const items = Array.from(bar.querySelectorAll('.cs-status-item'));
+        const fits = () => left.scrollWidth <= left.clientWidth + 1;
+        const shorten = (list, short = true) => list.forEach(item => item.toggleAttribute('data-is-short', short));
+        shorten(items, false);
+        setAttribute(bar, 'data-tight', null);
+        if (fits()) return;
+        const canBe = items.filter(item => item.dataset.short !== undefined);
+        shorten(canBe.filter(item => item.parentElement !== left));
+        // The longest one gives the most room, so the others may keep their words.
+        const length = item => item.lastChild.textContent.length - item.dataset.short.length;
+        const longest = canBe.filter(item => item.parentElement === left).sort((a, b) => length(b) - length(a));
+        while (!fits() && longest.length) shorten([longest.shift()]);
+        if (!fits()) setAttribute(bar, 'data-tight', '');
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/status.js */
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
     // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
-    // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
+    // phone and where the bar is too narrow (status-fit.js), busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
     // run opens one ('dialog' for a popover), className, and dataset for hooks.
 
     // What nobody takes back goes by itself.
@@ -87149,6 +91303,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['left', 'right'].forEach(side => syncChildren(bar.querySelector(`[data-side="${side}"]`),
             items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
+        fitStatus(bar);
         if (state.findOpen) renderFindWidget(); // Read-only may have changed.
     }
 
@@ -87815,12 +91970,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     ]);
 
     registerStudioCommands('run', [
-        ['run-entry', () => tr('codeStudio.runNamed', 'Run: {{name}}', { name: runEntryLabel(selectedRunEntry()) }), {
-            icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
+        ['run-entry', () => runEntryTitle(), {
+            icon: 'run', shortcut: 'F5', why: () => whyNotStart(), when: () => !whyNotStart(), run: () => startChosenEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => stopLabel(), {
-            icon: 'stop', shortcut: 'Shift+F5', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => somethingCanStop(), run: () => stopWhatRuns()
+            icon: 'stop', shortcut: 'Shift+F5', why: () => whyNotStop(), when: () => somethingCanStop(), run: () => stopWhatRuns()
         }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
@@ -87890,7 +92045,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'debug-start', 'debug-pick', 'debug-current', 'debug-test', 'debug-last',
             [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
-            [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
+            [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'breakpoint-log', 'breakpoint-function', '-', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
             'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
             'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
@@ -89962,7 +94117,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const target = event.target;
         const inside = selector => !!(target && target.closest && target.closest(selector));
         const command = commandForKey(event, {
-            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
+            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline, .cs-breakpoint-row'))
         });
         // Whoever holds F11 steps until the program ends. What still comes of the key is not for the window of the desktop.
         const rest = event.repeat && state.takenKey === event.code;

@@ -1,0 +1,17 @@
+{"Time":"2026-12-25T19:32:37.4967821+01:00","Action":"start","Package":"example.com/twin/shop"}
+{"Time":"2026-12-25T19:32:37.5189609+01:00","Action":"run","Package":"example.com/twin/shop","Test":"TestSometimes"}
+{"Time":"2026-12-25T19:32:37.5189609+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"=== RUN   TestSometimes\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5189609+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"--- PASS: TestSometimes (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5189609+01:00","Action":"pass","Package":"example.com/twin/shop","Test":"TestSometimes","Elapsed":0}
+{"Time":"2026-12-25T19:32:37.5189609+01:00","Action":"run","Package":"example.com/twin/shop","Test":"TestSometimes"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"=== RUN   TestSometimes\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"    inside_test.go:19: got 2, want 1\n","OutputType":"error"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"--- FAIL: TestSometimes (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"fail","Package":"example.com/twin/shop","Test":"TestSometimes","Elapsed":0}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"run","Package":"example.com/twin/shop","Test":"TestSometimes"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"=== RUN   TestSometimes\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"output","Package":"example.com/twin/shop","Test":"TestSometimes","Output":"--- PASS: TestSometimes (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"pass","Package":"example.com/twin/shop","Test":"TestSometimes","Elapsed":0}
+{"Time":"2026-12-25T19:32:37.5195276+01:00","Action":"output","Package":"example.com/twin/shop","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5223924+01:00","Action":"output","Package":"example.com/twin/shop","Output":"FAIL\texample.com/twin/shop\t0.025s\n","OutputType":"frame"}
+{"Time":"2026-12-25T19:32:37.5223924+01:00","Action":"fail","Package":"example.com/twin/shop","Elapsed":0.026}

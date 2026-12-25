@@ -5,7 +5,7 @@
         return `<div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
                 <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="dialog"><span class="cs-run-badge"></span><span class="cs-run-label"></span><span class="cs-run-count" hidden></span>${csIcon('chevron-down', 12)}</button>
                 <button type="button" class="cs-run-start" data-action="run"></button>
-                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}</button>
+                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}<span class="cs-run-stop-name"></span></button>
             </div>`;
     }
 
@@ -16,7 +16,7 @@
             button.addEventListener('click', bind(() => fn(button)));
         };
         click('[data-action="run"]', () => runCommand('run-entry'));
-        click('[data-action="stop"]', () => runCommand('stop-run'));
+        click('[data-action="stop"]', () => (stopNeedsNames() ? openRunMenu() : runCommand('stop-run')));
         click('[data-run-entry]', openRunMenu);
         // The tooltip says how long it has been running. Nobody needs that written anew every second.
         ['pointerenter', 'focusin'].forEach(name => group.addEventListener(name, bind(renderDeckState)));
@@ -27,16 +27,39 @@
         unknown: () => csIcon('warning', 14), file: () => csIcon('run-file', 14)
     };
 
+    // The narrowest deck has no room for the name of what is chosen. While several programs run, Stop shows them all there.
+    function stopNeedsNames() { return state.deck.level >= DECK_LEVELS && askedRuns().length > 1; }
+
+    // Tests with every save must not move the buttons.
+    function askedRuns() { return activeRuns().filter(run => !runIsQuiet(run)); }
+
+    // F5 on an entry that runs means its run, unless another one starts beside it.
+    function runThatStartsAgain() {
+        const { deck } = meantRunsNow();
+        return RUNS.isActive(deck) && selectedRunEntry().again !== 'parallel' ? deck : null;
+    }
+
+    function runEntryTitle() {
+        const held = pendingRunChoice();
+        if (held) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: held.name });
+        const run = runThatStartsAgain();
+        const label = runEntryLabel(selectedRunEntry());
+        if (!run) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: label });
+        const isOneOf = askedRuns().filter(other => RUNS.sameEntry(other, run.entry)).length > 1;
+        return tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: isOneOf ? runName(run) : label });
+    }
+
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
-        const run = newestRunOf(entry);
-        const active = activeRuns().filter(other => !runIsQuiet(other)); // Tests with every save must not move the buttons.
+        const held = pendingRunChoice();
+        const label = held ? shownName(held.name, 30) : runEntryLabel(entry);
+        const { deck: run, isNamed } = meantRunsNow();
+        const active = askedRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
+        const sign = held || state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
             badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
@@ -51,17 +74,26 @@
         setAttribute(button, 'title', choose);
         setAttribute(button, 'aria-label', choose);
         const start = group.querySelector('[data-action="run"]');
-        const again = running && entry.again !== 'parallel';
+        const again = !!runThatStartsAgain();
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
         setIcon(start, again ? 'restart' : 'run', 14);
-        const title = again ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: label }) : commandLabel('run-entry');
-        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        const title = commandLabel('run-entry');
+        setAttribute(start, 'title', [`${title} (${shortcutText('F5')})`, knownReason('run-entry')].filter(Boolean).join('\n'));
         setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
-        stop.hidden = !active.length;
-        stop.disabled = !runToStop();
-        setAttribute(stop, 'title', commandTitle('stop-run'));
-        setAttribute(stop, 'aria-label', commandLabel('stop-run'));
+        const target = whatStopMeans();
+        const session = target && target.session;
+        // The names come from the menu then, see stopNeedsNames().
+        const names = active.length > 1 ? tr('codeStudio.stopWhich', 'Choose what to stop…') : '';
+        stop.hidden = !active.length && !shellRunLasts(session);
+        stop.disabled = !target && !names;
+        setText(stop.lastChild, target ? stopName(target) : '');
+        setAttribute(stop, 'data-named', String(!session && isNamed));
+        setAttribute(stop, 'data-several', String(!!names));
+        const isMenu = !!names && stopNeedsNames();
+        setAttribute(stop, 'aria-haspopup', isMenu ? 'dialog' : null);
+        setAttribute(stop, 'title', isMenu ? names : target ? commandTitle('stop-run') : whyNotStop());
+        setAttribute(stop, 'aria-label', isMenu ? names : target ? commandLabel('stop-run') : whyNotStop());
     }
 
     // What decides about the width of the group, for fitDeck().

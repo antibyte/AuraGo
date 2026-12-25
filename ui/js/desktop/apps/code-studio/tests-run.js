@@ -46,6 +46,8 @@
         const last = book.last.get(record.key);
         if (!last || last.order <= record.order) book.last.set(record.key, record);
         openTestStream(book, record, run, 0);
+        // The first results can be far away. Then the line above the list says what is going on.
+        if (RUNS.isActive(run)) setTimeout(() => { if (!record.isOver) showTests(book.id); }, Math.max(0, RUN_QUIET_MS + 100 - (RUNS.lasted(run, runsNow()) || 0)));
         return record;
     }
 
@@ -114,8 +116,9 @@
         const isWhole = !!owner && owner.whole;
         // A signal has ended a tool that names no tests: that says nothing about them.
         const isComplete = ended.state === 'exited' && !(isWhole && ended.exit_code >= 126);
-        if (isWhole && !record.isSave) record.problems = parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file);
-        book.model.finish(record, { isComplete, hasPassed: ended.exit_code === 0 });
+        if (isWhole && !record.isSave) book.problems.set(record.key, parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file));
+        else if (isWhole && ended.exit_code === 0) book.problems.delete(record.key);
+        book.model.finish(record, { isComplete, exitCode: Number.isInteger(ended.exit_code) && ended.state !== 'stopped' ? ended.exit_code : null });
         record.stream.close();
         Object.assign(record, { reader: null, decoder: null });
         record.done();
@@ -183,7 +186,7 @@
         const isWhole = isWholeTestRun(owner, run);
         const read = () => {
             const isReplay = !RUNS.isActive(run);
-            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: RUNS.cleanLabel(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
+            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: shownName(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
             followTestRun(book, record, run, TESTS.testContextOf(run, owner.project));
             return record.end;
         };
@@ -233,10 +236,10 @@
             if (isAway) return { text: tr('codeStudio.testsOffline', 'Waiting for the connection. The tests go on without it.'), tone: 'warning' };
             if (run && run.reason_code && !run.stopping) return { text: why(), tone: 'warning' };    // It could not be stopped.
             const refused = model ? runStreamText(record.stream) : '';
-            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' } : null;
+            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsPartMissing', 'A part of the output is missing.')), tone: 'warning' } : null;
         }
         if (record.isComplete) return null;
-        if (record.hasGap) return { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' };
+        if (record.hasGap) return { text: word(tr('codeStudio.testsPartMissing', 'A part of the output is missing.')), tone: 'warning' };
         if (run && (run.state === 'stopped' || run.exit_code === 130) && !run.reason_code) return { text: word(tr('codeStudio.testsWereStopped', 'The run was stopped.')), tone: 'warning' };
         if (run && run.reason_code) return { text: word(why()), tone: 'warning' };
         if (record.isUnread) return { text: word(tr('codeStudio.testsUnread', 'The output could not be read to its end.')), tone: 'warning' };
@@ -271,13 +274,13 @@
 
     /* ---- What does not compile ---- */
 
-    // It goes to the other problems until the next run. A test that fails is no problem of the source.
+    // It goes to the other problems until a run has looked at the same place again. A test that fails is no problem of the source.
+    // What does not compile while somebody types is no news, but it does not take away either what was said before.
     function showTestProblems() {
         const book = testBook();
         const said = book.owners.flatMap(owner => {
-            const record = book.last.get(owner.key);
-            if (!record || record.isSave) return [];
-            return [...record.problems, ...book.model.notices(owner.key).filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
+            const notices = book.model.notices(owner.key).filter(notice => !TEST_NOTICES.isSoft(notice));
+            return [...(book.problems.get(owner.key) || []), ...notices.filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
                 .map(({ path, line, text }) => ({ file: projectPath('', path), line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS }))];
         });
         const signature = JSON.stringify(said);
@@ -295,9 +298,16 @@
             showTestResult(record ? testRunKey(record) : '', options);
         }
     });
-    setRunNotice('test', run => {
+    const TEST_NOTICE_WAIT_MS = 5000;    // for the last words of the output, which come after the end
+    setRunNotice('test', async run => {
+        const instance = state;
         const record = testBook().runs.get(run.id);
-        return { title: runName(run), message: record && record.isOver ? testTallyText(record) : runEndText(run) };
+        if (record && !record.isOver) await Promise.race([record.end, new Promise(resolve => setTimeout(resolve, TEST_NOTICE_WAIT_MS))]);
+        return runWithInstance(instance, () => {
+            if (!record || !record.isOver) return { title: runName(run), message: runEndText(run) };
+            const how = { failed: 'failed', passed: 'done', skipped: 'done' }[testRunState(record)] || 'ended';
+            return { title: runName(run), message: testTallyText(record), state: how };
+        });
     });
     on('tests', showTestProblems);
     on('runs', followTestRuns);

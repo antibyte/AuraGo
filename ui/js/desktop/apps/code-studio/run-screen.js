@@ -1,13 +1,13 @@
     // The screens of the runs. Each run is a row in the list of the terminal view, above the shells, with the output below it.
     // For the other parts:
     //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
-    //   shownRun()                   the run on the screen, or null while a shell is there
+    //   shownRun()                   the run that is really on the screen: null for a shell, a closed dock or another view
     //   runName(run)                 its name, with a number while several of that name are in the list
     //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
     //                                waitForEnd(), waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before
     //                                the list of runs knows it. waitForEnd() says that the one before is still ending.
-    //                                waitForPackages() is true when packages are missing: then the screen offers to install
-    //                                them, and go() is called when they are there or the user wants it anyway
+    //                                waitForPackages() is true when the command needs packages that are missing: then the
+    //                                screen offers to install them, and go() is called when they are there or not wanted
     //   putRunAside(id, why)         takes the row of a run away, takeRunBack(id, why) brings it back
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
@@ -33,7 +33,7 @@
     function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
 
     function shownRun() {
-        const screen = runScreens().find(other => other.id === state.activeTerminalItem);
+        const screen = viewIsVisible('terminal') ? runScreens().find(other => other.id === state.activeTerminalItem) : null;
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
@@ -70,16 +70,16 @@
     }
 
     function runName(run) {
-        const name = RUNS.cleanLabel(run.name);
+        const name = shownName(run.name);
         const screen = runScreenOf(run.id);
-        return screen && runScreens().some(other => other !== screen && other.run && RUNS.cleanLabel(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
+        return screen && runScreens().some(other => other !== screen && other.run && shownName(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
     }
 
     // Each keeps its number for as long as there are several of the name, so that nobody has to look which one it was.
     function numberRunScreens() {
         const taken = new Map();
         runScreens().filter(screen => screen.run).sort((a, b) => a.serial - b.serial).forEach(screen => {
-            const name = RUNS.cleanLabel(screen.run.name);
+            const name = shownName(screen.run.name);
             if (!taken.has(name)) taken.set(name, []);
             taken.get(name).push(screen);
         });
@@ -99,7 +99,7 @@
         const screen = { id: `run:${serial}`, serial, run, spec, number: 0, waits: 0, rests: false, usedAt: 0, before: '', missing: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
         runScreens().push(screen);
         screen.row = addTerminalItem({
-            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? RUNS.cleanLabel(run.name) : spec.name,
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? shownName(run.name) : spec.name,
             mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
             fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
             menu: () => runMenuItems(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
@@ -160,10 +160,12 @@
         fitRunScreen(screen);
         lookedAtRun();
         renderWindowMenus();
+        renderDeckState(); // Which run is on the screen decides about Stop.
     }
 
     function runScreenHidden(screen) {
         clearTimeout(state.runHeadTimer);
+        renderDeckState();
         if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
     }
 
@@ -171,7 +173,7 @@
         if (!window.Terminal) return;
         const pane = screen.pane = document.createElement('div');
         pane.className = 'cs-terminal-pane cs-run-screen';
-        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div><p class="cs-run-wait" data-run-wait role="status"></p>';
         screen.host.replaceChildren(pane);
         const term = screen.term = new window.Terminal(terminalOptions());
         if (window.FitAddon && window.FitAddon.FitAddon) {
@@ -184,7 +186,12 @@
         term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
         wireTerminalInput(screen);
         term.registerLinkProvider(terminalLinkProvider(screen));
-        const send = data => { if (screen.stream) screen.stream.send(data); };
+        const send = data => {
+            const { stream, run } = screen;
+            if (!stream || stream.send(data) || run.pty === false || !RUNS.isActive(findRun(run.id))) return;
+            // Nothing is kept for later: a program that waits for "y" would get it at another question.
+            flashStatus(tr('codeStudio.runInputLost', 'There is no connection to {{name}} at the moment. What you type does not arrive.', { name: runName(run) }), 4000);
+        };
         term.onData(bind(send));
         term.onBinary(bind(data => send(Uint8Array.from(data, char => char.charCodeAt(0)))));
         term.onResize(({ cols, rows }) => { if (screen.stream) screen.stream.resize(cols, rows); });
@@ -239,6 +246,7 @@
     function writeRunBytes(screen, bytes) {
         const { term, stream } = screen;
         notePortsIn(screen.run, bytes);
+        if (screen.isWaiting) drawRunHead(screen);
         screen.waits += bytes.length;
         if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
             screen.rests = true;
@@ -292,8 +300,10 @@
             },
             take(run) {
                 clearTimeout(slow);
+                const early = runScreenOf(run.id); // The news of it was faster than the answer.
+                if (early && early !== screen) early.row.remove();
                 const started = size();
-                const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
+                const before = studioRuns().find(old => RUNS.mayGoOn(old) && !runRestsSeen().has(old.id) && RUNS.sameEntry(old, run.entry));
                 Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
@@ -304,11 +314,12 @@
             },
             waitForPackages(go) {
                 const project = projectOfPath(projectPath(spec.dir, 'x'));
-                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
-                if (!packages) return false;
+                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project, commandOf(spec)) : '';
+                if (!packages || goesWithoutPackages(spec, project)) return false;
                 screen.row.update({ sign: 'warning', tone: 'warning', closeLabel: tr('codeStudio.runRemove', 'Remove') });
-                offerInRunScreen(screen, { packages, project }, () => {
+                offerInRunScreen(screen, { packages, project }, ({ without }) => {
                     screen.row.remove();
+                    if (without) rememberWithoutPackages(spec, project);
                     go();
                 });
                 return true;
@@ -349,10 +360,10 @@
             away();
             slot.remove();
         };
-        away = showMissing(slot, { ...what, then: bindInstance(instance, () => {
+        away = showMissing(slot, { ...what, then: bindInstance(instance, how => {
             if (!screen.missing) return;
             closeRunOffer(screen);
-            go();
+            go(how);
         }) });
         watcher.observe(slot, { childList: true });
         fitRunScreen(screen);
@@ -399,8 +410,9 @@
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
         const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
         const before = quiet && !trouble && screen.before ? findRun(screen.before) : null;
-        const rest = before && RUNS.isIncomplete(before) ? before : null;
-        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [runText(view.word), runText(view.detail), trouble];
+        const rest = RUNS.mayGoOn(before) ? before : null;
+        const held = state.runHeld === run.id ? tr('codeStudio.runHeld', 'Not started again') : '';
+        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [held, runText(view.word), runText(view.detail), trouble];
         const text = said.filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [
@@ -421,6 +433,7 @@
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !text;
+        host.toggleAttribute('data-is-long', text.length > 60);
         const icon = document.createElement('span');
         icon.className = 'cs-terminal-note-icon';
         icon.dataset.csTone = tone || 'muted';
@@ -428,12 +441,16 @@
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
-        host.replaceChildren(icon, words, ...actions.map(action => {
+        // The buttons stay together when they get a row of their own.
+        const acts = document.createElement('span');
+        acts.className = 'cs-terminal-note-acts';
+        acts.append(...actions.map(action => {
             const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
         }));
+        host.replaceChildren(icon, words, ...(actions.length ? [acts] : []));
         if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }
@@ -460,12 +477,12 @@
                 if (now && RUNS.isActive(now)) {
                     if (!now.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
-                    if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) return; // Its row says what is left.
                 }
             }
             await ask(() => forgetRun(run.id));
         } catch (err) {
-            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: shownName(run.name) }), detail: codeText('run', err), tone: 'danger' }));
         }
     }
 

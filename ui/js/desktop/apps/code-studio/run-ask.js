@@ -5,32 +5,43 @@
     //   agreeToStart(spec)      the user has just written it here, so there is nothing to ask
     //   askAboutLongRun(run)    resolves with 'again', 'beside' or 'cancel'
     //   askForRun(open)         opens a dialog that goes when the window turns to another workspace
+    //   rememberWithoutPackages(spec, project), goesWithoutPackages(spec, project)
+    //                           the user has started this entry although its packages are missing, and nothing has changed since
     // What the user has agreed to is kept in this browser: for each workspace the fingerprint of the last form of an entry
     // (startPrint() in run-start-model.js), never its text. The names of the entries are locked (sealed-values.js).
 
     const RUN_START = window.CodeStudioRunStart;
     const RUN_AGREED_KEY = 'aurago.codeStudio.runAgreed';
+    const RUN_WITHOUT_KEY = 'aurago.codeStudio.runWithoutPackages';
     const RUN_AGREED_MAX = 200;
     const runsAgreed = sealedValue('browser', RUN_AGREED_KEY);
+    const runsWithout = sealedValue('browser', RUN_WITHOUT_KEY);
 
-    function runAgreements() { return runsAgreed.get() || {}; }
-
-    function runAgreement(key) {
-        const mine = runAgreements()[state.workspaceId];
+    // The fingerprint of an entry in one of the two, '' without one.
+    function runPrint(store, key) {
+        const mine = (store.get() || {})[state.workspaceId];
         return mine && Object.hasOwn(mine, key) ? mine[key] : '';
     }
 
-    function agreeToStart(spec) {
-        const all = runAgreements();
-        const mine = Object.entries(all[state.workspaceId] || {}).filter(([key]) => key !== spec.entry);
-        runsAgreed.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) });
+    function keepRunPrint(store, key, print) {
+        const all = store.get() || {};
+        const mine = Object.entries(all[state.workspaceId] || {}).filter(([other]) => other !== key);
+        store.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [key, print]].slice(-RUN_AGREED_MAX)) });
     }
+
+    function agreeToStart(spec) { keepRunPrint(runsAgreed, spec.entry, RUN_START.startPrint(spec)); }
+
+    function commandOf({ command, argv }) { return command === undefined ? (argv || []).map(RUNS.shellQuote).join(' ') : command; }
+
+    function goesWithoutPackages(spec, project) { return !!spec.entry && runPrint(runsWithout, spec.entry) === RUN_START.withoutPrint({ ...spec, command: commandOf(spec) }, project); }
+
+    function rememberWithoutPackages(spec, project) { if (spec.entry) keepRunPrint(runsWithout, spec.entry, RUN_START.withoutPrint({ ...spec, command: commandOf(spec) }, project)); }
 
     async function mayStart(wanted) {
         const own = wanted.own === undefined ? RUN_START.isOwnKey(wanted.entry) : wanted.own;
         if (!own) return true;
-        const spec = { ...wanted, command: wanted.command === undefined ? (wanted.argv || []).map(RUNS.shellQuote).join(' ') : wanted.command };
-        const known = runAgreement(spec.entry);
+        const spec = { ...wanted, command: commandOf(wanted) };
+        const known = runPrint(runsAgreed, spec.entry);
         if (known === RUN_START.startPrint(spec)) return true;
         const instance = state;
         const ask = requestsOf(instance);
@@ -72,7 +83,7 @@
     function askAboutLongRun(run) {
         const lost = tr('codeStudio.runLongLost', 'Starting it again ends it, and what it has not saved yet is lost.');
         return askForRun(() => askChoice({
-            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: RUNS.cleanLabel(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
+            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: shownName(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
             message: studioPorts().length ? `${tr('codeStudio.runLongNoPort', 'It has not opened a port, so it is probably calculating something.')} ${lost}` : lost,
             choices: [
                 { id: 'again', kind: 'danger', icon: 'restart', label: tr('codeStudio.runRestart', 'Restart') },

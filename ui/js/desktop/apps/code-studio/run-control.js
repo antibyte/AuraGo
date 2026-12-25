@@ -6,13 +6,17 @@
     //   launchRun(spec, { fresh, reveal, instead })   the same for something that is no entry, such as an installation; spec as
     //                                        for startRun() in runs.js. Nothing is saved. instead: the run whose place it takes
     //   stopStudioRun(run)                   asks for the end and says when that fails
-    //   runToStop()                          the run "Stop" means, or null
+    //   meantRunsNow()                       { deck, stop, restart, isNamed }: the runs that the name in the deck, "Stop" and
+    //                                        "Restart" mean at this moment, see run-target-model.js. Nobody decides that elsewhere
     //   doRunAction(id, run)                 carries out an action of runView(), see run-model.js
     // Nothing here writes into a shell: a run belongs to the server and lives on without this window.
     //
     // Every start takes the same way, whoever asks for it: save, ask about an entry that came with the project and about a
     // long calculation (run-ask.js), set up missing packages (missing-bar.js), end the old one, start the new one.
 
+    const RUN_TARGET = window.CodeStudioRunTarget;
+    const RUN_STOP_REST_MS = 600;       // a second click that was meant for the first run
+    const RUNS_ASK_FIRST_MS = 600;      // for the list before a start
     const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
 
     async function runEntry(entry, { fresh = false, reveal = true, instead = null } = {}) {
@@ -130,10 +134,13 @@
         const ask = requestsOf(instance);
         let beside = fresh;
         if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
-        // Right after the page was opened nobody knows yet what runs already.
-        if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
-        await runSignIsPainted();
+        // Another window of the browser may have started the entry a moment ago. Nothing starts before the list was read once;
+        // later a slow answer holds nobody up.
+        const { read } = runWithInstance(instance, runBook);
+        const list = runWithInstance(instance, refreshRuns);
+        await Promise.all([runSignIsPainted(), read ? Promise.race([list, new Promise(resolve => setTimeout(resolve, RUNS_ASK_FIRST_MS))]) : list]);
         if (!stillMayRun(instance, ask)) return null;
+        if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal }))) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
         if (old && packages && RUN_START.looksLikeWork(old, runsNow(), runWithInstance(instance, () => portsOfRun(old.id)))) {
             const answer = await runWithInstance(instance, () => askAboutLongRun(old));
@@ -141,6 +148,8 @@
             if (answer === 'beside') [beside, instead, old] = [true, null, null];
         }
         return runWithInstance(instance, async () => {
+            instance.runHeld = '';
+            instance.runStopped = null; // Whoever starts something has seen what stopped.
             const screen = reveal ? prepareRunScreen(spec) : null;
             // What installs the packages is no program that waits for them.
             if (packages && screen && spec.kind === 'run' && screen.waitForPackages(() => launchRun({ ...spec, own }, { fresh: beside, reveal, instead: old || instead, packages: false }))) return null;
@@ -154,11 +163,11 @@
                     if (!run.stopping) await ask(() => stopRun(run.id));
                     const ended = await ask(() => runEnded(run.id));
                     // A second one beside what is left would only find its port taken.
-                    if (ended && RUNS.isActive(ended)) {
+                    if (RUNS.isActive(ended) || RUNS.mayGoOn(ended)) {
                         if (screen) screen.discard();
                         runWithInstance(instance, () => {
                             takeRunBack(ended.id, 'replaced');
-                            if (reveal) showRun(ended.id);
+                            holdForRest(ended, { reveal });
                         });
                         return null;
                     }
@@ -167,7 +176,8 @@
                     first: started => {
                         if (screen) screen.take(started);
                         if (started.state !== 'failed') forgetRunsBefore(started, { beside, instead });
-                    }
+                    },
+                    twins: sayStartedTwice
                 }));
             } catch (err) {
                 if (screen) screen.discard();
@@ -180,22 +190,67 @@
         });
     }
 
-    // The one a new start ends: of several of one entry the one that is looked at, else the newest. The others were started
-    // beside it on purpose.
+    // What is left of the last run of the entry, or of the one whose place is to be taken, unless the user has said that it may
+    // stay. An own program that runs already is stopped first, and its end says then what is left.
+    function restOf(key, instead) {
+        const runs = instead ? [findRun(instead.id)] : studioRuns().filter(run => RUNS.sameEntry(run, key));
+        return runs.some(RUNS.isActive) ? null : runs.find(run => RUNS.mayGoOn(run) && !runRestsSeen().has(run.id)) || null;
+    }
+
+    function runRestsSeen() { return state.runRestsSeen || (state.runRestsSeen = new Set()); }
+
+    // Nothing starts beside a rest without a click. Its row says what is left and has the ways on.
+    function holdForRest(run, { reveal }) {
+        if (!run) return false;
+        state.runHeld = run.id;
+        if (reveal) showRun(run.id);
+        const screen = runScreenOf(run.id);
+        if (screen) drawRunNote(screen);
+        flashStatus(tr('codeStudio.runHeldWhy', '{{name}} was not started again. {{reason}}', { name: shownName(run.name), reason: runText(viewOfRun(run).word) }), 6000);
+        return true;
+    }
+
+    function startBesideRest(run) {
+        runRestsSeen().add(run.id);
+        state.runHeld = '';
+        return startAgain(run);
+    }
+
+    // The connection broke off, and the browser has sent the start once more by itself.
+    function sayStartedTwice(run, others) {
+        const going = others.filter(RUNS.isActive);
+        if (!going.length) return;
+        showNotice({
+            text: tr('codeStudio.runTimes', '{{name}} was started {{count}} times', { name: shownName(run.name), count: formatNumber(others.length + 1) }), detail: tr('codeStudio.runTwiceWhy', 'The connection broke off at the start, so the browser sent it again.'), tone: 'warning', stays: true,
+            actions: [{ id: 'stop-twin', icon: 'stop', label: tr('codeStudio.runKeepOne', 'Keep only one'), run: () => { going.forEach(stopStudioRun); } }]
+        });
+    }
+
+    // Nobody can say at the moment whether it runs. Once the list can be read again, this is said.
+    function sayRunUnknown(spec, err) {
+        const name = spec.name;
+        const asked = showNotice({
+            text: tr('codeStudio.runStartUnknown', 'Whether {{name}} was started is not known', { name }), detail: tr('codeStudio.runStartUnknownWhy', 'AuraGo does not answer. As soon as it does, this is looked up.'), tone: 'warning', stays: true
+        });
+        awaitLostStart(err, run => {
+            if (asked && asked.isConnected) hideNotice();
+            if (run) showRun(run.id);
+            else showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name }), detail: tr('codeStudio.runStartLost', 'The connection to AuraGo broke off before that.'), tone: 'danger' });
+        });
+    }
+
+    // The one a new start ends: of several of one entry the one the deck names. The others were started beside it on purpose.
     function runToReplace(key, { beside, instead }) {
-        const active = activeRuns();
-        if (instead) return active.find(run => run.id === instead.id) || null;
-        const same = beside || !key ? [] : active.filter(run => RUNS.sameEntry(run, key));
-        const shown = shownRun();
-        return same.find(run => shown && run.id === shown.id) || same[0] || null;
+        const run = instead ? findRun(instead.id) : beside ? null : RUN_TARGET.ownRun(studioRuns(), key, (shownRun() || {}).id);
+        return RUNS.isActive(run) ? run : null;
     }
 
     // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
     // Those that run beside each other keep their rows, except for the one that was started again. A run of which something
-    // is left stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
+    // may go on stays too: it says what may still hold the port. Its row goes at once, before the server has answered.
     function forgetRunsBefore(run, { beside, instead }) {
         const instance = state;
-        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.isIncomplete(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
+        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && !RUNS.mayGoOn(old) && (instead ? old.id === instead.id : !beside && RUNS.sameEntry(old, run.entry))).forEach(old => {
             runsAside().set(old.id, 'forgotten'); // drawn with the new one, which the list does not know yet
             forgetRun(old.id).catch(() => {}).finally(() => { if (isLiveInstance(instance)) runWithInstance(instance, () => takeRunBack(old.id, 'forgotten')); });
         });
@@ -203,6 +258,10 @@
 
     // What the server refuses because of the entry is put right in its dialog.
     function sayRunRefused(spec, err) {
+        if (err.code === 'run_unknown') {
+            sayRunUnknown(spec, err);
+            return;
+        }
         const entry = spec.entry ? projectRunEntries().find(other => RUN_ENTRY_MODEL.entryKey(other) === spec.entry) : null;
         const field = RUN_ENTRY_FIELDS[err.code];
         const known = RUN_CODES.codeLabel(err.code, 'run', { name: field === 'dir' ? RUNS.cleanLabel(spec.dir, 200) || tr('codeStudio.workspaceRoot', 'Workspace') : RUNS.programOf(spec) });
@@ -211,17 +270,17 @@
             openRunEntryDialog(entry, { field, reason: why });
             return;
         }
-        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger' });
+        // What no field shows, such as its id, stands in the file.
+        const file = err.code === 'invalid_entry' && entry && entry.kind === 'own' ? [{ id: 'run-config', label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => openRunConfig(entry.dir) }] : [];
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger', actions: file });
         if (err.code === 'run_limit') openRunMenu();
     }
 
     /* ---- Stopping ---- */
 
-    // The run on the screen, else one of the chosen entry, else the newest.
-    function runToStop() {
-        const active = activeRuns().filter(run => !run.stopping);
-        const shown = shownRun();
-        return active.find(run => shown && run.id === shown.id) || active.find(run => RUNS.sameEntry(run, runKeyOf(selectedRunEntry()))) || active[0] || null;
+    // Tests that run with every save were not asked for, so nobody means them.
+    function meantRunsNow() {
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: pendingRunChoice() ? '' : runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {
@@ -229,38 +288,80 @@
         try {
             return await stopRun(run.id);
         } catch (err) {
-            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            const name = shownName(run.name);
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    text: LOST.isLost(err) ? tr('codeStudio.runStopUnknown', 'Whether {{name}} was stopped is not known', { name }) : tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name }), detail: codeText('run', err), tone: 'danger'
+                }));
+            }
             return null;
         }
     }
 
-    // A run first, then a program somebody has started in a shell.
-    function stopWhatRuns() {
-        const run = runToStop();
-        if (run) return stopStudioRun(run);
-        stopTerminalRun();
-        return null;
+    // A run first, then a program somebody has started in a shell: { run } or { session }, null when there is nothing to stop.
+    function whatStopMeans() {
+        const { stop } = meantRunsNow();
+        if (stop) return { run: stop };
+        return canWrite() && state.runSession && !activeRuns().some(run => run.stopping && !runIsQuiet(run)) ? { session: state.runSession } : null;
     }
 
-    function somethingCanStop() { return !!runToStop() || (canWrite() && !!state.runSession); }
+    // Whoever clicks twice has ended one program with the first click, and the button means another one now.
+    function stopWhatRuns() {
+        const target = whatStopMeans();
+        if (!target) return null;
+        const { run, session } = target;
+        const last = state.runStopped;
+        if (last && (!run || run.id !== last.id) && performance.now() - last.at < RUN_STOP_REST_MS) {
+            state.runStopped = null;
+            flashStatus(tr('codeStudio.stopNext', '{{name}} goes on. Stop once more to end it as well.', { name: stopName(target) }), 5000);
+            return null;
+        }
+        if (!run) {
+            stopTerminalRun(session);
+            return null;
+        }
+        state.runStopped = { id: run.id, at: performance.now() }; // counts from its end, see below
+        return stopStudioRun(run);
+    }
+
+    function somethingCanStop() { return !!whatStopMeans(); }
+
+    // With its number only while another program of that name goes on: next to an ended one it says nothing.
+    function goingRunName(run) {
+        const name = shownName(run.name);
+        return activeRuns().some(other => other.id !== run.id && shownName(other.name) === name) ? runName(run) : name;
+    }
+
+    function stopName({ run, session }) { return run ? goingRunName(run) : terminalName(session); }
 
     function stopLabel() {
-        const run = runToStop();
-        if (run) return tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) });
-        return state.runSession ? tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)') : tr('codeStudio.stop', 'Stop');
+        const target = whatStopMeans();
+        if (!target) return tr('codeStudio.stop', 'Stop');
+        return target.run ? tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: stopName(target) }) : tr('codeStudio.stopShell', 'Stop in {{name}} (Ctrl+C)', { name: stopName(target) });
     }
+
+    function whyNotStop() {
+        const stops = activeRuns().find(run => run.stopping && !runIsQuiet(run));
+        return stops ? tr('codeStudio.stopGoesOn', '{{name}} is being stopped…', { name: runName(stops) }) : tr('codeStudio.nothingRuns', 'Nothing is running');
+    }
+
+    on('run-exit', ({ run }) => { if (run && state.runStopped && state.runStopped.id === run.id) state.runStopped.at = performance.now(); });
 
     async function stopAllRuns() { await Promise.all(activeRuns().filter(run => !run.stopping).map(stopStudioRun)); }
 
-    // The run "Restart" means: what is on the screen, over or not, else what "Stop" means.
     function runToRestart() {
-        const run = shownRun() || runToStop();
-        return run && !run.stopping && canStartAgain(run) ? run : null;
+        const { restart } = meantRunsNow();
+        return restart && canStartAgain(restart) ? restart : null;
+    }
+
+    function restartLabel() {
+        const run = runToRestart();
+        return run ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: RUNS.isActive(run) ? goingRunName(run) : runName(run) }) : tr('codeStudio.runRestart', 'Restart');
     }
 
     registerStudioCommands('run', [
         ['run-pick', () => tr('codeStudio.runPick', 'Choose what to run…'), { icon: 'run', run: () => openRunMenu() }],
-        ['run-restart', () => tr('codeStudio.runRestart', 'Restart'), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
+        ['run-restart', () => restartLabel(), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
         ['run-stop-all', () => tr('codeStudio.runStopAll', 'Stop all'), { icon: 'stop', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => activeRuns().some(run => !run.stopping), run: () => stopAllRuns() }]
     ]);
 
@@ -289,11 +390,11 @@
     }
 
     // The field of the dialog that a refusal is about.
-    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env', invalid_entry: 'name', invalid_kind: 'name' };
+    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env' };
 
     // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {
-        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, tools: showWhatIsMissing,
+        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain, anyway: startBesideRest, 'end-rest': stopStudioRun, tools: showWhatIsMissing,
         fix: fixFailedRun,
         entry: run => openRunEntryDialog(entryOfRun(run), { field: RUN_ENTRY_FIELDS[run.reason_code], reason: runText(viewOfRun(run).word) }),
         reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
@@ -303,8 +404,14 @@
     function canFixRun(run) { return !['clone', 'test'].includes(run.kind) && aiState('agent').available; }
 
     function runActions(run) {
-        const possible = { again: canStartAgain, retry: canStartAgain, fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
+        const possible = { again: canStartAgain, retry: canStartAgain, anyway: canStartAgain, 'end-rest': () => canWrite(), fix: canFixRun, tools: () => canWrite() && canSetUpTools(), entry: () => canWrite() && canEditEntry(entryOfRun(run)) };
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
+    }
+
+    // The values of variables whose name says that they are secret. DB_PASS and SENTRY_DSN are too short for the rule of all texts.
+    function secretsOfEntry(entry) {
+        return Object.entries(entry && entry.env || {}).filter(([name, value]) => String(value).length >= 4 && (DEBUG_VALUES.isSecretName(name) || /(?:^|_)(?:PASS|PW|PIN|KEY|AUTH|DSN|SALT|CREDS?)$/i.test(name)))
+            .map(([, value]) => String(value)).sort((a, b) => b.length - a.length);
     }
 
     // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
@@ -317,7 +424,7 @@
         const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
         if (!here()) return false;
         return runWithInstance(instance, () => {
-            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output, secrets: secretsOfEntry(entryOfRun(run)) });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -335,7 +442,7 @@
         const program = RUN_START.missingProgram(run, output);
         const tool = TOOLS_MODEL.toolOfProgram(program);
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
-        const packages = TOOLS_MODEL.missingPackages(project);
+        const packages = TOOLS_MODEL.packagesOfMissing(project, runCommandText(run), program);
         if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
         else if (packages) showMissingInRun(run, { packages, project });
         else showTools();

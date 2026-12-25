@@ -84,6 +84,11 @@
         } };
     }
 
-    function cancelQuestions(instance) {
-        [...(instance.questions || [])].reverse().forEach(cancel => cancel());
+    // Gives up the questions of a window, with about only those that were asked about it, see askForGit(). Returns how many
+    // still waited for an answer: a dialog that shows a result by now has answered false to asks().
+    function cancelQuestions(instance, about = null) {
+        const open = [...(instance.questions || [])].reverse().filter(cancel => !about || cancel.about === about);
+        const asked = open.filter(cancel => !cancel.asks || cancel.asks()).length;
+        open.forEach(cancel => cancel());
+        return asked;
     }

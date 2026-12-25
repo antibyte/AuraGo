@@ -322,14 +322,21 @@
         if (gitBlockedReason() || gitNeedsSave(null, again)) return false;
         const target = state;
         const review = target.gitReview;
+        const { root, branch: from, commit: head } = gitPlace();
         let before = null;
-        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, { files: true, again });
+        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, {
+            files: true, again, landed: () => {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (state.gitBranch || last === head && !from || !last.startsWith(commit.hash)) return null;
+                return before = { previous: head, previous_branch: from };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         const { previous, previous_branch: branch } = before;
         const back = { label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: branch || String(previous || '').slice(0, 7) }), icon: 'branch-switch' };
         runWithInstance(target, () => showNotice({
             tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: commit.hash.slice(0, 7) }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
-            actions: branch ? [{ id: 'back', ...back, run: () => changeGitBranch(branch, 'switch') }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => checkoutGitCommit({ hash: previous }) }] : []
+            actions: branch ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => changeGitBranch(branch, 'switch')) }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => checkoutGitCommit({ hash: previous })) }] : []
         }));
         return true;
     }

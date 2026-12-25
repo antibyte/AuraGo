@@ -15236,7 +15236,6 @@
   "codeStudio.lspSkipInvalid": "{{path}}: el servidor envió un cambio no válido",
   "codeStudio.lspFailStale": "{{path}}: cambió mientras trabajaba el servidor de lenguaje",
   "codeStudio.lspFailEdits": "{{path}}: el servidor envió cambios superpuestos o fuera de rango",
-  "codeStudio.lspFailHiddenUnsaved": "{{path}}: cambios sin guardar en una pestaña oculta; guárdala e inténtalo de nuevo",
   "codeStudio.previewTitle": "Vista previa",
   "codeStudio.previewOpenTab": "Vista previa: abrir en una pestaña del navegador",
   "codeStudio.previewOpenMenu": "Abrir vista previa",

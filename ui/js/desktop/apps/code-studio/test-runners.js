@@ -22,19 +22,19 @@
          'package'  the whole Go package, 'all' everything
      testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
      testEntryKey(entry) -> what the entries of all runs of a runner have in common
+     testUnit(id, file, place) -> what the runner loads or compiles as one piece: the package of Go, else the file. '' for all of it
    Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestRunners = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS, SERVER) => {
     'use strict';
 
     const { shellQuote } = RUNS;
     const { readTestScript, argumentsOf } = SCRIPTS;
 
-    const MAX_COMMAND = 96 * 1024;   // The server takes 100 KB.
     const ALL = { live: true, times: true, lines: true, compare: true, output: true, file: true, one: true };
     const NOTHING = { live: false, times: false, lines: false, compare: false, output: false, file: false, one: false };
     const RUNNERS = {
@@ -186,7 +186,8 @@
 
     /* ---- Words of a command ---- */
 
-    const pathWord = path => shellQuote(path.startsWith('-') ? './' + path : path);
+    // "-name" would be an option, and "@name" a file with options.
+    const pathWord = path => shellQuote(/^[-@]/.test(path) ? './' + path : path);
     const escapeJS = text => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'));
     const escapeGo = text => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
     // The name of test.each stands for those of its cases: "adds %i to $name".
@@ -436,11 +437,12 @@
         const chosen = tests ? chosenTests(tests, failed) : null;
         if (chosen && !chosen.length || !chosen && !files.length) return null;
         const plan = make(runner, project, { files, tests: chosen, known });
-        if (!plan || joined(plan.before || [], plan.commands).length <= MAX_COMMAND) return plan;
-        // Too many names for one command.
+        const fits = one => SERVER.bytesOf(joined(one.before || [], one.commands)) <= SERVER.LIMITS.command;
+        if (!plan || fits(plan)) return plan;
+        // Too many names for one command. A name can have more bytes than letters.
         const whole = [...new Set((chosen || []).map(test => test.file).filter(Boolean))];
         const wide = whole.length ? make(runner, project, { files: whole, known: [] }) : null;
-        if (wide && joined(wide.before || [], wide.commands).length <= MAX_COMMAND) return { ...wide, asked: worst(['file', wide.asked]) };
+        if (wide && fits(wide)) return { ...wide, asked: worst(['file', wide.asked]) };
         return { ...make(runner, project, {}), asked: 'all' };
     }
 
@@ -456,6 +458,11 @@
         };
     }
 
+    function testUnit(id, file, place) {
+        if (id === 'go') return typeof place === 'string' ? place : (file || '').split('/').slice(0, -1).join('/');
+        return id === 'rust' ? '' : file || place || '';
+    }
+
     function testContextOf(run, project) {
         const [, id, asked, runs, key] = /^test:(\w+):(\w+):(\d+):(\w+)$/.exec((run && run.entry) || '') || [];
         return id && RUNNERS[id] && ASKED.includes(asked) ? contextOf(id, project || {}, key, Number(runs), asked) : null;
@@ -466,5 +473,5 @@
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey };
+    return { testRunnersOf, testProjects, mattersForTests, testCommand, testContextOf, testEntryKey, testUnit };
 });

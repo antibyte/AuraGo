@@ -36,6 +36,8 @@
         shallow: false, outcomes: [], operation: null,
         // What the status says about the programs of the repository, and refusals of any route: { route, code, more }, once each.
         programs: null, refusals: [],
+        // Answers that get lost: { route, done }, once each. done: the thing happened all the same.
+        lost: [],
         // How many times the view has shown a status, counted from the first look() on. A request in sent says how many came before it.
         told: null,
         // Further repositories of the workspace, those that have no files, and those with their files in another folder: paths.
@@ -109,16 +111,21 @@
 
     function status() {
         const last = commits.find(commit => commit.hash === lab.head());
+        const below = commits.find(commit => commit.hash === last.parents[0]);
         const blocked = lab.blocked();
         return json({
             status: 'ok', is_repo: true, status_failed: blocked, branch: blocked ? '' : lab.branch, changes: blocked ? [] : lab.changes, ...lab.programs, programs_blocked: blocked,
-            log: blocked ? [] : [{ hash: last.hash, short: last.hash.slice(0, 7), author: last.author, date: last.date, message: last.subject }],
+            log: blocked ? [] : [last, below].filter(Boolean).map(item => ({ hash: item.hash, short: item.hash.slice(0, 7), author: item.author, date: item.date, message: item.subject })),
             tracking: { remotes: lab.remotes.map(remote => remote.name), upstream: '', ahead: 0, behind: 0, gone: false }
         });
     }
 
+    // A request may say which branch it is for.
+    const elsewhere = body => !!body.branch && body.branch !== lab.branch;
+
     // Amend and undo: only the last commit, and only while no server has it.
     function rewrite(body, change) {
+        if (elsewhere(body)) return refuse(409, 'git_branch_changed');
         if (body.head !== lab.head()) return refuse(409, 'git_head_changed');
         if (published()) return refuse(409, 'git_commit_published');
         const index = commits.findIndex(commit => commit.hash === body.head);
@@ -137,6 +144,7 @@
     function operate(body) {
         const { kind, action } = body, previous = lab.head();
         if (action === 'start' ? lab.operation : !lab.operation) return refuse(409, action === 'start' ? 'git_operation_running' : 'git_operation_missing');
+        if (action === 'start' && elsewhere(body)) return refuse(409, 'git_branch_changed');
         if (body.head !== previous) return refuse(409, 'git_head_changed');
         const source = commits.find(commit => commit.hash === (body.hash || (refs.find(ref => ref.name === body.ref) || {}).hash));
         if (action === 'start' && !source) return refuse(404, 'git_ref_not_found');
@@ -179,12 +187,22 @@
     }
 
     window.fetch = async (url, options = {}) => {
+        const route = new URL(String(url), location.origin).pathname.replace('/api/code-studio/', '');
+        const at = (options.method || 'GET') === 'POST' ? lab.lost.findIndex(item => item.route === route) : -1;
+        if (at < 0) return answer(url, options);
+        const [{ done }] = lab.lost.splice(at, 1);
+        if (done) await answer(url, options);
+        else lab.sent.push({ method: 'POST', route, body: JSON.parse(options.body), query: new URLSearchParams(), told: lab.told });
+        return refuse(502, 'bad_gateway');
+    };
+
+    async function answer(url, options) {
         const target = new URL(String(url), location.origin);
         const route = target.pathname.replace('/api/code-studio/', '');
         if (route === target.pathname) return before(url, options);
         const method = options.method || 'GET';
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : {};
-        lab.sent.push({ method, route, body, query: target.searchParams, told: lab.told });
+        lab.sent.push({ method, route, body, query: target.searchParams, told: lab.told, workspace: (options.headers || {})['X-Code-Studio-Workspace'] || 'local' });
         const gate = lab.hold;
         if (gate && gate.method === method && gate.route === route) {
             lab.hold = null;
@@ -213,6 +231,10 @@
         if (route === 'git/stage') {
             lab.changes = lab.changes.map(item => (body.paths.includes(item.path) ? { ...item, index: 'M', worktree: ' ' } : item));
             return json({ status: 'ok' });
+        }
+        if (route === 'git/discard') {
+            lab.changes = lab.changes.filter(item => !body.paths.includes(item.path));
+            return json({ status: 'ok', kept: [], not_kept: { count: 0, paths: [] } });
         }
         if (route === 'git/branch' && method === 'GET') {
             const named = type => refs.filter(ref => ref.type === type).map(ref => (type === 'remote' ? 'remotes/' : '') + ref.name).sort();
@@ -243,8 +265,9 @@
             return answer;
         }
         if (route === 'git/commit') {
+            if (elsewhere(body)) return refuse(409, 'git_branch_changed');
             lab.operation = null;
-            lab.changes = lab.changes.filter(item => item.index === ' ' && !body.add_all);
+            lab.changes = lab.changes.filter(item => (body.paths && body.paths.length ? !body.paths.includes(item.path) : item.index === ' ' && !body.add_all));
             const hash = lab.commitElsewhere(body.message);
             return json({ status: 'ok', hash: hash.slice(0, 7) });
         }
@@ -252,5 +275,5 @@
         if (route === 'git/tag') return method === 'POST' ? tag(body) : json({ status: 'ok', truncated: false, tags: refs.filter(ref => ref.type === 'tag').map(ref => ({ name: ref.name, hash: ref.hash, annotated: false, date: '2026-12-01T10:00:00Z', subject: 'A release' })) });
         if (route === 'git/remote') return json({ status: 'ok', remotes: lab.remotes });
         return before(url, options);
-    };
+    }
 })();

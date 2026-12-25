@@ -285,5 +285,30 @@
     "context": {
       "dir": "util"
     }
+  },
+  "go-twin": {
+    "tool": "go 1.27.5",
+    "command": "go test -json ./...",
+    "format": "go-json",
+    "exit_code": 1,
+    "context": {
+      "module": "example.com/twin"
+    }
+  },
+  "go-count": {
+    "tool": "go 1.27.5",
+    "command": "go test -json -count=3 -run 'TestSometimes' ./shop",
+    "format": "go-json",
+    "exit_code": 1,
+    "context": {
+      "module": "example.com/twin"
+    }
+  },
+  "rust-members": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test --no-fail-fast 2>&1",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {}
   }
 }

@@ -103,6 +103,18 @@
         return `${count === 1 ? tr('codeStudio.renewEndsOne', '1 running program is ended.') : tr('codeStudio.renewEnds', '{{count}} running programs are ended.', { count: formatNumber(count) })} ${terminals}`;
     }
 
+    // A request can still be on its way when the connection breaks, so one look is not enough.
+    async function renewalHasBegun() {
+        let answered = false;
+        for (const wait of RUNS_LOST_LOOKS_MS) {
+            answered = await readContainerStatus().then(() => true, () => false);
+            if (answered && workspaceRenewal()) return true;
+            await new Promise(resolve => setTimeout(resolve, wait));
+        }
+        if (answered) return false;
+        throw codedError('renew_unknown');
+    }
+
     // It is about the computer AuraGo runs on, whatever the window shows by the time the user answers.
     async function startRenewal() {
         try {
@@ -110,9 +122,8 @@
             noteRenewal(answer.update);
         } catch (err) {
             // Another page was faster, or the answer was lost: then the status knows more.
-            if (err.status && err.code !== 'container_busy') throw err;
-            await readContainerStatus();
-            if (!workspaceRenewal()) throw err;
+            if (!LOST.isLost(err) && err.code !== 'container_busy') throw err;
+            if (!await renewalHasBegun()) throw err;
         }
     }
 

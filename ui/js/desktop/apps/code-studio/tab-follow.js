@@ -71,6 +71,7 @@
 
     // given: Map of tab to the text the user gave up when he was asked about the deletion.
     function filesHaveGone(workspaceId, entries, given, asked) {
+        entries.forEach(entry => breakpointPathMoved(workspaceId, entry.path));
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
             const kept = tabs.filter(tab => textWouldBeLost(tab, given));

@@ -2,11 +2,12 @@
     //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
     //                                      says what went wrong and resolves with true or false
     // The rows of the question and the permissions in the request come from one value, the plan of publish-model.js. The server
-    // compares once more. When the manifest asks for something else by then, the user is asked again.
+    // compares once more: when the manifest is another one by then, it publishes nothing, and whoever has seen a question is asked again.
 
     const PUBLISH = window.CodeStudioPublish;
     const PUBLISH_PATH = '/api/code-studio/projects/publish';
     const PUBLISH_REPEATS = 2;                          // how often a manifest may change while the user looks at the question
+    const PUBLISH_OTHER = ['app_permissions_new', 'app_manifest_changed'];
     const PUBLISH_LOOKS_MS = [1000, 2000, 4000, 8000];  // for a request whose answer was lost
     const PUBLISH_SAID_MS = 300;
     const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
@@ -39,13 +40,17 @@
     // Resolves with what the server knew before, or with null when the user did not agree or has read why it stopped.
     async function publishAgreed(instance, ask, dir, open) {
         let asked = null;
+        let wasAsked = false;
         let failed = null;
         for (let turn = 0; turn <= PUBLISH_REPEATS; turn += 1) {
             const review = await publishStep(instance, () => ask(() => readAppReview(dir)));
             const plan = PUBLISH.publishPlan(review, asked);
             if (!plan) throw codedError('app_failed');
-            if (plan.ask) {
-                const answer = await ask(() => askToPublish(dir, review, plan, { again: !!asked, open }));
+            if (plan.ask || (wasAsked && failed.code === 'app_manifest_changed')) {
+                const again = !failed ? '' : failed.code === 'app_manifest_changed' ? tr('codeStudio.publishChangedFile', 'manifest.json has changed in the meantime.')
+                    : tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.');
+                const answer = await ask(() => askToPublish(dir, review, plan, { again, open }));
+                wasAsked = true;
                 if (answer === 'manifest') await ask(() => openAppManifest(dir));
                 if (answer !== 'publish') return null;
             }
@@ -53,18 +58,18 @@
             asked = plan.agreed;
             const sentAt = runsNow();
             try {
-                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed }) })));
+                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed, revision: review.revision }) })));
                 return review;
             } catch (err) {
                 failed = err;
-                if (err.code === 'app_permissions_new') continue;
-                if (!publishAnswerIsLost(err)) throw err;
+                if (PUBLISH_OTHER.includes(err.code)) continue;
+                if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
             }
         }
-        if (failed.code !== 'app_permissions_new') throw failed;
+        if (!PUBLISH_OTHER.includes(failed.code)) throw failed;
         runWithInstance(instance, () => showNotice({ text: tr('codeStudio.publishMoving', 'manifest.json is changing right now. Try again in a moment.'), tone: 'warning', actions: [publishAgain(dir, open), manifestAction(dir)] }));
         return null;
     }
@@ -84,19 +89,13 @@
 
     /* ---- An answer that was lost ---- */
 
-    // The server or a proxy before it was too slow, or the connection broke off. Nobody knows then what has happened.
-    function publishAnswerIsLost(err) {
-        if (err.code === 'workspace_changed') return false;
-        return !err.status || err.code === 'workspace_timeout' || (!err.code && [408, 502, 504].includes(err.status));
-    }
-
     // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
     async function lookWhetherPublished(ask, dir, before, sentAt) {
         const seenAt = publishSeen.get(before.app_id);
         for (const wait of PUBLISH_LOOKS_MS) {
             await new Promise(resolve => setTimeout(resolve, wait));
             const after = await ask(() => readAppReview(dir)).catch(err => {
-                if (publishAnswerIsLost(err)) return null;
+                if (LOST.isLost(err)) return null;
                 throw err;
             });
             if (!after) continue;
@@ -136,7 +135,11 @@
         if (err.code === 'publish_unknown') {
             say(tr('codeStudio.publishUnknown', 'It is not known whether the app was published.'), tr('codeStudio.publishUnknownWhy', 'The connection to AuraGo broke off. Publishing once more does no harm.'), [publishAgain(dir, open)]);
         } else if (err.code === 'app_invalid') {
-            say(codeText('project', err), RUNS.cleanLabel(err.message, 300), [manifestAction(dir)]);
+            const { reason, name, count, size } = err.body || {};
+            const why = RUN_CODES.reasonLabel({ reason, name: RUNS.cleanLabel(name, 80), count, size }, 'app');
+            // Without a reason that is known here, the words of the server stand below our own, and nobody takes them for ours.
+            const words = RUNS.cleanLabel(err.message, 300);
+            say(codeText('project', err), why ? runText(why) : words && tr('codeStudio.publishServerWords', 'AuraGo says: {{text}}', { text: words }), [...(reason === 'app_changed' ? [publishAgain(dir, open)] : []), manifestAction(dir)]);
         } else {
             const denied = err.status === 403 && (!err.code || err.code === 'desktop_scope_required');
             say(tr('codeStudio.publishFailed', 'The app was not published.'), denied ? tr('codeStudio.publishAdmin', 'You need administrator rights for this.') : codeText('project', err),
@@ -201,7 +204,7 @@
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
             <div class="cs-publish-body" data-dialog-text>
                 <p class="cs-publish-what">${what}</p>
-                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.'))}</span></p>` : ''}
+                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(again)}</span></p>` : ''}
                 <p>${esc(lead)}</p>
                 ${plan.rows.length ? publishRights(plan.rows) : ''}
             </div>

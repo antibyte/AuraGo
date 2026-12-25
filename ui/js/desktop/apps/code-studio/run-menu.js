@@ -59,13 +59,13 @@
         const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
         const wanted = (...texts) => terms.every(term => texts.join(' ').toLowerCase().includes(term));
         const projects = studioProjects();
-        const selected = selectedRunEntry();
+        const selected = pendingRunChoice() ? null : selectedRunEntry();
         const active = activeRuns().filter(run => wanted(run.name, run.command));
         const current = wanted(runEntryLabel(CURRENT_FILE_ENTRY)) ? [runMenuEntry(CURRENT_FILE_ENTRY, selected)] : [];
         const groups = new Map();
         projectRunEntries().forEach(entry => {
             const project = projects.find(other => other.dir === entry.dir);
-            const name = projects.length > 1 && project ? RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) : '';
+            const name = projects.length > 1 && project ? shownName(PROJECTS.projectLabel(project, projects)) : '';
             if (!wanted(name, entry.label, entry.command)) return;
             if (!groups.has(name)) groups.set(name, []);
             groups.get(name).push(runMenuEntry(entry, selected, name));
@@ -193,6 +193,7 @@
             setAttribute(button, 'aria-label', action.label);
             setAttribute(button, 'aria-disabled', action.disabled ? 'true' : null);
         });
+        setAttribute(row, 'data-buttons', (item.side || []).length || null);
         return undefined;
     }
 

@@ -398,7 +398,9 @@
     }
 
     function editorPolicyExtensions(cm) {
-        return [cm.EditorState.readOnly.of(!canWrite()), cm.EditorView.editable.of(canWrite())];
+        // A text that cannot be edited takes no focus of its own, and without it no key reaches the editor.
+        const reading = canWrite() || !cm.EditorView.contentAttributes ? [] : cm.EditorView.contentAttributes.of({ tabindex: '0' });
+        return [cm.EditorState.readOnly.of(!canWrite()), cm.EditorView.editable.of(canWrite()), reading];
     }
 
     // The textarea fallback highlights with highlight.js, which knows JavaScript and

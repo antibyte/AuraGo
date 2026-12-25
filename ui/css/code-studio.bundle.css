@@ -1708,13 +1708,16 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-run > button { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 9px; }
 .cs-run > button + button { border-left: 1px solid var(--cs-line); }
 .cs-run > button:hover:not(:disabled) { background: var(--cs-active); }
-.cs-run > button > svg:last-child { flex: none; color: var(--cs-muted); }
+.cs-run > button > svg { flex: none; color: var(--cs-muted); }
 .cs-run-badge { display: grid; min-width: 14px; place-items: center; color: var(--cs-muted); }
 .cs-run-label { max-width: 130px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
-.cs-run > .cs-run-start > svg:last-child { color: var(--cs-success); }
+.cs-run > .cs-run-start > svg { color: var(--cs-success); }
 .cs-run > .cs-run-debug > svg:last-child { color: var(--cs-soft); }
 .cs-run > .cs-run-debug.is-active { background: var(--cs-accent-soft); }
 .cs-run > .cs-run-debug.is-active > svg:last-child { color: var(--cs-accent-ink); }
+/* What Stop ends, where the name in front of it does not say it */
+.cs-run-stop-name { max-width: 110px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+.cs-run-stop:is([data-named="true"], :disabled) > .cs-run-stop-name { display: none; }
 .cs-run > button:disabled { cursor: default; }
 .cs-run > .cs-run-start:disabled > svg,
 .cs-run > .cs-run-debug:disabled > svg { color: var(--cs-faint); }
@@ -1737,6 +1740,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-deck[data-level="4"] .cs-run { margin-right: 0; }
 .cs-deck[data-level="4"] .cs-run > button { padding: 0 7px; }
 .cs-deck[data-level="4"] .cs-run-entry { gap: 3px; }
+/* There the name of what is chosen is hidden. One program is named by its button, several by the menu it opens. */
+.cs-deck[data-level="4"] .cs-run-stop:not(:disabled) > .cs-run-stop-name { display: block; max-width: 76px; }
+.cs-deck[data-level="4"] .cs-run-stop[data-several="true"] > .cs-run-stop-name { display: none; }
 
 /* Themes with a global menu bar show the menus there. */
 .desktop-body[data-global-menus="true"] .cs-deck .cs-deck-menus,
@@ -3469,6 +3475,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-modal .cs-lsp-dialog-summary,
 .cs-modal .cs-lsp-dialog-note { color: var(--cs-muted); }
 .cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger); }
+.cs-modal .cs-lsp-dialog-note.is-moved { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--cs-text); }
+.cs-lsp-dialog-note.is-moved .cs-icon { flex: none; margin-top: 2px; color: var(--cs-warning); }
+.cs-lsp-dialog-files .is-moved .cs-lsp-dialog-where { color: var(--cs-warning); }
 .cs-lsp-dialog-files,
 .cs-lsp-dialog-skipped { min-height: 0; max-height: 40vh; margin: 0; padding: 4px; overflow: auto; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); list-style: none; scrollbar-width: thin; }
 .cs-lsp-dialog-files li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 7px; }
@@ -3495,6 +3504,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .code-studio .cs-editor .cs-gutter-signs { width: 20px; }
 .code-studio .cs-editor .cs-gutter-lane .cm-gutterElement { padding: 0; }
 .code-studio .cs-editor .cs-gutter-signs .cm-gutterElement { display: grid; place-items: center; }
+/* A sign belongs to the number, also where the line is wrapped into several rows. */
+.code-studio .cs-editor :is(.cs-gutter-signs, .cm-gutter-lint) .cm-gutterElement,
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { grid-template-rows: 1lh; }
 /* One sign per line: it covers the dot of a problem and the lamp of a quick fix. */
 .code-studio .cs-editor .cs-gutter-signs .has-sign { position: relative; z-index: 2; background: var(--cs-isle); cursor: pointer; }
 .code-studio .cs-editor .cs-gutter-signs .has-sign.cm-activeLineGutter { background: var(--cs-current-line); }
@@ -4278,6 +4290,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 @container code-studio (width < 900px) {
     .cs-status-extra { display: none; }
 }
+
+/* Too many words for the bar, see status-fit.js. */
+.cs-status-item[data-is-short] .cs-status-text { display: none; }
+.cs-status-item[data-is-short]::after { content: attr(data-short); }
+.cs-status[data-tight] .cs-status-item[data-status-branch] { flex: 0 1 auto; min-width: 44px; }
 
 @container code-studio (width < 640px) {
     /* On a phone every item has its shortest form, the branch takes what is left, and a message has the bar for itself. */
@@ -6419,7 +6436,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* ---- The deck ---- */
 .cs-run-dot { width: 7px; height: 7px; margin: 0 3.5px; border-radius: 50%; background: var(--cs-success); }
-.cs-run-dot.is-failed { background: var(--cs-danger); }
+.cs-run-dot.is-failed { border-radius: 1.5px; background: var(--cs-danger); }
+@media (forced-colors: active) { .cs-run-dot.cs-run-dot { background: CanvasText; } }
 .cs-run-badge > .cs-loader { width: 12px; height: 12px; margin: 0 1px; }
 .cs-run-badge > svg:only-child { display: block; }
 .cs-run-count {
@@ -6462,11 +6480,14 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-pick > .cs-menu-lead > .cs-loader { width: 12px; height: 12px; }
 .cs-run-pick > .cs-menu-lead[data-cs-tone="warning"] { color: var(--cs-warning); }
 .cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
-/* The buttons of a row lie over the end of its command while the row is in use, so the commands stay in one column. */
-.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px 0 22px; border-radius: var(--cs-radius-small); background: linear-gradient(to right, transparent, var(--cs-raise-2) 20px); }
+/* The buttons of a row come while it is in use, and its command then ends before them. Without one the commands stand in one column. */
+.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
+.cs-run-row[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 34px; }
+.cs-run-row:not([data-buttons="1"])[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 60px; }
 .cs-run-row:not(:hover, :focus-within) > .cs-run-side { opacity: 0; pointer-events: none; }
 .cs-run-side:has(> [data-key="stop"]) { position: static; padding-left: 0; }
-.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { background: none; opacity: 1; pointer-events: auto; }
+.cs-run-row:has(> .cs-run-side > [data-key="stop"]) > .cs-run-pick.cs-run-pick { padding-right: 10px; }
+.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { opacity: 1; pointer-events: auto; }
 .cs-run-side:empty { display: none; }
 .cs-run-none { padding: 14px 10px; color: var(--cs-muted); text-align: center; }
 
@@ -6497,10 +6518,14 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
 .cs-run-screen > .cs-terminal-host { margin-top: 2px; }
 .cs-run-screen > .cs-terminal-find { top: 32px; }
+/* Lies on the empty screen below its first row. At the lower edge the dock of the desktop can stand in front of it. */
+.cs-run-wait { position: absolute; top: min(68px, 100% - 44px); right: 14px; left: 14px; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; pointer-events: none; }
+.cs-run-wait:empty, .cs-terminal-note:not([hidden]) + .cs-run-wait { display: none; }
 .cs-run-offer { flex: 1; min-width: 0; }
 /* Where the sentence and what can be done do not fit beside each other, the buttons go below it. */
 .cs-run-screen > .cs-terminal-note > .cs-terminal-note-text { flex-basis: 170px; }
-.cs-terminal-note-text + [data-run-action] { margin-left: auto; }
+.cs-run-screen > .cs-terminal-note { flex: 0 1 auto; overflow: hidden auto; scrollbar-width: thin; }
+.cs-terminal-note-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-left: auto; }
 
 .cs-run-output { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 .cs-run-output > .cm-editor { flex: 1; min-height: 0; }
@@ -6561,6 +6586,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-run-form .is-wrong > .cs-run-dir { border-color: var(--cs-danger); }
 .cs-modal p.cs-run-error { color: var(--cs-danger); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal p.cs-run-hint { display: flex; gap: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-run-kept { display: flex; flex: none; align-items: center; gap: 10px; }
+.cs-run-kept > .cs-run-hint { flex: 1; }
 .cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning); }
 .cs-run-hint > svg { flex: none; margin-top: 1px; }
 .cs-run-env { display: flex; flex-direction: column; gap: 6px; }
@@ -6582,7 +6609,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 @media (pointer: coarse) {
     .cs-run-row { min-height: 44px; }
-    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; background: none; opacity: 1; pointer-events: auto; }
+    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; opacity: 1; pointer-events: auto; }
+    .cs-run-list > .cs-run-row > .cs-run-pick.cs-run-pick { padding-right: 10px; }
     .cs-run-side > .cs-iconbtn { width: 40px; height: 40px; }
     .cs-run-head { min-height: 40px; padding: 2px 6px; }
     .cs-run-head > .cs-iconbtn { width: 38px; height: 36px; }
@@ -6606,6 +6634,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-run-field > .cs-seg { flex-wrap: wrap; align-self: stretch; }
     .cs-run-field > .cs-seg > button { flex: 1 1 auto; }
     .cs-run-form > .cs-modal-actions { flex-wrap: wrap; }
+}
+
+@container code-studio (width < 640px) {
+    /* A long sentence and its button need the room of the command, which stands in the row above too. */
+    .cs-run-screen:has(> .cs-terminal-note[data-is-long]:not([hidden])) > .cs-run-head { display: none; }
 }
 
 /* ui/css/code-studio-tests.css */
@@ -6645,6 +6678,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* Each number has its dot in front of it. What begins a line has it in the edge, which is cut off. */
 .cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; margin-left: -13px; clip-path: inset(0 0 0 13px); color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
 .cs-tests-sum > span { position: relative; padding-left: 13px; }
+.cs-tests-sum > .is-cut { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-tests-sum > span::before { content: "\00b7"; position: absolute; left: 0; width: 13px; color: var(--cs-muted); text-align: center; }
 .cs-result-note > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
 .cs-tests-hints { display: grid; gap: 3px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
@@ -6735,7 +6769,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-result-side > pre { flex: 1; max-height: 230px; padding: 7px 10px; border: 1px solid var(--cs-line); border-left: 2px solid var(--cs-side); border-radius: var(--cs-radius-control); background: var(--cs-raise); color: var(--cs-text); }
 .cs-result-side[data-side="expected"] { --cs-side: var(--cs-success); --cs-side-soft: var(--cs-add-soft); }
 .cs-result-side[data-side="actual"] { --cs-side: var(--cs-danger); --cs-side-soft: var(--cs-del-soft); }
-.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; }
+.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; text-decoration: underline var(--cs-side); text-underline-offset: 3px; }
+@media (forced-colors: active) { .cs-result-side mark { background: Canvas; color: CanvasText; text-decoration: underline 2px CanvasText; } }
 .cs-result-foot { display: flex; align-items: center; gap: 10px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-result-foot > .cs-btn { margin-left: auto; }
 
@@ -7406,8 +7441,178 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 }
 
 /* ui/css/code-studio-breakpoints.css */
-/* Breakpoints: signs beside the line numbers, the row that edits one, the list. Package D2. */
-.cs-gutter-sign[data-sign="breakpoint"] { color: var(--cs-breakpoint); }
+/* Code Studio: breakpoints. The signs beside the numbers and in the list, the row that edits one, the list of the Debug view,
+   and the strip above a text that is not the one of the program. js/desktop/apps/code-studio/breakpoint*.js */
+
+/* ---- Signs ---------------------------------------------------------------------------------------------------------------
+   The form says what it does: a disc, "=" for a condition, the number for a count, a diamond for a log text. What the
+   filling says is whether it works: full, a red ring while the running program does not have it, a grey one when it is
+   switched off, struck out when all of them are. The sign on the button for all of them is the same. */
+.cs-gutter-sign.cs-gutter-sign[data-sign^="breakpoint"] {
+    --cs-sign: var(--cs-breakpoint);
+    --cs-sign-ground: var(--cs-isle);
+    position: relative;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cs-sign);
+    color: var(--cs-sign-ground);
+    font: 700 9px/1 var(--cs-ui-font);
+    font-variant-numeric: tabular-nums;
+}
+.cs-gutter-sign[data-sign^="breakpoint"]:is([data-kind~="condition"], [data-kind~="count"]) { justify-self: end; width: auto; min-width: 12px; height: 12px; border-radius: 6px; }
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="count"] { padding: 0 2px; }
+/* Two strokes instead of a letter: they stay sharp at every size. */
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="condition"]::before { content: ""; width: 6px; height: 5px; box-sizing: border-box; border: solid currentcolor; border-width: 1.5px 0; }
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="log"] { width: 8.5px; height: 8.5px; border-radius: 1.5px; transform: rotate(45deg); }
+.cs-gutter-sign[data-sign^="breakpoint"]:is([data-kind~="idle"], [data-kind~="off"], [data-kind~="muted"], [data-kind~="missing"]) { border: 1.5px solid var(--cs-sign); background: none; color: var(--cs-sign); }
+.cs-gutter-sign[data-sign^="breakpoint"]:is([data-kind~="off"], [data-kind~="muted"], [data-kind~="missing"]) { --cs-sign: var(--cs-muted); }
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="missing"] { border-style: dotted; }
+/* A stroke through a number leaves neither of them readable. The list says what it does. */
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="muted"] { color: transparent; }
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="muted"]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 17px;
+    height: 1.5px;
+    background: var(--cs-sign);
+    box-shadow: 0 0 0 1px var(--cs-sign-ground);
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+.cs-gutter-sign[data-sign^="breakpoint"][data-kind~="log"][data-kind~="muted"]::after { transform: translate(-50%, -50%); }
+.cs-gutter-signs .cm-activeLineGutter .cs-gutter-sign[data-sign^="breakpoint"] { --cs-sign-ground: var(--cs-current-line); }
+/* All signs and dots share one axis and end 3 pixels before the lane does. A number of many digits begins there, so the gap is
+   the same with two digits and with five, and the lane needs no other width when a file gets its ten thousandth line. */
+.code-studio .cs-editor :is(.cs-gutter-signs, .cm-gutter-lint) .cm-gutterElement,
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { padding: 0 3px 0 5px; }
+/* What a click would set is the same sign, only pale. */
+.cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign)::before { width: 10px; height: 10px; background: var(--cs-breakpoint); }
+.cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign):active::before { opacity: 0.6; }
+
+/* A problem in the line of a breakpoint has no dot of its own. The number has its colour then, and the text its wave. */
+.code-studio .cs-editor .cm-lineNumbers .cs-line-warning { color: var(--cs-warning); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-info { color: var(--cs-info); }
+.code-studio .cs-editor .cm-lineNumbers .cs-line-danger { color: var(--cs-danger); }
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+    .code-studio .cs-editor .cs-gutter-lane { user-select: none; -webkit-touch-callout: none; }
+    .code-studio .cs-editor .cs-gutter-signs,
+    .code-studio .cs-editor .cm-gutter-lint .cm-gutterElement,
+    .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { width: 32px; }
+    .code-studio .cs-editor :is(.cs-gutter-signs, .cm-gutter-lint) .cm-gutterElement,
+    .code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { padding: 0 10px; }
+}
+
+/* The colours of the system stand for the state, the form stays. */
+@media (forced-colors: active) {
+    .cs-gutter-sign.cs-gutter-sign[data-sign^="breakpoint"] { --cs-sign: CanvasText; --cs-sign-ground: Canvas; forced-color-adjust: none; }
+    .cs-gutter-sign.cs-gutter-sign[data-sign^="breakpoint"]:is([data-kind~="off"], [data-kind~="muted"], [data-kind~="missing"]) { --cs-sign: GrayText; }
+    .cs-gutter-signs .cm-gutterElement[data-offer="breakpoint"]:not(.has-sign)::before { background: CanvasText; forced-color-adjust: none; }
+}
+
+/* ---- The row below a line -------------------------------------------------------------------------------------------- */
+.cs-breakpoint-room { position: sticky; left: var(--cs-code-left, 0); box-sizing: border-box; width: min(760px, var(--cs-code-room, 100%)); max-width: 100%; padding: 3px 14px 6px 0; white-space: normal; cursor: default; }
+.cs-breakpoint-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 5px 8px;
+    align-items: center;
+    box-sizing: border-box;
+    padding: 6px 8px 6px 6px;
+    border: 1px solid color-mix(in srgb, var(--cs-breakpoint) 38%, var(--cs-line));
+    border-radius: min(9px, var(--cs-corner));
+    background: var(--cs-raise);
+    color: var(--cs-soft);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+}
+.cs-breakpoint-row > .cs-field { background: var(--cs-isle); }
+.cs-breakpoint-row > .cs-field[data-invalid] { border-color: var(--cs-danger); }
+.cs-breakpoint-row > .cs-field > input { font: 400 var(--cs-code-size)/1.4 var(--cs-code-font); }
+.cs-breakpoint-row > .cs-field > input::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-breakpoint-row > .cs-iconbtn { margin-left: -4px; }
+/* What the other two do is said by a dot, so that nothing is forgotten behind them. */
+.cs-breakpoint-row .cs-seg > button { position: relative; padding: 0 10px; }
+.cs-breakpoint-row .cs-seg > button[data-has-text]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--cs-breakpoint); }
+.cs-breakpoint-hint,
+.cs-breakpoint-cannot { grid-column: 1 / -1; min-width: 0; padding: 0 4px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
+.cs-breakpoint-hint[data-problem] { color: var(--cs-danger); }
+.cs-breakpoint-cannot[hidden] { display: none; }
+.cs-breakpoint-popover .cs-breakpoint-row { width: min(620px, 92vw); border: 0; background: none; }
+
+:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row { grid-template-columns: minmax(0, 1fr) auto; }
+:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-seg { grid-area: 1 / 1 / auto / -1; justify-self: start; min-width: 0; max-width: calc(100% - 40px); }
+/* Words of some languages are long: they get closer first and are cut off before they reach the button beside them. */
+:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-seg > button { flex: 0 1 auto; min-width: 0; padding-inline: 6px; overflow: hidden; text-overflow: ellipsis; }
+:is([data-code-room="narrow"], [data-sheet-open]) .cs-breakpoint-row > .cs-iconbtn { grid-area: 1 / 2; justify-self: end; }
+
+@media (pointer: coarse) {
+    .cs-breakpoint-row .cs-seg > button { height: 32px; }
+    .cs-breakpoint-row > .cs-field { min-height: 36px; }
+    .cs-breakpoint-row > .cs-btn,
+.cs-breakpoint-row > .cs-iconbtn { min-width: 36px; height: 36px; }
+    .cs-breakpoint-row > .cs-field > input { font-size: 16px; } /* a smaller one makes a phone zoom in */
+}
+
+/* ---- The list -------------------------------------------------------------------------------------------------------- */
+.cs-breakpoints { padding: 0 6px 8px; }
+.cs-iconbtn.cs-breakpoint-all { display: inline-flex; gap: 5px; align-items: center; justify-content: center; width: auto; min-width: var(--cs-icon-control-small); padding: 0 4px; }
+.cs-breakpoint-all > span { color: var(--cs-soft); font: 400 var(--cs-ui-small)/1 var(--cs-ui-font); white-space: nowrap; }
+.cs-breakpoint-all > span:empty { display: none; }
+.cs-breakpoint-list .cs-breakpoint { gap: 0; padding: 0 8px 0 2px; }
+.cs-breakpoint-switch { display: grid; place-items: center; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: var(--cs-radius-small); background: none; box-shadow: none; cursor: pointer; }
+.cs-breakpoint-switch:hover { background: var(--cs-raise-3); }
+.cs-breakpoint-list .cs-gutter-sign:not([data-kind~="condition"], [data-kind~="count"], [data-kind~="log"]) { width: 9px; height: 9px; }
+.cs-breakpoint-list .cs-gutter-sign.cs-gutter-sign { justify-self: center; }
+.cs-breakpoint-place { display: flex; flex: 0 1 auto; min-width: 0; max-width: 72%; overflow: hidden; line-height: 1.45; }
+/* A condition says more than the folder does. */
+.cs-breakpoint-place:has(> i:not(:empty)) { max-width: 54%; }
+.cs-breakpoint-place.cs-breakpoint-place:has(+ .cs-breakpoint-facts:empty) { max-width: none; }
+.cs-breakpoint-place > b { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; }
+.cs-breakpoint-place > span { flex: none; }
+.cs-breakpoint-place > i { flex: 0 1000 auto; min-width: 0; margin-left: 7px; overflow: hidden; color: var(--cs-muted); font-style: normal; text-overflow: ellipsis; }
+.cs-breakpoint-place > i:empty { display: none; }
+.cs-breakpoint-facts { flex: 1 1 0; min-width: 0; margin-left: 10px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; text-align: right; text-overflow: ellipsis; }
+.cs-breakpoint-facts.is-code { font-family: var(--cs-mono-font); }
+.cs-breakpoint:is([data-look="off"], [data-look="muted"], [data-look="missing"]) .cs-breakpoint-place { color: var(--cs-muted); }
+.cs-breakpoint-buttons { display: none; flex: none; margin: 0 -5px 0 6px; }
+.cs-breakpoint:is(:hover, :focus-within) > .cs-breakpoint-buttons { display: flex; }
+.cs-breakpoint-errors { color: var(--cs-muted); }
+.cs-breakpoint-errors > .cs-row-end { display: grid; }
+/* Without a choice it is a sentence and not a button, so it is read as a whole. */
+.cs-breakpoint-errors.cs-breakpoint-errors:not([aria-haspopup]) { height: auto; min-height: var(--cs-row); padding-block: 3px; background: none; line-height: 1.45; cursor: default; }
+.cs-breakpoint-errors.cs-breakpoint-errors:not([aria-haspopup]) > * { overflow: visible; white-space: normal; }
+.cs-breakpoint-errors:not([aria-haspopup]) > .cs-row-end { display: none; }
+.cs-breakpoint-list > :not(.cs-breakpoint-errors) + .cs-breakpoint-errors { margin-top: 3px; }
+.desktop-body .cs-breakpoint-switch:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+
+@media (pointer: coarse) {
+    .cs-breakpoints { --cs-row: 36px; }
+    .cs-breakpoint-switch { width: 36px; height: 36px; }
+    .cs-breakpoint:is(:hover, :focus-within) > .cs-breakpoint-buttons { display: none; } /* The menu of a long press has them. */
+}
+
+/* ---- The strip above a changed text ---------------------------------------------------------------------------------- */
+.cs-debug-strip {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 4px 8px 4px 12px;
+    border-bottom: 1px solid var(--cs-line);
+    background: var(--cs-warning-soft);
+    color: var(--cs-soft);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+}
+.cs-debug-strip > [role="status"] { display: flex; flex: 1 1 260px; align-items: center; gap: 8px; min-width: 0; }
+.cs-debug-strip > [role="status"] > svg { flex: none; color: var(--cs-warning); }
+.cs-editor:has(> .cs-debug-strip),
+.code-studio-split-pane:has(> .cs-debug-strip) { display: flex; flex-direction: column; }
+:is(.cs-editor, .code-studio-split-pane) > .cs-debug-strip ~ .cm-editor { flex: 1; height: auto; min-height: 0; }
 
 /* ui/css/code-studio-debug.css */
 /* The Debug view: values, watch expressions, callers. Package D3. The tree of values also stands in the hover of the editor and in

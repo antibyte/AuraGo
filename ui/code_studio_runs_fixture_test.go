@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -46,6 +47,8 @@ type csProgram struct {
 type csLeft struct {
 	Count int    `json:"count"`
 	Why   string `json:"why,omitempty"`
+	// CanEnd: a stop of the ended run tries once more to end what is left.
+	CanEnd bool `json:"can_end,omitempty"`
 }
 
 type csRun struct {
@@ -69,6 +72,7 @@ type csRun struct {
 	StartedAt  time.Time  `json:"started_at"`
 	EndedAt    *time.Time `json:"ended_at"`
 	Bytes      int64      `json:"bytes"`
+	Request    string     `json:"request,omitempty"`
 
 	program csProgram
 	output  []byte
@@ -101,6 +105,9 @@ type csRunsFixture struct {
 	requests []string // method and path, a stream as STREAM
 	started  []string // the commands
 	readOnly bool
+	losing   string // see lose
+	silent   bool   // no request gets an answer
+	knows    bool   // a start that comes twice with the same "request" is one run
 	next     int
 	events   []map[string]any // the payloads of the desktop event code_studio_run
 	debugged *csDebuggedPort
@@ -123,6 +130,7 @@ type csFailure struct {
 	route  string
 	status int
 	code   string
+	facts  map[string]string // beside code and error
 }
 
 func newCsRunsFixture() *csRunsFixture {
@@ -142,7 +150,38 @@ func (f *csRunsFixture) program(name string, program csProgram) {
 func (f *csRunsFixture) fail(route string, status int, code string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.failures = append(f.failures, csFailure{route, status, code})
+	f.failures = append(f.failures, csFailure{route: route, status: status, code: code})
+}
+
+// failBecause is fail with more facts in the answer. A fact named error takes the place of the message.
+func (f *csRunsFixture) failBecause(route string, status int, code string, facts map[string]string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failures = append(f.failures, csFailure{route, status, code, facts})
+}
+
+// lose carries out the requests that begin with route and cuts the connection instead of an answer, until any other request
+// comes. The browser sends a request again by itself when a connection that it has used before breaks.
+func (f *csRunsFixture) lose(route string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.losing = route
+}
+
+func (f *csRunsFixture) setSilent(on bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.silent = on
+}
+
+// cut belongs into a defer of the handlers, before the lock is taken.
+func (f *csRunsFixture) cut(method, route string) {
+	f.mu.Lock()
+	lost := f.losing != "" && strings.HasPrefix(method+" "+route, f.losing)
+	f.mu.Unlock()
+	if lost {
+		panic(http.ErrAbortHandler)
+	}
 }
 
 // newest returns a copy of the run that was started last, and what was typed into it.
@@ -258,6 +297,7 @@ type csRunSpec struct {
 	Entry   string            `json:"entry"`
 	Cols    int               `json:"cols"`
 	Rows    int               `json:"rows"`
+	Request string            `json:"request"`
 }
 
 func (spec *csRunSpec) check() error {
@@ -285,6 +325,14 @@ func (spec *csRunSpec) check() error {
 func (f *csRunsFixture) start(workspace string, spec csRunSpec, prepare func(run *csRun)) (*csRun, error) {
 	if err := spec.check(); err != nil {
 		return nil, err
+	}
+	if !f.knows {
+		spec.Request = ""
+	}
+	for _, run := range f.runs {
+		if spec.Request != "" && run.Workspace == workspace && run.Request == spec.Request {
+			return run, nil
+		}
 	}
 	program := csProgram{Steps: []csStep{{Out: "hello from code studio\r\n"}, {After: 40 * time.Millisecond, End: true}}}
 	text := spec.Command + strings.Join(spec.Argv, " ")
@@ -317,7 +365,7 @@ func (f *csRunsFixture) start(workspace string, spec csRunSpec, prepare func(run
 	f.next++
 	run := &csRun{
 		ID: fmt.Sprintf("%016x", f.next), Workspace: workspace, Name: spec.Name, Kind: spec.Kind, Command: spec.Command, Argv: append([]string{}, spec.Argv...), Cwd: spec.Cwd,
-		Entry: spec.Entry, EnvNames: names, PTY: spec.Kind != "test", State: "running", StartedAt: time.Now(), program: program, stop: make(chan struct{}), sizes: []string{fmt.Sprintf("%dx%d", spec.Cols, spec.Rows)},
+		Entry: spec.Entry, EnvNames: names, PTY: spec.Kind != "test", State: "running", StartedAt: time.Now(), Request: spec.Request, program: program, stop: make(chan struct{}), sizes: []string{fmt.Sprintf("%dx%d", spec.Cols, spec.Rows)},
 	}
 	if prepare != nil {
 		prepare(run)
@@ -367,6 +415,17 @@ func (f *csRunsFixture) play(run *csRun) {
 }
 
 func (f *csRunsFixture) stopRun(run *csRun) {
+	if run.Left != nil && run.Left.CanEnd && run.State != "running" && !run.Stopping {
+		run.Stopping = true
+		f.note(run)
+		time.AfterFunc(60*time.Millisecond, func() {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			run.Stopping, run.Left, run.ReasonCode, run.Reason = false, nil, "", ""
+			f.note(run)
+		})
+		return
+	}
 	if run.State != "running" || run.Stopping {
 		return
 	}
@@ -415,13 +474,21 @@ func (f *csRunsFixture) admitted(w http.ResponseWriter, method, route string, wr
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.requests = append(f.requests, method+" "+route)
+	if f.silent {
+		panic(http.ErrAbortHandler)
+	}
+	if f.losing != "" && !strings.HasPrefix(method+" "+route, f.losing) {
+		f.losing = ""
+	}
 	for i, failure := range f.failures {
 		if strings.HasPrefix(method+" "+route, failure.route) {
 			f.failures = slices.Delete(f.failures, i, i+1)
 			if failure.status == 0 {
 				panic(http.ErrAbortHandler)
 			}
-			csWriteRefusal(w, csRefuse(failure.status, failure.code, failure.code))
+			answer := map[string]string{"error": failure.code, "code": failure.code}
+			maps.Copy(answer, failure.facts)
+			csAnswer(w, failure.status, answer)
 			return false
 		}
 	}
@@ -463,6 +530,7 @@ func (f *csRunsFixture) register(mux *http.ServeMux) {
 		if !f.admitted(w, "POST", "/runs", true) {
 			return
 		}
+		defer f.cut("POST", "/runs")
 		var spec csRunSpec
 		if err := json.NewDecoder(r.Body).Decode(&spec); err != nil {
 			csWriteRefusal(w, csRefuse(400, "invalid_json", "The request is not valid JSON."))
@@ -482,6 +550,7 @@ func (f *csRunsFixture) register(mux *http.ServeMux) {
 			if !f.admitted(w, method, "/runs/"+r.PathValue("id")+action, false) {
 				return
 			}
+			defer f.cut(method, "/runs/"+r.PathValue("id")+action)
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			run := f.find(r.PathValue("id"))

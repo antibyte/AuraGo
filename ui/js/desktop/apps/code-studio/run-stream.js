@@ -20,7 +20,7 @@
     const RUN_STREAM = window.CodeStudioRunStreamModel;
     const RUN_STREAMS_MAX = 8;
     const RUN_STREAM_TURN_MS = 5000;     // A server that does not answer holds up the others no longer than that.
-    const RUN_INPUT_BYTES = 32 * 1024;   // The server takes 64 KB in one frame.
+    const RUN_INPUT_BYTES = window.CodeStudioLimits.LIMITS.input / 2;
     const runStreams = [];               // of all windows, the one used last at the end
     const runStreamQueue = [];
     let runStreamTurn = null;
@@ -111,6 +111,7 @@
             };
             ws.onclose = event => {
                 stream.ws = null;
+                stream.sentSize = ''; // Whether the last one has arrived is not known.
                 endRunStreamTurn(stream);
                 follow(RUN_STREAM.onClose(model, event.code, event.reason));
             };

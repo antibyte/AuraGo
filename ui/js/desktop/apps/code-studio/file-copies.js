@@ -28,7 +28,7 @@
                 done({ path, from: item.path, name: baseName(path), type: item.type, replaces, replaced, unsaved }, answer);
             };
             try {
-                made(await ask(() => apiClient.copyPath(item.path, path, replaces, job.signal)));
+                made(await SURELY.copy(ask, item.path, path, replaces, job.signal));
             } catch (err) {
                 if (err.code === 'workspace_changed' && err.sent) made(err.answer);
                 throw err;
@@ -72,7 +72,7 @@
             try {
                 if (item.replaces) {
                     if (!item.replaced) continue; // The history did not take it, and that was said.
-                    await ask(() => apiClient.restoreVersion(item.replaced));
+                    await SURELY.restore(ask, item.replaced);
                     result.restored.push({ path });
                     continue;
                 }
@@ -81,7 +81,7 @@
                     result.changed.push({ path });
                     continue;
                 }
-                await changePath(target, item, () => ask(() => apiClient.deletePath(path)), { follow: () => {
+                await changePath(target, item, () => SURELY.remove(ask, item), { follow: () => {
                     isBack = true;
                     filesHaveGone(workspaceId, [item], new Map(), target);
                     result.restored.push({ path, removed: true });

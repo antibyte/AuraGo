@@ -5,7 +5,7 @@ const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
 const PROJECTS = pureModel('project-model.js');
-const E = pureModel('run-entries.js', 'run-codes.js', 'run-model.js');
+const E = pureModel('run-entries.js', 'run-codes.js', 'hidden-signs.js', 'fingerprint.js', 'run-model.js');
 const RUNS = pureModel('run-model.js', 'run-codes.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 // The project in the folder dir as projects.js reads it. texts: manifest -> text; its names count as files too.
@@ -39,7 +39,8 @@ test('a name is one word of the command, or no entry', () => {
     assert.deepEqual(commands([], pkg({ 'ok:one.two_three-4': 'x', 'a b': 'x', "'; touch x; '": 'x', '$(id)': 'x', '--help': 'x', 'a\nb': 'x', ä: 'x', '': 'x' })),
         ['npm run ok:one.two_three-4', "npm run 'a b'", `npm run ${RUNS.shellQuote("'; touch x; '")}`, "npm run '$(id)'", "npm run 'ä'"]);
     assert.deepEqual(commands(['go.mod', 'cmd/a b/main.go', 'cmd/$(id)/main.go', 'cmd/-x/main.go', 'cmd/ok/main.go']), ["go run './cmd/$(id)'", "go run './cmd/a b'", 'go run ./cmd/ok']);
-    assert.equal(entries([], pkg({ 'nice\u202Eexe': 'x' }))[0].label, 'niceexe');
+    assert.equal(entries([], pkg({ 'nice\u202Eexe': 'x' }))[0].label, 'nice•exe');
+    assert.deepEqual(plain(entries([], pkg({ '\u3164': 'x', dev: 'x' })).map(item => [item.label, !!item.isNameless])), [['dev', false], ['•', true]]);
 });
 
 test('Go: a program at the root and below cmd, only in a module', () => {
@@ -82,7 +83,18 @@ test('keys: with the folder, short enough for the server, and the old ones still
     const long = name => E.entryKey({ dir: 'd'.repeat(190), id: 'npm:' + name });
     assert.ok(long('development').length <= 200);
     assert.notEqual(long('development'), long('devserver-two'));
+    // The checksum of before was the same for these two, and any project can write such names.
+    const twins = ['Aa', 'BB'].map(end => E.entryKey({ dir: 'd'.repeat(190), id: 'own:' + 'x'.repeat(20) + end }));
+    assert.notEqual(twins[0], twins[1]);
+    assert.match(twins[0], /^~[0-9a-f]{64}\|own:$/, 'the kind is still to be seen');
+    assert.match(E.entryKey({ dir: 'a\nb', id: 'npm:dev' }), /^~[0-9a-f]{64}\|npm:$/, 'the server takes no control character');
     assert.equal(E.entryKey(null), '');
+});
+
+test('an own entry with variables of its own stands beside the found one', () => {
+    const own = env => [{ id: 'own:a', dir: '', cwd: 'web', kind: 'own', label: 'Mine', command: 'npm run dev', env }];
+    const found = [{ id: 'npm:dev', dir: 'web', kind: 'npm', label: 'dev', command: 'npm run dev' }];
+    assert.deepEqual([{}, { PORT: '4000' }, undefined].map(env => E.mergeEntries(found, own(env)).length), [1, 2, 1]);
 });
 
 test('own entries come first and take the place of the same found one', () => {
@@ -101,6 +113,7 @@ test('one file: seen from the folder of its project, and never an option', () =>
     assert.equal(run('web/src/it\'s.js', 'javascript', web), `web $ node ${RUNS.shellQuote("src/it's.js")}`);
     assert.equal(run('data/x.py', 'python', data), 'data $ .venv/bin/python x.py');
     assert.equal(run('-rf.py', 'python'), ' $ python3 ./-rf.py');
+    assert.match(run('@x.c', 'c'), / -x c (['"]?)\.\/@x\.c\1 /, 'gcc reads "@x.c" as a file with options');
     assert.equal(run('maze/util.bas', 'wasbas', maze), 'maze $ wasbas-dev run .', 'its modules only resolve in the program');
     assert.equal(run('tool.bas', 'wasbas'), ' $ wasbas-dev run tool.bas');
     assert.equal(run('web/a.tsx', 'typescript', web), 'web $ tsx a.tsx');
