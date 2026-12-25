@@ -107,6 +107,8 @@ node_modules/
 # Logs
 log/
 *.log
+# Deterministic command traces for the WasBas gallery tests.
+!internal/wasbas/examples/*/expect.log
 
 # IDEs
 .vscode/
