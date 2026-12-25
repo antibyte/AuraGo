@@ -433,6 +433,113 @@ func TestCodeStudioRunCanceledStart(t *testing.T) {
 	}
 }
 
+// A browser sends a request again when the connection broke off. That is one start and one run,
+// whether the first one is on its way, runs, has ended or came to nothing.
+func TestCodeStudioRunStartsOnceForARequest(t *testing.T) {
+	env := newRunTestServer(t)
+	const body = `{"command":"serve","request":"0123456789abcdef"}`
+	first, p := env.start(t, body)
+	again := func(what, state string) {
+		t.Helper()
+		status, answer := env.call(t, http.MethodPost, "", body)
+		var run codeStudioRun
+		if err := json.Unmarshal([]byte(answer), &run); err != nil || status != http.StatusCreated || run.ID != first.ID || run.State != state || run.Request != "0123456789abcdef" {
+			t.Errorf("%s = %d %s", what, status, answer)
+		}
+	}
+	again("while it runs", codeStudioRunRunning)
+	p.finish(0, nil)
+	waitCodeStudioLSP(t, "the end", func() bool { return env.list(t)[0].State == codeStudioRunExited })
+	again("after its end", codeStudioRunExited)
+	if other, _ := env.start(t, `{"command":"serve","request":"another-one"}`); other.ID == first.ID {
+		t.Error("another request got the same run")
+	}
+	if one, _ := env.start(t, `{"command":"serve"}`); one.Request != "" {
+		t.Errorf("a start without a name = %+v", one)
+	}
+	for _, request := range []string{"short", strings.Repeat("a", 65), "a name with spaces", `12345678\n`} {
+		if status, answer := env.call(t, http.MethodPost, "", `{"command":"x","request":"`+request+`"}`); status != http.StatusBadRequest || !strings.Contains(answer, `"code":"invalid_request"`) {
+			t.Errorf("%q = %d %s", request, status, answer)
+		}
+	}
+	if len(env.docker.started) != 0 {
+		t.Errorf("%d programs too many", len(env.docker.started))
+	}
+}
+
+func TestCodeStudioRunRequestAtTheSameTime(t *testing.T) {
+	for name, tc := range map[string]struct {
+		isCut  bool // the first request ends before its program has started
+		starts int
+	}{"both wait": {starts: 1}, "the first one is cut": {isCut: true, starts: 2}} {
+		t.Run(name, func(t *testing.T) {
+			env := newRunTestServer(t)
+			service, err := env.openCodeStudioRuns()
+			if err != nil {
+				t.Fatal(err)
+			}
+			backend := &slowStartBackend{runTestBackend: runTestBackend{id: "ssh_a", docker: env.docker}, asked: make(chan struct{}, 8), pass: make(chan struct{})}
+			type answer struct {
+				run codeStudioRun
+				err error
+			}
+			start := func(ctx context.Context) chan answer {
+				answers := make(chan answer, 1)
+				go func() {
+					run, err := service.Start(ctx, backend, codeStudioRunSpec{Command: "serve", Request: "0123456789abcdef"})
+					answers <- answer{run, err}
+				}()
+				return answers
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			one := start(ctx)
+			<-backend.asked
+			two := start(t.Context())
+			if tc.isCut {
+				cancel()
+				requireCodeStudioError(t, (<-one).err, http.StatusRequestTimeout, "canceled")
+				<-backend.asked
+			}
+			close(backend.pass)
+			second := <-two
+			if second.err != nil || second.run.State != codeStudioRunRunning {
+				t.Fatalf("second = %+v, %v", second.run, second.err)
+			}
+			if !tc.isCut {
+				if first := <-one; first.err != nil || first.run.ID != second.run.ID {
+					t.Errorf("two runs: %+v, %+v", first, second)
+				}
+			}
+			if got := int(backend.starts.Load()); got != tc.starts {
+				t.Errorf("%d starts, want %d", got, tc.starts)
+			}
+			if runs := service.(*codeStudioRuns).List("ssh_a"); len(runs) != 1 {
+				t.Errorf("runs = %+v", runs)
+			}
+		})
+	}
+}
+
+// slowStartBackend starts nothing before pass is closed.
+type slowStartBackend struct {
+	runTestBackend
+	starts atomic.Int32
+	asked  chan struct{}
+	pass   chan struct{}
+}
+
+func (b *slowStartBackend) StartManaged(ctx context.Context, spec codeStudioProcessSpec) (codeStudioManaged, error) {
+	b.starts.Add(1)
+	b.asked <- struct{}{}
+	select {
+	case <-b.pass:
+		return b.runTestBackend.StartManaged(ctx, spec)
+	case <-ctx.Done():
+		return nil, codeStudioCanceledStart(ctx)
+	}
+}
+
 // Processes with another boot ID end with the first run, and only then.
 func TestCodeStudioRunSweepsOlderBoot(t *testing.T) {
 	env := newRunTestServer(t)

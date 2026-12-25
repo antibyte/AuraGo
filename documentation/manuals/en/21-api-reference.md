@@ -4028,9 +4028,9 @@ Desktop:admin for an SSH workspace. Every refused request returns `{"error", "co
 | `POST` | `/api/code-studio/start` | Desktop:write | Gets the container of the local workspace ready; `{"replace": true}` replaces it (then Desktop:admin) |
 | `POST` | `/api/code-studio/container/update` | Desktop:admin | Loads the current image and renews the container |
 | `GET` | `/api/code-studio/runs` | Desktop:read | Lists programs, test runs and clones that were started |
-| `POST` | `/api/code-studio/runs` | Desktop:write | Starts a program (`{"kind", "command", "cwd", "name", "env"}`) |
+| `POST` | `/api/code-studio/runs` | Desktop:write | Starts a program (`{"kind", "command", "cwd", "name", "env", "request"}`). The same `request` (8 to 64 letters, digits, `-`, `_`) gives the same run |
 | `DELETE` | `/api/code-studio/runs/{id}` | Desktop:write | Forgets a run that has ended, with its output |
-| `POST` | `/api/code-studio/runs/{id}/stop` | Desktop:write | Ends a run with everything it has started |
+| `POST` | `/api/code-studio/runs/{id}/stop` | Desktop:write | Ends a run with everything it has started; with an ended run that has `left.can_end`, what is left of it |
 | `GET` | `/api/code-studio/runs/{id}/stream?from=` | Desktop:write | WebSocket: output from a byte on, input, size, end |
 | `POST` | `/api/code-studio/ports/{port}/open` | Desktop:write | Issues an isolated address for the port of a program of the workspace |
 | `POST` | `/api/code-studio/projects` | Desktop:write | Creates a project from a template (`{"template", "name", "dir", "git_init"}`) |

@@ -89,7 +89,9 @@ func (s *codeStudioRuns) tryLeftovers(ctx context.Context, processes codeStudioP
 			s.leftoverMu.Lock()
 			defer s.leftoverMu.Unlock()
 			for _, other := range groups[i+1:] {
-				other.trying = false
+				if other.trying = false; other.entry != nil {
+					other.entry.change(func(run *codeStudioRun) { run.Stopping = false })
+				}
 			}
 			return
 		}
@@ -125,10 +127,9 @@ func (s *codeStudioRuns) noteLeftover(group *codeStudioUnfinishedRun, left codeS
 	if err != nil || left.Count > 0 {
 		s.logger.Warn("Processes that Code Studio left behind could still not be ended", "run", run, "workspace", group.workspace, "left", left.Count, "why", left.Why, "error", err)
 	}
-	if group.entry == nil || was == is {
+	if group.entry == nil || !group.entry.correct(was, is, group.end) {
 		return
 	}
-	group.entry.correct(was, is)
 	if entry, err := s.find(group.workspace, group.entry.id); err == nil {
 		s.events.note(entry.snapshot())
 	}
@@ -148,6 +149,9 @@ func (s *codeStudioRuns) keepLocked(group *codeStudioUnfinishedRun) {
 	s.unfinished = append(s.unfinished, group)
 	if len(s.unfinished) > codeStudioRunUnfinishedMax {
 		if oldest := slices.IndexFunc(s.unfinished, func(group *codeStudioUnfinishedRun) bool { return group.tag != "" }); oldest >= 0 {
+			if entry := s.unfinished[oldest].entry; entry != nil {
+				entry.change(func(run *codeStudioRun) { run.Stopping, run.Left.CanEnd = false, false })
+			}
 			s.unfinished = slices.Delete(s.unfinished, oldest, oldest+1)
 		}
 	}
@@ -166,11 +170,36 @@ func (s *codeStudioRuns) withSurvivors() map[*codeStudioRunEntry]bool {
 	return entries
 }
 
-// correct replaces what was said about the end of the run. Settle may have added something
-// to it, and a clone that is complete stays so.
-func (e *codeStudioRunEntry) correct(was, is codeStudioRunFinal) {
+// rest is what the page reads about the end of the group. What belongs to another user
+// would refuse the next try as well.
+func (e *codeStudioRunEntry) rest(end codeStudioRunEnd) codeStudioRunRest {
+	return codeStudioRunRest{end.left, e.processes != nil && end.open() && end.left.Why != codeStudioLeftOtherUser}
+}
+
+// endRest tries once more to end what is left of a finished run, for a user who asks for
+// it. The next start in the workspace would do the same.
+func (s *codeStudioRuns) endRest(entry *codeStudioRunEntry) {
+	s.leftoverMu.Lock()
+	defer s.leftoverMu.Unlock()
+	i := slices.IndexFunc(s.unfinished, func(group *codeStudioUnfinishedRun) bool { return group.entry == entry })
+	if i < 0 || !entry.snapshot().Left.CanEnd {
+		return
+	}
+	entry.change(func(run *codeStudioRun) { run.Stopping = true })
+	if group := s.unfinished[i]; !group.trying { // else the try that is on its way answers
+		group.trying = true
+		go s.tryLeftovers(context.Background(), entry.processes, []*codeStudioUnfinishedRun{group})
+	}
+}
+
+// correct replaces what was said about the end of the run and returns whether the page has to
+// know. Settle may have added something to it, and a clone that is complete stays so.
+func (e *codeStudioRunEntry) correct(was, is codeStudioRunFinal, end codeStudioRunEnd) (changed bool) {
 	e.change(func(run *codeStudioRun) {
-		run.Left = is.Left
+		if changed = run.Stopping || was != is; !changed {
+			return
+		}
+		run.Stopping, run.Left = false, e.rest(end)
 		if e.settle == nil || run.ExitCode == nil {
 			run.State = is.State
 		}
@@ -179,6 +208,7 @@ func (e *codeStudioRunEntry) correct(was, is codeStudioRunFinal) {
 			run.Reason = strings.TrimSpace(is.Reason + strings.TrimPrefix(run.Reason, was.Reason))
 		}
 	})
+	return changed
 }
 
 // endGroup ends all processes of a tag. An error is tried again, processes that survived

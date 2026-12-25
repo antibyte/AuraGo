@@ -27,6 +27,9 @@ type codeStudioRunSpec struct {
 	// Entry is a mark of the page, which gets it back with the run. It has no meaning here
 	// and is not logged.
 	Entry string `json:"entry,omitempty"`
+	// Request is the name the page gives to one start. The same name in the same workspace
+	// gives the same run: a browser sends a request again when the connection broke off.
+	Request string `json:"request,omitempty"`
 	// Dir is the new folder of a clone, relative to the workspace.
 	Dir string `json:"-"`
 	// OnExit is called once with the final state, outside the locks of the service. For a
@@ -48,6 +51,7 @@ type codeStudioRun struct {
 	Argv      []string `json:"argv"`
 	Cwd       string   `json:"cwd"`
 	Entry     string   `json:"entry"`
+	Request   string   `json:"request,omitempty"`
 	Dir       string   `json:"dir,omitempty"` // of a clone, relative to the workspace
 	EnvNames  []string `json:"env_names"`     // values are never returned
 	PTY       bool     `json:"pty"`
@@ -57,12 +61,20 @@ type codeStudioRun struct {
 	// ReasonCode is stable; Reason is its English text.
 	ReasonCode string `json:"reason_code,omitempty"`
 	// Left is what is still running of a program that has ended or was to end.
-	Left codeStudioLeft `json:"left,omitzero"`
+	Left codeStudioRunRest `json:"left,omitzero"`
 	// Stopping is set from the request to stop until the run has ended or the stop failed.
+	// With a run that has ended it is the end of what is left.
 	Stopping  bool       `json:"stopping,omitempty"`
 	StartedAt time.Time  `json:"started_at"`
 	EndedAt   *time.Time `json:"ended_at"`
 	Bytes     int64      `json:"bytes"`
+}
+
+// codeStudioRunRest is what is left of a run.
+type codeStudioRunRest struct {
+	codeStudioLeft
+	// CanEnd: the run has ended, and a stop tries once more to end the rest of it.
+	CanEnd bool `json:"can_end,omitempty"`
 }
 
 type codeStudioRunService interface {

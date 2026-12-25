@@ -56,48 +56,44 @@ type codeStudioRunInput struct {
 // send to input; they never touch the process.
 type codeStudioRunEntry struct {
 	id, tag, workspace string
+	request            string // of the start, "" when the page gave it no name
 	pty                bool
 	output             *codeStudioRunOutput
 	input              chan codeStudioRunInput
 	size               chan [2]int   // the latest terminal size
 	stop               chan struct{} // one pending request
+	visible            chan struct{} // closed when the start is decided and there is a run
 	done               chan struct{} // closed after the final state is set and everything is released
 	cancel             context.CancelFunc
+	processes          codeStudioProcessBackend // for what is left at the end
 	onExit             func(codeStudioRun)
 	settle             func(codeStudioRunFinal, []byte) codeStudioRunFinal
 
 	mu      sync.Mutex
 	run     codeStudioRun
-	started bool
 	version int // of run, for open streams
 }
 
 func newCodeStudioRunEntry(tag codeStudioProcessTag, workspace string, spec codeStudioRunSpec, envNames []string, cancel context.CancelFunc) *codeStudioRunEntry {
 	pty := codeStudioRunHasTerminal(spec.Kind)
-	return &codeStudioRunEntry{id: tag.Nonce, tag: tag.String(), workspace: workspace, pty: pty,
+	return &codeStudioRunEntry{id: tag.Nonce, tag: tag.String(), workspace: workspace, request: spec.Request, pty: pty,
 		output: newCodeStudioRunOutput(codeStudioRunRing), input: make(chan codeStudioRunInput, codeStudioRunInputs),
-		size: make(chan [2]int, 1), stop: make(chan struct{}, 1), done: make(chan struct{}), cancel: cancel, onExit: spec.OnExit, settle: spec.Settle,
+		size: make(chan [2]int, 1), stop: make(chan struct{}, 1), visible: make(chan struct{}), done: make(chan struct{}), cancel: cancel, onExit: spec.OnExit, settle: spec.Settle,
 		run: codeStudioRun{ID: tag.Nonce, Workspace: workspace, Name: spec.Name, Kind: spec.Kind, Command: spec.Command,
-			Argv: append([]string{}, spec.Argv...), Cwd: spec.Cwd, Entry: spec.Entry, Dir: spec.Dir,
+			Argv: append([]string{}, spec.Argv...), Cwd: spec.Cwd, Entry: spec.Entry, Request: spec.Request, Dir: spec.Dir,
 			EnvNames: envNames, PTY: pty, State: codeStudioRunRunning, StartedAt: time.Now().UTC()}}
 }
 
 // show makes the run visible: its start is decided.
-func (e *codeStudioRunEntry) show() {
-	e.mu.Lock()
-	e.started = true
-	e.mu.Unlock()
-}
+func (e *codeStudioRunEntry) show() { close(e.visible) }
 
-func (e *codeStudioRunEntry) shown() bool {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	return e.started
-}
+func (e *codeStudioRunEntry) shown() bool { return isClosed(e.visible) }
 
-func (e *codeStudioRunEntry) finished() bool {
+func (e *codeStudioRunEntry) finished() bool { return isClosed(e.done) }
+
+func isClosed(signal <-chan struct{}) bool {
 	select {
-	case <-e.done:
+	case <-signal:
 		return true
 	default:
 		return false
@@ -135,7 +131,7 @@ func (e *codeStudioRunEntry) requestStop() {
 		if run.State != codeStudioRunRunning {
 			return
 		}
-		run.Stopping, run.Reason, run.ReasonCode, run.Left = true, "", "", codeStudioLeft{}
+		run.Stopping, run.Reason, run.ReasonCode, run.Left = true, "", "", codeStudioRunRest{}
 		select {
 		case e.stop <- struct{}{}:
 		default: // already asked
@@ -387,7 +383,7 @@ func (s *codeStudioRuns) awaitEnd(ctx context.Context, e *codeStudioRunEntry, pr
 			case <-e.stop:
 			default:
 			}
-			run.Stopping, run.ReasonCode, run.Reason, run.Left = false, codeStudioRunStopIncomplete, end.incomplete(), end.left
+			run.Stopping, run.ReasonCode, run.Reason, run.Left = false, codeStudioRunStopIncomplete, end.incomplete(), codeStudioRunRest{codeStudioLeft: end.left}
 		})
 	}
 }
@@ -415,7 +411,7 @@ func (s *codeStudioRuns) finish(e *codeStudioRunEntry, release func(), end codeS
 	release()
 	now := time.Now().UTC()
 	e.change(func(run *codeStudioRun) {
-		run.State, run.ExitCode, run.ReasonCode, run.Reason, run.Left = final.State, final.ExitCode, final.ReasonCode, final.Reason, final.Left
+		run.State, run.ExitCode, run.ReasonCode, run.Reason, run.Left = final.State, final.ExitCode, final.ReasonCode, final.Reason, e.rest(end)
 		run.Stopping, run.EndedAt = false, &now
 	})
 	if end.open() {

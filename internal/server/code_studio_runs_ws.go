@@ -26,16 +26,16 @@ const (
 
 // codeStudioRunMessage is a text frame to the page. Binary frames carry the output.
 type codeStudioRunMessage struct {
-	Type       string         `json:"type"`              // hello, gap, run or exit
-	Run        *codeStudioRun `json:"run,omitempty"`     // hello and run
-	Offset     *int64         `json:"offset,omitempty"`  // hello and gap: of the next output byte
-	Skipped    *int64         `json:"skipped,omitempty"` // hello and gap: bytes that are no longer kept
-	State      string         `json:"state,omitempty"`   // exit, and the rest too
-	ExitCode   **int          `json:"exit_code,omitempty"`
-	Reason     string         `json:"reason,omitempty"`
-	ReasonCode string         `json:"reason_code,omitempty"`
-	Left       codeStudioLeft `json:"left,omitzero"`
-	EndedAt    *time.Time     `json:"ended_at,omitempty"`
+	Type       string            `json:"type"`              // hello, gap, run or exit
+	Run        *codeStudioRun    `json:"run,omitempty"`     // hello and run
+	Offset     *int64            `json:"offset,omitempty"`  // hello and gap: of the next output byte
+	Skipped    *int64            `json:"skipped,omitempty"` // hello and gap: bytes that are no longer kept
+	State      string            `json:"state,omitempty"`   // exit, and the rest too
+	ExitCode   **int             `json:"exit_code,omitempty"`
+	Reason     string            `json:"reason,omitempty"`
+	ReasonCode string            `json:"reason_code,omitempty"`
+	Left       codeStudioRunRest `json:"left,omitzero"`
+	EndedAt    *time.Time        `json:"ended_at,omitempty"`
 }
 
 // handleRunStream is GET /api/code-studio/runs/{id}/stream?from=, a WebSocket.

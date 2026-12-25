@@ -87,25 +87,47 @@ func (s *codeStudioRuns) Start(ctx context.Context, b codeStudioBackend, spec co
 	if err != nil {
 		return codeStudioRun{}, err
 	}
+	for {
+		run, same, err := s.start(ctx, b, spec)
+		if same == nil {
+			return run, err
+		}
+		// The same request once more. The first one can still end without a run, for example
+		// because its connection is gone. Then this one starts the program.
+		select {
+		case <-same.visible:
+		case <-same.done:
+		case <-ctx.Done():
+			return codeStudioRun{}, codeStudioCanceledStart(ctx)
+		}
+		if same.shown() {
+			return same.snapshot(), nil
+		}
+	}
+}
+
+// start starts spec, unless its request has a run already: that is same.
+func (s *codeStudioRuns) start(ctx context.Context, b codeStudioBackend, spec codeStudioRunSpec) (run codeStudioRun, same *codeStudioRunEntry, err error) {
 	processes, err := codeStudioProcessesOf(b)
 	if err != nil {
-		return codeStudioRun{}, err
+		return codeStudioRun{}, nil, err
 	}
 	tag, err := newCodeStudioProcessTag(codeStudioProcessRun)
 	if err != nil {
-		return codeStudioRun{}, err
+		return codeStudioRun{}, nil, err
 	}
 	runCtx, done, err := s.server.beginCodeStudioProcesses(b, codeStudioRunMaxTime)
 	if err != nil {
-		return codeStudioRun{}, err
+		return codeStudioRun{}, nil, err
 	}
 	runCtx, cancel := context.WithCancel(runCtx)
 	release := func() { cancel(); done() }
 	names, env := codeStudioRunEnvironment(spec.Env)
 	entry := newCodeStudioRunEntry(tag, b.Info().ID, spec, names, cancel)
-	if err := s.reserve(entry); err != nil {
+	entry.processes = processes
+	if same, err := s.reserve(entry); same != nil || err != nil {
 		release()
-		return codeStudioRun{}, err
+		return codeStudioRun{}, same, err
 	}
 
 	startCtx, stopStart := context.WithTimeout(ctx, codeStudioRunStartWait)
@@ -115,25 +137,29 @@ func (s *codeStudioRuns) Start(ctx context.Context, b codeStudioBackend, spec co
 	process, err := processes.StartManaged(startCtx, codeStudioProcessSpec{Argv: codeStudioRunArgv(spec), Cwd: spec.Cwd, Env: env,
 		TTY: entry.pty, Cols: spec.Cols, Rows: spec.Rows, Tag: entry.tag})
 	if err != nil {
-		return s.startFailed(runCtx, entry, processes, release, err)
+		run, err := s.startFailed(runCtx, entry, processes, release, err)
+		return run, nil, err
 	}
 	entry.show()
 	s.logger.Info("Code Studio run started", "run", entry.id, "workspace", entry.workspace, "kind", spec.Kind)
 	s.events.note(entry.snapshot())
 	go s.supervise(runCtx, release, entry, processes, process)
-	return entry.snapshot(), nil
+	return entry.snapshot(), nil, nil
 }
 
 // reserve takes a place for entry before anything starts, so that starts at the same
-// time respect the limits.
-func (s *codeStudioRuns) reserve(entry *codeStudioRunEntry) error {
+// time respect the limits. same is the run its request has already.
+func (s *codeStudioRuns) reserve(entry *codeStudioRunEntry) (same *codeStudioRunEntry, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closing {
-		return &codeStudioRemoteError{Status: http.StatusServiceUnavailable, Code: "shutting_down", Message: "The server is shutting down."}
+		return nil, &codeStudioRemoteError{Status: http.StatusServiceUnavailable, Code: "shutting_down", Message: "The server is shutting down."}
 	}
 	active, here := 0, 0
 	for _, other := range s.entries {
+		if entry.request != "" && other.request == entry.request && other.workspace == entry.workspace {
+			return other, nil
+		}
 		if !other.finished() {
 			active++
 			if other.workspace == entry.workspace {
@@ -142,11 +168,11 @@ func (s *codeStudioRuns) reserve(entry *codeStudioRunEntry) error {
 		}
 	}
 	if here >= codeStudioRunsPerWorkspace || active >= codeStudioRunsActive {
-		return &codeStudioRemoteError{Status: http.StatusTooManyRequests, Code: "run_limit",
+		return nil, &codeStudioRemoteError{Status: http.StatusTooManyRequests, Code: "run_limit",
 			Message: "Too many programs are running. Stop one and try again."}
 	}
 	s.entries[entry.id] = entry
-	return nil
+	return nil, nil
 }
 
 // startFailed cleans up after a refused or interrupted start.
@@ -213,14 +239,18 @@ func (s *codeStudioRuns) find(workspace, id string) (*codeStudioRunEntry, error)
 	return nil, &codeStudioRemoteError{Status: http.StatusNotFound, Code: "run_not_found", Message: "This run no longer exists."}
 }
 
-// Stop asks for the end of a run and returns at once; the stream reports the result. A
-// finished run stays as it is.
+// Stop asks for the end of a run and returns at once; the stream reports the result. With a
+// finished run it is the end of what is left of it.
 func (s *codeStudioRuns) Stop(workspace, id string) (codeStudioRun, error) {
 	entry, err := s.find(workspace, id)
 	if err != nil {
 		return codeStudioRun{}, err
 	}
-	entry.requestStop()
+	if entry.finished() {
+		s.endRest(entry)
+	} else {
+		entry.requestStop()
+	}
 	return entry.snapshot(), nil
 }
 

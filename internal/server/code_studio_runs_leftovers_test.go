@@ -1,8 +1,10 @@
 package server
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -55,7 +57,7 @@ func TestCodeStudioRunSurvivorsAreTriedAgain(t *testing.T) {
 	env := newRunTestServer(t)
 	requireLeft := func(run codeStudioRun, left codeStudioLeft, reason string) {
 		t.Helper()
-		if run.State != codeStudioRunExited || run.ReasonCode != codeStudioRunStopIncomplete || run.Left != left || run.Reason != reason {
+		if run.State != codeStudioRunExited || run.ReasonCode != codeStudioRunStopIncomplete || run.Left.codeStudioLeft != left || run.Left.CanEnd != (left.Why != codeStudioLeftOtherUser) || run.Reason != reason {
 			t.Errorf("run = %s %s %+v %q, want %+v %q", run.State, run.ReasonCode, run.Left, run.Reason, left, reason)
 		}
 	}
@@ -92,6 +94,63 @@ func TestCodeStudioRunSurvivorsAreTriedAgain(t *testing.T) {
 	}
 	if hourLater(); run().ID != "" {
 		t.Error("the finished run is kept for ever")
+	}
+}
+
+// A stop of a run that has ended is the wish to end its rest now. The page sees that it is on its
+// way, how it went, and whether another try makes sense.
+func TestCodeStudioRunEndsItsRest(t *testing.T) {
+	env := newRunTestServer(t)
+	run, tries, answer := leftoverTestRun(t, env, codeStudioLeft{Count: 2})
+	id := run().ID
+	stop := func() (now codeStudioRun) {
+		t.Helper()
+		if status, body := env.call(t, http.MethodPost, "/"+id+"/stop", ""); status != http.StatusAccepted || json.Unmarshal([]byte(body), &now) != nil {
+			t.Fatalf("stop = %d %s", status, body)
+		}
+		return now
+	}
+	rested := func(what string) codeStudioRun {
+		t.Helper()
+		waitCodeStudioLSP(t, what, func() bool { return !run().Stopping })
+		return run()
+	}
+	if now := run(); !now.Left.CanEnd || now.Stopping {
+		t.Fatalf("run = %+v", now)
+	}
+	if now := stop(); !now.Stopping || now.State != codeStudioRunExited || now.Left.Count != 2 {
+		t.Errorf("after the stop = %+v", now)
+	}
+	stop()
+	answer <- codeStudioLeft{Count: 2}
+	if now := rested("the first answer"); now.Left.Count != 2 || !now.Left.CanEnd || now.ReasonCode != codeStudioRunStopIncomplete || tries() != 2 {
+		t.Errorf("after %d tries = %+v", tries(), now)
+	}
+
+	// A start looks at the rest as well. The answer to its try is the one to the stop.
+	env.start(t, `{"command":"another one"}`)
+	waitCodeStudioLSP(t, "the try of the start", func() bool { return tries() == 3 })
+	if now := stop(); !now.Stopping {
+		t.Errorf("beside the start = %+v", now)
+	}
+	answer <- codeStudioLeft{1, codeStudioLeftOtherUser}
+	if now := rested("the second answer"); now.Left.CanEnd || now.Left.Why != codeStudioLeftOtherUser {
+		t.Errorf("the rest of another user = %+v", now)
+	}
+	if now := stop(); now.Stopping || tries() != 3 {
+		t.Errorf("%d tries, after a stop that cannot help = %+v", tries(), now)
+	}
+
+	env.start(t, `{"command":"and one more"}`)
+	answer <- codeStudioLeft{Count: 1}
+	waitCodeStudioLSP(t, "the rest that can be ended again", func() bool { return run().Left.CanEnd })
+	stop()
+	answer <- codeStudioLeft{}
+	if now := rested("the last answer"); now.Left != (codeStudioRunRest{}) || now.ReasonCode != "" {
+		t.Errorf("at the end = %+v", now)
+	}
+	if now := stop(); now.Stopping || tries() != 5 {
+		t.Errorf("%d tries, a stop of nothing = %+v", tries(), now)
 	}
 }
 
@@ -205,12 +264,12 @@ func TestCodeStudioRunTellsWhatIsLeft(t *testing.T) {
 				}
 			}
 			entry := newCodeStudioRunEntry(parsed, "local", spec, nil, func() {})
-			if err := runs.reserve(entry); err != nil {
+			if _, err := runs.reserve(entry); err != nil {
 				t.Fatal(err)
 			}
 			entry.show()
 			runs.finish(entry, func() {}, tc.end)
-			if run := entry.snapshot(); run.State != tc.state || run.ReasonCode != tc.reason || run.Reason != tc.text || run.Left != tc.end.left {
+			if run := entry.snapshot(); run.State != tc.state || run.ReasonCode != tc.reason || run.Reason != tc.text || run.Left.codeStudioLeft != tc.end.left {
 				t.Errorf("run = %s %s %q %+v", run.State, run.ReasonCode, run.Reason, run.Left)
 			}
 			reason := tc.reason

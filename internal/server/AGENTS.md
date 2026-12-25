@@ -1102,6 +1102,13 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioRunSweepIsRepeated`, `TestCodeStudioRunLeftoversTakeTurns`,
   `TestCodeStudioRunTellsWhatIsLeft`, `TestCodeStudioDAPSurvivorsAreTriedAgain` and on
   Linux `TestCodeStudioEndScript*`.
+- With `left.can_end` a stop of the ended run is one more try, for a user who does not want
+  to start something first. `stopping` lasts until a try has answered, whoever began it, and
+  the state of the run stays. Verify `TestCodeStudioRunEndsItsRest`.
+- A browser sends `POST runs` again when the connection breaks. `request` names the start:
+  the same name in a workspace gives the same run, and a second request waits for the first
+  one, because that can still come to nothing. Verify `TestCodeStudioRunStartsOnceForARequest`
+  and `TestCodeStudioRunRequestAtTheSameTime`.
 - `entry` of `POST runs` is a mark of the page: it comes back with the run, has no
   meaning here and stays out of the log. `dir` of a clone is relative to the
   workspace in every run, and the whole path only in the answer of `POST clone`.

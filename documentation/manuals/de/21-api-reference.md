@@ -4012,9 +4012,9 @@ SSH-Arbeitsbereich braucht ein API-Token Desktop:admin. Jede abgelehnte Anfrage 
 | `POST` | `/api/code-studio/start` | Desktop:write | Macht den Container des lokalen Arbeitsbereichs bereit; `{"replace": true}` ersetzt ihn (dann Desktop:admin) |
 | `POST` | `/api/code-studio/container/update` | Desktop:admin | Lädt das aktuelle Image und erneuert den Container |
 | `GET` | `/api/code-studio/runs` | Desktop:read | Listet gestartete Programme, Testläufe und Klone |
-| `POST` | `/api/code-studio/runs` | Desktop:write | Startet ein Programm (`{"kind", "command", "cwd", "name", "env"}`) |
+| `POST` | `/api/code-studio/runs` | Desktop:write | Startet ein Programm (`{"kind", "command", "cwd", "name", "env", "request"}`). Dieselbe `request` (8 bis 64 Buchstaben, Ziffern, `-`, `_`) ergibt denselben Lauf |
 | `DELETE` | `/api/code-studio/runs/{id}` | Desktop:write | Vergisst einen beendeten Lauf samt Ausgabe |
-| `POST` | `/api/code-studio/runs/{id}/stop` | Desktop:write | Beendet einen Lauf mit allem, was er gestartet hat |
+| `POST` | `/api/code-studio/runs/{id}/stop` | Desktop:write | Beendet einen Lauf mit allem, was er gestartet hat; bei einem beendeten Lauf mit `left.can_end` das, was von ihm übrig ist |
 | `GET` | `/api/code-studio/runs/{id}/stream?from=` | Desktop:write | WebSocket: Ausgabe ab einem Byte, Eingabe, Größe, Ende |
 | `POST` | `/api/code-studio/ports/{port}/open` | Desktop:write | Gibt eine abgeschottete Adresse für den Port eines Programms im Arbeitsbereich aus |
 | `POST` | `/api/code-studio/projects` | Desktop:write | Legt ein Projekt aus einer Vorlage an (`{"template", "name", "dir", "git_init"}`) |

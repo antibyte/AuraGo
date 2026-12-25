@@ -23,6 +23,8 @@ const (
 	codeStudioRunEnvLimit     = 32 << 10
 )
 
+var codeStudioRunRequestName = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
+
 var codeStudioRunEnvName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 func codeStudioRunRefusal(code, message string) error {
@@ -65,6 +67,9 @@ func checkCodeStudioRunSpec(spec codeStudioRunSpec) (codeStudioRunSpec, error) {
 	}
 	if utf8.RuneCountInString(spec.Entry) > codeStudioRunEntryLimit || strings.ContainsFunc(spec.Entry, unicode.IsControl) {
 		return spec, codeStudioRunRefusal("invalid_entry", "The entry can have up to 200 characters and no control characters.")
+	}
+	if spec.Request != "" && !codeStudioRunRequestName.MatchString(spec.Request) {
+		return spec, codeStudioRunRefusal("invalid_request", "The name of the request has 8 to 64 letters, digits, dashes and underscores.")
 	}
 	if spec.Name = codeStudioRunName(spec.Name); spec.Name == "" {
 		spec.Name = spec.Kind
