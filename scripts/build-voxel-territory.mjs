@@ -1,6 +1,6 @@
 import './build-voxel-territory-physics.mjs';
 import {
-    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices,
+    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, contactBanks,
     mortarImpacts, mortarLaunch, reloadTakes, rocketImpacts,
 } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
@@ -18,7 +18,7 @@ const source = 'ui/js/desktop/apps/voxel-territory/';
 const three = JSON.parse(await fs.readFile('node_modules/three/package.json'));
 const digest = (b) => createHash('sha256').update(b).digest('hex');
 const manifest = { version: 1, three: three.version, files: {} };
-if (three.version !== '0.187.0') throw Error('Review the pinned Three.js runtime');
+if (three.version !== '0.188.0') throw Error('Review the pinned Three.js runtime');
 async function emit(path, contents) {
     if (check) {
         if (!(await fs.readFile(path)).equals(Buffer.from(contents))) throw Error('Stale ' + path);
@@ -60,7 +60,7 @@ const tracks = {
     foley: [
         ...fourTakes('hand-grenade'),
         'projector grenade-impact grenade-soft gas-grenade rocket-launch',
-        ...weapons,
+        ...weapons, ...contactBanks,
         ...Object.keys(originals), ...reports,
         'ratchet handsaw hammer helmet mine-pressure fall-thud',
         ...bodyHits, 'bullet-pass', ...bulbs, 'post-radio', 'dry-fire',
@@ -112,9 +112,11 @@ for (const [area, names] of Object.entries(tracks)) {
         const report = area === 'foley' && reports.includes(file.slice(0, -4));
         const collapse = area === 'foley' && collapseTakes.includes(file.slice(0, -4));
         const weapon = area === 'foley' && weapons.includes(file.slice(0, -4));
-        const sound = report || collapse || weapon;
+        const bank = area === 'foley' && contactBanks.includes(file.slice(0, -4));
+        const sound = report || collapse || weapon || bank;
         if (sound) {
             if (info?.source !== 'OpenAI Sound' || info.channels !== 1 || info.loop !== false ||
+                (bank && info.duration_seconds !== 2.5) ||
                 (report && info.duration_seconds >= 1) || (collapse && info.duration_seconds < 2) ||
                 (weapon && !(info.duration_seconds >= 1 && info.duration_seconds < 5)) || reportTakes.has(sha256))
                 throw Error('Invalid or duplicate weapon or collapse sound: ' + path);

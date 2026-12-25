@@ -34,6 +34,7 @@
         // The segments keep the button frame and add .cydc-seg.
         v.modeDesign = action('mode-design', 'cyd_creator.toolbar.design', 'layout-design', '', 'cydc-seg');
         v.modeCode = action('mode-code', 'cyd_creator.toolbar.code', 'file-code', '', 'cydc-seg');
+        v.modeSim = action('mode-simulator', 'cyd_creator.sim.title', 'terminal', '', 'cydc-seg');
         v.modeDesign.setAttribute('aria-pressed', 'true');
         v.modeCode.setAttribute('aria-pressed', 'false');
 
@@ -57,7 +58,7 @@
         v.toolbar = el('header', { class: 'cydc-toolbar', role: 'toolbar', 'aria-label': t('cyd_creator.toolbar.label') },
             v.homeBtn,
             el('div', { class: 'cydc-toolbar-project' }, v.title, v.boardChip),
-            el('div', { class: 'cydc-segmented cydc-mode', role: 'group', 'aria-label': t('cyd_creator.toolbar.mode') }, v.modeDesign, v.modeCode),
+            el('div', { class: 'cydc-segmented cydc-mode', role: 'group', 'aria-label': t('cyd_creator.toolbar.mode') }, v.modeDesign, v.modeCode, v.modeSim),
             el('span', { class: 'cydc-dock-spacer' }),
             el('div', { class: 'cydc-toolbar-state' }, v.readonlyChip, v.streamChip, v.saveChip),
             el('span', { class: 'cydc-toolbar-divider', 'aria-hidden': 'true' }),

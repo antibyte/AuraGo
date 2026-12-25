@@ -289,6 +289,7 @@
         });
         b.on(v.modeDesign, 'click', () => setMode(inst, 'design'));
         b.on(v.modeCode, 'click', () => setMode(inst, 'code'));
+        b.on(v.modeSim, 'click', () => setMode(inst, 'simulator'));
         b.on(v.buildBtn, 'click', () => startBuild(inst));
         b.on(v.revisionsBtn, 'click', () => inst.agent && inst.agent.openRevisions());
         b.on(v.flashBtn, 'click', () => P.flasher && P.flasher.open(inst));
@@ -342,13 +343,16 @@
     function setMode(inst, mode) {
         const v = inst.view;
         if (!v) return;
-        inst.mode = mode === 'code' ? 'code' : 'design';
-        const code = inst.mode === 'code';
-        v.modeDesign.setAttribute('aria-pressed', code ? 'false' : 'true');
-        v.modeCode.setAttribute('aria-pressed', code ? 'true' : 'false');
-        v.canvasHost.hidden = code;
+        const sim = mode === 'simulator';
+        inst.mode = sim ? mode : (mode === 'code' ? 'code' : 'design');
+        const code = inst.mode === 'code' || (sim && inst.simulator.code());
+        inst.simulator.show(sim);
+        v.modeSim.setAttribute('aria-pressed', String(sim));
+        v.modeDesign.setAttribute('aria-pressed', String(!code && !sim));
+        v.modeCode.setAttribute('aria-pressed', String(code && !sim));
+        v.canvasHost.hidden = code || sim;
         v.codeHost.hidden = !code;
-        v.left.hidden = code;
+        v.left.hidden = code || sim;
         inst.root.dataset.ccMode = inst.mode;
         if (code && inst.code && !inst.codeMounted) {
             inst.codeMounted = true;
@@ -564,6 +568,7 @@
             inst.monitor = monitor;
             inst.projectBag.add(() => { monitor.dispose(); if (inst.monitor === monitor) inst.monitor = null; });
         }
+        inst.simulator = P.simulator.attach(inst);
         inst.code = P.code.create(inst);
         inst.codeMounted = false;
         inst.agent = P.agent.create(inst);
@@ -589,7 +594,7 @@
         showPanel(inst, o.prompt ? 'agent' : 'properties');
         renderToolbar(inst);
         renderSaveState(inst);
-        inst.dock.builds.load().then(() => renderToolbar(inst));
+        inst.dock.builds.load().then(() => { renderToolbar(inst); inst.simulator.refresh(); });
         inst.events = P.events.connect(inst);
         if (o.orientation) await applyOrientation(inst, o.orientation);
         // The job starts through inst.api.startJob, which saves the orientation (and anything else) first.

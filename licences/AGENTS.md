@@ -20,7 +20,7 @@ This folder owns `UEBERSICHT.md`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LIBRARI
   OpenSCAD WebAssembly build archive in the Desktop app. Keep the NASSCAD and
   OpenSCAD source pins and build notices aligned with the vendored files.
 
-- Forma v0.4.6 ships as gzip-compressed upstream GPL-3.0-or-later WASM.
+- Forma Studio ships Sculta v0.5.1 as XZ-compressed upstream GPL-3.0-or-later WASM.
   Preserve the notice, immutable corresponding-source archive link, exact npm
   and WASM pins and release build instructions. The standard GPL version 3
   text ships under `texts/GPL-3.0-only.txt`. The Apache-2.0 wazero host is a

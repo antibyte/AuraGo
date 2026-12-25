@@ -311,7 +311,14 @@ roof = box(1.2, 0.8, 0.45) | move(0.4, 0, 0.725) | color(1, 0, 0)`
 	}
 	page.MustEval(`id=>cadTest.state.windows.get(id).element.querySelector('[data-action="save"]').click()`, firstWindow)
 	page.MustElement("[data-file-dialog-filename]").MustSelectAllText().MustInput("First.lyl")
-	if !page.MustEval(`()=>document.fullscreenElement.contains(document.querySelector('.vd-file-dialog-backdrop'))`).Bool() {
+	// The native picker lives in the browser's top layer, outside the fullscreen subtree.
+	// Check the actual click target while the editor is still fullscreen.
+	if !page.MustEval(`() => {
+		const field = document.querySelector('dialog.vd-file-dialog-backdrop:modal [data-file-dialog-filename]');
+		if (!field || !document.fullscreenElement?.matches('.vd-layerling')) return false;
+		const r = field.getBoundingClientRect();
+		return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === field;
+	}`).Bool() {
 		t.Fatal("save dialog hidden behind fullscreen")
 	}
 	// Browser-driven exits (including Esc) must keep an open dialog usable and focused.
@@ -480,11 +487,14 @@ roof = box(1.2, 0.8, 0.45) | move(0.4, 0, 0.725) | color(1, 0, 0)`
 		for _, mode := range []string{"light", "dark"} {
 			for _, width := range []int{1440, 760} {
 				page.MustSetViewport(width, 900, 1, false)
-				page.MustEval(`(theme,mode)=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode=mode;}`, theme, mode)
 				want := "dark"
 				if theme == "fruity" && mode == "light" {
 					want = "light"
 				}
+				// The editor reads fruityMode, while the surrounding desktop materials use scheme.
+				page.MustEval(`(theme, fruityMode, scheme) => {
+					Object.assign(document.body.dataset, {theme, fruityMode, scheme});
+				}`, theme, mode, want)
 				page.MustWait(`theme=>[...document.querySelectorAll('.vd-layerling-frame')].every(f=>f.contentDocument.documentElement.dataset.theme===theme)`, want)
 				if !page.MustEval(`()=>[...document.querySelectorAll('.vd-layerling')].every(el=>el.scrollWidth<=el.clientWidth+1)`).Bool() {
 					t.Fatal("horizontal overflow", theme, mode, width)

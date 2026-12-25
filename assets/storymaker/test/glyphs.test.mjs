@@ -69,6 +69,7 @@ test('--check fails when glyphs.json differs', () => {
     };
     copy('scripts/build-storymaker-catalog.mjs');
     copy('assets/storymaker/lib');
+    copy('assets/storymaker/motion');
     copy('assets/storymaker/sfx');
     copy('assets/storymaker/masters');
     copy('assets/storymaker/models');

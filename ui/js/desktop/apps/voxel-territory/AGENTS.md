@@ -656,7 +656,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   independently of left and right. Mix wet mud only on exposed soft ground in rain.
   Keep the original buffers for other effects.
   `action-audio.js` mixes contacts, movement, kit, work and objective sounds
-  separately from gunfire. Use actual hit and landing positions, one shower
+  separately from gunfire. Measure bullet impacts from the contact, including
+  water. Fade the seven materials and tank ricochets to silence by 10 m.
+  Advance an independent shuffle only after range and burst gating. Use the
+  actual hit part for wood and the local ground and shelter for soil or snow.
+  Use actual hit and landing positions, one shower
   per affected blast and one flyby per passing rocket. Never advertise a
   hidden mine. Gate track and wagon loops by motion. Drop stale cues on a
   camera switch, pause, leg reset or closure.
@@ -700,6 +704,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   repeats. Each includes its own short air lead. Keep helmet
   hits distinct. Test a passing ray against the local stance before the
   first obstruction. Only the live human hears a miss closer than 0.5 m.
+  Give the five directional head passes priority over the body pass. Use the
+  head centre from `rules.js` for the current pose and test against the final
+  ray length. Never double a direct hit or play the private cue in free flight.
   Play a pressure thump only for a recorded strike on the current listener.
   Separate the two pack throws from pickup and the trunk fracture from landing.
   `concussion.js` drives short first-person offsets without modifying aim.
@@ -1438,7 +1445,7 @@ search, before and after cuts.
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 499 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 507 audio files and checking voice start and cutoff on the respawn transition.
   Use `AURAGO_VT_AUDIO=1` to include the full decode checks in the compact browser run.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.

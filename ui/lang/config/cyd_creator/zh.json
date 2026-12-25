@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "禁用模拟器",
+  "config.cyd_creator.simulator_disabled_help": "停止模拟和自动启动测试。仍可构建固件。",
   "config.cyd_creator.agent_title": "智能体",
   "config.cyd_creator.build_timeout_seconds_label": "构建超时（秒）",
   "config.cyd_creator.build_title": "构建容器",

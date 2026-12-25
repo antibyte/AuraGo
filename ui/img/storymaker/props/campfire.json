@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/campfire.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":1.5,"x":60,"y":94,"angle":4,"sy":0.08},{"rect":[0,480,480,480],"seconds":0.84,"x":60,"y":96,"angle":-9},{"rect":[480,480,480,480],"seconds":2.4,"dy":-5,"dx":2,"dim":0.48}]}

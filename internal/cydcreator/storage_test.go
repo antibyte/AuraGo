@@ -47,10 +47,10 @@ func TestStoreCreatesTheOverviewSchema(t *testing.T) {
 		"cc_meta":     {"key", "value"},
 		"cc_projects": {"id", "slug", "name", "board", "theme", "version", "locked_by_job", "draft_job", "last_build", "app_changed_since_job", "created_at", "updated_at", "publish_receipt"},
 		"cc_builds": {"id", "project_id", "job_id", "origin", "status", "board", "project_version", "error_code", "diagnostics",
-			"usage", "artifacts", "created_at", "started_at", "finished_at"},
+			"usage", "artifacts", "created_at", "started_at", "finished_at", "simulation"},
 		"cc_events": {"seq", "project_id", "type", "job_id", "build_id", "data", "created_at"},
 		"cc_jobs": {"id", "project_id", "mode", "status", "phase", "prompt", "plan", "repair_attempt", "error_code", "error_message",
-			"error_reason", "build_id", "staging_dir", "resume_of", "created_at", "started_at", "finished_at"},
+			"error_reason", "build_id", "staging_dir", "resume_of", "created_at", "started_at", "finished_at", "review_fingerprint"},
 		"cc_messages":       {"id", "project_id", "job_id", "role", "text", "attachments", "code", "vars", "created_at"},
 		"cc_agent_context":  {"job_id", "project_id", "data", "updated_at"},
 		"cc_revisions":      {"id", "project_id", "label", "reason", "job_id", "build_id", "layout_sha256", "created_at"},
@@ -70,8 +70,8 @@ func TestStoreCreatesTheOverviewSchema(t *testing.T) {
 			t.Errorf("index %s missing: %v", index, err)
 		}
 	}
-	if v, err := storeSchemaVersion(db); err != nil || v != 2 {
-		t.Fatalf("schema version = %d, %v; want 2", v, err)
+	if v, err := storeSchemaVersion(db); err != nil || v != 3 {
+		t.Fatalf("schema version = %d, %v; want 3", v, err)
 	}
 	var mode string
 	if err := db.QueryRow(`PRAGMA journal_mode`).Scan(&mode); err != nil || mode != "wal" {
@@ -94,7 +94,7 @@ func TestStoreReopenKeepsDataAndVersion(t *testing.T) {
 	if err := again.QueryRow(`SELECT value FROM cc_meta WHERE key='probe'`).Scan(&probe); err != nil || probe != "1" {
 		t.Fatalf("probe = %q, %v", probe, err)
 	}
-	if v, _ := storeSchemaVersion(again); v != 2 {
+	if v, _ := storeSchemaVersion(again); v != 3 {
 		t.Fatalf("version after reopen = %d", v)
 	}
 }
@@ -126,11 +126,11 @@ func TestStoreMigrationBacksUpAnExistingDatabase(t *testing.T) {
 	_ = db.Close()
 	again, err := openStore(path)
 	if err != nil {
-		t.Fatalf("migrate to v2: %v", err)
+		t.Fatalf("migrate to v3: %v", err)
 	}
 	defer again.Close()
-	if v, _ := storeSchemaVersion(again); v != 2 {
-		t.Fatalf("version = %d, want 2", v)
+	if v, _ := storeSchemaVersion(again); v != 3 {
+		t.Fatalf("version = %d, want 3", v)
 	}
 	if _, err := os.Stat(path + ".v1.bak"); err != nil {
 		t.Fatalf("backup before migration missing: %v", err)

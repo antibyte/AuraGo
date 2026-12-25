@@ -1,17 +1,17 @@
 {
   "name": "@rive-app/canvas",
-  "version": "2.59.0",
+  "version": "2.61.0",
   "license": "MIT",
-  "source": "https://www.npmjs.com/package/@rive-app/canvas/v/2.59.0",
-  "npm_integrity": "sha512-iTVN+OvKa0EIkCln0WyRjF/OaygMrXrQ9qoAeACF1tVHcVIs5mud7/BsI0flBWnjOYcqq1Q/63g+O9KZH4nKbw==",
+  "source": "https://www.npmjs.com/package/@rive-app/canvas/v/2.61.0",
+  "npm_integrity": "sha512-a1d3cMYO811NdU4JBT+G/IHlhbzkM5v43tyYc3gfz16sbXqhrO8+fV3dR6UHNceUR1m81klZLqjnnEI+vit6IQ==",
   "files": {
     "rive.js": {
-      "bytes": 748486,
-      "sha256": "295af64419b65b4553ce2b698a89451edfd21ea1f3ae0ae1f16c42facbc820f3"
+      "bytes": 689067,
+      "sha256": "0abbea371f29e95a547579c8a6f7ce9afc59beb8ed610e5e5cadbccdd6e35f1a"
     },
     "rive.wasm": {
-      "bytes": 2409682,
-      "sha256": "0a35ca6530ab7530459a02e54e4763b38e3417cd7d9bd82259eb7ceb2557af01"
+      "bytes": 2438421,
+      "sha256": "30febe1adfa6484c48b9e8a17c3c34e1da22109c8e3cfa0bd2b8aa6e073ccd32"
     }
   }
 }

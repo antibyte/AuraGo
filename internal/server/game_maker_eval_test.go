@@ -308,7 +308,7 @@ func TestGameMakerLiveEvaluation(t *testing.T) {
 					t.Fatalf("retain playable evaluation: export=%v close=%v", exportErr, closeErr)
 				}
 			}
-			result := map[string]any{"model": provider.Model, "provider": provider.ID, "task": task.name, "seconds": time.Since(started).Seconds(), "job": job, "plan": plan, "events": reportEvents, "events_total": len(events), "events_complete": eventsComplete && eventsErr == nil, "event_read_error": eventsErr != nil, "event_metrics": summarizeGameMakerEvalEvents(events, eventsComplete && eventsErr == nil), "brief_requirements": task.requirements, "context_cap": cfg.Agent.ContextWindow, "tool_limit": cfg.CircuitBreaker.MaxToolCalls, "llm_timeout_seconds": cfg.CircuitBreaker.LLMTimeoutSeconds, "job_timeout_seconds": jobTimeout.Seconds()}
+			result := map[string]any{"model": provider.Model, "provider": provider.ID, "task": task.name, "seconds": time.Since(started).Seconds(), "job": job, "plan": plan, "events": reportEvents, "events_total": len(events), "events_complete": eventsComplete && eventsErr == nil, "event_read_error": eventsErr != nil, "event_metrics": summarizeGameMakerEvalEvents(events, eventsComplete && eventsErr == nil), "brief_requirements": task.requirements, "context_cap": cfg.Agent.ContextWindow, "tool_limit": gameMakerToolCallLimit(cfg.CircuitBreaker.MaxToolCalls), "llm_timeout_seconds": cfg.CircuitBreaker.LLMTimeoutSeconds, "job_timeout_seconds": jobTimeout.Seconds()}
 			result["browser_connection"] = probe.snapshot(time.Now())
 			if retainedWorkspace != "" {
 				result["private_workspace"] = retainedWorkspace

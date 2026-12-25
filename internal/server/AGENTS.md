@@ -407,7 +407,7 @@ Server-owned HTTP and cross-component integration contracts.
   Project GETs serve metadata or one verified copy independently of that
   grant. Verify `TestStorymakerFormaProjectIsolation` and `TestStorymakerFormaAgent`.
 
-- `storymaker_agent_profile.go` supplies `storymaker/v9` prompts for both modes and calling profiles. Every loop receives the brief and scoped revision instruction. Keep phase operations aligned with Studio, including catalog checks, draft samples for vision models and code-only revisions. The agent can author bounded drawings beside lip-synced actors. Never grant filesystem or raw renderer access.
+- `storymaker_agent_profile.go` supplies `storymaker/v10` catalog prompts (animated props and ambience) and `storymaker/v9/free` for both calling profiles. Every loop receives the brief and scoped revision instruction. Keep phase operations aligned with Studio, including catalog checks, draft samples for vision models and code-only revisions. The agent can author bounded drawings beside lip-synced actors. Never grant filesystem or raw renderer access.
 - `storymaker_agent_thumbnails.go` serves only requested catalog thumbnails verified against delivery metadata. `storymaker_agent_track.go` prepares an explicitly selected registered local track without generation. Invalidate the Studio compile cache after narration before any repair loop. Preserve outstanding fallback checks across jobs. Verify `TestStorymakerAgentWorkflow` and the scripted creation and revision tests.
 - Chat export options apply to the snapshot only. Keep the current source revision and separate authoring and render outcomes in status. Bind retries to the project, prepared revision, audio and options. A handoff launch presents an eligible render for explicit import.
 - Startup verifies the catalog v2 delivery inventory, exact hashes, byte sizes, encoded image dimensions and bounded self-contained GLB structure/textures before exposing the runtime. The opaque player CSP permits only the existing player path and exact local `js/vendor/storymaker/runtime.js` path, with `connect-src 'none'` retained. Asset bounds and source ownership belong to `../../assets/storymaker/ASSET-CONTRACT.md`.
@@ -770,6 +770,10 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Forma Studio and owner chat
 
+- `/api/desktop/layerling/ui/source.zip` remains a single seekable download
+  with Desktop read permission even when Layerling is disabled. Stream
+  `source-1.bin` then `source-2.bin` from the verified resource set. Check
+  both parts before sending headers. Run `TestLayerlingSourceDownload`.
 - The STL and 3MF artifact routes accept `unit=mm` for Layerling. The 3MF
   variant carries the selected revision's part colors and accepts paired
   `max_width` and `max_depth` in millimetres. Return the actual assembly
@@ -828,9 +832,16 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Game Maker agent run
 
+- The optional `find_assets` call uses the job model and usage observer. Only the
+  tool name and status reach activity events. Keep its search and ranking
+  messages out of the coding agent's conversation and saved checkpoint.
 - One continuous tool-enabled run retains provider selection, continuation, stop
   and usage accounting. No model floor, mandatory design, source-only generation,
   separate repair budget or gameplay/visual publication phase.
+- Set the run's tool limit with `gameMakerToolCallLimit` (at least 40 calls,
+  otherwise 125% of `circuit_breaker.max_tool_calls`, rounded up). Use that
+  same limit in the job context, logs and evaluation reports. Verify
+  `TestGameMakerRunUsesToolCallLimit` and `TestGameMakerToolCallLimit`.
 - Map exhausted `agent.ErrStreamIdleTimeout` retries to `stream_idle_timeout`.
   Keep the job deadline (`timeout`) and cancellation separate. Verify
   `TestGameMakerLoopErrorCodes`.
@@ -1116,7 +1127,7 @@ Server-owned HTTP and cross-component integration contracts.
 - Homepage status forwards the HTTP request context to tool diagnostics. Its
   additive `local_preview` observation is independent of container `running` and
   query `status`; preserve both distinctions in Desktop aliases and UI consumers.
-- `GET /api/homepage/studio-preview` and its Desktop alias issue a one-hour, site/output-bound capability to a Desktop administrator. `/homepage-preview/` serves only GET/HEAD with that capability and rechecks the enabled workspace and site. Keep capabilities out of access logs. Use a sandboxed opaque origin, no referrer or cache, and CORS for module assets. Rewrite root-relative HTML asset references inside the capability path. Preview reads never start a server or alter deployments. Verify `TestHomepageStudioStaticProjectPreview`.
+- `GET /api/homepage/studio-preview` and its Desktop alias issue a one-hour, site/output-bound capability to a Desktop administrator. `/homepage-preview/` serves only GET/HEAD with that capability and rechecks the enabled workspace and site. Keep capabilities out of access logs. Use a sandboxed opaque origin, no referrer or cache, and CORS for module assets. Keep root-relative HTML assets, srcset candidates, and inline and linked CSS URLs and imports inside the capability path. Preserve relative, data and external references. Bound prefix expansion per resource. Preview reads never start a server or alter deployments. Verify `TestHomepageStudioStaticProjectPreview`.
 - With the Homepage runtime enabled, startup retires legacy Caddy containers
   that bind configuration from the dev workspace. Restore protected publication
   state through `HomepageManagedWebServerStart`.
@@ -1342,6 +1353,12 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `docker.read_only` (the builder creates, starts and execs). API gate (`cydCreatorAvailable`): service present and
   `cyd_creator.enabled`, else 503 `CYD_DISABLED`; switched on without a service it adds `details.problem` (storage
   refusal or failed start) and/or `details.restart_required`.
+- Simulation (`cyd_creator_simulation*.go`) uses the verified builder image in one private, offline container
+  per run. Never share compiler mounts or expose emulator ports. Keep the revision check, hard expiry,
+  Docker policy checks and cleanup on cancellation. Only desktop write routes can retry or upgrade a
+  same-origin session. Scope touch, serial output and the optional literal TCP endpoint to that socket.
+  Stop on permission withdrawal. Automatic tests never receive a grant. Verify `TestCYDSimulationIsolation`,
+  `TestCYDSimulationRelayRevocation` and the opt-in `TestCYDSimulationLive` in the builder workflow.
 - Routes (`cyd_creator_routes.go`, handlers in `cyd_creator_handlers.go`, `cyd_creator_build_handlers.go`,
   `cyd_creator_job_handlers.go` and `cyd_creator_devices_handlers.go`): `/api/desktop/cyd-creator/` dispatches
   through `cydCreatorRoutes(s)` (the plan 2 table, plan 3's `cydCreatorJobRoutes` and plan 5's

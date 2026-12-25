@@ -43,7 +43,7 @@ func TestGo2RTCManagedSidecarBuildIsPinned(t *testing.T) {
 			data, _ := io.ReadAll(reader)
 			files[h.Name] = string(data)
 		}
-		if !strings.Contains(files["Dockerfile"], "6b9446b8e600b8da7567a5ac03f754f83b994d83b2bb57e042d6938cc2bebb8b") || !strings.Contains(files["lifecycle.patch"], "tr.OnClose") || !strings.Contains(files["lifecycle_test.go.txt"], "TestAuraGoSocketCloseTerminatesPeer") {
+		if !strings.Contains(files["Dockerfile"], "fdd9df31ad45ed9075746b4fe0feeb04ac81dde465d201b7a67f14f4ad3111f9") || !strings.Contains(files["lifecycle.patch"], "tr.OnClose") || !strings.Contains(files["lifecycle_test.go.txt"], "TestAuraGoSocketCloseTerminatesPeer") {
 			t.Error("build omitted source pin, patch or actual upstream regression")
 		}
 		if !strings.Contains(files["Dockerfile"], "FROM golang:1.27.5-alpine@sha256:") {

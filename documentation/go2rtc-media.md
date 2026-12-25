@@ -34,7 +34,7 @@ reconciliation; their stream aliases are retired only after consumer cleanup.
 CPU is the default backend. VAAPI requires one `/dev/dri/renderD*` host node and
 its numeric non-root render group. CUDA/NVENC requires one GPU index or UUID.
 Only Linux/amd64 Docker hosts support these GPU modes. The hardware image is
-`alexxit/go2rtc:1.10.0-hardware@sha256:4d33ef8ef16436ec99f0986a2b2ec97eb2a3993de2c6e92f4032de55fb8da4af`.
+`alexxit/go2rtc:1.11.0-hardware@sha256:4733117de60722a40f8b4de403c823802647f0931bad7232662a553d4bd17979`.
 Saved 1.9.14 CPU and hardware defaults follow the new release only when the full digest matches. Custom references stay unchanged.
 The selected node is mapped to `/dev/dri/renderD128`; no privileged container is
 used. NVIDIA visibility is disabled unless CUDA and a particular GPU are selected.
@@ -47,10 +47,10 @@ it runs discards the old result, including a late failure, and requires a new te
 
 ## WebRTC lifecycle patch
 
-Upstream 1.10.0 does not close asynchronous WebRTC peers when their signaling
+Upstream 1.11.0 does not close asynchronous WebRTC peers when their signaling
 WebSocket closes. AuraGo's managed image applies the small reviewed patch in
 `internal/tools/go2rtc_sidecar/lifecycle.patch` to upstream commit
-`e220416fd477324be6d4e85491b1b2903a8bf4ee`. The patch also snapshots the source map during status reads and locks alias deletion, avoiding concurrent map access during source changes. The source archive and compiler image
+`085d6ab6dbccc86b41f6416ff6dd072ed557ca72`. Upstream now snapshots the source map during status reads and locks alias deletion. The concurrent alias test covers both operations. The source archive and compiler image
 are checksum pinned. CPU and hardware builds retain the respective pinned
 upstream image as their runtime base and replace only the go2rtc executable.
 The image tag includes the base, build recipe and patch hash. Actual upstream

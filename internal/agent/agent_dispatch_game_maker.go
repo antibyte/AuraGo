@@ -23,7 +23,7 @@ import (
 
 func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (output string, handled bool) {
 	switch tc.Action {
-	case "game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_validate", "game_maker_preview":
+	case "game_maker_project", "game_maker_file", "game_maker_asset", "game_maker_validate", "game_maker_preview", "find_assets":
 	default:
 		return "", false
 	}
@@ -33,6 +33,9 @@ func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (o
 	}
 	jobID := toolArgString(tc.Params, "job_id")
 	boundJobID := gamemaker.JobIDFromContext(ctx)
+	if tc.Action == "find_assets" && boundJobID == "" {
+		return gameMakerToolError(fmt.Errorf("find_assets requires a bound Studio job")), true
+	}
 	if boundJobID != "" {
 		if jobID != "" && jobID != boundJobID {
 			return gameMakerToolError(fmt.Errorf("job_id does not match this Studio job")), true
@@ -259,6 +262,8 @@ func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (o
 
 	case "game_maker_asset":
 		return dispatchGameMakerAsset(ctx, tc, dc, service, jobID), true
+	case "find_assets":
+		return dispatchGameMakerFindAssets(ctx, tc, dc, service, jobID), true
 	}
 	return `Tool Output: {"status":"error","message":"unsupported Game Maker operation"}`, true
 }

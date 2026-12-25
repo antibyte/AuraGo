@@ -1755,9 +1755,32 @@ async function actionSounds(played) {
         assert.ok(!(await hear({ ...incoming, victim: other.id })).some(isBody));
         const near = { ...incoming, victim: undefined, pass: 0.4 };
         assert.equal((await hear(near, near)).filter(c => c === flyby).length, 1);
+        const head = { ...near, headPass: true };
+        const zip = 'foley/near-head.ogg';
+        const rotation = async (event, path) => {
+            let previous;
+            for (let cycle = 0; cycle < 2; cycle++) {
+                const offsets = [];
+                for (let i = 0; i < 5; i++) {
+                    const start = played.length;
+                    const clips = await hear(event, event);
+                    assert.equal(clips.filter(c => c === path).length, 1, 'overlapping ' + path);
+                    assert.ok(!clips.includes(flyby) && !clips.includes('foley/crack.ogg'));
+                    const n = played[start + clips.indexOf(path)];
+                    assert.notEqual(n.offset, previous, 'repeated excerpt ' + path);
+                    assert.equal(n.duration, 0.48);
+                    offsets.push(previous = n.offset);
+                }
+                assert.deepEqual(offsets.sort(), [0, 0.5, 1, 1.5, 2]);
+            }
+        };
+        await rotation(head, zip);
+        for (const skip of [{ id: p.id }, { victim: p.id }])
+            assert.ok(!(await hear({ ...head, ...skip })).includes(zip));
         assert.ok(!(await hear({ ...near, id: 0 })).includes(flyby));
         p.human = false;
         assert.ok(!(await hear(near)).includes(flyby), 'spectator heard private near miss');
+        assert.ok(!(await hear(head)).includes(zip));
         const voices = async (target, extra = {}) => {
             const event = { ...incoming, victim: target.id, id: 1 - target.id, x: -72, time: s.time + 0.3,
                 hit: true, code: 'body', ...extra };
@@ -1793,10 +1816,24 @@ async function actionSounds(played) {
         s.camera = { x: 0, y: 1.5, z: 0, yaw: 0 };
         assert.deepEqual(await voices(other), [], 'free flight inherited the previous subject');
         delete s.camera;
+        for (const [material, contact] of Object.entries({
+            stone: { surface: 'wall' }, wood: { surface: 'crate' }, metal: { metal: true },
+            glass: { cut: 'cracked' }, dirt: { surface: 'hill' }, snow: { surface: 'floor' }, water: { surface: 'floor', tz: 4 },
+        })) {
+            world.index = material === 'snow' ? 6 : 0;
+            world.site.water = 4;
+            await rotation({ ...shot, ...contact, ty: 0 }, 'foley/strike-' + material + '.ogg');
+        }
+        assert.ok((await hear({ ...shot, cut: 'shattered' })).includes('foley/strike-glass.ogg'));
+        delete world.site.water;
+        delete world.index;
         const impact = await hear(shot, shot);
-        for (const id of ['brass', 'chip']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
-        assert.ok((await hear({ ...shot, cut: 'cracked' })).includes('foley/glass-chip.ogg'));
-        assert.ok((await hear({ ...shot, metal: true })).includes('foley/deflect.ogg'));
+        for (const id of ['brass', 'strike-stone']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
+        const stone = 'foley/strike-stone.ogg';
+        assert.ok((await hear({ ...shot, x: -72, id: 1 })).includes(stone), 'distant shooter, nearby contact');
+        assert.ok(!(await hear({ ...shot, tx: 10, ty: p.y, tz: 0 })).includes(stone));
+        assert.ok(!(await hear({ ...shot, ty: p.y + 10 })).includes(stone));
+        assert.ok(!(await hear({ ...shot, victim: other.id })).includes(stone));
         p.work = { kind: 'syringe', left: 3.5 };
         assert.ok((await hear()).includes('foley/first-aid.ogg'));
         assert.deepEqual(await hear(), []);
@@ -2290,7 +2327,7 @@ async function sound() {
         assert.ok(mounted.playbackRate.value > .95 && mounted.playbackRate.value < 1.02);
         world.site.water = 1;
         const hit = await hear([{ ...shot(1), hit: true, tx: 1, ty: 0, tz: 2 }]);
-        assert.deepEqual(hit.map(label), ['foley/shot-k43.ogg', 'foley/shot-hit.ogg', 'foley/crack.ogg', 'foley/splash.ogg']);
+        assert.deepEqual(hit.map(label), ['foley/shot-k43.ogg', 'foley/shot-hit.ogg'], 'no ground or water impact on a body');
         assert.ok(hit[1].next.next.gain.value <= 0.2);
         delete world.site.water;
         const helmet = await hear([{ ...shot(1), hit: true, helmetHit: true }]);

@@ -19,7 +19,7 @@ board, theme, orientation and device language; a live preview of the board's
 screen updates as you choose, and Enter in the name field creates the project.
 
 The project window has a toolbar with a way back to all projects, the project title
-and board, the Design/Code switch and a save state (saved, saving, changed, locked,
+and board, the Design/Code/Simulator switch and a save state (saved, saving, changed, locked,
 offline, conflict). Versions, Export, Devices (the over-Wi-Fi update dialog), Flash
 and Build sit on its right. Below 620 px of width the toolbar moves less common
 actions under **More actions**, and the side panels become a bar of sheets: Screens,
@@ -136,6 +136,7 @@ A key that is written wrong is ignored silently: the loader does not complain ab
 | Key | Default | Range | Applies | Meaning |
 |---|---|---|---|---|
 | `enabled` | `false` | | switching on: restart | turns the feature on; switching off answers `CYD_DISABLED` at once |
+| `simulator_disabled` | `false` | | live | stop simulations and skip automatic checks while retaining build and flash history |
 | `builder_image` | `ghcr.io/antibyte/aurago-cyd-builder:1` | image reference, ≤ 255 bytes | restart | toolchain image, pulled from the app, never built by AuraGo; see [Builder image](#builder-image) |
 | `build_timeout_seconds` | `300` | 60–1800 | live | build limit once a build of that project and board succeeded |
 | `cold_build_timeout_seconds` | `600` | 60–3600, ≥ `build_timeout_seconds` | live | build limit until then |
@@ -182,7 +183,7 @@ The build takes about ten minutes (the prewarm compiles every board profile once
 reference without `/` (such as `aurago-cyd-builder:dev`) is a local-only tag the administrator chose: AuraGo uses it
 as it is and never pulls it.
 
-Contents (version `1.0.4`, `CYD_BUILDER_VERSION`): Node 22 bookworm-slim base with `tini`, PlatformIO Core 6.2.0
+Contents (version `1.1.0`, `CYD_BUILDER_VERSION`): Node 22 bookworm-slim base with `tini`, PlatformIO Core 6.2.0
 (hash-pinned), platform `espressif32@6.13.0` with Arduino-ESP32 2.0.17 (framework-arduinoespressif32
 3.20017.241212) and exactly pinned packages including SCons 4.11.1, LVGL 9.5.0, LovyanGFX 1.2.30,
 WiFiManager 2.0.17, ArduinoJson 7.4.3 and the curated libraries a project can enable in its settings:
@@ -230,6 +231,56 @@ output: fine for a single-owner install, no boundary between users.
 - After each build, AuraGo keeps the project's last build, the newest `keep_builds_per_project` − 1 other
   finished builds, the newest successful build and each device's running, target and approved rollback builds.
 - Typical size on the classic CYD: 70–82 % of its 1.875 MiB app slot (template plus a full layout).
+
+## Test a firmware build
+
+Install or update the build tools from CYD Creator once a builder with simulation support (1.1.0) is published.
+For a development checkout use the [local image instructions](#builder-image) above. The same trusted image
+provides both programs. AuraGo starts a separate disposable Docker container for each run. There is no
+additional service, exposed port, host USB connection, project mount or shared build cache in that container.
+The 64 MiB writable temporary filesystem disappears on exit. Each run also inherits the configured CPU and
+memory limits, so allow capacity for a build, one background test and one interactive session at the same time.
+
+1. Choose **Build**. The build remains available while its separate startup check waits or runs.
+   The queue survives a server restart. Choose **Simulator** to see the result and retry a check.
+2. Select a successful build and start it. The screen accepts mouse or touch input. The serial pane shows
+   recent output. Show the code alongside it if needed. The running image stays selected through editor mode
+   changes and new builds. Stop before choosing another build. Closing the project or losing the connection
+   ends the session. One interactive slot is available per server for up to 20 minutes.
+3. The normal start uses disposable touch calibration and a synthetic Wi-Fi network named
+   `AuraGoTest`. Select first-time setup before starting to test calibration and Wi-Fi with empty settings.
+   Neither mode changes the original firmware, provisions a device or transfers real Wi-Fi credentials.
+4. For interactive TCP testing, explicitly enable network access and enter one IPv4 address and port for
+   a test service you control. The server requires `agent.allow_network_requests`. A new session or restart
+   needs a fresh grant. Stop revokes the grant and closes the connection. No DNS names, UDP, host addresses,
+   link-local destinations or common administration ports are accepted. Use only a trusted target. Firmware
+   may send arbitrary bytes to that endpoint. Automatic tests always run offline.
+
+The automatic check runs the SHA-256-verified `merged.bin` from reset for 15 virtual seconds. It requires the
+expected board and build ID, one completed boot and at least five further virtual seconds of observation.
+A successful check covers startup only. Physical display timing, sensors, power, radio conditions and the
+actual device update process still require hardware testing. Interactive results never clear an automatic failure.
+
+| Automatic result | Agent action | USB | Wi-Fi update |
+|---|---|---|---|
+| Waiting or running | Wait | Wait | Wait |
+| Passed | Publish the checked draft | Allowed | Allowed |
+| Reproduced application crash | Repair within the configured budget and test the new build | Confirm this exact build | Blocked |
+| Missing support or disabled | Continue with a warning | Warning | Warning |
+| Setup or uncertain result | Request a decision on the tested draft | Warning | Warning |
+
+A crash requires matching traces in two clean runs and an editable application location in this build's ELF.
+After a confirmed failure the agent keeps a draft until a replacement passes. A timed-out retry cannot remove
+an existing block. Older builds without a result can be checked manually. Disable the simulator in the CYD
+Creator configuration to stop active runs. No firmware rebuild is needed to re-enable testing.
+
+The simulator source is [esp32sim at 7b6559d7](https://github.com/mikroverk/esp32sim/tree/7b6559d7c727f5fff016cb89bc402ec668623d4d).
+The image build verifies the pinned [Espressif ROM files](https://github.com/espressif/esp-rom-elfs/releases/tag/20260528)
+and generates the panel and touch models from the nine CYD board descriptors. The builder workflow runs
+`TestCYDSimulationLive` on native Linux with the reference firmware. It checks startup, slider colour,
+button position and the screen change after a press and release. To repeat locally, set `CYD_SIM_IT_IMAGE`
+to a trusted local image and `CYD_SIM_IT_DIR` to a directory containing `<board>/merged.bin` from
+`cyd-selftest`. Run `go test -count=1 -v -timeout 45m ./internal/server -run '^TestCYDSimulationLive$'`.
 
 ## Boards
 

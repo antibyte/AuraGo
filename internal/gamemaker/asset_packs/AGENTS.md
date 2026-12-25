@@ -1,6 +1,6 @@
 # Purpose
 
-Offline, original sprite and 3D model library consumed by Game Maker Studio and its agent.
+Offline sprites, 3D models, effects and audio for Game Maker Studio and its agent.
 
 # Ownership
 
@@ -15,6 +15,13 @@ production artwork is excluded from both the executable and that set. The model
 runtime files enter the same resource set; no .blend or authoring scripts do.
 
 # Local Contracts
+
+- `aurago-effects` and presentation plans use 1.0.0. `aurago-sounds` 1.1.0
+  contains 78 mono one-shots and 12 stereo loops. Resolve each pack's own
+  version for imports, generated audio paths and exports. Publish selected IDs
+  and environment dependencies atomically, preserving older and modified copies.
+  GamePlan schema 3 adds optional presentation. Schemas 1/2 remain compatible.
+  Production and licensing belong to `assets/game-maker-presentation/AGENTS.md`.
 
 - Four additional packs are produced by `assets/game-maker-worlds/`: 120 marine
   GLBs, the same 120 motifs in separate top/side pixel packs and 240 isometric
@@ -82,6 +89,7 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
 
 # Verification
 
+- `GAMEMAKER_PRESENTATION_BROWSER=1 go test ./internal/gamemaker -run 'TestPresentation' -timeout 8m`
 - `python scripts/pack_game_sprites.py --check`
 - `python scripts/test_pack_game_sprites.py`
 - `node scripts/test-game-maker-sprites.mjs`
@@ -96,9 +104,3 @@ runtime files enter the same resource set; no .blend or authoring scripts do.
 # Child DOX Index
 
 No child contracts. `production/README.md` owns the detailed production brief.
-
-Effects/audio production: `assets/game-maker-presentation/AGENTS.md`.
-`aurago-effects` and `aurago-sounds` use version 1.0.0, explicit selected IDs,
-and the shared atomic publication transaction. Environments include effect/WAV
-dependencies. Modified copies are never replaced. GamePlan schema 3 adds
-optional presentation; schemas 1/2 remain compatible.

@@ -40,12 +40,12 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - Storymaker model/catalog builders use committed Desktop pet derivatives and image masters offline. Preserve source pets, per-model provenance and the asset contract in ../assets/storymaker/AGENTS.md; publish catalog files atomically and skip unchanged bytes.
 - Retained license inputs copied verbatim by vendor generators must be LF-pinned in `.gitattributes`. The Windows runtime CI job checks Storymaker vendor bytes after its clean npm install, before release cross-builds.
 - Storymaker's vendor input scan accepts dependency paths outside the checkout when a worktree links `node_modules`; these inputs must retain the same dependency notices as a local install. Verify `node scripts/build-ui-bundles.js --check` without changing vendor bytes.
-- `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime, 6 MB for the WasBas demo gallery and 14 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
+- `check-web-assets.mjs` allows 1 MB for the XZ-compressed Sculta runtime in Forma Studio, 6 MB for the WasBas demo gallery and 13.5 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
 - Sibling helpers are relative to this folder; `deploy/`, `bin/`, `.env` and source inputs remain relative to the repository root.
-- Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses and the original guide and font inputs. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
+- Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses, the liblouis translator and tables, and the original guide and font inputs. Keep the two source parts individually below 100 MiB and verify the combined ZIP hash. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
 - Source paths may change; release asset names and installed config/notice paths stay stable. The English third-party notices come from `../licences/`.
 - `build-modern-web-guidance.py --archive <zip>` imports only the SHA-256-pinned upstream distribution into the tools-owned XZ-compressed skill ZIP; `--check` validates its manifest, adapter and index offline. No upstream executable is run. Corpus and startup contracts: `../internal/tools/bundled_agent_skills/AGENTS.md`.
-- `build-forma.py --npm-archive <tgz>` imports the reviewed Forma WASM after validating the npm and binary SHA-256 pins. `--check` verifies the embed offline. Source pin and upgrade instructions are in `../licences/THIRD_PARTY_NOTICES.md`.
+- `build-forma.py --npm-archive <tgz>` imports the reviewed Sculta WASM after validating the npm and binary SHA-256 pins. `--check` verifies the embed offline. Source pin and upgrade instructions are in `../licences/THIRD_PARTY_NOTICES.md`.
 - Keep the Bluetooth kit synchronized into root installers/updater and `scripts/install_service_linux.sh` through `sync-bluetooth-kit.sh`.
 
 ## Work Guidance
@@ -91,7 +91,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 499
+  and the figure kit and embed all four in the offline preview. Verify the 507
   outputs against `assets/voxel-territory/soundtrack.json`. Check the five WAV
   firearm masters, both factions' weapon assignments and CC0 fallback on decode
   failure. Verify five distinct collapse WAVs and two full playback cycles,
@@ -104,7 +104,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Exercise one dry click per pull, both factions' 28 promotions and the
   rank reset in the feedback checks. Check both new clips in Chrome.
   Verify two full five-take cycles for personal bullet hits and for each
-  team's closing calls. Check helmet and near-miss sounds separately. Exercise
+  team's closing calls. Check helmet and near-miss sounds separately. Verify
+  five distinct slots per material and head pass, rotation across shuffles,
+  ten-metre attenuation and interception before a near miss. Exercise
   sprinting through the cathedral during a display stall, angled approaches
   to its nearby tower and climbs on all seven maps.
   `test-voxel-territory-input.mjs` compares batched and individual steps
@@ -405,7 +407,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - `build-speech-ti99.mjs` validates `ti99-phones.json` and re-derives `ti99-golden.json` (`--check`); `--audition` renders test words for listening; `--pin` renews the golden frames after a deliberate change of the model; then run `node tools/speech-wasm/measure.mjs --write`.
 - Retro Speech tests live in `test-synth-studio-speech.mjs`, one `p<plan>` section per plan; `p6Acceptance` checks the presets and audits the `rs_*` strings in 16 languages. They run with `npm run test:synth-studio`.
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
-  Three.js 0.187.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
+  Three.js 0.188.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;
   `node scripts/test-system-world-companion.mjs` checks the companion's patrol and provenance.
   `node scripts/test-system-world-draws.mjs` checks camera culling, colour alignment,

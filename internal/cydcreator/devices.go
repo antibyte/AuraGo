@@ -83,10 +83,11 @@ type DeviceEndpoint struct {
 // MintDeviceInput is POST /projects/{id}/devices plus the resolved endpoint.
 // Name is optional ("<project name> #<n>" when empty).
 type MintDeviceInput struct {
-	BuildID          string
-	Name             string
-	Endpoint         DeviceEndpoint
-	ConfirmedHTTPURL string // exact endpoint shown in the flasher's risk confirmation
+	ConfirmedCrashBuild string
+	BuildID             string
+	Name                string
+	Endpoint            DeviceEndpoint
+	ConfirmedHTTPURL    string // exact endpoint shown in the flasher's risk confirmation
 }
 
 // MintedDevice is the answer of POST /projects/{id}/devices. ConfigBlob is the
@@ -408,6 +409,9 @@ func (s *Service) MintDevice(ctx context.Context, projectID string, in MintDevic
 	if err != nil {
 		return MintedDevice{}, s.internalError("mint device", err)
 	}
+	if build.SimulationPending() || (build.otaBlocked() && in.ConfirmedCrashBuild != build.ID) {
+		return MintedDevice{}, NewError(CodeBadRequest, "simulation pending or crash confirmation required", map[string]any{"build_id": build.ID})
+	}
 	board, err := BoardByID(build.Board)
 	if err != nil {
 		return MintedDevice{}, err
@@ -540,6 +544,9 @@ func (s *Service) UpdateDevice(ctx context.Context, deviceID string, in DeviceUp
 		build, _, err := s.firmwareBuild(ctx, d.ProjectID, *in.TargetBuildID)
 		if err != nil {
 			return Device{}, s.internalError("update device", err)
+		}
+		if build.otaBlocked() {
+			return Device{}, NewError(CodeBadRequest, "simulation prevents Wi-Fi update", map[string]any{"build_id": build.ID})
 		}
 		if build.Board != d.Board {
 			return Device{}, NewError(CodeBadRequest, "the build is for another board",

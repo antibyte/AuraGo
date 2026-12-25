@@ -6,8 +6,11 @@
     const EFFECTS = {
         'retro-crt': {
             scripts: [
-                '/js/crt-persistence-shader.js',
-                '/js/crt-shader.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/crt-interface.js',
+                '/js/chat/crt-panel.js',
+                '/js/chat/crt-tube.js',
+                '/js/chat/crt-scene.js'
             ]
         },
         '8bit': {
@@ -15,8 +18,11 @@
         },
         'cyberwar': {
             scripts: [
-                '/js/chat/cyberwar-shader.js',
-                '/js/chat/cyberwar-hud.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/cyberwar-interface.js',
+                '/js/chat/cyberwar-instruments.js',
+                '/js/chat/cyberwar-map.js',
+                '/js/chat/cyberwar-scene.js'
             ]
         },
         'lollipop': {

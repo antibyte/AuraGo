@@ -453,7 +453,7 @@ func (s *Service) offerUpdate(ctx context.Context, d deviceRow) *FirmwareUpdate 
 		return nil
 	}
 	b, fw, err := s.firmwareBuild(ctx, d.ProjectID, d.TargetBuildID)
-	if err != nil || b.Board != d.Board {
+	if err != nil || b.Board != d.Board || b.otaBlocked() {
 		return nil
 	}
 	return &FirmwareUpdate{BuildID: b.ID, Size: fw.Size, SHA256: fw.SHA256, URL: DeviceFirmwarePath + b.ID}
@@ -518,7 +518,7 @@ func (s *Service) DeviceFirmware(ctx context.Context, req DeviceRequest, buildID
 		}
 		return nil, ArtifactInfo{}, s.internalError("device firmware", err)
 	}
-	if b.Board != d.Board {
+	if b.Board != d.Board || b.otaBlocked() {
 		return nil, ArtifactInfo{}, notFound
 	}
 	if !s.deviceLimits.allow("fw:"+d.ID, s.now(), firmwareDownloadsPerWindow, firmwareDownloadWindow) {

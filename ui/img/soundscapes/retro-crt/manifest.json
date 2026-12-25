@@ -1,0 +1,623 @@
+{
+  "schema": 1,
+  "id": "retro-crt",
+  "gainDb": 8,
+  "sceneGapS": 0.15,
+  "space": {
+    "decayS": 1.5,
+    "lowpassHz": 3600,
+    "wet": 0.2
+  },
+  "beds": [
+    {
+      "id": "room",
+      "src": "bed-room.ogg",
+      "gainDb": -11,
+      "busyDb": 0,
+      "lfo": {
+        "depthDb": 1.5,
+        "periodS": 67
+      }
+    },
+    {
+      "id": "tube",
+      "src": "bed-tube.ogg",
+      "gainDb": -14,
+      "busyDb": 2,
+      "lfo": {
+        "depthDb": 5,
+        "periodS": 53
+      }
+    },
+    {
+      "id": "drive",
+      "src": "bed-work.ogg",
+      "gainDb": -12,
+      "busyOnly": true
+    }
+  ],
+  "music": {
+    "gainDb": -13,
+    "fadeS": 8,
+    "gapS": [
+      20,
+      60
+    ],
+    "order": "shuffle",
+    "tracks": [
+      {
+        "src": "music-1.ogg",
+        "seconds": 180
+      },
+      {
+        "src": "music-2.ogg",
+        "seconds": 185
+      }
+    ]
+  },
+  "random": [
+    {
+      "id": "tube",
+      "src": [
+        "tick-1.ogg",
+        "tick-2.ogg",
+        "tick-3.ogg",
+        "tick-4.ogg"
+      ],
+      "everyS": [
+        35,
+        100
+      ],
+      "gainDb": [
+        -20,
+        -14
+      ],
+      "pan": [
+        -0.6,
+        0.6
+      ],
+      "rate": [
+        0.85,
+        1.15
+      ],
+      "wet": 0.3
+    },
+    {
+      "id": "modem",
+      "src": [
+        "modem-1.ogg",
+        "modem-2.ogg"
+      ],
+      "everyS": [
+        180,
+        420
+      ],
+      "gainDb": [
+        -27,
+        -23
+      ],
+      "pan": [
+        -0.8,
+        0.8
+      ],
+      "rate": [
+        0.97,
+        1.02
+      ],
+      "lowpassHz": [
+        1500,
+        2300
+      ],
+      "wet": 0.6
+    }
+  ],
+  "events": {
+    "enter": {
+      "src": [
+        "enter-1.ogg",
+        "enter-2.ogg"
+      ],
+      "gainDb": -11,
+      "wet": 0.22
+    },
+    "sent": {
+      "src": [
+        "sent-1.ogg",
+        "sent-2.ogg",
+        "sent-3.ogg",
+        "sent-4.ogg"
+      ],
+      "gainDb": -10,
+      "rate": [
+        0.97,
+        1.03
+      ],
+      "wet": 0.15
+    },
+    "start": {
+      "src": [
+        "start-1.ogg",
+        "start-2.ogg",
+        "start-3.ogg"
+      ],
+      "gainDb": -17,
+      "rate": [
+        0.98,
+        1.02
+      ],
+      "wet": 0.2
+    },
+    "received": {
+      "src": [
+        "received-1.ogg",
+        "received-2.ogg",
+        "received-3.ogg"
+      ],
+      "gainDb": -12,
+      "rate": [
+        0.995,
+        1.005
+      ],
+      "wet": 0.3
+    },
+    "done": {
+      "src": [
+        "done-1.ogg",
+        "done-2.ogg",
+        "done-3.ogg"
+      ],
+      "gainDb": -13,
+      "rate": [
+        0.98,
+        1.03
+      ],
+      "lowpassHz": [
+        4200,
+        6000
+      ],
+      "wet": 0.25
+    },
+    "error": {
+      "src": [
+        "error-1.ogg",
+        "error-2.ogg"
+      ],
+      "gainDb": -14,
+      "wet": 0.2
+    },
+    "scene:pulse": {
+      "src": [
+        "pulse-1.ogg",
+        "pulse-2.ogg",
+        "pulse-3.ogg"
+      ],
+      "name": "beam",
+      "gainDb": -16,
+      "rate": [
+        0.96,
+        1.04
+      ],
+      "wet": 0.3,
+      "minGapS": 0.8
+    },
+    "scene:object": {
+      "src": [
+        "object-1.ogg",
+        "object-2.ogg",
+        "object-3.ogg"
+      ],
+      "name": "model",
+      "gainDb": -15,
+      "rate": [
+        0.96,
+        1.04
+      ],
+      "wet": 0.25,
+      "minGapS": 0.5
+    },
+    "scene:spark": {
+      "src": [
+        "spark-1.ogg",
+        "spark-2.ogg",
+        "spark-3.ogg"
+      ],
+      "name": "sparks",
+      "gainDb": -15,
+      "rate": [
+        0.96,
+        1.04
+      ],
+      "wet": 0.35,
+      "minGapS": 0.6
+    },
+    "scene:glitch": {
+      "src": [
+        "glitch-1.ogg",
+        "glitch-2.ogg",
+        "glitch-3.ogg"
+      ],
+      "name": "static",
+      "gainDb": -11,
+      "rate": [
+        0.96,
+        1.04
+      ],
+      "wet": 0.15,
+      "minGapS": 0.4,
+      "lowpassHz": [
+        4500,
+        7000
+      ],
+      "priority": true
+    },
+    "scene:degauss": {
+      "src": [
+        "degauss-1.ogg",
+        "degauss-2.ogg"
+      ],
+      "name": "degauss",
+      "gainDb": -12,
+      "rate": [
+        0.99,
+        1.01
+      ],
+      "wet": 0.2,
+      "minGapS": 1.5,
+      "priority": true
+    },
+    "scene:saucer": {
+      "src": [
+        "saucer-1.ogg",
+        "saucer-2.ogg"
+      ],
+      "name": "saucer",
+      "gainDb": -19,
+      "rate": [
+        0.96,
+        1.04
+      ],
+      "wet": 0.4,
+      "minGapS": 8
+    },
+    "scene:disk": {
+      "src": [
+        "disk-1.ogg",
+        "disk-2.ogg",
+        "disk-3.ogg"
+      ],
+      "name": "disk",
+      "gainDb": -9,
+      "rate": [
+        0.98,
+        1.02
+      ],
+      "wet": 0.18,
+      "minGapS": 1,
+      "priority": true
+    },
+    "scene:knob": {
+      "src": [
+        "knob-1.ogg",
+        "knob-2.ogg",
+        "knob-3.ogg"
+      ],
+      "name": "knob",
+      "gainDb": -8,
+      "rate": [
+        0.95,
+        1.06
+      ],
+      "wet": 0.12,
+      "minGapS": 0.05,
+      "priority": true
+    }
+  },
+  "busy": {
+    "attackS": 1,
+    "releaseS": 4,
+    "bed": "drive"
+  },
+  "license": "LICENSE.txt",
+  "files": {
+    "bed-room.ogg": {
+      "bytes": 514434,
+      "sha256": "0debcfae5ee11e32ff5e6733920e9a40dda555dc1e403579fb7945c828512d17",
+      "seconds": 40.0,
+      "lufs": -30.0
+    },
+    "bed-tube.ogg": {
+      "bytes": 269713,
+      "sha256": "c590e7047e6fa577b66e829a522e62c8e3abb8f3e20fb2b7dda898ff75fd13b9",
+      "seconds": 48.0,
+      "lufs": -30.0
+    },
+    "bed-work.ogg": {
+      "bytes": 413729,
+      "sha256": "7a3a639138ffe1d0dee7ae74b03694ddf5620d736aed4b5c8bb4d11526d41ffc",
+      "seconds": 40.0,
+      "lufs": -30.0
+    },
+    "music-1.ogg": {
+      "bytes": 1914328,
+      "sha256": "2de3a4c52f911fc4117f51716d75472d9abd1ae181e2f4bde33f31002663c4c1",
+      "seconds": 180.0,
+      "lufs": -18.0
+    },
+    "music-2.ogg": {
+      "bytes": 2269783,
+      "sha256": "cd3f4d421701f6512803e98dcc3a7ebe650d9ce929dd49ccd7fdc58d2d2b4859",
+      "seconds": 185.042,
+      "lufs": -18.0
+    },
+    "enter-1.ogg": {
+      "bytes": 50925,
+      "sha256": "58b43b0b6f9f4b1d3078654fc97276ee00d7aab7eaf17231459e330541307be6",
+      "seconds": 3.4,
+      "lufs": -20.0
+    },
+    "enter-2.ogg": {
+      "bytes": 44367,
+      "sha256": "29149420cbf2dae94a2fff67fd2011b02f8ed1f80022d7fc34426061497dc787",
+      "seconds": 3.4,
+      "lufs": -23.0
+    },
+    "sent-1.ogg": {
+      "bytes": 17025,
+      "sha256": "c9d5625290aed90e494efd4f3cefd4fa2c97712f87322e445b2251379d03271d",
+      "seconds": 1.1,
+      "lufs": -24.0
+    },
+    "sent-2.ogg": {
+      "bytes": 17620,
+      "sha256": "762ad4c34585acfda996ec4db3b0428de264d8f0a549b54f1e74a1902a16bf29",
+      "seconds": 1.1,
+      "lufs": -24.8
+    },
+    "sent-3.ogg": {
+      "bytes": 20041,
+      "sha256": "89462fedac53720a9115bca6e7bcbf1c1894332290c3acea52e0259ce2864d6e",
+      "seconds": 1.1,
+      "lufs": -24.0
+    },
+    "sent-4.ogg": {
+      "bytes": 18812,
+      "sha256": "2777bebdb102a65f782a66052e5b2ae3cf8c591eb5f272347ca543af76ab51b5",
+      "seconds": 1.1,
+      "lufs": -24.0
+    },
+    "received-1.ogg": {
+      "bytes": 14202,
+      "sha256": "d36ef6bc5b4276c85849ecd419c4880d1aac1ad77fc029ebf6382938746ae177",
+      "seconds": 1.445,
+      "lufs": -23.0
+    },
+    "received-2.ogg": {
+      "bytes": 16053,
+      "sha256": "21ff96c7b4c4bbd36352bebe61755019ac338d527e2a5db7cc1dd724a9d48311",
+      "seconds": 1.606,
+      "lufs": -23.0
+    },
+    "received-3.ogg": {
+      "bytes": 14180,
+      "sha256": "8abd6ecc4d5dba0d62e16f55a87f3c65049a4cd1f1643088e662a9d003720161",
+      "seconds": 1.45,
+      "lufs": -23.0
+    },
+    "start-1.ogg": {
+      "bytes": 17257,
+      "sha256": "b55f48be1c5ebea13855425eebbbf56045a1832db94d199b13bfb83f1de1f1ff",
+      "seconds": 1.037,
+      "lufs": -26.0
+    },
+    "start-2.ogg": {
+      "bytes": 16200,
+      "sha256": "222f2dad226ed3992b233127e7b80deb5a823f1615f5aa7044a49c98020cc7cc",
+      "seconds": 0.965,
+      "lufs": -26.0
+    },
+    "start-3.ogg": {
+      "bytes": 17000,
+      "sha256": "2f37f6aec2ddd1ecdafe95fc6f7d52e47dd0ab90621113a5e47024737491c3b2",
+      "seconds": 1.011,
+      "lufs": -26.0
+    },
+    "error-1.ogg": {
+      "bytes": 13567,
+      "sha256": "ccae233f287b61f19ed1c74561e5a2efc2fe05cb67ff00d76284e2592f33003a",
+      "seconds": 0.871,
+      "lufs": -24.0
+    },
+    "error-2.ogg": {
+      "bytes": 13024,
+      "sha256": "c4f03474dd8963eb78c80600a057929d89a76533bc6ae55618ba4184b05ac824",
+      "seconds": 0.869,
+      "lufs": -24.0
+    },
+    "done-1.ogg": {
+      "bytes": 43760,
+      "sha256": "d794f38cfd14f7a3cbb8a912908f5d6e23fdb2bb93649dba103141b44c36575e",
+      "seconds": 2.7,
+      "lufs": -26.0
+    },
+    "done-2.ogg": {
+      "bytes": 38860,
+      "sha256": "c3f52c0ea9e4548f00a4368b8241c4c931338afad54f4e8e11eb288d2dfdc6f1",
+      "seconds": 2.7,
+      "lufs": -26.0
+    },
+    "done-3.ogg": {
+      "bytes": 39760,
+      "sha256": "7fe8faa4637ff885c248bab4fa9cb565a236c3f78d3cd8bc8c0634191524ef5a",
+      "seconds": 2.7,
+      "lufs": -26.0
+    },
+    "disk-1.ogg": {
+      "bytes": 39107,
+      "sha256": "84e9574267086feea717579e33ad31e63ee11cefca153fa8635a482152a9e8c5",
+      "seconds": 3.05,
+      "lufs": -27.8
+    },
+    "disk-2.ogg": {
+      "bytes": 39807,
+      "sha256": "209941e175acc38657b727fec5850d7d3bc5fe6049ee594040187ff415cdcc22",
+      "seconds": 3.05,
+      "lufs": -28.7
+    },
+    "disk-3.ogg": {
+      "bytes": 40609,
+      "sha256": "7ab08e5fab09b7cda1721e90f94519f86fa56d390497c237c179d55803631c05",
+      "seconds": 3.05,
+      "lufs": -25.0
+    },
+    "degauss-1.ogg": {
+      "bytes": 37993,
+      "sha256": "19cdc42976febe5c64024ff2b42e098e3b4f594d8aed4ff8b3b5cef74ec2d446",
+      "seconds": 3.0,
+      "lufs": -19.0
+    },
+    "degauss-2.ogg": {
+      "bytes": 38118,
+      "sha256": "df78c525d096753e63c6a08216589e78b1feb66d36d286cee6dc46e31e8d1cb4",
+      "seconds": 3.0,
+      "lufs": -19.0
+    },
+    "glitch-1.ogg": {
+      "bytes": 10763,
+      "sha256": "52318ddc6f5ea6f36e65b25f1b0535fd4d032ee0ff4d52cbfb4c0eadb7dbf2ab",
+      "seconds": 0.55,
+      "lufs": -25.0
+    },
+    "glitch-2.ogg": {
+      "bytes": 12445,
+      "sha256": "33be95d9d17e3df9befbf88e51b114a277a8073d504d98c211c87c14a2a3713c",
+      "seconds": 0.55,
+      "lufs": -25.0
+    },
+    "glitch-3.ogg": {
+      "bytes": 11057,
+      "sha256": "e500910e7a36b671a001bea82fb075dd38365de3c869d225f5ec1b7e274814b2",
+      "seconds": 0.55,
+      "lufs": -25.0
+    },
+    "pulse-1.ogg": {
+      "bytes": 28746,
+      "sha256": "e29da21594a3528ed995c267f0e244fa4e4a5c2fff35b561ab75bf0ec33f97c9",
+      "seconds": 2.186,
+      "lufs": -23.0
+    },
+    "pulse-2.ogg": {
+      "bytes": 28627,
+      "sha256": "af66c122681c9c902d2df8df8f9c65a4dfc67654d0293cd727573b106e83646c",
+      "seconds": 2.16,
+      "lufs": -23.0
+    },
+    "pulse-3.ogg": {
+      "bytes": 28752,
+      "sha256": "fdea2b1fb1cf576528da8409c88c3650391ebeb750670181800b0a7953f1c6e4",
+      "seconds": 2.191,
+      "lufs": -23.0
+    },
+    "object-1.ogg": {
+      "bytes": 24954,
+      "sha256": "c56916c3680456733b2ee6bdbde871189936f4f5a6f424ac14838c10b8736c6a",
+      "seconds": 1.771,
+      "lufs": -25.0
+    },
+    "object-2.ogg": {
+      "bytes": 25379,
+      "sha256": "1d6e93fead5b78da2dd9e189c03aae6851f84181a80cae46089c0b6a4c26b106",
+      "seconds": 1.711,
+      "lufs": -25.0
+    },
+    "object-3.ogg": {
+      "bytes": 25117,
+      "sha256": "db10b027bcaeb0fd7851d524dccdb8c12dbaf4104560da47b38b94376c588175",
+      "seconds": 1.764,
+      "lufs": -25.0
+    },
+    "spark-1.ogg": {
+      "bytes": 27050,
+      "sha256": "7ef2d439ba4bfdd70447ec526972ef1d5f976f09cfee68430cffa4f8e751a3f8",
+      "seconds": 1.837,
+      "lufs": -25.0
+    },
+    "spark-2.ogg": {
+      "bytes": 25808,
+      "sha256": "928c2dcfede4c1795e5bea9446f35c5b597a11103c084e1d120d9c56f825625a",
+      "seconds": 1.774,
+      "lufs": -25.0
+    },
+    "spark-3.ogg": {
+      "bytes": 26427,
+      "sha256": "bb60a958f8eb4853e32a578695b96f4f78ed1d1f74a45fd142581c301c2572d1",
+      "seconds": 1.85,
+      "lufs": -25.0
+    },
+    "saucer-1.ogg": {
+      "bytes": 58007,
+      "sha256": "45f08db3f5447696db80ca9cf24cea584537d50789d9b08c29a6d4025340b563",
+      "seconds": 5.623,
+      "lufs": -26.0
+    },
+    "saucer-2.ogg": {
+      "bytes": 57824,
+      "sha256": "97eee76c4c4c0bacb7009c8dc1ac2956043e0b986f5a30f2e33a5de18f66739d",
+      "seconds": 5.625,
+      "lufs": -26.0
+    },
+    "modem-1.ogg": {
+      "bytes": 60009,
+      "sha256": "5805498d77c8544a47554b052905e10c107d9bf96a34bd6c99846476c384dfea",
+      "seconds": 4.9,
+      "lufs": -27.0
+    },
+    "modem-2.ogg": {
+      "bytes": 60323,
+      "sha256": "5d27024ae9eb63f727d7267a7d61c8e6c98e2a9c85280849b140d568d572b9ea",
+      "seconds": 5.0,
+      "lufs": -27.0
+    },
+    "tick-1.ogg": {
+      "bytes": 8485,
+      "sha256": "7771a8654a29de495d6683bb840b07dd5c558f125276c3cdf0ce376e09331750",
+      "seconds": 0.431,
+      "lufs": -31.0
+    },
+    "tick-2.ogg": {
+      "bytes": 9815,
+      "sha256": "c9bb43cf7bb4a0ee22b0b704ef4d1cb0767ae0605f3c90eaf8c2ed3ea3bc6513",
+      "seconds": 0.535,
+      "lufs": -31.0
+    },
+    "tick-3.ogg": {
+      "bytes": 9946,
+      "sha256": "8585e5d93e5f25894e1393b8d083d8013bbaedaef70a888fac27ab57cc79d966",
+      "seconds": 0.522,
+      "lufs": -31.0
+    },
+    "tick-4.ogg": {
+      "bytes": 8389,
+      "sha256": "3bcc95a65d07c432a0d1172856ba33b6faf2523dc1f7442047ee068f0cbc5724",
+      "seconds": 0.397,
+      "lufs": -31.0
+    },
+    "knob-1.ogg": {
+      "bytes": 6745,
+      "sha256": "ee508eb91ca25518122234897aff2acd30e95c7680111929508f29dc211e3430",
+      "seconds": 0.166,
+      "lufs": -29.0
+    },
+    "knob-2.ogg": {
+      "bytes": 6307,
+      "sha256": "183b5be23748619302d91f8bb9f3e59e301225153f389218a3a7dc3470fa93b7",
+      "seconds": 0.166,
+      "lufs": -29.0
+    },
+    "knob-3.ogg": {
+      "bytes": 6310,
+      "sha256": "34ef4252196fb81c18298289c3e642049cdde9507ae2630c3d7323e5d8bb2b26",
+      "seconds": 0.166,
+      "lufs": -29.0
+    }
+  }
+}

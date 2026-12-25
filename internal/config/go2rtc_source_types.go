@@ -49,7 +49,7 @@ const (
 	go2RTCShapeTuya                            // ValidateGo2RTCTuyaSource
 )
 
-const go2RTCSourceDocs = "https://github.com/AlexxIT/go2rtc/blob/v1.10.0/README.md"
+const go2RTCSourceDocs = "https://github.com/AlexxIT/go2rtc/blob/v1.11.0/README.md"
 
 func go2RTCHostField() Go2RTCSourceField {
 	return Go2RTCSourceField{Name: "host", Kind: "host", Required: true, Placement: "host"}
@@ -115,10 +115,10 @@ var go2RTCSourceCatalog = []Go2RTCSourceType{
 	{ID: "eseecloud", Label: "EseeCloud", Schemes: []string{"eseecloud"}, Mode: "form", DocsURL: go2RTCSourceDocs + "#source-eseecloud",
 		Template: "eseecloud://user:password@192.168.1.20:80/livestream/12",
 		Fields:   []Go2RTCSourceField{go2RTCHostField(), go2RTCPortField("80"), go2RTCUserField(false), go2RTCPasswordField(false), go2RTCPathField("/livestream/12", true)}},
-	{ID: "doorbird", Label: "DoorBird", Schemes: []string{"doorbird"}, Mode: "form", DocsURL: "https://github.com/AlexxIT/go2rtc/blob/v1.10.0/internal/doorbird/README.md",
+	{ID: "doorbird", Label: "DoorBird", Schemes: []string{"doorbird"}, Mode: "form", DocsURL: "https://github.com/AlexxIT/go2rtc/blob/v1.11.0/internal/doorbird/README.md",
 		Template: "doorbird://admin:password@192.168.1.20?media=video",
 		Fields:   []Go2RTCSourceField{go2RTCHostField(), go2RTCUserField(true), go2RTCPasswordField(true), go2RTCQueryField("media", "select", false, "", "video", "audio")}},
-	{ID: "gopro", Label: "GoPro", Schemes: []string{"gopro"}, Mode: "form", DocsURL: "https://github.com/AlexxIT/go2rtc/blob/v1.10.0/internal/gopro/README.md",
+	{ID: "gopro", Label: "GoPro", Schemes: []string{"gopro"}, Mode: "form", DocsURL: "https://github.com/AlexxIT/go2rtc/blob/v1.11.0/internal/gopro/README.md",
 		Template: "gopro://172.20.100.51",
 		Fields:   []Go2RTCSourceField{go2RTCHostField()}},
 	{ID: "hass", Label: "Home Assistant", Schemes: []string{"hass"}, Mode: "form", DocsURL: go2RTCSourceDocs + "#source-hass", Hint: true,
@@ -138,7 +138,7 @@ var go2RTCSourceCatalog = []Go2RTCSourceType{
 		Template: "homekit://192.168.1.50:51827?client_id=…&client_private=…&device_id=…&device_public=…"},
 	{ID: "roborock", Label: "Roborock", Schemes: []string{"roborock"}, Mode: "url", DocsURL: go2RTCSourceDocs + "#source-roborock", Hint: true, shape: go2RTCShapeAny,
 		Template: "roborock://…"},
-	{ID: "wyze", Label: "Wyze", Schemes: []string{"wyze"}, Mode: "url", DocsURL: "https://github.com/AlexxIT/go2rtc/blob/v1.10.0/internal/wyze/README.md", Hint: true,
+	{ID: "wyze", Label: "Wyze", Schemes: []string{"wyze"}, Mode: "url", DocsURL: "https://github.com/AlexxIT/go2rtc/blob/v1.11.0/internal/wyze/README.md", Hint: true,
 		Template: "wyze://192.168.1.20?uid=…&enr=…&mac=…&model=…&dtls=true"},
 	{ID: "ivideon", Label: "Ivideon", Schemes: []string{"ivideon"}, Mode: "url", DocsURL: go2RTCSourceDocs + "#source-ivideon", shape: go2RTCShapeOpaque,
 		Template: "ivideon:100-tu5dkUPct39cTp9oNEN2B6/0"},

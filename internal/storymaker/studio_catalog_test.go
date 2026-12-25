@@ -48,6 +48,22 @@ func TestStudioCatalogSearchMissAndVoice(t *testing.T) {
 		return answer
 	}
 
+	for _, tc := range []struct{ kind, query, flag string }{
+		{"prop", "animated", "animated"},
+		{"sfx", "loop", "loop"},
+	} {
+		hits, _ := search(map[string]any{"query": tc.query, "kind": tc.kind})["results"].([]any)
+		if len(hits) == 0 {
+			t.Fatalf("no results for %q", tc.query)
+		}
+		hit := hits[0].(map[string]any)
+		if hit[tc.flag] != true || hit["usage_example"] == nil {
+			t.Errorf("missing motion metadata for %q: %v", tc.query, hit)
+		}
+		if ms, _ := hit["duration_ms"].(float64); tc.kind == "sfx" && ms <= 0 {
+			t.Errorf("missing loop duration: %v", hit)
+		}
+	}
 	found := search(map[string]any{"query": "lock", "kind": "prop"})
 	results, _ := found["results"].([]any)
 	if len(results) == 0 {

@@ -10,8 +10,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "internal/tools/bundled_agent_skills"
-COMMIT = "4dd968349e54ca45a05dd5c818fb035c9054b022"
-ARCHIVE_SHA256 = "e6a252c7a572d52bcda56fb593b6e83f93a0bdcff118e76978d095330178de9f"
+COMMIT = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+ARCHIVE_SHA256 = "14ac0c17aeea139c804bf3af3eb14d34ac5a209798ae09b49f8f23dd38d4d2d2"
 SOURCE = "https://github.com/GoogleChrome/modern-web-guidance-src"
 DISTRIBUTION = "https://github.com/GoogleChrome/modern-web-guidance"
 ZIP_PATH = BUNDLE / "modern-web-guidance.zip.xz"
@@ -49,7 +49,7 @@ def check():
     assert {name: digest(data) for name, data in files.items()} == manifest["files"]
     assert files["SKILL.md"] == (BUNDLE / "modern-web-guidance/SKILL.md").read_bytes()
     assert files["references/INDEX.md"] == make_index(files)
-    assert sum(name.startswith("references/guides/") for name in files) == 209
+    assert sum(name.startswith("references/guides/") for name in files) == 217
     for name, data in files.items():
         path = PurePosixPath(name)
         assert not path.is_absolute() and ".." not in path.parts and "\\" not in name
@@ -76,9 +76,9 @@ def build(archive_path):
     files["references/UPSTREAM.md"] = (
         "# Provenance\n\nModern Web Guidance by GoogleChrome and contributors.\n\n"
         f"Source: {SOURCE}\n\nDistribution: {DISTRIBUTION}\n\n"
-        f"Revision: `{COMMIT}` (v1.0.0).\n\n"
+        f"Revision: `{COMMIT}` (v1.0.5).\n\n"
         f"Archive SHA-256: `{ARCHIVE_SHA256}`.\n\n"
-        "All 209 upstream guides are included unchanged under `references/guides/`.\n"
+        "All 217 upstream guides are included unchanged under `references/guides/`.\n"
         "AuraGo replaces the CLI-based entrypoint with its native file-reader workflow\n"
         "and adds the local index and this provenance note. No upstream executable ships.\n"
         "License: Apache-2.0; see `LICENSE.txt`.\n"

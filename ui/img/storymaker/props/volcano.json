@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/volcano.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":1.8,"x":60,"y":40,"grow":0.06,"dim":0.32},{"rect":[0,480,480,480],"seconds":2.4,"dy":-5,"dx":2,"dim":0.48}]}

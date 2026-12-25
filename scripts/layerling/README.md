@@ -1,11 +1,11 @@
 # Layerling adapter build
 
-Upstream: https://github.com/henmedia/layerling, AGPL-3.0-only, version 1.200.0,
-commit `d37e1f7d79f743dd79f1a7727d40b974fd41b9fa` (tag `v1.200.0`).
+Upstream: https://github.com/henmedia/layerling, AGPL-3.0-only, version 1.214.0,
+commit `5a57d95586713fd0e17c9b8b2cc8525453d95a8d` (tag `v1.214.0`).
 
-Download https://codeload.github.com/henmedia/layerling/zip/d37e1f7d79f743dd79f1a7727d40b974fd41b9fa
-as `disposable/_layerling/upstream-1.200.0.zip`. SHA-256:
-`cd0b5cfab9fde96b367b3ca480127c8a6beddde56317c4f4539fa0cf9522602b`.
+Download https://codeload.github.com/henmedia/layerling/zip/5a57d95586713fd0e17c9b8b2cc8525453d95a8d
+as `disposable/_layerling/upstream-1.214.0.zip`. SHA-256:
+`ac415cc30e7101f50f51e3ed7ffa550ea4986967bf52e1895b6e5f9349fd7c55`.
 Extract there, run `npm ci --ignore-scripts` in the extracted source, then from AuraGo run
 `node scripts/build-layerling-vendor.mjs`. Use exactly Node 24.21.0.
 `node scripts/build-layerling-vendor.mjs --check` verifies the shipped files.
@@ -36,7 +36,9 @@ dependency is loaded from a CDN. OCCT's Emscripten binding requires JavaScript
 
 After building, run `node scripts/test-layerling-vendor.mjs` and the `--check`
 command above. The manifest hashes every output and the adapter build inputs.
-`source.zip` contains the complete modified upstream source, lockfile, license,
+The server streams `source-1.bin` and `source-2.bin` in order as one `source.zip`.
+Each part is below 100 MiB. The vendor manifest also pins the combined length and SHA-256.
+The archive contains the complete modified upstream source, lockfile, license,
 adapter/build script and standalone build instructions. Archive timestamps are
 fixed. Runtime browser tests are `TestLayerlingDesktopBrowser` with
 `AURAGO_RUN_BROWSER_SMOKE=1`; the integration also has broker, file and permission

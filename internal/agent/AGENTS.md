@@ -797,7 +797,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   denies the call. Verify `TestUnknownToolNamesRouteOrGuide`.
 - `canonicalizeGameMakerOperationCall` runs first in `canonicalizeLeafCall` and only when `dc.Ctx` carries a bound Game Maker job: an operation name used as a tool name (`build`, `finish`, `search_assets`, `search`, `screenshot`) or an operation sent to the wrong Game Maker tool (`game_maker_file` `list_files`) is rewritten to the owning tool. The operation-to-tool map comes from the schema enums (disjoint, tested). It never widens scope (an owner outside `AllowedTools` keeps the ordinary denial) and skips builtin or run-catalog names; rewritten JSON results carry `normalized_call`. Verify `TestGameMakerOperation*`.
 - A `tool_scope_denied` refusal of a restricted run (`toolScopeDeniedFor` in `dispatchInner`/`prepareToolCall`, `scopeDeniedRefusal` in `checkDispatchActionPolicy`) keeps `status`/`code`/`message` and adds `allowed_tools` (sorted `dc.AllowedTools`, at most 12 names, then `"…"`) and a `hint`; a Game Maker operation name whose owning tool is out of scope names that owner. An unrestricted run keeps the byte-identical refusal. Verify `TestScopeRefusal*`.
-- In a Studio run (restricted, non-empty tool scope holding `game_maker_*` tools plus at most the Studio's own `code_graph`; the main agent and mixed scopes stay generic) the text-only and XML-format recovery nudges come from `game_maker_recovery_nudge.go`: the run's tools, the exact call shape for the mode and what a text-only reply does in that phase; no `<done/>`, `discover_tools` or `file_editor`. `FormatAnnouncementFeedback` stays unchanged for every other run. Verify `TestGameMaker*Nudge*`.
+- In a Studio run (restricted, non-empty tool scope holding `game_maker_*` tools plus only the Studio's `find_assets` and optional `code_graph` extras) the text-only and XML-format recovery nudges come from `game_maker_recovery_nudge.go`. Use the run's tools, exact call shape and consequence of a text-only reply. Keep generic feedback for main and mixed scopes. Verify `TestGameMaker*Nudge*`.
 - A name outside the effective catalog answers `unknown_tool` with discovery
   advice and the closest enabled tools (`unknownToolGuidance`), while a known
   native capability that is off answers `tool_disabled` with `hidden_reason` and
@@ -983,10 +983,14 @@ Tools are defined in `internal/tools/`:
   in `prompts/rules/homepage/DESIGN.md`. Preserve the unslop attribution in the rule.
   Verify existing task-rule selection, embedded catalog, and prompt injection tests.
 
-- Game Maker uses one stable prepared profile and ordered project/file/asset/preview
+- Game Maker uses one stable prepared profile and ordered project/file/asset/preview/find_assets
   tools for the complete job. Project build and finish replace mandatory plans and
   validation. Legacy validate dispatch is build-only and absent from current schemas.
   Operation normalization remains server-job-bound and cannot widen tool scope.
+- `find_assets` is a private Studio tool in `GameMakerPhaseToolSchemas` only.
+  Bind it to the active job and its model. Keep the finder conversation separate,
+  tool-free and charged to `game_maker`. Only numbered catalog matches may reach
+  the caller. Verify `TestGameMakerFindAssets` and the prepared profile tests.
 - `RetryStreamIdle` grants one retry for `ErrStreamIdleTimeout` in a complete-stream
   run. Only Game Maker renews it after a dispatched tool returns `ToolResultSuccess`.
   Preserve completed results, usage and budgets. Never dispatch partial calls.

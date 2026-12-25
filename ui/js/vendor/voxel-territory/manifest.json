@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "three": "0.187.0",
+  "three": "0.188.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1423162,
-      "sha256": "740036780e3257d9dbda2a96860541d2e9d82c0d0d73386b74940184bdc1b519"
+      "bytes": 1434543,
+      "sha256": "70e3128be7b889b11e6d67e4e4fac970565c0784ae2a7301cd7b8123583cd4a9"
     },
     "simulation.js": {
-      "bytes": 276859,
-      "sha256": "e8d415def5161c111c838bc03b6d243cd6cefc3fc08900e23aac5aec67c2518a"
+      "bytes": 277168,
+      "sha256": "a47a0ab5e5013f8ef43228b6e80a4a979cec3719864fdd8893beede23794eaca"
     }
   },
   "audio": {
@@ -1384,6 +1384,10 @@
       "bytes": 8324,
       "sha256": "b7169b52e4be86ce08fba4a1cb2e719433b2f7a1bea886b90ea5a637185bf3ba"
     },
+    "foley/near-head.ogg": {
+      "bytes": 17609,
+      "sha256": "3e81a07a1d1be9c0a1c8d859ca7beb3d2d9cf85817305efa010449973a9d55ae"
+    },
     "foley/pack-ammo.ogg": {
       "bytes": 7270,
       "sha256": "1ae3cf0706345789721c423739d3d2b4a265e136699a53a36b2e9ba364d4cb66"
@@ -1571,6 +1575,34 @@
     "foley/strain.ogg": {
       "bytes": 19721,
       "sha256": "c61aeb225b026251bbe8c65821892e6af9c43ebab57fd9c211e70af5212c3932"
+    },
+    "foley/strike-dirt.ogg": {
+      "bytes": 19655,
+      "sha256": "0491dacc4242496f29b4d08d211af9301131c57135b0f081485f9d26d934ad89"
+    },
+    "foley/strike-glass.ogg": {
+      "bytes": 26343,
+      "sha256": "2b4d7338354af9ba125326984b95556078a5e245d38eb7a02b318cfb5a968fb1"
+    },
+    "foley/strike-metal.ogg": {
+      "bytes": 24679,
+      "sha256": "68e485c369b4d7bf4ac3e5c98c5420b428c356e261407a3471cdf93e1cccf179"
+    },
+    "foley/strike-snow.ogg": {
+      "bytes": 20572,
+      "sha256": "33c4ddf9586d34ea7d132330f0af7686b9b33e6772c491590d0af1581a4276a1"
+    },
+    "foley/strike-stone.ogg": {
+      "bytes": 23326,
+      "sha256": "0ff99d262f8fd8d2c9e9017735ee7a37555a22597d90e70d6079e50650623c43"
+    },
+    "foley/strike-water.ogg": {
+      "bytes": 26500,
+      "sha256": "0be3b3ce3c9e76b1423f3763e588630a3d30449149e3752d34ce81656eb60294"
+    },
+    "foley/strike-wood.ogg": {
+      "bytes": 19297,
+      "sha256": "db35ac53c0cba8cb46a6fd6fde285afe9ecd0ae4ae0f5071266ee82f7772d37f"
     },
     "foley/switch.ogg": {
       "bytes": 8517,

@@ -40,7 +40,7 @@ The opening flight runs without the interface; it fades in when the flight ends 
 as you move the pointer, press a key or scroll. It starts with your chosen time of day and
 weather.
 
-The app renders with a separate Three.js 0.187.0 bundle that does not replace the
+The app renders with a separate Three.js 0.188.0 bundle that does not replace the
 shared Three.js. Quality is `auto`, `low`, `medium`, `high` or `ultra`, and is stored
 per browser under `aurago.desktop.sysworld.quality`. `auto` steps down or up one tier at
 a time, using GPU timing when the browser reports it and frame time otherwise.

@@ -10,7 +10,7 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   arrow); `kit/weather_props.py` owns the six weather props (shared wind sock and rain shelter;
   alpine snow gauge, desert anemometer, harbour storm lantern, glacier drift fence). The shared
   builders return `toy.Parts`, the scenery builders fill a `Piece`.
-  `runtime-entry.mjs` belongs to the three.js vendor bundle, not to the kit.
+  `runtime-entry.mjs` belongs to the three.js vendor bundle. Only its WebGL GTAO add-on comes from `three-gtao` (r187). Build against a single current Three.js runtime and check `node scripts/build-aura-drift-vendor.mjs --check`.
 - Runtime payload: `ui/3d/aura-drift/v1/` (12 GLBs, 18 MiB limit, `manifest.json`, `LICENSE.txt`; exact bytes in the manifest).
   Written only by `generate.py`, the manifest only by `--only manifest` (a partial `--only` run
   emits a partial manifest, so regenerate the whole pack before shipping). Adding a prop means adding

@@ -11,6 +11,9 @@ import (
 
 func recordGameMakerToolResult(ctx context.Context, service *gamemaker.Service, jobID string, call ToolCall, output string, elapsed time.Duration) {
 	operation := firstNonEmptyToolString(call.Operation, toolArgString(call.Params, "operation"))
+	if call.Action == "find_assets" {
+		operation = "search"
+	}
 	if operation == "" && call.Action == "game_maker_validate" {
 		operation = "validate"
 	}

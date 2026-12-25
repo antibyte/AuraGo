@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/dna.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480],"seconds":4,"x":60,"y":60,"sx":0.18},{"rect":[960,0,480,480],"seconds":2.2,"x":60,"y":30,"grow":0.06,"dim":0.32}]}

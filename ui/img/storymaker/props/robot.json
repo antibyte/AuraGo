@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/robot.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":2.8,"x":60,"y":55,"dx":3,"sy":0.3},{"rect":[0,480,480,480],"seconds":1.35,"x":60,"y":16,"grow":0.13,"dim":0.32}]}

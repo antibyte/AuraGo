@@ -1,32 +1,12 @@
 {
   "packages": {
     "3d-force-graph": {
-      "version": "1.80.3",
+      "version": "1.81.9",
       "license": "MIT"
     },
     "@babel/runtime": {
       "version": "7.29.19",
       "license": "MIT"
-    },
-    "@braintree/sanitize-url": {
-      "version": "7.1.2",
-      "license": "MIT"
-    },
-    "@chevrotain/cst-dts-gen": {
-      "version": "13.2.0",
-      "license": "Apache-2.0"
-    },
-    "@chevrotain/gast": {
-      "version": "13.2.0",
-      "license": "Apache-2.0"
-    },
-    "@chevrotain/regexp-to-ast": {
-      "version": "13.2.0",
-      "license": "Apache-2.0"
-    },
-    "@chevrotain/utils": {
-      "version": "13.2.0",
-      "license": "Apache-2.0"
     },
     "@devolutions/iron-remote-desktop": {
       "version": "0.12.1",
@@ -37,15 +17,155 @@
       "license": "MIT OR Apache-2.0"
     },
     "@highlightjs/cdn-assets": {
-      "version": "11.12.0",
+      "version": "11.13.0",
       "license": "BSD-3-Clause"
     },
-    "@iconify/utils": {
-      "version": "3.1.8",
+    "@mermaid-js/core": {
+      "version": "13.0.0",
       "license": "MIT"
     },
-    "@mermaid-js/parser": {
-      "version": "2.0.1",
+    "@mermaid-js/diagram-agentflow": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-architecture": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-block": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-c4": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-class": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-cynefin": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-er": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-eventmodeling": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-flowchart": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-gantt": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-gitgraph": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-info": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-ishikawa": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-journey": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-json": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-kanban": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-mindmap": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-packet": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-pie": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-quadrant": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-radar": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-railroad": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-requirement": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-sankey": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-sequence": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-state": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-timeline": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-treemap": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-treeview": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-usecase": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-venn": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-wardley": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-xychart": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/diagram-zenuml": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/mermaid-base": {
+      "version": "13.0.0",
+      "license": "MIT"
+    },
+    "@mermaid-js/shared": {
+      "version": "13.0.0",
       "license": "MIT"
     },
     "@novnc/novnc": {
@@ -53,15 +173,11 @@
       "license": "MPL-2.0"
     },
     "@rive-app/canvas": {
-      "version": "2.59.0",
+      "version": "2.61.0",
       "license": "MIT"
     },
     "@tweenjs/tween.js": {
       "version": "25.0.0",
-      "license": "MIT"
-    },
-    "@upsetjs/venn.js": {
-      "version": "2.0.0",
       "license": "MIT"
     },
     "@xterm/addon-fit": {
@@ -89,87 +205,23 @@
       "license": "MIT"
     },
     "chart.js": {
-      "version": "4.6.3",
+      "version": "4.6.4",
       "license": "MIT"
-    },
-    "chevrotain": {
-      "version": "13.2.0",
-      "license": "Apache-2.0"
-    },
-    "cose-base": {
-      "version": "1.0.3",
-      "license": "MIT"
-    },
-    "cytoscape": {
-      "version": "3.35.1",
-      "license": "MIT"
-    },
-    "cytoscape-cose-bilkent": {
-      "version": "4.1.0",
-      "license": "MIT"
-    },
-    "cytoscape-fcose": {
-      "version": "2.2.0",
-      "license": "MIT"
-    },
-    "d3": {
-      "version": "7.9.2",
-      "license": "ISC"
     },
     "d3-array": {
       "version": "3.2.5",
-      "license": "ISC"
-    },
-    "d3-axis": {
-      "version": "3.0.1",
       "license": "ISC"
     },
     "d3-binarytree": {
       "version": "1.0.2",
       "license": "MIT"
     },
-    "d3-brush": {
-      "version": "3.0.1",
-      "license": "ISC"
-    },
-    "d3-chord": {
-      "version": "3.0.2",
-      "license": "ISC"
-    },
     "d3-color": {
       "version": "3.1.1",
       "license": "ISC"
     },
-    "d3-contour": {
-      "version": "4.0.3",
-      "license": "ISC"
-    },
-    "d3-delaunay": {
-      "version": "6.0.6",
-      "license": "ISC"
-    },
     "d3-dispatch": {
       "version": "3.0.2",
-      "license": "ISC"
-    },
-    "d3-drag": {
-      "version": "3.0.1",
-      "license": "ISC"
-    },
-    "d3-dsv": {
-      "version": "3.0.2",
-      "license": "ISC"
-    },
-    "d3-ease": {
-      "version": "3.0.2",
-      "license": "BSD-3-Clause"
-    },
-    "d3-fetch": {
-      "version": "3.0.2",
-      "license": "ISC"
-    },
-    "d3-force": {
-      "version": "3.0.1",
       "license": "ISC"
     },
     "d3-force-3d": {
@@ -177,14 +229,6 @@
       "license": "MIT"
     },
     "d3-format": {
-      "version": "3.1.3",
-      "license": "ISC"
-    },
-    "d3-geo": {
-      "version": "3.1.2",
-      "license": "ISC"
-    },
-    "d3-hierarchy": {
       "version": "3.1.3",
       "license": "ISC"
     },
@@ -196,25 +240,9 @@
       "version": "1.1.0",
       "license": "MIT"
     },
-    "d3-path": {
-      "version": "3.1.1",
-      "license": "ISC"
-    },
-    "d3-polygon": {
-      "version": "3.0.2",
-      "license": "ISC"
-    },
     "d3-quadtree": {
       "version": "3.0.2",
       "license": "ISC"
-    },
-    "d3-random": {
-      "version": "3.0.2",
-      "license": "ISC"
-    },
-    "d3-sankey": {
-      "version": "0.12.3",
-      "license": "BSD-3-Clause"
     },
     "d3-scale": {
       "version": "4.0.3",
@@ -226,10 +254,6 @@
     },
     "d3-selection": {
       "version": "3.0.1",
-      "license": "ISC"
-    },
-    "d3-shape": {
-      "version": "3.2.1",
       "license": "ISC"
     },
     "d3-time": {
@@ -244,48 +268,28 @@
       "version": "3.0.2",
       "license": "ISC"
     },
-    "d3-transition": {
-      "version": "3.0.2",
-      "license": "ISC"
-    },
-    "d3-zoom": {
-      "version": "3.0.1",
-      "license": "ISC"
-    },
-    "dagre-d3-es": {
-      "version": "7.0.14",
-      "license": "MIT"
-    },
     "data-bind-mapper": {
-      "version": "1.0.3",
-      "license": "MIT"
-    },
-    "dayjs": {
-      "version": "1.11.23",
+      "version": "1.0.4",
       "license": "MIT"
     },
     "dompurify": {
-      "version": "3.5.1",
+      "version": "3.5.2",
       "license": "(MPL-2.0 OR Apache-2.0)"
-    },
-    "elkjs": {
-      "version": "0.12.2",
-      "license": "EPL-2.0 OR GPL-3.0-or-later"
     },
     "entities": {
       "version": "8.1.0",
       "license": "BSD-2-Clause"
     },
-    "es-toolkit": {
-      "version": "1.54.0",
-      "license": "MIT"
+    "esp-flasher-stub": {
+      "version": "1.5.0",
+      "license": "Apache-2.0 OR MIT"
     },
     "esp-web-tools": {
       "version": "10.5.2",
       "license": "Apache-2.0"
     },
     "esptool-js": {
-      "version": "0.7.1",
+      "version": "0.8.0",
       "license": "Apache-2.0"
     },
     "float-tooltip": {
@@ -300,23 +304,16 @@
       "version": "1.7.5",
       "license": "Apache-2.0"
     },
+    "index-array-by": {
+      "version": "1.4.2",
+      "license": "MIT"
+    },
     "kapsule": {
       "version": "1.16.3",
       "license": "MIT"
     },
-    "katex": {
-      "version": "0.19.1",
-      "license": "MIT"
-    },
-    "khroma": {
-      "version": "2.1.0"
-    },
-    "layout-base": {
-      "version": "1.0.2",
-      "license": "MIT"
-    },
     "linkify-it": {
-      "version": "6.1.0",
+      "version": "6.1.2",
       "license": "MIT"
     },
     "lodash-es": {
@@ -324,11 +321,11 @@
       "license": "MIT"
     },
     "markdown-it": {
-      "version": "15.0.3",
+      "version": "15.2.1",
       "license": "MIT"
     },
     "marked": {
-      "version": "18.4.1",
+      "version": "18.4.4",
       "license": "MIT"
     },
     "mdurl": {
@@ -336,7 +333,7 @@
       "license": "MIT"
     },
     "mermaid": {
-      "version": "12.4.1",
+      "version": "13.0.0",
       "license": "MIT"
     },
     "ngraph.events": {
@@ -344,8 +341,8 @@
       "license": "BSD-3-Clause"
     },
     "ngraph.forcelayout": {
-      "version": "3.3.1",
-      "license": "BSD-3-Clause"
+      "version": "4.0.0",
+      "license": "MIT"
     },
     "ngraph.graph": {
       "version": "20.1.2",
@@ -383,20 +380,12 @@
       "version": "2.3.1",
       "license": "MIT"
     },
-    "roughjs": {
-      "version": "4.6.6",
-      "license": "MIT"
-    },
-    "stylis": {
-      "version": "4.4.0",
-      "license": "MIT"
-    },
     "three": {
-      "version": "0.187.0",
+      "version": "0.188.0",
       "license": "MIT"
     },
     "three-forcegraph": {
-      "version": "1.43.7",
+      "version": "1.44.7",
       "license": "MIT"
     },
     "three-render-objects": {
@@ -405,10 +394,6 @@
     },
     "tinycolor2": {
       "version": "1.6.0",
-      "license": "MIT"
-    },
-    "ts-dedent": {
-      "version": "2.3.0",
       "license": "MIT"
     },
     "uc.micro": {
@@ -426,16 +411,16 @@
       "sha256": "6b0258dbe3caae278134e43b08d69820a9723ab1ae82c4ac365d9b839ad3131c"
     },
     "ui/chart.min.js": {
-      "bytes": 222343,
-      "sha256": "aa7281a46b2bee72d57d87f710ff7d4e085b6c44681b0eb79556dd2513c96ea8"
+      "bytes": 225797,
+      "sha256": "372b48e7d4d88925b6209150e6089664f6fa8665bddf265d9996498c4d9f1f2f"
     },
     "ui/js/vendor/marked.min.js": {
-      "bytes": 59748,
-      "sha256": "37cbf86d5a315ddec5bfdbe48e4faa381d58f15bd1fc8d2b304d7dd72adff6bb"
+      "bytes": 67213,
+      "sha256": "0ed2fd79984286a663bb6e8f0b049bf0b2013cbc1a8c577c00e219d60903571c"
     },
     "ui/js/vendor/highlight.min.js": {
-      "bytes": 129254,
-      "sha256": "8ab71eb09c51f501e5e25157d9cff100e46cc29bcbfc744d0b746d451fca7f53"
+      "bytes": 137589,
+      "sha256": "06304a5de1d3fa5b5d4029e6036b083d061e9f023f27e1ee9cc03a504fa92aba"
     },
     "ui/css/hljs-github.min.css": {
       "bytes": 1309,
@@ -446,8 +431,8 @@
       "sha256": "9f208d022102b1d0c7aebfecd8e42ca7997d5de636649d2b31ea63093d809019"
     },
     "ui/js/vendor/purify.min.js": {
-      "bytes": 31296,
-      "sha256": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
+      "bytes": 33266,
+      "sha256": "4393b00a2550753ce7ea2b54034f88d9a0759242af9d28c4315823ee52aaf4f9"
     },
     "ui/js/vendor/hls.min.js": {
       "bytes": 624760,
@@ -478,12 +463,12 @@
       "sha256": "b85f8d4b3e9756bebb757e3fe47134d70f03ea3d6b187624426d2e2b65dec06c"
     },
     "ui/js/vendor/rive/rive.js": {
-      "bytes": 748486,
-      "sha256": "295af64419b65b4553ce2b698a89451edfd21ea1f3ae0ae1f16c42facbc820f3"
+      "bytes": 689067,
+      "sha256": "0abbea371f29e95a547579c8a6f7ce9afc59beb8ed610e5e5cadbccdd6e35f1a"
     },
     "ui/js/vendor/rive/rive.wasm": {
-      "bytes": 2409682,
-      "sha256": "0a35ca6530ab7530459a02e54e4763b38e3417cd7d9bd82259eb7ceb2557af01"
+      "bytes": 2438421,
+      "sha256": "30febe1adfa6484c48b9e8a17c3c34e1da22109c8e3cfa0bd2b8aa6e073ccd32"
     },
     "ui/js/vendor/webamp/webamp.bundle.min.mjs": {
       "bytes": 939426,
@@ -497,13 +482,13 @@
       "bytes": 1271915,
       "sha256": "1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa"
     },
-    "internal/gamemaker/runtime/three-0.187.0.module.min.js": {
-      "bytes": 376453,
-      "sha256": "da2a9ef9b4343db5819fc814bfb8b26e5e65d32cec1cf310ab7dfb66800ceabf"
+    "internal/gamemaker/runtime/three-0.188.0.module.min.js": {
+      "bytes": 384430,
+      "sha256": "970f66d113c257b84f0eeb726e6d9e6d11a7658b59b1ecd94a494d4e0aa1379c"
     },
-    "internal/gamemaker/runtime/three-0.187.0.core.min.js": {
-      "bytes": 395915,
-      "sha256": "04750c60541ce68acf84ea72bdaea4b2dc7696b0501d36faeaa9d1d0cc63ba78"
+    "internal/gamemaker/runtime/three-0.188.0.core.min.js": {
+      "bytes": 399677,
+      "sha256": "f84ae785ebe5b5deb2e2716b03a1a24e30e5c1fa2c97287f1c60712668f11052"
     },
     "ui/js/vendor/draco/draco_decoder.js": {
       "bytes": 512465,
@@ -1426,16 +1411,16 @@
       "sha256": "286e4fd7b447330b2c88e23890e3cd0a9d38cb398d4a59cb247f578ccbda3213"
     },
     "ui/js/vendor/three.min.js": {
-      "bytes": 749493,
-      "sha256": "c41e583d01d0f0ba38b772c434b6ff72ae6d6a0598c6fe8bb7728f7276f966b6"
+      "bytes": 761199,
+      "sha256": "bb54eac5d294a42edc553f55fecc865f53efae88f5dc2c66bd49baf80d22417b"
     },
     "ui/js/vendor/markdown-it.min.js": {
-      "bytes": 99602,
-      "sha256": "d1bf0a258e5ad360f295fe2d1dce48f3e5e288129f63a35008c78c6b09aa4d1b"
+      "bytes": 104293,
+      "sha256": "76ce66570ee76b6259971150d97fa533addd21b771adeffa083789fd9f95690a"
     },
     "ui/js/vendor/GLTFLoader.min.js": {
-      "bytes": 60255,
-      "sha256": "7a4d57f58313ffdf3cb5aaa8c3004da195f77616dcc2e8382c0ff651053310fc"
+      "bytes": 60375,
+      "sha256": "ebe16b0cd258b2ce99b534558d5c9a49400cd1e2229bd296a506ac48a66abdc0"
     },
     "ui/js/vendor/STLLoader.min.js": {
       "bytes": 17049,
@@ -1446,24 +1431,24 @@
       "sha256": "ccc3f249dadf0d9c9e2f954b174f9f223523f80da27b316613e5151d6172c619"
     },
     "ui/js/vendor/OrbitControls.min.js": {
-      "bytes": 34198,
-      "sha256": "43571dae22ef572da8d3cfa588f87a7d71aa81939516202b4cacc61fe261b4f8"
+      "bytes": 34275,
+      "sha256": "cb1e625430d711f9735a692c61a3e9f550f7a22c9a185f3a7d15425a330e0ce5"
     },
     "ui/js/vendor/3d-force-graph.min.js": {
-      "bytes": 1169352,
-      "sha256": "6516805ed00c88552265854576d90e299f7db050b68f27c3af07d44cc30ca6a4"
+      "bytes": 1314608,
+      "sha256": "3f0df0a74fc65a9b5c3c172b3dd2fe842a8d73cbe3f0a84b43c252cf4ab18877"
     },
     "ui/js/vendor/mermaid.min.js": {
-      "bytes": 5601789,
-      "sha256": "69bb9a7933eeaa483b02868ccda68d894ab28856fc78ba6a2739b5aec88ba713"
+      "bytes": 2629945,
+      "sha256": "de5a6d6764607030a90e608c6c2c366a0b8842d7efa44ab0cd6e962b0d92529c"
     },
     "ui/js/vendor/novnc.min.js": {
       "bytes": 188679,
       "sha256": "a74178041eb8cd329e1c292aad0529d7c8d6e34f24bda0459a5c1c3c19a5566d"
     },
     "ui/js/vendor/esptool-js/esptool-js.min.mjs": {
-      "bytes": 315943,
-      "sha256": "fc19bf7e2a9408ac0e55317f190175f4a53f7baa58c8fb52a40fe540162fd95e"
+      "bytes": 336937,
+      "sha256": "a45812f859f281daea5443fc14550a1dab777bc2161695225d717bba8f473f95"
     },
     "ui/js/vendor/esptool-js/LICENSE.txt": {
       "bytes": 11365,
@@ -1491,7 +1476,7 @@
     },
     "ui/js/vendor/rive/manifest.json": {
       "bytes": 545,
-      "sha256": "b63bd508a5d0cd25d49d30ad2ecfd86e7f2646a7a4de9d96c11962219ad45d68"
+      "sha256": "02c8c6e3cebcf92d5a528368e8db74546dff604f3ca5a700d3a7e6dde3ae8692"
     },
     "ui/js/vendor/webamp/manifest.json": {
       "bytes": 464,
@@ -1499,19 +1484,19 @@
     },
     "ui/js/vendor/3d-force-graph/manifest.json": {
       "bytes": 455,
-      "sha256": "3ffb6fb81f5d6992c0eb8ac6d8bbda84ae9a47a813da44bf49f566928f0aa2ac"
+      "sha256": "328a6cd80b8d03ca4b03346c635b3c8946223740e8c14c92bbbad047f56cd99d"
     },
     "ui/js/vendor/esptool-js/README.md": {
       "bytes": 266,
-      "sha256": "336b34f9ac69a493c9437f0538f79660606024d8ee1fcf754709195b631a8925"
+      "sha256": "0b71f99d156552ccb7479d5ccde8d10a029cc648a67232c798a63e949a4469ed"
     },
     "ui/js/vendor/esp-web-tools/README.md": {
       "bytes": 214,
       "sha256": "dab03a561c0c75c05519a4275509f01523b700118b671b8a8071754d3a380932"
     },
     "ui/js/vendor/LICENSES.md": {
-      "bytes": 237765,
-      "sha256": "a7e4ff2b8f3fcec7455e3afef9cd26fb44c7b0b46f33f273b42562faaa93e03f"
+      "bytes": 181293,
+      "sha256": "588e95bc5b9edd4c0a3906d14be16c715da37daec1a65849e6caaf1c813d9bcc"
     }
   }
 }

@@ -2,7 +2,7 @@ import { armourBuffer, mechanicalBuffer, mechanicalCues, repairTools, jetSound }
 import { actionAudio } from './action-audio.js';
 import { postReceiver } from './post-radio.js';
 import {
-    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices,
+    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, contactBanks,
     mortarImpacts, mortarLaunch, reloadTakes, rocketImpacts, takeRotation,
 } from './audio-takes.js';
 import { primary } from './loadout.js';
@@ -63,7 +63,7 @@ function blastFilter(distance, indoor, sheltered) {
 
 const roomFoley = new Set([
     ...backups.keys(), 'foley/shot2', 'foley/shot-hit',
-    'foley/crack', 'foley/splash', 'foley/blast-metal', 'foley/blast-stone', 'foley/blast-heavy', 'foley/blast-dry',
+    'foley/crack', 'foley/blast-metal', 'foley/blast-stone', 'foley/blast-heavy', 'foley/blast-dry',
 ]);
 
 export function createAudio(asset, options) {
@@ -370,7 +370,7 @@ export function createAudio(asset, options) {
         buffer('foley/gas-grenade');
         for (const id of ['hit', 'helmet', 'deflect', 'static', 'switch', ...collapseTakes, 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
-        for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch', 'post-radio']) buffer('foley/' + id);
+        for (const id of ['kit', 'draw', 'body', 'rung', 'brass', ...contactBanks, 'pin', 'map-fold', 'latch', 'post-radio']) buffer('foley/' + id);
         if (index === 0 || index === 4 || index === 6)
             for (const lang of ['en', 'de']) for (const clip of tunnelLines) buffer('tunnel/' + lang + '-' + clip);
         for (const id of ['tick', 'tock']) buffer('mechanical/' + id);
@@ -605,9 +605,9 @@ export function createAudio(asset, options) {
                 if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
                     e.helmetHit ? 0.28 : e.code === 'head' ? 0.26 : 0.2, 0, false, 0.025,
                     e.code === 'head' ? 1.19 : 0.94, false, false, feedback);
-                if ((e.victim == null || e.victim !== p.id) && e.pass == null && Math.hypot(e.tx - p.x, e.tz - p.z) < 4)
+                if (!e.hit && !e.surface && !e.metal && !e.armour && e.victim == null && e.pass == null &&
+                    Math.hypot(e.tx - p.x, e.tz - p.z) < 4)
                     play('foley/crack', 0.29, -pan);
-                if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
                 const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y, world, e);
                 play(cue.path, gain * cue.level, pan, false, 0, cue.rate);

@@ -26,7 +26,13 @@
         let selectedId = '';
         let projectDir = '';
         let loading = false;
-        let loadedFor = null;
+        let loadedFor = null, applying = false, sequence = 0;
+        function invalidate() {
+            sequence++;
+            applying = loading = false;
+            loadedFor = null;
+        }
+        const current = request => request === sequence && !isDisposed?.();
 
         function text(key, fallback) {
             const value = t(key);
@@ -59,7 +65,7 @@
             const likes = Number(design.likes) > 0 ? `<span class="vd-hp-design-likes">${esc(Number(design.likes))} &#9825;</span>` : '';
             const author = design.author ? `<span class="vd-hp-design-author">@${esc(design.author)}</span>` : '';
             const src = previewURL(id, 'light');
-            return `<button type="button" class="vd-hp-design-card${selected ? ' is-selected' : ''}" data-hp-design="${esc(id)}" aria-pressed="${selected ? 'true' : 'false'}">
+            return `<button type="button" ${applying ? 'disabled' : ''} class="vd-hp-design-card${selected ? ' is-selected' : ''}" data-hp-design="${esc(id)}" aria-pressed="${selected ? 'true' : 'false'}">
                 <span class="vd-hp-design-preview">
                     ${src ? `<img src="${esc(src)}" alt="${esc(design.name || id)}" loading="lazy" decoding="async">` : ''}
                 </span>
@@ -97,15 +103,20 @@
         }
 
         async function load(dir) {
-            if (dir !== undefined) projectDir = String(dir == null ? '' : dir).trim();
-            if (loadedFor === projectDir && !loading) { render(); return; }
+            if (dir !== undefined && String(dir ?? '').trim() !== projectDir) {
+                invalidate();
+                projectDir = String(dir ?? '').trim();
+                selectedId = '';
+            }
+            if (applying || loadedFor === projectDir) { render(); return; }
+            const request = ++sequence;
             loadedFor = projectDir;
             loading = true;
             render();
             try {
                 const query = projectDir ? '?project_dir=' + encodeURIComponent(projectDir) : '';
                 const data = await api('/api/homepage/designs' + query);
-                if (isDisposed && isDisposed()) return;
+                if (!current(request)) return;
                 designs = Array.isArray(data && data.designs) ? data.designs : [];
                 const serverSelected = safeDesignID(data && data.selected_design);
                 /* The binding lives with the site: a site without a design must not
@@ -114,12 +125,12 @@
                    next chat turn. */
                 if (serverSelected || projectDir) selectedId = serverSelected;
             } catch (err) {
-                if (isDisposed && isDisposed()) return;
+                if (!current(request)) return;
+                loadedFor = null;
                 designs = [];
                 if (notify) notify(text('homepage_studio.designs_load_failed', 'Could not load the design templates.'), 'error');
             } finally {
-                loading = false;
-                render();
+                if (current(request)) { loading = false; render(); }
             }
         }
 
@@ -130,26 +141,31 @@
                 if (notify) notify(text('homepage_studio.designs_readonly', 'The design selection is read-only here.'), 'error');
                 return;
             }
-            const previous = selectedId;
-            selectedId = id;
-            render();
+            if (applying || loading || isDisposed?.()) return;
             if (!projectDir) {
-                /* No site yet: the selection rides along with the next chat turn. */
-                if (onDesignChange) onDesignChange(id);
+                selectedId = id;
+                render();
+                onDesignChange?.(id);
                 return;
             }
+            const request = ++sequence;
+            applying = true;
+            render();
             try {
                 await api('/api/homepage/designs/select', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ project_dir: projectDir, design_id: id })
                 });
+                if (!current(request)) return;
+                selectedId = id;
                 if (notify) notify(text('homepage_studio.designs_applied', 'Design applied to the site.'), 'success');
                 if (onDesignChange) onDesignChange(id);
             } catch (err) {
-                selectedId = previous;
-                render();
+                if (!current(request)) return;
                 if (notify) notify(text('homepage_studio.designs_apply_failed', 'Could not apply the design.'), 'error');
+            } finally {
+                if (current(request)) { applying = false; render(); }
             }
         }
 
@@ -168,13 +184,15 @@
             /* The binding belongs to one site: a site without a design must not
                inherit the design of the site that was selected before. */
             setSite(detail) {
+                if (applying && projectDir && projectDir === detail?.project_dir) return;
+                invalidate();
                 projectDir = detail && detail.project_dir ? detail.project_dir : '';
                 selectedId = detail && detail.design_id ? detail.design_id : '';
-                loadedFor = null;
                 render();
             },
             /* An empty id clears the selection: a site without a design has none. */
             setSelectedId(id) {
+                invalidate();
                 const raw = String(id == null ? '' : id).trim();
                 if (raw === '') { selectedId = ''; render(); return; }
                 const safe = safeDesignID(raw);
@@ -189,7 +207,7 @@
                 if (projectDir) context.project_dir = projectDir;
                 return context;
             },
-            dispose() { designs = []; }
+            dispose() { invalidate(); designs = []; }
         };
     }
 

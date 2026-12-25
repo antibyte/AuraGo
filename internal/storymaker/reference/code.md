@@ -31,6 +31,8 @@ Every frame must be a pure function of t and immutable constants. No counters in
 
 Advanced filters, shader/bloom/blur calls and raw sprite/rig attachments are not part of this API. Use shapes, text, catalog props and the drawing facade for custom effects.
 
+Animated catalog props retain their built-in layers in code scenes. For example, `api.add("prop.rocket", {at:"center", scale:1.4})` creates a rocket with a moving flame. Search for kind `prop` and query `animated`, then use the exact returned ID. Animate the handle for the flight. Use a storyboard scene for catalog sound beats and ambience (see topic animation).
+
 ## Explainer blocks
 
 Blocks are drawn by the same renderer as the storyboard beats. Prefer them to hand-drawn diagrams, charts, lists and headlines. Every call returns a handle with the handle methods above plus highlight(nodeId, timing), and takes the options {at, entry, start, dur}.

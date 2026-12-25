@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
@@ -55,13 +56,15 @@ func TestHomepageStudioBuilderLocales(t *testing.T) {
 	}
 }
 
-func TestHomepageStudioBuilderBrowser(t *testing.T) {
+func newHomepageStudioBuilderPage(t *testing.T) *rod.Page {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	page := newSmokeBrowser(t).MustPage(newPrecisionSmokeOrigin(t))
-	defer page.MustClose()
+	t.Cleanup(func() { page.MustClose() })
+	page.MustWaitLoad()
 	page.MustSetViewport(1240, 760, 1, false)
 	page.MustSetDocumentContent(`<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body style="margin:0"><div id="hp-host"></div></body></html>`)
-	for _, suffix := range []string{"-preview", "-sites", "-history", "-newpage", "-icons", "-free", "-snap", "-style", "-blocks", "-canvas", "-overlay", "-drag", "-arrange", "-inspector", "-controls", "-workspace", "-layers", "-sections", "-media", "-drafts", "-templates", "-gallery", "-publish", "-palette", "-builder", ""} {
+	for _, suffix := range []string{"-preview", "-sites", "-history", "-designs", "-newpage", "-icons", "-free", "-snap", "-style", "-blocks", "-canvas", "-overlay", "-drag", "-arrange", "-inspector", "-controls", "-workspace", "-layers", "-sections", "-media", "-drafts", "-templates", "-gallery", "-publish", "-palette", "-builder", ""} {
 		if err := page.AddScriptTag("", readDesktopAssetText(t, "js/desktop/apps/homepage-studio"+suffix+".js")); err != nil {
 			t.Fatal(err)
 		}
@@ -75,6 +78,11 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	page.MustEval(`data=>{window.lang=JSON.parse(data);window.errors=[];addEventListener('error',e=>errors.push(e.message))}`, string(mustReadUIFile(t, "lang/desktop/de.json")))
+	return page
+}
+
+func TestHomepageStudioBuilderBrowser(t *testing.T) {
+	page := newHomepageStudioBuilderPage(t)
 	mount := strings.Replace(homepageStudioSmokeMount, "const api = async path => {", `const api = async (path,options) => {
         if(path==='/api/desktop/integrations/homepage/studio-image'){
             if(!options.method) return {ready:!!window.aiReady};

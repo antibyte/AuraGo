@@ -72,7 +72,7 @@
     "id": "anthropic",
     "aura_provider_type": "anthropic",
     "name": "Anthropic",
-    "default_model": "claude-opus-5-5",
+    "default_model": "claude-opus-5-6",
     "env_vars": [
       "ANTHROPIC_API_KEY"
     ],
@@ -123,7 +123,7 @@
     "id": "baseten",
     "aura_provider_type": "baseten",
     "name": "Baseten",
-    "default_model": "moonshotai/Kimi-K2.7-Code",
+    "default_model": "moonshotai/Kimi-K3",
     "env_vars": [
       "BASETEN_API_KEY"
     ],
@@ -147,7 +147,7 @@
     "id": "bifrost",
     "aura_provider_type": "bifrost",
     "name": "Bifrost",
-    "default_model": "anthropic/claude-opus-5-5",
+    "default_model": "anthropic/claude-opus-5-6",
     "env_vars": [
       "BIFROST_API_KEY"
     ],
@@ -232,7 +232,7 @@
     "id": "commandcode",
     "aura_provider_type": "commandcode",
     "name": "Command Code",
-    "default_model": "claude-sonnet-5",
+    "default_model": "claude-sonnet-5-6",
     "env_vars": [
       "COMMAND_CODE_API_KEY",
       "COMMANDCODE_API_KEY"
@@ -285,7 +285,7 @@
     "id": "cursor",
     "aura_provider_type": "cursor",
     "name": "Cursor",
-    "default_model": "claude-opus-5-high",
+    "default_model": "claude-opus-5-6",
     "env_vars": [
       "CURSOR_ACCESS_TOKEN"
     ],
@@ -331,16 +331,6 @@
     "source": "oh-my-pi"
   },
   {
-    "id": "factory-droid",
-    "aura_provider_type": "factory-droid",
-    "name": "Factory Droid",
-    "default_model": "kimi-k3",
-    "allow_unauthenticated": true,
-    "dynamic_models_authoritative": true,
-    "catalog_only": true,
-    "source": "oh-my-pi"
-  },
-  {
     "id": "firepass",
     "aura_provider_type": "firepass",
     "name": "Firepass",
@@ -359,6 +349,19 @@
     "env_vars": [
       "FIREWORKS_API_KEY"
     ],
+    "catalog_only": true,
+    "source": "oh-my-pi"
+  },
+  {
+    "id": "fireworks-nexus",
+    "aura_provider_type": "fireworks-nexus",
+    "name": "Fireworks Nexus",
+    "default_model": "auto",
+    "env_vars": [
+      "FIREWORKS_NEXUS_API_KEY"
+    ],
+    "oauth_provider": "fireworks-nexus",
+    "dynamic_models_authoritative": true,
     "catalog_only": true,
     "source": "oh-my-pi"
   },
@@ -445,7 +448,7 @@
     "id": "google-ai-ultra",
     "aura_provider_type": "google-ai-ultra",
     "name": "Google Ai Ultra",
-    "default_model": "gemini-4-neon",
+    "default_model": "gemini-helium",
     "catalog_only": true,
     "source": "oh-my-pi"
   },
@@ -509,7 +512,7 @@
     "id": "kilo",
     "aura_provider_type": "kilo",
     "name": "Kilo Gateway",
-    "default_model": "anthropic/claude-opus-5",
+    "default_model": "anthropic/claude-opus-5.6",
     "env_vars": [
       "KILO_API_KEY"
     ],
@@ -568,7 +571,7 @@
     "id": "litellm",
     "aura_provider_type": "litellm",
     "name": "LiteLLM",
-    "default_model": "claude-opus-5-5",
+    "default_model": "claude-opus-5-6",
     "env_vars": [
       "LITELLM_API_KEY"
     ],
@@ -730,10 +733,23 @@
     "source": "oh-my-pi"
   },
   {
+    "id": "neuralwatt",
+    "aura_provider_type": "neuralwatt",
+    "name": "Neuralwatt",
+    "default_model": "nw-flash",
+    "env_vars": [
+      "NEURALWATT_API_KEY",
+      "NW_API_KEY"
+    ],
+    "dynamic_models_authoritative": true,
+    "catalog_only": true,
+    "source": "oh-my-pi"
+  },
+  {
     "id": "novita",
     "aura_provider_type": "novita",
     "name": "Novita",
-    "default_model": "moonshotai/kimi-k2.7-code",
+    "default_model": "moonshotai/kimi-k3.1-pro",
     "env_vars": [
       "NOVITA_API_KEY"
     ],
@@ -774,6 +790,7 @@
       "OLLAMA_CLOUD_API_KEY"
     ],
     "oauth_provider": "ollama-cloud",
+    "dynamic_models_authoritative": true,
     "catalog_only": true,
     "source": "oh-my-pi"
   },
@@ -781,7 +798,7 @@
     "id": "openai",
     "aura_provider_type": "openai",
     "name": "Openai",
-    "default_model": "gpt-5.5",
+    "default_model": "gpt-6.1-sol",
     "env_vars": [
       "OPENAI_API_KEY"
     ],
@@ -792,7 +809,7 @@
     "id": "openai-codex",
     "aura_provider_type": "openai-codex",
     "name": "Openai Codex",
-    "default_model": "gpt-5.5",
+    "default_model": "gpt-6.1-sol",
     "env_vars": [
       "OPENAI_CODEX_OAUTH_TOKEN"
     ],
@@ -816,7 +833,7 @@
     "id": "opencode-zen",
     "aura_provider_type": "opencode-zen",
     "name": "Opencode Zen",
-    "default_model": "claude-opus-5",
+    "default_model": "claude-opus-5-6",
     "env_vars": [
       "OPENCODE_API_KEY"
     ],
@@ -911,6 +928,18 @@
     "source": "oh-my-pi"
   },
   {
+    "id": "sarvam",
+    "aura_provider_type": "sarvam",
+    "name": "Sarvam",
+    "default_model": "sarvam-105b",
+    "env_vars": [
+      "SARVAM_API_KEY"
+    ],
+    "dynamic_models_authoritative": true,
+    "catalog_only": true,
+    "source": "oh-my-pi"
+  },
+  {
     "id": "scaleway",
     "aura_provider_type": "scaleway",
     "name": "Scaleway",
@@ -983,12 +1012,36 @@
     "source": "oh-my-pi"
   },
   {
+    "id": "stencil",
+    "aura_provider_type": "stencil",
+    "name": "Stencil",
+    "default_model": "deepseek/deepseek-v4.1-flash",
+    "env_vars": [
+      "STENCIL_API_KEY"
+    ],
+    "dynamic_models_authoritative": true,
+    "catalog_only": true,
+    "source": "oh-my-pi"
+  },
+  {
     "id": "stepfun",
     "aura_provider_type": "stepfun",
     "name": "StepFun",
     "default_model": "step-5-preview",
     "env_vars": [
       "STEPFUN_API_KEY"
+    ],
+    "dynamic_models_authoritative": true,
+    "catalog_only": true,
+    "source": "oh-my-pi"
+  },
+  {
+    "id": "subq",
+    "aura_provider_type": "subq",
+    "name": "SubQ",
+    "default_model": "subq-savant-1.4",
+    "env_vars": [
+      "SUBQ_API_KEY"
     ],
     "dynamic_models_authoritative": true,
     "catalog_only": true,
@@ -1057,7 +1110,7 @@
     "id": "vercel-ai-gateway",
     "aura_provider_type": "vercel-ai-gateway",
     "name": "Vercel AI Gateway",
-    "default_model": "anthropic/claude-opus-5",
+    "default_model": "anthropic/claude-opus-5.6",
     "env_vars": [
       "AI_GATEWAY_API_KEY"
     ],

@@ -28,7 +28,7 @@ game lifecycle and the sprite/model library stay in `internal/gamemaker/AGENTS.m
 - The revision and successful job completion share one database transaction.
   A failed job-completion write rolls back publication. Retained-draft cleanup
   finishes before releasing the project writer, so it cannot remove a newer job.
-- Keep legacy Phaser 4.2.1 and Three.js r185/r186 available to existing revisions. Restore the matching core for every referenced Three.js module, including the unversioned r185 core. New starters use Phaser 4.3.0 and Three.js r187.
+- Keep legacy Phaser 4.2.1 and Three.js r185/r186/r187 available to existing revisions. Restore the matching core for every referenced Three.js module, including the unversioned r185 core. New starters use Phaser 4.3.0 and Three.js r188.
 - ZIP export reads one published revision from the blob store, verifies sizes/hashes and index.html/game.json (plus dist/game.js when src/main.ts exists), and retains that revision's runtime files. Never export mutable workspace edits alongside old compiled output. Finish a temporary archive before committing HTTP download headers; export failures must not become successful partial ZIPs. Include standalone HTTP-server instructions; file:// is not a supported launch path. Check extracted 2D/3D games without the preview boot/driver, including subdirectory hosting, imported assets and audio. `TestNightlyExportBrowser` does that for one unmodified platformer export and one exploration export that uses the guided default catalog models, with no LLM, when `GAMEMAKER_NIGHTLY_BROWSER=1`. The larger `GAMEMAKER_*_BROWSER` suites stay opt-in.
 
 ## Work Guidance

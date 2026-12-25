@@ -21,9 +21,9 @@
         });
     }
 
-    // windowFor(events, ms): the events that start from 2 s behind to 20 s ahead of the playhead.
+    // Include active narration and ambience even after a seek beyond the two-second lookback.
     function windowFor(events, ms) {
-        return (Array.isArray(events) ? events : []).filter(event => event.start_ms >= ms - WINDOW_BACK_MS && event.start_ms <= ms + WINDOW_AHEAD_MS);
+        return (Array.isArray(events) ? events : []).filter(event => (event.start_ms >= ms - WINDOW_BACK_MS || event.end_ms > ms) && event.start_ms <= ms + WINDOW_AHEAD_MS);
     }
 
     // waveform(report, narration): one level per frame of the film. Block levels sit at the block's frames, everything else is 0.
@@ -140,7 +140,7 @@
         // The window of windowFor, plus an older piece that is still sounding, so a seek into a long sentence plays its rest.
         // Buffers outside the result are dropped, which bounds the decoded memory.
         function fill(ms) {
-            const wanted = windowFor(events, ms).concat(events.filter(event => event.start_ms < ms - WINDOW_BACK_MS && event.end_ms > ms));
+            const wanted = windowFor(events, ms);
             const keep = new Set(wanted.map(event => event.ref));
             Array.from(buffers.keys()).forEach(hash => { if (!keep.has(hash)) buffers.delete(hash); });
             const mine = generation;
@@ -514,21 +514,25 @@
 
             function scheduleWindow(frame) {
                 if (!ctx || !playing) return;
-                S.audioModel.windowFor(sfxEvents, frame / fps() * 1000).forEach(event => {
-                    const eventKey = event.start_ms + '|' + event.ref + '|' + event.take;
-                    if (live.has(eventKey)) return;
-                    const when = anchor + event.start_ms / 1000;
-                    if (when < ctx.currentTime - LATE_S) return;
+                const ms = frame / fps() * 1000;
+                S.audioModel.windowFor(sfxEvents, ms).forEach(event => {
+                    // Repeated syncs see the same event object. Distinct beats may deliberately coincide.
+                    if (live.has(event)) return;
                     const found = takeOf(event);
                     if (!found) return;
+                    const loop = found.entry.loop === true;
+                    const when = anchor + event.start_ms / 1000;
+                    if (loop ? !(event.end_ms > Math.max(ms, event.start_ms)) : when < ctx.currentTime - LATE_S) return;
                     const level = sfxGain(found);
-                    live.set(eventKey, null);
+                    live.set(event, null);
                     const seen = generation;
                     decode(found.take.file).then(buffer => {
                         if (disposed || seen !== generation || !playing || !buffer) return;
                         const at = anchor + event.start_ms / 1000;
                         const now = ctx.currentTime;
-                        if (at < now - LATE_S) return;
+                        const start = Math.max(at, now);
+                        const end = anchor + event.end_ms / 1000;
+                        if (loop ? start >= end : at < now - LATE_S) return;
                         const node = ctx.createBufferSource();
                         const gain = ctx.createGain();
                         node.buffer = buffer;
@@ -536,8 +540,17 @@
                         node.connect(gain);
                         gain.connect(ctx.destination);
                         node.onended = () => gain.disconnect();
-                        node.start(Math.max(at, now));
-                        live.set(eventKey, { node, gain });
+                        if (loop) {
+                            node.loop = true;
+                            const fade = Math.min(0.06, (end - start) / 2);
+                            gain.gain.setValueAtTime(0, start);
+                            gain.gain.linearRampToValueAtTime(level, start + fade);
+                            gain.gain.setValueAtTime(level, end - fade);
+                            gain.gain.linearRampToValueAtTime(0, end);
+                            node.start(start, (start - at) % buffer.duration);
+                            node.stop(end);
+                        } else node.start(start);
+                        live.set(event, { node, gain });
                     }, () => {
                         // A sound effect that cannot load stays silent in the preview, and its failure is reported once.
                         reportError('sfx|' + found.take.file);
@@ -574,6 +587,7 @@
 
             return {
                 load(nextInfo, events) {
+                    stopSfx();
                     info = nextInfo || {};
                     const all = Array.isArray(events) ? events : [];
                     sfxEvents = all.filter(event => event && event.kind === 'sfx');

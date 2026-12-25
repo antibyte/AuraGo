@@ -1,6 +1,6 @@
-/* Slim rail chrome shared by the Galaxy and Lollipop chat themes. A theme owns placement, while the
-   original controls retain their handlers. galaxy-interface.js and lollipop-interface.js only configure
-   this factory: class prefix, mark, extra glyphs, sprite and text keys. */
+/* Slim rail chrome shared by the Galaxy, Lollipop and Cyberwar chat themes. A theme owns placement, while
+   the original controls retain their handlers. The *-interface.js files only configure this factory:
+   class prefix, mark, extra glyphs, sprite, text keys and where the robot waits. */
 (() => {
     'use strict';
     if (window.AuraGoRailInterface) return;
@@ -175,11 +175,13 @@
                 return { left: rail.right - size - 6, top: rail.top + (rail.height - size) / 2, size };
             }
             const footer = document.querySelector('.app-footer');
-            const floor = footer ? footer.getBoundingClientRect().top : window.innerHeight;
-            const top = rail.bottom + 10;
+            // robotAtFloor: a full-height column, so the robot waits at the foot of the window.
+            const floor = !config.robotAtFloor && footer ? footer.getBoundingClientRect().top : window.innerHeight;
+            const below = rail.bottom + 10;
             // The headroom keeps the robot's 4px idle float off the composer.
-            const size = Math.min(64, Math.floor(floor - 8 - top));
+            const size = Math.min(config.robotAtFloor ? 56 : 64, Math.floor(floor - 8 - below));
             if (size < 44) return { parked: true };
+            const top = config.robotAtFloor ? Math.max(below, floor - 14 - size) : below;
             return { left: Math.max(4, rail.left + (rail.width - size) / 2), top, size };
         }
         // The space the composer takes from the bottom edge, including its margin and safe area.
@@ -234,6 +236,7 @@
             label(byId('moodToggle'), 'mood');
             originalPlaceholder = byId('user-input').placeholder;
             byId('user-input').placeholder = translate(text('placeholder'));
+            byId('user-input').dataset.themePlaceholder = 'true';
             // The shared composer owns toggling, outside click, Escape and focus.
             if (!byId('composer-more-btn').classList.contains('is-open')) panel.classList.add('is-hidden');
             greeting();
@@ -308,6 +311,7 @@
             window.ChatRobotMascot?.setPlacement?.(null);
             byId('chat-content')?.classList.remove(`${p}-welcome-only`);
             byId('user-input').placeholder = originalPlaceholder;
+            delete byId('user-input').dataset.themePlaceholder;
         }
         document.addEventListener('visibilitychange', clock);
         instances.push({theme, mount, unmount});

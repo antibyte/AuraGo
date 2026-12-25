@@ -689,6 +689,7 @@
                 '/js/desktop/apps/cyd-creator-designer.js',
                 // CYD Creator plan 4b inserts geometry, model, render, canvas, interact, palette, inspector-fields, inspector, screens, designer above this line.
                 '/js/desktop/apps/cyd-creator-code.js',
+                '/js/desktop/apps/cyd-creator-simulator.js',
                 '/js/desktop/apps/cyd-creator-dock.js',
                 '/js/desktop/apps/cyd-creator-agent.js',
                 '/js/desktop/apps/cyd-creator-home.js',

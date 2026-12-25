@@ -57,7 +57,7 @@ func TestChatCodeBlocksRenderCompactBrowser(t *testing.T) {
 	browser := rod.New().Context(ctx).ControlURL(controlURL).MustConnect()
 	defer browser.Close()
 
-	for _, theme := range []string{"dark", "black-matrix", "light", "8bit", "cyberwar", "dark-sun", "galaxy", "lollipop", "ocean", "papyrus", "sandstorm", "threedee"} {
+	for _, theme := range []string{"dark", "black-matrix", "light", "8bit", "cyberwar", "dark-sun", "galaxy", "lollipop", "ocean", "papyrus", "retro-crt", "sandstorm", "threedee"} {
 		t.Run(theme, func(t *testing.T) {
 			page := browser.MustPage("about:blank")
 			defer page.Close()

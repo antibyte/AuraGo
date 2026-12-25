@@ -128,8 +128,8 @@ func TestChatThemeOpticsRenderInTheBrowser(t *testing.T) {
 			}, 700));
 		}`, theme).Str()
 
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" {
-			// The Standard theme must stay plain; ThreeDee, Galaxy and Lollipop bring their own scene and still picture.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" {
+			// The Standard theme must stay plain; ThreeDee, Galaxy, Lollipop, Cyberwar and Retro CRT bring their own scene and still picture.
 			if !strings.Contains(report, "no canvas") {
 				t.Errorf("%s: this chat theme must not mount an optics canvas, got %s", theme, report)
 			}
@@ -210,7 +210,7 @@ func opticsZIndexes(report string, contentKey string) (content int, canvas int) 
 }
 
 // TestChatLatticeOpticsKeepsTheLowerHalfCalm measures the real WebGL output of
-// the shared lattice backdrop used by the 8bit and retro-crt chat themes. A
+// the shared lattice backdrop used by the 8bit chat theme. A
 // receding grid must stay above the horizon; when the shader divides by a
 // clamped near-zero depth in the sky half, fract() turns into per-pixel noise
 // that changes on every frame. Neighbouring frames therefore differ strongly

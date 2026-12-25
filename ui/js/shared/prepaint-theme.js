@@ -15,5 +15,11 @@
             var version = new URL(document.currentScript.src).search;
             document.documentElement.style.setProperty('--' + theme + '-poster', 'url("/img/' + theme + '/poster-' + size + '.webp' + version + '")');
         }
+        if (theme === 'retro-crt') {
+            // The tube glows in the chosen color from the first frame. Keep in sync with SETTINGS in crt-panel.js.
+            var phosphor = localStorage.getItem('aurago.crt.phosphor'), effect = localStorage.getItem('aurago.crt.effect');
+            document.documentElement.dataset.crtPhosphor = /^(amber|white)$/.test(phosphor) ? phosphor : 'green';
+            document.documentElement.dataset.crtEffect = /^[02]$/.test(effect) ? effect : '1';
+        }
     } catch (_) { }
 })();

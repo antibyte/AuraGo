@@ -26,6 +26,8 @@ var legacyThreeRuntimeAssets = []runtimeAsset{
 	{embeddedPath: "runtime/three.core.min.js", projectPath: "vendor/three.core.min.js"},
 	{embeddedPath: "runtime/three-0.186.1.module.min.js", projectPath: "vendor/three-0.186.1.module.min.js"},
 	{embeddedPath: "runtime/three-0.186.1.core.min.js", projectPath: "vendor/three-0.186.1.core.min.js"},
+	{embeddedPath: "runtime/three-0.187.0.module.min.js", projectPath: "vendor/three-0.187.0.module.min.js"},
+	{embeddedPath: "runtime/three-0.187.0.core.min.js", projectPath: "vendor/three-0.187.0.core.min.js"},
 }
 
 var legacyPhaserRuntimeAsset = runtimeAsset{embeddedPath: "runtime/phaser-4.2.1.min.js", projectPath: "vendor/phaser-4.2.1.min.js"}
@@ -81,12 +83,12 @@ func bundledRuntimeAssets(dimension string, variant ...string) []runtimeAsset {
 			projectPath:  "vendor/aurago-three-assets-1.js",
 		},
 		runtimeAsset{
-			embeddedPath: "runtime/three-0.187.0.module.min.js",
-			projectPath:  "vendor/three-0.187.0.module.min.js",
+			embeddedPath: "runtime/three-0.188.0.module.min.js",
+			projectPath:  "vendor/three-0.188.0.module.min.js",
 		},
 		runtimeAsset{
-			embeddedPath: "runtime/three-0.187.0.core.min.js",
-			projectPath:  "vendor/three-0.187.0.core.min.js",
+			embeddedPath: "runtime/three-0.188.0.core.min.js",
+			projectPath:  "vendor/three-0.188.0.core.min.js",
 		},
 		runtimeAsset{embeddedPath: "runtime/scene-builder.js", projectPath: "vendor/scene-builder.js"},
 	)
@@ -175,13 +177,13 @@ func AvailableLibraries() []map[string]any {
 		},
 		{
 			"id":      "three",
-			"files":   []string{"vendor/three-0.187.0.module.min.js", "vendor/three-0.187.0.core.min.js", "vendor/aurago-three-assets-1.js", "vendor/aurago-effects-3d-1.js", "vendor/player-ui.js", "vendor/game-flow.js", "vendor/scene-builder.js", "vendor/zzfx.js"},
+			"files":   []string{"vendor/three-0.188.0.module.min.js", "vendor/three-0.188.0.core.min.js", "vendor/aurago-three-assets-1.js", "vendor/aurago-effects-3d-1.js", "vendor/player-ui.js", "vendor/game-flow.js", "vendor/scene-builder.js", "vendor/zzfx.js"},
 			"exports": "Three.js r186 ES module; aurago-three-assets-1.js: THREE, loadAsset, createInstance, playAction, updateInstance, attachToSocket, setPart, disposeInstance, releaseAsset; aurago-effects-3d-1.js: createPresentation, createThreeAdapter; player-ui.js: createPlayerUI; game-flow.js: createGameFlow; zzfx.js: zzfx, playSfx, sfxPresets",
-			"usage":   `import * as THREE from './vendor/three-0.187.0.module.min.js'; import * as A from './vendor/aurago-three-assets-1.js';`,
+			"usage":   `import * as THREE from './vendor/three-0.188.0.module.min.js'; import * as A from './vendor/aurago-three-assets-1.js';`,
 		},
 		{
 			"id":      "voxel",
-			"files":   []string{"vendor/aurago-voxel-1.js", "vendor/voxel-world.js", "vendor/voxel-rules.js", "vendor/voxel-save.js", "vendor/voxel-ui.js", "vendor/three-0.187.0.module.min.js", "vendor/three-0.187.0.core.min.js", "vendor/zzfx.js"},
+			"files":   []string{"vendor/aurago-voxel-1.js", "vendor/voxel-world.js", "vendor/voxel-rules.js", "vendor/voxel-save.js", "vendor/voxel-ui.js", "vendor/three-0.188.0.module.min.js", "vendor/three-0.188.0.core.min.js", "vendor/zzfx.js"},
 			"exports": "aurago-voxel-1.js: startVoxelGame",
 			"usage":   `import { startVoxelGame } from './vendor/aurago-voxel-1.js';`,
 		},
@@ -222,7 +224,7 @@ func resolveLibraryBundle(library string) (string, []runtimeAsset, string, error
 	case "phaser":
 		return key, bundledRuntimeAssets("2d"), `<script src="vendor/phaser-4.3.0.min.js"></script> (for index.html) and import { preloadPack, registerAnimations, createAsset, createInputs } from '../vendor/aurago-game-1.js'; (from src/*.ts) or './vendor/aurago-game-1.js' (from root)`, nil
 	case "three":
-		return key, bundledRuntimeAssets("3d"), `import * as THREE from '../vendor/three-0.187.0.module.min.js'; import * as A from '../vendor/aurago-three-assets-1.js'; (use './vendor/...' from index.html)`, nil
+		return key, bundledRuntimeAssets("3d"), `import * as THREE from '../vendor/three-0.188.0.module.min.js'; import * as A from '../vendor/aurago-three-assets-1.js'; (use './vendor/...' from index.html)`, nil
 	case "voxel":
 		return key, bundledRuntimeAssets("3d", "voxel"), `import { startVoxelGame } from '../vendor/aurago-voxel-1.js';`, nil
 	case "effects-2d":

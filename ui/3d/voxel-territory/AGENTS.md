@@ -11,7 +11,8 @@ contain Vorbis assets and their applicable credits. `pain/` ships 47 male perfor
 in mono Ogg Opus (40 kbit/s VBR) and their credit. Source records and preparation
 live in `assets/voxel-territory/`. For the 24 wounded lines, share the first 16 and keep two
 spoken pleas and two breathless reactions per language. Preserve all five
-cloth impacts and the separate near miss in `foley/`.
+cloth impacts and the body near miss in `foley/`. The seven `strike-*` banks
+and `near-head` each carry five independently shuffled mono excerpts.
 The additional `foley/blast-heavy` and `foley/blast-dry` clips mix CC0
 demolition, outdoor cracks, thunder and stone scatter. Keep metallic ringing out of
 these blasts. Source credits are in `foley/CREDITS.md`.
@@ -43,9 +44,9 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   alternative rule sets and the optional class film), credited in `radio/LICENSE.md`.
   Ship the short and full stereo march as `music/briefing.ogg` and `music/training.ogg`
   with a looping mono `foley/projector.ogg`.
-- Ship 499 clips, including five mono OpenAI Sound gunshots, five collapse
+- Ship 507 audio files, including five mono OpenAI Sound gunshots, five collapse
   mixes (`foley/fall.ogg`, then `fall-2` through `fall-5`), ten ordnance impacts,
-  five weapon reloads, a mortar launch, ten CC0 effects
+  five weapon reloads, a mortar launch, eight contact banks, ten CC0 effects
   and 456 mixes from 455 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,

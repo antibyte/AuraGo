@@ -260,6 +260,7 @@ func (s *agentLoopState) makeDispatchContext(currentLogger *slog.Logger) *Dispat
 		Cfg:                  s.runCfg.Config,
 		Logger:               s.currentLogger,
 		LLMClient:            s.runCfg.LLMClient,
+		toolLLMUsageObserver: s.runCfg.UsageObserver,
 		Vault:                s.runCfg.Vault,
 		Registry:             s.runCfg.Registry,
 		Manifest:             s.runCfg.Manifest,

@@ -369,6 +369,7 @@
 - Voice selection: Storymaker uses Phonon only. Creating without speech sends explicit `silent:true`; omitting a language selects the UI language. The voice panel selects the off-screen narrator and explains automatic catalog-gender/language voices for characters. Applying a new project language clears cast voice overrides for server reselection; a narrator-only change preserves cast voices.
 - Speech: `S.bindAudio(inst)` owns `inst.audioInfo`, `inst.audio` and `inst.refreshAudio()`. It refreshes on project open, on a successful save and on every terminal status of a narrate job, and it ignores an answer for another project. `reloadPlayer` sends `audio_info: {narration}`, and `bindAudio` reloads the player when the narration JSON of a fresh answer differs from the one last sent, because the player loads before any answer exists. The iframe stays without audio or connect access: the parent plays the pieces, decodes a window of 2 s back to 20 s ahead, and reschedules above 120 ms drift. Audio URLs come only from `api.narrationUrl` with values from the parent's own `/narration` answer, never from player-message text. Audition plays a stored piece and never synthesises, so no paid route exists outside the job loop. Generate and the audition run the stored voice, so both wait while the panel shows a voice the story does not hold. A Phonon voice that is not installed is listed only while the draft holds it. The export listener takes `kind === 'render'` only; the voice panel takes `narrate` and shows its own text for `interrupted` and `cancelled`. `err.data` carries the extra fields of an error body (`languages`, `alternatives`, `limit`, `missing`).
 - Music (`S.createMusicPanel`, side tab `music`): generated music starts only from the button that shows the mood and the prompt, because autosave changes the key at every pause in typing and the call is paid. A file or a track starts one job per source without a click. `file` and `track` stay exclusive. `music_issue: "source_missing"` names the source and offers another file. A refused start shows the server's reason under the sentence, a film over `max_duration_seconds` closes Generate, and a file replaced on disk offers Try again, because its source already had its one job. Story-level edits go through `inst.editStory`.
+- Storymaker's catalog library filters animated props and scene ambience. Audition only catalog WAV paths and stop on tab change, play or disposal. Add ambience as the first beat and effects alongside the previous beat. On seek, resume active loops modulo their duration and fade out by `end_ms`.
 - Preview sound (`storymaker-audio.js`): a layer around the narration engine adds one `<audio>` bed through `MediaElementSource`, a WebAudio duck from stored levels (no carve) and SFX from `audio_events`. Bed and SFX take the gains of `computeMixLevels` from the stored speech levels, `music.loudness_i` and the catalog take, so the balance stays close to the export. Without `loudness_i` the bed plays the raw file at the story volume and the music panel says the level is approximate. SFX share the narration's anchor with no lead, and a sound up to 50 ms late still plays at once. An element that loses its `src` also calls `load()`, or it keeps its connection and the file handle. SFX URLs come only from `catalog.byId[ref].takes[take].file`, never from message text.
 - Export refusals: 409 `narration_incomplete` and `music_incomplete` show what is missing and lead to the panel through `inst.showPanel(name)`. `storymaker.export.silent_film` shows only without narration, music and audio events.
 - Silent switch (`data-stm="scene-silent"`, inspector): writes `scene.silent` or removes it, with an immediate save. It is the way past `narration_incomplete` that needs no audio, and the refusal names it.
@@ -1624,7 +1625,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - Validate `npm run test:minigolf` (model, `scripts/test-minigolf-look.mjs`,
   `scripts/test-minigolf-sealife.mjs`, UI, physics, asset, course and audio checks), `npm run test:synth-studio`,
   `node scripts/build-minigolf-audio.mjs --check`, `node scripts/build-minigolf.mjs --check`
-  (6 MiB cap, pinned Three.js 0.187.0 and Rapier 0.21.0), `TestDesktopMinigolf*`,
+  (6 MiB cap, pinned Three.js 0.188.0 and Rapier 0.21.0), `TestDesktopMinigolf*`,
   `TestFrontend_StaticI18nKeysExistInEnglishBundle` and the desktop bundle checks.
 - `TestDesktopMinigolfBrowser` needs `AURAGO_RUN_BROWSER_SMOKE=1`. Functional
   smoke without screenshots uses device scale 0.5 and selects Low through Settings
@@ -2824,13 +2825,18 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (`ui/js/desktop/core/module-loader.js`): core, api, events; then the designer foundation and parts
   above the "plan 4b" marker comment: `geometry`, `model`, `render`, `ui` and `thumbs` (shared helpers:
   `P.ui` for controls and dialogs, `P.thumbs` for device thumbnails), `canvas`, `interact`, `palette`,
-  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `dock`, `agent`, `home`;
+  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `simulator`, `dock`, `agent`, `home`;
   then the plan 5 group below the "plan 5" marker comment: `serial`, `firmware-md5`, `flasher`,
   `monitor`, `devices`, `transfer`; then `newproject`, `toolbar`, `panes` and `cyd-creator-app.js` last.
   Keep both marker comments. The shell finds
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
+- `cyd-creator-simulator.js` owns the Simulator mode, optional code view, selected build, native-pixel
+  pointer mapping, serial tail and session socket. Keep a live run across mode changes. Newer builds
+  must not replace its identity. Revoke the grant on stop, disposal and restart. Keep startup verdicts
+  distinct from build outcomes in the dock, agent, USB and device actions. Test the narrow shell and
+  screen input in `TestDesktopCYDCreatorShellBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
   The start screen has action cards (`.cydc-action-card`, `--agent` variant; Import ZIP `data-cc-import`), a
@@ -3109,7 +3115,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   longer allows. `manager.request()` (`requestPort`) must be the first await of a click (user activation). The
   reset pulses RTS for 100 ms with DTR (IO0/BOOT) released: BOOT held 5 s during the splash erases the Wi-Fi
   credentials.
-- Flasher (`P.flasher.open(inst)`): esptool-js 0.7.1 is imported lazily from
+- Flasher (`P.flasher.open(inst)`): esptool-js 0.8.0 is imported lazily from
   `/js/vendor/esptool-js/esptool-js.min.mjs` (`P.flasher.setLoader` injects a fake). It offers succeeded builds
   with merged.bin for the exact board shared by layout, summary and capabilities (default: the newest).
   Keep the dock's build numbers and show the selected firmware's link status. Recheck the board before
@@ -3207,8 +3213,13 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
   advancing. Share one clock across parts, pause offscreen and resume at the
   displayed pose. Release the clock, observer and object URLs on viewer changes.
   Keep the sheet aspect ratio. Verify with `TestGameMakerWorldAssetBrowser`.
+  The same browser filters audio by localized category and searches stable
+  sound IDs, names and tags. Default `ui-*` selections to the `ui` event.
+  Preserve up to 40 distinct sound bindings in selection snapshots and jobs.
+  Stop preview playback on replacement or close. Verify with
+  `GAMEMAKER_PRESENTATION_BROWSER=1` and `TestPresentationBrowser/studio`.
   `game-maker-studio-models.js` owns one disposable 3D viewer per modal,
-  sharing the pinned local 0.187.0 runtime helper. Cancel pending fetches and
+  sharing the pinned local 0.188.0 runtime helper. Cancel pending fetches and
   release rigs, controls, shadow maps and renderer on replacement/close/dispose.
   Render only on interaction or while an animation is playing and visible.
   Selection uses up to 64 `model_asset_ids`, separate from sprite pack selection.
@@ -4992,7 +5003,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.187.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
+  0.188.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
   the authority; it includes the career, surface, foliage and city modules), and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
@@ -5788,7 +5799,7 @@ buttons and menu popovers remain excluded from those gestures.
   read-only information, a `grid` that fills two number fields, and `extraLabel`
   for a third button; it mounts on the body so
   an app's key handlers never see its keys. Verify `npm run test:writer`.
-  The Apache-2.0 core and local fonts are pinned to 2.44.0 and generated by
+  The Apache-2.0 core and local fonts are pinned to 2.46.0 and generated by
   `scripts/build-writer-vendor.js`. Do not add Pro packages or Quill to Autor.
   Opening a DOCX that a Writer window already shows (Files, the agent's
   `open_in_app`) focuses it and calls `reloadIfChanged()`: the window reloads
@@ -5861,7 +5872,7 @@ buttons and menu popovers remain excluded from those gestures.
   textarea-based Markdown editor, live preview, Markdown toolbar, command
   palette (spotlight), and attachments side panel.
 - `sheets.js` owns Tabellen's Autor-style chrome, document lifecycle and native
-  Univer OSS 1.6.3 instance. `sheets-data.js` owns localized inputs, CSV and
+  Univer OSS 1.7.0 instance. `sheets-data.js` owns localized inputs, CSV and
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
 - `code-studio/*.js` implements Code Studio, a full IDE with file explorer,
@@ -5877,7 +5888,7 @@ buttons and menu popovers remain excluded from those gestures.
   split panes), `shortcuts.js` (keyboard shortcuts, command table,
   window.CodeStudioApp), and `command-palette.js` (separate IIFE).
 - `sysworld*.js` implements System World, the island city desktop app. Module map and contracts:
-  the System World section below. The isolated Three.js 0.187.0 ESM renderer does not replace the
+  the System World section below. The isolated Three.js 0.188.0 ESM renderer does not replace the
   legacy global used by other apps.
 - `looper.js` plus `looper-monitor.js` implement Looper v2. See the Looper
   contract in the Child DOX Index.
@@ -6015,6 +6026,9 @@ registration lives in `internal/desktop/types.go`.
   saves are temporary and never share published save credentials.
 - Existing asset selections, optional framework catalogs and revision history
   remain available. Old plan records may be shown as historical data.
+- For `find_assets`, show the localized library search activity without the
+  brief or candidate list. Keep automatic selection optional in the Assets hint.
+  Verify `TestGameMakerActivityTerminalBrowser`.
 - Visible strings use game_maker.* in all 16 desktop locales. Destructive actions
   use shell dialogs. Missing modules use game_maker.modules_load_failed.
 - Galaxa modules attach to the shared `window.GalaxaCore` (GC) namespace and
@@ -6202,7 +6216,7 @@ registration lives in `internal/desktop/types.go`.
 - Sheets exposes `window.SheetsApp = { render, dispose, instances }`. Each
   window owns its engine/worker, requests, panels, chart canvases, operation
   journal and save queue. Load OfficeSession, data, panels and charts before
-  sheets.js. The local vendor build imports only Apache-2.0 Univer OSS 1.6.3.
+  sheets.js. The local vendor build imports only Apache-2.0 Univer OSS 1.7.0.
 - Load `sheets-images.js` after charts and before `sheets.js`.
   `SheetsImages.create(state)` owns per-window image nodes in the existing charts
   overlay. `aux.images` stores ID, sheet ID/A1 anchor, offsets, dimensions, MIME,
@@ -6324,7 +6338,7 @@ registration lives in `internal/desktop/types.go`.
   path only on a confirmed 404. Transient errors retain it for Retry. Verify
   `TestDesktopFileLoadRecoveryBrowser` alongside the Sheets recovery check.
 - Writer pointer selection must preserve the viewport, including clicks near its
-  edges after toolbar focus. Core 2.44.0 supplies this behavior upstream; keep
+  edges after toolbar focus. Core 2.46.0 supplies this behavior upstream; keep
   keyboard/programmatic reveal and drag edge autoscroll enabled. Retain the
   browser regressions when rebuilding or upgrading the core.
 - Writer opens new, loaded and recovered documents at the first paragraph with
@@ -6345,7 +6359,7 @@ registration lives in `internal/desktop/types.go`.
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
   supported languages.
 - Writer search uses the core's semantic matches and escaped context.
-  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.44.0 declares
+  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.46.0 declares
   `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.
   In `writer-commands.js` send replacements back to front through the public
   `surface.applyAutomationOps` gate in one undo unit. Preserve run formatting
@@ -6548,7 +6562,7 @@ registration lives in `internal/desktop/types.go`.
     modules share `window.SysWorld`.
     The entry imports `/js/vendor/system-world/city.esm.js` only when a window opens.
   - `sysworld-scene.js` is build input, not a classic script: rebuild with `node scripts/build-system-world.js`;
-    `--check` verifies the output. Three.js is pinned to 0.187.0.
+    `--check` verifies the output. Three.js is pinned to 0.188.0.
   - Strings use `sysworld.*` keys; the app name uses `desktop.app_system_world`.
   - Artifact feed: `sysworld.js` polls GET `/api/desktop/system-world/memory-artifacts` every 24 s
     (`delay = 24000`) and waits 90 s after a failure.
@@ -7478,6 +7492,9 @@ Verification (System World):
   registry, real page writes, archive extraction and desktop, tablet and phone
   rendering.
 - `homepage-studio-templates.js` owns the 20 localized page recipes.
+  Use the shared workspace check for example mail links in checks and
+  publication review. Replace the active page's samples as one undo step.
+  Both quick starts must have one H1. Preserve old split block defaults.
   `homepage-studio-gallery.js` renders thumbnails and device previews with
   the shared renderer. Keep the 21 original ImageGen WebPs under
   `ui/img/homepage-studio/templates/`. Embed the selected artwork in ordinary
@@ -7505,13 +7522,15 @@ Verification (System World):
   insert into the picked slot after preview. Keep prompts and gallery URLs out
   of the page. Abort on cancel, policy revocation and disposal.
 - `homepage-studio-drafts.js` owns local draft recovery in IndexedDB (database
-  `aurago.homepage`, store `drafts`, format 1). It writes 1.5 s after a change
-  and prunes drafts older than 30 days. Each editor window keeps its own draft
-  (one key per window, not per page), so saving in one window never deletes
-  another window's draft. At most 20 drafts are stored. Stored data is
-  untrusted: a draft is read through `B.parse(B.serialize(...))` and dropped
-  unless it is valid and differs from the loaded page. A saved page clears
-  only its own window's draft.
+  `aurago.homepage`, store `drafts`, format 1). Each open document owns a
+  separate record with its base file version. Write nonempty imports and
+  new documents immediately, debounce edits for 1.5 s and flush on switch.
+  Prune inactive drafts after 30 days or above 20 records. Validate through
+  `B.parse(B.serialize(...))`. Invalidate offers on any revision change.
+  Adopt only after acceptance, open unknown or changed bases as a new site,
+  and clear only the saved document's record. List unsaved subpages in the
+  picker without adding them to the server inventory. Check the recovery
+  and switch scenarios in `TestHomepageStudioRecoveryBrowser`.
 - Tests. `node scripts/test-homepage-builder.mjs` runs the pure modules (icons,
   snap, style, free layout, page model, renderer) under `node:vm`: grid
   compile, automatic stack, snapping, byte identity of old pages and the round
@@ -7542,7 +7561,10 @@ Verification (System World):
   owns the site cards, the drift enum and the deployment target collection
   (`targets.collect/add/normalize/external`), and the history panel
   (`window.HomepageStudioHistory { create }`) receives their dependencies
-  via a deps object like `NoisemakerLibrary`.
+  via a deps object like `NoisemakerLibrary`. Commit a selection only with
+  matching site details, clear removed sites and ignore superseded design
+  requests. Keep the chosen preview target scoped to its site and provider
+  by target ID. Prefer production when no choice exists.
 - `homepage-studio-annotate.js` (`window.HomepageStudioAnnotate { create,
   hitTest, overlapping, normalizeBox, tabOrder, composeMessage,
   annotationPayload, cropLayout, MAX_MARKS }`) owns annotate mode. It injects
@@ -7622,7 +7644,7 @@ Verification (System World):
   modules; load session and panels before writer.js. Rebuild and check local vendor
   assets with `node scripts/build-writer-vendor.js [--check]`.
 - Build/check Sheets with `node scripts/build-sheets-vendor.js [--check]`.
-  Univer 1.6.3 disposes its delayed formula-progress timer before locale
+  Univer 1.7.0 disposes its delayed formula-progress timer before locale
   teardown upstream. Keep `TestDesktopSheetsDisposePendingFormulaProgressBrowser` on close/remount.
   Both the main engine and worker register AVG as the AVERAGE compatibility
   alias. English formula syntax is independent from localized input/display.
@@ -8884,7 +8906,7 @@ Verification (System World):
   global Fruity menus and a responsive flowing note surface. Markdown stays authoritative
   under Documents/Notes. notes.js owns each window, versioned /api/desktop/notes I/O,
   explicit IndexedDB recovery and the shared OfficeSession close/save lifecycle.
-- notes-editor.js uses local Milkdown/Crepe/Kit 7.25.0 (MIT), public ProseMirror APIs
+- notes-editor.js uses local Milkdown/Crepe/Kit 7.27.0 (MIT), public ProseMirror APIs
   and the existing CodeMirror bundle. Rich editing is default; unsupported syntax and
   notes above 200k characters remain in source mode. notes-frontmatter.js preserves
   unknown fields and line endings while updating tags. No obsolete NotesList or

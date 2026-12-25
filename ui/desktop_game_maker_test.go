@@ -117,7 +117,7 @@ func TestGameMakerStudioTranslationsCoverEveryDesktopLocale(t *testing.T) {
 		"game_maker.terminal_queued", "game_maker.terminal_planning", "game_maker.terminal_building",
 		"game_maker.terminal_validating", "game_maker.terminal_polishing", "game_maker.terminal_cancelling",
 		"game_maker.terminal_files", "game_maker.terminal_assets", "game_maker.terminal_skills",
-		"game_maker.terminal_tool", "game_maker.terminal_waiting",
+		"game_maker.terminal_tool", "game_maker.terminal_waiting", "game_maker.terminal_find_assets",
 		"desktop.app_game_maker_studio",
 		"game_maker.title",
 		"game_maker.new_game",

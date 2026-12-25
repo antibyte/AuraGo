@@ -583,3 +583,46 @@
     .cydc-app .cydc-meter-track { outline: 1px solid CanvasText; }
     .cydc-app .cydc-card-shot, .cydc-app .cydc-np-preview { forced-color-adjust: none; }
 }
+
+/* The simulator owns the work area. The existing editor stays mounted. */
+.cydc-app[data-cc-mode="simulator"] .cydc-workbench { grid-template-columns: minmax(0, 1fr); }
+.cydc-app[data-cc-mode="simulator"] .cydc-right,
+.cydc-app[data-cc-mode="simulator"] .cydc-panebar { display: none; }
+.cydc-app[data-cc-mode="simulator"] .cydc-center { flex-direction: row; }
+.cydc-app[data-cc-mode="simulator"] .cydc-center-code { min-width: 0; flex: 1 1 46%; border-left: 1px solid var(--cc-border); }
+.cydc-app[data-cc-mode="simulator"] .cydc-center > .cydc-banner--lock { position: absolute; top: 0; right: 0; z-index: 1; pointer-events: none; }
+.cydc-app .cydc-sim {
+    flex: 1 1 54%; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+    overflow: auto; gap: var(--cc-s2); padding: var(--cc-s3);
+}
+.cydc-app .cydc-sim-bar, .cydc-app .cydc-sim-info, .cydc-app .cydc-sim-opts {
+    display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-s2); font-size: var(--cc-fs-sm);
+}
+.cydc-app .cydc-sim-bar .cydc-select { flex: 1 1 185px; min-width: 0; width: auto; }
+.cydc-app .cydc-sim-info { color: var(--cc-muted); min-height: 18px; }
+.cydc-app .cydc-sim-verdict { font-weight: 600; }
+.cydc-app .cydc-sim-verdict[data-state="passed"] { color: var(--cc-ok); }
+.cydc-app .cydc-sim-verdict[data-state="crash"] { color: var(--cc-danger); }
+.cydc-app .cydc-sim-live { margin-inline-start: auto; font-family: var(--cc-mono); }
+.cydc-app .cydc-sim-new { color: var(--cc-accent); }
+.cydc-app .cydc-sim-display {
+    container-type: size; display: grid; place-items: center; flex: 1 0 160px; min-width: 0;
+    background: radial-gradient(circle, color-mix(in srgb, var(--cc-muted) 24%, transparent) 1px, transparent 1.2px) center / 16px 16px;
+    box-shadow: inset 0 0 0 1px var(--cc-border); border-radius: var(--cc-radius); overflow: hidden;
+}
+.cydc-app .cydc-sim-display canvas {
+    display: block; width: auto; height: auto; max-width: calc(100cqw - 24px); max-height: calc(100cqh - 24px);
+    border-radius: 4px; background: var(--cc-bg); box-shadow: 0 0 0 6px var(--cc-panel-strong), 0 0 0 7px var(--cc-border-strong), 0 14px 30px color-mix(in srgb, var(--cc-bg) 65%, transparent);
+    touch-action: none; cursor: crosshair; image-rendering: pixelated;
+}
+.cydc-app .cydc-sim-placeholder { text-align: center; padding: var(--cc-s3); color: var(--cc-muted); background: var(--cc-mat-bar); border-radius: var(--cc-radius); }
+.cydc-app .cydc-sim-opts label { display: flex; align-items: center; gap: var(--cc-s1); cursor: pointer; }
+.cydc-app .cydc-sim-opts .cydc-input { max-width: 180px; }
+.cydc-app .cydc-sim-console summary { cursor: pointer; font-size: var(--cc-fs-sm); }
+.cydc-app .cydc-sim-log { user-select: text; max-height: 138px; overflow: auto; font: 12px/1.5 var(--cc-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+@container cydc-app (max-width: 620px) {
+    .cydc-app[data-cc-mode="simulator"] .cydc-center-code, .cydc-app .cydc-sim-opts .cydc-sim-code { display: none; }
+    .cydc-app[data-cc-mode="simulator"].cydc-app .cydc-project .cydc-workbench[data-cc-pane="none"] { grid-template-rows: minmax(0, 1fr); }
+    .cydc-app .cydc-sim { padding: var(--cc-s2); }
+    .cydc-app .cydc-sim-bar .cydc-select { flex-basis: 100%; }
+}

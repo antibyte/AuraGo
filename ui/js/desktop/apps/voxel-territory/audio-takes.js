@@ -6,6 +6,18 @@ export const rocketImpacts = fiveTakes('rocket-impact');
 export const mortarImpacts = fiveTakes('mortar-impact');
 export const mortarLaunch = 'mortar-launch';
 
+// One mono buffer per material. Each half-second slot holds a separate
+// strike, with silent edges so playback never bleeds into the next hit.
+const contacts = ['stone', 'wood', 'metal', 'glass', 'dirt', 'snow', 'water', 'headPass'];
+export const contactBanks = contacts.map(id => id === 'headPass' ? 'near-head' : 'strike-' + id);
+export function contactRotations() {
+    return Object.fromEntries(contacts.map((material, i) => {
+        const path = 'foley/' + contactBanks[i];
+        const takes = Array.from({ length: 5 }, (_, slot) => ({ path, offset: slot * 0.5, duration: 0.48, level: 1 }));
+        return [material, takeRotation(takes)];
+    }));
+}
+
 // Quiet cuts between withdrawal, insertion and action. Reuse the same
 // 48 kHz recording across all phases, including faster veteran reloads.
 export const reloadCuts = {

@@ -26,6 +26,7 @@
     <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/index.html">
     <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/index.html">
     <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/index.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/index.html">
     <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/index.html">
     <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/index.html">
     <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/index.html">
@@ -38,7 +39,7 @@
     <meta property="og:description" content="layerling 的全部功能，逐步說明。圖片取自執行中的程式，並隨每個版本更新。">
     <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
     <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
-    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}}catch(e){}</script>
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
     <style>
 :root {
   color-scheme: light;
@@ -61,6 +62,11 @@
 :root[data-theme="dark"][data-palette="graphite"] {
   --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
   --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 76px; }
@@ -112,7 +118,7 @@ h3 { margin: 26px 0 6px; font-size: 17px; }
 .lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
 p, ul, ol { margin: 0 0 14px; }
 li { margin-bottom: 4px; }
-strong.ui { font-weight: 700; white-space: nowrap; }
+strong.ui { font-weight: 700; }
 kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
 code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
 pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
@@ -132,7 +138,6 @@ aside.tip > :last-child { margin-bottom: 0; }
 :root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
 :root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
 .card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
-.card-title strong.ui { white-space: normal; }
 .card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .card-steps { list-style: none; margin: 0; padding: 0; }
 .tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
@@ -209,7 +214,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 @media (max-width: 560px) { .print-contents { columns: 1; } }
 @media print {
   @page { margin: 16mm 14mm; }
-  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"] {
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
     color-scheme: light;
     --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
     --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
@@ -241,7 +246,7 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
     <header class="bar"><div class="bar-inner">
       <a class="brand" href="/api/desktop/layerling/ui/zh-tw/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">使用者指南</span></span></a>
       <form class="guide-search" id="guide-search" role="search" data-index="/zh-tw/search-index.json" data-nothing="找不到結果。" data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="搜尋指南" aria-label="搜尋指南" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
-      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/index.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/index.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/index.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/index.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/madrich/index.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/index.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/index.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/index.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/index.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
+      <details class="lang-menu"><summary aria-label="語言">繁體中文</summary><ul><li><a href="/api/desktop/layerling/ui/guide/index.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/index.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/index.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/index.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/index.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/index.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/index.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/index.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/index.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/index.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/index.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/index.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/index.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/index.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/index.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/index.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/index.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/index.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/index.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/index.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/index.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/index.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/index.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/index.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/index.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/index.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/index.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/index.html" hreflang="zh-TW" lang="zh-TW" aria-current="true">繁體中文</a></li></ul></details>
       <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">開啟編輯器</a>
     </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>編輯器已在另一個分頁中開啟，請切換到那裡。</p></header>
     <div class="shell">
@@ -251,21 +256,25 @@ footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: va
 <p class="lead">layerling 的全部功能，逐步說明。圖片取自執行中的程式，並隨每個版本更新。</p>
 <p class="faq-link"><a href="/api/desktop/layerling/ui/zh-tw/faq.html"><b>常見問題</b><span>針對大家最常問的問題提供簡短回答，涵蓋儲存、大型模型、圓角、AI 與列印，每個回答都指向完整說明。</span></a></p>
 <p class="print-link in-page"><a href="/api/desktop/layerling/ui/zh-tw/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>列印完整指南</span></a></p>
-<ul class="cards"><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html"><b>快速上手</b><span>五分鐘內從一張空白頁面做出第一個 3D 列印零件，不需帳號，也不必安裝任何東西。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html"><b>檢視與工作平面</b><span>在場景中移動、正對著觀察，以及把新形狀放到任何你喜歡的表面上。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shapes.html"><b>放置與調整形狀</b><span>形狀庫、以數字與控制點設定尺寸、顏色、旋轉、錐度與扭曲。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html"><b>選取與排列</b><span>選取形狀、在物件清單中找到它們、對齊、鏡像、旋轉、平放在某個面上，以及依陣列複製。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html"><b>實體與孔</b><span>簡單的形狀如何變成內孔、槽與凹槽，以及之後如何再次修改群組。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/edges-and-hollowing.html"><b>邊的修整與實體抽殼</b><span>對選定的邊做倒角或圓角，為盒子、杯子與殼體抽出等壁厚的空腔。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html"><b>草圖：從輪廓到實體</b><span>畫出平面輪廓，為角點做圓角或倒角，再將它擠出或旋轉成實體。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html"><b>文字與弧形文字</b><span>以八種字型或自訂字型製作凸起或凹刻的文字，還可以沿圓弧排列，例如硬幣、蓋子或戒指上的文字。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/threads-and-mechanics.html"><b>螺紋、齒輪與其他零件</b><span>能相互配合的螺絲、螺帽與螺紋孔，以及齒輪、彈簧、彎管、燕尾、淚滴孔、沉頭孔與錐形沉頭孔。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html"><b>量測與備註</b><span>捲尺、標尺與角尺，到原點的距離，附著在零件上的備註，以及可供吸附的參考點。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html"><b>為 3D 列印做準備</b><span>選擇自己的印表機、在零件放不下時收到警告，以及正確擺放零件。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html"><b>檔案、儲存與分享</b><span>設計存放在哪裡、如何備份、layerling 能匯入與匯出哪些格式，以及在自己的共用伺服器上可以做什麼。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html"><b>鍵盤快速鍵</b><span>所有按鍵一覽，直接取自程式，因此清單始終正確。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html"><b>用 AI 建模（MCP）</b><span>Antigravity、Claude 或 Codex 等 AI 助手如何在已開啟的編輯器中建立與修改形狀、把形狀群組起來，並為檢視畫面拍照。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html"><b>安裝為應用程式、離線使用與自架</b><span>像一般程式一樣啟動 layerling，即使沒有網路也行，以及在自己電腦上執行它的方法。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html"><b>關於 layerling 的影片</b><span>其他人製作的 layerling 影片。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html"><b>平板與觸控</b><span>用手指或觸控筆操作：選取多個實體、轉動與縮放視圖、長按選單，以及在 iPad 上需要知道的事項。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html"><b>常見問題</b><span>針對大家最常問的問題提供簡短回答，涵蓋儲存、大型模型、圓角、AI 與列印，每個回答都指向完整說明。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html"><b>一覽所有功能</b><span>layerling 的所有工具和選項彙整成一張清單，方便查詢它能做什麼、從哪裡開始。</span></a></li></ul>
+<ul class="cards"><li><a href="/api/desktop/layerling/ui/zh-tw/getting-started.html"><b>快速上手</b><span>五分鐘內從一張空白頁面做出第一個 3D 列印零件，不需帳號，也不必安裝任何東西。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/view-and-workplane.html"><b>檢視與工作平面</b><span>在場景中移動、正對著觀察，以及把新形狀放到任何你喜歡的表面上。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shapes.html"><b>放置與調整形狀</b><span>形狀庫、以數字與控制點設定尺寸、顏色、旋轉、錐度與扭曲。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/select-and-arrange.html"><b>選取與排列</b><span>選取形狀、在物件清單中找到它們、對齊、鏡像、旋轉、平放在某個面上，以及依陣列複製。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html"><b>實體與孔</b><span>簡單的形狀如何變成內孔、槽與凹槽，以及之後如何再次修改群組。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/edges-and-hollowing.html"><b>邊的修整與實體抽殼</b><span>對選定的邊做倒角或圓角，為盒子、杯子與殼體抽出等壁厚的空腔。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/sketches.html"><b>草圖：從輪廓到實體</b><span>畫出平面輪廓，為角點做圓角或倒角，再將它擠出或旋轉成實體。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html"><b>文字與弧形文字</b><span>以八種字型或自訂字型製作凸起或凹刻的文字，還可以沿自繪曲線或圓弧排列，例如硬幣、蓋子或戒指上的文字。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/threads-and-mechanics.html"><b>螺紋、齒輪與其他零件</b><span>能相互配合的螺絲、螺帽與螺紋孔，以及齒輪、彈簧、彎管、燕尾、淚滴孔、沉頭孔與錐形沉頭孔。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/measuring-and-notes.html"><b>量測與備註</b><span>捲尺、標尺與角尺，到原點的距離，附著在零件上的備註，以及可供吸附的參考點。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/printing.html"><b>為 3D 列印做準備</b><span>選擇自己的印表機、在零件放不下時收到警告，以及正確擺放零件。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html"><b>檔案、儲存與分享</b><span>設計存放在哪裡、如何備份、layerling 能匯入與匯出哪些格式，以及在自己的共用伺服器上可以做什麼。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/shortcuts.html"><b>鍵盤快速鍵</b><span>所有按鍵一覽，直接取自程式，因此清單始終正確。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/ai-with-mcp.html"><b>用 AI 建模（MCP）</b><span>Antigravity、Claude 或 Codex 等 AI 助手如何在已開啟的編輯器中建立與修改形狀、把形狀群組起來，並為檢視畫面拍照。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html"><b>安裝為應用程式、離線使用與自架</b><span>像一般程式一樣啟動 layerling，即使沒有網路也行，以及在自己電腦上執行它的方法。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/videos.html"><b>關於 layerling 的影片</b><span>其他人製作的 layerling 影片。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/tablet-and-touch.html"><b>平板與觸控</b><span>用手指或觸控筆操作：選取多個實體、轉動與縮放視圖、長按選單，以及在 iPad 上需要知道的事項。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html"><b>常見問題</b><span>針對大家最常問的問題提供簡短回答，涵蓋儲存、大型模型、圓角、AI 與列印，每個回答都指向完整說明。</span></a></li><li><a href="/api/desktop/layerling/ui/zh-tw/features.html"><b>一覽所有功能</b><span>layerling 的所有工具和選項彙整成一張清單，方便查詢它能做什麼、從哪裡開始。</span></a></li></ul>
       </main>
     </div>
     <footer class="note">本指南隨程式一同完善。如有缺漏或錯誤，請到 <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區告訴我們</a>.</footer>
-    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">捐款給 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.200.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=zh-tw" rel="noopener">捐款給 layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">討論區</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">在 GitHub 上了解更多</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad 是 Autodesk, Inc. 的商標。layerling 是獨立專案，與 Autodesk 無關聯，也未獲其認可或贊助。</p></footer>
     <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="返回編輯器";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="開啟編輯器";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
     <script>
 function guideFold(text        )         {
-  var out = "";
+  var out = "", start = 0;
   for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
     var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
     // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
-    out += letter === "ł" ? "l" : letter;
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
   }
-  return out;
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
 }
 function guideForms(word        , umlauts         )           {
   var forms = [word];
@@ -273,10 +282,10 @@ function guideForms(word        , umlauts         )           {
   if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
   if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
   // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
-  var spellings = ["color colour", "gray grey", "center centre", "centered centred", "centering centring", "meter metre", "neighbor neighbour", "license licence", "labeled labelled", "modeled modelled", "modeling modelling", "canceled cancelled", "beveled bevelled", "mold mould", "fiber fibre", "miter mitre"];
-  for (var s = 0; s < spellings.length; s++) {
-    var pair = spellings[s].split(" ");
-    for (var side = 0; side < 2; side++) if (word.indexOf(pair[side]) >= 0) forms.push(word.split(pair[side]).join(pair[1 - side]));
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
   }
   return forms;
 }

@@ -418,7 +418,7 @@ OTA updates and the ZIP export and import.
   The container is created from the verified image ID, which is part of the fingerprint (a new pull recreates it).
   `initCYDCreator` sets `TrustFile` (`cydBuilderTrustFile`); empty keeps the record in memory only (tests).
 - Publishing: `.github/workflows/cyd-builder.yml` builds each architecture natively and smoke-tests it offline
-  (amd64 all profiles, arm64 one). The amd64 job then compiles ten builds of the nine golden cases (`all_widgets` on
+  (amd64 all profiles, arm64 classic CYD and 8048S043). Run `TestCYDSimulationLive` against those same builds. The amd64 job then compiles ten builds of the nine golden cases (`all_widgets` on
   two boards, `all_widgets_portrait` and the seven `theme_*` cases) strictly with `TestGenerateCompilesInBuilder`
   (4 CPUs, volumes `cyd-ci-work` and `cyd-ci-cache`). The path filters include `generate*.go` and
   `testdata/golden/**`, and the build job's checkout keeps no credentials (`persist-credentials: false`; the publish
@@ -433,7 +433,7 @@ OTA updates and the ZIP export and import.
 
 - One SQLite database (`sqlite.cyd_creator_path`, default `./data/cyd_creator.db`, listed in
   `config.SQLiteDatabasePaths`; `dbutil.Open`: WAL, foreign keys, busy timeout) with the overview schema: nine `cc_*`
-  tables, `cc_meta.schema_version` 2 and seven indexes, one of them `UNIQUE cc_devices_token(token_hash)` (device
+  tables, `cc_meta.schema_version` 3 and seven indexes, one of them `UNIQUE cc_devices_token(token_hash)` (device
   fixtures need distinct non-empty hashes); `cc_projects.publish_receipt` (plan 3, added before v1 was released) is the
   receipt id of the last committed directory swap; `cc_jobs.error_reason` (plan 4a review, also added to the unreleased
   v1) keeps a failed job's `details.reason`; `cc_messages.code` and `vars` (plan 4a review, also in the unreleased v1)
@@ -442,6 +442,16 @@ OTA updates and the ZIP export and import.
   newer than the code refuses the start. Times are fixed-width RFC 3339 UTC (`timeLayout`), so SQL order is
   chronological. Version 2 adds the private per-device `rollback_build_id`. The migration retains existing targets
   and seeds the fallback only for pending USB-provisioned devices. Active v1 devices start with no recorded fallback.
+- Version 3 stores the startup check in `cc_builds.simulation` (JSON null for old builds). Keep the initial
+  queued result in the success transaction and bind a review to the staged tree in the private
+  `cc_jobs.review_fingerprint`. Protect pending and agent builds during retention and resume
+  queued/running checks separately from compilation. `simulation.go` owns the FIFO worker, CAS updates,
+  the single interactive slot and image verification. `simulation_result.go` requires matching identity,
+  a complete observation and two identical panic traces decoded to editable app code before repair.
+  Keep simulator UART output out of storage and prompts. Only a passing retest clears a confirmed failure.
+  Pending checks block USB and OTA. Require exact-build consent for USB after a confirmed crash and block
+  OTA selection, offers and downloads. Preserve a failed job's draft until a repaired build passes.
+  Verify with `go test ./internal/cydcreator/...` including migration, agent repair and device cases.
 - Startup (`NewService`): one transaction (`recoverStore`) turns queued/running builds into `interrupted`
   (`CYD_BUILD_INTERRUPTED`, a `build_status` event each) and queued/running jobs into `interrupted` and releases
   locks of jobs that are no longer active (only `awaiting_confirmation` stays). Then,

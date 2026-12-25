@@ -1,8 +1,8 @@
 # Storymaker
 
-The built-in library contains three 3D Desktop pets (Hoodie, Professor and Punk), thirteen day/night environments (twelve textured bitmaps plus the drawn board) and eighty props. PixiJS renders textured bitmap artwork with separate background depth layers; GSAP evaluates animation at the requested video frame. Existing projects automatically use the new artwork with their existing asset IDs, timing and movement names. Images and both runtime libraries ship locally; preview and export need no image-generation provider or CDN.
+The built-in library contains three 3D Desktop pets (Hoodie, Professor and Punk), thirteen day/night environments (twelve textured bitmaps plus the drawn board) and 180 props. The library includes 100 animated illustrations, 91 sound effects and 20 ambience loops. PixiJS renders textured bitmap artwork with separate background depth layers; GSAP evaluates animation at the requested video frame. Existing projects automatically use the new artwork with their existing asset IDs, timing and movement names. Images and both runtime libraries ship locally; preview and export need no image-generation provider or CDN.
 
-The renderer prefers WebGL and falls back to Pixi's Canvas renderer. Characters combine a thirteen-bone rig with facial, hand and seated replacement drawings. Source images, prompts, production steps and validation limits are documented in `assets/storymaker/ASSET-CONTRACT.md`.
+The player draws layered artwork in Pixi. The 3D characters need WebGL2. Source images, prompts, production steps and validation limits are documented in `assets/storymaker/ASSET-CONTRACT.md`.
 
 Storymaker is the Virtual Desktop app for short explainer videos. You stage scenes with illustrated people, props and
 environments from a built-in catalog, write the narration, pick a voice and music, watch a live preview and export an MP4 with
@@ -262,7 +262,27 @@ Credit: the ideas come from the MIT-licensed stickman-skill (`skills/stickman` i
 
 ## Sound
 
-The export mixes narration, music and sound effects in AuraGo itself and writes AAC 192k, about -16 LUFS at -1 dBTP at most. A film with only sound effects ends quieter, near -22 LUFS, because its peaks limit the gain. The music ducks under speech. An `sfx` beat plays a sound from the catalog (`sfx.whoosh`, `sfx.pop`, `sfx.click`, `sfx.ding`, `sfx.success`, `sfx.error`, `sfx.typing`) on its landing, and `style.auto_sfx` adds a pop to each show with entry `pop`.
+### Animated props and scene sounds
+
+In a catalog project, open **Library → Props** and select the animated filter. Choose an object such as the rocket, owl or campfire. Its moving parts play automatically when you start the preview. Add a `show` beat for a timed entrance or a `move` beat with the prop instance as `target` to move the whole object.
+
+Open **Library → Sounds**. Use Play to audition a sound and + to add it. Filter for ambience loops to find rain, waves, forest, city or machinery. A loop added here starts at the beginning of the selected scene. Effects follow the previous beat. Remove a sound in the scene inspector.
+
+For example, these beats bring in a storm cloud above light rain, with thunder on the cloud's arrival.
+
+```json
+[
+  {"do":"sfx","sound":"sfx.rain-light"},
+  {"do":"show","item":"prop.storm","id":"cloud","at":"center","entry":"pop","scale":1.3},
+  {"do":"sfx","sound":"sfx.thunder","with":"prev"}
+]
+```
+
+A loop ends at the scene cut. To play a shorter passage, set its beat's `duration` in seconds. Use `"with":"prev"` on the next beat to overlap it. Manual sound effects work with automatic effects turned off. The agent can find moving objects and loops through the catalog and read worked examples in the animation reference.
+
+### Export mix
+
+The export mixes narration, music and sound effects in AuraGo itself and writes AAC 192k, about -16 LUFS at -1 dBTP at most. A film with only sound effects ends quieter, near -22 LUFS, because its peaks limit the gain. The music ducks under speech. An `sfx` beat plays a sound from the catalog (for example `sfx.whoosh`, `sfx.pop`, `sfx.click`, `sfx.ding`, `sfx.success`, `sfx.error`, `sfx.typing`) on its landing, and `style.auto_sfx` adds a pop to each show with entry `pop`.
 
 An export is refused while narration audio or the music file is missing. The export panel says what is missing and opens the panel that fixes it. A scene marked as silent on the Scene tab exports without its narration and keeps the text, while a `say` with its own text still needs audio. A film without narration, music and sound effects exports with a silent track, and the panel says so before you start.
 

@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { writeContract } from './layerling/contract.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const commit = 'd37e1f7d79f743dd79f1a7727d40b974fd41b9fa';
+const commit = '5a57d95586713fd0e17c9b8b2cc8525453d95a8d';
 const source = path.join(root, 'disposable/_layerling/layerling-' + commit);
 const output = path.join(root, 'ui/js/vendor/layerling');
 const base = '/api/desktop/layerling/ui';
@@ -26,8 +26,8 @@ if (process.argv.includes('--check')) {
 }
 if(process.version !== 'v24.21.0') throw new Error('Use pinned Node 24.21.0 for the vendor build');
 if (!fs.existsSync(source)) throw new Error('Extract the pinned upstream archive into '+source+'; see scripts/layerling/README.md');
-const archive = path.join(root,'disposable/_layerling/upstream-1.200.0.zip');
-if(hash(fs.readFileSync(archive)) !== 'cd0b5cfab9fde96b367b3ca480127c8a6beddde56317c4f4539fa0cf9522602b') throw new Error('Upstream archive checksum mismatch');
+const archive = path.join(root,'disposable/_layerling/upstream-1.214.0.zip');
+if(hash(fs.readFileSync(archive)) !== 'ac415cc30e7101f50f51e3ed7ffa550ea4986967bf52e1895b6e5f9349fd7c55') throw new Error('Upstream archive checksum mismatch');
 const { unzipSync, zipSync } = createRequire(path.join(source,'package.json'))('fflate');
 const reset = ['apps/web/next.config.ts','apps/web/src/components/LayerlingEditor.tsx','apps/web/src/app/layout.tsx','apps/web/src/components/AppFooter.tsx','apps/web/src/lib/guideLinks.ts','apps/web/src/lib/guideHelp.ts','apps/web/src/components/WelcomeGuide.tsx','scripts/build-guide.mjs','scripts/verify-static-worker-assets.mjs','tests/unit/cadModifierRuntime.test.ts','tests/unit/appTheme.test.ts'];
 const originals = unzipSync(fs.readFileSync(archive), {filter:entry=>reset.some(name=>entry.name==='layerling-'+commit+'/'+name)});
@@ -141,7 +141,7 @@ fs.cpSync(path.join(source,'apps/web/.next-export'),output,{recursive:true});
 // Upstream's optional PHP storage endpoint and public-site sitemap are not browser resources.
 for(const name of ['store.php','sitemap.xml']) fs.rmSync(path.join(output,name),{force:true});
 fs.copyFileSync(path.join(source,'LICENSE'),path.join(output,'LICENSE.txt'));
-const manifest = {version:'1.200.0',commit,base,node:'24.21.0',inputs:Object.fromEntries(inputs.map(name=>[name,hash(inputBytes(name))])),files:{}};
+const manifest = {version:'1.214.0',commit,base,node:'24.21.0',inputs:Object.fromEntries(inputs.map(name=>[name,hash(inputBytes(name))])),files:{}};
 await writeContract(source,path.join(root,'internal/layerling'));
 const corresponding = {};
 function sourceFiles(dir) {
@@ -169,7 +169,14 @@ The original fonts and both SIL OFL-1.1 notices are in fonts/.
 The aurago/scripts directory contains the reproducible patch generator and its guide.
 `);
 for(const name of inputs) corresponding['aurago/'+name]=[inputBytes(name),{mtime:new Date('1980-01-01T00:00:00Z')}];
-fs.writeFileSync(path.join(output,'source.zip'),zipSync(corresponding,{level:6,mtime:new Date('1980-01-01T00:00:00Z')}));
+// The original guide images alone approach GitHub's per-file limit. Keep the
+// complete ZIP byte stream in two verified files and serve a single download.
+const archiveBytes = zipSync(corresponding,{level:6,mtime:new Date('1980-01-01T00:00:00Z')});
+const split = Math.ceil(archiveBytes.byteLength / 2);
+if (split >= 100 * 1024 * 1024) throw new Error('Layerling source part exceeds the per-file limit');
+manifest.sourceZip = { bytes: archiveBytes.byteLength, sha256: hash(archiveBytes) };
+fs.writeFileSync(path.join(output,'source-1.bin'),archiveBytes.subarray(0,split));
+fs.writeFileSync(path.join(output,'source-2.bin'),archiveBytes.subarray(split));
 for(const file of files(output)) if(!file.endsWith('vendor.json')) manifest.files[path.relative(output,file).replaceAll('\\','/')] = hash(fs.readFileSync(file));
 fs.writeFileSync(path.join(output,'vendor.json'),JSON.stringify(manifest,null,2)+'\n');
 console.log('Layerling static vendor build complete');

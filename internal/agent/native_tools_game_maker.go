@@ -82,11 +82,17 @@ func appendGameMakerToolSchemas(tools []openai.Tool, ff ToolFeatureFlags) []open
 
 func GameMakerPhaseToolSchemas(stage, dimension string, variant ...string) []openai.Tool {
 	out := appendGameMakerToolSchemas(nil, ToolFeatureFlags{GameMakerEnabled: true})
+	// Only the Studio runner binds a finder to the current job and model.
+	out = append(out, tool("find_assets", "Ask a separate agent to search the local game library and rank matching artwork, effects and sounds. Returns exact pack and asset or assembly IDs without importing anything.", schema(map[string]any{
+		"query": prop("string", "Describe the game, perspective, style and needed assets in any language (1–1000 characters)."),
+	}, "query")))
 	for _, t := range out {
 		params := t.Function.Parameters.(map[string]interface{})
 		props := params["properties"].(map[string]interface{})
 		delete(props, "job_id")
-		params["required"] = []string{"operation"}
+		if _, ok := props["operation"]; ok {
+			params["required"] = []string{"operation"}
+		}
 		normalizeProviderFragileObjectSchemas(params)
 		injectAdditionalPropertiesRec(params)
 	}
