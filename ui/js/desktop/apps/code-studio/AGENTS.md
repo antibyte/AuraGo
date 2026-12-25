@@ -323,9 +323,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   and nothing connects while `containerIsAway()`. A container that must be replaced asks once with "Not now" in focus; a failure
   stays as a banner with its reason and another try. Tests use a fixture and never a real Docker engine. Verify
   `TestCodeStudioContainerStartBrowser` and `container-start.test.cjs`.
-- The status bar shows `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff` when `network` is `none`,
-  and `codeStudio.idleUntil` once a running container has `last_activity`, `auto_stop_minutes` above zero and no active terminal
-  sessions. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
+- The status bar shows `codeStudio.readOnly` when the desktop is read-only and `codeStudio.networkOff` when `network` is `none`.
+  It names no time at which the container goes to sleep: an open terminal or language server keeps it awake. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
   only, never in the status bar.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific
   API. Launch errors use the existing status and error surface.
@@ -445,7 +444,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   length, at, indexOf }` for a list that never has all rows at once. A new element costs about 0.15 ms of style work on the whole
   desktop, so long lists use their elements again: `reuse` for rows that are all built alike (scrolling only changes their texts),
   `kind` for rows of different build (a row that leaves becomes the one of the same kind that comes in its place, as with every
-  key in a filter). Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
+  key in a filter). `inFlow` is how many rows a list may have before it leaves out what nobody sees: small for rows that change often.
+  Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and a late answer is dropped. Results belong
   to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
   writes a closed file only while it is as it was read, and offers Undo.

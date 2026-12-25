@@ -24,10 +24,10 @@
    Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestRunners = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS) => {
     'use strict';
 
     const { shellQuote } = RUNS;
@@ -231,16 +231,20 @@
         return own || { name: '', tool, before: '', prefix: '', words: [{ raw: tool, text: tool }], usesPackages: false };
     }
 
-    // Whether other tests would run too, because the tool only knows names. pattern is for the name with all groups before it;
-    // Node takes it for the name alone as well.
-    function askedByName(tool, tests, known, pattern) {
+    // Whether other tests would run too, because the tool only knows names. chosen: the parts of each name with all groups before
+    // it, see nameParts(). Node takes a pattern for the name alone as well, jest does not mind capitals.
+    function askedByName(tool, tests, known, chosen) {
+        const fold = name => (tool === 'jest' ? name.toLowerCase() : name);
+        const whole = new Set(chosen.filter(parts => parts.length === 1).map(([name]) => fold(name)));
+        const tables = chosen.filter(parts => parts.length > 1).map(parts => parts.map(fold));
+        const isMeant = name => whole.has(fold(name)) || tables.some(parts => EVENTS.fitsParts(parts, fold(name)));
         const mine = new Set(tests.map(keyOf));
         const around = new Set(tests.flatMap(keysAbove));
         const others = known.filter(test => {
             const key = keyOf(test);
             return (!mine.has(key) || test.n > 1) && !around.has(key) && !keysAbove(test).some(one => mine.has(one));
         });
-        const runs = test => pattern.test([...test.path, test.name].join(' ')) || tool === 'node' && pattern.test(test.name);
+        const runs = test => isMeant([...test.path, test.name].join(' ')) || tool === 'node' && isMeant(test.name);
         return others.some(runs) || tests.some(test => test.n > 1) ? 'name' : 'exact';
     }
 
@@ -295,28 +299,31 @@
         }
         const between = tool === 'vitest' ? '(?: > | )' : ' ';
         const asked = [];
-        const patternOf = test => {
+        // The names around a test and its own, how a pattern names it, and the same in parts for askedByName().
+        const namesOf = test => {
             // A test inside of another one runs only with all of it.
             const isPart = Number.isInteger(test.groups) && test.groups < test.path.length;
             if (isPart) asked.push('around');
             const names = isPart ? test.path.slice(0, test.groups + 1) : [...test.path, test.name];
-            const last = names.length - 1;
-            const text = names.map((name, at) => (test.template && at === last && !isPart ? templateJS(name) : escapeJS(name))).join(between);
-            return test.group && tool !== 'node' ? `${text}${between}[^]*` : text;
+            const last = names[names.length - 1];
+            const isTable = test.template && !isPart;
+            const isAll = test.group && tool !== 'node';
+            const text = [...names.slice(0, -1).map(escapeJS), isTable ? templateJS(last) : escapeJS(last)].join(between);
+            const parts = isTable ? EVENTS.nameParts(last) : [last];
+            parts[0] = [...names.slice(0, -1), parts[0]].join(' ');
+            if (isAll) parts.push(parts.pop() + ' ', '');
+            return { pattern: isAll ? `${text}${between}[^]*` : text, parts };
         };
-        const byFile = [...groupBy(tests, test => test.file)].map(([file, some]) => {
-            const names = [...new Set(some.map(patternOf))];
-            return { file, some, names: `^(?:${names.join('|')})$` };
-        });
-        const flags = tool === 'jest' ? 'i' : '';
+        const patternOf = some => `^(?:${[...new Set(some.map(({ pattern }) => pattern))].join('|')})$`;
+        const byFile = [...groupBy(tests, test => test.file)].map(([file, some]) => ({ file, some, names: some.map(namesOf) }));
         const knownIn = groupBy(known, test => test.file);
-        const check = (some, names, list) => askedByName(tool, some, list.flatMap(file => knownIn.get(file) || []), new RegExp(names, flags));
+        const check = (some, names, list) => askedByName(tool, some, list.flatMap(file => knownIn.get(file) || []), names.map(({ parts }) => parts));
         // One start for all files is enough when no name of one file means something in another one.
-        const together = `^(?:${[...new Set(tests.map(patternOf))].join('|')})$`;
+        const together = byFile.flatMap(({ names }) => names);
         const all = byFile.map(({ file }) => file);
-        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, together)], asked: worst([...asked, alike(all)]) };
+        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, patternOf(together))], asked: worst([...asked, alike(all)]) };
         byFile.forEach(({ file, some, names }) => asked.push(check(some, names, [file]), alike([file])));
-        return { before, commands: byFile.map(({ file, names }) => make([file], names)), asked: worst(asked) };
+        return { before, commands: byFile.map(({ file, names }) => make([file], patternOf(names))), asked: worst(asked) };
     }
 
     /* ---- Python ---- */
@@ -414,7 +421,7 @@
         return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '' });
+    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '', tool: id === 'pytest' ? 'python3' : RUNNERS[id].tool });
 
     function planOf(runner, project, scope) {
         const make = COMMANDS[runner.id];

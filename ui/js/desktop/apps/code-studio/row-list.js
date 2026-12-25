@@ -19,6 +19,8 @@
     //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
     //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
     //                                     it is scrolled and only their texts change: a new element is slow in the desktop
+    //     inFlow: 60                      from so many rows on only those near the window exist, instead of ROWS_IN_FLOW. For
+    //                                     rows of many parts, with reuse
     //   })
     //   list.set(items)   items: { key, ... }     list.focus(index)     list.reveal(key)     list.refresh()     list.active     list.selection(item)
     //   list.set(items, { keep: true })   the row at the top edge stays where it is, whatever came or went above it
@@ -90,7 +92,7 @@
                 return { key: item.key, item, index, outside };
             };
             const between = (from, to) => Array.from({ length: to - from }, (_, step) => entry(from + step));
-            const windowed = source.length > ROWS_IN_FLOW;
+            const windowed = source.length > (options.inFlow || ROWS_IN_FLOW);
             host.classList.toggle('is-windowed', windowed);
             if (!windowed) {
                 host.style.height = host.style.paddingTop = '';

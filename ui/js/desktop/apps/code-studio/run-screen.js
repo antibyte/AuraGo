@@ -12,6 +12,8 @@
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
     //   showMissingInRun(run, what)  the same offer below the output of a run that has failed; what as for showMissing()
+    //   setRunPlace(kind, place)     runs of this kind are shown elsewhere and have no row: { has(run), show(run, { focus }),
+    //                                isQuiet(run) }. A quiet one was not asked for by hand, so nothing is said about it
     // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
     // beginning. The screens of runs that were started here stay connected, the others while they are shown.
 
@@ -39,7 +41,26 @@
     // ('replaced'), or it is being forgotten at this moment ('forgotten').
     function runsAside() { return state.runsAside || (state.runsAside = new Map()); }
 
+    const runPlaces = new Map();
+
+    function setRunPlace(kind, place) { runPlaces.set(kind, place); }
+
+    function runPlaceOf(run) {
+        const place = run ? runPlaces.get(run.kind) : null;
+        return place && place.has(run) ? place : null;
+    }
+
+    function runIsQuiet(run) {
+        const place = runPlaceOf(run);
+        return !!place && place.isQuiet(run);
+    }
+
     function showRun(id, { focus = false } = {}) {
+        const place = runPlaceOf(findRun(id));
+        if (place) {
+            place.show(findRun(id), { focus });
+            return;
+        }
         if (runsAside().get(id) === 'user') {
             runsAside().delete(id);
             syncRunRows();
@@ -100,7 +121,7 @@
             const run = findRun(id);
             if (!run || (why === 'user' && !RUNS.isActive(run) && ['failed', 'lost'].includes(viewOfRun(run).state))) aside.delete(id);
         });
-        const shown = runs.filter(run => !aside.has(run.id));
+        const shown = runs.filter(run => !aside.has(run.id) && !runPlaceOf(run));
         runScreens().filter(screen => screen.run && !shown.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
         const screens = shown.slice().reverse().map(run => Object.assign(runScreenOf(run.id) || newRunScreen(run), { run }));
         numberRunScreens();
@@ -470,7 +491,7 @@
     function returnToRun() {
         if (state.runReturned === state.workspaceVisit) return;
         state.runReturned = state.workspaceVisit;
-        const run = activeRuns().find(other => !runsAside().has(other.id));
+        const run = activeRuns().find(other => !runsAside().has(other.id) && !runPlaceOf(other));
         const screen = run && runScreenOf(run.id);
         if (screen && !activeTerminalItem() && !state.runStarting) chooseTerminalItem(screen.id);
     }

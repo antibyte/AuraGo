@@ -61,7 +61,7 @@ func TestCodeStudioLastWorkspaceCountsBrowser(t *testing.T) {
 	files := lab.hold("GET", "files")
 	lab.do(`ks.command(0,'switchWorkspace','ws-1')`)
 	lab.arrived(files)
-	lab.is("the other workspace opens", `ks.windows()[0].workspaceId==='ws-1'&&!ks.windows()[0].booted`)
+	lab.until("the other workspace opens", `ks.windows()[0].workspaceId==='ws-1'&&!ks.windows()[0].booted`)
 	lab.do(`ks.command(0,'switchWorkspace','local')`)
 	lab.until("the container, although the other one was not open yet", `ks.windows()[0].workspaceId==='local'&&ks.windows()[0].booted`)
 	files.letGo()

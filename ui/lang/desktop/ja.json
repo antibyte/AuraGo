@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "識別情報を保存",
   "codeStudio.readOnly": "読み取り専用",
   "codeStudio.networkOff": "ネットワークなし",
-  "codeStudio.idleUntil": "{{time}} まで待機",
   "codeStudio.committed": "コミット完了",
   "codeStudio.containerFailed": "コンテナーエラー",
   "codeStudio.containerRunning": "コンテナー実行中",

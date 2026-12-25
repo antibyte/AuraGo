@@ -25,14 +25,54 @@
 
     /* ---- What a message says ---- */
 
-    const VALUE = '("(?:[^"\\\\]|\\\\.)*"|`[^`]*`|[^]+?)';
     const GOT = '(?:got|actual|received|have)';
     const WANT = '(?:want|wanted|expected)';
+    const wordOf = (text, before) => new RegExp(`${before}${text}(?:\\s*[:=])?\\s+`, 'gi');
+    // The words in front of the two values, and whether there has to be a comma between them.
     const SENTENCES = [
-        [new RegExp(`\\b${GOT}\\s*[:=]?\\s+${VALUE}[,;.]?\\s+(?:but\\s+)?${WANT}\\s*[:=]?\\s+([^]+)$`, 'i'), 1, 2],
-        [new RegExp(`\\b${WANT}\\s*[:=]?\\s+${VALUE}[,;.]?\\s+(?:but\\s+)?${GOT}\\s*[:=]?\\s+([^]+)$`, 'i'), 2, 1],
-        [new RegExp(`\\s=\\s+${VALUE}[,;]\\s+${WANT}\\s*[:=]?\\s+([^]+)$`, 'i'), 1, 2]
+        { first: wordOf(GOT, '\\b'), second: wordOf(WANT, '\\s') },
+        { first: wordOf(WANT, '\\b'), second: wordOf(GOT, '\\s'), isTurned: true },
+        { first: /\s=\s+/g, second: wordOf(WANT, '\\s'), needsComma: true }
     ];
+    const QUOTED = /"(?:[^"\\]|\\.)*"|`[^`]*`/y;
+
+    // Where a value ends that has the next word behind it: before the spaces, "but" and one comma. -1 without the comma it needs.
+    function endOfValue(text, from, next, needsComma) {
+        const back = at => { while (at > from && /\s/.test(text[at - 1])) at -= 1; return at; };
+        let to = back(next);
+        if (to - 4 > from && /^\sbut$/i.test(text.slice(to - 4, to))) to = back(to - 3);
+        const hasComma = to - 1 > from && (needsComma ? ',;' : ',;.').includes(text[to - 1]);
+        return hasComma ? to - 1 : needsComma ? -1 : to;
+    }
+
+    // "got 2, want 3" as ['2', '3'], null when it is no such sentence. The first word that fits decides: what stands behind a
+    // later one stands behind the first one too. So every sign is looked at once, however often a test repeats a word.
+    function valuesIn(message, { first, second, needsComma }) {
+        first.lastIndex = 0;
+        if (!first.exec(message)) return null;
+        const from = first.lastIndex;
+        const nextFrom = at => {
+            second.lastIndex = at;
+            const next = second.exec(message);
+            return next && second.lastIndex < message.length ? { at: next.index, to: endOfValue(message, from, next.index, needsComma), rest: second.lastIndex } : null;
+        };
+        const found = ({ to, rest }) => {
+            let [value, last] = [message.slice(from, to).trim(), message.slice(rest).trim()];
+            // "got status 201, want 200 (the body)": a number has its name in front of it and an explanation behind it.
+            const plain = /^(-?\d[^\s()]*)\s+\([^]*\)$/.exec(last);
+            if (plain) last = plain[1];
+            const named = /^-?\d\S*$/.test(last) && /^[A-Za-z][\w-]*\s+(-?\d\S*)$/.exec(value);
+            if (named) value = named[1];
+            return [value, last];
+        };
+        // The words can stand inside of a value in quotes.
+        QUOTED.lastIndex = from;
+        const quoted = QUOTED.test(message) ? QUOTED.lastIndex : 0;
+        const behind = quoted ? nextFrom(quoted) : null;
+        if (behind && behind.to === quoted) return found(behind);
+        for (let next = nextFrom(from + 1); next; next = nextFrom(next.at + 1)) if (next.to > from) return found(next);
+        return null;
+    }
 
     // Texts over several lines are compared line by line, not as one quoted line.
     function values(expected, actual) {
@@ -42,13 +82,20 @@
         return areTexts ? { expected: quoted[0], actual: quoted[1] } : { expected, actual };
     }
 
+    const LEGEND = ['-', '\\+'].map(sign => new RegExp(`${sign}[ \\t]*(${WANT}|${GOT})\\b`, 'i'));
+
     // cmp.Diff has both sides in one text. Which one is which is only known when the message says so.
     function diffIn(message) {
-        const legend = new RegExp(`-\\s*(${WANT}|${GOT})\\b[^\\n]*?\\+\\s*(${WANT}|${GOT})\\b[^\\n]*\\n([^]+)$`, 'i').exec(message);
-        if (!legend) return null;
-        const isWantFirst = new RegExp(`^${WANT}$`, 'i').test(legend[1]);
-        if (isWantFirst === new RegExp(`^${WANT}$`, 'i').test(legend[2])) return null;
-        const lines = legend[3].replace(/\u00a0/g, ' ').replace(/\n+$/, '').split('\n');
+        const all = message.replace(/\u00a0/g, ' ').split('\n');
+        while (all.length && !all[all.length - 1]) all.pop();
+        let isWantFirst = false;
+        const legend = all.findIndex(line => {
+            const minus = LEGEND[0].exec(line);
+            const plus = minus && LEGEND[1].exec(line.slice(minus.index));
+            isWantFirst = !!minus && /^[we]/i.test(minus[1]);
+            return !!plus && isWantFirst !== /^[we]/i.test(plus[1]);
+        });
+        const lines = legend < 0 ? [] : all.slice(legend + 1);
         if (!lines.some(line => /^[-+] /.test(line))) return null;
         const side = sign => lines.filter(line => line[0] !== sign).map(line => line.slice(2)).join('\n');
         const [first, second] = [side('+'), side('-')];
@@ -58,11 +105,17 @@
     function comparedIn(message) {
         const diff = diffIn(message);
         if (diff) return diff;
-        for (const [sentence, actual, expected] of SENTENCES) {
-            const found = sentence.exec(message);
-            if (found) return values(found[expected].trim(), found[actual].trim());
+        for (const sentence of SENTENCES) {
+            const found = valuesIn(message, sentence);
+            if (found) return sentence.isTurned ? values(found[0], found[1]) : values(found[1], found[0]);
         }
         return null;
+    }
+
+    // What stands before and behind the first sign, null behind it when there is none.
+    function splitAt(text, sign) {
+        const at = text === null ? -1 : text.indexOf(sign);
+        return at < 0 ? [text, null] : [text.slice(0, at), text.slice(at + sign.length)];
     }
 
     // testify writes a table: "\tError Trace:\t...", with more lines of a cell below it.
@@ -77,9 +130,11 @@
         }
         if (!cells.has('Error Trace') || !cells.has('Error')) return null;
         const error = cells.get('Error').join('\n');
-        const found = /(?:^|\n)expected: ([^]*?)\nactual {2}: ([^]*?)(?:\n\s*\n|$)/.exec(error);
-        const message = [cells.has('Messages') ? cells.get('Messages').join('\n') : '', (found ? error.slice(0, found.index) : error).trim().replace(/^Not equal:$/, 'Not equal')];
-        return { message: message.filter(Boolean).join(': '), trace: cells.get('Error Trace')[0], ...(found ? values(found[1], found[2]) : {}) };
+        const [head, sides] = splitAt('\n' + error, '\nexpected: ');
+        const [expected, more] = splitAt(sides, '\nactual  : ');
+        const found = more !== null;
+        const message = [cells.has('Messages') ? cells.get('Messages').join('\n') : '', (found ? head : error).trim().replace(/^Not equal:$/, 'Not equal')];
+        return { message: message.filter(Boolean).join(': '), trace: cells.get('Error Trace')[0], ...(found ? values(expected, more.split(/\n[^\S\n]*(?:\n|$)/, 1)[0]) : {}) };
     }
 
     /* ---- What a test has written ---- */
@@ -132,8 +187,9 @@
         };
         const panic = panicIn(stack);
         if (panic) return { ...panic, from: 'text', stack };
-        const example = /^Example/.test(name) && /^got:\n([^]*?)\nwant:\n([^]*)$/m.exec(stack);
-        if (example) return { message: stack.slice(example.index), file: '', line: 0, expected: example[2], actual: example[1], from: 'text', stack };
+        const [, example] = /^Example/.test(name) ? splitAt('\n' + stack, '\ngot:\n') : ['', null];
+        const [actual, expected] = splitAt(example, '\nwant:\n');
+        if (expected !== null) return { message: 'got:\n' + example, file: '', line: 0, expected, actual, from: 'text', stack };
         const found = blocksOf(records).map(read);
         if (!found.length) return { message: '', file: '', line: 0, from: 'text', stack };
         // Without the kinds nobody knows what was only a note: a comparison is a failure, and t.Fatal is the last thing said.
@@ -177,7 +233,9 @@
         function testOf(pack, full) {
             if (pack.tests.has(full)) return pack.tests.get(full);
             let above = null;
-            for (let at = full.lastIndexOf('/'); at > 0 && !above; at = full.lastIndexOf('/', at - 1)) above = pack.tests.get(full.slice(0, at)) || null;
+            // Nobody writes a name with more slashes, and each one is a look at the whole name.
+            let tries = 100;
+            for (let at = full.lastIndexOf('/'); at > 0 && !above && tries > 0; at = full.lastIndexOf('/', at - 1), tries -= 1) above = pack.tests.get(full.slice(0, at)) || null;
             const path = above ? [...above.path, above.name] : [];
             const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], isOpen: true, hasFailedBelow: false };
             pack.tests.set(full, test);
@@ -189,8 +247,8 @@
         function isFrame(data, full) {
             if (data.OutputType) hasKinds = true;
             if (hasKinds) return data.OutputType === 'frame';
-            const [, sign, , name] = /^\s*(===|---) (\w+):? +(.*?)(?: \(\d[\d.]*s\))?\n?$/.exec(data.Output) || [];
-            return !!sign && (name === full || !full);
+            const head = /^\s*(?:===|---) \w+:? +/.exec(data.Output);
+            return !!head && (!full || data.Output.slice(head[0].length).replace(/\n$/, '').replace(/ \(\d[\d.]*s\)$/, '') === full);
         }
 
         function output(data, tell, say) {

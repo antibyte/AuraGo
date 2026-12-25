@@ -8,6 +8,10 @@
          group     true: a describe, a class or a module that has tests. It can be run, and has no result of its own
          template  true: a test with a table, for example test.each. Only a run knows its cases
      caseOf(runner, tests, event) -> the template of the list that an event is a case of, or null
+     splitSearch(include, files) -> [{ include, files }], the same search in smaller parts for when the server has cut its answer
+       off, or null when the names of the files are too much alike. Without include each file has to be read by itself
+     testAtLine(tests, lines, line) -> the innermost of the tests of a file that the line (from 1 on) belongs to, or null. lines:
+       the texts of the file
    A test whose name is not written out is left out, and so is everything in comments and in texts. Pure functions without DOM
    access. */
 (function (root, factory) {
@@ -18,8 +22,9 @@
 })(typeof window !== 'undefined' ? window : null, EVENTS => {
     'use strict';
 
-    const { testId } = EVENTS;
+    const { testId, nameParts, fitsParts } = EVENTS;
     const LIMIT = 2000;    // The most the server gives.
+    const LONGEST = 2000;  // Nobody writes a test in a longer line, and its spaces alone could keep an expression busy.
     const ODD_BACKTICKS = '^[^`]*`([^`]*`[^`]*`)*[^`]*$';
     const COMMENT = '/\\*|\\*/';
 
@@ -46,7 +51,7 @@
             }
             return -1;
         }
-        return text => {
+        const read = text => {
             let code = '';
             let at = 0;
             while (at < text.length) {
@@ -85,6 +90,7 @@
             }
             return code;
         };
+        return text => read(text).slice(0, LONGEST);
     }
 
     const indentOf = text => /^\s*/.exec(text)[0].replace(/\t/g, '    ').length;
@@ -414,20 +420,84 @@
         });
     }
 
-    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
-
-    function fits(template, name) {
-        const pattern = template.split(PLACEHOLDER).map((part, at) => (at % 2 ? (part === '%%' ? '%' : '[^]*') : part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))).join('');
-        return new RegExp(`^${pattern}$`).test(name);
-    }
-
     function caseOf(runner, tests, event) {
         const here = tests.filter(test => test.place === event.place && test.id !== event.id);
         // test_a[1-2] is told as [1-2] below test_a, also when a fixture makes the cases.
         if (runner.id === 'pytest') return /^\[/.test(event.name) && here.find(test => !test.group && test.id === testId(test.place, event.path.slice(0, -1), event.path[event.path.length - 1])) || null;
         const names = [...event.path, event.name];
-        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fits(name, names[at]))) || null;
+        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fitsParts(nameParts(name), names[at]))) || null;
     }
 
-    return { testSearch, testsInLines, caseOf };
+    /* ---- A large project ---- */
+
+    const nameOf = file => file.slice(file.lastIndexOf('/') + 1);
+
+    // The pattern of a runner begins with *, so what the names begin with can stand before it: *_test.go becomes a[k-p]*_test.go.
+    // The first place where the names differ decides.
+    function splitSearch(include, files) {
+        const names = [...new Set(files.map(nameOf))].sort();
+        if (names.length < 2 || include[0] !== '*') return null;
+        const first = names[0];
+        const last = names[names.length - 1];
+        let same = 0;
+        while (same < first.length && first[same] === last[same]) same += 1;
+        const start = first.slice(0, same).replace(/[*?[\]\\!-]/g, '?');
+        const bySign = new Map();
+        for (const file of files) {
+            const sign = nameOf(file)[same] || '';
+            const key = /\w/.test(sign) ? sign : '';    // The others together: some mean something in a pattern.
+            if (!bySign.has(key)) bySign.set(key, []);
+            bySign.get(key).push(file);
+        }
+        const parts = [];
+        const most = files.length / 4;
+        [...bySign].sort(([a], [b]) => (a < b ? -1 : 1)).forEach(([sign, some]) => {
+            const part = parts[parts.length - 1];
+            if (sign && part && part.signs && part.files.length + some.length <= most) {
+                part.signs += sign;
+                part.files.push(...some);
+            } else {
+                parts.push({ signs: sign, files: some });
+            }
+        });
+        const alone = [];
+        const list = parts.map(({ signs, files: some }) => {
+            const pattern = `${start}[${signs || '!A-Za-z0-9_'}]${include}`;
+            const fits = new RegExp('^' + pattern.replace(/[.]/g, '\\.').replace(/\?/g, '.').replace(/\*/g, '.*').replace('[!', '[^') + '$');
+            // A name can be too short for the pattern, such as a_test.go beside a_two_test.go.
+            alone.push(...some.filter(file => !fits.test(nameOf(file))));
+            return { include: pattern, files: some.filter(file => fits.test(nameOf(file))) };
+        }).filter(part => part.files.length);
+        if (list.some(part => part.files.length === files.length)) return null;
+        return alone.length ? [...list, { include: '', files: alone }] : list;
+    }
+
+    /* ---- The test around a line ---- */
+
+    // A test ends before the next line that is not further in than itself, but for the brackets that close it.
+    function testAtLine(tests, lines, line) {
+        let at = line;
+        while (at < lines.length && /^\s*(?:@\w|#\[)/.test(lines[at - 1])) at += 1;    // What stands above a test belongs to it.
+        const before = tests.filter(test => test.line <= at).sort((a, b) => b.line - a.line);
+        return before.find(test => {
+            if (test.line === at) return true;
+            const own = indentOf(lines[test.line - 1] || '');
+            for (let next = test.line; next < at; next += 1) {
+                const text = lines[next] || '';
+                if (!text.trim() || indentOf(text) > own) continue;
+                // The head of a function can go over several lines, and its end belongs to it.
+                const isBracket = /^\s*[)\]}]/.test(text);
+                if (!isBracket || next + 1 < at && !/[{(:[,]\s*$/.test(text)) return false;
+            }
+            return !!(lines[at - 1] || '').trim() || !isBehind(lines, own, at);
+        }) || null;
+    }
+
+    // An empty line between two tests belongs to neither of them.
+    function isBehind(lines, own, line) {
+        const next = lines.slice(line).find(text => text.trim());
+        return next === undefined || indentOf(next) <= own && !/^\s*[)\]}]/.test(next);
+    }
+
+    return { testSearch, testsInLines, caseOf, splitSearch, testAtLine };
 });

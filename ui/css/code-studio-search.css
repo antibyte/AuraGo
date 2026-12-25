@@ -38,7 +38,7 @@
 /* ---- Results -------------------------------------------------------------------------------------------------------- */
 
 .cs-search-results { position: relative; flex: 1; padding: 0 6px 8px; scroll-padding: var(--cs-row) 0 8px; }
-.cs-search-list { position: relative; box-sizing: border-box; }
+.cs-search-list { display: flow-root; position: relative; box-sizing: border-box; } /* flow-root: the room above the first row, see refillRows in row-list.js, must not move the list. */
 /* With the class of the row, because the rows below set a position too. */
 .cs-search-list > .cs-row[data-row][data-outside="focus"] { position: absolute; right: 0; left: 0; }
 .cs-search-note > .cs-empty { padding-top: 40px; }

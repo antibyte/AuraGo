@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "Enregistrer l'identité",
   "codeStudio.readOnly": "Lecture seule",
   "codeStudio.networkOff": "Réseau coupé",
-  "codeStudio.idleUntil": "Inactif jusqu'à {{time}}",
   "codeStudio.committed": "Commit effectué",
   "codeStudio.containerFailed": "Erreur du conteneur",
   "codeStudio.containerRunning": "Conteneur en cours d'exécution",

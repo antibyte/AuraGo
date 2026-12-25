@@ -1,12 +1,14 @@
     // The files of the workspace as one list, and the symbols that are defined in them. There is one list for each workspace,
     // shared by its windows. For the other parts:
     //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
-    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be
+    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be. isMissed: somebody looks for a file that is
+    //                           not in it, so it is read again at once unless that takes long
     // The names come from a script in the workspace (project-index-model.js). On a read-only desktop no command may run, so
     // there the folders are read one after the other.
 
     const INDEX_MODEL = window.CodeStudioProjectIndexModel;
     const INDEX_FRESH_MS = 10000;
+    const INDEX_QUICK_MS = 1500;
     const INDEX_FOLDERS = 400;
     const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
     const SYMBOL_HITS = 400;
@@ -95,11 +97,12 @@
 
     // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
     // what went wrong stands in error, and the last list stays.
-    function refreshProjectIndex(instance = state) {
+    function refreshProjectIndex(instance = state, { isMissed = false } = {}) {
         const entry = projectIndex(instance);
         const age = Date.now() - entry.at;
         if (entry.loading) return entry.loading;
-        if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
+        const isFresh = !(isMissed && entry.took < INDEX_QUICK_MS) && age < Math.max(INDEX_FRESH_MS, entry.took * 20);
+        if (entry.files && !entry.changed && isFresh) return Promise.resolve();
         entry.changed = false;
         entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
             entry.at = Date.now();

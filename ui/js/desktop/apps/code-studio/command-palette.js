@@ -120,13 +120,15 @@
 
     // What fits best is chosen, a sentence goes to Aura. Nothing is chosen while the best row can still be missing: as long as
     // the list of files is being read, and when only weak hits stand there and the symbols of the project are on their way. A
-    // list that takes long does not keep a name that fits exactly waiting.
+    // list that takes long does not keep a name that fits exactly waiting, and one that is read again only keeps those waiting
+    // who have found nothing else.
     function firstChoice(groups, query) {
         const rows = groups.flatMap(group => group.rows);
         const aura = rows.find(row => row.key === 'aura');
         if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
         const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
-        if (!certain && groups.some(group => group.pending && (group.id === 'files' || !group.rows.length))) return '';
+        const hasOther = groups.some(group => group.rows.length && !group.tail);
+        if (!certain && groups.some(group => group.pending && (group.isAgain ? !hasOther : group.id === 'files' || !group.rows.length))) return '';
         if (palette.symbolsPending && query.mode === 'files' && groups[0].best < 780) return '';
         if (query.mode === 'symbols' && !query.text) {
             const view = focusedEditorView(activeTab());
@@ -151,7 +153,14 @@
             wantProjectSymbols();
         }
         const { query } = palette;
-        const fresh = paletteGroups(query, palette);
+        let fresh = paletteGroups(query, palette);
+        const hasFiles = fresh.some(group => group.id === 'files' && group.rows.length);
+        if (typed && query.mode === 'files' && query.text && !hasFiles && !palette.lookedAgain) {
+            // A program may have made it a moment ago.
+            palette.lookedAgain = true;
+            readPaletteFiles({ isMissed: true });
+            fresh = paletteGroups(query, palette);
+        } else if (fresh.some(group => group.id === 'files' && group.pending)) readPaletteFiles();
         palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
         const waited = !palette.chosen;
         if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
@@ -194,9 +203,14 @@
     }
 
     // Reads the list of files in the background when it is missing or out of date.
-    function readPaletteFiles() {
+    function readPaletteFiles(options) {
         const session = palette;
-        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+        if (session.readsFiles) return;
+        session.readsFiles = true;
+        refreshProjectIndex(state, options).then(bind(() => {
+            session.readsFiles = false;
+            if (palette === session) updatePalette(false);
+        }));
     }
 
     // Changes the field, for example with the button of a prefix.
@@ -277,7 +291,7 @@
     function buildPalette(query, pick) {
         const session = {
             pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
-            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: '', readsFiles: false, lookedAgain: false
         };
         const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;
