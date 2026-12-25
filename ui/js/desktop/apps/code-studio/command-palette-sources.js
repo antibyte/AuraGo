@@ -59,8 +59,9 @@
     // The unlisted files and the recent ones stay the same while the list and the open files do.
     function findPaletteFiles(text, limit, session) {
         const { files } = projectIndex();
-        if (!session.extra || session.extra.files !== files) {
-            session.extra = { files, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: new Map(recentNames().map((name, age) => [name, age])) };
+        const count = files ? files.count : 0;
+        if (!session.extra || session.extra.files !== files || session.extra.count !== count) {
+            session.extra = { files, count, unlisted: PALETTE_MODEL.prepareFiles(unlistedFiles()), recent: new Map(recentNames().map((name, age) => [name, age])) };
         }
         const { unlisted, recent } = session.extra;
         const lists = [files, unlisted].filter(index => index && index.count).map(index => PALETTE_MODEL.findFiles(index, text, { recent, limit }));
@@ -71,11 +72,11 @@
     }
 
     function fileGroup(query, session) {
-        const { loading, files } = projectIndex();
+        const { loading, files, growing } = projectIndex();
         const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
         return {
             id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
-            best: rows.length ? rows[0].score : 0, pending: !!loading && !files && tr('codeStudio.indexLoading', 'Reading the list of files…')
+            best: rows.length ? rows[0].score : 0, pending: !!loading && (!files || growing) && tr('codeStudio.indexLoading', 'Reading the list of files…')
         };
     }
 
@@ -320,8 +321,11 @@
             return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
         }
         if (mode !== 'files') return {};
-        const { error, partial, files } = projectIndex();
+        const { error, partial, files, growing, unreadable } = projectIndex();
         if (listIsMissing()) return { text: tr('codeStudio.indexMissing', 'Only files you have already seen'), title: error };
-        if (partial === 'limit') return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count: files.count.toLocaleString() }) };
-        return partial ? { text: tr('codeStudio.indexFolders', 'Not all folders were read') } : {};
+        const count = files ? formatNumber(files.count) : '';
+        if (growing) return { text: tr('codeStudio.indexGrowing', '{{count}} files so far', { count }) };
+        if (partial === 'repositories') return { text: tr('codeStudio.indexRepositories', 'Not all repositories were read'), title: tr('codeStudio.indexRepositoriesHint', 'There are too many Git repositories in this workspace, or one lies too deep. Their files are missing in the list.') };
+        if (partial) return { text: tr('codeStudio.indexLimit', 'The first {{count}} files', { count }), title: partial === 'time' ? tr('codeStudio.indexTime', 'Reading all names took too long.') : error };
+        return unreadable ? { text: tr('codeStudio.indexFolders', 'Not all folders were read'), title: tr('codeStudio.indexUnreadable', 'Not allowed to open: {{names}}', { names: countedNames(unreadable, 5) }) } : {};
     }

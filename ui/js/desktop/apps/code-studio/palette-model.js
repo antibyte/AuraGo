@@ -265,29 +265,30 @@
     const GENERATED = /(?:^|\/)(?:node_modules|vendor|dist|build|out|target|coverage|bundles?|__pycache__|third_party)\/|\.min\.|\.map$|(?:^|\/)(?:package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum|cargo\.lock)$/;
     const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|testdata|fixtures?)\/|[._-](?:test|spec)s?\.|(?:^|\/)test_/;
 
-    // The list of the project, prepared for many searches. paths are relative to the workspace. fill(index, from, to) does
-    // the work in pieces, so that a large project does not hold up the page.
-    function newFileIndex(paths) {
-        const count = paths.length;
-        return {
-            paths, count, folders: [], folderIds: new Map(), folder: new Int32Array(count), lower: new Array(count), start: new Uint16Array(count), stem: new Uint16Array(count), mask: new Int32Array(count), nameMask: new Int32Array(count),
-            extra: new Int16Array(count), ids: new Int32Array(count), scores: new Int16Array(count), possible: new Int32Array(count), last: null
-        };
+    // The list of the project, prepared for many searches. paths are relative to the workspace. It can be searched while it
+    // still grows: addFiles() takes the next names.
+    const FILE_COLUMNS = { folder: Int32Array, start: Uint16Array, stem: Uint16Array, mask: Int32Array, nameMask: Int32Array, extra: Int16Array, ids: Int32Array, scores: Int16Array, possible: Int32Array };
+    function makeRoom(index, room) {
+        for (const [name, Column] of Object.entries(FILE_COLUMNS)) {
+            const before = index[name] || [];
+            (index[name] = new Column(room)).set(before);
+        }
+        return index;
     }
 
-    function fillFileIndex(index, from, to) {
-        for (let i = from; i < Math.min(to, index.count); i += 1) {
-            const path = index.paths[i];
+    function addFiles(index, paths) {
+        const count = index.count + paths.length;
+        if (count > index.mask.length) makeRoom(index, Math.max(count, index.mask.length * 2, 1024));
+        index.last = null; // What the last search has found is no longer everything.
+        for (const path of paths) {
+            const i = index.paths.push(path) - 1;
             const text = fold(path);
             const start = text.lastIndexOf('/') + 1;
             const dot = text.lastIndexOf('.');
-            let depth = 0;
-            for (let at = text.indexOf('/'); at >= 0; at = text.indexOf('/', at + 1)) depth += 1;
             const above = text.slice(0, start);
             let folder = index.folderIds.get(above);
             if (folder === undefined) {
-                folder = index.folders.length;
-                index.folders.push(above.split('/').filter(Boolean));
+                folder = index.folders.push(above.split('/').filter(Boolean)) - 1;
                 index.folderIds.set(above, folder);
             }
             index.folder[i] = folder;
@@ -296,15 +297,14 @@
             index.stem[i] = dot > start ? dot : text.length;
             index.mask[i] = letterMask(text);
             index.nameMask[i] = start ? letterMask(text.slice(start)) : index.mask[i];
-            index.extra[i] = -Math.min(8, depth) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
+            index.extra[i] = -Math.min(8, index.folders[folder].length) - (TEST_FILE.test(text) ? 12 : 0) - (GENERATED.test(text) ? 90 : 0) - (text[0] === '.' || text.includes('/.') ? 20 : 0);
         }
-    }
-
-    function prepareFiles(paths) {
-        const index = newFileIndex(paths);
-        fillFileIndex(index, 0, index.count);
+        index.count = count;
         return index;
     }
+
+    const newFileIndex = () => makeRoom({ paths: [], count: 0, folders: [], folderIds: new Map(), lower: [], last: null }, 0);
+    const prepareFiles = paths => addFiles(newFileIndex(), paths);
 
     function segmentScore(query, segment) {
         if (segment === query) return 100;
@@ -594,6 +594,6 @@
     }
 
     return {
-        fold, startsWord, parseQuery, isQuestion, newFileIndex, fillFileIndex, prepareFiles, findFiles, findCommands, findSymbols, marks, mergeGroups
+        fold, startsWord, parseQuery, isQuestion, newFileIndex, addFiles, prepareFiles, findFiles, findCommands, findSymbols, marks, mergeGroups
     };
 });

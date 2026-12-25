@@ -196,7 +196,7 @@
     // Reads the list of files in the background when it is missing or out of date.
     function readPaletteFiles() {
         const session = palette;
-        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+        followProjectIndex(bind(() => { if (palette === session) updatePalette(false); }));
     }
 
     // Changes the field, for example with the button of a prefix.

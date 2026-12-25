@@ -282,7 +282,6 @@
     // The list of all files is on its way when a workspace opens, see project-index.js.
     on('workspace', () => {
         const target = state;
-        if (!canWrite()) return; // Then it is only made when somebody needs it.
         const here = sameWorkspace(target);
         clearTimeout(target.treeIndexTimer);
         target.treeIndexTimer = setTimeout(() => {

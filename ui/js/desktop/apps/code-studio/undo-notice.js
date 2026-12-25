@@ -97,6 +97,13 @@
         return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
     }
 
+    // The same for an answer that counts paths and names the first of them: { count, paths }.
+    function countedNames({ count, paths }, most = 3) {
+        const shown = Math.min(most, paths.length);
+        const names = paths.slice(0, shown).map(path => baseName(path)).join(', ');
+        return count > shown ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(count - shown) }) : names;
+    }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);

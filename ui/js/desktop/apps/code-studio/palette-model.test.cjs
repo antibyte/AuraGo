@@ -104,6 +104,22 @@ test('files: every letter on the way keeps the list useful', () => {
     assert.equal(files('sto')[0], 'internal/store/store.go');
 });
 
+test('files: a list that comes in pieces answers as the whole one does, also while it grows', () => {
+    const many = Array.from({ length: 3000 }, (_, i) => `gen/pack${i % 40}/item${i}.ts`).concat(PROJECT);
+    const grown = MODEL.newFileIndex();
+    assert.equal(MODEL.findFiles(grown, 'store').total, 0);
+    let last = 0;
+    for (let at = 0; at < many.length; at += 700) {
+        MODEL.addFiles(grown, many.slice(at, at + 700));
+        const { total } = MODEL.findFiles(grown, 'item'); // The next search with one more letter begins with what this one found.
+        assert.ok(total > last || at + 700 >= many.length);
+        last = total;
+    }
+    const whole = MODEL.prepareFiles(many);
+    assert.equal(grown.count, many.length);
+    for (const text of ['store', 'items', 'int/store', 'item2999', 'stroe.go', 'main go']) assert.equal(JSON.stringify(MODEL.findFiles(grown, text)), JSON.stringify(MODEL.findFiles(whole, text)), text);
+});
+
 test('files: open and recent ones win among equals, but not against the exact name', () => {
     const recent = new Map([['internal/store/store_test.go', 0], ['cmd/migrate/main.go', 1]]);
     assert.equal(files('store', { recent })[0], 'internal/store/store.go');

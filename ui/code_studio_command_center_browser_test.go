@@ -183,30 +183,106 @@ func TestCodeStudioCommandSearchBrowser(t *testing.T) {
 	check("no browser errors", `()=>fixtureErrors.join('\n')`)
 }
 
-// Where no command may run, the folders are read. The names are the same, and a list that is cut off says so.
+// The list of all files comes in pieces. What is there can be found while the rest is on its way, and a list that broke off
+// says so and takes nothing away from the one before.
 func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 	page, check, _, backend := newCodeStudioSurface(t, 1400, 840)
 	page.MustEval(codeStudioCommandFixture)
-	check("the folders are read when the script fails", `async()=>{
-		const original=window.fetch;let folders=0;
+	page.MustEval(`()=>{
+		// index.next answers the next question for the names: index.say([...names]) and index.end({...}) send lines, index.cut() ends the
+		// answer in the middle of one.
+		const original=window.fetch;
+		window.index={asked:0,next:false,signal:null};
 		window.fetch=(url,options)=>{
-			if(String(url)==='/api/code-studio/exec')return Promise.resolve(new Response(JSON.stringify({error:'virtual desktop is read-only'}),{status:403}));
-			if(String(url).startsWith('/api/code-studio/files'))folders++;
-			return original(url,options);
+			if(String(url)!=='/api/code-studio/files/list')return original(url,options);
+			index.asked++;index.signal=options.signal;
+			if(!index.next)return original(url,options);
+			index.next=false;
+			const write=text=>index.lines.enqueue(new TextEncoder().encode(text));
+			const body=new ReadableStream({start(lines){index.lines=lines;}});
+			options.signal?.addEventListener('abort',()=>{try{index.lines.error(new DOMException('Aborted','AbortError'));}catch(_){}});
+			index.say=names=>write(JSON.stringify({paths:names})+'\n');
+			index.end=more=>{write(JSON.stringify({status:'ok',path:'/workspace',count:0,complete:true,repositories:[''],unreadable:{count:0,paths:[]},invalid_names:0,...more})+'\n');index.lines.close();};
+			index.cut=()=>{write('{"paths":["src/ha');index.lines.close();};
+			return Promise.resolve(new Response(body,{headers:{'Content-Type':'application/x-ndjson'}}));
 		};
-		await new Promise(done=>setTimeout(done,2000));
-		CodeStudioApp.command('refresh');CodeStudioApp.command('go-to-file');cp.type('format');
-		await cp.until('format.py',8000).catch(()=>{});
-		await csWait(()=>folders>=3,3000).catch(()=>{});
-		window.fetch=original;
-		return cp.rows().includes('format.py')&&folders>=3?'':JSON.stringify([folders,cp.rows()]);
+		window.reopen=async next=>{
+			index.next=next;index.asked=0;
+			codeStudioTest.closeWindow(csState().windowId);await csWait(()=>!CodeStudioApp.instances.size,5000);
+			codeStudioTest.openApp('code-studio');await csWait(()=>csState()?.phase==='ready',20000);
+		};
+		window.note=()=>document.querySelector('[data-cp-note]');
+		window.wait=(what,done)=>csWait(done,8000).catch(()=>{throw new Error('no '+what+': '+JSON.stringify([index.asked,cp.rows(),note()?.outerHTML]));});
+	}`)
+	check("the names of the first piece are found before the last one comes", `async()=>{
+		await reopen(true);
+		CodeStudioApp.command('go-to-file');cp.type('format');
+		await wait('question',()=>index.asked===1);
+		index.say(['src/util/format.py','src/format-old.py','docs/größe "neu".md']);
+		await wait('format-old.py',()=>cp.rows().includes('format-old.py'));
+		if(cp.chosen())return 'something is chosen while a better name can still come: '+cp.chosen();
+		if(!/3/.test(note().textContent))return 'nobody says that the list is not whole: '+note().outerHTML;
+		index.say(['format','a/format.js']);
+		await wait('five names',()=>/5/.test(note().textContent));
+		index.end();
+		await wait('choice',()=>cp.chosen()==='format');
+		await wait('end of the note',()=>!note().textContent);
+		cp.type('größe');await wait('größe "neu".md',()=>cp.rows().includes('größe "neu".md'));
+		return '';
 	}`)
 	check("close", `()=>{csKey(cp.input(),{key:'Escape'});return '';}`)
+	check("a list that breaks off leaves the one before as it is", `async()=>{
+		index.next=true;index.asked=0;
+		CodeStudioApp.command('refresh');CodeStudioApp.command('go-to-file');cp.type('format');
+		await wait('question',()=>index.asked===1);
+		index.say(['src/util/format.py']);index.cut();
+		await new Promise(done=>setTimeout(done,300));
+		if(!['format','format.js','format-old.py'].every(name=>cp.rows().includes(name)))return 'names are missing: '+cp.rows();
+		csKey(cp.input(),{key:'Escape'});
+		// It is read again as soon as somebody asks.
+		index.asked=0;CodeStudioApp.command('go-to-file');
+		await wait('question',()=>index.asked===1);
+		csKey(cp.input(),{key:'Escape'});return '';
+	}`)
+	check("the first list that breaks off is used as far as it goes, and says so", `async()=>{
+		await reopen(true);
+		CodeStudioApp.command('go-to-file');cp.type('util');
+		await wait('question',()=>index.asked===1);
+		index.say(['src/util/format.py']);index.cut();
+		await wait('format.py',()=>cp.rows().includes('format.py'));
+		await wait('note',()=>/1/.test(note().textContent)&&note().title);
+		csKey(cp.input(),{key:'Escape'});return '';
+	}`)
+	check("folders that nobody may open are named", `async()=>{
+		await reopen(true);
+		CodeStudioApp.command('go-to-file');cp.type('util');
+		await wait('question',()=>index.asked===1);
+		index.say(['src/util/format.py']);index.end({unreadable:{count:4,paths:['/workspace/secret','/workspace/keys']}});
+		await wait('folders',()=>/secret, keys/.test(note().title));
+		csKey(cp.input(),{key:'Escape'});return '';
+	}`)
+	check("nobody reads on for a window that is gone", `async()=>{
+		await reopen(true);
+		await wait('question',()=>index.asked===1);
+		index.say(['a.txt']);const signal=index.signal;
+		codeStudioTest.closeWindow(csState().windowId);await csWait(()=>signal.aborted,3000);
+		codeStudioTest.openApp('code-studio');await csWait(()=>csState()?.phase==='ready',20000);
+		CodeStudioApp.command('go-to-file');cp.type('helpers');await wait('helpers.py',()=>cp.rows().includes('helpers.py'));
+		csKey(cp.input(),{key:'Escape'});return '';
+	}`)
+	check("a read-only desktop has the list too, and runs no command for it", `async()=>{
+		const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
+		policy(true);
+		CodeStudioApp.command('refresh');index.asked=0;
+		CodeStudioApp.command('go-to-file');cp.type('format');await wait('format.py',()=>cp.rows().includes('format.py'));
+		await wait('question',()=>index.asked===1);
+		csKey(cp.input(),{key:'Escape'});policy(false);return '';
+	}`)
 	check("a list that cannot be read is said, and a new try reads it", `async()=>{
 		const original=window.fetch;let refused=false;
 		const broken=()=>Promise.resolve(new Response(JSON.stringify({error:'the container is not running'}),{status:502}));
 		window.fetch=(url,options)=>{
-			if(String(url)==='/api/code-studio/exec'){refused=true;return broken();}
+			if(String(url)==='/api/code-studio/files/list'){refused=true;return broken();}
 			return refused&&String(url).startsWith('/api/code-studio/files')?broken():original(url,options);
 		};
 		codeStudioTest.closeWindow(csState().windowId);await csWait(()=>!CodeStudioApp.instances.size,5000);

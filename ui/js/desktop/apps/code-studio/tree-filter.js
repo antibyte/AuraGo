@@ -59,7 +59,7 @@
         // The names of folders that were never opened come from the list of the project.
         const target = state;
         const here = sameWorkspace(target);
-        refreshProjectIndex().then(() => { if (here() && tree.filtering) runWithInstance(target, renderTree); });
+        followProjectIndex(() => { if (here() && tree.filtering) runWithInstance(target, renderTree); });
     }
 
     function applyTreeFilter(text) {
