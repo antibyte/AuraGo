@@ -207,9 +207,11 @@
         const { turn, conversation } = running;
         const { text, unkept } = turn.request;
         const here = () => isLiveInstance(target) && target.aura.running === running;
+        nameConversation(conversation); // Also when nothing comes of it: under its name the message is found again.
+        runWithInstance(target, scheduleSessionSave);
         if (mode === 'agent' && !unkept) {
             let failure = null;
-            const checkpoint = await keepStateForAura(conversation.workspaceId, here).catch(err => { failure = err; });
+            const checkpoint = await keepStateForAura(target, here).catch(err => { failure = err; });
             if (!here()) {
                 if (checkpoint) forgetAuraCheckpoint(target, checkpoint.id); // Stopped meanwhile: nobody needs it.
                 return;
@@ -221,8 +223,7 @@
             }
             running.checkpointId = turn.checkpointId = checkpoint.id;
         }
-        nameConversation(conversation);
-        const id = conversation.id;
+        const { id } = conversation;
         const context = { ...along.context, conversation_id: id, mode, ...(running.checkpointId && { checkpoint_id: running.checkpointId }) };
         running.connection = runWithInstance(target, () => openAuraTurn({
             message: AURA_MODEL.sentText(text), context, sessionId: auraSessionId(conversation.workspaceId, id),
@@ -233,7 +234,6 @@
             onEvent: event => { if (here()) runWithInstance(target, () => receiveAuraEvent(running, event)); }
         }));
         rememberAuraTurn(running);
-        runWithInstance(target, scheduleSessionSave); // The conversation has a name now.
         const end = await running.connection.ended;
         if (!here()) return;
         runWithInstance(target, () => {
@@ -245,14 +245,15 @@
 
     // Another tab may have begun to reset files at the same moment. It sees this state on the server and gives up, or it is first:
     // then the state is taken when the files are as they will be.
-    async function keepStateForAura(workspaceId, here) {
-        while (here()) {
+    async function keepStateForAura(target, here) {
+        const { workspaceId } = target;
+        for (;;) {
             await resetsOver(workspaceId);
-            const checkpoint = await createCheckpoint();
+            if (!here()) return null;
+            const checkpoint = await runWithInstance(target, createCheckpoint);
             if (!resetsIn(workspaceId)) return checkpoint;
-            await requestsOf()(() => api('/api/code-studio/checkpoints/' + encodeURIComponent(checkpoint.id), { method: 'DELETE' })).catch(() => {});
+            forgetAuraCheckpoint(target, checkpoint.id);
         }
-        return null;
     }
 
     // Without these there is no use in sending without a kept state either.

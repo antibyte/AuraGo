@@ -259,7 +259,7 @@
 .cs-aura-question-text { padding: 4px 8px; font-weight: 500; }
 .cs-aura-options { display: grid; gap: 4px; }
 .cs-aura-option-sends { padding: 3px 8px 4px 10px; color: var(--cs-soft); font-size: var(--cs-ui-small); overflow-wrap: anywhere; }
-.cs-aura-option-sends > b { color: var(--cs-text); font-weight: 600; }
+.cs-aura-option-sends > span { color: var(--cs-text); font-weight: 600; }
 .cs-aura-option-sends .cs-md-plain { display: inline; }
 .cs-aura-option-sends .cs-md-plain:has(> div) { display: block; }
 .cs-aura-question :is(.cs-aura-option, .cs-aura-question-head, .cs-row, form)[hidden] { display: none; }

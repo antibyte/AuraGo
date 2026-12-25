@@ -9,6 +9,13 @@
         return Array.from(conversations).flatMap(conversation => conversation.turns.filter(turn => !turn.heard && turn.windowId === windowId).map(turn => ({ conversation, turn })));
     }
 
+    // The server lists only what it has. A conversation of which it has refused every word would be out of reach with its message.
+    function auraKeptHere(workspaceId, items) {
+        const there = new Set(items.map(({ id }) => id));
+        return Array.from(auraConversations.values()).filter(({ id, workspaceId: place, turns }) => id && place === workspaceId && !there.has(id) && turns.some(turn => !turn.heard && turn.status !== 'running'))
+            .map(({ id, title, turns }) => ({ id, title: title || turns[0].user.text, last_active_at: new Date(turns.at(-1).sentAt || Date.now()).toISOString(), unsent: true }));
+    }
+
     const auraKeepable = items => (Array.isArray(items) ? items : []).filter(item => item && AURA_KINDS.includes(item.kind) && !item.loading && !holdsCredentials('', item.text));
 
     function auraDraftValue(instance = state) {
@@ -93,6 +100,7 @@
         turn.windowId = state.windowId;
         if (known) return true;
         conversation.turns.push(turn);
+        if (conversation !== shown && !shown.turns.length) showConversation(conversation); // The server did not know it, so the window had let go of it.
         loadConversation(conversation); // The server may have it after all.
         drawAuraWindows(conversation);
         return true;

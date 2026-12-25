@@ -254,12 +254,13 @@
         if (!list) return;
         const rows = list.handle.body.querySelector('.cs-aura-conversations');
         const items = [];
+        const all = list.items && [...auraKeptHere(state.workspaceId, list.items), ...list.items];
         const names = { today: tr('codeStudio.auraToday', 'Today'), yesterday: tr('codeStudio.auraYesterday', 'Yesterday'), older: tr('codeStudio.auraOlder', 'Older') };
         if (list.error) items.push({ key: 'error', error: list.error });
         else if (!list.items) items.push(...(Date.now() - list.since < AURA_LOAD_NOTE_MS ? [] : [{ key: 'loading', text: tr('codeStudio.loading', 'Loading…') }]));
-        else if (!list.items.length) items.push({ key: 'empty', text: tr('codeStudio.auraNoConversations', 'Nothing has been said in this workspace yet.') });
+        else if (!all.length) items.push({ key: 'empty', text: tr('codeStudio.auraNoConversations', 'Nothing has been said in this workspace yet.') });
         else {
-            AURA_HISTORY.conversationGroups(list.items).forEach(group => items.push({ key: 'head-' + group.id, head: names[group.id] },
+            AURA_HISTORY.conversationGroups(all).forEach(group => items.push({ key: 'head-' + group.id, head: names[group.id] },
                 ...group.items.map(item => ({ key: 'c-' + item.id, item, day: group.id !== 'older' }))));
         }
         const { activeElement } = document;
@@ -316,11 +317,11 @@
         open.classList.toggle('is-active', active);
         setAttribute(open, 'aria-current', active ? 'true' : null);
         icon.classList.toggle('is-running', works);
-        setIcon(icon, works ? '' : active ? 'check' : 'ask', 14);
+        setIcon(icon, works ? '' : item.unsent ? 'warning' : active ? 'check' : 'ask', 14);
         setSignText(label, title);
         setAttribute(open, 'title', signText(title));
         const at = new Date(item.last_active_at || item.created_at);
-        setText(time, Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(document.documentElement.lang || undefined, day ? { timeStyle: 'short' } : { day: 'numeric', month: 'short' }).format(at));
+        setText(time, item.unsent ? tr('codeStudio.auraMessageUnsent', 'not sent') : Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(document.documentElement.lang || undefined, day ? { timeStyle: 'short' } : { day: 'numeric', month: 'short' }).format(at));
         setAttribute(remove, 'title', tr('desktop.delete', 'Delete'));
         setAttribute(remove, 'aria-label', tr('codeStudio.auraDeleteConversation', 'Delete “{{title}}”', { title: signText(title) }));
     }

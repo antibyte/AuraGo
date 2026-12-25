@@ -218,7 +218,7 @@ func TestCodeStudioResetKeepsOwnWorkBrowser(t *testing.T) {
 		lab.change(func() { lab.breaksAt = 2 })
 		lab.card()
 		lab.reset("reset")
-		lab.until("the card says what was reached", `kc.told('store.go').startsWith('reset|')&&kc.rows().filter(row=>!row.querySelector('small').hidden).length===3&&kc.notes()`)
+		lab.until("the card says what was reached", `kc.told('store.go').startsWith('reset|')&&kc.rows().filter(row=>!row.querySelector('.cs-changes-trouble').hidden).length===3&&kc.notes()`)
 		lab.is("the button is back and nothing is lost from view", `!kc.button('reset').hasAttribute('aria-disabled')&&kc.state()==='changed'`)
 		lab.wantDisk("after the break", map[string]string{"store.go": before["store.go"], "clock.go": "package orbit\n\nvar now = 1\n", "old.go": "(no file)", "docs/orbits.md": "# Orbits\n"})
 		lab.is("the reason names the other computer, and the text that is not saved stays", `kc.told('clock.go').includes('dev@10.0.0.5')&&kc.notes().split('dev@10.0.0.5').length===2&&ks.text(0,'/workspace/clock.go').startsWith('// not saved\n')&&ks.tab(0,'/workspace/clock.go').modified`)
@@ -303,5 +303,76 @@ func TestCodeStudioResetAnswersBrowser(t *testing.T) {
 	lab.do(`await codeStudioTest.closeWindow(ks.windows()[0].windowId);await csWait(()=>!ks.windows().length,5000)`)
 	late.letGo()
 	lab.do(`await new Promise(resolve=>setTimeout(resolve,300))`)
+	lab.done()
+}
+
+// While Aura works in the workspace nothing is reset, whoever she works for, and while files are reset nobody sends her off. Both
+// say why, and both end by themselves.
+func TestCodeStudioResetApartFromAuraBrowser(t *testing.T) {
+	const word = `kc.word('auraStillWorks','Aura is still working.')`
+	const free = `!kc.button('reset').hasAttribute('aria-disabled')&&!kc.card().querySelector('.cs-changes-why').textContent`
+	lab := newCodeStudioChangesLab(t)
+	lab.card()
+	lab.is("the button is free", free)
+
+	// Another tab, another conversation.
+	lab.do(`csInside.within(()=>csInside.noteAuraElsewhere({workspaceId:'local',id:'anderstab00000000001'}));await csFrame();`)
+	lab.is("the button waits, with the reason beside it", `kc.button('reset').getAttribute('aria-disabled')==='true'&&kc.card().querySelector('.cs-changes-why').textContent===`+word)
+	lab.shot("1-waits")
+	lab.click(`kc.button('reset')`)
+	lab.until("who works, and Stop", `kc.one('.cs-notice')?.textContent.includes(`+word+`)&&kc.one('.cs-notice button')`)
+	lab.is("no question", `!ks.dialog()`)
+	lab.shot("2-notice")
+	lab.do(`csInside.within(()=>csInside.endAuraSession(csInside.auraSessionOf({workspaceId:'local',id:'anderstab00000000001'})));await csFrame();`)
+	lab.is("it comes back by itself", free)
+
+	// Nobody on this page knows of her, the server does. It says it with one of two words.
+	for _, code := range []string{"agent_working", "checkpoint_running"} {
+		lab.change(func() { lab.busy, lab.resets = code, nil })
+		lab.reset("reset")
+		lab.until(code+": that nothing was reset, and why", `kc.one('.cs-notice')&&kc.one('.cs-notice').textContent.includes(kc.word('resetNothing','Nothing was reset'))&&kc.one('.cs-notice').textContent.length>50&&!/_/.test(kc.one('.cs-notice').textContent)`)
+		lab.is(code+": the card is as it was", `kc.state()==='changed'&&`+free)
+		lab.wantDisk(code, map[string]string{"clock.go": "package orbit\n\nvar now = 1\n"})
+		lab.shot("3-" + code)
+	}
+	lab.change(func() { lab.busy = "" })
+
+	// A reset runs: the panel says so, and what is typed waits.
+	gate := lab.hold("POST", "/restore")
+	lab.reset("reset")
+	lab.arrived(gate)
+	lab.do(`csAura.type('Weiter');csView('aura').querySelector('[data-agent-form]').requestSubmit();await csAura.settle();`)
+	lab.is("nobody sends her off", `csAura.turns.length===0&&csAura.box().value==='Weiter'&&csView('aura').querySelector('.cs-aura-gate').dataset.gate==='reset'&&!csView('aura').querySelector('.cs-aura-gate').hidden`)
+	lab.shot("4-reset-runs")
+	gate.letGo()
+	lab.until("the reset", `kc.state()==='reset'`)
+	lab.wantDisk("after the reset", codeStudioLabBefore())
+	lab.until("the panel is free again", `csView('aura').querySelector('.cs-aura-gate').hidden`)
+	lab.do(`csView('aura').querySelector('[data-agent-form]').requestSubmit();await csWait(()=>csAura.turns.length===1,3000);csAura.turns[0].end('Gut.');await csAura.settle();`)
+	lab.done()
+}
+
+// The folder stands beside a name that says too little: one that is there twice, and one in a hidden folder.
+func TestCodeStudioChangeCardFoldersBrowser(t *testing.T) {
+	lab := newCodeStudioChangesLab(t)
+	lab.change(func() {
+		for path, text := range map[string]string{"/workspace/web/store.go": "package web\n", "/workspace/.github/hooks/run.sh": "echo\n", "/workspace/a\u202egpj.sh": "echo\n"} {
+			lab.rows = append(lab.rows, &codeStudioLabRow{kind: "created", path: path, after: text})
+			lab.files["local"][path] = text
+		}
+	})
+	lab.card()
+	lab.click(`kc.one('.cs-changes-more')||kc.card()`)
+	lab.until("all files", `kc.rows().length===7`)
+	const name = `(row=>[...row.querySelectorAll('.cs-changes-name>*')].map(e=>e.textContent).filter(Boolean).join('|'))`
+	lab.is("folders where the name is not enough", `[['web/store.go','store.go|web'],['hooks/run.sh','run.sh|.github/hooks'],['clock.go','clock.go']].every(([file,wanted])=>`+name+`(kc.rows().find(row=>row.dataset.key.endsWith('/'+file)))===wanted)`)
+	lab.is("a hidden sign in a name is a point", `kc.rows().some(row=>row.querySelector('.cs-changes-name .cs-sign')?.title.startsWith('U+202E'))`)
+	lab.shot("1-card")
+	lab.click(`kc.button('reset')`)
+	lab.until("the question", `ks.choice('reset')`)
+	lab.is("it names the folders too", `['web/store.go','.github/hooks/run.sh'].every(path=>kc.question().includes(path)||kc.question().includes(path.split('/').slice(0,-1).join('/')))&&!kc.question().includes('\u202e')`)
+	lab.is("Cancel is the first button and the main answer the last", `(all=>all[0].dataset.choice==='cancel'&&all.at(-1).dataset.choice==='reset')([...ks.dialog().querySelectorAll('.cs-modal-actions [data-choice]')])`)
+	lab.shot("2-question")
+	lab.click(`ks.choice('cancel')`)
 	lab.done()
 }

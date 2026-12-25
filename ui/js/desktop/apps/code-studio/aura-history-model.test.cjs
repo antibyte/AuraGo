@@ -110,10 +110,16 @@ test('every cell of the table: what this page has seen, and what the server has'
     for (const [name, row] of Object.entries(table)) Object.keys(server).forEach((has, index) => assert.deepEqual(cell(name, has), row[index], `${name}, ${has}`));
 });
 
-test('a turn that broke here and was stopped there is stopped', () => {
+test('the server stops a turn whose connection breaks, and the page still says why it ended', () => {
+    const merged = turn => H.mergeTurns([turn], H.storedTurns(said(['Mach', '\u23f9 Stopped.', 1])))[0];
     const cut = M.endTurn(own('Mach', { status: 'running' }), { complete: false });
-    const [turn] = H.mergeTurns([cut], H.storedTurns(said(['Mach', '\u23f9 Stopped.', 1])));
-    assert.deepEqual([turn.status, turn.error, H.lifeOf(turn)], ['stopped', null, 'ended']);
+    assert.ok(cut.error);
+    const { error } = cut;
+    assert.deepEqual([merged(cut).status, cut.error, H.lifeOf(cut)], ['failed', error, 'ended']);
+    const closed = merged(own('Mach', { status: 'interrupted', closed: true, unseen: true }));
+    assert.deepEqual([closed.status, closed.closed], ['interrupted', true]);
+    const silent = merged(own('Mach', { status: 'interrupted' }));
+    assert.deepEqual([silent.status, H.lifeOf(silent)], ['stopped', 'ended']);
 });
 
 test('what others have said comes along in the order of time', () => {

@@ -115,7 +115,7 @@
         const { readAt } = state.aura.conversation;
         return {
             text: tr('codeStudio.auraDoubt', 'There is no answer yet. Whether Aura is still working on it, this page does not know.'),
-            detail: readAt ? tr('codeStudio.auraDoubtAt', 'Last looked at {{time}}. An answer appears here by itself.', { time: formatClock(readAt) }) : ''
+            detail: readAt ? tr('codeStudio.auraDoubtAt', 'Last looked at {{time}}. An answer appears here by itself.', { time: new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'short' }).format(readAt) }) : ''
         };
     }
 

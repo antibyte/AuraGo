@@ -141,7 +141,7 @@
         open.innerHTML = '<span class="cs-changes-badge"></span><span class="cs-changes-name"><span></span><small></small></span><span class="cs-changes-state"></span><span class="cs-git-numbers" dir="ltr"></span>';
         const back = studioButton('cs-iconbtn is-small', () => { if (back.getAttribute('aria-disabled') !== 'true') resetChanges(entry, row.dataset.key); });
         back.innerHTML = csIcon('checkpoint-reset', 14);
-        row.append(open, back, document.createElement('small'));
+        row.append(open, back, Object.assign(document.createElement('small'), { className: 'cs-changes-trouble' }));
         row.addEventListener('contextmenu', bind(event => {
             const file = entry.checkpoint.files.find(item => item.path === row.dataset.key);
             if (!file) return;
@@ -176,7 +176,8 @@
             badge.dataset.path = file.path;
             badge.innerHTML = fileBadge(file.path);
         }
-        drawFileName(name.firstElementChild, signText(baseName(file.path)));
+        if (HIDDEN_SIGNS.has(baseName(file.path))) setSignText(name.firstElementChild, baseName(file.path));
+        else drawFileName(name.firstElementChild, baseName(file.path));
         const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(file.path), entry.checkpoint.files.map(item => searchResultLabel(item.path)));
         setText(name.lastElementChild, signText(folder));
         row.dataset.state = file.restored ? 'reset' : file.kind;

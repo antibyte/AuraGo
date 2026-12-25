@@ -21,7 +21,7 @@
             before += lines.length;
             return [part, { lines, from }];
         }));
-        return { shown, first: parts.length ? parts[0].part : null, head: count > 1 && (!runs || count > AURA_STEPS_SHOWN), sum: AURA_MODEL.stepSum(turn), open: !!turn.open };
+        return { shown, first: parts.length ? parts[0].part : null, head: count > 1 && (!runs || count > AURA_STEPS_SHOWN), sum: tryAura(() => AURA_MODEL.stepSum(turn), { count, failed: 0 }), open: !!turn.open };
     }
 
     function createAuraStepHead(turn) {

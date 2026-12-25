@@ -46,7 +46,31 @@ window.au = {
     mode: mode => { if (au.aura().mode !== mode) setAuraMode(mode); },
     ask: (options, index) => runWithInstance(au.window(index), () => askAura(options)),
     show: index => csLab.within(() => showView('aura'), index),
+    remember: change => changeAuraMemory(memory => change(memory, AURA_HISTORY)),
+    // Nothing of a conversation is known on this page any more.
+    forget: () => csLab.within(() => { newAuraConversation(); auraConversations.clear(); }),
     open: (id, index) => csLab.within(() => openAuraConversation(id), index),
+    // From now on every function that draws a part throws when the word is in what it gets. broke names those that have done it.
+    breaks(word) {
+        au.broke = new Set();
+        const throws = (name, own, of = args => args) => (...args) => {
+            const holds = (value, depth = 0) => typeof value === 'string' ? value.includes(word)
+                : !!value && typeof value === 'object' && !value.nodeType && value !== window && depth < 6 && Object.values(value).some(one => holds(one, depth + 1));
+            if (!of(args).some(arg => holds(arg))) return own(...args);
+            au.broke.add(name);
+            throw new Error('the test breaks ' + name);
+        };
+        auraLink = throws('link', auraLink);
+        fillAuraCode = throws('code', fillAuraCode);
+        updateAuraStep = throws('step', updateAuraStep);
+        auraOption = throws('option', auraOption, args => args.slice(2, 3)); // the others of the question are not its fault
+        createAuraChip = throws('chip', createAuraChip);
+        createConversationRow = throws('conversation', createConversationRow);
+        mountChangeCard = throws('card', mountChangeCard);
+        AURA_MODEL.stepSum = throws('sum', AURA_MODEL.stepSum);
+    },
+    // The page says each of them to the console, where a test takes it for a fault.
+    mended() { fixtureErrors.splice(0, fixtureErrors.length, ...fixtureErrors.filter(text => !text.includes('the test breaks'))); },
     // All that the status line has said since it was asked for.
     listen() {
         au.said = [];

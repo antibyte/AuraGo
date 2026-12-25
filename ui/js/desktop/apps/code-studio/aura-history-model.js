@@ -12,7 +12,8 @@
                  the server has nothing    the question only                 question and answer
      refused     stays                     it has begun there: silent        the answer of the server
      running     stays                     stays                             stays, its end comes by the stream
-     cut         stays                     stays                             the answer of the server, below the steps seen here
+     cut         stays                     stays                             the answer of the server, below the steps seen here; that it was
+                                                                             stopped is no answer when the reason is known here
      silent      stays                     stays                             the answer of the server
      ended       stays                     stays                             stays
 
@@ -187,6 +188,7 @@
         const answered = other.status !== 'interrupted' || other.parts.length > 0;
         if (life === 'refused') Object.assign(turn, { heard: true, status: 'interrupted', error: null, lacksCheckpoint: false });
         if (!answered) return turn;
+        if (other.status === 'stopped' && (turn.error || turn.closed)) return Object.assign(turn, { unseen: false });
         TURNS.finalText(turn, TURNS.turnText(other));
         return Object.assign(turn, { status: other.status, closed: !!other.closed, unseen: false, error: null, version: (turn.version || 0) + 1 });
     }

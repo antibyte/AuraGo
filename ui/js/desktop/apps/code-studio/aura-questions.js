@@ -55,7 +55,7 @@
         const id = `cs-aura-question-${studioDomId()}-${part.id}`;
         setAttribute(card, 'role', 'group');
         setAttribute(card, 'aria-labelledby', id);
-        const head = Object.assign(document.createElement('p'), { className: 'cs-aura-question-head', textContent: tr('codeStudio.auraAsks', 'Aura asks. The question and the answers are her words.') });
+        const head = Object.assign(document.createElement('p'), { className: 'cs-aura-question-head', textContent: tr('codeStudio.auraAsksHead', 'Aura asks. The question and the answers are her words.') });
         const question = document.createElement('div');
         question.id = id;
         question.className = 'cs-aura-question-text';
@@ -101,7 +101,7 @@
             sends.id = `${id}-${key}`;
             const text = document.createElement('span');
             drawAuraPlain(text, value, AURA_ANSWER_LENGTH);
-            sends.append(Object.assign(document.createElement('b'), { textContent: tr('codeStudio.auraGets', 'Aura gets:') }), ' ', text);
+            sends.append(Object.assign(document.createElement('span'), { textContent: tr('codeStudio.auraGets', 'Aura gets:') }), ' ', text);
             setAttribute(button, 'aria-describedby', sends.id);
             host.append(sends);
         }

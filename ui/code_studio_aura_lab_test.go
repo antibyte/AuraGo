@@ -35,6 +35,7 @@ type auraLabConversation struct {
 	workspace, id, title string
 	at                   time.Time
 	messages             []map[string]any
+	running              *bool // whether a turn runs in it; nil: this server does not say it
 }
 
 type auraLabRefusal struct {
@@ -187,6 +188,9 @@ func (lab *codeStudioAuraLab) conversation(method, workspace, id string, answer 
 			continue
 		}
 		head := map[string]any{"id": one.id, "title": one.title, "created_at": one.at, "last_active_at": one.at, "message_count": len(one.messages)}
+		if one.running != nil {
+			head["running"] = *one.running
+		}
 		if one.id != id {
 			list = append(list, head)
 			continue
@@ -269,7 +273,8 @@ func (lab *codeStudioAuraLab) stream(w http.ResponseWriter, r *http.Request) {
 			return
 		case event := <-turn.events:
 			if event == "cut" {
-				panic(http.ErrAbortHandler) // The connection breaks in the middle.
+				turn.keep("\u23f9 Stopped.") // The server ends the turn when nobody listens any more.
+				panic(http.ErrAbortHandler)  // The connection breaks in the middle.
 			}
 			_, _ = fmt.Fprint(w, event)
 			flusher.Flush()

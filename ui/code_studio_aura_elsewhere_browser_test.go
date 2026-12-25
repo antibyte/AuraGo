@@ -64,6 +64,9 @@ func (other *auraElsewhere) ends(answer string, told bool) {
 	other.lab.t.Helper()
 	other.lab.auraMu.Lock()
 	other.conversation.messages = append(other.conversation.messages, map[string]any{"role": "assistant", "content": answer, "timestamp": time.Now().UTC()})
+	if other.conversation.running != nil {
+		other.conversation.running = new(false)
+	}
 	if other.checkpoint != nil {
 		other.checkpoint["state"] = "sealed"
 	}
@@ -170,16 +173,27 @@ func TestCodeStudioAuraElsewhereLoadedBrowser(t *testing.T) {
 // Ask nothing does. Whatever the page makes of it, no answer may get lost.
 func TestCodeStudioAuraElsewhereSilentBrowser(t *testing.T) {
 	for _, one := range []struct {
-		name  string
-		agent bool
-	}{{"agent", true}, {"ask", false}} {
+		name         string
+		agent, tells bool // tells: the server says itself whether a turn runs
+	}{{"agent", true, false}, {"ask", false, false}, {"ask, and the server knows", false, true}} {
 		t.Run(one.name, func(t *testing.T) {
 			lab, id := newCodeStudioAuraElsewhereLab(t)
 			other := lab.elsewhere(id, "Zwei", one.agent)
+			if one.tells {
+				lab.auraMu.Lock()
+				other.conversation.running = new(true)
+				lab.auraMu.Unlock()
+			}
 			lab.until("that Aura works elsewhere", `au.gate()==='elsewhere'`)
+			lab.until("the question of the other page", `au.asked().join()==='Eins,Zwei'`)
 			lab.do(`const now=Date.now.bind(Date);Date.now=()=>now()+50000;await new Promise(r=>setTimeout(r,6000));`)
 			lab.shot("1-silent")
-			lab.wants("the page still knows that Aura works", `au.gate()==='elsewhere'`)
+			if one.agent || one.tells {
+				lab.wants("the page still knows that Aura works", `au.gate()==='elsewhere'&&!au.end()`)
+			} else {
+				lab.until("that the page does not know it, and a way to look", `au.gate()===''&&au.end().includes(au.words('codeStudio.auraDoubt','There is no answer yet. Whether Aura is still working on it, this page does not know.'))&&au.last().querySelector('[data-end-action="look"]')`)
+				lab.shot("1-unsure")
+			}
 			other.works()
 			lab.do(`await new Promise(r=>setTimeout(r,300));`)
 			lab.wants("the next sign of life counts", `au.gate()==='elsewhere'`)

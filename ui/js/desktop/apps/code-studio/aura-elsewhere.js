@@ -57,7 +57,16 @@
 
     function hearAuraWork(payload) {
         const name = payload && auraNameOf(payload.session_id);
-        if (name) noteAuraElsewhere(name);
+        if (!name) return;
+        const known = auraSessionOf(name);
+        noteAuraElsewhere(name);
+        if (!known) readAuraSession(name, { quiet: true }); // What was asked is on the server from the beginning.
+    }
+
+    function readAuraSession({ workspaceId, id }, how) {
+        const conversation = auraConversations.get(`${workspaceId}:${id}`);
+        const [instance] = conversation ? auraWindows(conversation) : [];
+        if (instance) runWithInstance(instance, () => loadConversation(conversation, how));
     }
 
     // The last thing that is said of a turn whose page went away. Its answer is stored right after.
@@ -102,9 +111,7 @@
     function endAuraSession(session) {
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
-        const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
-        const [instance] = conversation ? auraWindows(conversation) : [];
-        if (instance) runWithInstance(instance, () => loadConversation(conversation));
+        readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }
 
