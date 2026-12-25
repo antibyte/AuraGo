@@ -16,23 +16,23 @@
     // feature: what of Aura it needs, see aiState(). name is for the bar, label for the menu and the search.
     const SELECTION_TASKS = [
         {
-            id: 'ai-edit', feature: 'edit', shortcut: 'Ctrl+I', name: () => tr('codeStudio.barEdit', 'Change'), label: () => tr('codeStudio.aiEdit', 'Change with Aura'),
+            id: 'ai-edit', icon: 'ai-edit', feature: 'edit', shortcut: 'Ctrl+I', name: () => tr('codeStudio.barEdit', 'Change'), label: () => tr('codeStudio.aiEdit', 'Change with Aura'),
             run: ({ view, from, to }) => startInlineEdit(view, { from, to })
         },
         {
-            id: 'ai-explain', feature: 'ask', name: () => tr('codeStudio.explain', 'Explain'), label: () => tr('codeStudio.barExplainLong', 'Explain the selection'),
+            id: 'ai-explain', icon: 'ai-explain', feature: 'ask', name: () => tr('codeStudio.explain', 'Explain'), label: () => tr('codeStudio.barExplainLong', 'Explain the selection'),
             words: ['what does this do', 'understand', 'erklären', 'verstehen'], run: selection => askAboutSelection(selection, 'ask', tr('codeStudio.barAskExplain', 'Explain this code to me'))
         },
         {
-            id: 'ai-fix', feature: 'edit', name: () => tr('codeStudio.barFix', 'Fix'), label: () => tr('codeStudio.barFixLong', 'Fix the selection'),
+            id: 'ai-fix', icon: 'ai-fix', feature: 'edit', name: () => tr('codeStudio.barFix', 'Fix'), label: () => tr('codeStudio.barFixLong', 'Fix the selection'),
             words: ['repair', 'bug', 'error', 'problem', 'beheben', 'reparieren', 'fehler'], run: selection => fixSelection(selection)
         },
         {
-            id: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
+            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
             words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'agent', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
         },
         {
-            id: 'ai-document', feature: 'edit', name: () => tr('codeStudio.barDocument', 'Document'), label: () => tr('codeStudio.barDocumentLong', 'Document the selection'),
+            id: 'ai-document', icon: 'ai-document', feature: 'edit', name: () => tr('codeStudio.barDocument', 'Document'), label: () => tr('codeStudio.barDocumentLong', 'Document the selection'),
             words: ['comment', 'doc comment', 'docstring', 'dokumentieren', 'kommentieren'],
             run: ({ view, from, to }) => startInlineEdit(view, { from, to, send: true, instruction: tr('codeStudio.barAskDocument', 'Document this code and change nothing else') })
         }
@@ -83,14 +83,16 @@
     function selectionMenuItems() {
         const selection = selectionForTask();
         return !selection ? [] : SELECTION_TASKS.map(task => {
+            const { id, icon, shortcut } = task;
             const reason = selectionTaskReason(task, selection);
-            return { id: task.id, label: task.label(), icon: task.id, shortcut: task.shortcut, disabled: !!reason, reason, action: bind(() => runSelectionTask(task, selection)) };
+            return { id, label: task.label(), icon, shortcut, disabled: !!reason, reason, action: bind(() => runSelectionTask(task, selection)) };
         });
     }
 
-    registerStudioCommands('ai', SELECTION_TASKS.filter(task => task.words).map(task => [task.id, task.label, {
-        icon: task.id, scope: 'editor', writes: true, words: task.words, why: () => selectionTaskReason(task), when: () => !selectionTaskReason(task), run: () => runSelectionTask(task)
-    }]));
+    registerStudioCommands('ai', SELECTION_TASKS.filter(({ words }) => words).map(task => {
+        const { id, icon, words } = task;
+        return [id, task.label, { icon, scope: 'editor', writes: true, words, why: () => selectionTaskReason(task), when: () => !selectionTaskReason(task), run: () => runSelectionTask(task) }];
+    }));
 
     /* ---- When it shows ---- */
 
@@ -138,9 +140,10 @@
         memory.bar = openFloatingBar(view, {
             className: 'cs-selection-bar', wide: touch, label: tr('codeStudio.barLabel', 'What Aura can do with the selection'), place: size => placeSelectionBar(target, size, touch),
             items: tasks.map(task => {
-                const marked = task.id === 'ai-fix' && problems > 0;
+                const { id, icon } = task;
+                const marked = id === 'ai-fix' && problems > 0;
                 return {
-                    id: task.id, label: task.name(), icon: task.id, tone: marked ? 'warning' : '', run: () => runSelectionTask(task, target),
+                    id, label: task.name(), icon, tone: marked ? 'warning' : '', run: () => runSelectionTask(task, target),
                     title: marked ? countedText('codeStudio.barProblems', ['Fix 1 problem', '', 'Fix {{count}} problems'], problems) : [task.label(), task.shortcut && `(${shortcutText(task.shortcut)})`].filter(Boolean).join(' ')
                 };
             })
