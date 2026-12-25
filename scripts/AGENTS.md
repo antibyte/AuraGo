@@ -18,6 +18,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - `test-chess-engine.mjs` (`npm run test:chess-engine`) pins the Stockfish worker bridge: supersede/timeout `stop` and stale-bestmove ordering, worker failure rejection and respawn, new-game reset and disposal.
 
 - `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
+- `wasbas-manual/pdf.mjs` uses the build-only `pdf-lib` dependency to pack the final Chrome print into lossless object streams. Keep tagged PDF output, original images, fonts and text. Use the smaller file, compare navigation and tagging with the print, then verify the delivered PDF before recording its hash in `ui/wasbas-manual/build.json`.
 - `wasbas/build-designer-examples.mjs` regenerates the editable Measurements and Media Note projects in `../internal/wasbas/testdata/projects/` from the shared designer generator. Check both with `wasbas-dev check --json <project>` and run the editor unit and component browser tests. Keep device and model starts behind explicit user actions.
 - `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.
 - `build_beyond_art.py` imports the base atlas and delegates `--scenes <rawdir>` to
@@ -54,6 +55,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 ## Verification
 
 - `wasbas/build-native.py` reproduces the checked-in WebView hosts independently of ordinary builds and releases. Keep SDK pins and the `--check` procedure in `../internal/wbapp/native/AGENTS.md`.
+- For handbook changes run `npm run test:wasbas-manual`, `npm run build:wasbas-manual`, `npm run build:wasbas-manual -- --check` and `go test ./internal/wasbas/manual -run 'TestFresh|TestCoverage'`. The partial build modes leave the PDF untouched.
 
 - `make_release.ps1` builds six CGO-free WasBas servers before the AuraGo binaries. Pin each SHA-256 inside AuraGo, list each binary in the required assets and signed checksums, and upload all six with the same tag. Never publish from a test build.
 - WasBas sprite fixtures compare deterministic graphics logs in all build profiles. Keep each gallery `expect.log` tracked alongside its `expect.json` even where Git ignores logs. Regenerate only named fixtures with `go test ./internal/wasbas/examples -run '^TestDemos$/^all$/^koigarden$' -count=1 -update` after checking the rendering.

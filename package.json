@@ -175,7 +175,8 @@
     "@devolutions/iron-remote-desktop-rdp": "0.9.0",
     "binaryen": "132.0.0",
     "gltf-validator": "2.0.0-dev.3.10",
-    "jsqr": "1.4.0"
+    "jsqr": "1.4.0",
+    "pdf-lib": "1.17.1"
   },
   "overrides": {
     "fast-xml-parser": "5.12.1",
