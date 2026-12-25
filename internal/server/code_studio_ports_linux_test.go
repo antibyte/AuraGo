@@ -151,6 +151,67 @@ func TestCodeStudioPortsScript(t *testing.T) {
 	}
 }
 
+// The debugger and the program have the same tag. Only the command line tells them apart.
+func TestCodeStudioPortsScriptKnowsADebugger(t *testing.T) {
+	python := portsTestPython(t)
+	const listens = `import socket, sys
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+s.listen()
+print(s.getsockname()[1], flush=True)
+sys.stdin.read()`
+	folder, _ := toolsTestHome(t, map[string]string{"bin/dlv": listens, "debugpy/adapter/__main__.py": listens, "app/dlv.py": listens})
+	dap, run := portsTestTag(t, codeStudioProcessDAP), portsTestTag(t, codeStudioProcessRun)
+	start := func(tag codeStudioProcessTag, argv ...string) int {
+		cmd := exec.Command(python, argv...)
+		cmd.Dir, cmd.Env = folder, append(os.Environ(), codeStudioSessionEnv+"="+tag.String())
+		stdin, _ := cmd.StdinPipe()
+		stdout, _ := cmd.StdoutPipe()
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = stdin.Close(); _ = cmd.Wait() })
+		line, err := bufio.NewReader(stdout).ReadString('\n')
+		port, _ := strconv.Atoi(strings.TrimSpace(line))
+		if err != nil || port == 0 {
+			t.Fatalf("no port: %q %v", line, err)
+		}
+		return port
+	}
+	debuggers := map[int]bool{
+		start(dap, folder+"/bin/dlv", "dap", "--listen=127.0.0.1:0"):                         true,
+		start(dap, "-Xfrozen_modules=off", folder+"/debugpy/adapter"):                        true,
+		start(dap, "-Xfrozen_modules=off", folder+"/debugpy/adapter", "--for-server", "123"): true,
+		start(dap, folder+"/app/dlv.py", "dap"):                                              false,
+		start(run, folder+"/bin/dlv", "dap", "--listen=127.0.0.1:0"):                         false, // the user has started it
+	}
+	for name, shell := range scriptTestShells(t) {
+		t.Run(name, func(t *testing.T) {
+			argv := append(append([]string{}, shell[1:]...), codeStudioPortsCommand(codeStudioPortsOwn, folder)[1:]...)
+			output, err := exec.Command(shell[0], argv...).Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			listeners, _, err := parseCodeStudioListeners(string(output))
+			if err != nil {
+				t.Fatal(err)
+			}
+			seen := 0
+			for _, l := range listeners {
+				if want, mine := debuggers[l.port]; mine {
+					seen++
+					if l.owner == nil || l.owner.debugger != want {
+						t.Errorf("port %d: %+v, want a debugger: %t", l.port, l.owner, want)
+					}
+				}
+			}
+			if seen != len(debuggers) {
+				t.Errorf("%d of %d programs were found", seen, len(debuggers))
+			}
+		})
+	}
+}
+
 // tunnelTestProgram is codeStudioTunnelScript as a real process.
 type tunnelTestProgram struct {
 	*exec.Cmd

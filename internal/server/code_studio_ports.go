@@ -51,15 +51,25 @@ func (h codeStudioHandlers) handlePorts(w http.ResponseWriter, r *http.Request) 
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	ports := []codeStudioPort{}
+	ports, debugged := []codeStudioPort{}, h.debugSessionsOf(r)
 	for _, port := range found {
 		if !port.Internal {
+			port.DebugSession = debugged[port.Tag]
 			ports = append(ports, port)
 		}
 	}
 	mode, reason := h.server.codeStudioPortMode(r)
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, map[string]any{"ports": ports, "mode": mode, "mode_reason": reason})
+}
+
+// debugSessionsOf returns the open debug sessions of the login of r in its workspace.
+func (h codeStudioHandlers) debugSessionsOf(r *http.Request) map[string]string {
+	workspace, err := codeStudioWorkspaceID(r)
+	if err != nil {
+		return nil
+	}
+	return h.server.codeStudioDebug.byTag(workspace, h.server.codeStudioAccessOf(r, workspace))
 }
 
 // listedPorts neither starts the container nor keeps it from its idle stop: the page asks
