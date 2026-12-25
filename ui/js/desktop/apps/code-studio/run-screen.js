@@ -2,9 +2,13 @@
     // For the other parts:
     //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
     //   shownRun()                   the run on the screen, or null while a shell is there
-    //   prepareRunScreen(name)       a row and an empty screen for a run that is about to start: { size(), take(run), discard() }.
-    //                                size() is { cols, rows } for startRun(); take() before the list of runs knows it
+    //   runName(run)                 its name, with a number while several of that name are in the list
+    //   prepareRunScreen(spec)       a row and an empty screen for a run that is about to start: { size(), take(run), discard(),
+    //                                waitForPackages(go) }. size() is { cols, rows } for startRun(); take() before the list of
+    //                                runs knows it. waitForPackages() is true when packages are missing: then the screen offers
+    //                                to install them, and go() is called when they are there or the user wants it anyway
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
+    //   showMissingInRun(run, what)  the same offer below the output of a run that has failed; what as for showMissing()
     // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
     // beginning. The screens of runs that were started here stay connected, the others while they are shown.
 
@@ -15,7 +19,8 @@
     const RUN_ROWS = 30;
     let runScreenIds = 0;
 
-    // { id, run, name, row, term, fitAddon, pane, stream, waits, usedAt } of this window; run is null while it is about to start.
+    // { id, run, spec, number, row, term, fitAddon, pane, stream, waits, usedAt, before, missing } of this window. run is null
+    // while it is about to start, then spec says what. before: a run something is left of. missing(): takes the offer away.
     function runScreens() { return state.runScreens || (state.runScreens = []); }
 
     function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
@@ -25,21 +30,55 @@
         return screen && screen.run ? findRun(screen.run.id) : null;
     }
 
+    // Runs of the server that have no row here: 'user' has put one aside while it goes on, or a new one is taking its place at
+    // this moment ('replaced').
+    function runsAside() { return state.runsAside || (state.runsAside = new Map()); }
+
     function showRun(id, { focus = false } = {}) {
+        if (runsAside().get(id) === 'user') {
+            runsAside().delete(id);
+            syncRunRows();
+        }
         const screen = runScreenOf(id);
         if (screen) showTerminalItem(screen.id, { focus });
     }
 
-    function newRunScreen(run, name) {
+    function runName(run) {
+        const name = RUNS.cleanLabel(run.name);
+        const screen = runScreenOf(run.id);
+        return screen && runScreens().some(other => other !== screen && other.run && RUNS.cleanLabel(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
+    }
+
+    // Each keeps its number for as long as there are several of the name, so that nobody has to look which one it was.
+    function numberRunScreens() {
+        const taken = new Map();
+        runScreens().filter(screen => screen.run).sort((a, b) => a.serial - b.serial).forEach(screen => {
+            const name = RUNS.cleanLabel(screen.run.name);
+            if (!taken.has(name)) taken.set(name, []);
+            taken.get(name).push(screen);
+        });
+        taken.forEach(screens => {
+            if (screens.length === 1) screens[0].number = 1;
+            const used = new Set(screens.map(screen => screen.number));
+            screens.filter(screen => !screen.number).forEach(screen => {
+                for (screen.number = 1; used.has(screen.number);) screen.number += 1;
+                used.add(screen.number);
+            });
+        });
+    }
+
+    function newRunScreen(run, spec = null) {
         const instance = state;
-        const screen = { id: `run:${++runScreenIds}`, run, name, waits: 0, rests: false, usedAt: 0, end: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
+        const serial = ++runScreenIds;
+        const screen = { id: `run:${serial}`, serial, run, spec, number: 0, waits: 0, rests: false, usedAt: 0, before: '', missing: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
         runScreens().push(screen);
         screen.row = addTerminalItem({
-            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: name,
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? RUNS.cleanLabel(run.name) : spec.name,
             mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
             fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
-            menu: () => runRowMenu(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
+            menu: () => runMenuItems(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
             dispose() {
+                closeRunOffer(screen);
                 closeRunScreen(screen);
                 const screens = instance.runScreens;
                 if (screens.includes(screen)) screens.splice(screens.indexOf(screen), 1);
@@ -48,15 +87,20 @@
         return screen;
     }
 
-    // The rows are those of the list of runs, whoever started them.
+    // The rows are those of the list of runs, whoever started them. One that was put aside comes back when it has failed.
     function syncRunRows() {
         const runs = studioRuns();
-        runScreens().filter(screen => screen.run && !runs.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
-        runs.slice().reverse().forEach(run => {
-            const screen = runScreenOf(run.id) || newRunScreen(run, RUNS.cleanLabel(run.name));
-            screen.run = run;
-            drawRunRow(screen);
+        const aside = runsAside();
+        aside.forEach((why, id) => {
+            const run = findRun(id);
+            if (!run || (why === 'user' && !RUNS.isActive(run) && ['failed', 'lost'].includes(viewOfRun(run).state))) aside.delete(id);
         });
+        const shown = runs.filter(run => !aside.has(run.id));
+        runScreens().filter(screen => screen.run && !shown.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
+        const screens = shown.slice().reverse().map(run => Object.assign(runScreenOf(run.id) || newRunScreen(run), { run }));
+        numberRunScreens();
+        screens.forEach(drawRunRow);
+        tickRunHead();
     }
 
     function drawRunRow(screen) {
@@ -64,12 +108,14 @@
         const view = viewOfRun(run);
         const active = RUNS.isActive(run);
         const took = RUNS.lasted(run, runsNow());
+        const label = runName(run);
         screen.row.update({
-            label: RUNS.cleanLabel(run.name), sign: view.icon, tone: view.tone,
+            label, sign: view.icon, tone: view.tone,
             trailing: active ? portsOfRun(run.id).slice(0, 1).map(port => ':' + port).join('') : Number.isNaN(took) ? '' : runText(RUNS.duration(took)),
-            title: [RUNS.cleanLabel(run.name), RUNS.cleanLabel(run.command || (run.argv || []).join(' '), 200), runText(view.word)].filter(Boolean).join('\n'),
-            closeLabel: active ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove')
+            title: [label, RUNS.cleanLabel(runCommandText(run), 200), runText(view.word)].filter(Boolean).join('\n'),
+            closeLabel: active ? tr('codeStudio.runCloseRow', 'Close…') : tr('codeStudio.runRemove', 'Remove')
         });
+        drawRunHead(screen);
         drawRunNote(screen);
     }
 
@@ -83,11 +129,15 @@
         if (screen.run) connectRunScreen(screen);
         const full = runScreens().filter(other => other.term && other.run).sort((a, b) => b.usedAt - a.usedAt);
         full.slice(RUN_SCREENS_MAX).forEach(closeRunScreen);
+        drawRunHead(screen);
+        tickRunHead();
         fitRunScreen(screen);
+        lookedAtRun();
         renderWindowMenus();
     }
 
     function runScreenHidden(screen) {
+        clearTimeout(state.runHeadTimer);
         if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
     }
 
@@ -95,14 +145,16 @@
         if (!window.Terminal) return;
         const pane = screen.pane = document.createElement('div');
         pane.className = 'cs-terminal-pane cs-run-screen';
-        pane.innerHTML = '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
         screen.host.replaceChildren(pane);
         const term = screen.term = new window.Terminal(terminalOptions());
         if (window.FitAddon && window.FitAddon.FitAddon) {
             screen.fitAddon = new window.FitAddon.FitAddon();
             term.loadAddon(screen.fitAddon);
         }
-        term.open(pane.firstElementChild);
+        wireRunHead(screen);
+        drawRunHead(screen);
+        term.open(pane.querySelector('.cs-terminal-host'));
         term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
         wireTerminalInput(screen);
         term.registerLinkProvider(terminalLinkProvider(screen));
@@ -122,6 +174,7 @@
         if (!term) return;
         term.options.convertEol = run.pty === false;
         term.options.disableStdin = run.pty === false;
+        drawRunHead(screen);
         drawRunNote(screen);
     }
 
@@ -139,7 +192,8 @@
             onPhase: () => drawRunNote(screen),
             onExit: () => {
                 term.options.cursorBlink = false;
-                term.write('\x1b[?25l');
+                // Behind everything that still waits to be drawn: now the text on the screen is all there is.
+                term.write('\x1b[?25l', bind(() => { if (screen.term === term) runOutputIsComplete(screen.run.id); }));
                 drawRunNote(screen);
             }
         });
@@ -188,22 +242,80 @@
     }
 
     // The row and the screen are there before the server has answered, and the program starts in its final size.
-    function prepareRunScreen(name) {
+    function prepareRunScreen(spec) {
         const instance = state;
-        const screen = newRunScreen(null, name);
+        // Whoever starts it once more does not want the offer of before as well.
+        runScreens().filter(other => !other.run && other.missing && spec.entry && other.spec.entry === spec.entry).forEach(other => other.row.remove());
+        const screen = newRunScreen(null, spec);
         showTerminalItem(screen.id);
         const size = () => (screen.pane && screen.pane.offsetWidth ? { cols: screen.term.cols, rows: screen.term.rows } : { cols: RUN_COLS, rows: RUN_ROWS });
         return {
             size,
             take(run) {
                 const started = size();
-                screen.run = run;
+                const before = studioRuns().find(old => !RUNS.isActive(old) && RUNS.isIncomplete(old) && RUNS.sameEntry(old, run.entry));
+                Object.assign(screen, { run, before: before ? before.id : '' });
                 takeRunIntoScreen(screen);
                 if (screen.term) connectRunScreen(screen, started);
             },
-            discard() { if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove()); }
+            discard() { if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove()); },
+            waitForPackages(go) {
+                const project = projectOfPath(projectPath(spec.dir, 'x'));
+                const packages = canSetUpTools() ? TOOLS_MODEL.missingPackages(project) : '';
+                if (!packages) return false;
+                screen.row.update({ sign: 'warning', tone: 'warning', closeLabel: tr('codeStudio.runRemove', 'Remove') });
+                offerInRunScreen(screen, { packages, project }, () => {
+                    screen.row.remove();
+                    go();
+                });
+                return true;
+            }
         };
     }
+
+    /* ---- What is missing: the bar of missing-bar.js in the place of the sentence below the output ---- */
+
+    // The view of the tools comes with the same part as the bar.
+    function canSetUpTools() { return editorKindTable.has('tools'); }
+
+    function showMissingInRun(run, what) {
+        showRun(run.id);
+        const screen = runScreenOf(run.id);
+        if (screen && screen.pane) offerInRunScreen(screen, what, () => startAgain(findRun(run.id) || run));
+    }
+
+    function offerInRunScreen(screen, what, go) {
+        const instance = state;
+        closeRunOffer(screen);
+        const note = screen.pane.querySelector('[data-run-note]');
+        const slot = document.createElement('div');
+        slot.className = 'cs-run-offer';
+        note.replaceChildren(slot);
+        note.hidden = false;
+        delete note.dataset.shown;
+        let away = () => {};
+        // The user can close the bar. Then the sentence that stood here before comes back.
+        const watcher = new MutationObserver(bindInstance(instance, () => {
+            if (slot.childNodes.length) return fitRunScreen(screen);
+            closeRunOffer(screen);
+            return screen.run ? drawRunNote(screen) : screen.row.remove();
+        }));
+        screen.missing = () => {
+            screen.missing = null;
+            watcher.disconnect();
+            away();
+            slot.remove();
+        };
+        away = showMissing(slot, { ...what, then: bindInstance(instance, () => {
+            if (!screen.missing) return;
+            closeRunOffer(screen);
+            go();
+        }) });
+        watcher.observe(slot, { childList: true });
+        fitRunScreen(screen);
+    }
+
+    function closeRunOffer(screen) { if (screen.missing) screen.missing(); }
 
     function runOutput(id) {
         const screen = runScreenOf(id);
@@ -225,16 +337,22 @@
     function drawRunNote(screen) {
         const host = screen.pane && screen.pane.querySelector('[data-run-note]');
         const run = screen.run && findRun(screen.run.id);
-        if (!host || !run) return;
+        if (!host || !run || screen.missing) return;
         const view = viewOfRun(run);
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
         const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
-        const text = quiet ? trouble : [runText(view.word), runText(view.detail), trouble].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
+        const before = quiet && !trouble && screen.before ? findRun(screen.before) : null;
+        const rest = before && RUNS.isIncomplete(before) ? before : null;
+        const said = quiet ? [trouble || (rest ? tr('codeStudio.runLeftBefore', 'Something of the last start is still there') : ''), rest ? runText(viewOfRun(rest).detail) : ''] : [runText(view.word), runText(view.detail), trouble];
+        const text = said.filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [
             ...(phase === 'signed-out' ? [{ id: 'sign-in', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }] : []),
             ...(['waiting', 'signed-out', 'refused'].includes(phase) && canWrite() && trouble ? [{ id: 'connect', label: tr('codeStudio.terminalConnect', 'Connect'), run: () => screen.stream && screen.stream.again() }] : []),
-            ...(quiet ? [] : runActions(run)).map(id => ({ id, label: runActionText(id), run: () => doRunAction(id, findRun(run.id) || run) }))
+            ...(quiet ? [] : runActions(run)).map(id => ({ id, label: runActionText(id), run: () => doRunAction(id, findRun(run.id) || run) })),
+            // It cannot be ended, so starting it "again" would wait for ever.
+            ...(view.actions.includes('stop-again') && canStartAgain(run) ? [{ id: 'beside', label: tr('codeStudio.runBeside', 'Start another one'), run: () => startAgain(findRun(run.id) || run, { beside: true }) }] : []),
+            ...(rest ? [{ id: 'dismiss', label: tr('codeStudio.runGotIt', 'Got it'), run: () => { screen.before = ''; drawRunNote(screen); } }] : [])
         ];
         const shown = JSON.stringify([text, view.tone, actions.map(action => action.label)]);
         if (host.dataset.shown === shown) return;
@@ -254,39 +372,34 @@
             button.textContent = action.label;
             return button;
         }));
-        if (focused) (host.querySelector('button') || screen.term.textarea).focus();
+        if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }
 
     /* ---- The row ---- */
 
-    function runRowMenu(screen) {
-        const run = screen.run && findRun(screen.run.id);
-        if (!run) return [];
-        const command = run.command || (run.argv || []).join(' ');
-        return [
-            ...runActions(run).map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : 'restart', run: () => doRunAction(id, findRun(run.id) || run) })),
-            { label: tr('codeStudio.runCopyCommand', 'Copy command'), icon: 'copy', run: () => { writeClipboardText(command).then(bind(copied => flashClipboard(copied))); } },
-            { type: 'separator' },
-            { label: RUNS.isActive(run) ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove'), icon: 'close', shortcut: shortcutText('Delete'), run: () => closeRunRow(screen) }
-        ];
-    }
-
     async function closeRunRow(screen) {
         const instance = state;
         const ask = requestsOf(instance);
         const run = screen.run && findRun(screen.run.id);
-        if (!run) return;
+        if (!run) {
+            if (screen.missing) screen.row.remove();
+            return;
+        }
         try {
             if (RUNS.isActive(run)) {
-                const answer = await askChoice({
-                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: RUNS.cleanLabel(run.name) }), message: tr('codeStudio.runCloseText', 'The program is still running.'),
-                    choices: [{ id: 'stop', kind: 'danger', label: tr('codeStudio.runStopRemove', 'Stop and remove') }]
-                });
-                if (answer !== 'stop') return;
-                await ask(() => stopRun(run.id));
-                const ended = await ask(() => runEnded(run.id));
-                if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                const answer = await askForRun(() => askChoice({
+                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: runName(run) }), message: tr('codeStudio.runCloseTextMenu', 'The program is still running. If it goes on, you find it in the run menu.'),
+                    choices: [{ id: 'stop', kind: 'danger', icon: 'stop', label: tr('codeStudio.runStopRemove', 'Stop and remove') }, { id: 'aside', label: tr('codeStudio.runGoesOn', 'Keep running') }]
+                }));
+                if (answer === 'aside') runWithInstance(instance, () => putRunAside(run.id));
+                if (answer !== 'stop' || !ask.here()) return;
+                const now = runWithInstance(instance, () => findRun(run.id));
+                if (now && RUNS.isActive(now)) {
+                    if (!now.stopping) await ask(() => stopRun(run.id));
+                    const ended = await ask(() => runEnded(run.id));
+                    if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+                }
             }
             await ask(() => forgetRun(run.id));
         } catch (err) {
@@ -294,10 +407,17 @@
         }
     }
 
+    function putRunAside(id) {
+        if (!RUNS.isActive(findRun(id))) return;
+        runsAside().set(id, 'user');
+        syncRunRows();
+    }
+
     /* ---- Coming and going ---- */
 
     // The window turns to another workspace. The programs of this one go on.
     function leaveRuns() {
+        rememberRunsLeft();
         runScreens().slice().forEach(screen => screen.row.remove());
     }
 
@@ -305,7 +425,7 @@
     function returnToRun() {
         if (state.runReturned === state.workspaceVisit) return;
         state.runReturned = state.workspaceVisit;
-        const run = activeRuns()[0];
+        const run = activeRuns().find(other => !runsAside().has(other.id));
         const screen = run && runScreenOf(run.id);
         if (screen && !activeTerminalItem() && !state.runStarting) chooseTerminalItem(screen.id);
     }

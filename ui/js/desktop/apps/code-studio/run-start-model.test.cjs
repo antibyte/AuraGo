@@ -141,6 +141,12 @@ test('a file that cannot be read is never written', () => {
     assert.deepEqual(plain(S.changeConfig(JSON.stringify({ entries: Array(200).fill({ command: 'x' }) }), change)), { kind: 'full' });
 });
 
+test('the lines of an .env file become variables, any other text stays what it is', () => {
+    assert.deepEqual(plain(S.variablesOf('# local\nPORT=8080\r\nexport NAME="two words" # note\n\nURL=http://x/?a=b#c\nEMPTY=')),
+        [{ name: 'PORT', value: '8080' }, { name: 'NAME', value: 'two words' }, { name: 'URL', value: 'http://x/?a=b#c' }, { name: 'EMPTY', value: '' }]);
+    ['PORT', 'some words', 'A=1\nno variable', '', '1A=2'].forEach(text => assert.deepEqual(plain(S.variablesOf(text)), [], text));
+});
+
 test('a deleted entry comes back as it was, where it was', () => {
     const gone = S.changeConfig(FILE, { id: 'a', before: seen('a') });
     assert.deepEqual(JSON.parse(gone.text).entries.map(entry => entry.name), ['B']);

@@ -1,7 +1,186 @@
-/* Running programs: what the group in the deck shows while one runs. Its frame belongs to code-studio-deck.css, the rows and
-   the place of the screens to code-studio-panel.css. */
+/* Running programs: the group in the deck, its menu, the head of a run, the question before a start and the dialog for an own
+   entry. The frame of the group belongs to code-studio-deck.css, the rows and the place of the screens to
+   code-studio-panel.css. */
+
+/* ---- The deck ---- */
 .cs-run-dot { width: 7px; height: 7px; margin: 0 3.5px; border-radius: 50%; background: var(--cs-success); }
+.cs-run-dot.is-failed { background: var(--cs-danger); }
 .cs-run-badge > .cs-loader { width: 12px; height: 12px; margin: 0 1px; }
+.cs-run-badge > svg:only-child { display: block; }
+.cs-run-count {
+    flex: none;
+    box-sizing: border-box;
+    min-width: 17px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--cs-raise-2);
+    color: var(--cs-soft);
+    font: 500 10.5px/17px var(--cs-ui-font);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+.cs-run-count[hidden] { display: none; }
 .cs-run > .cs-run-stop > svg:last-child { color: var(--cs-text); }
 .cs-run > .cs-run-stop:disabled > svg { color: var(--cs-faint); }
 .cs-run > .cs-run-stop[hidden] { display: none; }
+
+/* ---- The menu ---- */
+.cs-popover.cs-run-menu { width: min(460px, calc(100vw - 16px)); }
+.cs-run-menu > .cs-popover-body { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.cs-run-list { flex: 1; min-height: 0; padding: 5px; overflow: hidden auto; scroll-padding: 28px 0; scrollbar-width: thin; }
+.cs-run-row { position: relative; display: flex; align-items: center; border-radius: var(--cs-radius-small); }
+.cs-run-row:hover,
+.cs-run-row:focus-within { background: var(--cs-raise-2); }
+.cs-run-pick { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.cs-run-row:is(:hover, :focus-within) > .cs-run-pick:not([aria-disabled="true"]) { color: var(--cs-text); }
+.desktop-body .cs-run-pick:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
+.cs-run-pick > .cs-menu-label { flex: 0 0 auto; max-width: 62%; }
+.cs-run-pick:has(> .cs-menu-detail:empty) > .cs-menu-label { flex-shrink: 1; max-width: none; }
+.cs-run-pick > .cs-menu-label.is-whole { flex: 1; max-width: none; white-space: normal; }
+.cs-run-pick > .cs-menu-detail { flex: 1; min-width: 0; margin-left: 6px; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+.cs-run-pick > .cs-menu-detail.is-code { font: 400 11.5px/1.5 var(--cs-mono-font); }
+.cs-run-pick > :is(.cs-menu-keys, .cs-run-port, .cs-menu-check, .cs-menu-detail):empty { display: none; }
+.cs-run-pick > .cs-menu-lead > .cs-loader { width: 12px; height: 12px; }
+.cs-run-pick > .cs-menu-lead[data-cs-tone="warning"] { color: var(--cs-warning); }
+.cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
+/* The buttons of a row lie over the end of its command while the row is in use, so the commands stay in one column. */
+.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px 0 22px; border-radius: var(--cs-radius-small); background: linear-gradient(to right, transparent, var(--cs-raise-2) 20px); }
+.cs-run-row:not(:hover, :focus-within) > .cs-run-side { opacity: 0; pointer-events: none; }
+.cs-run-side:has(> [data-key="stop"]) { position: static; padding-left: 0; }
+.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { background: none; opacity: 1; pointer-events: auto; }
+.cs-run-side:empty { display: none; }
+.cs-run-none { padding: 14px 10px; color: var(--cs-muted); text-align: center; }
+
+/* ---- The head of a run ---- */
+.cs-run-head { display: flex; flex: none; align-items: center; gap: 2px; box-sizing: border-box; min-height: 28px; padding: 2px 8px 0 8px; }
+.cs-run-command {
+    flex: 0 1 auto;
+    min-width: 40px;
+    margin-right: auto;
+    padding: 1px 6px;
+    overflow: hidden;
+    border: 0;
+    border-radius: min(5px, var(--cs-corner));
+    background: none;
+    color: var(--cs-muted);
+    font: 400 12px/20px var(--cs-mono-font);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.cs-run-command:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-run-time { flex: none; padding: 0 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-run-time:empty { display: none; }
+.cs-run-port-open { flex: none; padding: 1px 6px; border: 0; border-radius: min(5px, var(--cs-corner)); background: none; color: var(--cs-success); font: 500 12px/20px var(--cs-mono-font); cursor: pointer; }
+.cs-run-port-open:hover { background: var(--cs-hover); }
+.cs-run-head [hidden] { display: none; }
+.desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
+.cs-run-screen > .cs-terminal-host { margin-top: 2px; }
+.cs-run-screen > .cs-terminal-find { top: 32px; }
+.cs-run-offer { flex: 1; min-width: 0; }
+
+.cs-run-output { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+.cs-run-output > .cm-editor { flex: 1; min-height: 0; }
+.cs-run-output-plain { flex: 1; padding: 10px 14px; border: 0; outline: 0; background: transparent; color: var(--cs-text); font: 400 12.5px/1.6 var(--cs-mono-font); resize: none; }
+
+/* What has ended meanwhile: one line for each. */
+.cs-notice-text > small { white-space: pre-line; }
+
+/* ---- The question before the first start ---- */
+.cs-modal.cs-ask.cs-run-first { width: min(500px, calc(100cqw - 32px)); }
+.cs-run-first > [data-dialog-text] { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.cs-run-line {
+    flex: 0 1 auto;
+    min-height: 40px;
+    max-height: 260px;
+    margin: 0;
+    padding: 10px 12px;
+    overflow: auto;
+    border: 1px solid var(--cs-line);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-isle);
+    color: var(--cs-text);
+    font: 400 12.5px/1.6 var(--cs-mono-font);
+    overflow-wrap: anywhere;
+    tab-size: 4;
+    unicode-bidi: isolate-override;
+    user-select: text;
+    white-space: pre-wrap;
+    scrollbar-width: thin;
+}
+.desktop-body .cs-run-line:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; }
+.cs-run-line > mark { margin: 0 1px; padding: 0 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-warning-soft, var(--cs-raise-2)); color: var(--cs-warning); font-size: 11px; }
+.cs-run-size { flex: none; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-run-facts { display: grid; flex: none; gap: 4px; max-height: 110px; margin: 0; overflow: auto; }
+.cs-run-facts > div { display: grid; grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); gap: 12px; }
+.cs-run-facts dt { color: var(--cs-muted); }
+.cs-run-facts dd { margin: 0; color: var(--cs-text); font: 400 12.5px/1.6 var(--cs-mono-font); overflow-wrap: anywhere; }
+
+/* ---- The dialog for an entry ---- */
+.cs-modal.cs-run-form { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: min(440px, calc(100cqw - 32px)); max-height: calc(100cqh - 16px); }
+.cs-modal.cs-run-form [hidden] { display: none; }
+.cs-run-fields { display: flex; flex: 0 1 auto; flex-direction: column; gap: 14px; min-height: 0; margin: 0 -6px; padding: 2px 6px 4px; overflow: hidden auto; }
+.cs-run-field { display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; }
+.cs-modal .cs-run-field > label,
+.cs-run-name { display: block; color: var(--cs-soft); font: 500 var(--cs-ui-small)/1.45 var(--cs-ui-font); }
+.cs-modal .cs-run-field :is(input, textarea).cs-field { height: auto; min-height: 32px; margin: 0; padding: 5px 9px; background: var(--cs-field); font-weight: 400; }
+.cs-modal .cs-run-field textarea.cs-field,
+.cs-modal .cs-run-dir > input,
+.cs-modal .cs-run-variable > input.cs-field { font: 400 12.5px/20px var(--cs-mono-font); }
+.cs-modal .cs-run-field textarea.cs-field { overflow: auto; resize: none; scrollbar-width: thin; }
+.cs-run-field .cs-run-dir { min-height: 32px; padding: 0 3px 0 9px; background: var(--cs-field); }
+.cs-modal .cs-run-dir > input[type] { flex: 1; min-width: 0; height: 30px; }
+.cs-modal .cs-run-field > :is(input, textarea).cs-field:focus-visible,
+.cs-modal .cs-run-variable > input.cs-field:focus-visible,
+.cs-run-field .cs-run-dir:has(> input:focus-visible) { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); outline-offset: 0; box-shadow: none; }
+.cs-run-form .cs-field[aria-invalid="true"],
+.cs-run-form .is-wrong > .cs-run-dir { border-color: var(--cs-danger); }
+.cs-modal p.cs-run-error { color: var(--cs-danger); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal p.cs-run-hint { display: flex; gap: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning); }
+.cs-run-hint > svg { flex: none; margin-top: 1px; }
+.cs-run-env { display: flex; flex-direction: column; gap: 6px; }
+.cs-run-env:empty { display: none; }
+.cs-run-variable { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 4px 6px; align-items: center; }
+.cs-run-variable > .cs-run-error { grid-column: 1 / -1; }
+.cs-run-field > .cs-btn { align-self: flex-start; }
+.cs-run-field > .cs-seg { align-self: flex-start; max-width: 100%; }
+.cs-run-field > .cs-seg > button { min-width: 0; }
+.cs-run-link { padding: 0; border: 0; background: none; color: var(--cs-text); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.desktop-body .cs-run-link:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 2px; }
+.cs-run-trouble { display: flex; flex: none; flex-wrap: wrap; gap: 4px 7px; align-items: baseline; color: var(--cs-danger); line-height: 1.45; }
+.cs-run-trouble > svg { flex: none; align-self: flex-start; margin-top: 3px; }
+.cs-run-trouble > span { flex: 1 1 0; min-width: 200px; overflow-wrap: anywhere; }
+.cs-modal p.cs-run-where { overflow-wrap: anywhere; }
+.cs-run-form > .cs-modal-actions { flex: none; margin-top: 4px; }
+.cs-run-form .cs-run-delete { margin-right: auto; color: var(--cs-danger); }
+.cs-run-form [data-run-save] > .cs-loader { width: 13px; height: 13px; }
+
+@media (pointer: coarse) {
+    .cs-run-row { min-height: 44px; }
+    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; background: none; opacity: 1; pointer-events: auto; }
+    .cs-run-side > .cs-iconbtn { width: 40px; height: 40px; }
+    .cs-run-head { min-height: 40px; padding: 2px 6px; }
+    .cs-run-head > .cs-iconbtn { width: 38px; height: 36px; }
+    .cs-run-command,
+    .cs-run-port-open { min-height: 36px; }
+    .cs-run-screen > .cs-terminal-find { top: 44px; }
+    .cs-modal .cs-run-field :is(input, textarea).cs-field,
+    .cs-run-field .cs-run-dir { min-height: 40px; }
+    .cs-modal .cs-run-field textarea.cs-field { padding-block: 9px; }
+    .cs-run-variable > .cs-iconbtn { width: 40px; height: 40px; }
+    .cs-run-link { padding-block: 6px; }
+}
+
+/* What does not fit scrolls under the buttons, and the line says that there is more. */
+@container (max-width: 420px) or (max-height: 640px) {
+    .cs-run-form > .cs-modal-actions { padding-top: 10px; border-top: 1px solid var(--cs-line); }
+}
+
+/* Two of the three words do not fit beside each other on a phone in every language. */
+@container (max-width: 420px) {
+    .cs-run-field > .cs-seg { flex-wrap: wrap; align-self: stretch; }
+    .cs-run-field > .cs-seg > button { flex: 1 1 auto; }
+    .cs-run-form > .cs-modal-actions { flex-wrap: wrap; }
+}

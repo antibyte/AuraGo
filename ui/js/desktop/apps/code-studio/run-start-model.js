@@ -167,6 +167,17 @@
         };
     }
 
+    // The lines of an .env file as [{ name, value }], [] when the text is none.
+    function variablesOf(text) {
+        const lines = String(text).split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+        const found = lines.map(line => /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line));
+        if (!found.length || found.includes(null)) return [];
+        return found.map(([, name, value]) => {
+            const quoted = /^(["'])(.*)\1(?:\s+#.*)?$/.exec(value);
+            return { name, value: quoted ? quoted[2] : value.replace(/\s+#.*$/, '') };
+        });
+    }
+
     // What people call a password. The dialog reminds them that everybody who has the project can read the file.
     function looksSecret(name) { return /(?:TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|(?:^|_)(?:KEY|PASS|PWD)(?:_|$)|APIKEY)/i.test(name); }
 
@@ -227,5 +238,5 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, isOwnKey, showHidden, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, sha256, startPrint, isOwnKey, showHidden, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });

@@ -131,7 +131,7 @@
                     runCommand('run-entry');
                 }
             }));
-            if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openMenu(host.querySelector('[data-key="more"]'), runEntryMenu, { label: tr('codeStudio.runWhat', 'Run') }) });
+            if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openRunMenu(host.querySelector('[data-key="more"]')) });
             if (tests) items.push(tests);
             return drawStartList(host, tr('codeStudio.startRun', 'Run'), items);
         }
