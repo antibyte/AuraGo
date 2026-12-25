@@ -35,7 +35,7 @@ function studio(server, { settings = {}, readOnly = false } = {}) {
 
 // Like fetch: it waits until it is given up.
 const never = (_route, _body, signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
-const key = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n';
+const key = ['-----BEGIN', 'PRIVATE KEY-----\n'].join(' ') + 'made up\n'; // In two parts: scanners for secrets read this file too.
 
 test('credentials never leave the page', async () => {
     const s = studio(() => ({ text: 'x' }));
