@@ -574,9 +574,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     record the answer in `ui/testdata/code-studio-lsp/` (its README says how).
   - Verify `TestDesktopCodeStudioCodeIntelligenceBrowser`, `TestDesktopCodeStudioWithoutLanguageServerBrowser`,
     `TestDesktopCodeStudioLSPBrowser` and `lsp-*.test.cjs`, `symbols-model.test.cjs`.
-- C and Rust: Run compiles (C17 with GCC) into a private `mktemp` directory (`"$cs_run_dir/program"`), executes only a successful
-  build and cleans up; headers do not run. The first visit to the container, without a launch path, opens its `hello.*` samples as tabs.
-  Verify `TestDesktopCodeStudioC` and the CodeContainer tests.
+- C and Rust: Run compiles (C17 with GCC) into a private `mktemp` directory (`$cs_run_dir`), starts only a successful build and cleans up.
+  The first visit to the container opens its `hello.*` samples as tabs. Verify `TestDesktopCodeStudioC` and the CodeContainer tests.
 - JavaScript family: `languageForPath` returns `javascript` (`.js`, `.mjs`, `.cjs`), `jsx`, `typescript` or `tsx`; the editor picks the
   CodeMirror dialect from that id, the textarea fallback maps `jsx` and `tsx` for highlight.js. Run takes `node`, and `tsx` for `.jsx`,
   `.ts` and `.tsx`. Problems come from `node --check` or the TypeScript compiler of the project, else of the runtime; never use
