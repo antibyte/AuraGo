@@ -3078,7 +3078,7 @@
   "codeStudio.categoryAI": "KI im Editor",
   "codeStudio.checkpointError_checkpoint_content_lost": "Der alte Inhalt dieser Datei ist nicht mehr da.",
   "codeStudio.checkpointError_checkpoint_content_missing": "Der alte Inhalt dieser Datei wurde nie gesichert.",
-  "codeStudio.checkpointError_checkpoint_failed": "AuraGo konnte die gesicherten Stände nicht lesen oder schreiben. Den Grund nennt sein Log.",
+  "codeStudio.checkpointError_checkpoint_failed": "AuraGo konnte die gesicherten Stände nicht lesen oder schreiben. Den Grund nennt das Protokoll von AuraGo.",
   "codeStudio.checkpointError_checkpoint_file_binary": "Das ist keine Textdatei, deshalb gibt es nichts zu vergleichen.",
   "codeStudio.checkpointError_checkpoint_file_not_found": "Diese Datei gehört nicht zu diesem Auftrag.",
   "codeStudio.checkpointError_checkpoint_file_sensitive": "Die Datei kann Zugangsdaten enthalten, deshalb wird ihr Inhalt nicht gezeigt.",
