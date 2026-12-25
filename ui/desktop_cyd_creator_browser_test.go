@@ -275,6 +275,33 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	s.failOnPageErrors("final")
 }
 
+func TestDesktopCYDCreatorLeaveDuringSaveBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	s := startCYDCreatorSmoke(t)
+	page := s.page
+	s.wait(`()=>!!document.querySelector('.cydc-project-open')`)
+	page.MustElement(`.cydc-project-open`).MustClick()
+	s.wait(`()=>!!document.querySelector('[data-cc-palette="label"]')`)
+	page.MustElement(`[data-cc-action="mode-code"]`).MustClick()
+	s.wait(`()=>!!document.querySelector('[data-cc-file="src/app/app_main.cpp"]')`)
+	page.MustElement(`[data-cc-file="src/app/app_main.cpp"]`).MustClick()
+	s.wait(`()=>!!document.querySelector('.cydc-code-editor .cm-content')?.textContent.includes('app_setup')`)
+	page.MustEval(`()=> {
+		const api=CYDCreatorParts.api, put=api.putLayout;
+		api.putLayout=async(...args)=>{await new Promise(r=>window.finishSave=r);return put(...args)};
+		cydFixture.inst().layoutStore.change("orientation",p=>{p.orientation="portrait"});
+		document.querySelector('[data-cc-action="home"]').click();
+	}`)
+	s.wait(`()=>typeof window.finishSave==='function'`)
+	page.MustElement(`.cydc-code-editor .cm-content`).MustClick()
+	page.MustInsertText("// changed during save")
+	s.wait(`()=>cydFixture.inst().code.isDirty() && cydFixture.inst().code.text().includes('changed during save')`)
+	page.MustEval(`()=>window.finishSave()`)
+	s.wait(`()=>!!document.querySelector('.cydc-home')`)
+	s.wait(`()=>cydFixture.state.layoutPuts.length===1 && cydFixture.state.filePuts.at(-1)?.text.includes('changed during save')`)
+	s.failOnPageErrors("leaving during save")
+}
+
 // cydCreatorSmoke holds the page and the screenshot folder of TestDesktopCYDCreatorShellBrowser.
 type cydCreatorSmoke struct {
 	t    *testing.T

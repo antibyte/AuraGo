@@ -46,8 +46,8 @@ The dock at the bottom has three tabs: **Build log**, **Monitor** (the serial mo
 and **Problems**. On first use the dock starts collapsed in Design mode and in narrow
 windows; drag its handle to resize it, or use the collapse button.
 
-Flash opens a dialog. It offers the newest successful build by default, a choice of
-install mode (Automatic, Keep settings or Full install), and **Connect and flash**.
+Flash offers successful builds for the project's current board profile, newest first.
+Choose Automatic, Keep settings or Full install, then **Connect and flash**.
 The dialog shows the steps Prepare, Connect, Write, Verify and Restart. When it is
 done, the serial monitor opens by itself unless you switched that off; **Open monitor** brings it
 back. After a failure, **Try again** and **Change options** appear. Without Web Serial the dialog says why and offers **Download image**.
@@ -296,7 +296,11 @@ back; `POST /api/tokens` refuses the device scope.
   browser leaves the old entry until it is removed by hand.
 - *Online* means the last heartbeat is at most three intervals old.
 - **Remove** (`DELETE devices/{id}`) revokes the token at once. **Update to** (`PATCH devices/{id}` with
-  `target_build_id`) sets the build the device fetches at its next heartbeat; **Rename** sets `name`.
+  `target_build_id`) selects the build the device fetches at its next heartbeat. **Rename** sets `name`.
+- Wi-Fi updates require the device's exact board profile and the AuraGo link in the selected build.
+  Changing the project settings leaves previous builds unchanged. For older builds without link metadata,
+  AuraGo checks the stored image against its recorded size and SHA-256 and looks for the heartbeat path.
+  Build again with the link enabled if the image cannot be verified. USB also accepts offline builds.
 
 ## OTA protocol
 
@@ -374,9 +378,10 @@ lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by 
   device tokens. App code is exported as it is; the README tells users to check `src/app` for keys before sharing.
 - Limits: at most 128 MiB unpacked (`CYD_FILE_LIMIT`, `details.limit: export_bytes`), two exports at a time
   (`CYD_BUSY`, `details.reason: export`), none while the project awaits a publication review.
-- `POST import` (multipart field `file`) creates a new project, never touching an existing one: archive at most
-  20 MiB, at most 500 entries, the kept entries (layout, `src/app` sources, listed PNG/JPEG images) at most 20 MiB
-  unpacked. Generated and template files, the README and hidden folders are dropped unread and generated again. A
+- `POST import` (multipart field `file`) creates a new project. The archive and the unpacked files it keeps
+  each have a 20 MiB limit. The layout may list up to 4,096 image files. The archive can contain 500 other
+  entries, including the layout, app sources and ignored files. Generated and template files, the README
+  and hidden folders are dropped unread and generated again. A
   newer template than installed is `CYD_TEMPLATE_TOO_NEW`. Other refusals are `CYD_IMPORT_INVALID` with
   `details.reason`: `not_zip`, `too_large`, `too_many_entries`, `unsafe_path` (zip slip, absolute paths, drive
   letters, backslashes, `.`/`..`, Windows device names, trailing dots or spaces, duplicates), `layout_missing`,
@@ -394,7 +399,7 @@ lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by 
 | Agent | one job at a time across all projects, prompt 8000 characters, up to 4 log attachments with 16 KiB together |
 | Devices | 64 per project, pending for at most one hour |
 | Versions | 50 per project |
-| Import / export | 20 MiB and 500 entries / 128 MiB unpacked, two at a time |
+| Import / export | 20 MiB and 500 entries plus listed images / 128 MiB unpacked, two at a time |
 
 ## Disk space
 
@@ -429,4 +434,5 @@ again: the next build of each project is a cold build. Build artefacts on the Au
 | Device never shows up under Devices | Check that `ota.public_url` (or the derived URL) is reachable from the device's network; the serial monitor shows the link attempts. A pending device disappears after one hour. |
 | Device shows "AuraGo certificate changed – please reflash via USB" | AuraGo's TLS certificate changed (renewal or new self-signed certificate): flash the device once more over USB. |
 | `CYD_RATE_LIMITED` on device requests | 20 distinct bad tokens from one address within 10 minutes; remove stale devices or wait. |
-| `CYD_BUSY` with `publication_review` | A project directory swap was interrupted. Stop AuraGo; the server log ("CYD Creator receipt needs review") names the receipt in `<data_dir>/cyd_creator/transactions/`. Keep the tree you want as `CYD/<slug>` (the other one is `CYD/<slug>.cyd-backup-<receipt>` or the stage in `.cyd-creator-staging/`), move the other one out of the workspace, delete the receipt file and start AuraGo. Do not edit the database. Details: `internal/cydcreator/AGENTS.md` (Publication fence). |
+| `CYD_BUSY` with `publication_review` after a layout save | For “CYD Creator layout save needs recovery” in the log, resolve the reported storage issue and restart AuraGo. Startup checks the file against the pending save and completes its version update. Keep the database and project files together. |
+| `CYD_BUSY` with `publication_review` after a directory swap | For “CYD Creator receipt needs review”, stop AuraGo. The log names a receipt in `<data_dir>/cyd_creator/transactions/`. Keep the desired tree as `CYD/<slug>`. Move the other tree (`CYD/<slug>.cyd-backup-<receipt>` or the stage in `.cyd-creator-staging/`) out of the workspace, delete that receipt file and start AuraGo. Do not edit the database. See `internal/cydcreator/AGENTS.md` (Publication fence). |

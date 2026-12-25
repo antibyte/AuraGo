@@ -56,7 +56,7 @@
         let readonly = !!inst.readonly;
         const state = { devices: [], loading: true, error: '', editing: '', draft: '' };
         const builds = () => ((inst.dock && inst.dock.builds.list()) || [])
-            .filter(b => b.status === 'succeeded' && (b.artifacts || []).some(a => a.name === 'firmware.bin'));
+            .filter(b => b.status === 'succeeded' && (b.artifacts || []).some(a => a.name === 'firmware.bin' && a.aurago_link === true));
         const buildName = id => {
             const all = (inst.dock && inst.dock.builds.list()) || [];
             const index = all.findIndex(b => b.id === id);
@@ -120,13 +120,16 @@
 
         function actionsFor(device) {
             if (readonly) return null;
-            // Only builds for the device's board: the server refuses a target for another board.
+            const current = device.target_build_id || '';
+            const choices = builds().filter(b => b.board && b.board === device.board);
             const select = el('select', { class: 'cydc-select', dataset: { ccDeviceTarget: device.id }, 'aria-label': t('cyd_creator.devices.update_to') },
-                builds().filter(b => !b.board || !device.board || b.board === device.board)
-                    .map(b => el('option', { value: b.id, selected: b.id === (device.target_build_id || device.build_id), text: buildName(b.id) })));
+                choices.map(b => el('option', { value: b.id, text: buildName(b.id) })));
+            // A missing or incompatible previous target must never preselect another firmware.
+            select.value = current;
+            select.disabled = !choices.length || ota.enabled === false;
             // Filled only once another build is chosen: until then there is nothing to do.
             const update = P.ui.button({ label: t('cyd_creator.devices.update'), icon: 'upload', kind: 'primary', dataset: { ccDeviceAction: 'update', ccDeviceId: device.id } });
-            const syncUpdate = () => { update.disabled = ota.enabled === false || !select.value || select.value === device.target_build_id; };
+            const syncUpdate = () => { update.disabled = select.disabled || !select.value || select.value === current; };
             select.addEventListener('change', syncUpdate);
             syncUpdate();
             update.addEventListener('click', async () => {

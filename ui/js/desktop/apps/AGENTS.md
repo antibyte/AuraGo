@@ -2890,7 +2890,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `GET /projects/{id}`: 404 returns to the start screen, 401, `unauthorized`, `desktop_scope_required` and
   `CYD_DISABLED` stop the stream with a banner and Retry (`data-cc-stream-stopped`,
   `data-cc-action="reconnect"`), anything else keeps reconnecting. The first `stream_ready` after a failure
-  re-reads the summary: a server restart ends in-memory state (the publication fence) without an event.
+  re-reads the summary. Apply its `locked_by_job` through `setLock` so the banner, editor, save queue and
+  `lock:changed` observers also recover missed lock transitions.
 - Publication review: a project with `publish_review` shows the danger banner (`data-cc-publish-review`,
   `cyd_creator.error.publication_review`) and Build stays disabled; a layout or code save refused for
   `publication_review` re-reads the summary, so the banner appears.
@@ -2898,8 +2899,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   asks Keep editing / Load saved version / Overwrite and never overwrites silently; while that choice is
   open, `flush()` returns it instead of sending the stale version again. 423 waits for the unlock;
   network/408/429/5xx and `CYD_BUSY` without a reason or with `file_open` retry after 5 s doubling to 60 s,
-  `CYD_BUSY` `publication_review` fails at once. Home and window close flush first and ask
-  before changes are lost. The layout autosave also saves layouts with validation issues (the designer
+  `CYD_BUSY` `publication_review` fails at once. `flushAll` checks both editors again after concurrent saves
+  until both are clean in the same project view. Home and window close ask before discarding failed saves.
+  The layout autosave also saves layouts with validation issues (the designer
   applies edits without a gate; the server answers with `issues`, the shell emits `layout:issues`); only a
   422 for an unparseable layout counts as failed. The project lock (`lock_changed`) makes layout and code
   read-only.
@@ -3109,7 +3111,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   credentials.
 - Flasher (`P.flasher.open(inst)`): esptool-js 0.7.1 is imported lazily from
   `/js/vendor/esptool-js/esptool-js.min.mjs` (`P.flasher.setLoader` injects a fake). It offers succeeded builds
-  with merged.bin (default: the newest), downloads the images and checks each against the build record's SHA-256
+  with merged.bin for the exact board shared by layout, summary and capabilities (default: the newest).
+  Keep the dock's build numbers and show the selected firmware's link status. Recheck the board before
+  minting and before the first write. Check each image against the build record's SHA-256
   and `X-CYD-SHA256` before anything is written. The build decides the AuraGo link: its image contains the
   heartbeat path literal `/api/cyd-creator/device/heartbeat` (only link firmware has it). When it does and the user
   may mint (not read-only, OTA on), the flasher mints a device after the download (`P.api.mintDevice`) and writes
@@ -3144,8 +3148,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   green one); "Attach log" hands at most 16 KiB of the selected or visible lines to `inst.agent.attachLog`.
 - OTA dialog (`P.devices.open`): devices with state (pending, online, offline), board, build, last seen, target,
   IP, RSSI and the translated last error (`rolled_back[: …]` with `devices.rollback_hint`: re-picking the failed
-  build is reset until the board restarts; `failed[: …]`); rename, "Update to" a succeeded build with firmware.bin
-  for the device's board, remove (asks first, revokes). Live `device:changed`, a refresh every 30 s while open and
+  build is reset until the board restarts; `failed[: …]`); rename, "Update to" a succeeded build with
+  `firmware.bin` and `aurago_link: true` for exactly the device's board, remove (asks first, revokes).
+  If the current target is missing, require an explicit choice. Live `device:changed`, a refresh every 30 s while open and
   `readonly:changed` re-render it; read-only users see no actions; banners show OTA off, the device URL
   (`caps.ota.public_url`) and a plain `http://` warning. The device wrappers live on `P.api` (`listDevices`,
   `mintDevice`, `updateDevice`, `revokeDevice`); both dialogs pass `owner: inst.projectBag || inst.bag`.

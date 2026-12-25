@@ -236,6 +236,7 @@
                         total = files.reduce((sum, f) => sum + f.data.length, 0);
                         log('Install mode: ' + chosen + (mac ? ' (board ' + mac + ')' : ''));
                         checkAbort();
+                        if (typeof o.checkBoard === 'function') o.checkBoard();
                         if (typeof o.onMode === 'function') {
                             try { o.onMode(chosen, { mac }); } catch (err) { console.error('cyd-creator flash mode callback failed', err); }
                         }
@@ -432,15 +433,19 @@
     }
 
     // ── dialog ──
-    function greenBuilds(inst) {
-        const list = (inst.dock && inst.dock.builds.list()) || [];
-        return list.filter(b => b.status === 'succeeded' && (b.artifacts || []).some(a => a.name === 'merged.bin'));
+    function flashBoard(inst) {
+        const id = inst.layout()?.project?.board;
+        if (!id || id !== inst.project?.board) return null;
+        return inst.caps?.boards?.find(b => b.id === id && b.chip && b.config_offset) || null;
+    }
+    function greenBuilds(list, board) {
+        return list.filter(b => board.id && b.board === board.id && b.status === 'succeeded' && artifact(b, 'merged.bin'));
     }
     function artifact(build, name) {
         return (build.artifacts || []).find(a => a.name === name) || null;
     }
     function buildLabel(inst, build, index, count) {
-        return inst.t('cyd_creator.flash.build_option', { n: count - index, time: P.format.time(build.finished_at || build.created_at) });
+        return inst.t('cyd_creator.flash.build_option', { n: count - index, time: P.format.time(build.finished_at || build.created_at) }) + ' · ' + build.board;
     }
 
     function open(inst) {
@@ -448,20 +453,18 @@
         const t = inst.t;
         const manager = P.serial.manager;
         const projectId = inst.projectId;
-        const builds = greenBuilds(inst);
+        const board = flashBoard(inst) || {};
+        const history = inst.dock?.builds.list() || [];
+        const builds = greenBuilds(history, board);
         const layout = (inst.layout() || {}).project || {};
-        const settings = layout.settings || {};
-        const board = ((inst.caps && inst.caps.boards) || []).find(b => b.id === (inst.project && inst.project.board)) || {};
-        // The layout's setting only drives the hint; the flash decides from the build's image.
-        const wantsLink = !!settings.aurago_link;
         const ota = () => (inst.caps && inst.caps.ota) || {};
         // Minting needs write access and OTA on; both can change while the dialog is open.
         const mayMint = () => !inst.readonly && ota().enabled !== false;
-        const linkAllowed = () => wantsLink && mayMint();
         const state = { busy: false, minted: null, done: false, previousDevice: '', view: 'idle', step: '' };
 
         const buildSelect = el('select', { class: 'cydc-select', dataset: { ccFlashBuild: '' }, 'aria-label': t('cyd_creator.flash.build') },
-            builds.map((b, i) => el('option', { value: b.id, text: buildLabel(inst, b, i, builds.length) })));
+            builds.map(b => el('option', { value: b.id, text: buildLabel(inst, b, history.indexOf(b), history.length) })));
+        const linkHint = el('div');
         const modeSelect = el('select', { class: 'cydc-select', dataset: { ccFlashMode: '' }, 'aria-label': t('cyd_creator.flash.mode') },
             MODES.map(mode => el('option', { value: mode, text: t(MODE_LABELS[mode]) })));
         const modeHint = el('p', { class: 'cydc-form-help', dataset: { ccFlashModeHint: '' } });
@@ -494,7 +497,7 @@
             modeHint.textContent = t(MODE_HINTS[modeSelect.value] || MODE_HINTS.auto);
             modeChosen.hidden = true;
         };
-        buildSelect.addEventListener('change', syncDownload);
+        buildSelect.addEventListener('change', () => { syncDownload(); syncLinkHint(); });
         modeSelect.addEventListener('change', syncMode);
         syncMode();
         optionsBtn.addEventListener('click', () => {
@@ -563,10 +566,16 @@
             if (monitor.status() !== 'connected') monitor.connect({});
         });
 
-        function linkNote(link) {
-            if (wantsLink && inst.readonly) return P.ui.callout({ tone: 'info', text: t('cyd_creator.flash.link_readonly'), dataset: { ccFlashLink: 'readonly' } });
-            if (wantsLink && ota().enabled === false) return P.ui.callout({ tone: 'warn', text: t('cyd_creator.flash.link_ota_off'), dataset: { ccFlashLink: 'off' } });
-            if (!link) return null;
+        function syncLinkHint() {
+            const selected = builds.find(b => b.id === buildSelect.value);
+            const linked = selected && artifact(selected, 'firmware.bin')?.aurago_link === true;
+            linkHint.hidden = !linked;
+            linkHint.replaceChildren(...(linked ? [linkNote()] : []));
+        }
+
+        function linkNote() {
+            if (inst.readonly) return P.ui.callout({ tone: 'info', text: t('cyd_creator.flash.link_readonly'), dataset: { ccFlashLink: 'readonly' } });
+            if (ota().enabled === false) return P.ui.callout({ tone: 'warn', text: t('cyd_creator.flash.link_ota_off'), dataset: { ccFlashLink: 'off' } });
             const insecure = !!ota().insecure;
             const note = P.ui.callout({ tone: insecure ? 'warn' : 'info', icon: insecure ? 'alert' : 'wifi', text: t('cyd_creator.flash.link_on', { url: ota().public_url || '' }), dataset: { ccFlashLink: 'on' } });
             if (insecure) note.appendChild(el('strong', { class: 'cydc-flasher-insecure', text: t('cyd_creator.flash.link_insecure', { url: ota().public_url }) }));
@@ -596,13 +605,13 @@
                 body.push(noBuild());
             } else {
                 const buildField = P.ui.field({ label: t('cyd_creator.flash.build'), control: buildSelect });
-                const note = linkNote(linkAllowed());
+                syncLinkHint();
                 if (supported.ok) {
                     const modeField = P.ui.field({ label: t('cyd_creator.flash.mode'), control: modeSelect });
                     modeField.appendChild(modeHint);
                     body.push(run, el('div', { class: 'cydc-flash-form' },
                         el('div', { class: 'cydc-form-row' }, buildField, modeField),
-                        note,
+                        linkHint,
                         el('div', { class: 'cydc-flash-extras' },
                             el('label', { class: 'cydc-checkline' }, monitorBox, el('span', { text: t('cyd_creator.flash.open_monitor') })),
                             el('p', { class: 'cydc-form-help cydc-flash-boot' }, P.ui.icon('info'), el('span', { text: t('cyd_creator.flash.hint') })))),
@@ -699,6 +708,11 @@
         async function start(dialog) {
             const build = builds.find(b => b.id === buildSelect.value);
             if (!build) return;
+            const checkBoard = () => {
+                if (build.board !== board.id || flashBoard(inst)?.id !== board.id) {
+                    throw flashError('FLASH_ABORTED', t('cyd_creator.flash.no_build'));
+                }
+            };
             const mode = MODES.includes(modeSelect.value) ? modeSelect.value : 'auto';
             dialog.setError('');
             setBusy(dialog, true);
@@ -706,6 +720,7 @@
             state.done = false;
             state.previousDevice = '';
             try {
+                checkBoard();
                 // requestPort needs the click's user activation: ask for the port first.
                 setPhase('port', {}, 0);
                 const port = await manager.request();
@@ -736,6 +751,7 @@
                         if (aborted()) return;
                         if (!confirmed || !mayMint() || !manager.support().ok) { setPhase('cancelled', {}, 0); return; }
                     }
+                    checkBoard();
                     setPhase('device', {}, 0);
                     state.minted = await P.api.mintDevice(projectId, build.id, plain ? url : undefined);
                     if (aborted()) throw flashError('FLASH_ABORTED', 'window closed');
@@ -754,7 +770,7 @@
                         state.previousDevice = prepareWrite(projectId, chosen, info.mac);
                         if (!aborted()) showChosen(chosen);
                     },
-                    aborted,
+                    aborted, checkBoard,
                     onLog: appendLog,
                     onProgress: (fraction, key, info) => { if (!aborted()) setPhase(key, { baud: info.baud }, fraction); }
                 });

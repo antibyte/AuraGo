@@ -157,6 +157,7 @@ type Service struct {
 	wake     chan struct{}
 	pulling  atomic.Bool
 
+	legacyLinks  sync.Map      // SHA-256 → bool, verified pre-metadata firmware only
 	deviceLimits deviceLimiter // device endpoint rate limits (plan 5, ota.go)
 
 	ctx       context.Context
@@ -168,10 +169,11 @@ type Service struct {
 
 // queuedBuild is a build waiting for the worker with its generated tree.
 type queuedBuild struct {
-	build    Build
-	tree     map[string][]byte
-	env      string
-	cacheKey string
+	build      Build
+	tree       map[string][]byte
+	env        string
+	cacheKey   string
+	auragoLink bool
 }
 
 // runningBuild is the build the worker executes.
@@ -265,6 +267,10 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 			continue
 		}
 		s.Emit(b.ProjectID, EventBuildStatus, b.JobID, b.ID, map[string]any{"build": build})
+	}
+	if err := s.recoverLayoutSaves(context.Background()); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("recover pending layout saves: %w", err)
 	}
 	s.recoverJobs(context.Background(), interruptedJobs)
 	s.ctx, s.cancel = context.WithCancel(context.Background())

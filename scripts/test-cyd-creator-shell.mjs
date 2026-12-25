@@ -1822,6 +1822,87 @@ function gate(be, name) {
     return () => { delete be.gates[name]; release(); };
 }
 const appT = P.i18n({});
+for (const [initial, updated] of [['ccj_agent', ''], ['', 'ccj_agent']]) {
+    const a = await makeApp({ projectId: 'ccp_1', project: { locked_by_job: initial } });
+    const changes = [];
+    a.inst.bus.on('lock:changed', val => changes.push(val));
+    browserStreams[0].send('stream_ready', { after: 3 });
+    await settle();
+    a.be.project.locked_by_job = updated;
+    browserStreams[0].send('stream_ready', { reload: true, after: 5 });
+    await settle();
+    eq('stream reload restores the server lock ' + (updated || 'released'),
+        [a.inst.project.locked_by_job, !a.find('ccLock').hidden, changes, a.inst.buildGate().disabled],
+        [updated, !!updated, [!!updated], !!updated]);
+    a.dispose();
+}
+{
+    const a = await makeApp({ projectId: 'ccp_1' });
+    const release = gate(a.be, 'getProject');
+    const refreshing = a.inst.refreshProject();
+    a.inst.bus.emit('sse:lock_changed', { locked_by_job: 'ccj_newer' });
+    release();
+    await refreshing;
+    eq('a late summary cannot clear a newer lock event',
+        [a.inst.project.locked_by_job, a.find('ccLock').hidden, a.inst.buildGate().disabled], ['ccj_newer', false, true]);
+    a.dispose();
+}
+{
+    const a = await makeApp({ projectId: 'ccp_1' });
+    const board = 'esp32-3248s035c';
+    a.be.layout.board = board;
+    a.be.project.board = board;
+    a.be.bump();
+    a.inst.bus.emit('sse:project_changed', { what: 'layout', version: a.be.version() });
+    await settle();
+    eq('a remote board change also updates the profile used for USB',
+        [a.inst.layout().project.board, a.inst.project.board], [board, board]);
+    a.dispose();
+}
+for (const first of ['putLayout', 'writeFile']) {
+    const a = await makeApp({ projectId: 'ccp_1' });
+    await a.inst.openFile('src/app/app_main.cpp', 1);
+    const area = a.find('ccCodeFallback');
+    const editCode = () => { area.value = '// changed during save'; area.dispatch('input'); };
+    const editLayout = () => a.inst.layoutSaver.change(portrait());
+    const layoutFirst = first === 'putLayout';
+    const release = gate(a.be, first);
+    a.be.calls.length = 0;
+    if (layoutFirst) editLayout();
+    else editCode();
+    let closed = false;
+    if (layoutFirst) a.find('ccAction', 'home').click();
+    else a.beforeClose()().then(result => { closed = result; });
+    await settle();
+    check('waiting for ' + first, a.be.calls.includes(first) && !!a.inst.projectId && !closed);
+    if (layoutFirst) editCode();
+    else editLayout();
+    release();
+    await settle();
+    eq('leaving saves edits made while waiting for ' + first,
+        [a.be.calls.filter(c => c === 'putLayout' || c === 'writeFile'), layoutFirst ? !a.inst.projectId : closed],
+        [[first, layoutFirst ? 'writeFile' : 'putLayout'], true]);
+    a.dispose();
+}
+{
+    const a = await makeApp({ projectId: 'ccp_1' });
+    await a.inst.openFile('src/app/app_main.cpp', 1);
+    const release = gate(a.be, 'putLayout');
+    a.inst.layoutSaver.change(portrait());
+    a.find('ccAction', 'home').click();
+    await settle();
+    a.be.fail.writeFile = new P.api.ApiError(0, '', 'network error', {});
+    const area = a.find('ccCodeFallback');
+    area.value = '// keep me';
+    area.dispatch('input');
+    release();
+    await settle();
+    a.find('ccDialogAction', 'cancel').click();
+    await settle();
+    eq('a failed follow-up save keeps the project and the edit after Cancel',
+        [a.inst.projectId, a.inst.code.isDirty(), area.value], ['ccp_1', true, '// keep me']);
+    a.dispose();
+}
 {
     const a = await makeApp({ projectId: 'ccp_1' });
     const design = a.find('ccAction', 'mode-design');

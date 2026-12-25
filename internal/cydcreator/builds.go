@@ -156,7 +156,8 @@ func (s *Service) StartBuild(ctx context.Context, projectID string, opts BuildOp
 		s.buildsMu.Unlock()
 		return Build{}, s.internalError("start build", err)
 	}
-	s.queue = append(s.queue, &queuedBuild{build: b, tree: out.Files, env: board.PIOEnv(), cacheKey: projectID + "-" + board.ID})
+	s.queue = append(s.queue, &queuedBuild{build: b, tree: out.Files, env: board.PIOEnv(),
+		cacheKey: projectID + "-" + board.ID, auragoLink: in.Project.Settings.AuraGoLink})
 	s.waiters[b.ID] = make(chan struct{})
 	// Announced before the worker can take the build, so "queued" always
 	// precedes "running" (lock order buildsMu → eventsMu; no transaction or
@@ -276,6 +277,12 @@ func (s *Service) runBuild(rb *runningBuild) {
 			b.Diagnostics = append(b.Diagnostics, Diagnostic{Severity: SeverityNote,
 				Message: "The build artefacts could not be stored: " + aerr.Error()})
 			artifacts, _ = s.storeArtifacts(b, BuildOutput{Result: out.Result}, logText)
+		}
+		for i := range artifacts {
+			if artifacts[i].Name == ArtifactFirmwareBin {
+				link := rb.queued.auragoLink
+				artifacts[i].AuraGoLink = &link
+			}
 		}
 		b.Artifacts = artifacts
 	}
@@ -766,6 +773,7 @@ func (s *Service) CancelBuild(ctx context.Context, buildID string) error {
 // GetBuild returns one build.
 func (s *Service) GetBuild(ctx context.Context, buildID string) (Build, error) {
 	b, err := s.loadBuild(ctx, buildID)
+	s.resolveLegacyLink(&b)
 	return b, s.internalError("read build", err)
 }
 
@@ -785,6 +793,7 @@ func (s *Service) ListBuilds(ctx context.Context, projectID string) ([]Build, er
 		if err != nil {
 			return nil, s.internalError("list builds", err)
 		}
+		s.resolveLegacyLink(&b)
 		out = append(out, b)
 	}
 	return out, s.internalError("list builds", rows.Err())

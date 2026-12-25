@@ -177,6 +177,8 @@ type ArtifactInfo struct {
 	Name   string `json:"name"`
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256"`
+	// Only firmware.bin records this build-time setting. Older builds lack the field.
+	AuraGoLink *bool `json:"aurago_link,omitempty"`
 }
 
 // BuildOptions select who builds what. Origin is OriginUser (default) or

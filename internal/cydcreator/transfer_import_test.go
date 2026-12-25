@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/flate"
 	"context"
+	"fmt"
 	"hash/crc32"
 	"io"
 	"io/fs"
@@ -284,6 +285,57 @@ func TestImportProjectCountsOnlyKeptEntries(t *testing.T) {
 	}
 }
 
+func TestImportProjectRoundTripsManySmallImages(t *testing.T) {
+	env := newTestService(t, testServiceOptions{generate: Generate})
+	ctx := context.Background()
+	img := pngBytes(t, 12, 12, true)
+	var entries []zipEntry
+	layout := importLayout(t, "Many images", func(p *Project) {
+		for i := 0; i < 470; i++ {
+			id := fmt.Sprintf("a_%04d", i)
+			a := Asset{ID: id, File: "assets/" + id + ".png", W: 12, H: 12, Alpha: true}
+			p.Assets = append(p.Assets, a)
+			entries = append(entries, zipEntry{name: a.File, data: img})
+		}
+	})
+	entries = append(entries, zipEntry{name: ProjectFile, data: layout})
+	project, err := env.svc.ImportProject(ctx, zipOf(t, entries...), "input.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, filename, err := env.svc.ExportProject(ctx, project.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(out), int64(len(out)))
+	if err != nil || len(zr.File) <= MaxImportEntries {
+		t.Fatalf("expected a full generated archive exceeding the ordinary entry budget: %v", err)
+	}
+	copy, err := env.svc.ImportProject(ctx, out, filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _, issues, err := env.svc.GetLayout(ctx, copy.ID)
+	if err != nil || HasErrors(issues) || len(got.Assets) != 470 {
+		t.Fatalf("round trip: %d images, %v, %v", len(got.Assets), issues, err)
+	}
+}
+
+func TestImportProjectLimitsEvenIgnoredEntries(t *testing.T) {
+	if _, err := scanImportArchive(&zip.Reader{File: make([]*zip.File, MaxImportEntries+maxLayoutArrayElems+1)}); wantCode(t, err, CodeImportInvalid).Details["reason"] != "too_many_entries" {
+		t.Fatalf("absolute count: %v", err)
+	}
+	env := newTestService(t)
+	entries := []zipEntry{{name: ProjectFile, data: importLayout(t, "Ignored", nil)}}
+	for i := 0; i < MaxImportEntries; i++ {
+		entries = append(entries, zipEntry{name: fmt.Sprintf("src/generated/part_%d.h", i)})
+	}
+	_, err := env.svc.ImportProject(context.Background(), zipOf(t, entries...), "ignored.zip")
+	if e := wantCode(t, err, CodeImportInvalid); e.Details["reason"] != "too_many_entries" || e.Details["limit"] != MaxImportEntries {
+		t.Fatalf("ignored entry limit: %v", err)
+	}
+}
+
 func TestImportProjectRejectsUnsafeAndForeignArchives(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
@@ -293,7 +345,7 @@ func TestImportProjectRejectsUnsafeAndForeignArchives(t *testing.T) {
 	}
 	tooMany := []zipEntry{{name: "cyd.project.json", data: layout}}
 	for i := 0; i < MaxImportEntries; i++ {
-		tooMany = append(tooMany, zipEntry{name: "assets/a" + strings.Repeat("x", i%5) + string(rune('a'+i%26)) + ".png", data: []byte{1}})
+		tooMany = append(tooMany, zipEntry{name: fmt.Sprintf("assets/unused_%d.png", i), data: []byte{1}})
 	}
 	pngWithAsset := importLayout(t, "Bild", func(p *Project) {
 		p.Assets = []Asset{{ID: "a_sun", File: "assets/sun.jpg", W: 4, H: 4}}

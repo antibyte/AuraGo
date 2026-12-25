@@ -79,7 +79,8 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
 5. **Build** compiles the app. Progress shows in the **Build log** tab of the dock at the bottom, errors and warnings
    under **Problems**. The dock starts collapsed in Design mode and in narrow windows; drag its handle or use its
    toggle to open it. Clicking a problem shows the widget in the designer or opens the file at that line.
-6. Plug in the board and click **Flash**. In the dialog, check the **Build** (the newest successful one is selected)
+6. Plug in the board and click **Flash**. The dialog lists successful builds for the current board profile.
+   Check the **Build** (the newest matching one is selected)
    and the install mode (see below), then click **Connect and flash** and pick the port in the browser dialog. If the
    board does not respond, hold the BOOT button while it connects. The dialog marks each step as it runs: Prepare,
    Connect, Write, Verify and Restart. Afterwards the serial monitor opens by itself (switch that off
@@ -135,8 +136,9 @@ checks in with AuraGo regularly (every minute by default).
 **Devices** in the toolbar lists the project's boards with their state (*Online*, *Offline*, *Waiting for first
 contact*), running build, last contact, IP address and Wi-Fi signal:
 
-- **Update to** picks a successful build. The device fetches it at its next check-in, shows a progress bar and
-  restarts.
+- **Update to** lists successful builds for this board profile with the AuraGo link enabled. If a build is
+  missing, turn on the link and rebuild the app. The device fetches your selection at its next check-in,
+  shows a progress bar and restarts.
 - If a build installed over Wi-Fi crashes three times in a row before it has checked in as stable, the device
   returns to the previous build on its own. Choosing the same build again then has no effect until the board
   restarts: make a new build or switch the board off and on to retry.
@@ -206,9 +208,10 @@ before you export. Wi-Fi settings and device keys are never in an export. Your c
 **check `src/app` for keys or passwords before you share the archive.** An export may unpack to at most 128 MiB; at
 most two exports run at the same time.
 
-**Import ZIP** on the start screen opens a CYD Creator export as a new project; an existing project is never
-overwritten. The archive may be at most 20 MiB with at most 500 entries, and the files it keeps may unpack to at
-most 20 MiB. Generated files, fonts and the README in the archive are ignored and generated again. CYD Creator
+**Import ZIP** on the start screen opens an export as a new project and keeps existing projects intact.
+The archive and the unpacked files it keeps each have a 20 MiB limit. The ZIP can contain up to 4,096
+image files listed in the layout plus 500 other entries.
+Generated files, fonts and the README in the archive are ignored and generated again. CYD Creator
 refuses an archive when
 
 - it is no ZIP, or `cyd.project.json` is missing or damaged,
