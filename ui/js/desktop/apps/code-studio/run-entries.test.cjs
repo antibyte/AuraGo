@@ -113,6 +113,7 @@ test('one file: seen from the folder of its project, and never an option', () =>
     assert.equal(run('web/src/it\'s.js', 'javascript', web), `web $ node ${RUNS.shellQuote("src/it's.js")}`);
     assert.equal(run('data/x.py', 'python', data), 'data $ .venv/bin/python x.py');
     assert.equal(run('-rf.py', 'python'), ' $ python3 ./-rf.py');
+    assert.match(run('@x.c', 'c'), / -x c (['"]?)\.\/@x\.c\1 /, 'gcc reads "@x.c" as a file with options');
     assert.equal(run('maze/util.bas', 'wasbas', maze), 'maze $ wasbas-dev run .', 'its modules only resolve in the program');
     assert.equal(run('tool.bas', 'wasbas'), ' $ wasbas-dev run tool.bas');
     assert.equal(run('web/a.tsx', 'typescript', web), 'web $ tsx a.tsx');

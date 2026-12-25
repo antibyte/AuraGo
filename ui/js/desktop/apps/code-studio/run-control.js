@@ -408,6 +408,12 @@
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 
+    // The values of variables whose name says that they are secret. DB_PASS and SENTRY_DSN are too short for the rule of all texts.
+    function secretsOfEntry(entry) {
+        return Object.entries(entry && entry.env || {}).filter(([name, value]) => String(value).length >= 4 && (DEBUG_VALUES.isSecretName(name) || /(?:^|_)(?:PASS|PW|PIN|KEY|AUTH|DSN|SALT|CREDS?)$/i.test(name)))
+            .map(([, value]) => String(value)).sort((a, b) => b.length - a.length);
+    }
+
     // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
     async function fixFailedRun(run) {
         const instance = state;
@@ -418,7 +424,7 @@
         const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
         if (!here()) return false;
         return runWithInstance(instance, () => {
-            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output, secrets: secretsOfEntry(entryOfRun(run)) });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });

@@ -2,11 +2,12 @@
     //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
     //                                      says what went wrong and resolves with true or false
     // The rows of the question and the permissions in the request come from one value, the plan of publish-model.js. The server
-    // compares once more. When the manifest asks for something else by then, the user is asked again.
+    // compares once more: when the manifest is another one by then, it publishes nothing, and whoever has seen a question is asked again.
 
     const PUBLISH = window.CodeStudioPublish;
     const PUBLISH_PATH = '/api/code-studio/projects/publish';
     const PUBLISH_REPEATS = 2;                          // how often a manifest may change while the user looks at the question
+    const PUBLISH_OTHER = ['app_permissions_new', 'app_manifest_changed'];
     const PUBLISH_LOOKS_MS = [1000, 2000, 4000, 8000];  // for a request whose answer was lost
     const PUBLISH_SAID_MS = 300;
     const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
@@ -39,13 +40,17 @@
     // Resolves with what the server knew before, or with null when the user did not agree or has read why it stopped.
     async function publishAgreed(instance, ask, dir, open) {
         let asked = null;
+        let wasAsked = false;
         let failed = null;
         for (let turn = 0; turn <= PUBLISH_REPEATS; turn += 1) {
             const review = await publishStep(instance, () => ask(() => readAppReview(dir)));
             const plan = PUBLISH.publishPlan(review, asked);
             if (!plan) throw codedError('app_failed');
-            if (plan.ask) {
-                const answer = await ask(() => askToPublish(dir, review, plan, { again: !!asked, open }));
+            if (plan.ask || (wasAsked && failed.code === 'app_manifest_changed')) {
+                const again = !failed ? '' : failed.code === 'app_manifest_changed' ? tr('codeStudio.publishChangedFile', 'manifest.json has changed in the meantime.')
+                    : tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.');
+                const answer = await ask(() => askToPublish(dir, review, plan, { again, open }));
+                wasAsked = true;
                 if (answer === 'manifest') await ask(() => openAppManifest(dir));
                 if (answer !== 'publish') return null;
             }
@@ -53,18 +58,18 @@
             asked = plan.agreed;
             const sentAt = runsNow();
             try {
-                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed }) })));
+                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed, revision: review.revision }) })));
                 return review;
             } catch (err) {
                 failed = err;
-                if (err.code === 'app_permissions_new') continue;
+                if (PUBLISH_OTHER.includes(err.code)) continue;
                 if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
             }
         }
-        if (failed.code !== 'app_permissions_new') throw failed;
+        if (!PUBLISH_OTHER.includes(failed.code)) throw failed;
         runWithInstance(instance, () => showNotice({ text: tr('codeStudio.publishMoving', 'manifest.json is changing right now. Try again in a moment.'), tone: 'warning', actions: [publishAgain(dir, open), manifestAction(dir)] }));
         return null;
     }
@@ -199,7 +204,7 @@
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
             <div class="cs-publish-body" data-dialog-text>
                 <p class="cs-publish-what">${what}</p>
-                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.'))}</span></p>` : ''}
+                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(again)}</span></p>` : ''}
                 <p>${esc(lead)}</p>
                 ${plan.rows.length ? publishRights(plan.rows) : ''}
             </div>

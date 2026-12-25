@@ -51,6 +51,7 @@
     function takeRunConfig(dir, text, sha) {
         const book = projectBook();
         const path = projectPath(dir, RUN_CONFIG.CONFIG_NAME);
+        book.written.set(dir, book.writes += 1);
         if (book.projects) showProjects(state.workspaceId, book, { projects: book.projects, configs: new Map(book.configs).set(dir, { path, ...RUN_CONFIG.parseRunConfig(text), sha }) });
         filesChangedOnDisk([path]);
     }

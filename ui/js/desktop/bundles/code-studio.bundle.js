@@ -58817,9 +58817,9 @@
         for (let used = 0; from < lines.length && (used += lines[from].length + 1) <= OUTPUT_FIRST;) from += 1;
         let to = lines.length;
         for (let used = 0; to > from && (used += lines[to - 1].length + 1) <= OUTPUT_LAST;) to -= 1;
-        // A line that does not fit at all is cut in itself.
+        // A line that does not fit at all is cut in itself. Its end begins with a whole word: half a password looks like none.
         const head = from ? lines.slice(0, from).join('\n') : startOf(lines[0], OUTPUT_FIRST);
-        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST);
+        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST).replace(/^[^\s,;&]{1,500}[\s,;&]/, '');
         return [head, say(to - from), tail].join('\n');
     }
 
@@ -62908,8 +62908,9 @@
     const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
     const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
 
-    // As the user has seen it: without colours, and long ones shortened.
-    const outputExcerpt = output => FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut);
+    // As the user has seen it: without colours, long ones shortened, and with a cover over what looks like a password.
+    const outputExcerpt = output => DEBUG_VALUES.coverOutput(FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut));
+    const problemForAura = problem => FIX_MODEL.problemAttachment({ ...problem, message: DEBUG_VALUES.coverOutput(problem.message) }, WORKSPACE_ROOT);
 
     // Says why Aura cannot do it, with the way out of that. false: she can.
     function auraIsMissing(feature) {
@@ -62949,7 +62950,7 @@
             const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
             if (view && view.state && startFix(view, found)) return true;
             // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
-            return giveAuraTask(problemsTask(found), found.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false });
+            return giveAuraTask(problemsTask(found), found.map(problemForAura), { send: false });
         });
     }
 
@@ -62977,16 +62978,18 @@
     // All problems of a file, whatever the filter of the list hides.
     function fixFile(file) {
         const { problems, left } = FIX_MODEL.chooseProblems(problemsForFile(file));
-        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)));
+        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problemForAura));
     }
 
-    // A command that has failed: { command, cwd, exitCode, output }, output with its last lines. false: nothing was started.
-    function fixRun({ command = '', cwd = '', exitCode, output = '' } = {}) {
-        const name = FIX_MODEL.shorten(command.split('\n').find(line => line.trim()), 160);
+    // A command that has failed: { command, cwd, exitCode, output, secrets }, output with its last lines. secrets: values that are
+    // covered wherever they stand, because nothing in front of them says what they are. false: nothing was started.
+    function fixRun({ command = '', cwd = '', exitCode, output = '', secrets = [] } = {}) {
+        const cover = text => DEBUG_VALUES.coverOutput(text, secrets);
+        const name = FIX_MODEL.shorten(cover(command).split('\n').find(line => line.trim()), 160);
         if (!name) return false;
         const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
         const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
-        const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
+        const text = ['$ ' + FIX_MODEL.shorten(cover(command), 4000), place, end, '', cover(outputExcerpt(output)) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
         return giveAuraTask(tr('codeStudio.fixRunAttached', 'The attached command has failed. Find the reason, fix it, and run it again.'), [{ kind: 'output', label: name, text }]);
     }
 
@@ -62998,7 +63001,7 @@
         const printed = outputExcerpt(output);
         const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
         return giveAuraTask(tr('codeStudio.fixTestAttached', 'The attached test fails. Find the reason and fix it. Leave the test as it is, unless the test itself is wrong.'), [
-            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
+            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(DEBUG_VALUES.coverOutput(message), 4000) || label },
             ...(printed ? [{ kind: 'output', label, text: printed }] : [])
         ]);
     }
@@ -65739,7 +65742,8 @@
             git_not_installed: 'Git is not installed in this workspace.',
             workspace_timeout: 'The workspace took too long. Look whether the folder is there before you try again.',
             workspace_unavailable: 'The workspace did not answer.',
-            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
+            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.',
+            app_manifest_changed: 'manifest.json has changed in the meantime. Try it again.'
         },
         // The reason that comes with app_invalid: what the author of a desktop app has to put right.
         app: {
@@ -66536,8 +66540,8 @@
         return /^[A-Za-z0-9_.][A-Za-z0-9_.:/@+-]*$/.test(name) ? name : shellQuote(name);
     }
 
-    // The same for a file, seen from the folder the command runs in.
-    function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
+    // The same for a file, seen from the folder the command runs in. Compilers read "@name" as a file with options.
+    function fileWord(name) { return word(/^[-@]/.test(name) ? './' + name : name); }
 
     // isNameless: the name is there and nobody can see it.
     function entry(kind, name, command, label = name) { return { id: kind + ':' + name, kind, label: cleanLabel(label), command, ...(isNameless(label) ? { isNameless: true } : {}) }; }
@@ -67560,7 +67564,7 @@ chmod +x "$file"
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), written: new Map(), writes: 0, texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -67691,18 +67695,25 @@ chmod +x "$file"
 
     async function loadProjects(instance, book) {
         const ask = requestsOf(instance);
+        const begun = book.writes;
         if (!book.projects) {
             const near = await readNearNames(ask);
             const first = await readTheirManifests(ask, book, { paths: namesAsPaths(near), repositories: [] }, near);
             if (!ask.here()) return;
-            showProjects(instance.workspaceId, book, first);
+            showProjects(instance.workspaceId, book, keepWritten(book, begun, first));
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
         const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
-        if (ask.here()) showProjects(instance.workspaceId, book, all);
+        if (ask.here()) showProjects(instance.workspaceId, book, keepWritten(book, begun, all));
+    }
+
+    // A run.json that was written here while the files were read is newer than what has been read of it.
+    function keepWritten(book, begun, found) {
+        book.written.forEach((at, dir) => { if (at > begun) found.configs.set(dir, book.configs.get(dir)); });
+        return found;
     }
 
     // Every window of the workspace shows them. Nothing is drawn when nothing has changed.
@@ -69206,6 +69217,12 @@ chmod +x "$file"
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 
+    // The values of variables whose name says that they are secret. DB_PASS and SENTRY_DSN are too short for the rule of all texts.
+    function secretsOfEntry(entry) {
+        return Object.entries(entry && entry.env || {}).filter(([name, value]) => String(value).length >= 4 && (DEBUG_VALUES.isSecretName(name) || /(?:^|_)(?:PASS|PW|PIN|KEY|AUTH|DSN|SALT|CREDS?)$/i.test(name)))
+            .map(([, value]) => String(value)).sort((a, b) => b.length - a.length);
+    }
+
     // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
     async function fixFailedRun(run) {
         const instance = state;
@@ -69216,7 +69233,7 @@ chmod +x "$file"
         const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
         if (!here()) return false;
         return runWithInstance(instance, () => {
-            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output, secrets: secretsOfEntry(entryOfRun(run)) });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -70362,6 +70379,7 @@ chmod +x "$file"
     function takeRunConfig(dir, text, sha) {
         const book = projectBook();
         const path = projectPath(dir, RUN_CONFIG.CONFIG_NAME);
+        book.written.set(dir, book.writes += 1);
         if (book.projects) showProjects(state.workspaceId, book, { projects: book.projects, configs: new Map(book.configs).set(dir, { path, ...RUN_CONFIG.parseRunConfig(text), sha }) });
         filesChangedOnDisk([path]);
     }
@@ -73694,7 +73712,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Words of a command ---- */
 
-    const pathWord = path => shellQuote(path.startsWith('-') ? './' + path : path);
+    // "-name" would be an option, and "@name" a file with options.
+    const pathWord = path => shellQuote(/^[-@]/.test(path) ? './' + path : path);
     const escapeJS = text => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'));
     const escapeGo = text => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
     // The name of test.each stands for those of its cases: "adds %i to $name".
@@ -82148,11 +82167,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
     //                                      says what went wrong and resolves with true or false
     // The rows of the question and the permissions in the request come from one value, the plan of publish-model.js. The server
-    // compares once more. When the manifest asks for something else by then, the user is asked again.
+    // compares once more: when the manifest is another one by then, it publishes nothing, and whoever has seen a question is asked again.
 
     const PUBLISH = window.CodeStudioPublish;
     const PUBLISH_PATH = '/api/code-studio/projects/publish';
     const PUBLISH_REPEATS = 2;                          // how often a manifest may change while the user looks at the question
+    const PUBLISH_OTHER = ['app_permissions_new', 'app_manifest_changed'];
     const PUBLISH_LOOKS_MS = [1000, 2000, 4000, 8000];  // for a request whose answer was lost
     const PUBLISH_SAID_MS = 300;
     const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
@@ -82185,13 +82205,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Resolves with what the server knew before, or with null when the user did not agree or has read why it stopped.
     async function publishAgreed(instance, ask, dir, open) {
         let asked = null;
+        let wasAsked = false;
         let failed = null;
         for (let turn = 0; turn <= PUBLISH_REPEATS; turn += 1) {
             const review = await publishStep(instance, () => ask(() => readAppReview(dir)));
             const plan = PUBLISH.publishPlan(review, asked);
             if (!plan) throw codedError('app_failed');
-            if (plan.ask) {
-                const answer = await ask(() => askToPublish(dir, review, plan, { again: !!asked, open }));
+            if (plan.ask || (wasAsked && failed.code === 'app_manifest_changed')) {
+                const again = !failed ? '' : failed.code === 'app_manifest_changed' ? tr('codeStudio.publishChangedFile', 'manifest.json has changed in the meantime.')
+                    : tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.');
+                const answer = await ask(() => askToPublish(dir, review, plan, { again, open }));
+                wasAsked = true;
                 if (answer === 'manifest') await ask(() => openAppManifest(dir));
                 if (answer !== 'publish') return null;
             }
@@ -82199,18 +82223,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             asked = plan.agreed;
             const sentAt = runsNow();
             try {
-                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed }) })));
+                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed, revision: review.revision }) })));
                 return review;
             } catch (err) {
                 failed = err;
-                if (err.code === 'app_permissions_new') continue;
+                if (PUBLISH_OTHER.includes(err.code)) continue;
                 if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
             }
         }
-        if (failed.code !== 'app_permissions_new') throw failed;
+        if (!PUBLISH_OTHER.includes(failed.code)) throw failed;
         runWithInstance(instance, () => showNotice({ text: tr('codeStudio.publishMoving', 'manifest.json is changing right now. Try again in a moment.'), tone: 'warning', actions: [publishAgain(dir, open), manifestAction(dir)] }));
         return null;
     }
@@ -82345,7 +82369,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
             <div class="cs-publish-body" data-dialog-text>
                 <p class="cs-publish-what">${what}</p>
-                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.'))}</span></p>` : ''}
+                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(again)}</span></p>` : ''}
                 <p>${esc(lead)}</p>
                 ${plan.rows.length ? publishRights(plan.rows) : ''}
             </div>
@@ -85402,6 +85426,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
        isSecretName(name)           password, apiKey, "X-Auth-Token" …, also when one of these stands in an expression
        coverText(text)              the text with a cover over what stands behind such a name in it, over logins in addresses and keys
        coverValue(name, value)      the same for a value with a name; the whole of it when the name says so
+       coverOutput(text, secrets)   the same for the many lines a program has printed
        COVER                        what is shown instead
      toneOf(value)                  'string', 'number', 'keyword' or '', for the colours of the code
 
@@ -85475,6 +85500,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
     const PRIVATE_KEY = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*|AGE-SECRET-KEY-[\s\S]*/;
 
+    const KEY_LINES = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
+
     function coverInside(text) {
         return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
             .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
@@ -85515,7 +85542,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return at;
     }
 
-    function coverText(value) {
+    // Behind a value as a shell reads it: up to the next space that stands in no quotation marks.
+    function afterWord(text, from) {
+        const word = /^(?![`{[(])(?:"(?:\\.|[^"\\])*"?|'[^']*'?|[^\s"'])+/.exec(text.slice(from, from + LONG));
+        return word ? from + word[0].length : afterValue(text, from);
+    }
+
+    // words: in a command and in most messages "TOKEN=x ./start" goes on behind the word.
+    function coverText(value, { words = false } = {}) {
         const text = String(value === undefined || value === null ? '' : value);
         // Most values are short and have no name in them.
         if (!/[:=_-]|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
@@ -85535,7 +85569,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const between = name.length < 200 && BETWEEN.exec(text);
             if (between && isSecretWord(name)) {
                 const from = end + between[0].length;
-                const to = afterValue(text, from);
+                const to = words && between[0] === '=' ? afterWord(text, from) : afterValue(text, from);
                 const own = text.slice(from, to);
                 covered += text.slice(at, from) + (hidesNothing(name, own) ? own : COVER);
                 at = to;
@@ -85545,6 +85579,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
         }
         return coverInside(covered);
+    }
+
+    // The same for what a program has printed. Every line for itself: an apostrophe or "token:" at the end of a line says nothing about
+    // the next one. Only a key goes over many lines, and what stands behind it is wanted. secrets: values to cover wherever they stand.
+    function coverOutput(value, secrets = []) {
+        const text = secrets.reduce((rest, secret) => rest.replaceAll(secret, COVER), String(value === undefined || value === null ? '' : value));
+        return text.replace(KEY_LINES, `$1 ${COVER}`).split('\n').map(line => coverText(line, { words: true })).join('\n');
     }
 
     function coverValue(name, value) {
@@ -85835,7 +85876,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     return {
-        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
         uncover, shownOf, rowsOf
     };
 });

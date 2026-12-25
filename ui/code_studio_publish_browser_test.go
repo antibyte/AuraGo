@@ -221,8 +221,11 @@ func TestCodeStudioPublishBrowser(t *testing.T) {
 	}`)
 	desktop.set(func() {
 		desktop.before = func(n int) {
-			if n == 1 {
+			switch n {
+			case 1:
 				desktop.write("Checkliste", "files:read", "notifications", "widgets:write", "camera:always")
+			case 2:
+				desktop.write("Tresor", "files:read", "notifications", "widgets:write", "camera:always")
 			}
 		}
 	})
@@ -234,9 +237,16 @@ func TestCodeStudioPublishBrowser(t *testing.T) {
 		return {ok:pub.last===undefined&&odd?.unknown&&odd.isNew&&odd.text.includes('camera:always')&&document.activeElement===box.querySelector('[data-cancel]'),rows};
 	}`)
 	d.click("[data-publish]", 1)
+	d.step("another name under the same rights is no app the user has seen", `async()=>{
+		const box=await lab.wait('the third question',()=>pub.box()?.textContent.includes('Tresor')&&pub.box());
+		await lab.pause(320);
+		const why=box.querySelector('.cs-publish-again').textContent;
+		return {ok:pub.last===undefined&&why===csInner('tr')('codeStudio.publishChangedFile','manifest.json has changed in the meantime.')&&pub.rows().length===2,why};
+	}`)
+	d.click("[data-publish]", 1)
 	d.step("and is agreed to", `async()=>{await pub.done(true);return {ok:!pub.box()};}`)
 	all := []string{"files:read", "notifications", "widgets:write", "camera:always"}
-	d.sent("changed in between", all[:3], all)
+	d.sent("changed in between", all[:3], all, all)
 
 	desktop.set(func() {
 		desktop.before = func(n int) { desktop.write("Checkliste", append(slices.Clone(all), fmt.Sprintf("odd:%d", n))...) }

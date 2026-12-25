@@ -122,7 +122,7 @@ func TestCodeStudioCopyFilesBrowser(t *testing.T) {
         const none=!lab.row('docs copy'), done=await refused({left:['/workspace/.aurago-copy-3f']});
         lab.copying={};await lab.wait('the copy',()=>lab.row('docs copy'));
         await lab.undo();await lab.wait('the copy to go',()=>!lab.row('docs copy'));
-        return {ok:full.includes('big.bin, store.go')&&full.includes('3')&&full.includes('copy-1f')&&rest.includes('copy-2f')&&!rest.startsWith(failed)&&[ended,unsure].every(text=>text.includes(lab.word('codeStudio.lostNothing','The answer got lost. Looking again shows that nothing has changed.')))&&none&&done.includes('copy-3f'),full,failed,rest,ended,unsure,none,done};
+        return {ok:full.includes('big.bin, store.go')&&full.includes('3')&&full.includes('copy-1f')&&rest.includes('copy-2f')&&!rest.startsWith(failed)&&unsure.includes(lab.word('codeStudio.lostNothing','The answer got lost. Looking again shows that nothing has changed.'))&&ended.includes(lab.word('codeStudio.errorInterrupted','AuraGo has interrupted this. Try again.'))&&none&&done.includes('copy-3f'),full,failed,rest,ended,unsure,none,done};
     }`)
 
 	step("a copy that takes long says so and can be stopped", `async()=>{

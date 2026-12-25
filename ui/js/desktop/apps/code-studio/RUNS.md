@@ -85,7 +85,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   clone, otherwise "many files". Only a test run tells nothing: it may start with every save.
 - An entry somebody has written into a project (`own` in `launchRun`) shows its command, folder and the names of its variables before
   the first start and after every change of them; the browser remembers a SHA-256 of the three (`agreeToStart`). Every way to a start
-  goes through `launchRun`, so nothing passes the question. The values of variables appear only in the dialog.
+  goes through `launchRun`, so nothing passes the question. The values of variables appear only in the dialog. They stand in `run.json`
+  like any other text of the project: the local history keeps it, and Aura may read it. The dialog says that no password belongs there.
 - A start ends at most one run of its entry (`runToReplace`). One that runs for ten minutes without a port is
   only ended after a question. `again: "parallel"` starts beside the others; `runName` numbers equal names.
 - `run.json` keeps what it does not know. `changeRunConfig` makes one change in the file as it is at that moment, writes it with the
@@ -98,7 +99,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away; tests
   and clones make none. A line can have megabytes: `run-crash-model.js` cuts it and tries no line in more than one way.
 - "Fix with Aura" hands `fixRun()` the command, the folder, the exit code and the output, and is not there while `aiState('agent')`
-  says no. Whoever needs the text of a run that has ended takes `wholeRunOutput(run)`: its end is known before it is drawn.
+  says no. `fixRun`, `fixTest` and the problems cover what looks like a password before anything leaves the page; the values of the
+  entry's own secret variables go along as `secrets`. Whoever needs the text of a run that has ended takes `wholeRunOutput(run)`: its end is known before it is drawn.
 - `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
 - Verify
   `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunFormKeeps,RunNames,RunStatus,RunWaits,RunNews,RunHelp,Projects,PreviewSources}Browser`
@@ -122,7 +124,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   most, `checkTools()` waits for that.
 - The question before publishing and the request take their permissions from one value, `publishPlan`. The name in the manifest is
   text of a stranger: one short line in its own element, never in the title. After `app_permissions_new` the user is asked again, at
-  most twice. An answer that was lost is looked up (`wasPublished`) before anything is sent again. Why an app is refused is said by
+  most twice, and so after `app_manifest_changed` when there was a question: the request names the `revision` of the manifest that was shown. An answer that was lost is looked up (`wasPublished`) before anything is sent again. Why an app is refused is said by
   `reason` of the answer (area `app` of `run-codes.js`); without it the words of the server stand there as its own.
 - The container is renewed only after the question of `askToRenewWorkspace()`, and without `update_available` there is no button.
   `container-start.js` hands the job of every status answer to `noteRenewal()`. The event `container` has `{ back: true }` when the

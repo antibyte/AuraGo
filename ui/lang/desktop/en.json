@@ -4976,6 +4976,8 @@
   "codeStudio.pullWritesAgain": "Aura is writing title and text once more.",
   "codeStudio.questionGivenUp": "The question was closed, and nothing was changed",
   "codeStudio.questionGivenUpHint": "It was about the workspace that was open before. Now it is {{workspace}}.",
+  "codeStudio.projectError_app_manifest_changed": "manifest.json has changed in the meantime. Try it again.",
+  "codeStudio.publishChangedFile": "manifest.json has changed in the meantime.",
   "config.section.virtual_desktop.desc": "Provides a browser desktop where the agent controls apps, files and widgets.",
   "config.section.virtual_desktop.label": "Virtual Desktop",
   "config.virtual_desktop.agent_control_label": "Allow agent control",

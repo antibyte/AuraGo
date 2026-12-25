@@ -185,7 +185,7 @@ func TestCodeStudioReadableDraftsAreLockedBrowser(t *testing.T) {
 	lab.until("the readable text of the database", codeStudioReadmeText+`==='orchid # Orbit\n'&&ks.tab(0,'/workspace/README.md').modified`)
 	lab.do(`await ks.open(0,'/workspace/go.mod')`)
 	lab.until("the readable text of the last moment", `ks.text(0,'/workspace/go.mod')==='peony left\n'`)
-	lab.is("the rest", `ks.windows()[0].projectNames['ws-9']==='marigold'&&ks.windows()[0].runEntries['ws-9']==='shell:make rose'&&csInner('runsAgreed').get().local['shell:make rose']==='abc'&&ks.windows()[0].recentFiles.includes('/workspace/docs/api.md')`)
+	lab.is("the rest", `ks.windows()[0].projectNames['ws-9']==='marigold'&&ks.windows()[0].runEntries['ws-9']==='shell:make rose'&&csInner('runsAgreed.get')().local['shell:make rose']==='abc'&&ks.windows()[0].recentFiles.includes('/workspace/docs/api.md')`)
 	lab.until("nothing readable to be left", `!/orchid|peony|marigold|lilac|rose|README|go\.mod|\/workspace/.test(await ks.lies())`)
 	lab.is("what belongs to a workspace that nobody has opened", `(await csKept.sessions())['ws-9'].openTabs[0]==='/workspace/lilac.txt'&&(await csKept.value('browser','aurago.codeStudio.projects')).projectNames['ws-9']==='marigold'`)
 	lab.is("no error", `!window.fixtureErrors.length`)
