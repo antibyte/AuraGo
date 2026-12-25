@@ -54,7 +54,7 @@
             return;
         }
         const label = tr('codeStudio.showAllFiles', 'Show all files');
-        bar.innerHTML = `<span class="cs-chip" title="${esc(scope)}">${csIcon('folder', 13)}<span class="cs-row-label">${fileNameHTML(codeStudioDesktopPath(scope))}</span>
+        bar.innerHTML = `<span class="cs-chip" title="${esc(signName(scope))}">${csIcon('folder', 13)}<span class="cs-row-label">${fileNameHTML(codeStudioDesktopPath(scope))}</span>
             <button type="button" class="cs-iconbtn is-small" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon('close', 12)}</button></span>`;
         bar.querySelector('button').addEventListener('click', bind(showWholeTree));
     }

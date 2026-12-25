@@ -461,6 +461,11 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 .cs-row:is(.is-active, [aria-selected="true"]),
 .cs-row:is(.is-active, [aria-selected="true"]):hover { background: var(--cs-active); color: var(--cs-text); }
 .cs-row-label { flex: 1; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+
+/* A long name in a row: the beginning gives way, the end stays (fileNameHTML in name-view.js). */
+.cs-cut-name { display: flex; min-width: 0; }
+.cs-cut-name > span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.cs-cut-name > span:first-child { flex: 0 1 auto; min-width: 0; }
 .cs-row-end { flex: none; margin-left: auto; color: var(--cs-muted); }
 /* On the raised surface of a selected row the grey would be too faint. */
 .cs-row:is(.is-active, [aria-selected="true"]) :is(.cs-row-end, .cs-git-folder, .cs-git-numbers) { color: var(--cs-soft); }

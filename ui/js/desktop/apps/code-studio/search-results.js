@@ -146,14 +146,14 @@
     function searchLineHtml(preview) {
         const model = window.CodeStudioSearchModel;
         const ranges = model.hitRanges(preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}));
-        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
+        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${markedHTML(part.text)}</mark>` : markedHTML(part.text))).join('');
     }
 
     function replaceRowHtml(item) {
-        if (!item.parts) return esc(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
+        if (!item.parts) return markedHTML(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
         const { before, old, next, after } = item.parts;
         const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
-        return `${esc(lead)}<del class="cs-replace-old">${esc(old)}</del><ins class="cs-replace-new">${esc(next)}</ins>${esc(after.slice(0, 200))}`;
+        return `${markedHTML(lead)}<del class="cs-replace-old">${markedHTML(old)}</del><ins class="cs-replace-new">${markedHTML(next)}</ins>${markedHTML(after.slice(0, 200))}`;
     }
 
     /* ---- The view around the rows ---- */

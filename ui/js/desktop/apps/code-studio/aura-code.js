@@ -52,9 +52,9 @@
         figure.dataset.name = info.name;
         figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
         const label = info.path || (language ? languageName(language) : info.word);
-        setSignText(figure.querySelector('.cs-row-label'), label);
-        setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path ? signText(info.path) : null);
-        setAttribute(figure.querySelector('pre'), 'aria-label', label ? signText(label) : tr('codeStudio.auraCode', 'Code'));
+        setText(figure.querySelector('.cs-row-label'), label);
+        setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
+        setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
         return language;
     }
 
@@ -68,8 +68,8 @@
         const known = figure.auraSource || '';
         figure.auraSource = code;
         if (isLongCode(code)) drawAuraLong(element, code);
-        else if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE && code.startsWith(known) && firstChild.length === known.length) firstChild.appendData(signText(code.slice(known.length)));
-        else setText(element, signText(code));
+        else if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE && code.startsWith(known) && firstChild.length === known.length) firstChild.appendData(signCode(code.slice(known.length)));
+        else writeText(element, signCode(code));
     }
 
     function isLongCode(code) { return code.length > AURA_MODEL.LIMITS.code || AURA_MODEL.longestLine(code) > AURA_MODEL.LIMITS.line; }
@@ -89,7 +89,7 @@
         signs.hidden = !sum;
         setText(signs.lastElementChild, sum);
         if (isLongCode(source)) drawAuraLong(code, source);
-        else if (growing || bare) setText(code, signText(source));
+        else if (growing || bare) writeText(code, signCode(source));
         else if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
         else colourAuraCode(code, source, language);
         return figure;

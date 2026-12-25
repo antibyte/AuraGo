@@ -133,8 +133,3 @@
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
-
-/* A long file name, here and in the lists of source control: the beginning gives way, the end stays (fileNameHTML). */
-.cs-cut-name { display: flex; min-width: 0; }
-.cs-cut-name > span { flex: none; white-space: pre; }
-.cs-cut-name > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

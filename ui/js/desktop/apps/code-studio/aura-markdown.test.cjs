@@ -41,7 +41,7 @@ const context = {
     window, URL, Blob, console, performance, setTimeout, clearTimeout, Node: { TEXT_NODE: 3 },
     document: { createElement: tag => new Element(tag), createDocumentFragment: () => new Element('#fragment'), currentScript: { src: 'http://localhost/js/vendor/markdown-it.min.js' } },
     state: { openTabs: [], recentFiles: [], cmModule: null }, bind: fn => fn, tr: (_key, text) => text || '', setIcon() {}, csIcon: () => '', formatNumber: String, formatBytes: String, languageForPath: () => '', languageName: name => name, fileBadge: name => name,
-    setText: (element, text) => { element.textContent = text; }, setAttribute: (element, name, value) => { element.attributes[name] = value; },
+    setText: (element, text) => { element.textContent = text; }, writeText: (element, text) => { element.textContent = text; }, setAttribute: (element, name, value) => { element.attributes[name] = value; },
     studioButton: className => Object.assign(new Element('button'), { className }), updateAuraInsertStub() {}, canWrite: () => true, isSourceTab: () => false, activeTab: () => null, focusedEditorView: () => null,
     normalizeCodeStudioPath: name => (name.startsWith('/workspace/') ? name : '/workspace/' + name), codeStudioDesktopPath: name => name.replace('/workspace/', ''), baseName: name => name.split('/').pop(),
     knownFiles: () => [], projectIndex: () => ({ names: new Set(['internal/store/store.go', 'a/x.go', 'b/x.go']) })
@@ -49,7 +49,7 @@ const context = {
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../vendor/markdown-it.min.js'), 'utf8'), context);
 if (!window.markdownit) window.markdownit = context.markdownit;
-const parts = ['hidden-signs.js', 'hidden-signs-view.js', 'aura-text-model.js', 'aura-model.js', 'aura-code.js', 'aura-markdown.js'];
+const parts = ['hidden-signs.js', 'hidden-signs-view.js', 'name-view.js', 'aura-text-model.js', 'aura-model.js', 'aura-code.js', 'aura-markdown.js'];
 vm.runInContext(`${parts.map(read).join('\n')}\nconst AURA_MODEL = window.CodeStudioAuraModel;\nthis.render = renderAuraMarkdown;`, context);
 
 const draw = (text, live = false, host = new Element('div')) => { context.render(host, text, live); return host; };

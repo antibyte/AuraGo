@@ -428,17 +428,3 @@
             }
         };
     }
-
-    // A long name is cut in the middle: its end tells the files apart. Drawn by .cs-cut-name.
-    function fileNameHTML(name) {
-        const chars = Array.from(name);
-        const tail = 12;
-        if (chars.length <= tail + 10) return esc(name);
-        return `<span class="cs-cut-name"><span>${esc(chars.slice(0, -tail).join(''))}</span><span>${esc(chars.slice(-tail).join(''))}</span></span>`;
-    }
-
-    function drawFileName(element, name) {
-        if (element.csName === name) return;
-        element.csName = name;
-        element.innerHTML = fileNameHTML(name);
-    }

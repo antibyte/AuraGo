@@ -62,7 +62,7 @@
     function promptValue(title, value) {
         return openStudioDialog({
             tag: 'form', label: title, cancelValue: '',
-            markup: `<label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
+            markup: `<label>${signHTML(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
@@ -87,10 +87,10 @@
         const danger = typeof settings.danger === 'boolean' ? settings.danger : icon !== 'check';
         return openStudioDialog({
             role: 'alertdialog', cancelValue: false,
-            markup: `<p data-dialog-text>${esc(message)}</p>
+            markup: `<p data-dialog-text>${signHTML(message)}</p>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${esc(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
+                    <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${signHTML(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
                 </div>`,
             wire(box, close) {
                 const confirm = box.querySelector('[data-confirm]');
@@ -117,14 +117,14 @@
         const list = (texts, wraps) => `<ul class="cs-ask-list${wraps ? ' is-prose' : ''}"${texts.length > 7 ? ' tabindex="0"' : ''}>${texts.map(askLineHTML).join('')}</ul>`;
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
-                ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${signHTML(title)}</h2>
+                ${message ? `<p data-dialog-text>${signHTML(message)}</p>` : ''}
                 ${details.length ? list(details, prose) : ''}
-                ${also ? `<p>${esc(also.text)}</p>${list(also.details, true)}` : ''}
+                ${also ? `<p>${signHTML(also.text)}</p>${list(also.details, true)}` : ''}
                 <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
-                    return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
+                    return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${signHTML(choice.label)}</span></button>`;
                 }).join('')}</div>`,
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
@@ -139,7 +139,7 @@
     // A line of the details: a text, or [mark, text] for one that begins with the hash of a commit.
     function askLineHTML(line) {
         const [mark, text] = Array.isArray(line) ? line : ['', line];
-        return `<li title="${esc([mark, text].filter(Boolean).join(' '))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${esc(text)}</li>`;
+        return `<li title="${esc(signName([mark, text].filter(Boolean).join(' ')))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${signHTML(text)}</li>`;
     }
 
     // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own), also.

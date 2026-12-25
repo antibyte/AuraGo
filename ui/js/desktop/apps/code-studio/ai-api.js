@@ -176,8 +176,8 @@
             generated: tr('codeStudio.aiSkipGenerated', 'generated'), binary: tr('codeStudio.aiSkipBinary', 'not text'), conflict: tr('codeStudio.aiSkipConflict', 'in conflict'),
             too_large: item.partial ? tr('codeStudio.aiSkipPartly', 'only the beginning') : tr('codeStudio.aiSkipLarge', 'too large')
         }[item.reason]);
-        const names = list.slice(0, AI_SKIP_NAMES).map(item => (reason(item) ? `${baseName(item.path)} (${reason(item)})` : baseName(item.path)));
-        const files = names.join(', ');
+        const names = list.slice(0, AI_SKIP_NAMES).map(item => (reason(item) ? `${signName(baseName(item.path))} (${reason(item)})` : baseName(item.path)));
+        const files = signNames(names);
         return list.length > AI_SKIP_NAMES ? tr('codeStudio.aiSkippedMore', 'Not sent along: {{files}} and {{count}} more', { files, count: list.length - AI_SKIP_NAMES })
             : tr('codeStudio.aiSkipped', 'Not sent along: {{files}}', { files });
     }

@@ -461,7 +461,7 @@
         const sign = document.createElement('span');
         sign.className = 'cs-diff-finding';
         sign.dataset.diffFinding = id;
-        sign.title = title;
+        sign.title = signName(title);
         if (edited) sign.dataset.edited = '';
         sign.innerHTML = csIcon('spark', 14);
         return sign;

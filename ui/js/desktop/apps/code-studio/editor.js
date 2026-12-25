@@ -220,7 +220,7 @@
             // Mixed line ends stay in the text, see splitDiskText. Everything else is one line end for the editor.
             tab.mixed ? cm.EditorState.lineSeparator.of('\n') : null,
             cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
-            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
+            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': signName(baseName(tab.path)) })),
             cm.lintGutter && cm.lintGutter(),
             gutterLane(cm, tab, 'signs'),
             cm.lineNumbers && cm.lineNumbers(),

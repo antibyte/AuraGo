@@ -117,9 +117,9 @@
     function drawGitMessage(box) {
         const [subject, rest] = box.parentElement.querySelectorAll('.cs-git-mirror > span');
         const end = box.value.indexOf('\n');
-        setText(subject, end < 0 ? box.value : box.value.slice(0, end));
+        writeText(subject, end < 0 ? box.value : box.value.slice(0, end));
         // A line break at the end needs something behind it to take up a line.
-        setText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
+        writeText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
     }
 
     function gitFinishLabel(operation) {

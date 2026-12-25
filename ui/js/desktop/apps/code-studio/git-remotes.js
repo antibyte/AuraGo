@@ -14,7 +14,7 @@
         const live = () => gitOwnerLive(target, review);
         return openStudioDialog({
             className: 'cs-ask cs-git-dialog',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(options.title)}</h2><p data-dialog-text>${esc(options.hint)}</p>
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${signHTML(options.title)}</h2><p data-dialog-text>${signHTML(options.hint)}</p>
                 <div class="cs-git-dialog-tools" data-git-dialog-tools hidden></div>
                 <div class="cs-git-dialog-list cs-scroll" data-git-dialog-scroll><div role="grid" aria-label="${esc(options.label)}" data-git-dialog-list></div><div data-git-dialog-note></div></div>
                 ${options.below || ''}

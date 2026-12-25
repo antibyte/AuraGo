@@ -225,7 +225,7 @@
     // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
     function auraGroup({ mode, text }) {
         const question = mode === 'commands' || PALETTE_QUERY.isQuestion(text);
-        const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text });
+        const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text }, { exact: true });
         return {
             id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
                 key: 'aura', ai: true, sign: csIcon('spark', 16), shortcut: 'Shift+Enter', off: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),

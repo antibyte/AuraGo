@@ -195,7 +195,7 @@
         const [NAME, FOLDER] = [0xE000, 0xE001].map(code => String.fromCodePoint(code));
         const names = { [NAME]: RUNS.cleanLabel(PUBLISH.appTitle(review), PUBLISH_NAME_MAX), [FOLDER]: RUNS.cleanLabel(dir, PUBLISH_NAME_MAX) };
         const what = esc(tr('codeStudio.publishWhat', '“{{name}}” from {{folder}}', { name: NAME, folder: FOLDER }))
-            .replace(/(\S*?)(\p{Co})(\S*)/gu, (all, left, mark, right) => `<bdi class="cs-publish-name">${left}${esc(names[mark] || '')}${right}</bdi>`);
+            .replace(/(\S*?)(\p{Co})(\S*)/gu, (all, left, mark, right) => `<bdi class="cs-publish-name">${left}${signHTML(names[mark])}${right}</bdi>`);
         const lead = !plan.rows.length ? tr('codeStudio.publishNoRights', 'It asks for no special rights.')
             : plan.isFirst ? tr('codeStudio.publishRights', 'After that it may do this on your desktop:') : tr('codeStudio.publishMoreRights', 'After that it may also do this on your desktop:');
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
@@ -216,7 +216,7 @@
     // More rows than fit are scrolled, also with the keyboard.
     function publishRights(rows, hidden = false) {
         return `<ul class="cs-publish-rights"${rows.length > 5 ? ' tabindex="0"' : ''}${hidden ? ' hidden' : ''}>${rows.map(item => `<li data-rights="${esc(item.ids.join(' '))}"${item.label ? '' : ' class="is-unknown"'}>
-            ${csIcon(item.icon, 15)}<span class="cs-publish-right">${item.label ? esc(runText(item.label)) : `<bdi>${esc(item.name)}</bdi><small>${esc(tr('codeStudio.publishUnknownRight', 'Unknown right'))}</small>`}</span>
+            ${csIcon(item.icon, 15)}<span class="cs-publish-right">${item.label ? esc(runText(item.label)) : `<bdi>${signHTML(item.name)}</bdi><small>${esc(tr('codeStudio.publishUnknownRight', 'Unknown right'))}</small>`}</span>
             ${item.isNew ? `<span class="cs-publish-new">${esc(tr('codeStudio.publishNew', 'new'))}</span>` : ''}</li>`).join('')}</ul>`;
     }
 

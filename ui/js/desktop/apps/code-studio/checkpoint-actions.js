@@ -336,7 +336,7 @@
 
     /* ---- The questions ---- */
 
-    const checkpointPath = path => signText(searchResultLabel(path));
+    const checkpointPath = path => signName(searchResultLabel(path));
 
     const resetRow = (file, end = '') => `<li class="cs-reset-row" title="${esc(checkpointPath(file.path))}">${fileBadge(file.path)}<span class="cs-row-label">${esc(checkpointPath(file.path))}</span>${end ? `<span class="cs-row-end">${esc(end)}</span>` : ''}</li>`;
 

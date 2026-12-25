@@ -219,17 +219,21 @@
         return Math.min(MAX_EDITOR_FONT_SIZE, Math.max(MIN_EDITOR_FONT_SIZE, Math.round(numeric)));
     }
 
-    function tr(key, fallback, vars) {
+    // Most values are names of files, branches and people. They show what nobody would see in them, and one that is written from
+    // right to left leaves the words around it alone (hidden-signs-view.js). exact: for a sentence that is sent or stored, where
+    // each value stays as it is.
+    function tr(key, fallback, vars, { exact = false } = {}) {
         const translator = typeof window.t === 'function'
             ? window.t
             : (window.AuraGo && typeof window.AuraGo.t === 'function' ? window.AuraGo.t : null);
-        let text = translator ? translator(key, vars || {}) : key;
+        let text = translator ? translator(key, {}) : key;
         if (text === key) text = fallback || key;
-        Object.entries(vars || {}).forEach(([name, value]) => {
-            text = text.replaceAll('{{' + name + '}}', String(value));
-            text = text.replaceAll('{' + name + '}', String(value));
+        const signs = window.CodeStudioHiddenSigns;
+        return !vars ? text : text.replace(/\{\{(\w+)\}\}|\{(\w+)\}/g, (place, name, short) => {
+            if (!Object.hasOwn(vars, name || short)) return place;
+            const value = String(vars[name || short]);
+            return exact || !signs ? value : signs.named(value);
         });
-        return text;
     }
 
     function esc(value) {

@@ -102,7 +102,7 @@
         setAttribute(row, 'data-git-waiting', waiting ? '' : null);
         setAttribute(row, 'aria-current', hash && hash === history.head ? 'true' : null);
         setAttribute(row, 'aria-label', waiting ? tr('codeStudio.gitHistoryReading', 'Reading the commits…') : null);
-        if (row.title) row.title = gitCommitRowTitle(item);
+        if (row.title) row.title = signName(gitCommitRowTitle(item));
         drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitGraphLook ? state.gitGraphLook.labels : 3));
         row.csSubject.classList.toggle('cs-skeleton', !!waiting);
         drawGitText(row.csSubject, pending ? gitPendingText() : subject, history.filter.query);
@@ -133,13 +133,14 @@
             if (row === named) return;
             if (named) named.removeAttribute('title');
             named = row;
-            if (row && row.csItem) row.title = gitCommitRowTitle(row.csItem);
+            if (row && row.csItem) row.title = signName(gitCommitRowTitle(row.csItem));
         }));
     }
 
     function drawGitText(host, text, wanted) {
         if (wanted) drawGitHtml(host, gitMarkedHtml(text, wanted));
         else {
+            if (host.csHtml) host.csSigned = '';
             host.csHtml = null;
             setText(host, text);
         }
@@ -197,7 +198,7 @@
         const chips = labels.slice(0, most).map(label => {
             const { kind, name, current, remotes } = label;
             const icon = kind === 'tag' ? csIcon('tag', 11) : kind === 'remote' ? csIcon('remote', 11) : '';
-            return `<span class="cs-git-ref" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${esc(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
+            return `<span class="cs-git-ref" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${markedHTML(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
         });
         const rest = labels.slice(most);
         if (rest.length) chips.push(`<span class="cs-git-ref is-rest" title="${esc(rest.map(gitLabelText).join('\n'))}"><span>+${rest.length}</span></span>`);
@@ -209,7 +210,7 @@
         if (kind === 'tag') return tr('codeStudio.gitLabelTag', 'Tag {{name}}', { name });
         if (kind === 'remote') return tr('codeStudio.gitLabelRemote', '{{name}} on the server', { name });
         const text = current ? tr('codeStudio.gitLabelCurrent', 'Current branch {{name}}', { name }) : tr('codeStudio.gitLabelBranch', 'Branch {{name}}', { name });
-        return remotes.length ? `${text}, ${tr('codeStudio.gitLabelAlso', 'also on {{remotes}}', { remotes: remotes.join(', ') })}` : text;
+        return remotes.length ? `${text}, ${tr('codeStudio.gitLabelAlso', 'also on {{remotes}}', { remotes: signNames(remotes) })}` : text;
     }
 
     // The text with every place marked that the filter looks for. Text of commits is never markup.
@@ -217,14 +218,10 @@
         const low = text.toLowerCase();
         const find = wanted.toLowerCase();
         // A few letters are longer in lower case. Then the places would not fit.
-        if (!find || low.length !== text.length) return esc(text);
-        let html = '';
-        let from = 0;
-        for (let at = low.indexOf(find); at >= 0; at = low.indexOf(find, from)) {
-            html += `${esc(text.slice(from, at))}<mark>${esc(text.slice(at, at + find.length))}</mark>`;
-            from = at + find.length;
-        }
-        return html + esc(text.slice(from));
+        if (!find || low.length !== text.length) return markedHTML(text);
+        const marks = [];
+        for (let at = low.indexOf(find); at >= 0; at = low.indexOf(find, at + find.length)) marks.push([at, at + find.length]);
+        return markedHTML(text, marks);
     }
 
     /* ---- What can be done with a commit ---- */

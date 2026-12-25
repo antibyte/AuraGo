@@ -11,7 +11,7 @@
         const mode = (id, label) => `<button type="button" data-diff-mode="${id}">${esc(label)}</button>`;
         element.innerHTML = `<div class="cs-diff-head">
                 ${inGit ? gitBackButton() : ''}
-                <span class="cs-diff-path" title="${esc(searchResultLabel(tab.path))}">${folder ? `<span>${esc(folder)}/</span>` : ''}<b>${esc(name)}</b></span>
+                <span class="cs-diff-path" title="${esc(signName(searchResultLabel(tab.path)))}">${folder ? `<span>${signHTML(folder)}/</span>` : ''}<b>${signHTML(name)}</b></span>
                 <span class="cs-diff-unsaved" role="img" title="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" aria-label="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" hidden></span>
                 <span class="cs-diff-stats cs-git-numbers" dir="ltr"></span>
                 ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}

@@ -91,11 +91,6 @@
 /* A long folder gives way before the name does, but it never vanishes: many files share a name. */
 .cs-cp-item-path { flex: 1 100 0; min-width: 25%; overflow: hidden; margin-left: -4px; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
 
-/* What is too long gives way in the middle: the beginning gets the dots, the ending keeps its place. */
-:is(.cs-cp-item-label, .cs-cp-item-path):has(> .cs-cp-ending) { display: flex; }
-.cs-cp-start, .cs-cp-ending { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
-.cs-cp-start { min-width: 0; }
-.cs-cp-ending { flex: none; max-width: 100%; }
 .cs-cp-item mark { background: none; color: var(--cs-accent-ink); font: inherit; }
 .desktop-body[data-scheme="light"] .cs-cp-item mark { font-weight: 600; } /* The accent as text is nearly black there. */
 .cs-cp-item[aria-disabled="true"] mark { color: inherit; }

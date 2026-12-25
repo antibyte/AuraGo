@@ -74,8 +74,8 @@
         const ws = activeWorkspace();
         if (workspaceIsRemote()) subtitle.setAttribute('data-cs-subtitle', 'ssh');
         else subtitle.removeAttribute('data-cs-subtitle');
-        subtitle.textContent = workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + WS_MODEL.displayRoot(ws) : '';
-        subtitle.title = workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + ws.root : '';
+        setText(subtitle, workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + WS_MODEL.displayRoot(ws) : '');
+        subtitle.title = workspaceIsRemote() ? signName(workspaceHostLabel(ws) + ':' + ws.root) : '';
     }
     // Commands name files by their place in the container. In an SSH workspace the shell runs on the server, where the
     // workspace has its own path.
@@ -113,7 +113,7 @@
         banner.dataset.signature = signature;
         banner.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
         banner.innerHTML = `<span class="cs-ws-banner-icon">${note.busy ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon(note.icon || 'warning', 16)}</span>
-            <span class="cs-ws-banner-text"><strong>${esc(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${esc(note.text)}</span></span>
+            <span class="cs-ws-banner-text"><strong>${signHTML(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${signHTML(note.text)}</span></span>
             <span class="cs-ws-banner-actions">${note.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : ''}" data-ws-banner-action="${action.id}">${esc(action.label)}</button>`).join('')}</span>`;
         banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => note.actions.find(action => action.id === button.dataset.wsBannerAction).run())));
         if (focused) (banner.querySelector('button') || studioRoot().querySelector('[data-status-remote]') || document.body).focus();

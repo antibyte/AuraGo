@@ -187,13 +187,13 @@
             badge.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : sign.startsWith('path:') ? fileBadge(item.badge) : csIcon(sign, 13);
         }
         const words = auraChipMark(state);
-        setSignText(label, item.text);
+        setText(label, item.text);
         setText(mark, ['cut', 'name', 'out'].includes(state) ? words : '');
         setAttribute(chip, 'data-cs-tone', state === 'out' ? 'warning' : item.tone || null);
-        setAttribute(show, 'title', signText([item.title || item.text, words].filter(Boolean).join('\n')));
-        setAttribute(show, 'aria-label', signText([item.text, words].filter(Boolean).join(', ')));
+        setAttribute(show, 'title', [item.title || item.text, words].filter(Boolean).join('\n'));
+        setAttribute(show, 'aria-label', [item.text, words].filter(Boolean).join(', '));
         show.disabled = !!item.loading;
-        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: signText(item.text) });
+        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: item.text });
         setAttribute(out, 'title', take);
         setAttribute(out, 'aria-label', take);
     }
@@ -239,13 +239,13 @@
         else if (sent.state === 'out') notes.push(tr('codeStudio.auraOutText', 'The message is full. Nothing of this goes along.'));
         else if (key === 'file' && !sent.text && editorValue(activeTab())) notes.push(tr('codeStudio.auraNameSelection', 'Only the name goes along, because you have selected something in it.'));
         else if (!sent.text) notes.push(item && item.kind === 'file' ? tr('codeStudio.auraReadsHerself', 'The path goes along. Aura reads the file herself.') : tr('codeStudio.auraNoText', 'Only the name goes along.'));
-        if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: item.left.map(auraLeftName).join(', ') }));
+        if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: signNames(item.left.map(auraLeftName)) }));
         if (key === 'names') notes.push(tr('codeStudio.auraNamesText', 'Only where they are, nothing of what is in them. Names of files with login data are not among them.'));
         openPopover(chip, body => {
             const head = document.createElement('div');
             head.className = 'cs-popover-head';
             head.innerHTML = `<span class="cs-chip-badge">${badge ? fileBadge(badge) : csIcon(AURA_CHIPS[item ? item.kind : key].icon, 15)}</span><span class="cs-row-label"></span>`;
-            setSignText(head.lastElementChild, sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text);
+            setText(head.lastElementChild, sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text);
             body.append(head);
             notes.forEach(note => body.append(Object.assign(document.createElement('p'), { className: 'cs-aura-chip-note', textContent: signText(note) })));
             if (sent.text) {
@@ -259,7 +259,7 @@
                 foot.textContent = formatBytes(AURA_CONTEXT.byteLength(sent.text));
                 body.append(pre, foot);
             }
-        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: signText(text) }), title: signText(text), className: 'cs-aura-chip-popover', sheet: true });
+        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: text }), title: text, className: 'cs-aura-chip-popover', sheet: true });
     }
 
     function auraLeftName(path) {

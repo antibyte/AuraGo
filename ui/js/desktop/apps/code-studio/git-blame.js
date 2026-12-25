@@ -140,7 +140,7 @@
         const part = (className, text) => {
             const span = document.createElement('span');
             span.className = className;
-            span.textContent = text;
+            setText(span, text);
             element.append(span);
         };
         if (!entry) part('cs-blame-who', tr('codeStudio.gitNotCommitted', 'Not committed yet'));

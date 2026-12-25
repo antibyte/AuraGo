@@ -198,7 +198,7 @@
                 title: pick ? tr('codeStudio.gitPickMergeTitle', 'Cherry-pick a merge?') : tr('codeStudio.gitRevertMergeTitle', 'Revert a merge?'),
                 message: pick ? tr('codeStudio.gitPickSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take over?', { name: gitCommitName(commit), branch: gitHereName() })
                     : tr('codeStudio.gitRevertSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take back?', { name: gitCommitName(commit), branch: gitHereName() }),
-                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: brought.join(', ') }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
+                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: signNames(brought) }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
                 choices: [
                     { id: '1', kind: 'primary', icon: kind, label: tr('codeStudio.gitSideTakeBrought', 'What was merged in') },
                     // Of more than two lines only all but one can be taken together.

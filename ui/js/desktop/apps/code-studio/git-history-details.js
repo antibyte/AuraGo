@@ -243,14 +243,14 @@
         const links = parents.map(parent => {
             const at = history.pages ? history.pages.indexOf(parent) : -1;
             const known = at < 0 ? '' : history.pages.at(at).commit.subject;
-            return `<button type="button" class="cs-git-parent" data-git-detail="parent" data-git-parent="${esc(parent)}" title="${esc(known || parent)}">${esc(parent.slice(0, 7))}</button>`;
+            return `<button type="button" class="cs-git-parent" data-git-detail="parent" data-git-parent="${esc(parent)}" title="${esc(signName(known || parent))}">${esc(parent.slice(0, 7))}</button>`;
         }).join('');
         const name = parents.length > 1 ? tr('codeStudio.gitDetailsMerge', 'Merge of') : tr('codeStudio.gitDetailsParent', 'Parent');
         return `${labels ? `<div class="cs-git-refs">${labels}</div>` : ''}
-            <h3 class="cs-git-details-subject" dir="auto">${esc(subject || '')}</h3>
-            ${body ? `<div class="cs-git-details-body" dir="auto">${esc(GIT_GRAPH.flowMessage(body))}</div>` : ''}
+            <h3 class="cs-git-details-subject" dir="auto">${markedHTML(subject)}</h3>
+            ${body ? `<div class="cs-git-details-body" dir="auto">${markedHTML(GIT_GRAPH.flowMessage(body))}</div>` : ''}
             <dl class="cs-git-facts">
-                <dt>${esc(tr('codeStudio.gitHistoryAuthor', 'Author'))}</dt><dd dir="auto">${esc(author || '')}${email ? ` <span>${esc(email)}</span>` : ''}</dd>
+                <dt>${esc(tr('codeStudio.gitHistoryAuthor', 'Author'))}</dt><dd dir="auto">${signHTML(author)}${email ? ` <span>${signHTML(email)}</span>` : ''}</dd>
                 <dt>${esc(tr('codeStudio.gitDetailsDate', 'Date'))}</dt><dd>${esc(gitAbsoluteDate(date))} <span>${esc(gitRelativeDate(date))}</span></dd>
                 <dt>${esc(name)}</dt><dd>${links || `<span>${esc(tr('codeStudio.gitDetailsFirst', 'None, the first commit'))}</span>`}</dd>
             </dl>`;
@@ -298,7 +298,7 @@
         row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === file.path));
         setAttribute(row, 'data-git-commit-file', file.path);
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
-        setAttribute(row, 'title', `${file.old_path ? file.old_path + ' → ' : ''}${file.path}\n${text}`);
+        setAttribute(row, 'title', `${file.old_path ? signName(file.old_path) + ' → ' : ''}${signName(file.path)}\n${text}`);
         setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? `+${numbers.added} −${numbers.removed}` : ''].filter(Boolean).join(', '));
         const badge = row.querySelector('.cs-git-badge');
         if (badge.dataset.path !== name) {

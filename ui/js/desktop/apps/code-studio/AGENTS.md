@@ -113,8 +113,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` has the event
   `files-changed` and hears what others write to the disk.
-- `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
-  through it before somebody agrees to it. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
+- `hidden-signs.js`, `hidden-signs-view.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model
+  or a project wrote goes through it before somebody agrees to it. `name-view.js` - Names in markup, titles and rows of any width. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
   `container-update*.js` - Read `RUNS.md`. `dap-*.js`, `debug-*.js`, `breakpoint*.js` - Read `DEBUG.md`.
 - `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js`, `inline-edit*.js`, `ghost-*.js`,
@@ -617,6 +617,13 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and layouts change its size, never its
   address. Console messages of the page are untrusted text and reach Aura only as a draft. Verify `TestCodeStudioPreviewDevicesBrowser`,
   `TestDesktopCodeStudioPreviewBrowser`, `TestCodeStudioSurfaceKeepsViewsBrowser` and `preview-model.test.cjs`.
+
+- A name (file, folder, branch, tag, author, message, server, run, test) shows a point for each sign that nobody sees and never moves the
+  words around it, also when it is written from right to left. `tr()` does that with every value, `setText()` and `setAttribute()` with what
+  they write, and menus, dialogs, notices and empty pages with what they get. In markup it is `signHTML(name)` in the place of `esc()`,
+  `esc(signName(name))` in a `title=""`, `fileNameHTML(name)` where a long one is cut in its middle, `signNames(list)` for several. A name that
+  is data stays as it is: requests, fields, the clipboard, `data-*`, and sentences that are sent or stored (`tr(..., { exact: true })`).
+  Code and what is typed are written with `writeText()` or `setSignText()`. Verify `hidden-signs.test.cjs` and `TestCodeStudioNamesBrowser`.
 
 ## Work Guidance
 

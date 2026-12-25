@@ -183,7 +183,7 @@
         const line = (className, text) => {
             const element = document.createElement('div');
             element.className = className;
-            element.textContent = text;
+            setText(element, text);
             return element;
         };
         const button = document.createElement('button');

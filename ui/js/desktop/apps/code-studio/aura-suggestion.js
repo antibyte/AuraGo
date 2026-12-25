@@ -55,7 +55,7 @@
         setText(button, takes ? tr('codeStudio.auraApply', 'Take over') : tr('codeStudio.auraDoIt', 'Let Aura do it'));
         setAttribute(button, 'title', !takes && !block && auraHold() || null);
         button.disabled = !canWrite() || (!takes && (!!block || !!auraHold()));
-        const file = takes ? signText(baseName(source.path)) : '';
+        const file = takes ? baseName(source.path) : '';
         setText(note, !takes ? (block ? block.text : '') : source.file ? tr('codeStudio.auraReplacesFile', 'Replaces the text of {{file}}', { file })
             : source.line ? tr('codeStudio.auraReplacesFrom', 'In {{file}} from line {{line}} on', { file, line: formatNumber(source.line) }) : tr('codeStudio.auraReplacesPart', 'Replaces the part in {{file}}', { file }));
     }
