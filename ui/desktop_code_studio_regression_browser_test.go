@@ -178,7 +178,7 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
 	cases := []struct{ name, script string }{
 		{"selection replacement and undo", `
             tab.view.dispatch({selection:{anchor:0,head:4}});await suggest('refactor');
-            const suggestion=target.pendingSuggestion.text||target.pendingSuggestion;
+            const suggestion=target.aura.suggestion.text||target.aura.suggestion;
             csRoot().querySelector('[data-agent-apply]').click();
             const replaced=tab.content===suggestion+before.slice(4);
             target.cmModule.undo(tab.view);
@@ -186,11 +186,11 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
 		{"selection in the second pane", `
             app.command('splitEditor',['right'],id);
             tab.secondaryView.focus();tab.secondaryView.dispatch({selection:{anchor:0,head:4}});
-            await suggest('comments');const suggestion=target.pendingSuggestion.text;
+            await suggest('comments');const suggestion=target.aura.suggestion.text;
             csRoot().querySelector('[data-agent-apply]').click();
             return tab.content===suggestion+before.slice(4);`},
 		{"apply uses original document", `
-            await suggest('refactor');const suggestion=target.pendingSuggestion.text||target.pendingSuggestion;
+            await suggest('refactor');const suggestion=target.aura.suggestion.text||target.aura.suggestion;
             await app.openFile('/workspace/styles.css',true,id);
             const other=target.openTabs[target.activeTabIndex],otherBefore=other.content;
             csRoot().querySelector('[data-agent-apply]').click();
@@ -198,7 +198,7 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
 		{"editing invalidates a suggestion", `
             await suggest('refactor');tab.view.dispatch({changes:{from:0,insert:'changed '}});
             const edited=tab.content;csRoot().querySelector('[data-agent-apply]').click();
-            return tab.content===edited && !!target.pendingSuggestion && !!csRoot().querySelector('[data-agent-copy]');`},
+            return tab.content===edited && !!target.aura.suggestion && !!csRoot().querySelector('[data-agent-copy]');`},
 		{"tests are copy only", `
             await suggest('tests');const button=csRoot().querySelector('[data-agent-apply]');
             button?.click();return (!button||button.disabled) && tab.content===before;`},
@@ -217,9 +217,9 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
             try {
                 app.command('refactor',[],id);await csWait(()=>release);
                 csRoot().querySelector('[data-agent-stop]').click();window.fetch=originalFetch;
-                await suggest('comments');const newer=target.pendingSuggestion;
-                release();await csWait(()=>!target.agentBusy);await new Promise(r=>requestAnimationFrame(r));
-                return target.pendingSuggestion===newer && !csView('aura').textContent.includes('old reply');
+                await suggest('comments');const newer=target.aura.suggestion;
+                release();await csWait(()=>!target.aura.running);await new Promise(r=>requestAnimationFrame(r));
+                return target.aura.suggestion===newer && !csView('aura').textContent.includes('old reply');
             } finally {window.fetch=originalFetch;release?.();}`},
 	}
 	for _, tc := range cases {
@@ -232,9 +232,9 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
                 const tab=target.openTabs[0],before=tab.content;
                 app.command('showView',['aura'],id);
                 const suggest=async(action)=>{
-                    target.pendingSuggestion=null;
+                    target.aura.suggestion=null;
                     app.command(action,[],id);
-                    await csWait(()=>target.pendingSuggestion&&!target.agentBusy);
+                    await csWait(()=>target.aura.suggestion&&!target.aura.running);
                 };
                 ` + tc.script + `
             }`)

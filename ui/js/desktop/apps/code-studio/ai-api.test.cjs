@@ -1,0 +1,91 @@
+// Tests for the way to the AI routes: what is never sent, and that no request outlives its reason.
+// Run: node --test ui/js/desktop/apps/code-studio/ai-api.test.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
+
+// ai-api.js in a window. server(path, body, signal) is what api() would do.
+function studio(server, { settings = {}, readOnly = false } = {}) {
+    const window = {};
+    ['ai-model.js', 'sensitive-model.js'].forEach(name => vm.runInNewContext(read(name), { window }));
+    const sent = [];
+    const timers = [];
+    const instance = { aiRequests: new Set(), aiTrouble: null, gitRepository: 'tools', containerInfo: null };
+    const context = {
+        window, sent, instance, AbortController, encodeURIComponent, setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout: () => {},
+        api: async (route, options) => {
+            const body = JSON.parse(options.body);
+            sent.push({ route, body });
+            return server(route, body, options.signal);
+        },
+        settings, readOnly
+    };
+    const studio = vm.runInNewContext(`(() => {
+        const state = instance, on = () => {}, emit = () => {}, canWrite = () => !readOnly, editorSettings = () => settings;
+        const isLiveInstance = () => true, runWithInstance = (_instance, fn) => fn(), requestsOf = () => fn => fn(), readContainerStatus = () => Promise.resolve();
+        ${read('ai-api.js')}
+        return { aiRequest, stopAIRequests };
+    })()`, context);
+    return { ...studio, sent, instance, late: () => timers.find(timer => timer.ms > 60000).fn() };
+}
+
+// Like fetch: it waits until it is given up.
+const never = (_route, _body, signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+const key = '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n';
+
+test('credentials never leave the page', async () => {
+    const s = studio(() => ({ text: 'x' }));
+    const refused = body => assert.rejects(s.aiRequest('edit', body), { code: 'ai_secret_file' });
+    await refused({ path: '/workspace/.env', selection: 'A=1' });
+    await refused({ path: '/workspace/notes.txt', before: '', selection: key, after: '' });
+    await refused({ path: '/workspace/a.go', selection: 'x', instruction: 'use this ' + key });
+    assert.deepEqual(s.sent, []);
+    await s.aiRequest('complete', { path: '/workspace/a.go', prefix: 'x', suffix: '', related: [{ path: '/workspace/.env', text: 'A=1' }, { path: '/workspace/k.txt', text: key }, { path: '/workspace/b.go', text: 'y' }] });
+    assert.deepEqual(s.sent[0].body.related.map(item => item.path), ['/workspace/b.go']);
+});
+
+test('a request names its provider and its repository', async () => {
+    const s = studio(() => ({}), { settings: { aiEditModel: 'fast', aiSuggestModel: null } });
+    await s.aiRequest('review', { scope: 'staged' });
+    await s.aiRequest('review', { scope: 'staged' }, { repo: '' });
+    await s.aiRequest('complete', { path: '/workspace/a.go', prefix: 'x', suffix: '' });
+    assert.deepEqual(s.sent.map(item => [item.route, item.body.provider_id]), [
+        ['/api/code-studio/ai/review?repo=tools', 'fast'], ['/api/code-studio/ai/review', 'fast'], ['/api/code-studio/ai/complete', undefined]
+    ]);
+    await assert.rejects(studio(never, { readOnly: true }).aiRequest('review', {}), { code: 'desktop_readonly' });
+});
+
+test('a request ends with its caller, with its window and after its time', async () => {
+    const s = studio(never);
+    const caller = new AbortController();
+    const [first, second] = [s.aiRequest('review', {}, { signal: caller.signal }), s.aiRequest('review', {})];
+    caller.abort();
+    await assert.rejects(first, { name: 'AbortError' });
+    assert.equal(s.instance.aiRequests.size, 1);
+    s.stopAIRequests(s.instance);
+    await assert.rejects(second, { name: 'AbortError' });
+    assert.equal(s.instance.aiRequests.size, 0);
+    const slow = studio(never);
+    const waiting = slow.aiRequest('review', {});
+    slow.late();
+    await assert.rejects(waiting, { code: 'ai_timeout' });
+});
+
+test('what will fail again is remembered until an answer comes', async () => {
+    const answers = [{ code: 'ai_failed', body: { reason: 'auth' } }, { code: 'ai_busy' }, null];
+    const s = studio(() => {
+        const failure = answers.shift();
+        if (failure) throw Object.assign(new Error(failure.code), { status: 502, ...failure });
+        return {};
+    });
+    await assert.rejects(s.aiRequest('review', {}));
+    assert.equal(s.instance.aiTrouble.code, 'ai_failed');
+    await assert.rejects(s.aiRequest('review', {}));
+    assert.equal(s.instance.aiTrouble.code, 'ai_failed', 'a server that is busy says nothing about the key');
+    await s.aiRequest('review', {});
+    assert.equal(s.instance.aiTrouble, null);
+});

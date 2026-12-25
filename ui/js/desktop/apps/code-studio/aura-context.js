@@ -7,10 +7,11 @@
     }
 
     function auraFileLeftOut(tab) {
-        return !!tab && state.agentLeftOut === tab.path;
+        return !!tab && state.aura.leftOut === tab.path;
     }
 
-    function codeStudioAgentContext() {
+    // mode and attachments: of the request, see askAura().
+    function codeStudioAgentContext({ mode = '', attachments = [] } = {}) {
         const open = activeTab();
         const tab = auraFileLeftOut(open) ? null : open;
         const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
@@ -25,11 +26,28 @@
             cursor_line: cursor.line,
             cursor_column: cursor.column,
             selected_text: selection.text,
-            open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path)
+            open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path),
+            ...(mode === 'ask' && { mode }),
+            ...(attachments.length && { attachments: attachments.map(withoutCredentials) })
         };
     }
 
+    // Aura gets to know that there is such a file, and nothing of what is in it.
+    function withoutCredentials(item) {
+        return SENSITIVE_MODEL.isSensitivePath(item.path) || SENSITIVE_MODEL.showsPrivateKey(item.text) ? { ...item, text: undefined } : item;
+    }
+
     function auraContextItems() {
+        return [...auraFileItems(), ...state.aura.attachments.map((item, index) => ({
+            key: 'attachment' + index, badge: item.path && item.kind === 'file' ? item.path : '', text: item.label || baseName(item.path || '') || item.kind,
+            title: tr('codeStudio.auraTakeOut', 'Goes along. Press to take it out.'), run() {
+                state.aura.attachments.splice(state.aura.attachments.indexOf(item), 1);
+                renderAgentContext();
+            }
+        }))];
+    }
+
+    function auraFileItems() {
         const tab = activeTab();
         if (!isSourceTab(tab)) return [];
         const out = auraFileLeftOut(tab);
@@ -59,7 +77,7 @@
 
     function toggleAuraFile() {
         const tab = activeTab();
-        state.agentLeftOut = auraFileLeftOut(tab) ? '' : tab.path;
+        state.aura.leftOut = auraFileLeftOut(tab) ? '' : tab.path;
         renderAgentContext();
     }
 
@@ -67,15 +85,15 @@
     function takeAuraProblems(problems) {
         const lines = problems.slice(0, 10).map(problem => tr('codeStudio.auraProblemLine', 'Line {{line}}: {{message}}', { line: problem.line, message: problem.message }));
         const task = tr('codeStudio.auraFixTask', 'Fix this in {{file}}:', { file: baseName(problems[0].file) }) + '\n' + lines.join('\n');
-        addAuraTask(task);
+        askAura({ text: task });
     }
 
     function renderAgentContext() {
-        const aura = state && state.aura;
-        if (!aura) return;
+        const panel = state && state.auraPanel;
+        if (!panel) return;
         const items = auraContextItems();
-        aura.chips.hidden = !items.length;
-        syncChildren(aura.chips, items, item => {
+        panel.chips.hidden = !items.length;
+        syncChildren(panel.chips, items, item => {
             const chip = item.run ? studioButton('cs-chip', () => chip.auraRun()) : Object.assign(document.createElement('span'), { className: 'cs-chip' });
             chip.dataset.chip = item.key;
             chip.innerHTML = '<span class="cs-chip-badge"></span><span class="cs-row-label"></span>';
@@ -92,7 +110,7 @@
             setAttribute(chip, 'data-cs-tone', item.tone || null);
             if (item.pressed !== undefined) setAttribute(chip, 'aria-pressed', String(item.pressed));
         });
-        aura.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
+        panel.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
         updateQuickActions();
     }
 
