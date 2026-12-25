@@ -89,6 +89,7 @@
                 cm.EditorState.phrases.of(editorPhrases()),
                 cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
                 mounted.extensions,
+                isNew ? editorMarkExtensions(cm) : [],
                 cm.highlightSpecialChars({ render: specialCharMark }),
                 cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
                 wrapIndentExtension(cm),

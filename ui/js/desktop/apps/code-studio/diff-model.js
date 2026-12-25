@@ -22,7 +22,7 @@
     const MOST_LINES = 20000;  // changed lines, more is only shown as the text of Git
     const MOST_LENGTH = 2 * 1024 * 1024;
     const isHash = value => typeof value === 'string' && /^[0-9a-f]{7,64}$/.test(value);
-    const SOURCE_TYPES = ['git', 'file', 'disk', 'history'];
+    const SOURCE_TYPES = ['git', 'file', 'disk', 'history', 'checkpoint'];
 
     /* ---- Changes ---- */
 
@@ -268,17 +268,19 @@
     // Two comparisons with the same name are the same one: the tab comes to the front instead of a second one.
     function pairKey(left, right) {
         const name = source => (!source ? '' : source.type === 'git' ? ['git', source.repository === undefined ? '?' : source.repository, source.ref, source.path]
-            : source.type === 'history' ? ['history', source.id] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
+            : source.type === 'history' ? ['history', source.id] : source.type === 'checkpoint' ? ['checkpoint', source.id, source.side, source.path] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
         return JSON.stringify([name(left), name(right)]);
     }
 
     /* ---- Why there is nothing to compare ---- */
 
-    // A side is what the source has answered: { text, missing, binary, truncated, submodule, mode, commit }. equal: no line
-    // differs; blank: only because white space does not count. Returns { why, side }, null when the lines can be shown.
+    // A side is what the source has answered: { text, missing, binary, truncated, submodule, mode, commit }, and reason when it
+    // says itself, in a sentence, why its text is not shown. equal: no line differs; blank: only because white space does not
+    // count. Returns { why, side }, null when the lines can be shown.
     function emptyReason(left, right, { equal, blank } = {}) {
         const sides = [['left', left], ['right', right]];
         const find = name => sides.find(([, side]) => side[name]);
+        if (find('reason')) return { why: 'reason', side: find('reason')[0] };
         if (find('gone')) return { why: 'no-version', side: find('gone')[0] }; // Not kept any more, which says nothing about the file.
         if (left.missing && right.missing && !find('submodule')) return { why: 'gone' };
         if (find('submodule')) return { why: 'submodule', side: find('submodule')[0] };
@@ -315,6 +317,7 @@
         if (raw.type === 'history') return text('id') ? { type: 'history', id: text('id'), ...named(['path', 'name']) } : null;
         if (!text('path')) return null;
         if (raw.type === 'file' || raw.type === 'disk') return { type: raw.type, path: text('path') };
+        if (raw.type === 'checkpoint') return text('id') && ['before', 'after'].includes(raw.side) ? { type: 'checkpoint', id: text('id'), side: raw.side, ...named(['path', 'name']) } : null;
         if (!/^(HEAD|:[0-3]|[0-9a-f]{7,64}\^?)$/.test(text('ref'))) return null;
         const flags = ['renamed', 'first'].filter(name => raw[name] === true).map(name => [name, true]);
         return {

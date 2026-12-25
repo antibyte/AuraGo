@@ -8,3 +8,12 @@
     function gitReviewItems() {
         return [];
     }
+
+    // In the head of a comparison (diff-head.js), at every drawing. place is hidden until it gets something. diff.tab.repository
+    // names the repository and diff.kind the two versions, see pairKind() in diff-model.js.
+    function drawDiffReview(_place, _diff) {}
+
+    // The same for the menu of a comparison: [{ label, icon, disabled, reason, run }].
+    function diffReviewItems(_diff) {
+        return [];
+    }
